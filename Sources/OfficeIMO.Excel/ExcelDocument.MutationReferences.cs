@@ -29,14 +29,17 @@ namespace OfficeIMO.Excel {
             ExcelReference source,
             int destinationRow,
             int destinationColumn,
-            bool transpose) {
+            bool transpose,
+            bool divideRules = false) {
             ExcelReference? Transform(ExcelReference reference) =>
                 TransformMovedRangeReference(reference, source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMovedConnectionParameters(source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMutationCommentVml(Transform);
+            List<ExcelSheet.DividedRule>? divided = divideRules ? editedSheet.DivideMovedRules(source, Transform) : null;
             editedSheet.StateRuleFormulasForFirstCell();
-            RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            RewriteMutationReferencesAcrossPackage(editedSheet, Transform, moved: source);
             editedSheet.StateRuleFormulasForOrigin();
+            if (divided != null) editedSheet.JoinMovedRules(divided);
             editedSheet.CleanupCommentArtifacts();
         }
 
@@ -79,7 +82,7 @@ namespace OfficeIMO.Excel {
             editedSheet.RemapCellShiftConnectionParameters(affected, direction, inserting);
             editedSheet.StateRuleFormulasForFirstCell(inserting ? null : affected);
             editedSheet.RemapMutationCommentVml(Transform);
-            RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            RewriteMutationReferencesAcrossPackage(editedSheet, Transform, moved: ExcelSheet.GetCellShiftBand(affected, direction));
             editedSheet.StateRuleFormulasForOrigin();
             editedSheet.CleanupCommentArtifacts();
         }
@@ -159,7 +162,8 @@ namespace OfficeIMO.Excel {
         private int RewriteMutationReferencesAcrossPackage(
             ExcelSheet editedSheet,
             Func<ExcelReference, ExcelReference?> transform,
-            ExcelFormulaAxisShift? plainFormulaShift = null) {
+            ExcelFormulaAxisShift? plainFormulaShift = null,
+            ExcelReference? moved = null) {
             OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
             if (workbook.IsNone) throw new InvalidOperationException("Workbook root is missing.");
             List<OfficeXmlNode> sheets = workbook.Child(SpreadsheetMl, "sheets").Children(SpreadsheetMl, "sheet").ToList();
@@ -192,7 +196,7 @@ namespace OfficeIMO.Excel {
                     RewriteMutationExtensionRanges(worksheetMetadata, transform);
                     RewriteMutationAddressAttributes(worksheetMetadata, transform, grid);
                     RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);
-                    RewriteMutationViewReferences(worksheetMetadata, transform);
+                    RewriteMutationViewReferences(worksheetMetadata, transform, moved);
                     RewriteMutationScenarioInputs(worksheetMetadata, transform);
                     RewriteMutationSparklineLocations(editedSheet, worksheetPart.Root, transform);
                     ExcelPartRef commentsPart = worksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments);
@@ -426,7 +430,7 @@ namespace OfficeIMO.Excel {
             && (string.Equals(leaf.LocalName, "f", StringComparison.OrdinalIgnoreCase)
                 || leaf.LocalName.IndexOf("formula", StringComparison.OrdinalIgnoreCase) >= 0);
 
-        private static bool ReferenceTargetsSheet(ExcelReference reference, string editedSheetName, bool unqualifiedTargetsEdited) {
+        internal static bool ReferenceTargetsSheet(ExcelReference reference, string editedSheetName, bool unqualifiedTargetsEdited) {
             if (!reference.IsQualified) return unqualifiedTargetsEdited;
             string qualifier = reference.Qualifier!;
             if (qualifier.StartsWith("[", StringComparison.Ordinal)) return false;

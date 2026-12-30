@@ -117,6 +117,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
                     throw Refuse(sheetName, "Office 2010 extension or unknown conditional formatting content");
                 }
+                foreach (OfficeXmlNode rule in rules) {
+                    int priority = XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0;
+                    if (priority <= 0 || !priorities.Add(priority)) {
+                        throw Refuse(sheetName, $"a rule priority of {priority}; priorities must be positive and unique on the worksheet");
+                    }
+                }
+                rules = rules.Where(rule => !NeedsExtendedForm(rule, context)).ToArray();
                 if (rules.Length == 0) continue;
                 using (var begin = new MemoryStream()) {
                     XlsbPayloadWriter.WriteUInt32(begin, (uint)rules.Length);
@@ -124,16 +131,42 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     XlsbPayloadWriter.WriteSqRfX(begin, collection.Attribute("sqref"), sheetName, "conditional formatting", MaximumRanges);
                     result.Add(new XlsbGeneratedRecord(BrtBeginConditionalFormatting, begin.ToArray()));
                 }
-                foreach (OfficeXmlNode rule in rules) {
-                    int priority = XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0;
-                    if (priority <= 0 || !priorities.Add(priority)) {
-                        throw Refuse(sheetName, $"a rule priority of {priority}; priorities must be positive and unique on the worksheet");
-                    }
-                    AppendRule(result, rule, context, differentialFormatCount, links);
-                }
+                foreach (OfficeXmlNode rule in rules) AppendRule(result, rule, context, differentialFormatCount, links);
                 result.Add(new XlsbGeneratedRecord(BrtEndConditionalFormatting, Array.Empty<byte>()));
             }
             return result;
+        }
+
+        /// <summary>
+        /// Whether a rule refers to a sheet by name. The formulas of ordinary records can't, so
+        /// <see cref="XlsbExtendedConditionalFormattingWriter"/> writes such a rule in the Excel 2010 form.
+        /// </summary>
+        internal static bool NeedsExtendedForm(OfficeXmlNode rule, XlsbWorksheetFeatureContext context) {
+            bool needed = false;
+            foreach (OfficeXmlNode child in rule.Children()) {
+                if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) return false;
+                if (child.LocalName == "formula") {
+                    if (ExcelBinaryMarkup.HasUnsupportedFormulaContent(child)) return false;
+                    needed |= RefersToSheet(child.InnerText);
+                } else if (child.LocalName is "colorScale" or "dataBar" or "iconSet") {
+                    foreach (OfficeXmlNode part in child.Children()) {
+                        if (part.NamespaceId != OfficeXmlNamespaces.SpreadsheetML || part.LocalName is not ("cfvo" or "color") || part.FirstChild.Exists) return false;
+                        needed |= part.LocalName == "cfvo" && RefersToSheet(part.Attribute("val"));
+                    }
+                } else if (!XlsbExtendedConditionalFormattingWriter.TryReadLink(child, out _)) {
+                    return false;
+                }
+            }
+            return needed;
+
+            bool RefersToSheet(string? formula) {
+                if (formula == null || formula.IndexOf('!') < 0) return false;
+                try {
+                    return Biff12.XlsbRelativeReferenceTokens.HasSheetReferences(Tokens(context.EncodeFormula(formula, "conditional formatting")));
+                } catch (NotSupportedException) {
+                    return false; // The ordinary form says why.
+                }
+            }
         }
 
         private static void AppendRule(List<XlsbGeneratedRecord> result, OfficeXmlNode rule, XlsbWorksheetFeatureContext context,

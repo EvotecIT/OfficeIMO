@@ -107,17 +107,21 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         break;
                     }
                     if (differentialFormat == W.NoDifferentialFormat) break;
-                    if (differentialFormat >= (_owner.Workbook.Stylesheet?.ExtensionFormats.Count ?? 0)) throw new InvalidDataException("a rule refers to a missing format.");
+                    // Earlier versions of this library counted in a collection of its own, which Excel doesn't look at.
+                    Model.XlsbStylesheet? styles = _owner.Workbook.Stylesheet;
+                    bool own = styles?.ExtensionFormats.Count > 0;
+                    IReadOnlyList<OfficeXmlNode>? formats = own ? styles!.ExtensionFormats : styles?.DifferentialFormats;
+                    if (differentialFormat >= (formats?.Count ?? 0)) throw new InvalidDataException("a rule refers to a missing format.");
                     // The rule shows less than its format holds, so writing it again would lose the rest.
-                    if (_owner.Workbook.Stylesheet!.PartialExtensionFormats.Contains((int)differentialFormat)) _owner.Sheet.HasUnprojectedConditionalFormatting = true;
+                    if ((own ? styles!.PartialExtensionFormats : styles!.PartialDifferentialFormats).Contains((int)differentialFormat)) _owner.Sheet.HasUnprojectedConditionalFormatting = true;
                     OfficeXmlNode format = XlsbFutureRecord.Append2010(rule, "dxf");
-                    foreach (OfficeXmlNode child in _owner.Workbook.Stylesheet.ExtensionFormats[(int)differentialFormat].Children()) format.Append(child);
+                    foreach (OfficeXmlNode child in formats![(int)differentialFormat].Children()) format.Append(child.Clone());
                     break;
             }
             Take(W.BrtEndCFRule14);
         }
 
-        // Excel stores the format of a rule behind it, and not in the style table.
+        // Excel stores the format of a rule behind it.
         private void ReadOwnFormat(OfficeXmlNode rule) {
             if (BitConverter.ToUInt32(TakeFields(XlsbDifferentialFormatCodec.BrtBeginDXFs, 4), 0) != 1U) throw new InvalidDataException("a rule has more than one format.");
             byte[] record = Take(XlsbDifferentialFormatCodec.BrtDXF);

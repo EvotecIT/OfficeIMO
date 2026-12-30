@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var richText = new XlsbRichTextFontTable(stylesheet, XlsbCellTextRuns.ForWorkbook(document));
             long remainingBytes = maximumBytes - stylesPart.Length;
             var worksheetParts = new byte[sheets.Length][];
-            var extensionFormats = new XlsbExtensionFormats();
+            var extensionFormats = new XlsbExtensionFormats(stylesheet);
             var hyperlinkPlans = new XlsbWorksheetHyperlinkPlan[sheets.Length];
             var packageParts = new XlsbWorksheetPackageParts[sheets.Length];
             // Related parts copied from the workbook (drawings, charts, media) must not take the names of fixed parts.

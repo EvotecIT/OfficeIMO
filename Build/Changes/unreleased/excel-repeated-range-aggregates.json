@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5149,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`SUM`, `AVERAGE`, `MIN`, `MAX` and `COUNT` read a large range once when many formulas use it, and running totals over a column read it once instead of once per row."
+}

@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel {
         Formulas = 2,
         /// <summary>Clear cell style indexes.</summary>
         Styles = 4,
-        /// <summary>Clear comments in the selected cells when supported.</summary>
+        /// <summary>Clear notes and threaded comments in the selected cells.</summary>
         Comments = 8,
         /// <summary>Clear hyperlinks that overlap the range.</summary>
         Hyperlinks = 16,

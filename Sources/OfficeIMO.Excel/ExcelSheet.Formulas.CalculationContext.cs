@@ -23,6 +23,15 @@ namespace OfficeIMO.Excel {
             internal HashSet<(object Part, int R1, int C1, int R2, int C2)> LazyRanges { get; } = new();
             /// <summary>The rows below the header of each active filter, by sheet, read when a subtotal meets a hidden row.</summary>
             internal Dictionary<Uri, List<(int First, int Last)>> FilteredRows { get; } = new();
+            /// <summary>Aggregate folds of whole ranges whose every cell held its final value, with their deepest dependency.</summary>
+            internal Dictionary<(object Part, int R1, int C1, int R2, int C2), (FormulaRangeFold Fold, int Depth)> RangeFolds { get; } = new();
+            /// <summary>Folds of a kept column of plain values from one start row, after every 256 rows.</summary>
+            internal Dictionary<(FormulaArgumentValue[] Column, int FirstRow), List<FormulaRangeFold>> ColumnFolds { get; } = new();
+            private const int MaximumColumnFolds = 256 * 1024;
+            private int _columnFolds;
+
+            internal bool ReserveColumnFold() => _columnFolds < MaximumColumnFolds && ++_columnFolds > 0;
+
             private const int MaximumRememberedCells = 8 * 1024 * 1024;
             private int _rememberedCells;
 
@@ -41,10 +50,15 @@ namespace OfficeIMO.Excel {
                 _searches.Clear();
                 _lineSearches.Clear();
                 _rememberedCells = 0;
+                RangeFolds.Clear();
+                ColumnFolds.Clear();
+                _columnFolds = 0;
             }
 
             // Arrays compare by identity, so only a kept range is found here.
             private readonly Dictionary<FormulaArgumentValue[], FormulaValueIndex> _searches = new();
+
+            internal bool IsKept(FormulaArgumentValue[] values) => _searches.ContainsKey(values);
 
             /// <summary>The index of a kept range, whose values are final for the pass and hold no unresolved formula.</summary>
             internal bool TryGetValueIndex(FormulaArgumentValue[] values, out FormulaValueIndex index) =>

@@ -503,7 +503,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
                 switch (record.Type) {
                     case XlsbDifferentialFormatCodec.BrtDXF:
-                        OfficeXmlNode format = Decode(record, out _);
+                        OfficeXmlNode format = Decode(record, out bool partial);
+                        // The block of a format and its alternate counts as one.
+                        if (partial) _stylesheet.PartialDifferentialFormats.Add(_stylesheet.DifferentialFormats.Count);
                         if (_alternateDepth == 0) Add(format);
                         else _pending = format;
                         return true;

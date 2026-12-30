@@ -166,6 +166,8 @@ public static partial class ExcelIWorkConverter {
             if (editable) {
                 // All worksheets share one workbook stylesheet, so its style tables are completed once for the projection.
                 if (preparedTables!.Count > 0) preparedTables.Values.First().PrepareCellStyleTables();
+                double digitWidth = preparedTables.Count > 0
+                    ? OfficeIMO.Excel.OpenXml.ExcelPartRef.GetMaximumDigitWidth(OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetForMetadata(preparedTables.Values.First())) : 7d;
                 for (int sheetIndex = 0; sheetIndex < projection.Sheets.Count; sheetIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     IWorkNumbersSheet sourceSheet = projection.Sheets[sheetIndex];
@@ -266,13 +268,13 @@ public static partial class ExcelIWorkConverter {
                             sheet.SetDefaultRowHeightExact(table.DefaultRowHeightPoints.Value);
                         }
                         if (table.DefaultColumnWidthPoints is > 0) {
-                            double width = PointsToExcelColumnWidth(table.DefaultColumnWidthPoints.Value);
+                            double width = PointsToExcelColumnWidth(table.DefaultColumnWidthPoints.Value, digitWidth);
                             sheet.SetDefaultColumnWidthExact(width);
                         }
                         sheet.SetImportedRowLayout(table.RowHeightPoints, table.HiddenRows, cancellationToken);
                         foreach (var column in table.ColumnWidthPoints) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            sheet.ColumnWidth(column.Key, OfficeIMO.Excel.ExcelColumnWidth.Characters(PointsToExcelColumnWidth(column.Value)));
+                            sheet.ColumnWidth(column.Key, OfficeIMO.Excel.ExcelColumnWidth.Characters(PointsToExcelColumnWidth(column.Value, digitWidth)));
                         }
                         foreach (int column in table.HiddenColumns) {
                             cancellationToken.ThrowIfCancellationRequested();
@@ -453,10 +455,9 @@ public static partial class ExcelIWorkConverter {
         return existing.Add(name);
     }
 
-    private static double PointsToExcelColumnWidth(double points) {
-        double pixels = points * 96d / 72d;
-        return pixels <= 12d ? pixels / 12d : (pixels - 5d) / 7d;
-    }
+    // A stored width counts digits of the workbook font and includes the padding of the cell. Seven pixels are the narrowest digit
+    // of the default font, so a width checked with it fits with the installed font too.
+    private static double PointsToExcelColumnWidth(double points, double digitWidth = 7d) => points * 96d / 72d / digitWidth;
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 

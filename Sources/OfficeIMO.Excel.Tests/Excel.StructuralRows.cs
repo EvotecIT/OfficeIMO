@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests
                 data.Range("A2:A3").Validation().CustomFormula("A2>0");
                 data.Range("B2:B3").ConditionalFormat().Formula("A2>0");
                 data.AddComment(3, 1, "Second value");
-                data.AddThreadedComment("A3", "Threaded second value");
+                data.AddThreadedComment("B3", "Threaded second value");
                 data.SetHyperlink(3, 2, "https://example.org", display: "Second");
                 data.Range("D2:D3").Merge();
                 data.Range("F1:G3").AutoFilter();
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests
                 DataValidation validation = Assert.Single(dataPart.Worksheet.Descendants<DataValidation>());
                 ConditionalFormattingRule conditionalRule = Assert.Single(dataPart.Worksheet.Descendants<ConditionalFormattingRule>());
                 Table table = Assert.Single(dataPart.TableDefinitionParts).Table;
-                Comment comment = Assert.Single(dataPart.WorksheetCommentsPart!.Comments!.CommentList!.Elements<Comment>());
+                Comment comment = Assert.Single(dataPart.WorksheetCommentsPart!.Comments!.CommentList!.Elements<Comment>(), note => note.InnerText == "Second value");
                 Threaded.ThreadedComment threadedComment = Assert.Single(
                     dataPart.WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>());
                 Hyperlink hyperlink = Assert.Single(dataPart.Worksheet.Descendants<Hyperlink>());
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("B3:B4", dataPart.Worksheet.Descendants<ConditionalFormatting>().Single().SequenceOfReferences!.InnerText);
                 Assert.Equal("A3>0", Assert.Single(conditionalRule.Elements<Formula>()).Text);
                 Assert.Equal("A4", comment.Reference!.Value);
-                Assert.Equal("A4", threadedComment.Ref!.Value);
+                Assert.Equal("B4", threadedComment.Ref!.Value);
                 Assert.Equal("B4", hyperlink.Reference!.Value);
                 Assert.Equal("D3:D4", merge.Reference!.Value);
                 Assert.Equal("F1:G4", worksheetFilter.Reference!.Value);

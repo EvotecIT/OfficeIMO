@@ -92,7 +92,8 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     result = UpdateOwnedThreadedComment(package, worksheet, id, options);
-                    WriteOwnedThreadNotes(package, worksheet, new[] { result.CellReference });
+                    string[] cells = { result.CellReference };
+                    WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, OwnedThreadNoteCells(package, worksheet, cells));
                     return true;
                 })) return;
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
@@ -113,7 +114,8 @@ namespace OfficeIMO.Excel {
                     () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root, id, options,
                     () => peoplePart.SaveRoot());
                 commentsPart.SaveRoot();
-                WriteBoundThreadNotes(new[] { result.CellReference });
+                string[] cells = { result.CellReference };
+                WriteBoundThreadNotes(cells, BoundThreadNoteCells(cells));
                 _excelDocument.MarkPackageDirty();
             });
 
@@ -140,15 +142,19 @@ namespace OfficeIMO.Excel {
             bool removed = false;
             WriteLock(() => {
                 ExcelThreadedCommentInfo? comment = GetThreadedComment(normalizedId);
-                string? cell = comment?.CellReference;
+                string[] cells = comment == null ? Array.Empty<string>() : new[] { comment.CellReference };
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
+                    HashSet<string> owned = OwnedThreadNoteCells(package, worksheet, cells);
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
-                    if (removed && cell != null) WriteOwnedThreadNotes(package, worksheet, new[] { cell });
+                    if (removed) WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, owned);
                     return removed;
                 })) return;
-                if (comment is { ParentId: null }) RequireDrawingWithoutThreadNote(comment.CellReference);
+                HashSet<string> noteCells = BoundThreadNoteCells(cells);
+                // Another thread of the cell keeps the note and its shape.
+                if (noteCells.Count > 0 && !GetThreadedComments().Any(other => other.ParentId == null && other.Id != comment!.Id
+                    && string.Equals(other.CellReference, comment.CellReference, StringComparison.OrdinalIgnoreCase))) RequireReadableCommentDrawing();
                 removed = RemoveBoundThreadedComments(normalizedId, null, removeReplies) != 0;
-                if (removed && cell != null) WriteBoundThreadNotes(new[] { cell });
+                if (removed) WriteBoundThreadNotes(cells, noteCells);
             });
 
             return removed;
@@ -159,16 +165,19 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public int RemoveThreadedCommentsAt(string address) {
             string cellReference = NormalizeThreadedCommentAddress(address, nameof(address));
+            string[] cells = { cellReference };
             int removed = 0;
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
+                    HashSet<string> owned = OwnedThreadNoteCells(package, worksheet, cells);
                     removed = RemoveOwnedThreadedComments(package, worksheet, null, cellReference, removeReplies: false);
-                    if (removed != 0) WriteOwnedThreadNotes(package, worksheet, new[] { cellReference });
+                    if (removed != 0) WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, owned);
                     return removed != 0;
                 })) return;
-                RequireDrawingWithoutThreadNote(cellReference);
+                HashSet<string> noteCells = BoundThreadNoteCells(cells);
+                if (noteCells.Count > 0) RequireReadableCommentDrawing();
                 removed = RemoveBoundThreadedComments(null, cellReference, removeReplies: false);
-                if (removed != 0) WriteBoundThreadNotes(new[] { cellReference });
+                if (removed != 0) WriteBoundThreadNotes(cells, noteCells);
             });
 
             return removed;
@@ -177,18 +186,21 @@ namespace OfficeIMO.Excel {
         private int RemoveBoundThreadedComments(string? id, string? reference, bool removeReplies) {
             var worksheet = ExcelPartRef.WorksheetForMetadata(this);
             ExcelPartRef[] parts = worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToArray();
-            int removed = RemoveThreadedCommentMarkup(parts, part => part.Root, (part, root) => {
-                if (root.FirstChild.IsNone) {
-                    byte[] markup = root.OuterXml();
-                    if (!OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) {
-                        worksheet.DeletePart(part);
-                        return;
-                    }
-                }
-                part.SaveRoot();
-            }, id, reference, removeReplies);
+            int removed = RemoveThreadedCommentMarkup(parts, part => part.Root, (part, _) => SaveOrDeleteThreads(worksheet, part), id, reference, removeReplies);
             if (removed != 0) _excelDocument.MarkPackageDirty();
             return removed;
+        }
+
+        /// <summary>Saves threads after a removal, and deletes their part when it holds nothing else either.</summary>
+        private static void SaveOrDeleteThreads(ExcelPartRef worksheet, ExcelPartRef part) {
+            if (part.Root.FirstChild.IsNone) {
+                byte[] markup = part.Root.OuterXml();
+                if (!OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) {
+                    worksheet.DeletePart(part);
+                    return;
+                }
+            }
+            part.SaveRoot();
         }
 
         private static ExcelPartRef GetOrCreateBoundThreadedCommentsPart(ExcelPartRef worksheet) =>

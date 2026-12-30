@@ -73,9 +73,8 @@ public sealed class IWorkLegacyNumbersTests {
         Assert.Equal("1", Assert.Single(worksheet.Descendants(ns + "c"), cell => (string?)cell.Attribute("r") == "D1")
             .Element(ns + "v")!.Value);
         Assert.Equal(4, worksheet.Descendants(ns + "col").Count());
-        Assert.Contains(worksheet.Descendants(ns + "col"), column => (string?)column.Attribute("min") == "2"
-            && Math.Abs(double.Parse(column.Attribute("width")!.Value, CultureInfo.InvariantCulture)
-                - (90d * 96 / 72 - 5) / 7) < 0.000001);
+        Assert.Equal(new[] { 60D, 90D, 120D, 72D }, sheet.GetColumnDefinitions()
+            .Select(column => column.Width!.Value.ToLength(sheet).ToPoints()));
     }
 
     [Theory]

@@ -113,7 +113,9 @@ namespace OfficeIMO.Tests {
                     Edit(cache, xml => {
                         string without = Regex.Replace(xml, " pivotCacheId=\"1\"", string.Empty);
                         Assert.NotEqual(xml, without);
-                        return without;
+                        string escaped = without.Replace("{725AE2AE", "&#123;725AE2AE");
+                        Assert.NotEqual(without, escaped);
+                        return escaped;
                     });
                 }
                 Edit("xl/workbook.xml", xml => xml.Replace("</x:pivotCaches>",

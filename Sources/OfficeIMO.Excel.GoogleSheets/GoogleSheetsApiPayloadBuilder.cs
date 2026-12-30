@@ -189,7 +189,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         });
                         break;
                     case GoogleSheetsAddConditionalFormatRuleRequest conditional:
-                        if (!TryBuildGridRange(sheetIds, conditional.SheetName, conditional.A1Range, out var conditionalRange)) continue;
+                        var conditionalRanges = new List<GoogleSheetsApiGridRangePayload>();
+                        foreach (string area in conditional.A1Range.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
+                            if (TryBuildGridRange(sheetIds, conditional.SheetName, area, out var conditionalRange)) conditionalRanges.Add(conditionalRange);
+                        }
+                        if (conditionalRanges.Count == 0) continue;
                         var conditionalPayload = new GoogleSheetsApiConditionalFormatRulePayload {
                             BooleanRule = new GoogleSheetsApiBooleanRulePayload {
                                 Condition = new GoogleSheetsApiBooleanConditionPayload {
@@ -199,7 +203,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                                 Format = BuildCellFormat(conditional.Format) ?? new GoogleSheetsApiCellFormatPayload(),
                             }
                         };
-                        conditionalPayload.Ranges.Add(conditionalRange);
+                        conditionalPayload.Ranges.AddRange(conditionalRanges);
                         payload.Requests.Add(new GoogleSheetsApiRequestPayload {
                             AddConditionalFormatRule = new GoogleSheetsApiAddConditionalFormatRuleRequestPayload { Rule = conditionalPayload, Index = conditional.Index }
                         });

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5170,
+  "packages": [
+    "OfficeIMO.Excel.GoogleSheets"
+  ],
+  "description": "Conditional formats that cover several separate ranges are now exported to Google Sheets. They were left out before."
+}

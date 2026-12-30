@@ -12,15 +12,24 @@ namespace OfficeIMO.Excel {
         /// not known.
         /// </summary>
         internal static void DescribeEarlierPivotFields(IReadOnlyList<PivotXml.CacheField> fields, PivotXml.PivotCacheRecords? records) {
-            PivotXml.PivotCacheRecord[] rows = records?.Elements<PivotXml.PivotCacheRecord>().ToArray() ?? Array.Empty<PivotXml.PivotCacheRecord>();
+            var values = new Dictionary<int, (HashSet<PivotFieldValue> Seen, List<PivotFieldValue> Ordered)>();
             for (int index = 0; index < fields.Count; index++) {
                 PivotXml.CacheField field = fields[index];
                 if (field.DatabaseField == false || field.SharedItems is not {
                     ContainsNumber: false, ContainsDate: false, ContainsString: false, ContainsBlank: false } items || items.ChildElements.Any()) continue;
-                int column = index;
-                field.SharedItems = BuildSharedItems(new PivotFieldValues(rows.Select(row => row.ChildElements.ElementAt(column))
-                    .Select(OriginalPivotMaterializationKey).Distinct().ToList()), null, appendItems: false);
+                values.Add(index, (new HashSet<PivotFieldValue>(), new List<PivotFieldValue>()));
             }
+            if (values.Count == 0) return;
+
+            foreach (PivotXml.PivotCacheRecord record in records?.Elements<PivotXml.PivotCacheRecord>() ?? Enumerable.Empty<PivotXml.PivotCacheRecord>()) {
+                int column = 0;
+                foreach (PivotXml.Element item in record.ChildElements) {
+                    if (!values.TryGetValue(column++, out var found)) continue;
+                    PivotFieldValue value = OriginalPivotMaterializationKey(item);
+                    if (found.Seen.Add(value)) found.Ordered.Add(value);
+                }
+            }
+            foreach (var entry in values) fields[entry.Key].SharedItems = BuildSharedItems(new PivotFieldValues(entry.Value.Ordered), null, appendItems: false);
         }
 
         /// <summary>

@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
             Dictionary<int, ExcelRowInfo> rowDefinitions = sheet.GetRowDefinitions().ToDictionary(row => row.Index);
             bool defaultRowsHidden = sheet.DefaultRowsHidden;
             List<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions().ToList();
-            ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(options.Fonts);
+            ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(options);
             List<ExcelMergedRangeInfo> merges = sheet.GetMergedRanges()
                 .Where(merge => Intersects(merge.StartRow, merge.StartColumn, merge.EndRow, merge.EndColumn, firstRow, firstColumn, lastRow, lastColumn))
                 .ToList();
@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                double width = ResolveColumnWidth(geometry, definition, options);
+                double width = ResolveColumnWidth(geometry, definition);
                 columns.Add(new ExcelVisualColumn(column, x, width));
                 x += width;
             }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                double height = ResolveRowHeight(definition, options);
+                double height = ResolveRowHeight(geometry, definition);
                 rows.Add(new ExcelVisualRow(row, y, height));
                 y += height;
             }
@@ -408,11 +408,11 @@ namespace OfficeIMO.Excel {
 
                     height = 0D;
                     for (int row = merge.StartRow; row <= merge.EndRow; row++) {
-                        height += ResolveVisibleRowHeight(row, rowDefinitions, defaultRowsHidden, options);
+                        height += ResolveVisibleRowHeight(geometry, row, rowDefinitions, defaultRowsHidden, options);
                     }
 
                     x = ResolveRelativeColumnOffset(geometry, firstColumn, merge.StartColumn, 0, columnDefinitions, options);
-                    y = ResolveRelativeRowOffset(firstRow, merge.StartRow, 0, rowDefinitions, defaultRowsHidden, options);
+                    y = ResolveRelativeRowOffset(geometry, firstRow, merge.StartRow, 0, rowDefinitions, defaultRowsHidden, options);
                 } else {
                     ExcelVisualColumn[] visibleColumns = columnsByIndex.Values
                         .Where(column => column.Index >= Math.Max(firstColumn, merge.StartColumn) && column.Index <= Math.Min(lastColumn, merge.EndColumn))
@@ -485,7 +485,7 @@ namespace OfficeIMO.Excel {
                 return drawingObjects;
             }
 
-            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns), drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects))) {
+            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns), drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options)) {
                 if (!drawing.IncludedIn(options)) continue;
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
@@ -981,10 +981,11 @@ namespace OfficeIMO.Excel {
             var bodies = new List<ExcelVisualCommentBody>();
             Dictionary<string, ExcelCommentInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
             IReadOnlyList<ExcelThreadedCommentInfo> messages = sheet.GetThreadedComments();
+            Func<ExcelCommentInfo, bool> isBehindThread = ExcelSheet.NotesBehind(messages);
             var threadCells = new HashSet<string>(messages.Select(message => message.CellReference), StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, ExcelCommentInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
-                if (threadCells.Contains(reference) && ExcelSheet.IsThreadPlaceholder(pair.Value)) continue;
+                if (isBehindThread(pair.Value)) continue;
                 if (!TryResolveVisibleExportCell(reference, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
                     continue;
                 }
@@ -992,7 +993,8 @@ namespace OfficeIMO.Excel {
                 string source = sheet.Name + "!" + sourceCell;
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: false, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
-                    if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
+                    // A note beside a thread is shown in the callout of the thread.
+                    if (options.Includes(ExcelImageExportContent.CommentBodies) && !threadCells.Contains(reference) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
@@ -1031,12 +1033,13 @@ namespace OfficeIMO.Excel {
                     : replies.Count.ToString(CultureInfo.InvariantCulture) + " Excel threaded comment bodies are not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.";
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: true, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
+                    ExcelCommentInfo? note = comments.TryGetValue(group.Key, out ExcelCommentInfo? stored) && !isBehindThread(stored) ? stored : null;
                     if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
-                        ResolveThreadedCommentTitle(replies),
-                        FormatThreadedCommentBody(replies),
+                        note == null ? ResolveThreadedCommentTitle(replies) : note.Author,
+                        (note == null ? string.Empty : NormalizeCommentBodyText(note.Text) + "\n") + FormatThreadedCommentBody(replies),
                         Array.Empty<ExcelVisualTextRun>(),
                         bodyObstacles,
                         out ExcelVisualCommentBody body)) {

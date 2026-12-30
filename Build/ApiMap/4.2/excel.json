@@ -21,6 +21,26 @@
         "before": "sheet.Range(\"B2:B100\").Validation().List(\"Office\", \"Remote\"); // other values were accepted",
         "after": "sheet.Range(\"B2:B100\").Validation().List(\"Office\", \"Remote\");\nsheet.UpdateDataValidations(\"B2:B100\", rule => rule.ShowErrorMessage = false);"
       }
+    },
+    {
+      "id": "excel-note-or-thread",
+      "title": "A cell takes either a note or one thread",
+      "action": "behavior",
+      "old": [
+        "ExcelSheet.AddThreadedComment",
+        "ExcelSheet.AddThreadedComments",
+        "ExcelSheet.AddComment",
+        "ExcelSheet.ClearComment",
+        "ExcelSheet.ClearComments",
+        "ExcelSheet.UpdateComments",
+        "ExcelRange.Clear"
+      ],
+      "replacement": "Excel hides a thread on a cell that also has a note, shows only the first of several threads on a cell, and drops the hidden ones when it saves. Adding a thread to a cell with a note or a thread, or a note to a cell with a thread, now throws `InvalidOperationException`. Add to an existing thread with `ReplyToThreadedComment`. For a cell with a note, use another cell, or remove the note with `ClearComment` and add its text as the first message of the thread. `ClearComment`, `ClearComments` and `UpdateComments` leave the note behind a thread alone; remove a thread with `RemoveThreadedComment` or `RemoveThreadedCommentsAt`. Clearing the comments of a range removes its threads too.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.AddComment(\"B2\", \"Check the total\", \"Anna\");\nsheet.AddThreadedComment(\"B2\", \"Corrected\", \"Ben\");",
+        "after": "ExcelThreadedCommentResult thread = sheet.AddThreadedComment(\"B2\", \"Check the total\", \"Anna\");\nsheet.ReplyToThreadedComment(thread.Id, \"Corrected\", \"Ben\");"
+      }
     }
   ]
 }

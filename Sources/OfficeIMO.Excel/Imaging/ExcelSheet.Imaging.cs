@@ -370,14 +370,17 @@ namespace OfficeIMO.Excel {
                 ? value
                 : read(WorksheetMetadataRoot);
 
-        internal ExcelWorksheetGeometryIndex ReadImagingGeometry(OfficeFontFaceCollection? fonts) {
+        internal ExcelWorksheetGeometryIndex ReadImagingGeometry(ExcelImageExportOptions options) {
             OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);
-            double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, fonts);
-            if (_excelDocument.TryReadOwnedWorksheet(DeferredEntry,
+            double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, options.Fonts);
+            if (!_excelDocument.TryReadOwnedWorksheet(DeferredEntry,
                 worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true),
-                out ExcelWorksheetGeometryIndex geometry)) return geometry;
-            ExcelWorksheetGrid grid = GetOrCreateSheetData();
-            return ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true);
+                out ExcelWorksheetGeometryIndex geometry)) {
+                ExcelWorksheetGrid grid = GetOrCreateSheetData();
+                geometry = ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true);
+            }
+            geometry.UseExportSizes(options.ColumnWidthOverride, options.RowHeightOverride);
+            return geometry;
         }
 
         internal IReadOnlyList<ExcelWorksheetSparklineInfo> ReadImagingSparklines() =>
@@ -530,7 +533,7 @@ namespace OfficeIMO.Excel {
             }
 
             IReadOnlyList<ExcelColumnInfo> columns = GetColumnDefinitions();
-            ExcelWorksheetGeometryIndex geometry = ReadImagingGeometry(options.Fonts);
+            ExcelWorksheetGeometryIndex geometry = ReadImagingGeometry(options);
             Dictionary<int, ExcelRowInfo> rows = GetRowDefinitions().ToDictionary(row => row.Index);
             cancellationToken.ThrowIfCancellationRequested();
             bool defaultRowsHidden = DefaultRowsHidden;
@@ -553,12 +556,12 @@ namespace OfficeIMO.Excel {
                     x += ResolveVisibleColumnWidth(geometry, --left, columns, options);
                 while (y < 0 && top > 1 && row - top < ExcelImageExportLimits.MaximumAnchorSpanCells) {
                     rows.TryGetValue(--top, out var definition);
-                    y += ResolveVisibleRowHeight(top, definition, rows, defaultRowsHidden, options);
+                    y += ResolveVisibleRowHeight(geometry, top, definition, rows, defaultRowsHidden, options);
                 }
                 firstColumn = Math.Min(firstColumn, left);
                 firstRow = Math.Min(firstRow, top);
                 lastColumn = Math.Max(lastColumn, ResolveLastVisualColumn(geometry, column, (int)Math.Ceiling(bounds.Right), columns, options));
-                lastRow = Math.Max(lastRow, ResolveLastVisualRow(row, (int)Math.Ceiling(bounds.Bottom), rows, defaultRowsHidden, options));
+                lastRow = Math.Max(lastRow, ResolveLastVisualRow(geometry, row, (int)Math.Ceiling(bounds.Bottom), rows, defaultRowsHidden, options));
             }
 
             ExcelWorksheetGeometryIndex? hiddenCells = options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) ? null : geometry;
@@ -583,8 +586,11 @@ namespace OfficeIMO.Excel {
                         if (cells.IsHidden) continue;
                         ExpandCells(cells);
                         if (image.Rotation != 0D || cells.OffsetX < OfficeLength.Zero || cells.OffsetY < OfficeLength.Zero) {
-                            int width = ExcelImageExportLimits.ExtentPixels(cells.Width), height = ExcelImageExportLimits.ExtentPixels(cells.Height);
                             int offsetX = ExcelImageExportLimits.OffsetPixels(cells.OffsetX), offsetY = ExcelImageExportLimits.OffsetPixels(cells.OffsetY);
+                            int width = (int)Math.Ceiling(ExcelRangeVisualSnapshotBuilder.ResolveImageWidth(geometry, options, cells.Column, columns, cells.Column, offsetX,
+                                ExcelImageExportLimits.ExtentPixels(cells.Width), cells.ToColumn, ExcelImageExportLimits.OffsetPixels(cells.ToOffsetX)));
+                            int height = (int)Math.Ceiling(ExcelRangeVisualSnapshotBuilder.ResolveImageHeight(geometry, options, cells.Row, rows, defaultRowsHidden, cells.Row, offsetY,
+                                ExcelImageExportLimits.ExtentPixels(cells.Height), cells.ToRow, ExcelImageExportLimits.OffsetPixels(cells.ToOffsetY)));
                             if (image.IsQuarterTurned) {
                                 offsetX += (width - height) / 2;
                                 offsetY += (height - width) / 2;
@@ -599,7 +605,7 @@ namespace OfficeIMO.Excel {
             if (options.Includes(ExcelImageExportContent.Charts)) {
                 foreach (ExcelChart chart in DrawnCharts) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
+                    if (chart.TryGetSnapshot(geometry, options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
                         if (chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight)) {
                             ExpandAbsoluteVisualAnchor(geometry, absoluteX, absoluteY, absoluteWidth, absoluteHeight, columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
                         } else if (hiddenCells == null || chart.TryPlaceInVisibleCells(geometry, defaultRowsHidden, ref snapshot)) {
@@ -622,7 +628,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects))) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!drawing.IncludedIn(options) || !drawing.IsRenderable || drawing.HiddenAt.HasValue) continue;
                     if (drawing.Absolute is { } origin) {
@@ -702,7 +708,7 @@ namespace OfficeIMO.Excel {
 
             firstRow = Math.Min(firstRow, rowIndex);
             firstColumn = Math.Min(firstColumn, columnIndex);
-            lastRow = Math.Max(lastRow, ResolveVisualMarkerLastRow(toRow, toOffsetY, rowIndex, heightPixels, rows, defaultRowsHidden, options));
+            lastRow = Math.Max(lastRow, ResolveVisualMarkerLastRow(geometry, toRow, toOffsetY, rowIndex, heightPixels, rows, defaultRowsHidden, options));
             lastColumn = Math.Max(lastColumn, ResolveVisualMarkerLastColumn(geometry, toColumn, toOffsetX, columnIndex, widthPixels, columns, options));
         }
 
@@ -720,8 +726,8 @@ namespace OfficeIMO.Excel {
             ref int lastColumn) {
             int startColumn = ResolveColumnAtAbsoluteOffset(geometry, ExcelImageExportLimits.ClampAbsoluteOffsetPixels(xPixels), columns, options);
             int endColumn = ResolveColumnAtAbsoluteOffset(geometry, ExcelImageExportLimits.SaturatingAddAbsoluteOffset(xPixels, widthPixels), columns, options);
-            int startRow = ResolveRowAtAbsoluteOffset(ExcelImageExportLimits.ClampAbsoluteOffsetPixels(yPixels), rows, options);
-            int endRow = ResolveRowAtAbsoluteOffset(ExcelImageExportLimits.SaturatingAddAbsoluteOffset(yPixels, heightPixels), rows, options);
+            int startRow = ResolveRowAtAbsoluteOffset(geometry, ExcelImageExportLimits.ClampAbsoluteOffsetPixels(yPixels), rows, options);
+            int endRow = ResolveRowAtAbsoluteOffset(geometry, ExcelImageExportLimits.SaturatingAddAbsoluteOffset(yPixels, heightPixels), rows, options);
             firstColumn = Math.Min(firstColumn, startColumn);
             lastColumn = Math.Max(lastColumn, endColumn);
             firstRow = Math.Min(firstRow, startRow);
@@ -734,7 +740,7 @@ namespace OfficeIMO.Excel {
             int maximumColumn = Math.Min(16384, ExcelImageExportLimits.MaximumAnchorSpanCells);
             for (int column = 1; column <= maximumColumn; column++) {
                 ExcelColumnInfo? definition = columns.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);
-                double width = ResolveColumnWidth(geometry, definition, options);
+                double width = ResolveColumnWidth(geometry, definition);
                 if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     width = 0D;
                 }
@@ -749,13 +755,13 @@ namespace OfficeIMO.Excel {
             return maximumColumn;
         }
 
-        private static int ResolveRowAtAbsoluteOffset(int offsetPixels, IReadOnlyDictionary<int, ExcelRowInfo> rows, ExcelImageExportOptions options) {
+        private static int ResolveRowAtAbsoluteOffset(ExcelWorksheetGeometryIndex geometry, int offsetPixels, IReadOnlyDictionary<int, ExcelRowInfo> rows, ExcelImageExportOptions options) {
             offsetPixels = ExcelImageExportLimits.ClampAbsoluteOffsetPixels(offsetPixels);
             double cursor = 0D;
             int maximumRow = Math.Min(1048576, ExcelImageExportLimits.MaximumAnchorSpanCells);
             for (int row = 1; row <= maximumRow; row++) {
                 rows.TryGetValue(row, out ExcelRowInfo? definition);
-                double height = ResolveRowHeight(definition, options);
+                double height = ResolveRowHeight(geometry, definition);
                 if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     height = 0D;
                 }
@@ -786,13 +792,13 @@ namespace OfficeIMO.Excel {
             return column;
         }
 
-        private static int ResolveLastVisualRow(int startRow, int heightPixels, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, ExcelImageExportOptions options) {
+        private static int ResolveLastVisualRow(ExcelWorksheetGeometryIndex geometry, int startRow, int heightPixels, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, ExcelImageExportOptions options) {
             double remaining = Math.Max(1D, ExcelImageExportLimits.ClampExtentPixels(heightPixels));
             int row = startRow;
             int stopRow = Math.Min(1048576, startRow + ExcelImageExportLimits.MaximumAnchorSpanCells);
             while (row < stopRow) {
                 rows.TryGetValue(row, out ExcelRowInfo? definition);
-                remaining -= ResolveVisibleRowHeight(row, definition, rows, defaultRowsHidden, options);
+                remaining -= ResolveVisibleRowHeight(geometry, row, definition, rows, defaultRowsHidden, options);
                 if (remaining <= 0D) {
                     return row;
                 }
@@ -812,24 +818,24 @@ namespace OfficeIMO.Excel {
                 return 0D;
             }
 
-            return ResolveColumnWidth(geometry, definition, options);
+            return ResolveColumnWidth(geometry, definition);
         }
 
-        private static double ResolveVisibleRowHeight(int rowIndex, ExcelRowInfo? definition, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, ExcelImageExportOptions options) {
+        private static double ResolveVisibleRowHeight(ExcelWorksheetGeometryIndex geometry, int rowIndex, ExcelRowInfo? definition, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, ExcelImageExportOptions options) {
             if (IsHiddenRow(rowIndex, rows, defaultRowsHidden) && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 return 0D;
             }
 
-            return ResolveRowHeight(definition, options);
+            return ResolveRowHeight(geometry, definition);
         }
 
-        private static double ResolveColumnWidth(ExcelWorksheetGeometryIndex geometry, ExcelColumnInfo? definition, ExcelImageExportOptions options) {
-            return geometry.GetExportColumnWidthPixels(definition?.StartIndex ?? 0, options.DefaultColumnWidth.ToPixels());
+        private static double ResolveColumnWidth(ExcelWorksheetGeometryIndex geometry, ExcelColumnInfo? definition) {
+            return geometry.GetShownLength(definition?.StartIndex ?? 0, horizontal: true).ToPixels();
         }
 
-        private static double ResolveRowHeight(ExcelRowInfo? definition, ExcelImageExportOptions options) {
+        private static double ResolveRowHeight(ExcelWorksheetGeometryIndex geometry, ExcelRowInfo? definition) {
             if (definition?.StoredHeight== null) {
-                return options.DefaultRowHeight.ToPixels();
+                return geometry.DefaultRowHeightPixels;
             }
 
             return Math.Max(1D, OfficeRounding.Round(definition.StoredHeight.Value * 96D / 72D, 2));

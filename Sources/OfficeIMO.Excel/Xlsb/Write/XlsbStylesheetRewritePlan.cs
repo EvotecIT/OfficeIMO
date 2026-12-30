@@ -187,6 +187,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private sealed record Collection(int Begin, int End, int OriginalCount, IReadOnlyList<XlsbGeneratedRecord> Added);
 
+        /// <summary>Adds differential formats behind the ones of a Styles part.</summary>
+        internal static byte[] AppendDifferentialFormats(byte[] stylesheet, int existing, IReadOnlyList<XlsbGeneratedRecord> added, long maximumBytes) =>
+            RewriteCollections(stylesheet, new[] { new Collection(BrtBeginDxfs, BrtEndDxfs, existing, added) }, maximumBytes);
+
         private static byte[] RewriteCollections(byte[] sourcePartBytes, IReadOnlyList<Collection> collections, long maximumBytes) {
             using var input = new MemoryStream(sourcePartBytes, writable: false);
             var records = XlsbRecordReader.ReadAll(input);
