@@ -533,6 +533,19 @@ namespace OfficeIMO.Tests.Pdf {
             });
         }
 
+        [Fact]
+        public void WrappedFooterTextKeepsAnEmptyFirstLine() {
+            Assert.Equal(LongLine("A\n"), LongLine("\n"), 2);
+
+            static double LongLine(string start) {
+                byte[] bytes = PdfDocument.Create()
+                    .Footer(footer => footer.Zones(start + new string('x', 200), null, null))
+                    .Paragraph(p => p.AddText("Body")).ToBytes();
+                using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
+                return pdf.GetPage(1).Letters.Where(letter => letter.Value == "x").Max(letter => letter.StartBaseLine.Y);
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

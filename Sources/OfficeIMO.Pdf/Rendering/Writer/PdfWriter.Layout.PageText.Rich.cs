@@ -124,7 +124,8 @@ internal static partial class PdfWriter {
         double x,
         PdfCreateOptions options,
         double? lineBoxWidth,
-        OfficeAlignment alignment) {
+        OfficeAlignment alignment,
+        int? bidiLevel) {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> line = lines[lineIndex];
             RichSeg[] segments = BuildPageTextSegments(line, baseFont, defaultFontSize, options);
@@ -136,6 +137,7 @@ internal static partial class PdfWriter {
                         ? Math.Max(0D, lineBoxWidth.Value - lineWidth)
                         : 0D
                 : 0D;
+            BidiLineLayout? bidiLine = LayoutPageTextBidiLine(segments, bidiLevel, options);
             double cursorX = x + dx;
             for (int runIndex = 0; runIndex < line.Count; runIndex++) {
                 PdfTextRun run = line[runIndex];
@@ -144,7 +146,8 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
-                cursorX += run.HorizontalOffset;
+                if (bidiLine != null) cursorX = x + dx + bidiLine.VisualX[runIndex];
+                else cursorX += run.HorizontalOffset;
 
                 PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
                 PdfNamedFontFace? namedFont = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolvedNamedFont)

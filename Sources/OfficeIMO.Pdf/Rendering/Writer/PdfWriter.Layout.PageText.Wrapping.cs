@@ -14,16 +14,17 @@ internal static partial class PdfWriter {
         double objects = CombineHeaderFooterInlineWidths(
             MeasureHeaderFooterImagesWidth(isHeader ? options.GetHeaderImagesForPage(variantPage) : options.GetFooterImagesForPage(variantPage), alignment),
             MeasureHeaderFooterShapesWidth(isHeader ? options.GetHeaderShapesForPage(variantPage) : options.GetFooterShapesForPage(variantPage), alignment));
-        double lineWidth = objects > 0D ? room - objects - HeaderFooterInlineGap : page - left - right;
-        // Objects that fill the page leave no line worth wrapping to.
-        lineWidth = Math.Max(lineWidth, fontSize * 4D);
-        double limit = options.WrapsRunningTextAtMargins || objects > 0D ? lineWidth : Math.Max(room, lineWidth);
+        double content = page - left - right, taken = objects > 0D ? objects + HeaderFooterInlineGap : 0D;
+        // Beside wide objects the text may pass the margin rather than wrap to a sliver.
+        double lineWidth = content - taken >= content / 2D ? content - taken : Math.Max(room - taken, fontSize * 4D);
+        double limit = options.WrapsRunningTextAtMargins ? lineWidth : Math.Max(room - taken, lineWidth);
         if (MeasurePageTextRuns(runs, font, fontSize, options) <= limit) return runs;
 
         var wrapped = new List<PdfTextRun>();
+        bool first = true;
         foreach (IReadOnlyList<PdfTextRun> line in BuildPageTextLineRuns(runs)) {
-            if (wrapped.Count > 0) wrapped.Add(LineBreak(wrapped[wrapped.Count - 1]));
-            else if (line.Count == 0) wrapped.Add(LineBreak(runs[0]));
+            if (!first) wrapped.Add(LineBreak(wrapped.Count > 0 ? wrapped[wrapped.Count - 1] : runs[0]));
+            first = false;
             if (MeasurePageTextLineRuns(line, BuildPageTextSegments(line, font, fontSize, options)) <= limit) wrapped.AddRange(line);
             else WrapPageTextLine(line, lineWidth, run => MeasurePageTextLineRuns(new[] { run }, BuildPageTextSegments(new[] { run }, font, fontSize, options)), wrapped);
         }
@@ -31,6 +32,12 @@ internal static partial class PdfWriter {
     }
 
     private static PdfTextRun LineBreak(PdfTextRun style) => CreateStyledTextRun("\n", style, style.StandardFont).WithHorizontalOffset(0D);
+
+    private static PdfTextRun SlicePageTextRun(PdfTextRun run, int start, int end) {
+        if (start == 0 && end == (run.Text?.Length ?? 0) || end == 0) return run;
+        PdfTextRun part = CreateStyledTextRun(run.Text!.Substring(start, end - start), run, run.StandardFont);
+        return start == 0 ? part : part.WithHorizontalOffset(0D);
+    }
 
     private static void WrapPageTextLine(IReadOnlyList<PdfTextRun> line, double lineWidth, Func<PdfTextRun, double> measure, List<PdfTextRun> output) {
         // A word can change its style or font inside, so it is a list of pieces.
@@ -51,7 +58,7 @@ internal static partial class PdfWriter {
                 int end = start + 1;
                 while (end < text.Length && IsBreakingSpace(text[end]) == space) end++;
                 if (space) AddWord();
-                (space ? spaces : word).Add((run, start, end, measure(Slice(run, start, end))));
+                (space ? spaces : word).Add((run, start, end, measure(SlicePageTextRun(run, start, end))));
                 start = end;
             }
         }
@@ -73,7 +80,7 @@ internal static partial class PdfWriter {
 
         void AddCharacters(PdfTextRun run, int start, int end) {
             foreach (string element in OfficeTextElements.Enumerate(run.Text.Substring(start, end - start))) {
-                double width = measure(Slice(run, start, start + element.Length));
+                double width = measure(SlicePageTextRun(run, start, start + element.Length));
                 if (used > 0D && used + width > lineWidth) Break();
                 Append(run, start, start + element.Length, width);
                 start += element.Length;
@@ -93,7 +100,7 @@ internal static partial class PdfWriter {
         }
 
         void Close() {
-            if (open != null) output.Add(Slice(open, openStart, openEnd));
+            if (open != null) output.Add(SlicePageTextRun(open, openStart, openEnd));
             open = null;
         }
 
@@ -102,12 +109,6 @@ internal static partial class PdfWriter {
             output.Add(LineBreak(line[0]));
             spaces.Clear();
             used = 0D;
-        }
-
-        static PdfTextRun Slice(PdfTextRun run, int start, int end) {
-            if (start == 0 && end == (run.Text?.Length ?? 0) || end == 0) return run;
-            PdfTextRun part = CreateStyledTextRun(run.Text!.Substring(start, end - start), run, run.StandardFont);
-            return start == 0 ? part : part.WithHorizontalOffset(0D);
         }
 
         static bool IsBreakingSpace(char value) => char.IsWhiteSpace(value) && value != '\u00A0' && value != '\u202F';

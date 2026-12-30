@@ -6,5 +6,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Header and footer text that is wider than the page now wraps in PDF files instead of running off the page and stopping the export. Excel headers and footers wrap between the margins, and footers with several lines grow up from the bottom line, as in Excel."
+  "description": "Header and footer text that is wider than the page now wraps in PDF files instead of running off the page and stopping the export. Excel headers and footers wrap between the margins, and footers with several lines grow up from the bottom line, as in Excel. Hebrew and Arabic words in headers and footers now read from right to left."
 }

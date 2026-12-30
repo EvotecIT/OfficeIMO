@@ -223,6 +223,23 @@ public class PdfParagraphAutoDirectionTests {
         Assert.True(letters.Min(static letter => letter.StartBaseLine.X) > options.MarginLeft.ToPoints() + 100D);
     }
 
+    [Fact]
+    public void HeaderAndFooterRunsReadFromRightToLeft() {
+        byte[] bytes = PdfDocument.Create(CreateOptions())
+            .Header(header => header.Text(text => text.Text("אב").Text(" AA AA ").Text("גד")))
+            .Footer(footer => footer.Zones(null, null, "אב AA AA גד"))
+            .Paragraph(p => p.AddText("A"))
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var page = pdf.GetPage(1);
+        foreach (bool header in new[] { true, false }) {
+            var line = page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value) && (header ? letter.StartBaseLine.Y > page.Height - 60D : letter.StartBaseLine.Y < 60D))
+                .OrderBy(static letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X));
+            Assert.Equal("דגAAAAבא", string.Concat(line.Select(static letter => letter.Value)));
+        }
+    }
+
     private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
             .FontFamily(new PdfEmbeddedFontFamily("Auto Direction",

@@ -163,7 +163,9 @@ internal static partial class PdfWriter {
         OfficeAlignment alignment = OfficeAlignment.Left) {
         var lines = BuildPageTextLineRuns(runs);
         double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize, opts);
-        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment);
+        int? bidiLevel = ResolvePageTextBidiLevel(runs);
+        if (bidiLevel.HasValue) lines = lines.ConvertAll(line => SplitPageTextBidiRuns(line, bidiLevel.Value));
+        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment, bidiLevel);
 
         var content = new ContentStreamBuilder(sb)
             .BeginText()
@@ -188,6 +190,7 @@ internal static partial class PdfWriter {
                 content.TextRise(0D);
                 currentTextRise = 0D;
             }
+            BidiLineLayout? bidiLine = LayoutPageTextBidiLine(segments, bidiLevel, opts);
             double cursorX = x + dx;
             for (int runIndex = 0; runIndex < line.Count; runIndex++) {
                 PdfTextRun run = line[runIndex];
@@ -197,7 +200,8 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
-                cursorX += run.HorizontalOffset;
+                if (bidiLine != null) cursorX = x + dx + bidiLine.VisualX[runIndex];
+                else cursorX += run.HorizontalOffset;
 
                 PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
                 PdfNamedFontFace? namedFont = opts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolvedNamedFont)
@@ -216,7 +220,7 @@ internal static partial class PdfWriter {
                 content
                     .TextMatrix(cursorX, baselines[lineIndex])
                     .FillColor(ResolvePageTextColor(run.Color ?? color, opts))
-                    .ShowText((segment.KerningCommand ?? EncodeTextShowCommand(text, runFont, namedFont, opts, run.FeatureSettings, run.TextDirection)).WithSourceText(run.SourceText), runFontSize, textRise);
+                    .ShowText((bidiLine?.Commands?[runIndex] ?? segment.KerningCommand ?? EncodeTextShowCommand(text, runFont, namedFont, opts, run.FeatureSettings, run.TextDirection)).WithSourceText(run.SourceText), runFontSize, textRise);
                 ResetRichTextSpacing(content, run.HorizontalTextScaling, (run.CharacterSpacing.ToPoints()));
                 cursorX += GetRichSegmentWidth(segment);
             }
@@ -228,6 +232,33 @@ internal static partial class PdfWriter {
 
         content.EndText();
     }
+
+    /// <summary>The direction of header or footer text with right-to-left letters, from its first strong letter; null without such letters.</summary>
+    private static int? ResolvePageTextBidiLevel(System.Collections.Generic.IReadOnlyList<PdfTextRun> runs) =>
+        runs.Any(static run => run.InlineElement == null && OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) ? ResolveRightToLeftParagraph(runs) ? 1 : 0 : null;
+
+    /// <summary>Splits the runs of a line where the direction changes, so that each can take its own place on the line.</summary>
+    private static System.Collections.Generic.IReadOnlyList<PdfTextRun> SplitPageTextBidiRuns(System.Collections.Generic.IReadOnlyList<PdfTextRun> line, int level) {
+        if (line.Any(static run => run.InlineElement != null)) return line;
+        int[] scalars = OfficeUnicodeBidi.ToScalars(string.Concat(line.Select(static run => run.Text)), out int[] starts);
+        byte[] levels = OfficeUnicodeBidi.Resolve(scalars, level).GetLineLevels(0, scalars.Length);
+        var result = new System.Collections.Generic.List<PdfTextRun>();
+        int offset = 0, scalar = 0;
+        foreach (PdfTextRun run in line) {
+            int start = 0, end = offset + run.Text.Length, first = scalar;
+            for (; scalar < scalars.Length && starts[scalar] < end; scalar++) {
+                if (scalar == first || levels[scalar] == levels[scalar - 1]) continue;
+                result.Add(SlicePageTextRun(run, start, starts[scalar] - offset));
+                start = starts[scalar] - offset;
+            }
+            result.Add(SlicePageTextRun(run, start, run.Text.Length));
+            offset = end;
+        }
+        return result;
+    }
+
+    private static BidiLineLayout? LayoutPageTextBidiLine(RichSeg[] segments, int? level, PdfCreateOptions options) => level.HasValue
+        ? CreateBidiLineLayout(segments.ToList(), new BidiParagraphLine(level.Value), 0D, authoredDirection: false, options, reorderTabs: false) : null;
 
     private static PdfStandardFont ResolvePageTextRunFont(PdfTextRun run, PdfStandardFont baseFont) {
         PdfStandardFont runBaseFont = run.StandardFont ?? baseFont;
