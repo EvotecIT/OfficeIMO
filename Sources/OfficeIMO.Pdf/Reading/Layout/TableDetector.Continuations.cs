@@ -59,8 +59,10 @@ internal static partial class TableDetector {
             double left = table.Columns[0].From - slack;
             double right = table.Columns[table.Columns.Count - 1].To + slack;
             double firstRowY = table.SourceLines.Max(static line => line.Y);
+            // The subscripts of a label such as "q" with an "x" below it reach further down than its line.
             TextLayoutEngine.TextLine[] candidates = pageLines
-                .Where(line => !owned.Contains(line) && line.Y > firstRowY + 0.5D && line.Y - firstRowY <= pitch * 2D &&
+                .Where(line => !owned.Contains(line) && line.Y > firstRowY + 0.5D && line.Y - firstRowY <= pitch * 3D &&
+                    line.Spans.Min(static span => span.Y) - firstRowY <= pitch * 2D &&
                     line.XStart >= left && line.XEnd <= right && !string.IsNullOrWhiteSpace(line.Text))
                 .ToArray();
             consumeWork?.Invoke(candidates.Length + 1);

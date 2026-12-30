@@ -103,6 +103,21 @@ public sealed class PdfTextTableBoundaryTests {
         Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(row => row.ToArray()));
     }
 
+    [Fact]
+    public void LabelsWithSubscriptsStayTheHeaderOfTheirTable() {
+        string[][] rows = { new[] { "Age", "q", "l" }, new[] { "0-1", "0.0048", "100,000" }, new[] { "1-2", "0.0003", "99,520" }, new[] { "2-3", "0.0002", "99,490" }, new[] { "3-4", "0.0002", "99,468" } };
+        var content = new StringBuilder();
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++)
+            Text(content, 72 + cell * 120, row == 0 ? 700.3 : 690 - row * 10, rows[row][cell]);
+        // Set at one point under a matrix that enlarges it, as many typesetters do.
+        foreach (double x in new[] { 197.4, 317.4 }) content.Append(FormattableString.Invariant($"BT /F1 1 Tf 5.5 0 0 5.5 {x} 697.3 Tm (x) Tj ET\n"));
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] { "Age", "qx", "lx" }, table.Rows[0].Select(cell => cell.Replace(" ", string.Empty)));
+        Assert.Equal(rows.Length, table.Rows.Count);
+    }
+
     private static void Text(StringBuilder content, double x, double y, string text, string font = "/F1") =>
         content.Append("BT ").Append(font).Append(FormattableString.Invariant($" 9 Tf 1 0 0 1 {x} {y} Tm (")).Append(text).Append(") Tj ET\n");
 
