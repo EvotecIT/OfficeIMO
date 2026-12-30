@@ -100,16 +100,16 @@ internal static partial class OpenDocumentReaderAdapter {
         };
     }
 
-    /// <summary>Counts the header and the rows that extraction keeps, without long blank stretches, up to a maximum.</summary>
+    /// <summary>Counts the header and the rows that extraction keeps, without long blank stretches, up to a maximum of rows below the header.</summary>
     private static long CountKeptRows(OdsSheet sheet, OdsUsedRange range, long maximum, CancellationToken cancellationToken) {
-        long kept = 1;
+        long kept = 0;
         for (long row = range.FirstRow; row <= range.LastRow && kept <= maximum;) {
             cancellationToken.ThrowIfCancellationRequested();
             long run = Math.Min(sheet.CountRowRun(row, out bool blank), range.LastRow - row + 1);
             if (!blank || run <= MaxBlankRows) kept += run;
             row += run;
         }
-        return kept;
+        return Math.Min(kept, maximum + 1);
     }
 
     internal static string ToA1(long row, long column) {

@@ -41,6 +41,17 @@ public sealed class ReaderLargePackageDefaultsTests {
     }
 
     [Fact]
+    public void OpenDocumentSheetKeepsItsColumnsWhenOnlyAFewOfItsRowsAreRead() {
+        byte[] source = RepeatedRowSheet(rows: 100_000, columns: 400);
+
+        ReaderTable table = Assert.Single(Read(source, "repeated.fods", new ReaderOptions { MaxTableRows = 10 }).Chunks
+            .SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
+
+        Assert.Equal(10, table.Rows.Count);
+        Assert.All(table.Rows, row => Assert.Equal(400, row.Count));
+    }
+
+    [Fact]
     public void OpenDocumentTextWithManyLinks() {
         OdtDocument document = OdtDocument.Create();
         for (int index = 0; index < 5_000; index++) document.AddParagraph("See ").AddHyperlink("page " + index, "https://example.com/" + index);
@@ -52,8 +63,7 @@ public sealed class ReaderLargePackageDefaultsTests {
 
     [Fact]
     public void SmallOpenDocumentSheetThatRepeatsARowAMillionTimesIsRefused() {
-        const string rows = "<table:table-row table:number-rows-repeated=\"1000000\"><table:table-cell table:number-columns-repeated=\"16000\" office:value-type=\"string\"><text:p>x</text:p></table:table-cell></table:table-row>";
-        byte[] source = Encoding.UTF8.GetBytes("<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.4\" office:mimetype=\"application/vnd.oasis.opendocument.spreadsheet\"><office:body><office:spreadsheet><table:table table:name=\"S\"><table:table-column table:number-columns-repeated=\"16000\"/>" + rows + "</table:table></office:spreadsheet></office:body></office:document>");
+        byte[] source = RepeatedRowSheet(rows: 1_000_000, columns: 16_000);
         var options = new ReaderOptions { MaxTableRows = int.MaxValue };
 
         Assert.Throws<OfficeLimitExceededException>(() => Read(source, "small.fods", options));
@@ -99,6 +109,12 @@ public sealed class ReaderLargePackageDefaultsTests {
         int Pages(EpubLoadOptions load) => new OfficeDocumentReaderBuilder().AddEpubHandler(new ReaderEpubOptions { LoadOptions = load }).Build()
             .ReadDocument(new MemoryStream(source), "book.epub", ReaderOptions.CreateSafeIngestion()).Pages.Count;
     }
+
+    private static byte[] RepeatedRowSheet(int rows, int columns) => Encoding.UTF8.GetBytes(
+        "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.4\" office:mimetype=\"application/vnd.oasis.opendocument.spreadsheet\">"
+        + $"<office:body><office:spreadsheet><table:table table:name=\"S\"><table:table-column table:number-columns-repeated=\"{columns}\"/>"
+        + $"<table:table-row table:number-rows-repeated=\"{rows}\"><table:table-cell table:number-columns-repeated=\"{columns}\" office:value-type=\"string\"><text:p>x</text:p></table:table-cell></table:table-row>"
+        + "</table:table></office:spreadsheet></office:body></office:document>");
 
     private static byte[] Save(OdfDocument document) {
         using var stream = new MemoryStream();
