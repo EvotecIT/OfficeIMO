@@ -10,13 +10,16 @@ namespace OfficeIMO.Tool.Commands.Configuration;
 
 internal static class ConfigurationCommand {
     internal const string Usage = """
-OfficeIMO.Tool - Validate and patch YAML and TOML configuration
+OfficeIMO.Tool - Validate YAML, TOML and JSON configuration, and patch YAML and TOML
 
 Usage:
   officeimo config validate <file> --schema <schema.json> [--format text|json]
   officeimo config patch <file> --patch <patch.json> [--merge] [--schema <schema.json>] [--write]
 
-validate checks every YAML document or the single TOML document against a local JSON Schema.
+validate checks every YAML document or the single TOML or JSON document against a local JSON Schema.
+JSON files, schemas and patches use strict syntax; .jsonc files can have comments and trailing
+commas, and .json5 files use JSON5.
+patch changes YAML and TOML files only, because comments in a JSON file would be lost.
 patch prints a unified diff and only saves the patched document with --write.
 A write fails if the input changed after the command read it.
 --merge selects JSON Merge Patch. Without it, the patch is an RFC 6902 JSON Patch.
@@ -24,7 +27,7 @@ Patch pointers address the first document of a YAML stream. With --schema, all d
 in the result must validate before the command prints or writes the patch.
 """;
 
-    private const int MaximumPatchBytes = 16 * 1024 * 1024;
+    private const int MaximumJsonBytes = 16 * 1024 * 1024;
 
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken) {
         if (args.Length == 0 || args.Any(static arg => arg is "--help" or "-h")) {
@@ -38,8 +41,11 @@ in the result must validate before the command prints or writes the patch.
         }
 
         string extension = Path.GetExtension(options.Input).ToLowerInvariant();
-        if (extension is not (".yaml" or ".yml" or ".toml")) {
-            await error.WriteLineAsync("The input file must have a .yaml, .yml or .toml extension.").ConfigureAwait(false);
+        bool json = extension is ".json" or ".jsonc" or ".json5";
+        if (!json && extension is not (".yaml" or ".yml" or ".toml") || json && options.Patch is not null) {
+            await error.WriteLineAsync(options.Patch is null
+                ? "The input file must have a .yaml, .yml, .toml, .json, .jsonc or .json5 extension."
+                : "The input file to patch must have a .yaml, .yml or .toml extension.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         }
 
@@ -47,6 +53,12 @@ in the result must validate before the command prints or writes the patch.
             cancellationToken.ThrowIfCancellationRequested();
             JsonSchema? schema = options.Schema is null ? null : OfficeConfigurationValidation.LoadSchema(options.Schema);
             string? patch = options.Patch is null ? null : await ReadPatchAsync(options.Patch, cancellationToken).ConfigureAwait(false);
+            if (json) {
+                JsonData data = await ReadJsonAsync(options.Input, "JSON file", cancellationToken).ConfigureAwait(false);
+                return await FinishAsync(options, [schema!.Validate(data)], null, null, null,
+                    static (_, _) => Task.CompletedTask, output, error, cancellationToken).ConfigureAwait(false);
+            }
+
             if (extension == ".toml") {
                 TomlLoadOptions loadOptions = TomlLoadOptions.UntrustedDefaults;
                 ConfigurationInputSnapshot? snapshot = options.Write
@@ -189,14 +201,16 @@ in the result must validate before the command prints or writes the patch.
         if (valid) await output.WriteLineAsync(FormattableString.Invariant($"{options.Input}: {results.Count} document(s) valid.")).ConfigureAwait(false);
     }
 
-    private static async Task<string> ReadPatchAsync(string path, CancellationToken cancellationToken) {
+    private static async Task<string> ReadPatchAsync(string path, CancellationToken cancellationToken) =>
+        (await ReadJsonAsync(path, "JSON patch", cancellationToken).ConfigureAwait(false)).ToString();
+
+    private static async Task<JsonData> ReadJsonAsync(string path, string name, CancellationToken cancellationToken) {
         await using FileStream stream = File.OpenRead(path);
-        if (stream.Length > MaximumPatchBytes) throw new InvalidDataException("The JSON patch exceeds the 16 MiB input limit.");
+        if (stream.Length > MaximumJsonBytes) throw new InvalidDataException($"The {name} exceeds the 16 MiB input limit.");
 
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
-        string patch = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        _ = JsonData.Parse(patch);
-        return patch;
+        string text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        return new JsonDataParser(text, rejectDuplicateNames: name == "JSON file", JsonSyntaxes.FromPath(path)) { CancellationToken = cancellationToken }.ParseDocument();
     }
 
     private static bool TryParse(string[] args, out Arguments? options) {

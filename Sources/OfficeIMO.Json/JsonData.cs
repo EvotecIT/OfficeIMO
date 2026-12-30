@@ -312,6 +312,22 @@ public sealed class JsonData {
         return new JsonDataParser(json).ParseDocument();
     }
 
+    /// <summary>Parses JSON text in the given syntax, recording the line and column of every value. Comments are dropped.</summary>
+    /// <remarks>
+    /// JSON5 <c>Infinity</c> and <c>NaN</c> are refused, because JSON has no value for them, and so are hexadecimal numbers
+    /// with more than 1,024 digits.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="json"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="syntax"/> is not a known syntax.</exception>
+    /// <exception cref="FormatException">The text does not follow the syntax, or nests deeper than 512 levels.</exception>
+    public static JsonData Parse(string json, JsonSyntax syntax) {
+        if (json is null) throw new ArgumentNullException(nameof(json));
+        if (syntax is not (JsonSyntax.Strict or JsonSyntax.Comments or JsonSyntax.Json5)) {
+            throw new ArgumentOutOfRangeException(nameof(syntax), syntax, "Unknown JSON syntax.");
+        }
+        return new JsonDataParser(json, syntax: syntax).ParseDocument();
+    }
+
     internal static JsonData ParseWithUniquePropertyNames(string json) {
         if (json is null) throw new ArgumentNullException(nameof(json));
         return new JsonDataParser(json, rejectDuplicateNames: true).ParseDocument();

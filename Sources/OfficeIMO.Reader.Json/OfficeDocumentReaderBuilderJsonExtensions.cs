@@ -28,9 +28,9 @@ public static class OfficeDocumentReaderBuilderJsonExtensions {
             AcceptsOwnedSnapshot = true,
             Id = HandlerId,
             DisplayName = "JSON Reader Adapter",
-            Description = "Modular JSON and JSON Lines parser with path/type/value chunk output.",
+            Description = "Modular JSON, JSON5 and JSON Lines parser with path/type/value chunk output.",
             Kind = ReaderInputKind.Json,
-            Extensions = new[] { ".json", ".jsonl", ".ndjson" },
+            Extensions = new[] { ".json", ".jsonc", ".json5", ".jsonl", ".ndjson" },
             ReadPath = (path, readerOptions, ct) => JsonReaderAdapter.Read(
                 path: path,
                 readerOptions: readerOptions,

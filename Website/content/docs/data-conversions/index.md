@@ -44,6 +44,8 @@ using OfficeIMO;
 OfficeConverter.Convert("app.yaml", "app.json");
 ```
 
+Files named `.jsonc` (comments and trailing commas) and `.json5` are read as well. Their comments are dropped, and they are not written, because replacing such a file would lose its comments.
+
 ## Worksheets
 
 A worksheet reads with first-row headers, and path headers such as `address.city` rebuild nested objects. Formulas contribute their cached values.

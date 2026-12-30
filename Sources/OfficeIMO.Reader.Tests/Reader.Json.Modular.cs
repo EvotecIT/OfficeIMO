@@ -155,6 +155,30 @@ public sealed class ReaderJsonModularTests {
         Assert.NotEmpty(result.Tables);
     }
 
+    [Theory]
+    [InlineData("settings.jsonc", "// comment\n{\"agent\": {\"port\": 8080,}}")]
+    [InlineData("settings.json5", "// comment\n{agent: {port: 0x1F90}}")]
+    public void JsonWithCommentsAndJson5AreReadByExtension(string name, string text) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJsonHandler().Build();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+
+        ReaderChunk chunk = Assert.Single(reader.Enumerate(stream, name));
+
+        Assert.Equal(ReaderInputKind.Json, chunk.Kind);
+        Assert.Contains("$.agent.port", chunk.Text, StringComparison.Ordinal);
+        Assert.Contains("8080", chunk.Text, StringComparison.Ordinal);
+        Assert.Null(chunk.Warnings);
+    }
+
+    [Fact]
+    public void Json5KeepsTheDepthLimitAndWarnsAboutMistakes() {
+        using var deep = new MemoryStream(Encoding.UTF8.GetBytes(new string('[', 600) + new string(']', 600)));
+        Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(deep, "deep.json5", jsonOptions: new ReaderJsonOptions { MaxDepth = 100 }).ToList());
+
+        using var invalid = new MemoryStream(Encoding.UTF8.GetBytes("{a: NaN}"));
+        Assert.Contains(JsonReaderAdapter.Read(invalid, "invalid.json5"), chunk => chunk.Warnings is { Count: > 0 });
+    }
+
     [Fact]
     public void JsonReadStopsWhenCancelled() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"a\":[1,2,3]}"), writable: false);

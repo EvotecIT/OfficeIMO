@@ -69,7 +69,9 @@
     <InternalsVisibleTo Include="OfficeIMO.Yaml" />
     <InternalsVisibleTo Include="OfficeIMO.Toml" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Json" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Tool" />
   </ItemGroup>
 

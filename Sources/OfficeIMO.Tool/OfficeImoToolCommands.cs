@@ -523,12 +523,12 @@ internal static class OfficeImoToolCommands {
         new() {
             Id = "config",
             Title = "Configuration",
-            Summary = "Validate YAML and TOML against JSON Schema and preview or apply JSON patches.",
+            Summary = "Validate YAML, TOML and JSON against JSON Schema, and preview or apply JSON patches.",
             Synopsis = "<command> [options]",
             Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => ConfigurationCommand.RunAsync(args, writer, error, token)),
             Help = [ConfigurationCommand.Usage],
             Subcommands = new Dictionary<string, string> {
-                ["validate"] = "Validate a TOML file or every document in a YAML stream.",
+                ["validate"] = "Validate a TOML or JSON file, or every document in a YAML stream.",
                 ["patch"] = "Preview a JSON Patch or JSON Merge Patch as a unified diff."
             },
             KeyOptions = [
@@ -538,7 +538,7 @@ internal static class OfficeImoToolCommands {
                 new("--write", "Save the patched file after validation succeeds."),
                 new("--format", "Validation report format: text or json.")
             ],
-            InputFormats = static () => ["yaml", "yml", "toml"],
+            InputFormats = static () => ["yaml", "yml", "toml", "json", "jsonc", "json5"],
             ResultFormats = ["text", "json"]
         },
         new() {

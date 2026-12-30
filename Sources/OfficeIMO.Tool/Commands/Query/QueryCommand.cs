@@ -14,7 +14,7 @@ internal static class QueryCommand {
 OfficeIMO.Tool - query YAML, JSON and TOML
 
 Usage:
-  officeimo query <file> <query> [--format text|json] [--input-format yaml|json|toml]
+  officeimo query <file> <query> [--format text|json] [--input-format yaml|json|jsonc|json5|toml]
 
 The same query reads all three formats:
   services[*].name                      every item's name
@@ -26,14 +26,16 @@ The same query reads all three formats:
 Options:
   --format <text|json>         text (default): one line per match, path, line:column and value.
                                json: an array of {path, line, column, kind, value}.
-  --input-format <yaml|json|toml>  Read the file as this format instead of by extension.
+  --input-format <yaml|json|jsonc|json5|toml>
+                               Read the file as this format instead of by extension.
 
 Paths in the output select the same node with YamlDocument.Select or TomlDocument.Select.
 Collections print as compact JSON. Positions are one-based; 0 means the node has no source position.
-JSON input uses strict syntax. YAML results that cannot be represented faithfully in JSON produce an input error.
+JSON input uses strict syntax; .jsonc files can have comments and trailing commas, and .json5 files
+use JSON5. YAML results that cannot be represented faithfully in JSON produce an input error.
 """;
 
-    internal static IEnumerable<string> SupportedExtensions() => ["yaml", "yml", "json", "toml"];
+    internal static IEnumerable<string> SupportedExtensions() => ["yaml", "yml", "json", "jsonc", "json5", "toml"];
 
     private enum InputFormat {
         Yaml,
@@ -71,12 +73,12 @@ JSON input uses strict syntax. YAML results that cannot be represented faithfull
         string detected = (inputFormat ?? Path.GetExtension(file).TrimStart('.')).ToLowerInvariant();
         switch (detected) {
             case "yaml": case "yml": kind = InputFormat.Yaml; break;
-            case "json": kind = InputFormat.Json; break;
+            case "json": case "jsonc": case "json5": kind = InputFormat.Json; break;
             case "toml": kind = InputFormat.Toml; break;
             default:
                 return await UsageErrorAsync(error, inputFormat is null
-                    ? "Cannot tell the format of '" + file + "'; use --input-format yaml, json or toml."
-                    : "--input-format must be yaml, json or toml.").ConfigureAwait(false);
+                    ? "Cannot tell the format of '" + file + "'; use --input-format yaml, json, jsonc, json5 or toml."
+                    : "--input-format must be yaml, json, jsonc, json5 or toml.").ConfigureAwait(false);
         }
         if (!File.Exists(file)) {
             await error.WriteLineAsync("Input was not found: " + file).ConfigureAwait(false);
@@ -89,7 +91,7 @@ JSON input uses strict syntax. YAML results that cannot be represented faithfull
             bool jsonOutput = format == "json";
             matches = kind switch {
                 InputFormat.Yaml => ReadYamlMatches(file, query, jsonOutput, cancellationToken),
-                InputFormat.Json => await ReadJsonMatchesAsync(file, query, cancellationToken).ConfigureAwait(false),
+                InputFormat.Json => await ReadJsonMatchesAsync(file, JsonSyntaxes.FromPath("." + detected), query, cancellationToken).ConfigureAwait(false),
                 _ => ReadTomlMatches(file, query, jsonOutput, cancellationToken)
             };
         } catch (OperationCanceledException) {
@@ -120,12 +122,12 @@ JSON input uses strict syntax. YAML results that cannot be represented faithfull
         return document.Query(query).Select(match => FromYaml(match, jsonOutput)).ToList();
     }
 
-    private static async Task<List<Match>> ReadJsonMatchesAsync(string file, string query, CancellationToken cancellationToken) {
+    private static async Task<List<Match>> ReadJsonMatchesAsync(string file, JsonSyntax syntax, string query, CancellationToken cancellationToken) {
         // Reject malformed UTF-8 and keep the optional byte-order mark out of source columns.
         using var source = new StreamReader(file, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
             detectEncodingFromByteOrderMarks: false);
         string text = await source.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        JsonData root = JsonData.Parse(text);
+        JsonData root = new JsonDataParser(text, syntax: syntax) { CancellationToken = cancellationToken }.ParseDocument();
         cancellationToken.ThrowIfCancellationRequested();
         return JsonQueryAdapter.Query(root, query).Select(FromJson).ToList();
     }

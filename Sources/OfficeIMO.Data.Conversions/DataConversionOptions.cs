@@ -1,4 +1,5 @@
 using System.Xml;
+using OfficeIMO.Json;
 
 namespace OfficeIMO.Data.Conversions;
 
@@ -67,8 +68,36 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
     /// <summary>Writes JSON output as JSON Lines: one line per document, or per item of a single array document.</summary>
     public bool JsonLines { get; set; }
 
-    /// <summary>JSON parsing settings (comments, trailing commas, depth). Null uses strict RFC 8259 parsing with depth 256.</summary>
+    /// <summary>
+    /// JSON parsing settings (comments, trailing commas, depth). Null uses strict RFC 8259 parsing with depth 256. The file
+    /// extensions <c>.jsonc</c> and <c>.json5</c> only add to these settings: they allow what their syntax allows and keep
+    /// the depth. Comments are skipped unless <see cref="JsonReaderOptions.CommentHandling"/> is
+    /// <see cref="JsonCommentHandling.Allow"/>; JSON5 comments are always skipped.
+    /// </summary>
     public JsonReaderOptions? JsonReader { get; set; }
+
+    /// <summary>The syntax of JSON input, which only the extension of an input file relaxes.</summary>
+    internal JsonSyntax InputSyntax { get; private set; }
+
+    /// <summary>The options to read an input file with: a copy that knows the syntax when the extension names a relaxed one.</summary>
+    internal static DataConversionOptions? ForInput(DataConversionOptions? options, string? path) {
+        JsonSyntax syntax = JsonSyntaxes.FromPath(path);
+        if (syntax == JsonSyntax.Strict) return options;
+        DataConversionOptions copy = options?.Clone() ?? new DataConversionOptions();
+        copy.InputSyntax = syntax;
+        return copy;
+    }
+
+    /// <summary>The settings for <see cref="Utf8JsonReader"/>: the caller's, with what JSON with comments allows.</summary>
+    internal JsonReaderOptions CreateJsonReader() {
+        JsonReaderOptions reader = JsonReader ?? new JsonReaderOptions { MaxDepth = 256 };
+        if (InputSyntax == JsonSyntax.Comments) {
+            reader.AllowTrailingCommas = true;
+            if (reader.CommentHandling == JsonCommentHandling.Disallow) reader.CommentHandling = JsonCommentHandling.Skip;
+        }
+
+        return reader;
+    }
 
     /// <summary>JSON output settings. Null writes indented JSON (2 spaces) that keeps non-ASCII text readable.</summary>
     public JsonWriterOptions? JsonWriter { get; set; }
@@ -124,6 +153,7 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
             MaxColumns = MaxColumns,
             JsonLines = JsonLines,
             JsonReader = JsonReader,
+            InputSyntax = InputSyntax,
             JsonWriter = JsonWriter,
             YamlReader = YamlReader?.Clone(),
             YamlWriter = YamlWriter?.Clone(),

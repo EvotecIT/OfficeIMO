@@ -21,6 +21,21 @@ string? host = JsonPointer.Find(data, "/server/host")?.GetString();
 
 `JsonData` is an immutable value: null, a boolean, a number, a string, an array or an object. Numbers keep their exact decimal value at any precision, and every value knows its `Line` and `Column`. `CreateObject`, `CreateArray`, `CreateString` and the other `Create` methods build values in code, `JsonData.DeepEquals` compares two of them, and `ToString()` writes compact JSON.
 
+### Comments and JSON5
+
+`JsonData.Parse(text)` accepts strict JSON (RFC 8259) only. Name another syntax to read configuration files written by hand:
+
+```csharp
+JsonData tsconfig = JsonData.Parse(File.ReadAllText("tsconfig.json"), JsonSyntax.Comments);
+JsonData settings = JsonData.Parse("{ port: 0x1F90, hosts: ['a', 'b',], } // JSON5", JsonSyntax.Json5);
+// {"port":8080,"hosts":["a","b"]}
+```
+
+- `JsonSyntax.Comments` (JSONC, `.jsonc` files) adds `//` and `/* */` comments and a trailing comma in objects and arrays.
+- `JsonSyntax.Json5` (`.json5` files) reads [JSON5 1.0.0](https://spec.json5.org), except for `Infinity` and `NaN`. JSON has no value for them, so they are refused with their line and column.
+
+Comments are dropped: the result is the same data that strict JSON gives, and `ToString()` writes strict JSON. `Line` and `Column` still point to the original text.
+
 ## Validating with JSON Schema
 
 ```csharp
@@ -74,7 +89,7 @@ A patch applies completely or not at all: `JsonPatchException` names the operati
 
 | Input | Limit |
 |---|---|
-| JSON text | 512 nested levels |
+| JSON text | 512 nested levels in every syntax; 1,024 digits in a JSON5 hexadecimal number |
 | Schemas | `MaxErrors`, `MaxDepth`, `MaxEvaluationSteps` and `RegexTimeout` in `JsonSchemaOptions` |
 | JSONPath queries | 128 nested expressions, 10,000,000 steps in one run and one second for each regular expression match |
 | JSON Patch | 1,024 parts in a pointer and 10,000,000 copied values in one patch; `JsonPatch.Create` replaces the whole document when it would need more than 10,000,000 steps |

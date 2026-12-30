@@ -3,14 +3,18 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Json;
 
-/// <summary>A strict RFC 8259 parser that records the line and column of every value.</summary>
-internal sealed class JsonDataParser {
+/// <summary>
+/// A parser that records the line and column of every value. This file reads strict RFC 8259 JSON; JSON with comments and
+/// JSON5 have their own methods, so strict parsing neither pays for them nor accepts anything of theirs.
+/// </summary>
+internal sealed partial class JsonDataParser {
     internal const int MaxDepth = 512;
     private const int SharedSlots = 128, MaxSharedNameLength = 64, MaxSharedValueLength = 12;
     private const long MaxDigitsBeforeNext = 100_000_000_000_000_000;
 
     private readonly string _text;
     private readonly bool _rejectDuplicateNames;
+    private readonly JsonSyntax _syntax;
     private int _pos;
     private int _line = 1;
     private int _lineStart;
@@ -29,9 +33,10 @@ internal sealed class JsonDataParser {
     private string?[]? _names, _values;
     private int _objects;
 
-    public JsonDataParser(string text, bool rejectDuplicateNames = false) {
+    public JsonDataParser(string text, bool rejectDuplicateNames = false, JsonSyntax syntax = JsonSyntax.Strict) {
         _text = text;
         _rejectDuplicateNames = rejectDuplicateNames;
+        _syntax = syntax;
         // A leading byte-order mark is not part of the value.
         if (_text.Length > 0 && _text[0] == '\uFEFF') {
             _pos = 1;
@@ -40,6 +45,7 @@ internal sealed class JsonDataParser {
     }
 
     public JsonData ParseDocument() {
+        if (_syntax != JsonSyntax.Strict) return ParseRelaxedDocument();
         SkipWhitespace();
         JsonData value = ParseValue(0);
         SkipWhitespace();
@@ -230,14 +236,16 @@ internal sealed class JsonDataParser {
         code = '\0';
         if (_pos + 4 > _text.Length) return false;
         for (int i = _pos; i < _pos + 4; i++) {
-            char c = _text[i];
-            int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+            int digit = HexDigit(_text[i]);
             if (digit < 0) return false;
             value = value * 16 + digit;
         }
         code = (char)value;
         return true;
     }
+
+    private static int HexDigit(char c) =>
+        c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 
     /// <summary>Gets the text at a position, reusing the string of an equal text read before when it is short.</summary>
     private string ReadShared(string?[]? shared, int maxLength, int start, int length) {

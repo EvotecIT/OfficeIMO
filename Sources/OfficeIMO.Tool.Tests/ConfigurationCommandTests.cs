@@ -34,6 +34,41 @@ public sealed class ConfigurationCommandTests : IDisposable {
         Assert.Equal(13, finding.GetProperty("column").GetInt32());
     }
 
+    [Theory]
+    [InlineData("settings.json", "{\n  \"port\": \"wrong\"}")]
+    [InlineData("settings.jsonc", "{ // comment\n  \"port\": \"wrong\",\n}")]
+    [InlineData("settings.json5", "{ // comment\n  port:   'wrong'}")]
+    public async Task ValidateReadsJsonWithTheSyntaxOfItsExtension(string name, string content) {
+        string input = Write(name, content);
+        string schema = Write("schema" + Path.GetExtension(name), name.EndsWith(".json", StringComparison.Ordinal)
+            ? "{\"properties\":{\"port\":{\"type\":\"integer\"}}}"
+            : "{ /* ports */ \"properties\":{\"port\":{\"type\":\"integer\"},},}");
+
+        (int exitCode, string output, _) = await RunAsync("config", "validate", input, "--schema", schema);
+        Assert.Equal((int)OfficeImoToolExitCode.ValidationFailed, exitCode);
+        Assert.Contains(input + ":2:11: document 1 /port", output, StringComparison.Ordinal);
+
+        Write(name, content.Replace("\"wrong\"", "8080").Replace("'wrong'", "8080"));
+        (exitCode, _, _) = await RunAsync("config", "validate", input, "--schema", schema);
+        Assert.Equal(0, exitCode);
+
+        (exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", schema, "--merge", "--write");
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exitCode);
+        Assert.Contains(".yaml, .yml or .toml", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PatchFilesCanHaveComments() {
+        string input = Write("app.yaml", "port: 1\n");
+        string patch = Write("ports.json5", "// new port\n{port: 0x2,}");
+
+        (int exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", patch, "--merge", "--write");
+
+        Assert.Equal(string.Empty, error);
+        Assert.Equal(0, exitCode);
+        Assert.Equal("port: 2\n", File.ReadAllText(input));
+    }
+
     [Fact]
     public async Task PatchPreviewsThenWritesExactlyTheSameTomlChange() {
         string input = Write("pyproject.toml", "[project]\r\nversion = '1.2.0' # release\r\nname = 'demo'\r\n", byteOrderMark: true);

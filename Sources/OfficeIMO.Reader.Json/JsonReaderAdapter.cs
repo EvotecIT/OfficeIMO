@@ -1,3 +1,5 @@
+using OfficeIMO.Json;
+
 namespace OfficeIMO.Reader.Json;
 
 /// <summary>
@@ -87,6 +89,11 @@ internal static class JsonReaderAdapter {
         string extension = TryGetExtension(sourcePath);
         bool declaredLines = extension.Equals(".jsonl", StringComparison.OrdinalIgnoreCase) ||
                              extension.Equals(".ndjson", StringComparison.OrdinalIgnoreCase);
+        if (JsonSyntaxes.FromPath(extension) == JsonSyntax.Json5) {
+            int values = 0;
+            ReadValue(ToJson(json, options, cancellationToken), "$", rows, ref values, options, cancellationToken);
+            return rows;
+        }
         if (declaredLines && TryReadLines(json, minimumRecords: 1, keepDamagedFirst: false, rows, options, warnings, cancellationToken)) return rows;
         try {
             int nodes = 0;
@@ -142,6 +149,17 @@ internal static class JsonReaderAdapter {
                 firstInvalidLine.ToString(CultureInfo.InvariantCulture) + ".");
         }
         return true;
+    }
+
+    /// <summary>Rewrites JSON5 as JSON, so its limits and rows are those of any other JSON file.</summary>
+    private static ReadOnlyMemory<byte> ToJson(ReadOnlyMemory<byte> json5, ReaderJsonOptions options, CancellationToken cancellationToken) {
+        string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(json5.ToArray());
+        var parser = new JsonDataParser(text, syntax: JsonSyntax.Json5) { CancellationToken = cancellationToken };
+        try {
+            return Encoding.UTF8.GetBytes(parser.ParseDocument().ToString());
+        } catch (FormatException) when (parser.IsTooDeep && options.MaxDepth <= JsonDataParser.MaxDepth) {
+            throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
+        }
     }
 
     private static bool IsBlank(ReadOnlySpan<byte> line) {

@@ -1694,7 +1694,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".csv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:csv-jsonl",
@@ -1708,7 +1708,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".csv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:csv-toml",
@@ -1722,7 +1722,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".csv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:csv-xml",
@@ -1736,7 +1736,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".csv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:csv-yaml",
@@ -1750,7 +1750,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".csv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-csv",
@@ -1763,8 +1763,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsCsv(output, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-jsonl",
@@ -1777,8 +1777,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsJson(output, new DataConversionOptions { JsonLines = true })",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-toml",
@@ -1791,8 +1791,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsToml(output, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-tsv",
@@ -1805,8 +1805,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsCsv(tsvPath, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-xml",
@@ -1819,8 +1819,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsXml(output, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-yaml",
@@ -1833,8 +1833,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsYaml(output, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-csv",
@@ -1848,7 +1848,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-json",
@@ -1862,7 +1862,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-toml",
@@ -1876,7 +1876,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-tsv",
@@ -1890,7 +1890,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-xml",
@@ -1904,7 +1904,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-yaml",
@@ -1918,7 +1918,21 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+    },
+    {
+      "id":"conversion:json5-json",
+      "packageId":"OfficeIMO.Data.Conversions",
+      "formatId":"JSON5",
+      "targetFormatId":"JSON",
+      "capabilityId":"json5-json",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeConverter.Convert(inputPath, outputPath)",
+      "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-csv",
@@ -1932,7 +1946,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-json",
@@ -1946,7 +1960,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-jsonl",
@@ -1960,7 +1974,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-tsv",
@@ -1974,7 +1988,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-xml",
@@ -1988,7 +2002,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-yaml",
@@ -2002,7 +2016,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:tsv-json",
@@ -2016,7 +2030,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".tab",".tsv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:tsv-jsonl",
@@ -2030,7 +2044,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".tab",".tsv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:tsv-toml",
@@ -2044,7 +2058,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".tab",".tsv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:tsv-xml",
@@ -2058,7 +2072,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".tab",".tsv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:tsv-yaml",
@@ -2072,7 +2086,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".tab",".tsv"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-csv",
@@ -2086,7 +2100,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-json",
@@ -2100,7 +2114,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-jsonl",
@@ -2114,7 +2128,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-toml",
@@ -2128,7 +2142,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-tsv",
@@ -2142,7 +2156,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-yaml",
@@ -2156,7 +2170,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-csv",
@@ -2170,7 +2184,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-json",
@@ -2184,7 +2198,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-jsonl",
@@ -2198,7 +2212,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-toml",
@@ -2212,7 +2226,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-tsv",
@@ -2226,7 +2240,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-xml",
@@ -2240,7 +2254,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:json-xlsx",
@@ -2253,8 +2267,8 @@
       "publicApi":"JsonNode.Parse(stream).SaveAsExcel(output, options)",
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".json"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "extensions":[".json",".json5",".jsonc"],
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:jsonl-xlsx",
@@ -2268,7 +2282,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".jsonl",".ndjson"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:toml-xlsx",
@@ -2282,7 +2296,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".toml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xlsx-json",
@@ -2296,7 +2310,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xlsx-jsonl",
@@ -2310,7 +2324,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xlsx-toml",
@@ -2324,7 +2338,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xlsx-xml",
@@ -2338,7 +2352,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xlsx-yaml",
@@ -2352,7 +2366,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:xml-xlsx",
@@ -2366,7 +2380,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:yaml-xlsx",
@@ -2380,7 +2394,7 @@
       "evidence":"The yaml-test-suite in.json cases (both streaming and model routes), the toml-test valid cases (TOML to JSON against their tagged JSON, and back through TOML), JSONTestSuite accept and reject cases, XML convention fixtures, CSV, TSV and workbook round trips and one fixture per documented loss code verify the mapping; YAML and TOML output re-read to the same data across the suites.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".yaml",".yml"],
-      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
+      "limitation":"Conversions follow the documented structured-data mapping; comments, YAML tags, XML order and mixed content, CSV and TSV types, TOML nulls, key order and number range, and Excel precision are reported when they cannot be carried. Comments in .jsonc and .json5 input are dropped without a finding. TSV output fails on a value containing a tab or line break unless backslash escapes are selected."
     },
     {
       "id":"conversion:djvu-jpeg",
