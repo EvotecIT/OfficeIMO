@@ -282,5 +282,32 @@ namespace OfficeIMO.Tests {
                 .Where(cell => cell.CellReference?.Value is "A2" or "A3").ToArray();
             Assert.Equal(new[] { 1462d, 1562d }, cells.Select(cell => Math.Floor(double.Parse(cell.CellValue!.Text, CultureInfo.InvariantCulture))));
         }
+
+        // Excel counts from day zero, 0 January 1900; the 1904 system starts on a real date.
+        [Theory]
+        [InlineData(0D, 14U, "m/d/yyyy", "en-US", false, "1/0/1900")]
+        [InlineData(0D, 14U, "m/d/yyyy", "de-DE", false, "00.01.1900")]
+        [InlineData(0.75D, 164U, "yyyy-mm-dd hh:mm", "en-US", false, "1900-01-00 18:00")]
+        [InlineData(1D, 14U, "m/d/yyyy", "en-US", false, "1/1/1900")]
+        [InlineData(0D, 14U, "m/d/yyyy", "en-US", true, "1/1/1904")]
+        public void CellsShowDayZeroAsExcelDoes(double serial, uint formatId, string code, string culture, bool date1904, string expected) {
+            Assert.Equal(expected, ExcelNumberFormatDisplay.FormatNumericText(serial, formatId, code, "0",
+                date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred, CultureInfo.GetCultureInfo(culture)));
+        }
+
+        [Fact]
+        public void DayZeroUsesTheDateSeparatorOfTheProvider() {
+            var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+            culture.DateTimeFormat.ShortDatePattern = "yyyy/MM/dd";
+            culture.DateTimeFormat.DateSeparator = "-";
+            Assert.Equal(new[] { "1900-01-00", "1900-01-01" }, new[] { 0D, 1D }.Select(serial =>
+                ExcelNumberFormatDisplay.FormatNumericText(serial, 14U, "m/d/yyyy", "0", ExcelDateSystem.NineteenHundred, culture)));
+        }
+
+        [Fact]
+        public void ATimeOfDayStoredAsTextShowsDayZeroLikeItsFraction() {
+            Assert.True(ExcelIsoDateText.TryParseForDisplay("12:00:00", ExcelDateSystem.NineteenHundred, out DateTime date, out double serial));
+            Assert.Equal("1900-01-00 12:00", ExcelNumberFormatDisplay.FormatDateTimeText(date, 164U, "yyyy-mm-dd hh:mm", serial, ExcelDateSystem.NineteenHundred));
+        }
     }
 }

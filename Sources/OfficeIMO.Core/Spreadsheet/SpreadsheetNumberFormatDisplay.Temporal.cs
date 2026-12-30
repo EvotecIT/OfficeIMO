@@ -4,8 +4,11 @@ using System.Text;
 namespace OfficeIMO.Spreadsheet;
 
 internal static partial class SpreadsheetNumberFormatDisplay {
-    /// <summary>Formats an already resolved calendar value without imposing a workbook date system.</summary>
-    internal static string? FormatDateTimeValue(DateTime date, string formatCode, double sectionValue = 0, IFormatProvider? provider = null) {
+    /// <summary>
+    /// Formats an already resolved calendar value without imposing a workbook date system. With <paramref name="dayZero"/>
+    /// the date is January 1, 1900 and stands for the day before it, which spreadsheets show as January 0.
+    /// </summary>
+    internal static string? FormatDateTimeValue(DateTime date, string formatCode, double sectionValue = 0, IFormatProvider? provider = null, bool dayZero = false) {
         provider ??= CultureInfo.InvariantCulture;
         // A locale inside the format selects names and a calendar, never the decimal separator.
         string decimalSeparator = NumberFormatInfo.GetInstance(provider).NumberDecimalSeparator;
@@ -15,6 +18,11 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (!syntax.IsValid) return null;
         provider = ResolveTemporalProvider(syntax, provider);
         if (!TryRoundTemporalTicks(date.Ticks, syntax.Tokens, out long roundedDateTicks)) return null;
+        // A time that rounds up to midnight ends day zero.
+        if (dayZero && roundedDateTicks / TimeSpan.TicksPerDay > date.Ticks / TimeSpan.TicksPerDay) {
+            roundedDateTicks -= TimeSpan.TicksPerDay;
+            dayZero = false;
+        }
         try {
             date = new DateTime(roundedDateTicks, date.Kind);
         } catch (ArgumentOutOfRangeException) {
@@ -39,6 +47,9 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 string pattern;
                 switch (unit) {
                     case 'y': pattern = length <= 2 ? "yy" : "yyyy"; break;
+                    case 'd' when dayZero:
+                        builder.Append(length <= 2 ? new string('0', length) : date.AddDays(-1).ToString(length == 3 ? "ddd" : "dddd", provider));
+                        continue;
                     case 'd': pattern = length >= 4 ? "dddd" : length == 3 ? "ddd" : length == 2 ? "dd" : "%d"; break;
                     case 'm':
                         if (length == 5) {

@@ -83,11 +83,10 @@ public sealed class ExcelChartImageExportTests {
             .PartsOfKind(ExcelPartKind.Chart)).Root;
         OfficeXmlNode secondaryAxis = chartSpace.Descendants(OfficeXmlNamespaces.Chart, "valAx")
             .Single(axis => axis.Child(chartNamespace, "axPos").Attribute("val") == "r");
-        OfficeXmlNode displayUnits = secondaryAxis.CreateElement(chartNamespace, "dispUnits", "c");
-        OfficeXmlNode builtInUnit = displayUnits.CreateElement(chartNamespace, "builtInUnit", "c");
-        builtInUnit.SetAttribute("val", "thousands");
-        displayUnits.Append(builtInUnit);
-        secondaryAxis.Append(displayUnits);
+        OfficeXmlNode crossesAt = secondaryAxis.CreateElement(chartNamespace, "crossesAt", "c");
+        crossesAt.SetAttribute("val", "1");
+        secondaryAxis.Child(chartNamespace, "crosses").Remove();
+        secondaryAxis.Append(crossesAt);
 
         var error = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeChartImageExportOptions()));
         Assert.Contains("secondary numeric axis", error.Message);

@@ -621,16 +621,21 @@ public static partial class OfficeChartDrawingRenderer {
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;
         if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType) || IsHierarchyChart(snapshot.ChartType))
             return false;
+        bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
+        // Beside a deleted axis the ranges of both groups are put together as they are plotted.
+        bool shared = hasSecondary && GetOnlyValueAxis(snapshot.Layout).HasValue;
+        if (shared) snapshot = ApplyValueAxisScales(snapshot);
         OfficeChartLayout layout = snapshot.Layout;
         bool barChart = IsBarChart(snapshot.ChartType);
-        bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
         ValueRange primary = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondary);
-        if (ExceedsAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart), 32) ||
+        // The marks of a plotted logarithmic axis follow its powers, not its units.
+        if (!(shared && primary.PowerTicks) && (ExceedsAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart), 32) ||
             ExceedsMinorAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart),
                 GetValueAxisMinorUnit(layout, barChart), barChart
                     ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None
-                    : layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None)) return true;
-        if (hasSecondary && layout.SecondaryValueAxis is OfficeChartValueAxisLayout secondary) {
+                    : layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None))) return true;
+        // Then both also have the same length and units.
+        if (hasSecondary && !shared && layout.SecondaryValueAxis is OfficeChartValueAxisLayout secondary) {
             var secondaryLayout = new OfficeChartLayout() {
                 HorizontalAxisMinimum = secondary.Minimum,
                 HorizontalAxisMaximum = secondary.Maximum,
@@ -638,7 +643,7 @@ public static partial class OfficeChartDrawingRenderer {
                 VerticalAxisMaximum = secondary.Maximum
             };
             ValueRange secondaryRange = ApplyValueAxisScale(
-                GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary),
+                GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary, barChart),
                 secondaryLayout, horizontal: barChart);
             if (ExceedsAxisUnitBudget(secondaryRange, secondary.MajorUnit, 32) ||
                 ExceedsMinorAxisUnitBudget(secondaryRange, secondary.MajorUnit,
@@ -945,6 +950,12 @@ public static partial class OfficeChartDrawingRenderer {
         public double? TickOrigin { get; init; }
 
         public ValueRange WithPowerTicks(bool fromMax, double step) => this with { PowerTicks = true, PowersFromMax = fromMax, PowerStep = step };
+
+        /// <summary>The same axis in the opposite direction, whose values are plotted negated.</summary>
+        public ValueRange Mirror() => new(-Max, -Min, AutoMajorUnit, IsFixed, IsResolved) {
+            PowerTicks = PowerTicks, PowersFromMax = !PowersFromMax, PowerStep = PowerStep,
+            SingleValue = -SingleValue, MayStartAtZero = MayStartAtZero, TickOrigin = -TickOrigin
+        };
 
         public ValueRange AsFixed() => new(Min, Max, AutoMajorUnit, isFixed: true, IsResolved);
     }

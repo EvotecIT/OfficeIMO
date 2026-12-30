@@ -57,14 +57,21 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout plottingLayout = layout;
         bool office = layout.PlotDetails?.OfficeAxisSteps == true;
         bool bubbles = office && series.Any(item => item.BubbleSizes != null);
-        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal, office, bubbles,
-            GetScaledValues(snapshot, series, layout, valueOnHorizontal, toPlot!, OfficeChartAxisGroup.Primary));
+        IEnumerable<double> primaryValues = transformValues ? GetScaledValues(snapshot, series, layout, valueOnHorizontal, toPlot!, OfficeChartAxisGroup.Primary) : Array.Empty<double>();
+        IEnumerable<double> secondaryValues = transformSecondary
+            ? GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary) : Array.Empty<double>();
+        // Beside a deleted axis both groups share the scale of the other one, each in its own direction.
+        if (GetOnlyValueAxis(layout).HasValue && transformValues && transformSecondary) {
+            double sign = IsReversedValueAxis(layout, valueOnHorizontal) == layout.SecondaryValueAxis!.IsReversed ? 1D : -1D;
+            (primaryValues, secondaryValues) = (primaryValues.Concat(secondaryValues.Select(value => sign * value)).ToArray(),
+                secondaryValues.Concat(primaryValues.Select(value => sign * value)).ToArray());
+        }
+        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal, office, bubbles, primaryValues);
         // A logarithmic X axis is bounded by the plotted points and the trendline forecasts that reach past them.
         if (transformX) plottingLayout = RestateAxis(plottingLayout, horizontal: true, office, bubbles, series.Where(item => item.SourceXValue != null)
             .SelectMany(item => item.XValues!.Concat(GetForecastXExtents(item, item.XValues!)).Concat(GetErrorBarExtents(item, xBars: true))));
         if (transformSecondary) {
-            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office, bubbles: false,
-                GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary));
+            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office, bubbles: false, secondaryValues);
             // As on the primary axis, the shares of 100% stacks are already added up when the axis is logarithmic.
             string? secondaryFormat = layout.SecondaryValueAxis!.LogBase.HasValue && snapshot.Data.Series.Where(item => item.AxisGroup == OfficeChartAxisGroup.Secondary)
                 .All(item => IsPercentKind(GetEffectiveSeriesKind(snapshot, item))) ? "0%" : null;

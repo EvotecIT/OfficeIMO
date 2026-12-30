@@ -125,10 +125,64 @@ namespace OfficeIMO.Excel {
 
             ExcelPartRef stylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartStyle);
             if (stylePart.IsNone) stylePart = chartPart.AddNewPart(ExcelPartKind.ChartStyle);
+            else ApplyChartStyleLines(chartPart, remove: true);
             PopulateChartStyle(stylePart, styleBytes);
             ExcelPartRef colorStylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartColorStyle);
             if (colorStylePart.IsNone) colorStylePart = chartPart.AddNewPart(ExcelPartKind.ChartColorStyle);
             PopulateChartColorStyle(colorStylePart, colorBytes);
+            ApplyChartStyleLines(chartPart);
+        }
+
+        /// <summary>
+        /// Writes the axis lines and gridlines of the attached chart style. Office only applies a style part when the
+        /// style is chosen in its interface; without stored lines it draws heavy black ones. Before another style is
+        /// attached, <paramref name="remove"/> takes away the lines that still are those of the current one.
+        /// </summary>
+        private static void ApplyChartStyleLines(ExcelPartRef chartPart, bool remove = false) {
+            OfficeXmlNode style = chartPart.FirstPartOfKind(ExcelPartKind.ChartStyle).Root;
+            List<OfficeXmlNode> elements = chartPart.Root.Child(C, "chart").Child(C, "plotArea").Children().ToList();
+            bool categories = elements.Any(element => element.NamespaceId == C && element.LocalName is "catAx" or "dateAx");
+            foreach (OfficeXmlNode axis in elements) {
+                string? entry = axis.NamespaceId != C ? null : axis.LocalName switch {
+                    "catAx" or "dateAx" => "categoryAxis",
+                    // The X axis of a scatter chart keeps a line, as a category axis does.
+                    "valAx" => !categories && axis.Child(C, "axPos").Val() is "b" or "t" ? "categoryAxis" : "valueAxis",
+                    "serAx" => "seriesAxis",
+                    _ => null
+                };
+                if (entry == null) continue;
+                Apply(axis, entry);
+                Apply(axis.Child(C, "majorGridlines"), "gridlineMajor");
+                Apply(axis.Child(C, "minorGridlines"), "gridlineMinor");
+            }
+
+            void Apply(OfficeXmlNode owner, string entry) {
+                if (owner.IsNone) return;
+                OfficeXmlNode stored = owner.Child(C, "spPr");
+                if (stored.Exists != remove) return;
+                OfficeXmlNode source = FindLocal(style, entry);
+                if (source.IsNone) return;
+                OfficeXmlNode line = FindLocal(source, "spPr").Child(A, "ln");
+                // A line that depends on the series or on the effects of the theme is left to Office.
+                if (line.Exists ? line.Descendants(A, "schemeClr").Any(color => color.Val() == "phClr")
+                    : FindLocal(source, "lnRef").Attribute("idx") is not (null or "0")) return;
+                OfficeXmlNode properties = owner.New(C, "spPr");
+                if (line.Exists) properties.Append(line);
+                else properties.Append(properties.New(A, "ln")).Append(properties.New(A, "noFill"));
+                if (remove) {
+                    if (stored.OuterXmlText() == properties.OuterXmlText()) stored.Remove();
+                    return;
+                }
+                OfficeXmlNode text = owner.Child(C, "txPr");
+                if (text.IsNone) text = owner.Child(C, "crossAx");
+                owner.InsertBefore(properties, text);
+            }
+
+            static OfficeXmlNode FindLocal(OfficeXmlNode parent, string name) {
+                foreach (OfficeXmlNode child in parent.Children())
+                    if (child.LocalName == name) return child;
+                return OfficeXmlNode.None;
+            }
         }
 
         internal static void PopulateChartStyle(ExcelPartRef stylePart, byte[]? xmlBytes = null) {

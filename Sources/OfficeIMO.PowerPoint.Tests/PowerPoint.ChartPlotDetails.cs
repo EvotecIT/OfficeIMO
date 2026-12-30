@@ -276,6 +276,9 @@ public sealed class PowerPointChartPlotDetailsTests {
     [Theory]
     [InlineData(4, "#FF0000", "#0000FF", "8", "100")]
     [InlineData(5, "#FF0000", null, "8", "100")]
+    [InlineData(6, "#C00000", "#00B050", "8", "100")]
+    [InlineData(8, "#C00000", null, "8", "100")]
+    [InlineData(22, "#C00000", "#00B050", "8", "100")]
     [InlineData(7, "#C00000", null, "8", "100")]
     [InlineData(9, null, null, "8", null)]
     [InlineData(12, null, null, "100", null)]
@@ -285,11 +288,55 @@ public sealed class PowerPointChartPlotDetailsTests {
     public void SecondaryAxesKeepTheirOwnLook(int number, string? first, string? second, string maximum, string? secondMaximum) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SecondaryAxes", "secondary-axes");
 
-        foreach (string color in new[] { "#FF0000", "#0000FF", "#C00000" })
+        foreach (string color in new[] { "#FF0000", "#0000FF", "#C00000", "#00B050" })
             Assert.Equal(color == first || color == second, svg.IndexOf(color, StringComparison.OrdinalIgnoreCase) >= 0);
         foreach (string label in new[] { "8", "100" })
             Assert.Equal(label == maximum || label == secondMaximum ? 1 : 0, Regex.Matches(svg, ">" + label + "</text>").Count);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // Labels of both axes and of the points, divided by the units of their own axis, also when it is deleted, and powers of a logarithmic scale.
+    [Theory]
+    [InlineData(1, "Thousands|2.5|10", "2500")]
+    [InlineData(2, "25|100", "2500|Hundreds")]
+    [InlineData(3, "Hundreds|Thousands|0.04|2.5", "2500|9000")]
+    [InlineData(4, "1|10|100|1000|10000", "0.1")]
+    [InlineData(6, "Hundreds|0.01|0.1|100", "1000")]
+    [InlineData(7, "1|10|100|1000|10000", "8")]
+    [InlineData(8, "1|10|100|1000|10000", "8")]
+    [InlineData(11, "Thousands|4000|0.25", "250")]
+    [InlineData(12, "Thousands|250|2.5", "2500")]
+    [InlineData(16, "Hundreds|Thousands|2.5", "2500|9000")]
+    public void SecondaryAxesKeepTheirScaleAndUnits(int number, string shown, string absent) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "SecondaryAxes", "secondary-scales");
+
+        Assert.All(shown.Split('|'), text => Assert.Contains(">" + text + "</text>", svg));
+        Assert.All(absent.Split('|'), text => Assert.DoesNotContain(">" + text + "</text>", svg));
+    }
+
+    // Beside a deleted axis both groups share bounds and logarithmic base, but each runs in its own direction.
+    [Theory]
+    [InlineData(9, true, false)]
+    [InlineData(10, false, true)]
+    [InlineData(13, true, true)]
+    public void ADeletedAxisKeepsItsDirection(int number, bool columnsStandOnTheFloor, bool smallestIsHighest) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "SecondaryAxes", "secondary-scales.pptx"));
+        Assert.True(document.Slides[number - 1].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!);
+        OfficeDrawingShape[] ShapesOf(int series) {
+            OfficeColor color = snapshot!.Data.Series[series].Color!.Value;
+            // A logarithmic axis cuts its line to the plot.
+            return drawing.Shapes.Concat(drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.InnerDrawing.Shapes)).Where(shape => shape.Shape.FillColor == color && shape.Shape.Width > 1D && shape.Shape.Height > 1D).ToArray();
+        }
+
+        OfficeDrawingShape[] columns = ShapesOf(0);
+        Assert.Equal(4, columns.Length);
+        Assert.Single(columns.Select(column => Math.Round(columnsStandOnTheFloor ? column.Y + column.Shape.Height : column.Y, 2)).Distinct());
+        Assert.True(columns.Select(column => Math.Round(column.Shape.Height, 2)).Distinct().Count() > 1);
+        // The third point of the line has the largest or smallest value.
+        OfficeDrawingShape[] markers = ShapesOf(1).OrderBy(marker => marker.X).ToArray();
+        Assert.Equal(4, markers.Length);
+        Assert.Equal(smallestIsHighest ? markers.Min(marker => marker.Y) : markers.Max(marker => marker.Y), markers[2].Y, 3);
     }
 
     // Nothing of a deleted axis is seen, whatever its look stores.

@@ -22,6 +22,32 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         return axes.Count == 1 ? axes[0] : default;
     }
 
+    /// <summary>Resolves the value axis of the first primary layer and the category or X axis beside it.</summary>
+    internal static (OfficeXmlNode Category, OfficeXmlNode Value) ResolvePrimary(OfficeXmlNode plot) {
+        if (plot.IsNone) return default;
+        var groups = OfficeOpenXmlChartAxisGroups.Create(plot);
+        foreach (OfficeXmlNode layer in plot.Children()) {
+            if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal) || groups.Read(layer) != OfficeChartAxisGroup.Primary) continue;
+            OfficeXmlNode[] axes = layer.Children(NsC, "axId").ToList().Select(reference => groups.Resolve(reference.UIntVal())).Where(axis => !axis.IsNone).ToArray();
+            OfficeXmlNode value = axes.LastOrDefault(axis => axis.IsChart("valAx"));
+            return (axes.FirstOrDefault(axis => axis != value && !axis.IsChart("serAx")), value);
+        }
+        return default;
+    }
+
+    /// <summary>The primary value axis when its labels have a text of their own beside those of a category or X axis.</summary>
+    internal static OfficeXmlNode ResolveOwnText(OfficeXmlNode plot) {
+        (OfficeXmlNode category, OfficeXmlNode value) = ResolvePrimary(plot);
+        return category.IsNone || value.IsNone || IsDeleted(category) || IsDeleted(value) ? default : value;
+    }
+
+    /// <summary>The axis whose bounds and logarithmic base the given value axis has: Office draws all series against the one that is left when the other is deleted.</summary>
+    internal static OfficeXmlNode ResolveScale(OfficeXmlNode plot, OfficeXmlNode axis) {
+        if (!axis.IsChart("valAx") || !IsDeleted(axis)) return axis;
+        OfficeXmlNode secondary = Resolve(plot), other = axis == secondary ? ResolvePrimary(plot).Value : secondary;
+        return other.IsNone || IsDeleted(other) ? axis : other;
+    }
+
     internal static OfficeChartValueAxisLayout? Read(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
         Func<OfficeXmlNode, bool>? keepsStoredFormat = null) {
         OfficeXmlNode axis = Resolve(plot);
@@ -38,6 +64,8 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         double? logBase = scaling.Child(NsC, "logBase").DoubleVal();
         layout = layout.WithLogarithmicScale(logBase is double value && value >= 2D && value <= 1000D ? value : null)
             .WithReversedScale(scaling.ChildVal(NsC, "orientation") == "maxMin");
+        (double? divisor, string? unit) = OfficeOpenXmlChartPlotSemantics.ReadDisplayUnits(axis);
+        layout = layout.WithDisplayUnits(divisor, unit);
         string? title = ReadTitle(axis.Child(NsC, "title"));
         return title == null ? layout : layout.WithTitle(title);
     }
@@ -120,11 +148,8 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         bool primaryDeleted = IsDeleted(primaryValueAxis), secondaryDeleted = IsDeleted(axis);
         if (primaryDeleted && secondaryDeleted)
             throw new NotSupportedException("Two deleted value axes cannot be projected.");
-        if ((primaryDeleted || secondaryDeleted) && new[] { primaryValueAxis, axis }.Any(item => item.Child(NsC, "scaling") is var scaling &&
-                (!scaling.Child(NsC, "logBase").IsNone || scaling.ChildVal(NsC, "orientation") == "maxMin")))
-            throw new NotSupportedException("A logarithmic or reversed value axis beside a deleted one cannot be projected.");
         // An axis format the renderer cannot reproduce is drawn as General by Read.
-        if (!axis.Child(NsC, "dispUnits").IsNone || !axis.Child(NsC, "crossesAt").IsNone)
+        if (!axis.Child(NsC, "crossesAt").IsNone)
             throw new NotSupportedException("The secondary numeric axis requires an unsupported projection.");
     }
 

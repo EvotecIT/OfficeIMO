@@ -57,6 +57,9 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     /// <summary>The marker size in points that a chart style gives to series without a stored one.</summary>
     internal static int ResolveMarkerSize(int style) => style <= 8 ? AutomaticMarkerSize : style is > 24 and <= 32 ? 13 : 10;
 
+    /// <summary>How much larger PowerPoint and Word draw these markers than Excel does. Markers with a stored size are the same in all.</summary>
+    internal const double DocumentMarkerScale = 1.3D;
+
     /// <summary>The width in points that a chart style gives to series lines without stored formatting.</summary>
     internal static double ResolveLineWidth(int style) => style <= 8 ? 3D : style is > 24 and <= 32 ? 7D : 5D;
 

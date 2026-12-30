@@ -13,7 +13,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        double height = Math.Max(10D, fontSize + 2D), labels = 17D + GetExtraSecondaryLabelHeight(layout);
+        double height = Math.Max(10D, fontSize + 2D), labels = 17D + GetExtraSecondaryLabelHeight(layout) + GetSecondaryUnitHeight(layout);
         string[] lines = GetAxisTitleLines(title);
         // The rows stay between the chart title and the axis labels.
         int rows = Math.Max(1, (int)Math.Floor((plotTop - height - labels - contentTop) / (AxisTitleLineHeight * fontSize)) + 1);
@@ -57,14 +57,24 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetExtraSecondaryLabelHeight(OfficeChartLayout layout) =>
         layout.SecondaryValueAxis?.Look is { } look ? 1.3D * Math.Max(0D, look.FontSize - 10D) : 0D;
 
+    // The row of a display unit beyond the labels of a horizontal secondary axis.
+    private static double GetSecondaryUnitHeight(OfficeChartLayout layout) =>
+        layout.SecondaryValueAxis is { DisplayUnitLabel: not null, Look: { Deleted: false, Labels: not OfficeChartAxisTickLabelPosition.None } look } ? GetUnitRowHeight(look.FontSize) : 0D;
+
     // The axis all series are drawn against when Office draws only one of the two, or null.
     private static OfficeChartAxisGroup? GetOnlyValueAxis(OfficeChartLayout layout) => layout.SecondaryValueAxis?.Look is not { } look ? null :
         look.Deleted ? OfficeChartAxisGroup.Primary : !layout.ShowValueAxis ? OfficeChartAxisGroup.Secondary : null;
 
-    private static ValueRange GetAxisGroupValueRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartAxisGroup group) =>
+    private static ValueRange GetAxisGroupValueRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartAxisGroup group, bool barChart) =>
         GetOnlyValueAxis(layout).HasValue
-            ? UnionRanges(new List<ValueRange> { GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Primary), GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary) })
+            ? UnionRanges(new List<ValueRange> { GetMixedCartesianValueRange(snapshot, group), MirrorRange(
+                GetMixedCartesianValueRange(snapshot, group == OfficeChartAxisGroup.Primary ? OfficeChartAxisGroup.Secondary : OfficeChartAxisGroup.Primary), layout, barChart) })
             : GetMixedCartesianValueRange(snapshot, group);
+
+    // The range of one axis group as the other one sees it. A deleted axis keeps its direction, and reversed values are plotted negated.
+    private static ValueRange MirrorRange(ValueRange range, OfficeChartLayout layout, bool barChart) =>
+        IsReversedValueAxis(layout, barChart) == (layout.SecondaryValueAxis?.IsReversed == true) ? range
+            : range.Mirror();
 
     private static OfficeChartStyle GetSecondaryAxisStyle(OfficeChartStyle style, OfficeChartLayout layout) => layout.SecondaryValueAxis?.Look is not { } look ? style : style with {
         MutedTextColor = look.TextColor, ValueAxisColor = look.Line.Color, ValueAxisLineWidth = OfficeLength.Points(look.Line.Width), ValueAxisLineDashStyle = look.Line.DashStyle
@@ -93,9 +103,26 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
+        if (axis?.Look is { } look) showLabels = !look.Deleted && look.Labels != OfficeChartAxisTickLabelPosition.None;
+        OfficeChartLayout axisLayout = GetSecondaryAxisLayout(layout, barChart);
+        ValueRange range = GetSecondaryValueAxisRange(snapshot, layout, axisLayout, barChart);
+        // A shared secondary scale may include ordinary and percent-stacked
+        // layers. Only use percent labels when every contributing layer is percent.
+        bool usesPercentDefaults = snapshot.Data.Series
+            .Where(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)
+            .All(series => IsPercentKind(GetEffectiveSeriesKind(snapshot, series)));
+        IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, axis?.MajorUnit);
+        double labelBandWidth = showLabels
+            ? MeasureValueAxisLabelBandWidth(range, majorTicks, axisLayout, usesPercentDefaults,
+                horizontalValueAxis: barChart)
+            : 0D;
+        return new SecondaryAxisRenderContext(true, range, majorTicks, usesPercentDefaults, labelBandWidth, axisLayout, barChart);
+    }
+
+    private static OfficeChartLayout GetSecondaryAxisLayout(OfficeChartLayout layout, bool barChart) {
+        OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
         OfficeChartSecondaryAxisLook? look = axis?.Look;
-        if (look != null) showLabels = !look.Deleted && look.Labels != OfficeChartAxisTickLabelPosition.None;
-        var axisLayout = new OfficeChartLayout() {
+        return new OfficeChartLayout() {
             PlotDetails = layout.PlotDetails is { MaximumSecondaryIntervals: int intervals } details
                 ? details with { MaximumHorizontalIntervals = intervals, MaximumVerticalIntervals = intervals } : layout.PlotDetails,
             AxisLabelFontSize = look != null ? OfficeLength.Points(look.FontSize) : layout.AxisLabelFontSize,
@@ -114,32 +141,27 @@ public static partial class OfficeChartDrawingRenderer {
             VerticalAxisMajorTickMark = axis?.MajorTickMark ?? layout.VerticalAxisMajorTickMark,
             HorizontalAxisMinorTickMark = axis?.MinorTickMark ?? layout.HorizontalAxisMinorTickMark,
             VerticalAxisMinorTickMark = axis?.MinorTickMark ?? layout.VerticalAxisMinorTickMark,
+            HorizontalAxisDisplayUnitDivisor = barChart ? axis?.DisplayUnitDivisor : null,
+            HorizontalAxisDisplayUnitLabel = barChart ? axis?.DisplayUnitLabel : null,
+            VerticalAxisDisplayUnitDivisor = barChart ? null : axis?.DisplayUnitDivisor,
+            VerticalAxisDisplayUnitLabel = barChart ? null : axis?.DisplayUnitLabel,
             HorizontalAxisLogBase = barChart ? axis?.LogBase : null,
             VerticalAxisLogBase = barChart ? null : axis?.LogBase,
             ReverseHorizontalValueAxis = barChart && axis?.IsReversed == true,
             ReverseVerticalValueAxis = !barChart && axis?.IsReversed == true
         };
-        ValueRange range = GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary
-            ? GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis: true)
-            : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary), axisLayout, horizontal: barChart);
-        // A shared secondary scale may include ordinary and percent-stacked
-        // layers. Only use percent labels when every contributing layer is percent.
-        bool usesPercentDefaults = snapshot.Data.Series
-            .Where(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)
-            .All(series => IsPercentKind(GetEffectiveSeriesKind(snapshot, series)));
-        IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, axis?.MajorUnit);
-        double labelBandWidth = showLabels
-            ? MeasureValueAxisLabelBandWidth(range, majorTicks, axisLayout, usesPercentDefaults,
-                horizontalValueAxis: barChart)
-            : 0D;
-        return new SecondaryAxisRenderContext(true, range, majorTicks, usesPercentDefaults, labelBandWidth, axisLayout, barChart);
     }
+
+    private static ValueRange GetSecondaryValueAxisRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartLayout axisLayout, bool barChart) =>
+        GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary
+            ? MirrorRange(GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis: true), layout, barChart)
+            : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary, barChart), axisLayout, horizontal: barChart);
 
     private static ValueRange GetPrimaryValueAxisRange(OfficeChartSnapshot snapshot,
         OfficeChartLayout layout, bool barChart, bool hasSecondaryAxis) =>
         !hasSecondaryAxis ? GetCartesianValueRange(snapshot, layout, horizontalValueAxis: barChart)
-        : GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Secondary ? CreateSecondaryAxisRenderContext(snapshot, layout, barChart, showLabels: false).Range
-        : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary), layout, horizontal: barChart);
+        : GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Secondary ? MirrorRange(GetSecondaryValueAxisRange(snapshot, layout, GetSecondaryAxisLayout(layout, barChart), barChart), layout, barChart)
+        : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary, barChart), layout, horizontal: barChart);
 
     private static bool IsPercentKind(OfficeChartType kind) =>
         IsPercentStackedBarOrColumnChart(kind) || IsPercentStackedLineChart(kind) ||
