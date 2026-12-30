@@ -542,6 +542,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
     [Theory]
     [InlineData(OfficeChartType.Column3DClustered, "<view3D><rotX val='-35'/><hPercent val='60'/><rotY val='70'/><depthPercent val='150'/><rAngAx val='0'/><perspective val='40'/></view3D><floor>LOOK</floor><sideWall>LOOK</sideWall><backWall>LOOK</backWall>")]
+    [InlineData(OfficeChartType.Bar3DClustered, "<view3D><rotX val='60'/><rotY val='70'/><depthPercent val='100'/><rAngAx val='1'/><perspective val='30'/></view3D>")]
     [InlineData(OfficeChartType.Line3D, "<view3D><rotX val='20'/><rotY val='30'/><depthPercent val='100'/><rAngAx val='1'/><perspective val='30'/></view3D>")]
     [InlineData(OfficeChartType.Pie3D, "<view3D><rotX val='40'/><hPercent val='100'/><rotY val='90'/><depthPercent val='100'/><rAngAx val='0'/><perspective val='30'/></view3D>")]
     [InlineData(OfficeChartType.Surface, "<view3D><rotX val='15'/><rotY val='200'/><depthPercent val='100'/><rAngAx val='0'/><perspective val='30'/></view3D>")]
@@ -579,10 +580,20 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "cust", "0", "2" }, Values(kept, "splitType").Concat(Values(kept, "secondPiePt")));
 
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Surface, out _);
-        using ExcelDocument surface = EditPart(created, "charts/chart", chart => chart.Descendants(C + "legendPos").Single().AddAfterSelf(
-            new XElement(C + "legendEntry", new XElement(C + "idx", new XAttribute("val", 1)), new XElement(C + "delete", new XAttribute("val", 1)))));
-        XElement entry = Assert.Single(Assert.Single(ReadCharts(surface, strict: true, out _)).Descendants(C + "legendEntry"));
+        using ExcelDocument surface = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "legendPos").Single().AddAfterSelf(
+                new XElement(C + "legendEntry", new XElement(C + "idx", new XAttribute("val", 1)), new XElement(C + "delete", new XAttribute("val", 1))));
+            chart.Descendants(C + "bandFmts").Remove();
+            chart.Descendants(C + "surface3DChart").Single().Elements(C + "axId").First().AddBeforeSelf(new XElement(C + "bandFmts", new XElement(C + "bandFmt",
+                new XElement(C + "idx", new XAttribute("val", 1)), new XElement(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000")))))));
+        });
+        XElement shown = Assert.Single(ReadCharts(surface, strict: true, out _)), entry = Assert.Single(shown.Descendants(C + "legendEntry"));
         Assert.Equal(new[] { "1", "1" }, entry.Elements().Select(item => item.Attribute("val")!.Value));
+        // The other bands state the colors that they have without a look of their own.
+        string[] colors = shown.Descendants(C + "bandFmt").Select(band => band.Descendants(A + "srgbClr").Single().Attribute("val")!.Value).ToArray();
+        Assert.True(colors.Length > 2);
+        Assert.Equal(colors.Length, colors.Distinct().Count());
+        Assert.Equal("C00000", colors[1]);
     }
 
     [Theory]

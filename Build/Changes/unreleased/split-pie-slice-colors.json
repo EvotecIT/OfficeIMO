@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "The slice that stands for the second plot of a pie-of-pie or bar-of-pie chart has the color Office gives it in images and PDF files, also when the chart has five points.",
+  "pr": 0
+}

@@ -31,7 +31,8 @@ internal sealed partial class LegacyXlsEditableChart {
             else chart.SetLegacySeriesAxisTitle(entry.Value);
         }
         foreach (var entry in _axes) WriteAxis(chart, workbook, entry.Key.Item1, entry.Key.Item2, entry.Value);
-        if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view, IsSurface(_type));
+        if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view, _series[0].Group!, IsSurface(_type));
+        if (IsSurface(_type)) chart.SetLegacyBands(_series.OrderBy(series => series.Index).First().PointLooks);
         if (IsSurface(_type)) chart.HideLegacyLegendEntries(_series.SelectMany(series => series.HiddenEntries).Where(entry => entry != 0xffff).Distinct().OrderBy(entry => entry).ToArray());
         if (_dataTable != null && !chart.SetLegacyDataTable(_dataTable, _tableLook.Border)) Lose("its data table, which this kind of chart cannot show");
         chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendText, _axes);

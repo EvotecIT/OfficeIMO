@@ -1115,8 +1115,33 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             uint declaredByteCount = BiffRecordReader.ReadUInt32(record.Payload, 12);
             int firstSegmentByteCount = Math.Max(0, record.Payload.Length - 20);
             uint trailingUnusedValue = BiffRecordReader.ReadUInt32(record.Payload, record.Payload.Length - 4);
-            chain = new LegacyXlsChartXmlTokenChain(declaredByteCount, firstSegmentByteCount, trailingUnusedValue);
+            chain = new LegacyXlsChartXmlTokenChain(declaredByteCount, firstSegmentByteCount, trailingUnusedValue) { View = ReadViewTokens(record.Payload) };
             return true;
+        }
+
+        private static IReadOnlyDictionary<ushort, int>? ReadViewTokens(byte[] payload) {
+            const ushort view = 0x37;
+            if (BiffRecordReader.ReadUInt16(payload, 18) != view) return null;
+            var values = new Dictionary<ushort, int>();
+            for (int offset = 20; offset + 6 <= payload.Length;) {
+                ushort tag = BiffRecordReader.ReadUInt16(payload, offset + 2);
+                switch (payload[offset]) {
+                    case 0x02:
+                        values[tag] = payload[offset + 4];
+                        offset += 6;
+                        break;
+                    case 0x03:
+                        offset += 16;
+                        break;
+                    case 0x04 when offset + 8 <= payload.Length:
+                        values[tag] = unchecked((int)BiffRecordReader.ReadUInt32(payload, offset + 4));
+                        offset += 8;
+                        break;
+                    default:
+                        return values;
+                }
+            }
+            return values;
         }
 
         private static bool TryReadPlotAreaLayout12(BiffRecord record, out LegacyXlsChartPlotAreaLayout12? layout) {

@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WriteSeriesFormat(Series series, int index) {
             Group group = _groups[series.Group];
             if (group.Kind == "surfaceChart") {
-                WriteSurfaceSeriesFormat(index);
+                WriteSurfaceFormats(series, index);
                 return;
             }
             OfficeXmlNode properties = series.Node.Child(C, "spPr");
@@ -144,9 +144,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteDataFormat(series, group, index, null, properties, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0, series.Node);
 
             // The slice that stands for the second plot follows the points.
-            int count = series.Values.Count + (group.Kind == "ofPieChart" ? 1 : 0);
+            bool hasRest = group.Kind == "ofPieChart";
+            int count = series.Values.Count + (hasRest ? 1 : 0);
             OfficeColor[]? pointColors = VariesColors(group)
-                ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart) : null;
+                ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart, hasRest) : null;
             // A slice without its own color takes the next one of the chart's palette, unless the series has a color.
             bool usesPalette = pointColors != null && !HasFill(properties);
             var points = new Dictionary<uint, OfficeXmlNode>();

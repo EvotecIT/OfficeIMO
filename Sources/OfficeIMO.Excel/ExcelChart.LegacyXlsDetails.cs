@@ -192,17 +192,40 @@ public sealed partial class ExcelChart {
     }
 
     /// <summary>Shows the chart in depth with the angles and proportions of the workbook's records.</summary>
-    internal void ApplyLegacyView(LegacyXlsChart3DOptions options, bool isSurface) {
+    internal void ApplyLegacyView(LegacyXlsChart3DOptions options, LegacyXlsEditableChart.Group group, bool isSurface) {
         OfficeXmlNode chart = ChartNode();
         OfficeXmlNode view = chart.New(C, "view3D");
         bool pie = !options.IsNotPieChart;
-        view.Append(view.NewVal(C, "rotX", Math.Min(Math.Max((int)options.ElevationDegrees, -90), 90)));
+        // Named settings hold what the record has no room for. A pie is turned by the place of its first slice.
+        int elevation = Named(0x4e) ?? options.ElevationDegrees, perspective = Named(0x4d) ?? options.FieldOfViewDegrees;
+        int rotation = Named(0x4f) ?? (pie && group.Kind?.PieFirstAngle is > 0 and ushort first ? first : options.RotationDegrees);
+        view.Append(view.NewVal(C, "rotX", Math.Min(Math.Max(elevation, -90), 90)));
         if (!options.UsesAutomaticScaling && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
-        view.Append(view.NewVal(C, "rotY", (options.RotationDegrees % 360 + 360) % 360));
+        view.Append(view.NewVal(C, "rotY", (rotation % 360 + 360) % 360));
         if (options.DepthPercent is >= 20 and <= 2000) view.Append(view.NewVal(C, "depthPercent", (int)options.DepthPercent));
         view.Append(view.NewVal(C, "rAngAx", !pie && !isSurface && !options.UsesPerspective));
-        view.Append(view.NewVal(C, "perspective", Math.Min(Math.Max((int)options.FieldOfViewDegrees, 0), 240)));
+        view.Append(view.NewVal(C, "perspective", Math.Min(Math.Max(perspective, 0), 240)));
         OfficeChartXml.SetOrdered(chart, view, CChartView.Order);
+        Save();
+
+        int? Named(ushort tag) => group.View != null && group.View.TryGetValue(tag, out int value) ? value : null;
+    }
+
+    /// <summary>Gives the bands of a surface their own colors and lines, counted from the lowest.</summary>
+    internal void SetLegacyBands(IReadOnlyDictionary<int, LegacyXlsEditableChart.Look> looks) {
+        OfficeXmlNode layer = FindSeriesByPlotOrder(0).Parent;
+        if (layer.IsNone || looks.Count == 0) return;
+        OfficeXmlNode bands = layer.New(C, "bandFmts");
+        foreach (KeyValuePair<int, LegacyXlsEditableChart.Look> look in looks) {
+            OfficeXmlNode band = layer.New(C, "bandFmt");
+            band.Append(band.NewVal(C, "idx", (uint)look.Key));
+            OfficeXmlNode properties = CreateLegacyArea(band, look.Value);
+            if (properties.IsNone) continue;
+            band.Append(properties);
+            bands.Append(band);
+        }
+        layer.RemoveChildren(C, "bandFmts");
+        layer.InsertBefore(bands, layer.Child(C, "axId"));
         Save();
     }
 

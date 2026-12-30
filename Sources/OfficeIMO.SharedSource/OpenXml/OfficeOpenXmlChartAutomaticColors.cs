@@ -114,7 +114,8 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     internal static OfficeColor? Resolve(int style, int index, int count, OfficeXmlNode scheme,
         OfficeXmlNode colorMap, bool useSpreadsheetDefaultTheme = false) {
         if (index < 0) return null;
-        count = Math.Max(count, index + 1);
+        // The slice after the last one, which stands for the second plot of a split pie, doesn't count.
+        if (index > count) count = index + 1;
         int column = (Math.Max(1, Math.Min(48, style)) - 1) % 8;
         int patternLength = column == 0 ? GreyscaleTints.Length : column == 1 ? 6 : 1;
         int slot = index % patternLength;
@@ -189,12 +190,12 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     /// <summary>Resolves the automatic colours of <paramref name="count"/> varied data points.</summary>
     /// <remarks>The chart part's host colour map applies; see <see cref="ResolveSeries(OfficeXmlNode, OfficeXmlNode, bool, IOfficeChartPart?)"/>.</remarks>
     internal static OfficeColor[]? ResolvePoints(OfficeXmlNode chartSpace, int count, OfficeXmlNode scheme,
-        bool useSpreadsheetDefaultTheme = false, IOfficeChartPart? chartPart = null) {
+        bool useSpreadsheetDefaultTheme = false, IOfficeChartPart? chartPart = null, bool includesRest = false) {
         if (count < 1) return null;
         int style = ReadStyle(chartSpace);
         OfficeXmlNode colorMap = ResolveColorMap(chartSpace.Is(NsC, "chartSpace") ? chartSpace : OfficeXmlNode.None, chartPart);
-        var colors = new OfficeColor[count];
-        for (int index = 0; index < count; index++) {
+        var colors = new OfficeColor[count + (includesRest ? 1 : 0)];
+        for (int index = 0; index < colors.Length; index++) {
             OfficeColor? color = Resolve(style, index, count, scheme, colorMap, useSpreadsheetDefaultTheme);
             if (!color.HasValue) return null;
             colors[index] = color.Value;

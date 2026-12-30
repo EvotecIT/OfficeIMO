@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private readonly Resources _resources;
         private readonly ExcelDocument _document;
+        private readonly ExcelChart _source;
         private readonly OfficeXmlNode _chartSpace, _chart, _plot, _scheme;
         private readonly double _width, _height;
         private readonly MemoryStream _stream = new();
@@ -27,6 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private LegacyXlsChartWriter(ExcelChart chart, Resources resources, double width, double height) {
             _resources = resources;
             _document = chart.Document;
+            _source = chart;
             _chartPart = chart.ChartPart.AsChartPart();
             _chartSpace = chart.ChartPart.Root;
             _chart = _chartSpace.Child(C, "chart");
@@ -311,7 +313,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     WriteSplitPie(node);
                     break;
                 case "surfaceChart":
-                    WriteSurface(node);
+                    // Filled with light and shade, or a net of lines.
+                    WriteRecord(0x103f, IsOn(node.Child(C, "wireframe")) ? 2 : 3);
                     break;
                 case "lineChart" or "stockChart":
                     WriteRecord(0x1018, (isStacked ? 1 : 0) | (isPercent ? 2 : 0));
@@ -320,7 +323,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     WriteRecord(0x101a, (isStacked ? 1 : 0) | (isPercent ? 2 : 0));
                     break;
                 case "pieChart" or "doughnutChart":
-                    WriteRecord(0x1019, node.Child(C, "firstSliceAng").Int32Val() ?? 0, group.Kind == "pieChart" ? 0 : node.Child(C, "holeSize").Int32Val() ?? 50,
+                    // Excel takes the turn of a 3-D pie from here, other programs from the record of its view.
+                    WriteRecord(0x1019, group.IsSolid ? (int)Math.Round(OfficeOpenXmlChartThreeD.Read(_plot, _scheme)?.Rotation ?? 0d) : node.Child(C, "firstSliceAng").Int32Val() ?? 0, group.Kind == "pieChart" ? 0 : node.Child(C, "holeSize").Int32Val() ?? 50,
                         ShowsLeaderLines(group) ? 2 : 0);
                     break;
                 case "radarChart":
@@ -335,10 +339,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
             }
             WriteRecord(0x1022, 0, 0, 0, 0, 0x000f);
-            if (group.IsSolid) WriteView(group);
+            MemoryStream? view = group.IsSolid ? WriteView(group) : null;
             EnterBlock(ChartGroupBlock, 0, group.IsSecondary ? 1 : 0);
             if (index == 0) WriteLegend();
             WriteGroupLines(group);
+            if (view?.Length > 0) {
+                OpenBlocks();
+                WriteRecord(0x089e, BuildTokens(0x37, view));
+            }
             LeaveBlock();
             End();
         }
@@ -382,6 +390,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(0x1009, 0, 0, 0, 0, 0, 0, 0x4d, 0x4d, 60, 0);
                 End();
             }
+            WriteGroupShape(group);
             foreach ((int context, Line line, byte[] record) in exact) WriteExactLine(context, line, record);
 
             void Write(string name, int id, int context) {

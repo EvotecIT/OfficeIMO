@@ -39,6 +39,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal OfficeChartAxisGroup Axis;
         internal LegacyXlsChartRecord? Kind;
         internal LegacyXlsChart3DOptions? ThreeD;
+        internal IReadOnlyDictionary<ushort, int>? View;
         internal LegacyXlsChartBopPopCustomSplit? Split;
         internal readonly Series Defaults = new();
         internal readonly Dictionary<ushort, Stroke> Lines = new();
@@ -65,6 +66,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal int? Point;
         internal short Explosion;
         internal readonly SortedDictionary<int, string> PointColors = new();
+        internal readonly SortedDictionary<int, Look> PointLooks = new();
         internal readonly SortedDictionary<int, short> PointExplosions = new();
         internal readonly SortedDictionary<int, PointLabel> PointLabels = new();
         internal readonly SortedSet<ushort> HiddenEntries = new();
@@ -217,6 +219,7 @@ internal sealed partial class LegacyXlsEditableChart {
                     group.Kind = record;
                 }
                 group.ThreeD ??= record.ThreeDimensionalOptions;
+                group.View ??= record.XmlTokenChain?.View;
                 group.Split ??= record.BopPopCustomSplit;
                 if (depth <= barDepth) bar = null;
                 if (record.UpDownBarGap is short gap && group.Bars.Count < 2) {
@@ -499,6 +502,8 @@ internal sealed partial class LegacyXlsEditableChart {
                 return;
             }
             if (record.AttachedLabel is { } pointLabels) LabelOf(series, point).Shows = pointLabels;
+            if (!series.PointLooks.TryGetValue(point, out Look? look)) series.PointLooks[point] = look = new Look();
+            look.Read(record);
             if (FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
             if (record.PieFormat is { } slice) series.PointExplosions[point] = slice.ExplosionPercentage;
             return;

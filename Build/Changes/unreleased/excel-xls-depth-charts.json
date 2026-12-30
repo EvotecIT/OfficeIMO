@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "3-D charts, pie-of-pie and bar-of-pie charts and surface charts are saved to .xls files with their view, bar shapes, walls and axis of series. Surface charts are read from .xls files too.",
+  "description": "3-D charts, pie-of-pie and bar-of-pie charts and surface charts are saved to .xls files with their view, bar shapes, walls, axis of series and colors of surface bands. Surface charts are read from .xls files too.",
   "pr": 0
 }

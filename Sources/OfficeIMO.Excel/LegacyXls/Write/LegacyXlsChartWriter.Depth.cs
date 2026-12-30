@@ -6,24 +6,61 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel.LegacyXls.Write {
     // 3-D charts: their view, walls, floor, bar shapes and the axis of their series. Also the bands of surfaces and the second plot of split pies.
     internal sealed partial class LegacyXlsChartWriter {
+        private const int MaximumBands = 255;
+
         /// <summary>Writes the view of a 3-D chart.</summary>
-        private void WriteView(Group group) {
+        /// <returns>What the record of the view has no room for, as named settings.</returns>
+        private MemoryStream? WriteView(Group group) {
             OfficeChartThreeD? view = OfficeOpenXmlChartThreeD.Read(_plot, _scheme);
-            if (view == null) return;
+            if (view == null) return null;
             bool isPie = group.Kind == "pieChart", isHorizontal = IsHorizontal(group);
-            // Bars that lie down can't be turned as far as the others.
-            int most = isHorizontal ? 44 : 90, least = isPie || isHorizontal ? 0 : -90;
-            int elevation = Keep(view.Elevation, least, most), rotation = Keep(view.Rotation, 0, isHorizontal ? 44 : 360);
+            var more = new MemoryStream();
+            int elevation = Keep(view.Elevation, isPie ? 0 : -90, 90), rotation = Keep(view.Rotation, 0, 360);
             int perspective = Keep(_chart.Child(C, "view3D").Child(C, "perspective").DoubleVal() ?? 30d, 0, 199);
+            if (isHorizontal) {
+                // Bars that lie down can't be turned as far as the others. Newer programs find the angles beyond that by name.
+                WriteUInt16(more, 0x02);
+                WriteUInt16(more, 0x50);
+                WriteUInt16(more, (ushort)(view.RightAngles ? 0 : 1));
+                if (rotation > 44) AddNumber(0x4f, rotation);
+                if (elevation is < 0 or > 44) AddNumber(0x4e, elevation);
+                rotation = Math.Min(rotation, 44);
+                elevation = Math.Max(0, Math.Min(elevation, 44));
+            } else if (isPie && !view.RightAngles) {
+                AddNumber(0x4d, perspective);
+            }
+            double height = view.HeightPercent ?? (isPie ? 100d : EstimateHeight(group, view.SeriesAlongDepth));
+            if (!isPie && view.HeightPercent == null) WriteNumberToken(more, 0x65, height);
             int flags = isPie ? 0 : 0x10 | (view.RightAngles ? 0 : 1) | (group.Kind == "barChart" && !view.SeriesAlongDepth ? 2 : 0) | (view.HeightPercent == null ? 4 : 0);
-            WriteRecord(0x103a, rotation, elevation, perspective, (int)Math.Round(view.HeightPercent ?? 100d), (int)Math.Round(view.DepthPercent),
-                (int)Math.Round(view.GapDepthPercent), flags);
+            WriteRecord(0x103a, rotation, elevation, perspective, (int)Math.Round(height), (int)Math.Round(view.DepthPercent), (int)Math.Round(view.GapDepthPercent), flags);
+            return more;
 
             int Keep(double value, int from, int to) {
                 int angle = (int)Math.Round(value), kept = Math.Max(from, Math.Min(angle, to));
                 if (kept != angle) Lose("angles of a 3-D view beyond those of the format");
                 return kept;
             }
+
+            void AddNumber(ushort tag, int value) {
+                WriteUInt16(more, 0x04);
+                WriteUInt16(more, tag);
+                WriteUInt32(more, unchecked((uint)value));
+            }
+        }
+
+        // Excel takes a stored height as it is, even one that it chose itself, so an automatic one has to fill the plot area:
+        // 0.9 of the area is inside the labels, and series behind each other need half of that and more the deeper they stand.
+        private double EstimateHeight(Group group, bool isBehind) {
+            (_, _, int width, int height) = EstimatePlotArea();
+            // The title of the series axis stands beside the plot.
+            double share = 0.9d * height * _height / (width * _width * (group.SeriesAxis.Child(C, "title").Exists ? 0.85d : 1d));
+            if (IsHorizontal(group)) share = 1d / share;
+            if (isBehind) {
+                Series[] members = _series.Where(series => _groups[series.Group] == group).ToArray();
+                int rows = members.Length, columns = Math.Max(1, members[0].Values.Count);
+                share *= 0.53d * (1d + (rows - Math.Abs(rows - columns) % 2d) / columns);
+            }
+            return Math.Round(Math.Max(5d, Math.Min(share * 100d, 500d)));
         }
 
         /// <summary>Whether the series stand behind each other, along an axis of their own.</summary>
@@ -53,8 +90,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>Writes the shape of the bars of a series or point.</summary>
         private void WriteBarShape(Group group, OfficeXmlNode series) {
+            if (group.IsSolid && group.Kind == "barChart") WriteShape(OfficeOpenXmlChartThreeD.ReadSolid(series));
+        }
+
+        // The look that the series start from. Without it the chart as a whole counts as one of boxes.
+        private void WriteGroupShape(Group group) {
             if (!group.IsSolid || group.Kind != "barChart") return;
-            WriteRecord(0x105f, OfficeOpenXmlChartThreeD.ReadSolid(series) switch {
+            OfficeChartSolid solid = OfficeOpenXmlChartThreeD.ReadSolid(group.Node.Child(C, "shape").Exists ? group.Node : group.Node.Child(C, "ser"));
+            if (solid == OfficeChartSolid.Box) return;
+            WriteRecord(0x1006, 0, 0, 0xfffd, 0);
+            Begin();
+            WriteShape(solid);
+            WriteRecord(0x1007, 0, 0, 0, 0xffff, 9, 0x4d);
+            WriteAutomaticArea();
+            WriteRecord(0x100b, 0);
+            WriteRecord(0x1009, 0, 0, 0, 0, 2, 1, 0x4d, 0x4d, 60, 0);
+            End();
+        }
+
+        private void WriteShape(OfficeChartSolid solid) =>
+            WriteRecord(0x105f, solid switch {
                 OfficeChartSolid.Cylinder => 0x0001,
                 OfficeChartSolid.Cone => 0x0101,
                 OfficeChartSolid.ConeToMaximum => 0x0201,
@@ -62,22 +117,39 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 OfficeChartSolid.PyramidToMaximum => 0x0200,
                 _ => 0
             });
-        }
 
-        /// <summary>Writes a surface. Excel gives its bands the colors of the workbook's palette.</summary>
-        private void WriteSurface(OfficeXmlNode node) {
-            WriteRecord(0x103f, IsOn(node.Child(C, "wireframe")) ? 0 : 1);
-            if (node.Child(C, "bandFmts").Descendants(C, "spPr").Any(look => look.FirstChild.Exists)) Lose("own looks of the bands of a surface");
-        }
+        /// <summary>Writes the looks of a surface: automatic ones for its series, and those of its bands, which stand in the file as points of the first series.</summary>
+        private void WriteSurfaceFormats(Series series, int index) {
+            OfficeXmlNode node = _groups[series.Group].Node;
+            bool isNet = IsOn(node.Child(C, "wireframe"));
+            Write(null, default, OfficeOpenXmlChartAutomaticColors.ResolveSeries(series.Node, _scheme, _automaticColors, useSpreadsheetDefaultTheme: true) ?? AutomaticLine);
+            if (index != 0) return;
+            var looks = new Dictionary<uint, OfficeXmlNode>();
+            foreach (OfficeXmlNode band in node.Child(C, "bandFmts").Children(C, "bandFmt")) {
+                if (band.Child(C, "idx").UInt32Val() is uint number && number < MaximumBands) looks[number] = band.Child(C, "spPr");
+            }
+            // The number of bands follows the steps of the value axis, and the automatic colors follow the number of bands.
+            int count = Math.Min(_source.CountSurfaceBands(), MaximumBands);
+            if (count == 0) Lose("colors of the bands of a surface");
+            OfficeColor[]? colors = OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart);
+            for (int band = 0; band < count; band++) Write(band, looks.TryGetValue((uint)band, out OfficeXmlNode look) ? look : default, colors?[band] ?? AutomaticLine);
 
-        // The series of a surface have no look, only its bands.
-        private void WriteSurfaceSeriesFormat(int index) {
-            WriteRecord(0x1006, 0xffff, index, index, 0);
-            Begin();
-            WriteRecord(0x1007, 0, 0, 0, 0xffff, 9, 0x4d);
-            WriteAutomaticArea();
-            WriteRecord(0x100b, 0);
-            End();
+            void Write(int? band, OfficeXmlNode look, OfficeColor automatic) {
+                WriteRecord(0x1006, band ?? 0xffff, index, index, 0);
+                Begin();
+                WriteRecord(0x105f, 0);
+                Line line = ReadLine(look, isNet ? automatic : null);
+                byte[] lineRecord = WriteLine(line);
+                byte[]? areaRecord = null;
+                if (isNet) WriteAutomaticArea();
+                else areaRecord = WriteArea(ReadFill(look, automatic));
+                WriteRecord(0x100b, 0);
+                WriteRecord(0x1009, 0, 0, 0, 0, 2, 1, 0x4d, 0x4d, 60, 0);
+                EnterBlock(DataFormatBlock, index, band ?? 0xffff);
+                WriteExactLine(0, line, lineRecord, areaRecord);
+                LeaveBlock();
+                End();
+            }
         }
 
         /// <summary>Names the bands that the legend of a surface leaves out, counted from the lowest.</summary>

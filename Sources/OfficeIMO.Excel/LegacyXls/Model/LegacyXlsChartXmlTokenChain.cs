@@ -18,6 +18,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the ignored trailing field value.</summary>
         public uint TrailingUnusedValue { get; }
 
+        /// <summary>Gets whole numbers and flags of the view of a 3-D chart by their tags, or null for another part of the chart.</summary>
+        internal IReadOnlyDictionary<ushort, int>? View { get; init; }
+
         /// <summary>Gets whether the declared chain bytes fit in this record without continuation bytes.</summary>
         public bool IsCompleteInRecord => DeclaredByteCount <= (uint)FirstSegmentByteCount;
 
