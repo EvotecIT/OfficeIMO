@@ -15,7 +15,7 @@ public sealed partial class PdfReadLimits {
     internal const long DefaultMaxRetainedContentBytes = 512L * 1024L * 1024L;
     internal const int DefaultMaxActualTextCharacters = 1_000_000;
     internal const int DefaultMaxDecodedTextCharacters = 10_000_000;
-    internal const int DefaultMaxTextSearchMatches = 100_000;
+    internal const int DefaultMaxTextSearchMatches = 1_000_000;
     internal const int DefaultMaxTextSearchFlowComparisons = 1_000_000;
     internal const int DefaultMaxTextSearchTableDetectionWork = 1_000_000;
     internal const int DefaultMaxNameTreeNodes = 100_000;
@@ -26,9 +26,9 @@ public sealed partial class PdfReadLimits {
     internal const long DefaultMaxTotalJavaScriptBytes = 32L * 1024L * 1024L;
     internal const int DefaultMaxAttachments = 100_000;
     internal const long DefaultMaxTotalAttachmentBytes = 256L * 1024L * 1024L;
-    internal const int DefaultMaxPositionedTextCharactersPerPage = 100_000;
-    internal const int DefaultMaxPositionedTextWorkCharactersPerPage = 100_000;
-    internal const int DefaultMaxPositionedTextProjectionCharactersPerPage = 1_000_000;
+    internal const int DefaultMaxPositionedTextCharactersPerPage = 1_000_000;
+    internal const int DefaultMaxPositionedTextWorkCharactersPerPage = 1_000_000;
+    internal const int DefaultMaxPositionedTextProjectionCharactersPerPage = 10_000_000;
     internal const int DefaultMaxClippedTextFontCopyWorkPerPage = 1_000_000;
     internal const long DefaultMaxClippingIntersectionWorkPerPage = 5_000_000L;
     internal const int DefaultMaxPrintProductionContexts = 4_096;
@@ -181,13 +181,13 @@ public sealed partial class PdfReadLimits {
     /// <summary>Maximum indirect-reference steps followed while resolving one image's filter and decode-parameter arrays. Default: 100,000.</summary>
     public int MaxImageReferenceSteps { get; set; } = DefaultMaxImageReferenceSteps;
 
-    /// <summary>Maximum characters expanded into individually positioned drawing glyphs per page, including nested forms. Glyph frames rejected by page or clip bounds do not count. Default: 100,000.</summary>
+    /// <summary>Maximum characters expanded into individually positioned drawing glyphs per page, including nested forms. Glyph frames rejected by page or clip bounds do not count. Default: 1,000,000; <see cref="PdfLoadOptions.UntrustedDefaults"/> uses 100,000.</summary>
     public int MaxPositionedTextCharactersPerPage { get; set; } = DefaultMaxPositionedTextCharactersPerPage;
 
-    /// <summary>Maximum characters materialized or measured for positioned-glyph visibility in one page render, including invisible glyphs and nested forms. Charged before glyph strings or outlines are allocated. Default: 100,000.</summary>
+    /// <summary>Maximum characters materialized or measured for positioned-glyph visibility in one page render, including invisible glyphs and nested forms. Charged before glyph strings or outlines are allocated. Default: 1,000,000; <see cref="PdfLoadOptions.UntrustedDefaults"/> uses 100,000.</summary>
     public int MaxPositionedTextWorkCharactersPerPage { get; set; } = DefaultMaxPositionedTextWorkCharactersPerPage;
 
-    /// <summary>Maximum characters scanned while projecting spaced text on one rendered page, including clipped and off-page runs. Default: 1,000,000.</summary>
+    /// <summary>Maximum characters scanned while projecting spaced text on one rendered page, including clipped and off-page runs. Default: 10,000,000; <see cref="PdfLoadOptions.UntrustedDefaults"/> uses 1,000,000.</summary>
     public int MaxPositionedTextProjectionCharactersPerPage { get; set; } = DefaultMaxPositionedTextProjectionCharactersPerPage;
 
     /// <summary>Maximum estimated face comparisons while copying fonts for clipped positioned text on one page. Default: 1,000,000.</summary>

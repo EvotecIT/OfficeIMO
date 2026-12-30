@@ -239,6 +239,28 @@ public sealed partial class PdfLogicalPage {
     /// <summary>Detected table-like regions.</summary>
     public IReadOnlyList<PdfLogicalTable> Tables { get; }
 
+    /// <summary>True when the page draws too many lines and fills to look for table borders, so its tables come from text alone.</summary>
+    internal bool HasSkippedTableBorders {
+        get {
+            foreach (PdfUnderstandingStageTrace stage in Analysis.Trace) {
+                if (stage.SkippedTableBorders) return true;
+            }
+            return false;
+        }
+    }
+
+    internal const string SkippedTableBordersCode = "pdf-table-borders-skipped";
+
+    /// <summary>One sentence naming the pages with skipped table borders, or null when there are none.</summary>
+    internal static string? DescribeSkippedTableBorders(IReadOnlyList<PdfLogicalPage> pages) {
+        int[] skipped = pages.Where(static page => page.HasSkippedTableBorders).Select(static page => page.PageNumber).ToArray();
+        if (skipped.Length == 0) return null;
+        const int listed = 10;
+        return "Page " + string.Join(", ", skipped.Take(listed)) +
+            (skipped.Length > listed ? " and " + (skipped.Length - listed).ToString(System.Globalization.CultureInfo.InvariantCulture) + " more" : string.Empty) +
+            ": too many lines and fills are drawn to look for table borders, so tables that only borders reveal were kept as text.";
+    }
+
     /// <summary>Number of visible vector drawing primitives recovered from the source page.</summary>
     /// <remarks>The source page is inspected on first use, so a damaged page can report its read error here.</remarks>
     public int VectorPrimitiveCount => GetVisualPrimitiveCounts(CancellationToken.None).Total;

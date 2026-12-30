@@ -51,6 +51,15 @@ namespace OfficeIMO.Pdf.Excel {
             ExcelDocument workbook = ExcelDocument.Create();
             try {
                 var conversionDiagnostics = new List<OfficeDiagnostic>();
+                if (PdfCore.PdfLogicalPage.DescribeSkippedTableBorders(document.Pages) is { } skippedBorders) {
+                    conversionDiagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
+                        PdfCore.PdfLogicalPage.SkippedTableBordersCode,
+                        global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                        skippedBorders,
+                        null,
+                        "OfficeIMO.Pdf.Excel",
+                        OfficeConversionLossKind.Approximation));
+                }
                 IReadOnlyList<PdfExcelTableImportEntry> entries = ImportTables(document, workbook, operation, conversionDiagnostics);
                 PdfCore.PdfTableExtractionScopeReport sourceScope = PdfCore.PdfLogicalTableAnalysis.AnalyzeExtractionScope(document);
                 return new PdfExcelTableImportResult(workbook, new PdfExcelTableImportReport(entries, sourceScope, conversionDiagnostics));

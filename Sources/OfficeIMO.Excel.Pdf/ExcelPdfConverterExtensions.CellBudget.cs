@@ -1,17 +1,5 @@
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        // An empty position holds no value but still takes room in the arrays of its range.
-        private const int EmptyPositionsPerUsedCell = 8;
-
-        /// <summary>The most positions, used or empty, that the ranges of one export may span.</summary>
-        private static long GetMaximumWorksheetPositions(ExcelPdfExportOptions options) =>
-            options.MaxMaterializedWorksheetCells > long.MaxValue / EmptyPositionsPerUsedCell
-                ? long.MaxValue : options.MaxMaterializedWorksheetCells * EmptyPositionsPerUsedCell;
-
-        /// <summary>The most cells the pages of one range may show: repeated titles can at most double a large range.</summary>
-        private static long GetMaximumProjectedCells(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options) =>
-            Math.Max(options.MaxMaterializedWorksheetCells, 2L * plan.ExportData.Values.GetLength(0) * plan.ExportData.Values.GetLength(1));
-
         /// <summary>Adds the title rows and columns that are read beside each range, once for every range they repeat on.</summary>
         private static void AddRepeatedTitleRanges(ExcelSheet? sheet, List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges, ExcelPdfExportOptions options) {
             ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
@@ -49,19 +37,20 @@ namespace OfficeIMO.Excel.Pdf {
                 ranges.Sum(static range => (long)(range.LastRow - range.FirstRow + 1) * (range.LastColumn - range.FirstColumn + 1));
 
             private void AddPositions(long positions) {
-                if (positions > GetMaximumWorksheetPositions(_options) - _positions) throw Exceeded();
+                if (positions > _options.MaxWorksheetPositions - _positions)
+                    throw Exceeded("Worksheet PDF export ranges span more than " + _options.MaxWorksheetPositions.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
+                        " positions, used or empty. Set MaxMaterializedWorksheetCells to allow eight times its value.");
                 _positions += positions;
                 if (_positions <= _options.MaxMaterializedWorksheetCells) return;
                 // The ranges are counted only once their positions alone no longer fit.
                 foreach (var (sheet, ranges) in _uncounted)
                     _usedCells += sheet?.CountStoredCells(ranges, _options.CancellationToken) ?? CountPositions(ranges);
                 _uncounted.Clear();
-                if (_usedCells > _options.MaxMaterializedWorksheetCells) throw Exceeded();
+                if (_usedCells > _options.MaxMaterializedWorksheetCells) throw Exceeded("Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
             }
 
-            private OfficeLimitExceededException Exceeded() =>
-                new(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", _options.MaxMaterializedWorksheetCells,
-                    message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
+            private OfficeLimitExceededException Exceeded(string message) =>
+                new(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", _options.MaxMaterializedWorksheetCells, message: message);
         }
     }
 }

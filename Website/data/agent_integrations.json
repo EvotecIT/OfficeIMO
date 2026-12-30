@@ -157,7 +157,7 @@
     { "name": "officeimo_split_pdf", "writes": true, "detail": "Split a PDF into parts in a new folder" },
     { "name": "officeimo_assemble_pdf", "writes": true, "detail": "Combine PDFs and images, in order, into one PDF" },
     { "name": "officeimo_extract_pdf_assets", "writes": true, "detail": "Save images, embedded fonts, ICC profiles, page SVGs and reports" },
-    { "name": "officeimo_export_pdf_pages", "writes": true, "detail": "Save chosen pages as images" },
+    { "name": "officeimo_export_pdf_pages", "writes": true, "detail": "Save chosen pages as images, with adjustable input and output size limits" },
     { "name": "officeimo_list_pdf_ocr_providers", "writes": false, "detail": "Text-recognition providers the host registered" },
     { "name": "officeimo_ocr_pdf", "writes": true, "detail": "Make a searchable copy of a scanned PDF" },
     { "name": "officeimo_plan_pdf_print", "writes": false, "detail": "Plan printed sheets without contacting a printer" },

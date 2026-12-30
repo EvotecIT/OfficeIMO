@@ -76,8 +76,8 @@ namespace OfficeIMO.Tool.Tests {
 
         [Fact]
         public async Task AgentRetainsTheSelectionLimitIncludingRepeatedPrintablePages() {
-            using PrintFixture fixture = new(PdfStandardPermissions.Print, pageCount: 32);
-            string pages = string.Join(",", Enumerable.Repeat("1-32", 313));
+            using PrintFixture fixture = new(PdfStandardPermissions.Print, pageCount: 200);
+            string pages = string.Join(",", Enumerable.Repeat("1-200", 501));
             await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => Plan(fixture, pages));
             Assert.Equal(fixture.Bytes, await File.ReadAllBytesAsync(fixture.Path));
         }

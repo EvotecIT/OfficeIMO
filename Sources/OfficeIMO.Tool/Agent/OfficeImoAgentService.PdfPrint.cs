@@ -20,8 +20,8 @@ internal sealed partial class OfficeImoAgentService {
         }, cancellationToken).ConfigureAwait(false);
         int pageCount = document.GetPrintablePageLayouts(cancellationToken).Count;
         var selector = settings.Selector();
-        if (selector is not null) _ = selector.Resolve(pageCount, 10_000);
-        else if (pageCount > 10_000) throw new AgentUsageException("Print-plan selection is limited to 10000 pages.");
+        if (selector is not null) _ = selector.Resolve(pageCount, PdfWorkflowSettings.MaximumPages);
+        else if (pageCount > PdfWorkflowSettings.MaximumPages) throw new AgentUsageException("Print-plan selection is limited to 100000 pages.");
         static OfficeLength? Length(double? points) => points is { } value ? OfficeLength.Points(value) : null;
         PrintPlan plan = PrintPlan.Create(document, new PrintLayoutOptions {
             PageSelector = selector, PagesPerSheet = pagesPerSheet, Margin = OfficeLength.Points(margin),
