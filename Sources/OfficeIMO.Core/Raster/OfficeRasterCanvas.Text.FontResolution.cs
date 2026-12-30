@@ -5,6 +5,13 @@ internal sealed partial class OfficeRasterCanvas {
         ResolveTextFont(text, fontFamily, style, size, out _);
 
     private IOfficeFontProgram? ResolveTextFont(string? text, string? fontFamily, OfficeFontStyle style, double size, out OfficeFontStyle resolvedStyle) {
+        IOfficeFontProgram? font = ResolveTextFontCore(text, fontFamily, style, size, out resolvedStyle);
+        // Callers imitate the requested styles that the resolved face lacks.
+        resolvedStyle |= _unsynthesizedStyles;
+        return font;
+    }
+
+    private IOfficeFontProgram? ResolveTextFontCore(string? text, string? fontFamily, OfficeFontStyle style, double size, out OfficeFontStyle resolvedStyle) {
         resolvedStyle = OfficeFontStyle.Regular;
         if (_preparedShaping != null && string.Equals(text, _preparedShaping.Text, StringComparison.Ordinal)) {
             resolvedStyle = style & ~_preparedShaping.SynthesizedStyle;

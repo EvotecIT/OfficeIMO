@@ -424,7 +424,7 @@ HTML body text and SVG text share font discovery, including nested SVG viewports
 
 An `@font-face` rule for a variable font can declare ranges, such as `font-weight: 100 900`, `font-stretch: 75% 125%` or `font-style: oblique 0deg 10deg`. Each weight, width and angle that the text uses gets its own instance, clamped to the declared range and to the limits of the font. Only the styles in use are prepared, up to 64 for each rule, and every instance counts towards the decoded-font byte limit. When a limit is reached, the report says so and the nearest prepared style is used.
 
-Bold or italic text in a web font without that face is drawn from the closest face it has, thickened or slanted as browsers do. It stays selectable text with the widths of that face. `font-synthesis: none`, or `font-synthesis-weight` and `font-synthesis-style`, turns this off; they don't apply to installed fonts or to text inside SVG images.
+Bold or italic text in a font without that face is drawn from the closest face it has, thickened or slanted as browsers do. It stays selectable text with the widths of that face. `font-synthesis: none` turns this off, and `font-synthesis-weight: none` or `font-synthesis-style: none` only one of them. They don't apply to text inside SVG images.
 
 No font-program package or license key is required. Axes selected on the font collection before conversion take precedence over the `@font-face` rule:
 

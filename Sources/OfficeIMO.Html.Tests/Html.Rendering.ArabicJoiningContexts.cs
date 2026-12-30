@@ -39,6 +39,8 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(text, item => Assert.Equal(item.Color == OfficeColor.Red ? OfficeFontStyle.Bold : OfficeFontStyle.Regular,
             item.PreparedShaping!.SynthesizedStyle));
         Assert.Equal(ArabicContextGlyphIds("\uFEE3"), ArabicContextPaintedGlyphIds(text.Where(item => item.Color == OfficeColor.Red)));
+        Assert.Equal(ArabicContextGlyphIds("\uFE8E\uFE92\uFEA3\uFEAE"), ArabicContextPaintedGlyphIds(text.Where(item => item.Color == OfficeColor.Blue)));
+        Assert.Equal(ArabicContextWord, rendered.Text.Trim());
     }
 
     [Theory]

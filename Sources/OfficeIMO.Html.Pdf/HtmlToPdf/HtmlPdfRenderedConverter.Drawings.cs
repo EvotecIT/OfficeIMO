@@ -232,6 +232,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     featureSettings: text.FeatureSettings,
                     fontPalette: text.FontPalette,
                     fontDescriptor: text.Font.Face)
+                    .SetUnsynthesizedStyles(text.UnsynthesizedStyles)
                     .WithPreparedShaping(text.PreparedShaping != null &&
                         string.Equals(text.RasterText, text.PreparedShaping.Text, StringComparison.Ordinal)
                             ? text.PreparedShaping : null);

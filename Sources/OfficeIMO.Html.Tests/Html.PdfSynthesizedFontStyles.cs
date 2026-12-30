@@ -53,12 +53,34 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
 
     [Fact]
     public void ADrawingOfThePageHonorsFontSynthesis() {
-        byte[] Draw(string html) => OfficeDrawingRasterRenderer.Render(HtmlRenderTestDriver.Render(
-            "<style>body{font:32px Fixture}</style>" + html, Options("Regular")).Pages[0].CreateDrawing(), scale: 1D).GetPixels();
+        // No face covers both halves of the text, so it is drawn in two runs.
+        HtmlRenderOptions options = Options();
+        foreach (OfficeFontUnicodeRange range in new[] { new OfficeFontUnicodeRange('a', 'l'), new OfficeFontUnicodeRange('m', 'z') })
+            options.Fonts.Add("Fixture", FaceData("Regular"), unicodeRanges: new OfficeFontUnicodeRangeSet(new[] { range }));
+        OfficeDrawing Draw(string html) => HtmlRenderTestDriver.Render("<style>body{font:32px Fixture}</style>" + html, options).Pages[0].CreateDrawing();
+        byte[] Pixels(string html) => OfficeDrawingRasterRenderer.Render(Draw(html), scale: 1D).GetPixels();
 
-        byte[] regular = Draw("<span>sample</span>");
-        Assert.NotEqual(regular, Draw("<b>sample</b>"));
-        Assert.Equal(regular, Draw("<b style='font-synthesis:none'>sample</b>"));
+        byte[] regular = Pixels("<span>sample</span>");
+        Assert.NotEqual(regular, Pixels("<b>sample</b>"));
+        Assert.Equal(regular, Pixels("<b style='font-synthesis:none'>sample</b>"));
+        Assert.DoesNotContain("font-synthesis", OfficeDrawingSvgExporter.ToSvg(Draw("<b>sample</b>")));
+        Assert.Contains("font-synthesis:none", OfficeDrawingSvgExporter.ToSvg(Draw("<b style='font-synthesis:none'><i>sample</i></b>")));
+    }
+
+    [Theory]
+    [InlineData("", true, true)]
+    [InlineData("font-synthesis:none", false, false)]
+    [InlineData("font-synthesis-weight:none", false, true)]
+    [InlineData("font-synthesis-style:none", true, false)]
+    public void AFontOfThePdfWriterHonorsFontSynthesis(string style, bool bold, bool italic) {
+        var options = new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions { CompressContentStreams = false } };
+        options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("WriterFixture", FaceData("Regular")));
+
+        string pdf = PdfSyntaxText.Read(HtmlConversionDocument.Parse(
+            "<b style='font:italic bold 32px WriterFixture;" + style + "'>sample</b>").ToPdf(options).ToBytes());
+
+        Assert.Equal(bold, Regex.IsMatch(pdf, @"\b2 Tr\b"));
+        Assert.Equal(italic, Regex.IsMatch(pdf, @"\b1 0 0?\.\d+ 1 \S+ \S+ Tm\b"));
     }
 
     private static void AssertStyle(string pdf, bool bold, bool italic) {
@@ -79,9 +101,11 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
         foreach (string face in faces) {
             OfficeFontStyle style = face == "Bold" ? OfficeFontStyle.Bold : face == "Italic" ? OfficeFontStyle.Italic : OfficeFontStyle.Regular;
-            options.Fonts.Add("Fixture", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-                "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-" + face + ".ttf")), OfficeFontFaceDescriptor.FromStyle(style));
+            options.Fonts.Add("Fixture", FaceData(face), OfficeFontFaceDescriptor.FromStyle(style));
         }
         return options;
     }
+
+    private static byte[] FaceData(string face) => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
+        "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-" + face + ".ttf"));
 }

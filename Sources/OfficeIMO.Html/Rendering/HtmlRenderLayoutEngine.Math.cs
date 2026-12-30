@@ -63,7 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 OfficeConversionLossKind.Approximation);
         }
         var mathOptions = new OfficeMathRenderOptions {
-            Font = HtmlRenderText.GetDrawingFont(style.Font, style.UnsynthesizedStyles, "x", style.FontDescriptor, _fonts),
+            Font = style.Font,
             Color = style.Color,
             Padding = 0D,
             RuleGap = Math.Max(0.75D, style.Font.Size / 16D),
@@ -81,6 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, mathOptions, _cancellationToken);
         OfficeDrawing drawing = OfficeMathRenderer.Render(expression, mathOptions, _cancellationToken);
+        drawing.SetUnsynthesizedStyles(style.UnsynthesizedStyles);
         double intrinsicWidth = drawing.Width;
         // What a smash draws past its line takes no height.
         double overhang = metrics.OverhangTop + metrics.OverhangBottom;

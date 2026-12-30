@@ -61,6 +61,21 @@ public sealed partial class OfficeDrawing {
         if (last is OfficeDrawingText text) text.PreservesPaintedGlyphs = true;
     }
 
+    /// <summary>Forbids to imitate bold or italic in all text of the drawing, including nested groups.</summary>
+    internal void SetUnsynthesizedStyles(OfficeFontStyle styles) {
+        foreach (OfficeDrawingElement element in Elements) SetUnsynthesizedStyles(element, styles);
+    }
+
+    /// <summary>Forbids to imitate bold or italic in the last text element.</summary>
+    internal void SetLastTextUnsynthesizedStyles(OfficeFontStyle styles) {
+        if (Elements.Count > 0) SetUnsynthesizedStyles(Elements[Elements.Count - 1], styles);
+    }
+
+    private static void SetUnsynthesizedStyles(OfficeDrawingElement element, OfficeFontStyle styles) {
+        if (element is OfficeDrawingText text) text.UnsynthesizedStyles = styles;
+        else if (element is OfficeDrawingGroup group) group.InnerDrawing.SetUnsynthesizedStyles(styles);
+    }
+
     /// <summary>Attaches retained glyphs to the last ordinary positioned text element.</summary>
     internal void MarkLastTextWithPreparedShaping(OfficePreparedTextShaping prepared) {
         ArgumentNullException.ThrowIfNull(prepared);

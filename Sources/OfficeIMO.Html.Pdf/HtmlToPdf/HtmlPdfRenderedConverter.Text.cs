@@ -186,7 +186,7 @@ internal static partial class HtmlPdfRenderedConverter {
     /// </summary>
     private static RunPlanPart[] PlanPdfRuns(string runText, HtmlRenderText visual, OfficeFontStyle requestedStyle,
         RegisteredWebFonts webFonts) {
-        var key = new RunPlanKey(runText, visual.Font.FamilyName, requestedStyle, visual.FontDescriptor,
+        var key = new RunPlanKey(runText, visual.Font.FamilyName, requestedStyle, visual.UnsynthesizedStyles, visual.FontDescriptor,
             webFonts.AllowInstalledFontFaces);
         if (webFonts.RunPlans.TryGetValue(key, out RunPlanPart[]? known)) return known;
         var parts = new List<RunPlanPart>();
@@ -201,10 +201,11 @@ internal static partial class HtmlPdfRenderedConverter {
                 visual.FontDescriptor,
                 allowInstalledFace,
                 webFonts.Options);
-            // A missing bold or italic face of a web font shares the data of another one, which is embedded only once this way.
-            OfficeFontStyle style = webFonts.Slots.ContainsKey(fallbackRun.FamilyName) && !webFonts.CompletedFamilies.Contains(fallbackRun.FamilyName)
+            // A missing bold or italic face of a font shares the data of another one, which is embedded only once this way.
+            OfficeFontStyle style = webFonts.Slots.ContainsKey(fallbackRun.FamilyName)
                 && webFonts.Faces.TryResolveFaceForText(fallbackRun.Text, fallbackRun.FamilyRequest, out OfficeFontFace? face, visual.FontDescriptor)
-                && face != null ? requestedStyle & face.Style : requestedStyle;
+                && face != null ? requestedStyle & (face.Style | webFonts.GetInstalledStyles(fallbackRun.FamilyName)) : requestedStyle;
+            style &= ~(visual.UnsynthesizedStyles & GetMissingStyles(webFonts.Options, family, style));
             foreach (NamedFaceStyleRun faceRun in PlanNamedFaceStyleRuns(fallbackRun.Text, family,
                          (style & OfficeFontStyle.Bold) != 0, (style & OfficeFontStyle.Italic) != 0, webFonts.Options)) {
                 parts.Add(new RunPlanPart(faceRun.Text, faceRun.Bold, faceRun.Italic, family,
@@ -214,6 +215,14 @@ internal static partial class HtmlPdfRenderedConverter {
         RunPlanPart[] plan = parts.ToArray();
         if (runText.Length <= MaximumRunPlanTextLength && webFonts.RunPlans.Count < MaximumRunPlans) webFonts.RunPlans.Add(key, plan);
         return plan;
+    }
+
+    /// <summary>The requested styles that the PDF writer would imitate because the family has no such face.</summary>
+    private static OfficeFontStyle GetMissingStyles(PdfCore.PdfCreateOptions options, string family, OfficeFontStyle style) {
+        if (!options.TryResolveNamedFontFace(family, (style & OfficeFontStyle.Bold) != 0, (style & OfficeFontStyle.Italic) != 0,
+                out PdfCore.PdfNamedFontFace face)) return OfficeFontStyle.Regular;
+        return (options.NeedsSyntheticBold(PdfCore.PdfStandardFont.Helvetica, face) ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
+            | (options.NeedsSyntheticOblique(PdfCore.PdfStandardFont.Helvetica, face) ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
     }
 
     private readonly struct RunPlanPart {
@@ -236,19 +245,22 @@ internal static partial class HtmlPdfRenderedConverter {
         private readonly string _text;
         private readonly string? _family;
         private readonly OfficeFontStyle _style;
+        private readonly OfficeFontStyle _unsynthesizedStyles;
         private readonly OfficeFontFaceDescriptor _descriptor;
         private readonly bool _allowInstalledFaces;
 
-        internal RunPlanKey(string text, string? family, OfficeFontStyle style, OfficeFontFaceDescriptor descriptor, bool allowInstalledFaces) {
+        internal RunPlanKey(string text, string? family, OfficeFontStyle style, OfficeFontStyle unsynthesizedStyles,
+            OfficeFontFaceDescriptor descriptor, bool allowInstalledFaces) {
             _text = text;
             _family = family;
             _style = style;
+            _unsynthesizedStyles = unsynthesizedStyles;
             _descriptor = descriptor;
             _allowInstalledFaces = allowInstalledFaces;
         }
 
         public bool Equals(RunPlanKey other) =>
-            _style == other._style && _allowInstalledFaces == other._allowInstalledFaces
+            _style == other._style && _unsynthesizedStyles == other._unsynthesizedStyles && _allowInstalledFaces == other._allowInstalledFaces
             && _descriptor.Equals(other._descriptor)
             && string.Equals(_text, other._text, StringComparison.Ordinal)
             && string.Equals(_family, other._family, StringComparison.Ordinal);
