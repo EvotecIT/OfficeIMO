@@ -269,32 +269,30 @@ public sealed partial class ExcelChart {
         Save();
     }
 
-    /// <summary>Adds a trendline to a series that can have one.</summary>
-    internal bool AddLegacyTrendline(int seriesIndex, string kind, LegacyXlsChartTrendline trend, string? name, LegacyXlsEditableChart.Stroke stroke) {
-        bool added = false;
+    /// <summary>Adds a trendline to a series that can have one, next to those it has.</summary>
+    internal bool AddLegacyTrendline(int seriesIndex, OfficeChartTrendlineType kind, LegacyXlsChartTrendline trend, string? name, LegacyXlsEditableChart.Stroke stroke) {
+        bool averages = kind == OfficeChartTrendlineType.MovingAverage, added = false;
+        var trendline = new OfficeChartTrendline(kind, trend.OrderOrPeriod, trend.OrderOrPeriod, trend.ShowsEquation, trend.ShowsRSquared, intercept: averages ? null : trend.Intercept) {
+            Forward = Forecast(trend.Forward), Backward = Forecast(trend.Backward)
+        };
         ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
             // Excel draws none in depth or over stacked series.
             if (!IsTrendlineSupportedSeries(series) || series.Parent.LocalName.IndexOf("3D", StringComparison.Ordinal) >= 0
                 || series.Parent.ChildVal(C, "grouping") is "stacked" or "percentStacked") return;
-            OfficeXmlNode line = InsertTrendline(series, series.New(C, "trendline"));
-            if (!string.IsNullOrWhiteSpace(name)) line.Append(line.NewText(C, "name", name!));
+            // The shared writer replaces the trendlines of a series; a file can hold several.
+            OfficeXmlNode[] earlier = series.Children(C, "trendline").ToList().Select(item => item.Clone()).ToArray();
+            OfficeOpenXmlChartTrendlines.Write(series, trendline);
+            OfficeXmlNode line = series.Child(C, "trendline"), first = line.FirstChild;
+            if (!string.IsNullOrWhiteSpace(name)) line.InsertBefore(line.NewText(C, "name", name!), first);
             OfficeXmlNode properties = CreateLegacyLine(line, stroke.Line, stroke.Width);
-            if (properties.Exists) line.Append(properties);
-            line.Append(line.NewVal(C, "trendlineType", kind));
-            if (kind == "poly") line.Append(line.NewVal(C, "order", (int)trend.OrderOrPeriod));
-            if (kind == "movingAvg") {
-                line.Append(line.NewVal(C, "period", (uint)trend.OrderOrPeriod));
-            } else {
-                if (trend.Forward > 0D && !double.IsInfinity(trend.Forward)) line.Append(line.NewVal(C, "forward", trend.Forward));
-                if (trend.Backward > 0D && !double.IsInfinity(trend.Backward)) line.Append(line.NewVal(C, "backward", trend.Backward));
-                if (trend.Intercept is double intercept) line.Append(line.NewVal(C, "intercept", intercept));
-            }
-            line.Append(line.NewVal(C, "dispRSqr", trend.ShowsRSquared && kind != "movingAvg"));
-            line.Append(line.NewVal(C, "dispEq", trend.ShowsEquation && kind != "movingAvg"));
+            if (properties.Exists) line.InsertBefore(properties, first);
+            foreach (OfficeXmlNode item in earlier) series.InsertBefore(item, line);
             added = true;
         });
         if (added) Save();
         return added;
+
+        double Forecast(double value) => !averages && value > 0D && !double.IsInfinity(value) ? value : 0D;
     }
 
     /// <summary>Gives an axis a number format of its own.</summary>

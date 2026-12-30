@@ -143,16 +143,16 @@ internal sealed partial class LegacyXlsEditableChart {
 
     private void WriteTrendline(ExcelChart chart, int index, Series item) {
         LegacyXlsChartTrendline trend = item.Trendline!;
-        string? kind = trend.Kind switch {
-            0 when trend.OrderOrPeriod <= 1 => "linear",
-            0 when trend.OrderOrPeriod <= 6 => "poly",
-            1 => "exp",
-            2 => "log",
-            3 => "power",
-            4 when trend.OrderOrPeriod >= 2 => "movingAvg",
+        OfficeChartTrendlineType? kind = trend.Kind switch {
+            0 when trend.OrderOrPeriod <= 1 => OfficeChartTrendlineType.Linear,
+            0 when trend.OrderOrPeriod <= 6 => OfficeChartTrendlineType.Polynomial,
+            1 => OfficeChartTrendlineType.Exponential,
+            2 => OfficeChartTrendlineType.Logarithmic,
+            3 => OfficeChartTrendlineType.Power,
+            4 when trend.OrderOrPeriod >= 2 => OfficeChartTrendlineType.MovingAverage,
             _ => null
         };
-        if (kind == null || !chart.AddLegacyTrendline(index, kind, trend, item.Name, item.Line)) Lose($"a trendline of the series '{SeriesName(index)}'");
+        if (kind is not { } known || !chart.AddLegacyTrendline(index, known, trend, item.Name, item.Line)) Lose($"a trendline of the series '{SeriesName(index)}'");
     }
 
     private string SeriesName(int index) => string.IsNullOrWhiteSpace(_series[index].Name) ? "Series " + (index + 1) : _series[index].Name!;

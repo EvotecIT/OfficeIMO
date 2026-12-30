@@ -31,6 +31,18 @@ public sealed class ExcelLegacyXlsChartDetailTests {
     }
 
     [Fact]
+    public void SeriesKeepsAllItsTrendlines() {
+        XElement chart = Load(Column(), records => {
+            AddDetail(records, "trendline");
+            AddDetail(records, "trendline");
+            records[records.FindIndex(record => record.Type == 0x104b)].Payload[1] = 2;
+        }, out string[] warnings);
+
+        Assert.Empty(warnings);
+        Assert.Equal(new[] { "2", "3" }, chart.Descendants(C + "trendline").Select(line => line.Element(C + "order")!.Attribute("val")!.Value));
+    }
+
+    [Fact]
     public void PointKeepsItsOwnWordsWhenNothingElseIsLabeled() {
         XElement chart = Load(Column(), records => AddDetail(records, "own words"), out string[] warnings);
 
