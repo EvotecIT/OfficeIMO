@@ -25,8 +25,8 @@ and 14-26 with bars, with display units, logarithmic and reversed scales, also b
 - Beside a deleted axis both groups share the bounds and the logarithmic base of the other one, but each keeps its own
   direction and display units.
 - Data labels are divided by the display units of their own axis.
-- The unit label has the automatic text in bold. Beside a vertical axis it is turned a quarter; it is drawn upright above
-  the labels here, in the text of its axis.
+- The unit label has the automatic text in bold, in the text of the chart and not of its axis. It stands outside the tick
+  labels at the high end of the axis, and is turned a quarter beside a vertical axis. A deleted axis has none.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/SecondaryAxes/generate.py` from the repository root to
 recreate the files. To refresh a reference, open the file in PowerPoint or Word and export it as PDF.

@@ -170,6 +170,53 @@ namespace OfficeIMO.OpenXml.Internal {
             };
         }
 
+        /// <summary>
+        /// Gives a layout the units shown beside its value axes. Text formatting that cannot be drawn is reported and replaced
+        /// by the automatic one, which is the bold text of the chart, as the unit alone is no reason to leave a chart out.
+        /// </summary>
+        internal static OfficeChartLayout WithUnits(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme) {
+            if (layout.SecondaryValueAxis is { } secondary && ReadUnit(plot, OfficeOpenXmlChartSecondaryAxis.Resolve(plot), scheme) is { } unit)
+                layout = layout with { SecondaryValueAxis = secondary.WithUnit(unit) };
+            return OfficeOpenXmlChartPlotSemantics.TryGetPhysicalAxes(plot, out OfficeXmlNode horizontal, out OfficeXmlNode vertical)
+                ? layout with { HorizontalUnit = ReadUnit(plot, horizontal, scheme), VerticalUnit = ReadUnit(plot, vertical, scheme) } : layout;
+        }
+
+        private static OfficeChartUnitLabel? ReadUnit(OfficeXmlNode plot, OfficeXmlNode axis, OfficeXmlNode scheme) {
+            if (!axis.IsChart("valAx") || OfficeOpenXmlChartPlotSemantics.ReadDisplayUnits(axis).Label is not string text) return null;
+            OfficeXmlNode chart = plot.Parent, label = axis.Child(NsC, "dispUnits").Child(NsC, "dispUnitsLbl");
+            NativeText format;
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+            try {
+                format = ReadTitleText(chart, label, scheme, allowMultiline: true);
+            } catch (NotSupportedException exception) {
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+                OfficeOpenXmlChartFidelityScope.Record("The unit of a value axis is drawn with the automatic text format: " + exception.Message);
+                format = default;
+            }
+            if (label.Child(NsC, "layout").Child(NsC, "manualLayout").Children().ToList().Count > 0)
+                OfficeOpenXmlChartFidelityScope.Record("A unit of a value axis that was moved is drawn in its automatic position.");
+            OfficeXmlNode shape = label.Child(NsC, "spPr");
+            if (shape.Children().ToList().Concat(shape.Child(NsA, "ln").Children().ToList()).Any(paint => paint.IsDrawing("solidFill") || paint.IsDrawing("gradFill") ||
+                    paint.IsDrawing("pattFill") || paint.IsDrawing("blipFill")))
+                OfficeOpenXmlChartFidelityScope.Record("The fill and outline of the unit of a value axis are left out.");
+            OfficeXmlNode body = label.Child(NsC, "txPr").Child(NsA, "bodyPr");
+            OfficeXmlNode typed = label.Child(NsC, "tx").Child(NsC, "rich").Child(NsA, "bodyPr");
+            if (!typed.IsNone) body = typed;
+            return new OfficeChartUnitLabel(text, format.Color ?? OfficeColor.Black, format.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize, format.Family,
+                format.Style ?? OfficeFontStyle.Bold, ReadTurn(body));
+        }
+
+        // Quarter turns are drawn; others are brought to the closest one.
+        private static int? ReadTurn(OfficeXmlNode body) {
+            int turned = body.Attribute("vert") switch { "vert" => 90, "vert270" => -90, _ => 0 };
+            // -60000000 stands for the automatic direction.
+            if (body.IntAttr("rot") is not int rotation || rotation == -60_000_000) return turned == 0 ? null : turned;
+            double degrees = Math.IEEERemainder(rotation / 60_000D + turned, 360D);
+            int quarter = degrees < -45D ? -90 : degrees > 45D ? 90 : 0;
+            if (Math.Abs(degrees - quarter) > 0.5D) OfficeOpenXmlChartFidelityScope.Record("The unit of a value axis is turned by a quarter or not at all.");
+            return quarter;
+        }
+
         private static OfficeChartLayout ReadSecondaryAxisLook(OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool plain) {
             OfficeXmlNode axis = OfficeOpenXmlChartSecondaryAxis.Resolve(plot);
             if (layout.SecondaryValueAxis is not { } secondary || axis.IsNone) return layout;

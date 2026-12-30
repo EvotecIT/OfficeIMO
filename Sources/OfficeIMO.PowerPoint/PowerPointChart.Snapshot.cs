@@ -698,6 +698,7 @@ namespace OfficeIMO.PowerPoint {
             return (radialLabels?.ApplyTo(layout, seriesSourceIndexes) ?? layout with { ShowDataLabelLeaderLines = false })
                 .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
                 .WithSecondaryAxisLook(plotArea, OwnerColorScheme)
+                .WithUnits(plotArea, OwnerColorScheme)
                 .WithPlotSemantics(chart);
         }
 

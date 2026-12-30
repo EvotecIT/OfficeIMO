@@ -47,6 +47,36 @@ public sealed class WordChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // Bars on both axes, and the unit in bold beside or below its axis, as in the Word export of these charts.
+    [Theory]
+    [InlineData(1, "Thousands", true)]
+    [InlineData(6, "Hundreds", true)]
+    [InlineData(14, "Thousands", false)]
+    [InlineData(19, "Hundreds", false)]
+    [InlineData(25, "Thousands", false)]
+    public void UnitsOfValueAxesAreDrawnLikeInOffice(int number, string unit, bool turned) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SecondaryAxes", "secondary-scales");
+
+        string text = System.Text.RegularExpressions.Regex.Match(svg, "<text[^>]*>" + unit + "</text>").Value;
+        Assert.Contains("bold", text);
+        Assert.Equal(turned, text.Contains("rotate(-90"));
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Theory]
+    [InlineData(17)] // logarithmic
+    [InlineData(18)] // reversed
+    [InlineData(23)] // the secondary axis is deleted
+    public void BarsOnBothAxesAreDrawnInImagesAndPdf(int number) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "SecondaryAxes", "secondary-scales");
+        Assert.Contains("#156082", svg);
+        Assert.Contains("#E97132", svg);
+
+        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, "SecondaryAxes", "secondary-scales.docx"));
+        Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(document.Charts[number - 1], out OfficeChartSnapshot? snapshot, out string? warning), warning);
+        Assert.Equal(new[] { OfficeChartAxisGroup.Primary, OfficeChartAxisGroup.Secondary }, snapshot!.Data.Series.Select(series => series.AxisGroup));
+    }
+
     [Theory]
     [InlineData(1, true, false)]
     [InlineData(16, false, true)]

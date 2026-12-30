@@ -163,7 +163,13 @@ public static partial class OfficeChartDrawingRenderer {
             if (space.Horizontal) AddEdgeLabels(values, valueLabelsHigh ? -4D - GetAxisLabelBoxHeight(valueLayout) : 4D, labelEdge.Start, labelEdge.End, valueLayout, valueStyle);
             // Seen from above the values lie on top of each other.
             else if (uprightLength > valueLayout.AxisLabelFontSize.ToPoints()) AddSideLabels(values, GetOutward(labelSide, labelDepth), valueLayout, valueStyle);
-            if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
+            if ((space.Horizontal ? layout.HorizontalUnit : layout.VerticalUnit) is { } unitLabel && values.Count > 0 &&
+                CreateUnitBlock(unitLabel, !space.Horizontal, space.Drawing.Width, space.Drawing.Height) is { } block) {
+                OfficePoint end = values[values.Count - 1].Item2;
+                double labels = values.Max(value => MeasureAxisLabelWidth(value.Item1, valueLayout)) + 4D + UnitLabelGap, box = GetAxisLabelBoxHeight(valueLayout);
+                if (space.Horizontal) AddUnitBlock(space.Drawing, block, end.X - HorizontalUnitInset - block.Width, valueLabelsHigh ? end.Y - 5D - box - block.Height : end.Y + 4D + box, valueStyle);
+                else AddUnitBlock(space.Drawing, block, labelSide > 0.5D ? end.X + labels : end.X - labels - block.Width, end.Y + VerticalUnitInset, valueStyle);
+            } else if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
                 double unitWidth = MeasureAxisLabelWidth(units, valueLayout) + 4D;
                 AddAxisDisplayUnitLabel(space.Drawing, units, space.Horizontal ? last.X - unitWidth : Math.Max(0D, last.X - unitWidth / 2D),

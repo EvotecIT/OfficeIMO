@@ -90,17 +90,27 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddHierarchy(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, double width, double height, double contentTop) {
         if (snapshot.Data.Series.Count == 0 || snapshot.Data.Categories.Count == 0) return;
         OfficeChartStyle style = snapshot.Style;
-        OfficeSeries series = snapshot.Data.Series[0];
-        OfficeChartHierarchyLook? look = layout.PlotDetails?.Calculation?.Hierarchy;
-        List<HierarchyNode> nodes = CreateHierarchy(snapshot.Data.Categories, layout.PlotDetails?.CategoryLevels, series.Values);
-        List<HierarchyNode> outermost = nodes.Where(node => node.Parent == null).ToList();
-        if (!outermost.Exists(node => node.Size > 0D)) return;
-        foreach (HierarchyNode node in nodes) {
-            // A look counts for the members of a group too.
-            OfficeChartPointStyle? own = look == null ? GetPointStyle(series, node.Row) : look.Styles.TryGetValue(node.Index, out OfficeChartPointStyle? stored) ? stored : null;
-            node.Style = OfficeChartPointStyle.Inherit(own, node.Parent != null ? node.Parent.Style : series.SeriesStyle);
-            node.Color = node.Style?.FillColor ?? (look == null ? series.Color ?? GetSeriesColor(style, node.Group)
-                : look.Colors.Count > 0 ? look.Colors[node.Group % look.Colors.Count] : GetSeriesColor(style, snapshot.Data.Series, 0));
+        IReadOnlyList<OfficeChartHierarchyLook>? looks = layout.PlotDetails?.Calculation?.Hierarchies;
+        // Office draws the series over each other, each with the whole plot, and names those of the first in the legend.
+        List<List<HierarchyNode>> hierarchies = snapshot.Data.Series.Select(CreateNodes).ToList();
+        List<HierarchyNode> outermost = hierarchies[0].Where(node => node.Parent == null).ToList();
+        if (!hierarchies.Exists(nodes => nodes.Exists(node => node.Size > 0D))) return;
+
+        OfficeChartHierarchyLook? GetLook(int index) => looks != null && index < looks.Count ? looks[index] : null;
+
+        List<HierarchyNode> CreateNodes(OfficeSeries series, int index) {
+            OfficeChartHierarchyLook? look = GetLook(index);
+            List<HierarchyNode> nodes = layout.PlotDetails?.Calculation?.Names.TryGetValue(index, out OfficeChartSeriesNames? names) == true
+                ? CreateHierarchy(names.Names, names.Levels, series.Values)
+                : CreateHierarchy(snapshot.Data.Categories, layout.PlotDetails?.CategoryLevels, series.Values);
+            foreach (HierarchyNode node in nodes) {
+                // A look counts for the members of a group too.
+                OfficeChartPointStyle? own = look == null ? GetPointStyle(series, node.Row) : look.Styles.TryGetValue(node.Index, out OfficeChartPointStyle? stored) ? stored : null;
+                node.Style = OfficeChartPointStyle.Inherit(own, node.Parent != null ? node.Parent.Style : series.SeriesStyle);
+                node.Color = node.Style?.FillColor ?? (look == null ? series.Color ?? GetSeriesColor(style, node.Group)
+                    : look.Colors.Count > 0 ? look.Colors[node.Group % look.Colors.Count] : GetSeriesColor(style, snapshot.Data.Series, index));
+            }
+            return nodes;
         }
 
         string[] names = outermost.Select(node => node.Name).ToArray();
@@ -130,9 +140,18 @@ public static partial class OfficeChartDrawingRenderer {
             if (style.PlotAreaBackgroundColor.HasValue || style.PlotAreaBorderColor.HasValue)
                 AddShape(drawing, OfficeShape.Rectangle(plot.Width, plot.Height), plot.Left, plot.Top, style.PlotAreaBackgroundColor, style.PlotAreaBorderColor,
                     style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth?.ToPoints() ?? 0.75D : 0D, style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
-            var labels = new HierarchyLabels(drawing, layout, style, series, nodes, look);
-            if (snapshot.ChartType == OfficeChartType.Treemap) AddTreemap(drawing, outermost, plot, labels, look?.ParentLabels ?? OfficeChartParentLabels.Overlapping);
-            else AddSunburst(drawing, outermost, nodes, plot, labels);
+            // The labels of every series stay above all tiles and rings, also above the outlines of neighbouring ones.
+            var texts = new List<Action>();
+            for (int index = 0; index < hierarchies.Count; index++) {
+                List<HierarchyNode> nodes = hierarchies[index];
+                if (!nodes.Exists(node => node.Size > 0D)) continue;
+                OfficeChartHierarchyLook? look = GetLook(index);
+                var labels = new HierarchyLabels(drawing, layout, style, snapshot.Data.Series[index], index, nodes, look);
+                List<HierarchyNode> own = nodes.Where(node => node.Parent == null).ToList();
+                if (snapshot.ChartType == OfficeChartType.Treemap) AddTreemap(drawing, own, plot, labels, look?.ParentLabels ?? OfficeChartParentLabels.Overlapping, texts);
+                else AddSunburst(drawing, own, nodes, plot, labels, texts);
+            }
+            foreach (Action text in texts) text();
         }
 
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout)
@@ -146,11 +165,8 @@ public static partial class OfficeChartDrawingRenderer {
             AddSeriesLegend(drawing, legend, legendLeft ? 6D : width - legendWidth + 6D, plot.Top, Math.Max(0D, legendWidth - 12D), Math.Max(20D, plot.Height), style, layout, OfficeChartType.ColumnClustered);
     }
 
-    private static void AddTreemap(OfficeDrawing drawing, List<HierarchyNode> outermost, ChartPlotBounds plot, HierarchyLabels labels, OfficeChartParentLabels parents) {
-        var texts = new List<Action>();
+    private static void AddTreemap(OfficeDrawing drawing, List<HierarchyNode> outermost, ChartPlotBounds plot, HierarchyLabels labels, OfficeChartParentLabels parents, List<Action> texts) {
         PlaceTiles(outermost, plot, AddTile);
-        // Outlines of neighbouring tiles do not cover labels.
-        foreach (Action text in texts) text();
 
         void AddTile(HierarchyNode node, ChartPlotBounds area) {
             if (!(area.Width > 0D) || !(area.Height > 0D)) return;
@@ -210,14 +226,12 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
-    private static void AddSunburst(OfficeDrawing drawing, List<HierarchyNode> outermost, List<HierarchyNode> nodes, ChartPlotBounds plot, HierarchyLabels labels) {
+    private static void AddSunburst(OfficeDrawing drawing, List<HierarchyNode> outermost, List<HierarchyNode> nodes, ChartPlotBounds plot, HierarchyLabels labels, List<Action> texts) {
         int levels = nodes.Where(node => node.Size > 0D).Max(node => node.Level) + 1;
         double radius = Math.Min(plot.Width, plot.Height) / 2D, ring = radius / (levels + 1);
         double centerX = plot.Left + plot.Width / 2D, centerY = plot.Top + plot.Height / 2D;
-        var texts = new List<Action>();
         // Clockwise from the top.
         AddRing(outermost, 0D, 2D * Math.PI);
-        foreach (Action text in texts) text();
 
         void AddRing(List<HierarchyNode> members, double start, double sweep) {
             double total = members.Sum(member => member.Size);
@@ -238,11 +252,12 @@ public static partial class OfficeChartDrawingRenderer {
         private readonly OfficeChartLayout _layout;
         private readonly OfficeChartStyle _style;
         private readonly OfficeSeries _series;
+        private readonly int _index;
         private readonly OfficeChartHierarchyLook? _look;
         private readonly OfficeChartSourceFormats? _names;
 
-        internal HierarchyLabels(OfficeDrawing drawing, OfficeChartLayout layout, OfficeChartStyle style, OfficeSeries series, List<HierarchyNode> nodes, OfficeChartHierarchyLook? look) {
-            (_drawing, _layout, _style, _look, _names) = (drawing, layout, style, look, layout.PlotDetails?.CategoryFormats);
+        internal HierarchyLabels(OfficeDrawing drawing, OfficeChartLayout layout, OfficeChartStyle style, OfficeSeries series, int index, List<HierarchyNode> nodes, OfficeChartHierarchyLook? look) {
+            (_drawing, _layout, _style, _index, _look, _names) = (drawing, layout, style, index, look, layout.PlotDetails?.CategoryFormats);
             // Labels are counted like nodes, so the series they belong to has a value for each.
             _series = series.WithNodeValues(nodes.Select(node => node.Row < 0 ? double.NaN : series.Values[node.Row]).ToArray(), nodes.Select(node => node.Row).ToArray());
         }
@@ -251,14 +266,14 @@ public static partial class OfficeChartDrawingRenderer {
         private List<List<OfficeLabelText>>? CreateLines(HierarchyNode node, double available, out OfficeChartStyle style, out double lineHeight) {
             style = _style;
             lineHeight = 0D;
-            if (!(available > 0D) || !ShouldShowDataLabel(_layout, 0, node.Index)) return null;
-            OfficeChartLabelSettings? settings = GetLabelSettings(_layout, 0, node.Index);
+            if (!(available > 0D) || !ShouldShowDataLabel(_layout, _index, node.Index)) return null;
+            OfficeChartLabelSettings? settings = GetLabelSettings(_layout, _index, node.Index);
             OfficeChartLayout layout = settings?.ApplyTo(_layout) ?? _layout;
             style = settings?.ApplyTo(_style) ?? _style;
             bool group = node.Children.Count > 0;
             if (group) {
                 // Office shows no value of a group, and nothing when only its own label asks for one.
-                if (layout.ShowDataLabelValues && _layout.DataLabelOverrides?.ContainsKey((0, node.Index)) == true) return null;
+                if (layout.ShowDataLabelValues && _layout.DataLabelOverrides?.ContainsKey((_index, node.Index)) == true) return null;
                 layout = layout with { ShowDataLabelValues = false };
             }
             List<OfficeLabelText>? text = GetOfficeLabelText(layout, style, settings, _series, node.Index,

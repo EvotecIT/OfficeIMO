@@ -28,13 +28,13 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Fact]
-    public void FunnelLeavesAZeroStageEmptyAndRejectsSeveralSeries() {
+    public void FunnelLeavesAZeroStageEmptyAndDrawsEverySeries() {
         var categories = new[] { "Leads", "Qualified", "Won" };
         OfficeDrawing drawing = Render(OfficeChartType.Funnel, categories, new OfficeSeries("Pipeline", new[] { 100d, 0d, 25d }));
 
         Assert.Equal(2, Stages(drawing).Length);
-        Assert.Throws<NotSupportedException>(() => Render(OfficeChartType.Funnel, categories,
-            new OfficeSeries("A", new[] { 1d, 2d, 3d }), new OfficeSeries("B", new[] { 1d, 2d, 3d })));
+        Assert.Equal(6, Stages(Render(OfficeChartType.Funnel, categories,
+            new OfficeSeries("A", new[] { 1d, 2d, 3d }), new OfficeSeries("B", new[] { 10d, 20d, 30d }))).Length);
     }
 
     [Theory]

@@ -114,8 +114,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 item.HasAutomaticColor)).ToList();
             var result = new Result(categories, series) { Visibility = visibility };
 
-            // The same authoring contract declares supported family/axis combinations.
-            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true, TotalPointLimit(maximumPoints));
+            // The same authoring contract declares supported family/axis combinations. Bars on both axes are drawn, but not written.
+            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true, TotalPointLimit(maximumPoints), allowSecondaryBars: true);
             return result;
         }
 
@@ -182,9 +182,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (category.IsNone || value.IsNone) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
                 bool horizontal = (layer.IsChart("barChart") || layer.IsChart("bar3DChart")) && layer.ChildVal(NsC, "barDir") == "bar";
-                if (secondary && horizontal) return false;
-                string expectedCategory = secondary ? "t" : horizontal ? "l" : "b";
-                string expectedValue = secondary ? "r" : horizontal ? "b" : "l";
+                string expectedCategory = horizontal ? secondary ? "r" : "l" : secondary ? "t" : "b";
+                string expectedValue = horizontal ? secondary ? "t" : "b" : secondary ? "r" : "l";
                 // Office writes the hidden secondary category axis of a combo chart at the bottom; its side is not drawn.
                 bool hiddenSecondaryCategory = secondary && IsDeletedAxis(category);
                 if (category.ChildVal(NsC, "axPos") != expectedCategory && !hiddenSecondaryCategory ||

@@ -138,6 +138,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 .WithCategoryGeometry(plot, scheme, source?.VisibleFormats)
                 .WithValueAxisText(plot, scheme)
                 .WithSecondaryAxisLook(plot, scheme)
+                .WithUnits(plot, scheme)
                 .WithPlotSemantics(chart);
         }
 
