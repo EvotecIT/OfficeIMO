@@ -28,6 +28,10 @@ public sealed class ReaderOcrPreparedImageTests {
     [InlineData("pptx")]
     [InlineData("xlsx")]
     [InlineData("rtf")]
+    // Strict files state the edges as percentages.
+    [InlineData("docx-percent")]
+    [InlineData("pptx-percent")]
+    [InlineData("xlsx-percent")]
     public async Task OnlyTheVisiblePartOfACroppedPictureIsRecognized(string format) {
         // The red value of a pixel tells its column and the green value its row.
         var picture = new OfficeRasterImage(10, 4);
@@ -70,6 +74,76 @@ public sealed class ReaderOcrPreparedImageTests {
 
         Assert.Equal(0, result.Report.RecognizedCandidateCount);
         Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-visible-part-unavailable");
+    }
+
+    /// <summary>A few rows of a large picture can hold a line of text. An edge of less than a pixel hides nothing.</summary>
+    [Theory]
+    [InlineData(0.0004D, 9996)]
+    [InlineData(0.00001D, 10000)]
+    public async Task EveryHiddenRowOfALargePictureIsLeftOut(double top, int expectedHeight) {
+        byte[] png = new OfficeRasterImage(4, 10000, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png);
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().AddImage(png).Crop = new OfficeImageSourceCrop(0D, top, 0D, 0D);
+        OcrRequest? sent = null;
+
+        await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(document.ToBytes(), "document.docx").ApplyOcrAsync(new DelegateOcrEngine("fixture", (request, _) => {
+            sent = request;
+            return Task.FromResult(new OcrResult { Text = "Seen" });
+        }));
+
+        Assert.Equal(expectedHeight, sent!.PixelHeight);
+        Assert.Equal(expectedHeight == 10000, sent.Payload.ToArray().SequenceEqual(png));
+    }
+
+    /// <summary>One edge can hide the whole picture. No last column of it is sent to an engine.</summary>
+    [Theory]
+    [InlineData("docx", "<a:srcRect [^>]*/>", "<a:srcRect l=\"100000\"/>")]
+    [InlineData("pptx", "<a:srcRect [^>]*/>", "<a:srcRect b=\"100000\"/>")]
+    [InlineData("xlsx", " r=\"[0-9]+\"", " r=\"120%\"")]
+    [InlineData("docx-vml", "cropleft=[^/]*", "cropleft=\"65536f\"")]
+    [InlineData("odt", "rect\\([^)]*\\)", "rect(0pt, 0pt, 0pt, 7.5pt)")]
+    [InlineData("rtf", "piccropl30[^ ]*", "piccropl150")]
+    public async Task APictureThatIsCroppedAwayIsNotRecognized(string format, string crop, string everything) {
+        byte[] file = CreateFile(format, new OfficeRasterImage(10, 4).ToBytes(OfficeImageExportFormat.Png));
+        bool changed = false;
+        string Change(string text) {
+            changed |= Regex.IsMatch(text, crop);
+            return Regex.Replace(text, crop, everything);
+        }
+        if (format == "rtf") file = Encoding.ASCII.GetBytes(Change(Encoding.ASCII.GetString(file)));
+        else file = Replace(file, format.Split('-')[0] switch { "docx" => "word/document.xml", "pptx" => "ppt/slides/slide1.xml", "xlsx" => "xl/drawings/drawing1.xml", _ => "content.xml" }, Change);
+        Assert.True(changed);
+
+        OfficeDocumentOcrExecutionResult result = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document." + format.Split('-')[0])
+            .ApplyOcrAsync(new DelegateOcrEngine("fixture", static (request, _) => Task.FromResult(new OcrResult { Text = "Width " + request.PixelWidth })));
+
+        Assert.Equal(new[] { "Width 10" }, result.Recognitions.Where(static item => item.Result.Text.Length > 0).Select(static item => item.Result.Text));
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-visible-part-unavailable");
+    }
+
+    /// <summary>Two VML shapes show the outer parts of one image, whose middle neither of them shows. A repeated shape adds nothing.</summary>
+    [Fact]
+    public async Task EachVmlPlacementOfAnImageKeepsItsCrop() {
+        var picture = new OfficeRasterImage(10, 4);
+        for (int x = 0; x < 10; x++) picture.SetPixel(x, 0, OfficeColor.FromRgb((byte)(x * 20), 0, 0));
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().AddImage(picture.ToBytes(OfficeImageExportFormat.Png));
+        byte[] file = Replace(document.ToBytes(), "word/document.xml", static xml => {
+            string id = Regex.Match(xml, "r:embed=\"([^\"]+)\"").Groups[1].Value;
+            string Shape(string crop) => "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:imagedata r:id=\"" + id + "\" " + crop + "/></v:shape></w:pict></w:r></w:p>";
+            return Regex.Replace(xml, "<w:p[ >].*</w:p>", Shape("cropright=\".7\"") + Shape("cropleft=\".7\"") + Shape("cropright=\".7\""), RegexOptions.Singleline);
+        });
+        var parts = new List<(int, int)>();
+
+        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document.docx");
+        await source.ApplyOcrAsync(new DelegateOcrEngine("fixture", (request, _) => {
+            OfficeRasterImage sent = OfficeRasterImageDecoder.Decode(request.Payload);
+            parts.Add((sent.Width, sent.GetPixel(0, 0).R / 20));
+            return Task.FromResult(new OcrResult { Text = "Seen" });
+        }));
+
+        Assert.Equal(new[] { (3, 0), (3, 7) }, parts);
+        Assert.Equal(new int?[] { 0, 1 }, source.Assets.Select(static asset => asset.Location.SourceBlockIndex));
     }
 
     [Theory]
@@ -130,6 +204,11 @@ public sealed class ReaderOcrPreparedImageTests {
 
     /// <summary>Creates a file that shows a picture twice, once cropped.</summary>
     private static byte[] CreateFile(string format, byte[] png) {
+        if (format.EndsWith("-percent", StringComparison.Ordinal)) {
+            string kind = format.Split('-')[0];
+            return Replace(CreateFile(kind, png), kind switch { "docx" => "word/document.xml", "pptx" => "ppt/slides/slide1.xml", _ => "xl/drawings/drawing1.xml" },
+                static xml => Regex.Replace(xml, "<a:srcRect [^>]*>", static match => Regex.Replace(match.Value, "\"([0-9]+)000\"", "\"$1%\"")));
+        }
         switch (format) {
             case "docx":
                 using (WordDocument document = WordDocument.Create()) {

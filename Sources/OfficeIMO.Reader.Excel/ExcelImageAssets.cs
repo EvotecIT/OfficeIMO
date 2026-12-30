@@ -131,7 +131,7 @@ internal static class ExcelImageAssets {
 
     private static OfficeImageSourceCrop ReadCrop(OfficeXmlNode fill) {
         OfficeXmlNode crop = ExcelDrawingMarkup.Child(fill, A, "srcRect");
-        return ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b"));
+        return ReaderRecognitionImage.ReadCrop(crop.Attribute("l"), crop.Attribute("t"), crop.Attribute("r"), crop.Attribute("b"));
     }
 
     private static int? ReadMarker(OfficeXmlNode from, string name) =>

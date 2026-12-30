@@ -40,16 +40,15 @@ internal static class WordImageAssets {
         if (image.ContentType is not string contentType) return;
         var uri = new Uri(image.PartName, UriKind.Relative);
         var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop, OfficeXmlNode Node)>();
-        OfficeXmlNode vmlImage = default;
-        OfficeImageSourceCrop vmlCrop = default;
+        var vmlPlacements = new List<(OfficeImageSourceCrop Crop, OfficeXmlNode Node)>();
+        var crops = new HashSet<(double, double, double, double)>();
         foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsVmlImageReference(node, relationship)) {
+                // References that show the same part share one asset.
                 OfficeImageSourceCrop part = ReadVmlCrop(node);
-                // The references share one asset, so what any of them shows is visible.
-                vmlCrop = vmlImage.Exists ? new OfficeImageSourceCrop(Math.Min(vmlCrop.Left, part.Left), Math.Min(vmlCrop.Top, part.Top),
-                    Math.Min(vmlCrop.Right, part.Right), Math.Min(vmlCrop.Bottom, part.Bottom)) : part;
-                if (vmlImage.IsNone) vmlImage = node;
+                if (crops.Add(part.ToTuple())) vmlPlacements.Add((part, node));
+                images.CheckPlacementCount(vmlPlacements.Count, relationship);
             }
             if (!IsDrawingImageReference(node, relationship)) continue;
             images.CheckPlacementCount(placements.Count + 1, relationship);
@@ -61,13 +60,17 @@ internal static class WordImageAssets {
             OfficeXmlNode crop = WordMarkupSelection.Child(node.Parent, A, "srcRect");
             placements.Add((drawing.Attribute("descr") ?? picture.Attribute("descr"),
                 drawing.Attribute("title") ?? picture.Attribute("title"),
-                ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b")), node));
+                ReaderRecognitionImage.ReadCrop(crop.Attribute("l"), crop.Attribute("t"), crop.Attribute("r"), crop.Attribute("b")), node));
+        }
+        crops = new HashSet<(double, double, double, double)>(placements.Select(static placement => placement.Crop.ToTuple()));
+        foreach ((OfficeImageSourceCrop crop, OfficeXmlNode node) in vmlPlacements) {
+            if (!crops.Contains(crop.ToTuple())) placements.Add((null, null, crop, node));
         }
         if (placements.Count == 0) {
-            // Retain relationship-only assets and VML images. An image referenced
+            // Retain relationship-only assets. An image referenced
             // only by ignored markup is neither a visible placement nor an orphan.
-            if (vmlImage.IsNone && HasImageReference(root, relationship, cancellationToken)) return;
-            placements.Add((null, null, vmlCrop, vmlImage));
+            if (HasImageReference(root, relationship, cancellationToken)) return;
+            placements.Add((null, null, default, default));
         }
         images.CheckPlacementCount(placements.Count, relationship);
         foreach ((string? altText, string? title, OfficeImageSourceCrop crop, OfficeXmlNode node) in placements) {
@@ -77,7 +80,7 @@ internal static class WordImageAssets {
     }
 
     private static OfficeImageSourceCrop ReadVmlCrop(OfficeXmlNode image) {
-        return OfficeImageSourceCrop.FromClampedFractions(Read("cropleft"), Read("croptop"), Read("cropright"), Read("cropbottom"));
+        return ReaderRecognitionImage.ReadVisiblePart(Read("cropleft"), Read("croptop"), Read("cropright"), Read("cropbottom"));
 
         double Read(string name) => image.Attribute(name) is string text && WordVmlImageGeometry.TryReadFraction(text, out double value) ? value : 0D;
     }

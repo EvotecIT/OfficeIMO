@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Reader;
@@ -7,9 +8,6 @@ namespace OfficeIMO.Reader;
 /// photo turned upright.
 /// </summary>
 internal sealed class ReaderRecognitionImage {
-    /// <summary>Edges thinner than this share of the picture hold no readable text.</summary>
-    private const double MinimumShare = 0.005D;
-
     private readonly int _left;
     private readonly int _top;
     private readonly int _sourceWidth;
@@ -29,12 +27,38 @@ internal sealed class ReaderRecognitionImage {
     internal int Width { get; }
     internal int Height { get; }
 
-    /// <summary>Reads the edges of an <c>a:srcRect</c>, in thousandths of a percent. Negative values add space and hide nothing.</summary>
-    internal static OfficeImageSourceCrop ReadCrop(int? left, int? top, int? right, int? bottom) =>
-        OfficeImageSourceCrop.FromClampedFractions((left ?? 0) / 100000D, (top ?? 0) / 100000D, (right ?? 0) / 100000D, (bottom ?? 0) / 100000D);
+    /// <summary>
+    /// Reads the edges of an <c>a:srcRect</c>: thousandths of a percent or, in Strict files, a percentage such as <c>50%</c>.
+    /// </summary>
+    internal static OfficeImageSourceCrop ReadCrop(string? left, string? top, string? right, string? bottom) {
+        return ReadVisiblePart(Read(left), Read(top), Read(right), Read(bottom));
 
-    internal static bool HidesContent(OfficeImageSourceCrop crop) =>
-        crop.Left >= MinimumShare || crop.Top >= MinimumShare || crop.Right >= MinimumShare || crop.Bottom >= MinimumShare;
+        static double Read(string? edge) {
+            string text = edge?.Trim() ?? string.Empty;
+            bool isPercentage = text.EndsWith("%", StringComparison.Ordinal);
+            if (isPercentage) text = text.Substring(0, text.Length - 1);
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value / (isPercentage ? 100D : 100000D) : 0D;
+        }
+    }
+
+    /// <summary>
+    /// Reads which part of a picture a document shows from the shares that its edges hide. Negative shares add space and hide
+    /// nothing. The result has no visible area when the edges hide the whole picture.
+    /// </summary>
+    internal static OfficeImageSourceCrop ReadVisiblePart(double left, double top, double right, double bottom) =>
+        Math.Max(left, 0D) + Math.Max(right, 0D) >= 1D || Math.Max(top, 0D) + Math.Max(bottom, 0D) >= 1D
+            ? NothingVisible : OfficeImageSourceCrop.FromClampedFractions(left, top, right, bottom);
+
+    /// <summary>The crop of a picture of which no part is known to be visible.</summary>
+    internal static OfficeImageSourceCrop NothingVisible { get; } = OfficeImageSourceCrop.FromClampedFractions(1D, 1D, 1D, 1D);
+
+    /// <summary>Whether a crop hides pixels of a picture. Files can state edges of a fraction of a pixel, which hide nothing.</summary>
+    internal static bool HidesPixels(OfficeImageSourceCrop crop, int? width, int? height) {
+        if (!crop.HasCrop) return false;
+        return Hides(crop.Left, width) || Hides(crop.Right, width) || Hides(crop.Top, height) || Hides(crop.Bottom, height);
+
+        static bool Hides(double share, int? size) => size > 0 ? Math.Round(share * size.Value) > 0D : share > 0D;
+    }
 
     /// <summary>Cuts out the visible part of a picture, or returns null when the picture cannot be decoded or shows nothing.</summary>
     internal static ReaderRecognitionImage? TryCrop(byte[] payload, OfficeImageSourceCrop crop, CancellationToken cancellationToken) {

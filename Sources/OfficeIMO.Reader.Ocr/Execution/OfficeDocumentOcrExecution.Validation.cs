@@ -82,7 +82,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             }
 
             ReaderRecognitionImage? prepared = null;
-            if (ReaderRecognitionImage.HidesContent(asset.Crop)) {
+            if (ReaderRecognitionImage.HidesPixels(asset.Crop, asset.Width, asset.Height)) {
                 // The whole image could add text that the document hides.
                 if (capabilities.SupportsMediaType("image/png")) prepared = ReaderRecognitionImage.TryCrop(sourcePayload, asset.Crop, cancellationToken);
                 if (prepared == null) {

@@ -45,7 +45,7 @@ internal static class PowerPointReaderImageAssets {
                         Title = title,
                         Width = payload.Width,
                         Height = payload.Height,
-                        Crop = ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b")),
+                        Crop = ReaderRecognitionImage.ReadCrop(crop.Attribute("l"), crop.Attribute("t"), crop.Attribute("r"), crop.Attribute("b")),
                         Length = payload.Bytes.Length,
                         PayloadHash = payload.Hash,
                         PayloadBytes = payload.Bytes,

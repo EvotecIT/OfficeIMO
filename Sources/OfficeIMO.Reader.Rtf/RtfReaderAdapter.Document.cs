@@ -286,9 +286,10 @@ internal static partial class RtfReaderAdapter {
         int left = Math.Max(image.CropLeftTwips ?? 0, 0), top = Math.Max(image.CropTopTwips ?? 0, 0);
         int right = Math.Max(image.CropRightTwips ?? 0, 0), bottom = Math.Max(image.CropBottomTwips ?? 0, 0);
         // Without a size it is unknown what an edge hides, so nothing counts as visible.
-        if (width == 0D && (left > 0 || right > 0) || height == 0D && (top > 0 || bottom > 0)) return OfficeImageSourceCrop.FromClampedFractions(1D, 1D, 1D, 1D);
-        return OfficeImageSourceCrop.FromClampedFractions(left / width, top / height, right / width, bottom / height);
+        if (width == 0D && (left > 0 || right > 0) || height == 0D && (top > 0 || bottom > 0)) return ReaderRecognitionImage.NothingVisible;
+        return ReaderRecognitionImage.ReadVisiblePart(Share(left, width), Share(top, height), Share(right, width), Share(bottom, height));
 
+        static double Share(int edge, double size) => edge > 0 ? edge / size : 0D;
         static double Size(int? twips, int? pixels) => twips > 0 ? twips.Value : pixels > 0 ? pixels.Value * 15D : 0D;
     }
 

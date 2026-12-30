@@ -83,7 +83,7 @@ internal static class OdfImageCropCodec {
 
     /// <summary>
     /// Reads which part of an image the document shows, for a reader that must accept any file. Negative offsets add space and
-    /// hide nothing, and an invalid value is ignored. When the size that the offsets count in is unknown, no part is known to be visible.
+    /// hide nothing, and an invalid value is ignored. Offsets that hide the whole image leave no visible area. When the size that the offsets count in is unknown, no part is known to be visible.
     /// </summary>
     internal static OfficeImageSourceCrop ReadVisibleSource(string? lexical, byte[] image) {
         OfficeInsets? crop;
@@ -97,13 +97,16 @@ internal static class OdfImageCropCodec {
         double right = Math.Max(insets.Right.ToPoints(), 0), bottom = Math.Max(insets.Bottom.ToPoints(), 0);
         if (left == 0 && top == 0 && right == 0 && bottom == 0) return OfficeImageSourceCrop.None;
         try {
-            if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo info)) return OfficeImageSourceCrop.FromClampedFractions(1, 1, 1, 1);
+            if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo info)) return NothingVisible;
             GetIntrinsicSize(info, out double width, out double height);
-            return OfficeImageSourceCrop.FromClampedFractions(left / width, top / height, right / width, bottom / height);
+            return left + right >= width || top + bottom >= height ? NothingVisible : OfficeImageSourceCrop.FromClampedFractions(left / width, top / height, right / width, bottom / height);
         } catch (NotSupportedException) {
-            return OfficeImageSourceCrop.FromClampedFractions(1, 1, 1, 1);
+            return NothingVisible;
         }
     }
+
+    /// <summary>A crop whose edges meet.</summary>
+    private static OfficeImageSourceCrop NothingVisible => OfficeImageSourceCrop.FromClampedFractions(1, 1, 1, 1);
 
     private static void ValidateSourceFractions(double left, double top, double right, double bottom) {
         if (!FiniteNonnegative(left) || !FiniteNonnegative(top) || !FiniteNonnegative(right) || !FiniteNonnegative(bottom)
