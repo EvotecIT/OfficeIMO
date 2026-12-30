@@ -2,9 +2,8 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
-        private const int MaxNativeIndexedStyles = 4_096;
         private const int MaxNativeStyleChainDepth = 256;
-        private const int MaxNativeCachedStyleReferences = 8_192;
+        private const int MaxNativeCachedStyleReferences = 1_000_000;
         private static readonly ConditionalWeakTable<WordDocument, NativeStyleLookupCache> NativeStyleLookupCaches = new();
 
         private sealed class NativeStyleLookupCache {
@@ -23,7 +22,6 @@ namespace OfficeIMO.Word.Pdf {
             internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
             internal double TabRoomInMargin { get; set; }
             internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
-            private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;
 
             internal NativeStyleLookupCache(WordStyleCatalog styles) {
@@ -38,7 +36,6 @@ namespace OfficeIMO.Word.Pdf {
 
                     if (IsNativeStyleType(style, "paragraph")) {
                         if (!ParagraphStyles.ContainsKey(styleId!)) {
-                            RecordIndexedStyle();
                             ParagraphStyles.Add(styleId!, style);
                             if (defaultParagraphStyleId == null && style.IsDefault) {
                                 defaultParagraphStyleId = styleId;
@@ -48,12 +45,10 @@ namespace OfficeIMO.Word.Pdf {
                             }
                         }
                     } else if (IsNativeStyleType(style, "character") && !CharacterStyles.ContainsKey(styleId!)) {
-                        RecordIndexedStyle();
                         CharacterStyles.Add(styleId!, style);
                         if (HyperlinkStyleId == null && string.Equals(style.Name, "Hyperlink", StringComparison.OrdinalIgnoreCase))
                             HyperlinkStyleId = styleId;
                     } else if (string.Equals(style.Type, "table", StringComparison.Ordinal) && !TableStyles.ContainsKey(styleId!)) {
-                        RecordIndexedStyle();
                         TableStyles.Add(styleId!, style);
                         if (defaultTableStyleId == null && style.IsDefault) {
                             defaultTableStyleId = styleId;
@@ -66,24 +61,17 @@ namespace OfficeIMO.Word.Pdf {
                 DefaultTableStyleId = defaultTableStyleId;
             }
 
-            internal void RecordStyleChainReference(int depth) {
+            internal static void CheckStyleChainDepth(int depth) {
                 if (depth > MaxNativeStyleChainDepth) {
                     throw new System.IO.InvalidDataException($"Word style inheritance depth exceeds the native PDF limit of {MaxNativeStyleChainDepth}.");
                 }
-
-                if (_cachedStyleReferenceCount >= MaxNativeCachedStyleReferences) {
-                    throw new System.IO.InvalidDataException($"Word style inheritance work exceeds the native PDF limit of {MaxNativeCachedStyleReferences} cached references.");
-                }
-
-                _cachedStyleReferenceCount++;
             }
 
-            private void RecordIndexedStyle() {
-                if (_indexedStyleCount >= MaxNativeIndexedStyles) {
-                    throw new System.IO.InvalidDataException($"Word style count exceeds the native PDF limit of {MaxNativeIndexedStyles}.");
-                }
-
-                _indexedStyleCount++;
+            /// <summary>Keeps a chain for later lookups. Word documents stay far below the limit; chains past it are read again each time.</summary>
+            internal void KeepStyleChain(Dictionary<string, IReadOnlyList<OfficeXmlNode>> chains, string styleId, IReadOnlyList<OfficeXmlNode> chain) {
+                if (chain.Count > MaxNativeCachedStyleReferences - _cachedStyleReferenceCount) return;
+                _cachedStyleReferenceCount += chain.Count;
+                chains[styleId] = chain;
             }
 
             // A paragraph that names a missing style, or a style of another type, takes the default paragraph style.

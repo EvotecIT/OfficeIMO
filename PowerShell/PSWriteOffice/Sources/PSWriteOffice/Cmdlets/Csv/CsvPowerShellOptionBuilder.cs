@@ -22,7 +22,7 @@ internal static class CsvPowerShellOptionBuilder
         options.QuoteParsingMode = quoteParsingMode;
         options.StaticColumns = ToStaticColumnDictionary(staticColumns);
         options.CompressionType = compressionType;
-        options.MaxDecompressedBytes = maxDecompressedBytes;
+        if (maxDecompressedBytes.HasValue) options.MaxDecompressedBytes = maxDecompressedBytes;
     }
 
     public static void ApplyTextLoadOptions(

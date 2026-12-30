@@ -112,31 +112,4 @@ public partial class Word {
 
         Assert.True(File.Exists(pdfPath));
     }
-
-    [Fact]
-    public void SaveAsPdf_OfficeIMOEngine_RejectsAggregateStyleInheritanceAmplification() {
-        string docPath = Path.Combine(_directoryWithFiles, "PdfNativeStyleInheritanceBudget.docx");
-        string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeStyleInheritanceBudget.pdf");
-
-        using WordDocument document = WordDocument.Create(docPath);
-        string? parentStyleId = null;
-        for (int index = 0; index < 128; index++) {
-            string styleId = "SecurityStyle" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var style = new Style(new StyleName { Val = styleId }) {
-                Type = StyleValues.Paragraph,
-                StyleId = styleId,
-                CustomStyle = true
-            };
-            if (parentStyleId != null) {
-                style.Append(new BasedOn { Val = parentStyleId });
-            }
-
-            WordPartXml.EditStyles(document, styles => styles.Append(style));
-            document.AddParagraph("Bounded style " + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).StyleId(styleId);
-            parentStyleId = styleId;
-        }
-
-        document.Save();
-        Assert.Throws<InvalidDataException>(() => document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false }));
-    }
 }

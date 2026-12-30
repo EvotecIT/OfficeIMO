@@ -487,14 +487,14 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeNormalTableStyleId(currentStyleId)) {
                     break;
                 }
-                cache.RecordStyleChainReference(chain.Count + 1);
+                NativeStyleLookupCache.CheckStyleChainDepth(chain.Count + 1);
                 chain.Add(style);
                 currentStyleId = style.ChildVal("basedOn");
             }
 
             chain.Reverse();
             IReadOnlyList<OfficeXmlNode> result = chain.ToArray();
-            cache.TableChains[resolvedStyleId!] = result;
+            cache.KeepStyleChain(cache.TableChains, resolvedStyleId!, result);
             return result;
         }
 

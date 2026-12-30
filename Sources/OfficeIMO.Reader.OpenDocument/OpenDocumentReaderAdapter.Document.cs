@@ -28,7 +28,8 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static OfficeDocumentReadResult ProjectDocumentCore(OdfDocument document, string path, ReaderOptions options,
         ReaderOpenDocumentOptions formatOptions, CancellationToken token) {
-        var budget = new ProjectionBudget(formatOptions.MaxExtractedCharacters);
+        formatOptions = formatOptions.For(document, options.StrictFormatLimits);
+        var budget = new ProjectionBudget(formatOptions);
         ReaderChunk[] chunks = ReadDocument(document, path, options, formatOptions, token, budget).ToArray();
         var result = DocumentReaderEngine.CreateDocumentResult(chunks, ReaderInputKind.OpenDocument,
             capabilities: new[] { "officeimo.reader.opendocument.native-rich-v1" });
@@ -58,9 +59,8 @@ internal static partial class OpenDocumentReaderAdapter {
             ProjectDrawingRich(drawing, path, resources, rich, result, token);
         } else rich.Retain(result.Blocks);
         result.Blocks = rich.Blocks;
-        foreach (OfficeDocumentPage page in result.Pages) page.Blocks = result.Blocks.Where(block =>
-            page.Location.Slide.HasValue ? block.Location.Slide == page.Location.Slide :
-            page.Location.PageNumber.HasValue ? block.Location.PageNumber == page.Location.PageNumber : block.Location.Sheet == page.Location.Sheet).ToArray();
+        var blocks = new OpenDocumentPlaces<OfficeDocumentBlock>(result.Blocks, static block => block.Location);
+        foreach (OfficeDocumentPage page in result.Pages) page.Blocks = blocks.On(page.Location);
         resources.Complete();
         DocumentReaderEngine.EnrichDocumentResult(result, Array.Empty<string>(), result.Blocks, result.Tables,
             result.Links, result.Visuals, result.Pages);

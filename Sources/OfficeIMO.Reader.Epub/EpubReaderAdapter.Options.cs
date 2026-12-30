@@ -7,8 +7,8 @@ internal static partial class EpubReaderAdapter {
     /// Creates Reader-owned EPUB options without mutating caller-owned configuration.
     /// Reader always needs chapter XHTML internally to preserve document structure.
     /// </summary>
-    private static EpubLoadOptions CreateStructuredOptions(EpubLoadOptions? options) {
-        EpubLoadOptions source = options ?? new EpubLoadOptions();
+    private static EpubLoadOptions CreateStructuredOptions(EpubLoadOptions? options, bool strict) {
+        EpubLoadOptions source = options ?? (strict ? EpubLoadOptions.UntrustedDefaults : new EpubLoadOptions());
         return CloneOptions(
             source,
             includeRawHtml: true,
@@ -18,8 +18,8 @@ internal static partial class EpubReaderAdapter {
     /// <summary>
     /// Creates options for the rich result, which includes bounded manifest payloads by default.
     /// </summary>
-    private static EpubLoadOptions CreateRichOptions(EpubLoadOptions? options) {
-        EpubLoadOptions source = options ?? new EpubLoadOptions();
+    private static EpubLoadOptions CreateRichOptions(EpubLoadOptions? options, bool strict) {
+        EpubLoadOptions source = options ?? (strict ? EpubLoadOptions.UntrustedDefaults : new EpubLoadOptions());
         return CloneOptions(
             source,
             includeRawHtml: true,

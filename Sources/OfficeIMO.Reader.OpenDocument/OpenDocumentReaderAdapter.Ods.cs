@@ -37,7 +37,9 @@ internal static partial class OpenDocumentReaderAdapter {
     private static ReaderChunk BuildSheetChunk(OdsSheet sheet, OdsUsedRange range, string sourceName, int blockIndex,
         ReaderOptions options, ReaderOpenDocumentOptions formatOptions, ProjectionBudget budget, CancellationToken cancellationToken) {
         long sourceColumns = range.ColumnCount;
-        int columnCount = (int)Math.Min(sourceColumns, MaxTableColumns);
+        // One value far to the right must not use up the cells of the rows below, so a wide sheet that does not fit loses columns first.
+        long wantedRows = Math.Max(1, Math.Min(options.MaxTableRows, range.RowCount));
+        int columnCount = (int)Math.Min(sourceColumns, Math.Min(formatOptions.SheetColumns, Math.Max(MaxTableColumns, budget.RemainingSheetCells / wantedRows)));
         long headerRow = range.FirstRow;
         string[] columns = Enumerable.Range(0, columnCount).Select(index => {
             string value = formatOptions.HasHeaderRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
@@ -75,14 +77,14 @@ internal static partial class OpenDocumentReaderAdapter {
         var table = new ReaderTable {
             Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows,
             TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
-            Truncated = rowLimitReached || cellLimitReached || sourceColumns > MaxTableColumns,
+            Truncated = rowLimitReached || cellLimitReached || sourceColumns > columnCount,
             Location = location
         };
         var warnings = new List<string>();
-        if (cellLimitReached) warnings.Add("Sheet rows were truncated to 4,000,000 cells for bounded extraction.");
+        if (cellLimitReached) warnings.Add("Sheet rows were truncated to " + formatOptions.SheetCells.ToString("N0", CultureInfo.InvariantCulture) + " cells for bounded extraction.");
         if (rowLimitReached) warnings.Add("Sheet rows were truncated due to MaxTableRows.");
         if (blankRows > 0) warnings.Add(blankRows.ToString("N0", CultureInfo.InvariantCulture) + " rows in long blank stretches of the sheet were left out.");
-        if (sourceColumns > MaxTableColumns) warnings.Add("Sheet columns were truncated to 256 columns for bounded extraction.");
+        if (sourceColumns > columnCount) warnings.Add("Sheet columns were truncated to " + columnCount.ToString(CultureInfo.InvariantCulture) + " columns for bounded extraction.");
         return new ReaderChunk {
             Id = BuildId(sourceName, "sheet", blockIndex), Kind = ReaderInputKind.OpenDocument,
             Location = location,

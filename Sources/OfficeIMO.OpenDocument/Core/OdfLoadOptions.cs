@@ -20,16 +20,18 @@ public sealed class OdfLoadOptions {
     public string? Password { get; set; }
 
     /// <summary>Maximum input size in bytes: the package, flat XML file or stream.</summary>
-    public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <summary>Maximum number of ZIP entries.</summary>
     public int MaxEntries { get; set; } = 10000;
 
     /// <summary>Maximum uncompressed size of one entry.</summary>
-    public long MaxEntryUncompressedBytes { get; set; } = 128L * 1024L * 1024L;
+    /// <remarks>Unless it is set, the limit is 128 MiB or 50 times the size of the input, whichever is larger.</remarks>
+    public long MaxEntryUncompressedBytes { get => _maxEntryUncompressedBytes ?? Math.Max(DefaultEntryBytes, _expandedBytes); set => _maxEntryUncompressedBytes = value; }
 
     /// <summary>Maximum aggregate uncompressed package size.</summary>
-    public long MaxTotalUncompressedBytes { get; set; } = 512L * 1024L * 1024L;
+    /// <remarks>Unless it is set, the limit is 512 MiB or 50 times the size of the input, whichever is larger.</remarks>
+    public long MaxTotalUncompressedBytes { get => _maxTotalUncompressedBytes ?? Math.Max(DefaultTotalBytes, _expandedBytes); set => _maxTotalUncompressedBytes = value; }
 
     /// <summary>Maximum aggregate PBKDF2 iterations across all encrypted entries.</summary>
     /// <remarks>The default is 10,000,000 iterations. The complete manifest is preflighted before any key derivation.</remarks>
@@ -42,23 +44,39 @@ public sealed class OdfLoadOptions {
     public int MaxDepth { get; set; } = 32;
 
     /// <summary>Maximum characters allowed in one parsed XML part.</summary>
-    public long MaxXmlCharacters { get; set; } = 64L * 1024L * 1024L;
+    /// <remarks>Unless it is set, the limit is 64 Mi characters or 50 times the size of the input in bytes, whichever is larger.</remarks>
+    public long MaxXmlCharacters { get => _maxXmlCharacters ?? Math.Max(DefaultXmlCharacters, _expandedBytes); set => _maxXmlCharacters = value; }
 
     /// <summary>Maximum element nesting depth allowed in one parsed XML part.</summary>
     public int MaxXmlDepth { get; set; } = 256;
 
+    // Spreadsheets expand most, usually 10 to 30 times.
+    private const long OrdinaryExpansion = 50L;
+    private const long DefaultEntryBytes = 128L * 1024L * 1024L;
+    private const long DefaultTotalBytes = 512L * 1024L * 1024L;
+    private const long DefaultXmlCharacters = 64L * 1024L * 1024L;
+    private long? _maxEntryUncompressedBytes;
+    private long? _maxTotalUncompressedBytes;
+    private long? _maxXmlCharacters;
+
+    private long _expandedBytes;
+
+    /// <summary>Raises the limits the caller left unset to what an input of this many bytes holds.</summary>
+    internal void ScaleTo(long inputBytes) => _expandedBytes = Math.Max(_expandedBytes, inputBytes * OrdinaryExpansion);
+
     internal OdfLoadOptions Normalize() {
         return new OdfLoadOptions {
+            _expandedBytes = _expandedBytes,
             DeferBinaryPayloads = DeferBinaryPayloads,
             Password = Password,
             MaxInputBytes = Math.Max(1L, MaxInputBytes),
             MaxEntries = Math.Max(1, MaxEntries),
-            MaxEntryUncompressedBytes = Math.Max(1L, MaxEntryUncompressedBytes),
-            MaxTotalUncompressedBytes = Math.Max(1L, MaxTotalUncompressedBytes),
+            _maxEntryUncompressedBytes = _maxEntryUncompressedBytes is long entryUncompressedBytes ? Math.Max(1L, entryUncompressedBytes) : null,
+            _maxTotalUncompressedBytes = _maxTotalUncompressedBytes is long totalUncompressedBytes ? Math.Max(1L, totalUncompressedBytes) : null,
             MaxTotalKdfIterations = Math.Max(1L, MaxTotalKdfIterations),
             MaxCompressionRatio = MaxCompressionRatio <= 0d ? 1d : MaxCompressionRatio,
             MaxDepth = Math.Max(1, MaxDepth),
-            MaxXmlCharacters = Math.Max(1L, MaxXmlCharacters),
+            _maxXmlCharacters = _maxXmlCharacters is long xmlCharacters ? Math.Max(1L, xmlCharacters) : null,
             MaxXmlDepth = Math.Max(1, MaxXmlDepth)
         };
     }
