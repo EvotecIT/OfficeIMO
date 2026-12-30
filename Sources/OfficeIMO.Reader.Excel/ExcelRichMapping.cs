@@ -33,13 +33,14 @@ internal static class ExcelRichMapping {
         // The rows of a worksheet over the cell limit stay out, also those of its tables.
         ExcelWorksheetInfo[] readSheets = unreadSheets is { Count: > 0 } ? worksheets.Where(sheet => !unreadSheets.Contains(sheet.Name)).ToArray() : worksheets;
         var tableWarnings = new List<string>();
+        var unlistedTables = new List<(string Sheet, ExcelRangeSelection Range)>();
         IReadOnlyList<ReaderTable> ownerTables = BuildExcelOwnerTables(readSheets, result.Source.Path, Math.Max(1, readerOptions.MaxTableRows), options.MaxProjectedCells,
-            selectedRange, display, tableWarnings);
+            selectedRange, display, tableWarnings, unlistedTables);
         if (tableWarnings.Count > 0) {
             result.Diagnostics = result.Diagnostics.Concat(tableWarnings.Select(message =>
                 DocumentReaderEngine.BuildWarningDiagnostic(message, new ReaderLocation { Path = result.Source.Path }))).ToArray();
         }
-        IReadOnlyList<ReaderTable> tables = MergeExcelTables(ownerTables, result.Tables);
+        IReadOnlyList<ReaderTable> tables = MergeExcelTables(ownerTables, result.Tables, unlistedTables);
         AttachOwnerTablesToSheetText(result.Chunks, ownerTables);
         IReadOnlyList<OfficeDocumentPage> pages = BuildExcelPages(result.Pages, result.Blocks, tables, result.Assets, links);
 
@@ -95,10 +96,14 @@ internal static class ExcelRichMapping {
 
     private static IReadOnlyList<ReaderTable> MergeExcelTables(
         IReadOnlyList<ReaderTable> ownerTables,
-        IReadOnlyList<ReaderTable> genericTables) {
+        IReadOnlyList<ReaderTable> genericTables,
+        IReadOnlyList<(string Sheet, ExcelRangeSelection Range)> unlistedTables) {
         if (ownerTables.Count == 0) return genericTables;
+        // A worksheet table that also holds the rows of a workbook table without room of its own is the only one to list them.
         return ownerTables
-            .Concat(genericTables.Where(generic => !ownerTables.Any(owner => ExcelTableRangesOverlap(owner, generic))))
+            .Concat(genericTables.Where(generic => !ownerTables.Any(owner => ExcelTableRangesOverlap(owner, generic)) || unlistedTables.Any(unlisted =>
+                string.Equals(unlisted.Sheet, generic.Location?.Sheet, StringComparison.Ordinal)
+                && ParseExcelRangeSelection(generic.Location?.A1Range) is ExcelRangeSelection range && IntersectExcelRanges(range, unlisted.Range) != null)))
             .ToArray();
     }
 
@@ -198,7 +203,8 @@ internal static class ExcelRichMapping {
         long maxCells,
         ExcelRangeSelection? selectedRange,
         ExcelCellDisplayText? display,
-        List<string> warnings) {
+        List<string> warnings,
+        List<(string Sheet, ExcelRangeSelection Range)> unlistedTables) {
         long remainingCells = maxCells;
         var plans = new List<OwnerTablePlan>();
         foreach (ExcelWorksheetInfo sheet in worksheets) {
@@ -232,6 +238,7 @@ internal static class ExcelRichMapping {
                 if ((long)emittedRows * columnCount > remainingCells) {
                     warnings.Add("Workbook table '" + table.Name + "' on worksheet '" + sheet.Name + "' is not listed as a table of its own, because it needs more cell positions than excel.MaxProjectedCells ("
                         + maxCells.ToString("N0", CultureInfo.InvariantCulture) + ") leaves. Its rows are listed with the worksheet.");
+                    unlistedTables.Add((sheet.Name, range));
                     continue;
                 }
                 if (emittedRows < contentRows) {
@@ -290,7 +297,7 @@ internal static class ExcelRichMapping {
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                 Rows = rows,
                 TotalRowCount = plan.TotalRows,
-                Truncated = plan.EmittedRows + trailingRows < plan.Runs.Sum(static run => run.Count) + plan.TrailingRows
+                Truncated = plan.EmittedRows + emittedTrailingRows < plan.Runs.Sum(static run => run.Count) + plan.TrailingRows
             });
         }
         return tables;

@@ -76,8 +76,9 @@ internal static partial class HtmlReaderAdapter {
     private static HtmlTextScope GetHtmlChildScope(HtmlLogicalNode node, HtmlTextScope scope) {
         if (scope == HtmlTextScope.Suppressed) return scope;
         switch (node.Kind) {
-            case HtmlLogicalNodeKind.Quote:
-            case HtmlLogicalNodeKind.Footnote:
+            // Inside captured text they have no block of their own that could hold a nested table.
+            case HtmlLogicalNodeKind.Quote when scope is not (HtmlTextScope.Captured or HtmlTextScope.Preformatted):
+            case HtmlLogicalNodeKind.Footnote when scope is not (HtmlTextScope.Captured or HtmlTextScope.Preformatted):
                 return HtmlTextScope.Suppressed;
             case HtmlLogicalNodeKind.Table when !IsHtmlLayoutTable(node):
             case HtmlLogicalNodeKind.Image:

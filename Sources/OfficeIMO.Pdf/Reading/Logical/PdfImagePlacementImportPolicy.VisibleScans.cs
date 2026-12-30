@@ -133,13 +133,15 @@ internal static partial class PdfImagePlacementImportPolicy {
         });
         var result = new List<ScanPart>();
         for (int index = 0; index < sorted.Count;) {
-            (double low, double high, _, double end, ScanPart joined) = sorted[index++];
+            (double low, double high, double start, double end, ScanPart joined) = sorted[index++];
             for (; index < sorted.Count; index++) {
                 (double nextLow, double nextHigh, double nextStart, double nextEnd, ScanPart next) = sorted[index];
                 double edgeTolerance = Tolerance(nextHigh - nextLow);
                 if (Math.Abs(nextLow - low) > edgeTolerance || Math.Abs(nextHigh - high) > edgeTolerance ||
-                    nextStart > end + Tolerance(nextEnd - nextStart)) break;
+                    nextStart > end + Tolerance(nextEnd - nextStart) || start > nextEnd + Tolerance(nextEnd - nextStart)) break;
                 joined = joined.Union(next);
+                // Parts whose shared edges differ by a fraction of a pixel are not sorted by their start.
+                start = Math.Min(start, nextStart);
                 end = Math.Max(end, nextEnd);
             }
             result.Add(joined);

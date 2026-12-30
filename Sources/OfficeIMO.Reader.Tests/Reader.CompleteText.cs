@@ -73,6 +73,7 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("<ul><li>One<img alt=\"Icon\">two<h3>Title</h3>three<ul><li>Inner</li></ul>four</li></ul>", "One Icon two|Title|three|Inner|four")]
     [InlineData("<table><caption>Stock</caption><tr><th>Name <img alt=\"Yes\"></th></tr></table>Tail", "Stock|Name Yes|Tail")]
     [InlineData("<figure>a<label><b> b </b></label>c</figure>", "a b c")]
+    [InlineData("<table><tr><th>Lead<blockquote>Quote<table><tr><th>Inner</th></tr></table></blockquote></th></tr></table>", "Lead Quote|Inner")]
     [InlineData("<div>a<label><b> b </b></label>c</div>", "a b c")]
     [InlineData("<div>Lead</div><button>Click</button>", "Lead|Click")]
     [InlineData("<div>Lead <button><b>Click</b> here</button><select><option>Red</option></select></div>", "Lead Click here|Red")]
@@ -226,6 +227,8 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("\"a;b\nc\";d,t\n\"x\";y,t\nbolt;z,t\n", "x", "y,t")]
     [InlineData("Name,Note;tag\nA,\"x;1\ny;2\"\nB,\"z;3\nw;4\"\n", "A", "x;1\ny;2")]
     [InlineData("\"0,5\", x;y\n\"1,5\", a;b\n\"2,5\", bolt;d\n", "1,5", " a;b")]
+    [InlineData("item,note,size\npipe, \"Be,ta\" ,7\nbolt, \"x\"y,3\n", "pipe", " Be,ta ", "7")]
+    [InlineData("item,note\npipe, \"two\nlines, kept\"\nbolt,3\n", "pipe", " two\nlines, kept")]
     [InlineData("item,note\npipe,\"open quote\nbolt,3\n", "pipe", "\"open quote")]
     [InlineData("item,note\npipe,\"two\nlines, kept\"\nbolt,3\n", "pipe", "two\nlines, kept")]
     public void Csv_KeepsRowsAndValues(string csv, params string[] firstRow) {

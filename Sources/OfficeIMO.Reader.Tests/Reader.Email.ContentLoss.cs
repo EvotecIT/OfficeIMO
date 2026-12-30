@@ -56,6 +56,8 @@ public sealed class ReaderEmailContentLossTests {
         Assert.Contains("Ann", text);
         Assert.DoesNotContain("no renderable body", text);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SIGNED_CONTENT_UNVERIFIED" && item.Message.Contains("not verified"));
+        // Callers that read only chunks learn it from the message and its body.
+        Assert.All(result.Chunks.Take(2), static chunk => Assert.Contains(chunk.Warnings!, warning => warning.Contains("not verified")));
     }
 
     [Theory]
@@ -117,6 +119,7 @@ public sealed class ReaderEmailContentLossTests {
 
         Assert.DoesNotContain(result.Assets, item => item.FileName == "orders.csv");
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SMIME_CONTENT_PARSE_FAILED" && item.Message.Contains("MaxAttachments"));
+        Assert.Contains(result.Chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("EMAIL_SMIME_CONTENT_PARSE_FAILED")) == true);
     }
 
     [Theory]

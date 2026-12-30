@@ -47,12 +47,14 @@ internal static partial class CsvParser
         while (true)
         {
             var open = index;
-            while (trim && open < line.Length && !IsDelimiter(line[open], delimiters) && char.IsWhiteSpace(line[open]))
+            while (open < line.Length && !IsDelimiter(line[open], delimiters) && char.IsWhiteSpace(line[open]))
             {
                 open++;
             }
 
             var recordLine = line;
+            // Whitespace before the quote does not keep it from enclosing the field. It is part of the value unless trimmed.
+            var padding = trim ? string.Empty : line.Substring(index, open - index);
             if (open >= line.Length || line[open] != '"' || options.QuotesAreData ||
                 !TryReadRecoverableQuotedField(reader, pendingLines, ref line, ref separator, open, delimiters, trim, options, ref lineNumber, out var value, out var end))
             {
@@ -64,11 +66,15 @@ internal static partial class CsvParser
 
                 value = split is null ? GetUnquotedField(line, index, end - index, trim) : line.Substring(index, end - index);
             }
-            else if (split is not null)
+            else if (split is null)
             {
-                value = ReferenceEquals(recordLine, line)
+                value = padding + value;
+            }
+            else
+            {
+                value = padding + (ReferenceEquals(recordLine, line)
                     ? line.Substring(open, end - open)
-                    : "\"" + value.Replace("\"", "\"\"") + "\"";
+                    : "\"" + value.Replace("\"", "\"\"") + "\"");
             }
 
             fields.Add(value);

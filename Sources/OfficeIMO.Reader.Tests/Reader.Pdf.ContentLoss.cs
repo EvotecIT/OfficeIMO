@@ -251,6 +251,19 @@ public sealed class ReaderPdfContentLossTests {
     }
 
     [Theory]
+    // The lower part is painted first, and its left edge differs from the upper one by less than a pixel.
+    [InlineData(0, 0D, new[] { 500D, 0D })]
+    [InlineData(0, 0.2D, new[] { 500D, 0D })]
+    // Turned by a half turn, the page shows its lower end first.
+    [InlineData(180, 0D, new[] { 0D, 500D })]
+    public void SeparatePartsOfAScanStayApartInReadingOrder(int rotation, double upperLeft, double[] expected) {
+        OfficeDocumentReadResult source = ReadScans(string.Concat(new[] { "0 0 612 292", upperLeft.ToString(CultureInfo.InvariantCulture) + " 500 612 292" }
+            .Select(static clip => "q " + clip + " re W n 612 0 0 792 0 0 cm /A Do Q ")), fine: true, rotation);
+
+        Assert.Equal(expected, source.OcrCandidates.Select(static candidate => Math.Round(candidate.Region!.Y)));
+    }
+
+    [Theory]
     // Strips with hidden rows between them cut through lines of text.
     [InlineData(1, 200, 0.5D)]
     // Hairlines with gaps thinner than a pixel.
@@ -296,7 +309,7 @@ public sealed class ReaderPdfContentLossTests {
             index % columns * width, index / columns * height, columns == 1 ? 612D : width * shown, rows == 1 ? 792D : height * shown)));
     }
 
-    private static OfficeDocumentReadResult ReadScans(string content, bool fine = false) {
+    private static OfficeDocumentReadResult ReadScans(string content, bool fine = false, int rotation = 0) {
         string samples = string.Concat(Enumerable.Repeat(new string('z', 10) + new string('A', 10), 13));
         string image = Image('A').Replace(new string('A', 260), samples);
         if (fine) {
@@ -306,7 +319,7 @@ public sealed class ReaderPdfContentLossTests {
                 .Replace(new string('A', 260), samples);
         }
         return Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << " +
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Rotate " + rotation + " /Contents 4 0 R /Resources << /XObject << " +
             (content.Contains("/B Do") ? "/A 5 0 R /B 6 0 R" : "/A 5 0 R") + " >> >> >>",
             Stream(content), image, image.Replace("/Length", "/Intent /Perceptual /Length")), ReaderProjection.Full);
     }

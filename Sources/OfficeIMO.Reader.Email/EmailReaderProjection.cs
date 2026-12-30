@@ -139,8 +139,13 @@ internal static partial class EmailReaderProjection {
         // The body and attachments of an opaque signed message are inside its signature.
         bool includeBody = projection.Includes(EmailStoreItemReadParts.Bodies);
         bool includeAttachments = projection.Includes(EmailStoreItemReadParts.AttachmentMetadata);
+        int diagnosticsBeforeSignature = projection.Diagnostics.Count;
         EmailDocument? signedContent = (includeBody || includeAttachments) && document.Body is { Text: null or "", Html: null or "", Rtf: null or "" }
             ? ReadSignedContent(document, logicalPath, projection, cancellationToken) : null;
+        // Callers that read only chunks must also see what is missing, and that the signature was not verified.
+        var messageWarnings = projection.Diagnostics.Skip(diagnosticsBeforeSignature)
+            .Where(static item => item.Severity != OfficeDiagnosticSeverity.Information || item.Code == UnverifiedSignatureCode)
+            .Select(static item => item.Code + ": " + item.Message).ToList();
         if (includeBody) {
             EmailBodyProjectionResult bodyProjection = (signedContent ?? document).ProjectBody(
                 new EmailBodyProjectionOptions {
@@ -164,12 +169,12 @@ internal static partial class EmailReaderProjection {
                     projection, options, cursor, cancellationToken)) {
                 AddBody(body!, bodyKind, logicalPath, subject, messageIndex, projection, options, cursor);
             }
-            IReadOnlyList<string>? bodyWarnings = DiagnosticsToWarnings(bodyProjection.Diagnostics);
-            if (bodyWarnings != null) {
-                for (int index = firstMessageChunk; index < projection.Chunks.Count; index++) {
-                    ReaderChunk chunk = projection.Chunks[index];
-                    chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(bodyWarnings).Distinct(StringComparer.Ordinal).ToArray();
-                }
+            messageWarnings.AddRange(DiagnosticsToWarnings(bodyProjection.Diagnostics) ?? Array.Empty<string>());
+        }
+        if (messageWarnings.Count > 0) {
+            for (int index = firstMessageChunk; index < projection.Chunks.Count; index++) {
+                ReaderChunk chunk = projection.Chunks[index];
+                chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(messageWarnings).Distinct(StringComparer.Ordinal).ToArray();
             }
         }
         if (!includeAttachments) return;
@@ -229,7 +234,7 @@ internal static partial class EmailReaderProjection {
             content = inner;
         }
         if (content != null) {
-            projection.Diagnostics.Add(new EmailDiagnostic("EMAIL_SIGNED_CONTENT_UNVERIFIED",
+            projection.Diagnostics.Add(new EmailDiagnostic(UnverifiedSignatureCode,
                 "The message was read from inside its S/MIME signature. The signature was not verified.",
                 OfficeDiagnosticSeverity.Information, logicalPath));
         }
@@ -237,6 +242,7 @@ internal static partial class EmailReaderProjection {
     }
 
     private const int MaximumSignatureLayers = 4;
+    private const string UnverifiedSignatureCode = "EMAIL_SIGNED_CONTENT_UNVERIFIED";
 
     private static bool TryAddSemanticBody(
         string body,

@@ -86,6 +86,8 @@ internal static partial class PdfReaderAdapter {
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.Image && item.PlacementIndex >= 0)
                 .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]));
         List<(int ImageIndex, PdfVisibleScan Visible)> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken);
+        // The pieces of one image can be painted in any order.
+        if (single) scans = OrderAsShown(page, scans);
         // The only image of a page is recognized at any size, unless the page shows it in pieces.
         bool anySize = single && scans.Count == 1;
         double visibleArea = 0D, tileArea = 0D;
@@ -114,6 +116,14 @@ internal static partial class PdfReaderAdapter {
         }
         return new[] { (0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
     }
+
+    /// <summary>Orders parts from top to bottom and from left to right as the page is shown, with its rotation applied.</summary>
+    private static List<(int ImageIndex, PdfVisibleScan Visible)> OrderAsShown(PdfLogicalPage page, List<(int ImageIndex, PdfVisibleScan Visible)> scans) => scans
+        .Select(scan => (Scan: scan, Bounds: page.TransformBoundsToVisual(scan.Visible.X, scan.Visible.Y,
+            scan.Visible.X + scan.Visible.Width, scan.Visible.Y + scan.Visible.Height)))
+        // Parts next to each other can start a fraction of a point apart.
+        .OrderBy(static part => Math.Round(part.Bounds.Top)).ThenBy(static part => part.Bounds.Left)
+        .Select(static part => part.Scan).ToList();
 
     /// <summary>
     /// Cuts out the tiles that are only a part of their image and puts their ids into <paramref name="assetIds"/>. Each image

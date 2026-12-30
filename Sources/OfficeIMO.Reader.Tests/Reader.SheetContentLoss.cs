@@ -245,6 +245,41 @@ public sealed class ReaderSheetContentLossTests {
     }
 
     [Fact]
+    public void SheetTableStaysWhenOnlySomeOfItsWorkbookTablesFit() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 3; row++) {
+            sheet.Cell(row, 1).Value("Left " + row);
+            sheet.Cell(row, 3).Value("Right " + row);
+        }
+        sheet.AddTable("A1:A3", false, "Fits");
+        sheet.AddTable("C1:Z3", false, "Wide");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 9 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "tables.xlsx");
+
+        Assert.Contains(result.Tables, table => table.Title == "Fits");
+        Assert.Contains("Right 3", result.Tables.SelectMany(table => table.Rows).SelectMany(row => row));
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("'Wide'"));
+    }
+
+    [Fact]
+    public void WorkbookTableWithoutRoomForItsBlankRowsIsTruncated() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("First");
+        sheet.AddTable("A1:A40", name: "Names");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 2 }).Build();
+
+        ReaderTable table = Assert.Single(reader.ReadDocument(document.ToBytes(), "blank.xlsx").Tables);
+
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Equal(39, table.TotalRowCount);
+        Assert.True(table.Truncated);
+    }
+
+    [Fact]
     public void WorkbookTableCutByTheRowLimitIsReported() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
