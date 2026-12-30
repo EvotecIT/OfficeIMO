@@ -10,15 +10,12 @@ namespace OfficeIMO.Excel.Pdf {
 
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
             global::OfficeIMO.OfficeInsets pageMargins = GetEffectiveMargins(options, pageSetup);
+            double pageWidth = GetEffectivePageSize(options, pageSetup).Width.ToPoints();
             // Header pictures stand inline on the header line, which starts at the header margin,
             // so the room they have is the band between the header margin and the sheet.
             double headerMarginPoints = GetHeaderFooterMarginPoints(pageSetup, header: true);
             // Keep the line's descent and a small gap clear of the sheet below it.
             double headerLineClearance = (options.RunningLineFontSize ?? options.PdfOptions?.PageSetup.Header.FontSize.ToPoints() ?? DefaultHeaderFooterFontSize) * 0.25D + 3D;
-            FitHeaderFooterImagesToMargin(preparedImages, header: true, Math.Max(0D, pageMargins.Top.ToPoints() - headerMarginPoints - headerLineClearance) + HeaderTextAllowance, sheetName, options);
-            double tallestHeaderImage = new[] { preparedImages.HeaderLeft, preparedImages.HeaderCenter, preparedImages.HeaderRight }
-                .Where(image => image != null).Select(image => image!.HeightPoints).DefaultIfEmpty(0D).Max();
-            double? footerImageOffset = FitHeaderFooterImagesToMargin(preparedImages, header: false, pageMargins.Bottom.ToPoints(), sheetName, options);
 
             HeaderFooterZones? headerZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) ? ConvertHeaderFooterZones(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight, sheetName, workbookPath, options, "header") : null;
             var firstHeaderZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage
@@ -31,11 +28,8 @@ namespace OfficeIMO.Excel.Pdf {
             bool hasEvenHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(headerZones) || hasFirstHeaderVariant || hasEvenHeaderVariant || preparedImages.HasHeaderImages) {
                 HeaderFooterLineStyle? headerStyle = WithBodyFont(ResolveSharedHeaderFooterStyle(new[] { headerZones, firstHeaderZones, evenHeaderZones }, sheetName, options, "header"), options);
-                double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Header.FontSize.ToPoints(), tallestHeaderImage);
                 page.Header(header => {
                     ApplyHeaderFooterStyle(header, headerStyle);
-                    header.Offset(OfficeLength.Points(headerOffset));
-
                     if (HasAnyText(headerZones)) {
                         header.Zones(headerZones!.Left, headerZones.Center, headerZones.Right);
                     }
@@ -52,6 +46,11 @@ namespace OfficeIMO.Excel.Pdf {
                         header.EvenPagesText(string.Empty);
                     }
 
+                    FitHeaderFooterImagesToMargin(preparedImages, header: true, Math.Max(0D, pageMargins.Top.ToPoints() - headerMarginPoints - headerLineClearance) + HeaderTextAllowance, pageWidth, pageMargins, header.MeasureTextWidth, sheetName, options);
+                    double tallestHeaderImage = new[] { preparedImages.HeaderLeft, preparedImages.HeaderCenter, preparedImages.HeaderRight }
+                        .Where(image => image != null).Select(image => image!.HeightPoints).DefaultIfEmpty(0D).Max();
+                    double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Header.FontSize.ToPoints(), tallestHeaderImage);
+                    header.Offset(OfficeLength.Points(headerOffset));
                     AddHeaderImage(header, preparedImages.HeaderLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.HeaderLeft, headerFooter.FirstHeaderLeft, headerFooter.EvenHeaderLeft);
                     AddHeaderImage(header, preparedImages.HeaderCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.HeaderCenter, headerFooter.FirstHeaderCenter, headerFooter.EvenHeaderCenter);
                     AddHeaderImage(header, preparedImages.HeaderRight, global::OfficeIMO.OfficeAlignment.Right, headerFooter.HeaderRight, headerFooter.FirstHeaderRight, headerFooter.EvenHeaderRight);
@@ -69,11 +68,8 @@ namespace OfficeIMO.Excel.Pdf {
             bool hasEvenFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(footerZones) || hasFirstFooterVariant || hasEvenFooterVariant || preparedImages.HasFooterImages) {
                 HeaderFooterLineStyle? footerStyle = WithBodyFont(ResolveSharedHeaderFooterStyle(new[] { footerZones, firstFooterZones, evenFooterZones }, sheetName, options, "footer"), options);
-                double footerOffset = ResolveHeaderFooterLineOffset(header: false, pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Footer.FontSize.ToPoints(), footerImageOffset);
                 page.Footer(footer => {
                     ApplyHeaderFooterStyle(footer, footerStyle);
-                    footer.Offset(OfficeLength.Points(footerOffset));
-
                     if (HasAnyText(footerZones)) {
                         footer.Zones(footerZones!.Left, footerZones.Center, footerZones.Right);
                     }
@@ -90,6 +86,9 @@ namespace OfficeIMO.Excel.Pdf {
                         footer.EvenPagesText(string.Empty);
                     }
 
+                    double? footerImageOffset = FitHeaderFooterImagesToMargin(preparedImages, header: false, pageMargins.Bottom.ToPoints(), pageWidth, pageMargins, footer.MeasureTextWidth, sheetName, options);
+                    double footerOffset = ResolveHeaderFooterLineOffset(header: false, pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Footer.FontSize.ToPoints(), footerImageOffset);
+                    footer.Offset(OfficeLength.Points(footerOffset));
                     AddFooterImage(footer, preparedImages.FooterLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.FooterLeft, headerFooter.FirstFooterLeft, headerFooter.EvenFooterLeft);
                     AddFooterImage(footer, preparedImages.FooterCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.FooterCenter, headerFooter.FirstFooterCenter, headerFooter.EvenFooterCenter);
                     AddFooterImage(footer, preparedImages.FooterRight, global::OfficeIMO.OfficeAlignment.Right, headerFooter.FooterRight, headerFooter.FirstFooterRight, headerFooter.EvenFooterRight);
@@ -179,6 +178,11 @@ namespace OfficeIMO.Excel.Pdf {
             string location,
             ExcelPdfExportOptions options) {
             if (image == null) return null;
+            if (image.IsOutOfRange) {
+                AddWarning(options, sheetName, "worksheet-header-footer-image",
+                    $"The {location} image was not exported because its size is larger than any drawing can have.", OfficeConversionLossKind.Omission);
+                return null;
+            }
 
             if (image.Bytes.Length > 0 &&
                 image.Width.ToPoints() > 0D &&
@@ -687,16 +691,21 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>Font size of a header or footer line without explicit formatting, in points.</summary>
         private const double DefaultHeaderFooterFontSize = 9D;
 
+        /// <summary>Room kept between a header or footer picture and the text beside it, in points.</summary>
+        private const double HeaderFooterTextGap = 5D;
+
         /// <summary>Default distance of the running header and footer lines from the body, in points.</summary>
         private const double DefaultHeaderFooterOffset = 18D;
 
         /// <summary>
         /// Excel keeps header and footer pictures in the page margin. The running line hangs
         /// a picture from its baseline toward the body, so move the line out far enough for
-        /// the picture to end before the sheet, and shrink a picture taller than the margin.
+        /// the picture to end before the sheet, and shrink a picture taller than the margin or
+        /// wider than the page has room for beside it.
         /// </summary>
         /// <returns>The line offset to use, or null to keep the default.</returns>
-        private static double? FitHeaderFooterImagesToMargin(PreparedHeaderFooterImages images, bool header, double margin, string sheetName, ExcelPdfExportOptions options) {
+        private static double? FitHeaderFooterImagesToMargin(PreparedHeaderFooterImages images, bool header, double margin, double pageWidth, OfficeInsets pageMargins,
+            Func<OfficeAlignment, double> measureText, string sheetName, ExcelPdfExportOptions options) {
             const double gap = 2D;
             // Leave room for the text that shares the line: its ascent above a header
             // baseline, its descent below a footer baseline.
@@ -704,7 +713,8 @@ namespace OfficeIMO.Excel.Pdf {
             double maximumHeight = Math.Max(4D, margin - textAllowance - gap);
             double tallest = 0D;
             bool scaled = false;
-            PreparedHeaderFooterImage? Fit(PreparedHeaderFooterImage? image) {
+            bool narrowed = false;
+            PreparedHeaderFooterImage? Fit(PreparedHeaderFooterImage? image, OfficeAlignment alignment, double takenWidth) {
                 if (image == null) return null;
                 if (image.HeightPoints > maximumHeight) {
                     double factor = maximumHeight / image.HeightPoints;
@@ -712,23 +722,43 @@ namespace OfficeIMO.Excel.Pdf {
                     scaled = true;
                 }
 
+                double textWidth = measureText(alignment);
+                double maximumWidth = pageWidth - takenWidth - (textWidth > 0D ? textWidth + HeaderFooterTextGap : 0D);
+                if (image.WidthPoints > maximumWidth) {
+                    if (maximumWidth < 4D) {
+                        AddWarning(options, sheetName, "worksheet-header-footer-image",
+                            $"A {(header ? "header" : "footer")} picture was left out because no room is left for it beside the text.", OfficeConversionLossKind.Omission);
+                        return null;
+                    }
+
+                    image = new PreparedHeaderFooterImage(image.Bytes, maximumWidth, image.HeightPoints * maximumWidth / image.WidthPoints);
+                    narrowed = true;
+                }
+
                 tallest = Math.Max(tallest, image.HeightPoints);
                 return image;
             }
 
+            // Each picture starts at, ends at or is centered between the side margins.
+            double left = pageMargins.Left.ToPoints(), right = pageMargins.Right.ToPoints();
             if (header) {
-                images.HeaderLeft = Fit(images.HeaderLeft);
-                images.HeaderCenter = Fit(images.HeaderCenter);
-                images.HeaderRight = Fit(images.HeaderRight);
+                images.HeaderLeft = Fit(images.HeaderLeft, OfficeAlignment.Left, left);
+                images.HeaderCenter = Fit(images.HeaderCenter, OfficeAlignment.Center, Math.Abs(left - right));
+                images.HeaderRight = Fit(images.HeaderRight, OfficeAlignment.Right, right);
             } else {
-                images.FooterLeft = Fit(images.FooterLeft);
-                images.FooterCenter = Fit(images.FooterCenter);
-                images.FooterRight = Fit(images.FooterRight);
+                images.FooterLeft = Fit(images.FooterLeft, OfficeAlignment.Left, left);
+                images.FooterCenter = Fit(images.FooterCenter, OfficeAlignment.Center, Math.Abs(left - right));
+                images.FooterRight = Fit(images.FooterRight, OfficeAlignment.Right, right);
             }
 
             if (scaled) {
                 AddWarning(options, sheetName, header ? "header-image" : "footer-image",
                     $"A {(header ? "header" : "footer")} picture is taller than the page margin and was scaled down to fit it instead of covering the sheet.");
+            }
+
+            if (narrowed) {
+                AddWarning(options, sheetName, header ? "header-image" : "footer-image",
+                    $"A {(header ? "header" : "footer")} picture is wider than the room it has on the page and was scaled down to fit it.");
             }
 
             if (tallest + gap <= DefaultHeaderFooterOffset) return null;

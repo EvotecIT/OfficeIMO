@@ -289,6 +289,12 @@ namespace OfficeIMO.Excel {
                 unsupportedReason = "Excel 2016 charts are not drawn by the shared chart renderer.";
                 return false;
             }
+            // On its own a chart has no place that could be wrong.
+            if (geometry != null && HasBrokenAnchor()) {
+                snapshot = null!;
+                unsupportedReason = ExcelDrawingAnchorGeometry.BrokenAnchorReason;
+                return false;
+            }
             using var scope = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Enter(fidelity);
             var cells = new SourceFormatReader(this);
             if (!TryReadData(out ExcelChartData data, out unsupportedReason, cells)) {
@@ -676,6 +682,15 @@ namespace OfficeIMO.Excel {
             return anchor.IsHidden ? snapshot : snapshot.At(anchor);
         }
 
+        private bool HasBrokenAnchor() {
+            // Groups and compatibility markup can stand between the frame and its anchor, which places the outermost group.
+            OfficeXmlNode anchor = FrameNode.Parent, group = default;
+            for (; anchor.Exists && !ExcelDrawingAnchorGeometry.IsAnchor(anchor); anchor = anchor.Parent) {
+                if (anchor.Is(Xdr, "grpSp")) group = anchor;
+            }
+            return ExcelDrawingAnchorGeometry.IsBroken(anchor, group.Exists ? ExcelDrawingAnchorGeometry.TransformOf(group) : default, DrawingsPartRef);
+        }
+
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {
             OfficeXmlNode twoCell = FrameNode.Ancestor(Xdr, "twoCellAnchor");
             if (twoCell.Child(Xdr, "from").Exists && twoCell.Child(Xdr, "to").Exists) {
@@ -695,14 +710,15 @@ namespace OfficeIMO.Excel {
             if (start.IsNone || end.IsNone) return OfficeLength.Pixels(horizontal ? 480 : 320);
             int from = ParseZeroBasedMarker(start.ChildText(Xdr, horizontal ? "col" : "row"));
             int to = ParseZeroBasedMarker(end.ChildText(Xdr, horizontal ? "col" : "row"));
-            if (!ExcelImageExportLimits.IsValidMarkerSpan(from, to, horizontal ? 16384 : 1048576))
+            if (!ExcelImageExportLimits.IsValidMarkerSpan(from, to, horizontal ? 16384 : 1048576)
+                || !ExcelDrawingAnchorGeometry.HasReadableOffsets(anchor, horizontal ? "colOff" : "rowOff"))
                 return OfficeLength.Pixels(horizontal ? 480 : 320);
             decimal emus = 0;
             for (int index = from; index < to; index++)
                 emus += horizontal ? geometry.GetColumnLength(index + 1).ToEmus() : geometry.GetRowLength(index + 1).ToEmus();
             emus += (decimal)ParseEmuOffset(end.ChildText(Xdr, horizontal ? "colOff" : "rowOff"))
                 - ParseEmuOffset(start.ChildText(Xdr, horizontal ? "colOff" : "rowOff"));
-            return OfficeLength.Emus(checked((long)Math.Max(1m, emus)));
+            return OfficeLength.Emus((long)Math.Max(1m, emus));
         }
 
         private (int WidthPixels, int HeightPixels) GetAnchorSizePixels(ExcelWorksheetGeometryIndex? geometry = null) {

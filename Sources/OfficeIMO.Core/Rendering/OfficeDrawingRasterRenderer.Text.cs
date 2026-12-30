@@ -67,7 +67,7 @@ internal static partial class OfficeDrawingRasterRenderer {
 
     private static void RenderPositionedTextLines(OfficeRasterCanvas canvas, OfficeDrawingText text, double scale,
         double x, double y, double width, double height) {
-        using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping);
+        using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping, text.UnsynthesizedStyles);
         OfficeTransform? glyph = text.GlyphTransform;
         if (glyph.HasValue && text.HasFrameTransform) glyph = glyph.Value.Then(text.CreateFrameTransform().CreateDestinationTransform());
         using IDisposable? glyphScope = glyph.HasValue
@@ -195,7 +195,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters()) RenderText(canvas, character, scale, maximumRasterPixels);
             return;
         }
-        using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping);
+        using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping, text.UnsynthesizedStyles);
         RenderTextCore(canvas, text, scale, maximumRasterPixels);
     }
 

@@ -80,7 +80,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         linkUri: null, source: marginBoxSource, semanticRole: "page-margin", layoutY: y,
                         semanticNodeId: null, textAdvanceWidth: null,
                         layoutHeight: Math.Max(0.01D, textHeight), paintTopOverflow: paintTopOverflow,
-                        ordinaryLineCarrier: true, fontDescriptor: box.Typography.FontDescriptor).WithWrappedLines(lines))
+                        ordinaryLineCarrier: true, fontDescriptor: box.Typography.FontDescriptor).SetUnsynthesizedStyles(box.Typography.UnsynthesizedStyles).WithWrappedLines(lines))
                 };
                 // Zero advance does not mean zero ink. A retained combining
                 // mark can paint inside the padding of a zero-width content box.

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparison redlines leave the default paragraph style alone when both documents give it the same settings, as Word does, so removed headers and text keep the original's font and spacing. A style named Normal counts as the default when none is marked.",
+  "pr": 5197
+}

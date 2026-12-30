@@ -430,6 +430,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             FontVariant = fontVariantCaps,
             TextFeatureSettings = textFeatureSettings,
             FontPalette = fontPalette,
+            UnsynthesizedStyles = ResolveUnsynthesizedStyles(computed, parent),
             TextTransform = textTransform,
             ApproximateSmallCaps = approximateSmallCaps,
             Language = language,

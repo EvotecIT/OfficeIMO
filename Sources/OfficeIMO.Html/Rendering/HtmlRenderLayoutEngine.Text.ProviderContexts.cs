@@ -115,14 +115,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 RetainFallback();
                 continue;
             }
-            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken)
-                .WithSynthesizedStyle(fontInfo.Style, face.Style);
+            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken);
             var slices = new List<PreparedInlineSlice>(pieces.Length);
             int start = 0;
             foreach (InlineWordSlice piece in pieces) {
                 CheckCancellation();
                 if (!context.TrySlice(start, piece.Length, out OfficePreparedTextShaping? slice)) break;
-                slices.Add(new PreparedInlineSlice(piece.Offset, piece.Length, slice!, Style(piece.Run)));
+                // The parts of a word share its joining, but each has its own font-synthesis.
+                HtmlRenderBoxStyle pieceStyle = Style(piece.Run);
+                slice!.WithSynthesizedStyle(fontInfo.Style & ~pieceStyle.UnsynthesizedStyles, face.Style);
+                slices.Add(new PreparedInlineSlice(piece.Offset, piece.Length, slice, pieceStyle));
                 start += piece.Length;
             }
             if (slices.Count != pieces.Length) { Report(pieces[0].Run, "cross-inline-glyph-slice-not-retained"); RetainFallback(); continue; }
@@ -211,7 +213,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && shaped.Glyphs.Any(glyph => artwork.IsPaintedColorGlyph(glyph.GlyphId, _cancellationToken))) return false;
         ChargeLayoutOperations(1L + (shaped.Glyphs.Count + 31L) / 32L, "directional glyph retention");
         var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken)
-            .WithSynthesizedStyle(fontInfo.Style, face.Style);
+            .WithSynthesizedStyle(fontInfo.Style & ~style.UnsynthesizedStyles, face.Style);
         double measuredAdvance = candidate.Measure(fontInfo.Size);
         // The layout width and retained font pens must describe the same run.
         // A new directional result must not be stretched to conceal a different

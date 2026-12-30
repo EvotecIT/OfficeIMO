@@ -174,7 +174,8 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double PaintTopOverflow,
         bool IsPaintOnly,
         bool UsesOrdinaryLineCarrier,
-        HtmlRenderTextOutline? Outline = null) {
+        HtmlRenderTextOutline? Outline = null,
+        OfficeFontStyle UnsynthesizedStyles = OfficeFontStyle.Regular) {
         // A few recent styles are enough to share those of the text around a visual.
         [ThreadStatic]
         private static TextStyle?[]? t_recent;
@@ -221,6 +222,20 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     /// <summary>Adds the stroke to a visual its creator has not shared yet.</summary>
     internal HtmlRenderText SetOutline(HtmlRenderTextOutline? outline) {
         if (!ReferenceEquals(outline, _style.Outline)) _style = _style with { Outline = outline };
+        return this;
+    }
+
+    // What browsers give a face that has no bold or italic one: a weight, as a part of the font size, half of it on each
+    // side of the outline, and a slant around the baseline.
+    internal const double SyntheticBoldWeight = 1D / 32D;
+    internal const double SyntheticItalicShear = 0.25D;
+
+    /// <summary>The bold and italic styles that must not be imitated when the font has no face for them.</summary>
+    internal OfficeFontStyle UnsynthesizedStyles => _style.UnsynthesizedStyles;
+
+    /// <summary>Forbids to imitate styles in a visual its creator has not shared yet.</summary>
+    internal HtmlRenderText SetUnsynthesizedStyles(OfficeFontStyle styles) {
+        if (styles != _style.UnsynthesizedStyles) _style = _style with { UnsynthesizedStyles = styles };
         return this;
     }
 
@@ -319,7 +334,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
                 UnderlineStyle, StrikethroughStyle, OfficeTextBaseline.Normal, 0, 1D, 0D,
                 TextPaintWidth, DecorationColor, FeatureSettings, FontPalette, LayoutHeight, FontDescriptor,
                 PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics)
-                .SetOutline(Outline).WithPreparedShaping(PreparedShaping).WithWrappedLines(WrappedLines);
+                .SetOutline(Outline).SetUnsynthesizedStyles(UnsynthesizedStyles).WithPreparedShaping(PreparedShaping).WithWrappedLines(WrappedLines);
 
     // Generated margin frames retain their complete text in the scene. Both
     // painting adapters consume the same measured lines instead of rewrapping.
@@ -402,7 +417,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
                 SemanticFragmentOrder, LogicalTextOrder, UnderlineStyle, StrikethroughStyle,
                 Baseline, BaselineLevel, BaselineScale, BaselineOffset, null,
                 DecorationColor, FeatureSettings, FontPalette, Math.Max(0.01D, LineHeight),
-                FontDescriptor, PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics) { SemanticSourceOrder = SemanticSourceOrder }.SetOutline(Outline);
+                FontDescriptor, PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics) { SemanticSourceOrder = SemanticSourceOrder }.SetOutline(Outline).SetUnsynthesizedStyles(UnsynthesizedStyles);
         }
     }
 

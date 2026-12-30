@@ -81,6 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, mathOptions, _cancellationToken);
         OfficeDrawing drawing = OfficeMathRenderer.Render(expression, mathOptions, _cancellationToken);
+        drawing.SetUnsynthesizedStyles(style.UnsynthesizedStyles);
         double intrinsicWidth = drawing.Width;
         // What a smash draws past its line takes no height.
         double overhang = metrics.OverhangTop + metrics.OverhangBottom;

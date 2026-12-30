@@ -171,10 +171,11 @@ namespace OfficeIMO.Excel {
         }
 
         // The extent of the cell anchor, which surrounds the turned outline after a quarter turn.
-        private OfficeLength OutlineLength(bool horizontal, Utilities.ExcelWorksheetGeometryIndex? cellSizes) {
-            try { return horizontal != IsQuarterTurned ? GetFrameSize(cellSizes).Width : GetFrameSize(cellSizes).Height; }
-            catch (OverflowException) { return OfficeLength.Pixels(ExcelImageExportLimits.MaximumAnchorExtentPixels); }
-        }
+        private OfficeLength OutlineLength(bool horizontal, Utilities.ExcelWorksheetGeometryIndex? cellSizes) =>
+            horizontal != IsQuarterTurned ? GetFrameSize(cellSizes).Width : GetFrameSize(cellSizes).Height;
+
+        /// <summary>Whether the picture has no place on the worksheet, so that outputs leave it out.</summary>
+        internal bool HasBrokenAnchor => ExcelDrawingAnchorGeometry.IsBroken(AnchorNode, Transform, DrawingsPartRef);
 
         internal ExcelDrawingPlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode);
 

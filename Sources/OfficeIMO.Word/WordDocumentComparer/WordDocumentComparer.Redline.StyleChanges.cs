@@ -178,14 +178,14 @@ namespace OfficeIMO.Word {
             // style, the one carried over for deleted text or a new one, has to show them instead.
             OfficeXmlNode added = default;
             if (!targetStyles.Children(W, "style").ToList().Any(style => IsDefaultParagraphStyle(style) && editedStyleIds.Contains(style.Attribute(W, "styleId") ?? string.Empty))) {
-                added = targetStyles.Children(W, "style").ToList().FirstOrDefault(IsDefaultParagraphStyle);
+                MarkDefaultParagraphStyle(targetStyles);
+                added = DefaultParagraphStyle(targetStyles);
                 if (added.IsNone) added = AddDefaultParagraphStyle(sourceStyles, targetStyles);
-                if (added.Exists) sameDefaultParagraphStyle = false;
             }
             var edited = new StyleSheetLooks(targetStyles);
             // Read before anything changes.
             List<OfficeXmlNode> styles = edited.Styles.ToList();
-            Dictionary<OfficeXmlNode, StyleLook> wanted = styles.ToDictionary(style => style, style => style == added ? edited.Defaults : edited.Look(style));
+            Dictionary<OfficeXmlNode, StyleLook> wanted = styles.ToDictionary(style => style, style => style == added && !sameDefaultParagraphStyle ? edited.Defaults : edited.Look(style));
             var accepted = new Dictionary<OfficeXmlNode, StyleLook>();
             var rejected = new Dictionary<OfficeXmlNode, StyleLook>();
             StyleLook originalDefaults = original.Defaults;
@@ -210,18 +210,21 @@ namespace OfficeIMO.Word {
 
                 string? key = StyleNameKey(style);
                 OfficeXmlNode match = key == null ? default : original.Named(key);
+                if (match.IsNone && IsDefaultParagraphStyle(style)) match = DefaultParagraphStyle(sourceStyles);
+                // Text of an original without a default paragraph style shows its document defaults.
+                bool unnamed = match.IsNone && IsDefaultParagraphStyle(style);
                 bool isEdited = style == added || editedStyleIds.Contains(style.Attribute(W, "styleId") ?? string.Empty);
                 // A style carried over for deleted text is the original's, and one both define alike has no change to track.
-                if (!isEdited || match.Exists && (IsDefaultParagraphStyle(style) ? sameDefaultParagraphStyle : HaveSameStyleSettings(original, match, edited, style))) {
+                if (!isEdited || (match.Exists || unnamed) && (IsDefaultParagraphStyle(style) ? sameDefaultParagraphStyle : HaveSameStyleSettings(original, match, edited, style))) {
                     accepted[style] = acceptedBase.With(style);
-                    rejected[style] = isEdited ? original.Look(match) : rejectedBase.With(style);
+                    rejected[style] = !isEdited || unnamed ? rejectedBase.With(style) : original.Look(match);
                     return;
                 }
 
                 foreach (string change in new[] { "pPrChange", "rPrChange" }) style.Child(W, change.Substring(0, 3)).RemoveChildren(W, change);
                 Dictionary<string, OfficeXmlNode> previous = new(StringComparer.Ordinal);
-                if (match.Exists) {
-                    StyleLook originalLook = original.Look(match);
+                if (match.Exists || unnamed) {
+                    StyleLook originalLook = unnamed ? original.Defaults : original.Look(match);
                     foreach (string name in StylePropertyNames) {
                         if (name == "pPr" && !paragraph) continue;
                         OfficeXmlNode properties = match.Child(W, name).Exists ? ImportWordDiffElement(style, match.Child(W, name)) : style.CreateElement(W, name);
@@ -235,7 +238,7 @@ namespace OfficeIMO.Word {
 
                 KeepLook(name => EnsureStyleProperties(style, name), acceptedBase, wanted[style], paragraph);
                 accepted[style] = wanted[style];
-                if (!match.Exists) {
+                if (previous.Count == 0) {
                     rejected[style] = rejectedBase.With(style);
                     return;
                 }
@@ -263,7 +266,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Adds a default paragraph style without settings; none when its id is taken by another style.</summary>
         private static OfficeXmlNode AddDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
-            OfficeXmlNode match = sourceStyles.Children(W, "style").ToList().FirstOrDefault(IsDefaultParagraphStyle);
+            OfficeXmlNode match = DefaultParagraphStyle(sourceStyles);
             string id = match.Attribute(W, "styleId") ?? "Normal", name = match.Child(W, "name").Attribute(W, "val") ?? "Normal";
             if (StyleIds(targetStyles).Contains(id)) return default;
             OfficeXmlNode style = targetStyles.CreateElement(W, "style");

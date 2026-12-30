@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reads the objects Excel shows. Excel 2010 and later write the picture beside the object; older files only have it in the VML drawing.</summary>
-        internal static List<ExcelObjectPreview> Read(ExcelSheet sheet, ExcelPartRef worksheet) {
+        internal static List<ExcelObjectPreview> Read(ExcelSheet sheet, ExcelPartRef worksheet, List<string>? broken = null) {
             var previews = new List<ExcelObjectPreview>();
             Dictionary<string, OfficeVmlPicture>? shapes = null;
             ExcelPartRef vml = default;
@@ -74,8 +74,14 @@ namespace OfficeIMO.Excel {
                     offsets = new[] { ExcelDrawingAnchorGeometry.ParseMarkerOffset(from.ChildText(Xdr, "rowOff")), ExcelDrawingAnchorGeometry.ParseMarkerOffset(from.ChildText(Xdr, "colOff")),
                         ExcelDrawingAnchorGeometry.ParseMarkerOffset(to.ChildText(Xdr, "rowOff")), ExcelDrawingAnchorGeometry.ParseMarkerOffset(to.ChildText(Xdr, "colOff")) };
                 }
-                if (image.Kind != ExcelPartKind.Image || !ExcelImageExportLimits.IsValidMarkerSpan(cells[0], cells[2], ExcelA1.MaxRows)
-                    || !ExcelImageExportLimits.IsValidMarkerSpan(cells[1], cells[3], ExcelA1.MaxColumns)) continue;
+                if (image.Kind != ExcelPartKind.Image) continue;
+                string name = element.Attribute("progId") ?? "Object";
+                if (!ExcelImageExportLimits.IsValidMarkerSpan(cells[0], cells[2], ExcelA1.MaxRows)
+                    || !ExcelImageExportLimits.IsValidMarkerSpan(cells[1], cells[3], ExcelA1.MaxColumns)
+                    || offsets.Any(ExcelImageExportLimits.IsOutOfRange)) {
+                    broken?.Add(name);
+                    continue;
+                }
                 geometry ??= worksheet.CreateWorksheetGeometry();
                 decimal height = (decimal)offsets[2] - offsets[0], width = (decimal)offsets[3] - offsets[1];
                 for (int row = cells[0]; row < cells[2]; row++) height += geometry.GetRowLength(row + 1).ToEmus();
@@ -86,7 +92,7 @@ namespace OfficeIMO.Excel {
                 height = Math.Max(0M, height);
                 if (width > int.MaxValue || height > int.MaxValue) continue;
                 for (int i = 0; i < cells.Length; i++) cells[i]++;
-                previews.Add(new ExcelObjectPreview(image, element.Attribute("progId") ?? "Object", shape?.Crop ?? OfficeImageSourceCrop.None,
+                previews.Add(new ExcelObjectPreview(image, name, shape?.Crop ?? OfficeImageSourceCrop.None,
                     cells, offsets, ((long)width, (long)height)));
             }
             return previews;

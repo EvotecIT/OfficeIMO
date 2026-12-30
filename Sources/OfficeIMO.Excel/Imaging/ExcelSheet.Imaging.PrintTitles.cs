@@ -93,7 +93,8 @@ namespace OfficeIMO.Excel {
                     out rasterState,
                     cancellationToken,
                     directFinalRaster || directFinalSvg ? encodingBudget : null,
-                    maximumSvgUtf8Bytes);
+                    maximumSvgUtf8Bytes,
+                    embedSvgFonts: directFinalSvg);
             }
 
             if ((options.PageBreaks == ExcelImageExportPageBreaks.Manual)) {
@@ -120,6 +121,7 @@ namespace OfficeIMO.Excel {
 
             if (workingFormat == OfficeImageExportFormat.Svg) {
                 result = ApplyFinalSvgOutputBounds(result, options, cancellationToken, maximumSvgUtf8Bytes);
+                if (!directFinalSvg) result = EmbedSvgFonts(result, options, cancellationToken, maximumSvgUtf8Bytes);
             }
 
             if (format == OfficeImageExportFormat.Svg) {
@@ -156,6 +158,29 @@ namespace OfficeIMO.Excel {
                 result.Name,
                 result.Source,
                 result.Diagnostics));
+        }
+
+        // The parts of a printed page share their fonts, so the page embeds them when it is complete.
+        private static OfficeImageExportResult EmbedSvgFonts(
+            OfficeImageExportResult result,
+            ExcelImageExportOptions options,
+            CancellationToken cancellationToken,
+            long? maximumSvgUtf8Bytes) {
+            if (options.Fonts.Faces.Count == 0) return result;
+            string svg = OfficeDrawingSvgExporter.EmbedFonts(
+                System.Text.Encoding.UTF8.GetString(result.Bytes),
+                options.Fonts,
+                options.SvgResourceIdPrefix,
+                maximumSvgUtf8Bytes,
+                cancellationToken);
+            return new OfficeImageExportResult(
+                result.Format,
+                result.Width,
+                result.Height,
+                System.Text.Encoding.UTF8.GetBytes(svg),
+                result.Name,
+                result.Source,
+                result.Diagnostics);
         }
 
         private static OfficeImageExportResult ApplyFinalSvgOutputBounds(
@@ -397,7 +422,8 @@ namespace OfficeIMO.Excel {
                     renderOptions,
                     componentDiagnostics,
                     cancellationToken,
-                    maximumSvgUtf8Bytes);
+                    maximumSvgUtf8Bytes,
+                    embedFonts: false);
                 svgInner = OfficeSvgFormatting.ExtractSvgInner(svg);
             } else {
                 raster = ExcelRangeImageRenderer.RenderRaster(visual.Snapshot, renderOptions, componentDiagnostics, cancellationToken);

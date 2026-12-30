@@ -707,7 +707,7 @@ namespace OfficeIMO.Excel {
             private static double MaxImageHeight(params ExcelHeaderFooterImageInfo?[] images) {
                 double height = 0D;
                 for (int index = 0; index < images.Length; index++) {
-                    if (images[index] != null) {
+                    if (images[index] is { IsOutOfRange: false }) {
                         height = Math.Max(height, images[index]!.Height.ToPoints());
                     }
                 }

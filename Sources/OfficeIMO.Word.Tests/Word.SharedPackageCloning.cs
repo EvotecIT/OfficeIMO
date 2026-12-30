@@ -51,7 +51,10 @@ public partial class Word {
             using WordprocessingDocument saved = WordprocessingDocument.Open(output, false);
             AssertSharedData(saved);
             Assert.Equal("Shared custom-data fixture", saved.PackageProperties.Creator);
-            Assert.Equal(partsBefore, SharedClonePartUris(saved));
+            // The redline adds the original's theme and fonts and an empty default header and footer, and nothing else.
+            string[] added = { "/WORD/FONTTABLE.XML", "/WORD/FOOTER1.XML", "/WORD/HEADER1.XML", "/WORD/THEME/THEME.XML" };
+            Assert.Equal(partsBefore.Concat(added).OrderBy(uri => uri, StringComparer.Ordinal),
+                SharedClonePartUris(saved).OrderBy(uri => uri, StringComparer.Ordinal));
             Assert.Contains("Pending target", string.Concat(saved.MainDocumentPart!.Document.Descendants<W.InsertedRun>().Select(run => run.InnerText)));
             W.Table savedTable = Assert.Single(saved.MainDocumentPart.Document.Body!.Elements<W.Table>());
             Assert.Equal(authored ? new[] { "2100", "2700" } : new[] { "1800", "3000" },

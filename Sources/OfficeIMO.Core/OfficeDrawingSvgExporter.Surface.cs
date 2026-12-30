@@ -10,6 +10,7 @@ internal static partial class OfficeDrawingSvgExporter {
     /// <param name="imageCodec">Optional shared codec for source images that require transcoding.</param>
     /// <param name="resourceIdPrefix">Prefix for every generated resource identifier, for safe inline composition.</param>
     /// <param name="cancellationToken">Cancels the export between drawing elements.</param>
+    /// <param name="embedFonts">False for a part of a larger SVG, which embeds the fonts of all its parts with <see cref="EmbedFonts"/>.</param>
     /// <returns>SVG markup representing the drawing.</returns>
     public static string ToSvg(
         OfficeDrawing drawing,
@@ -17,20 +18,33 @@ internal static partial class OfficeDrawingSvgExporter {
         OfficeSvgSizeUnit sizeUnit = OfficeSvgSizeUnit.Point,
         IOfficeRasterImageCodec? imageCodec = null,
         string? resourceIdPrefix = null,
-        CancellationToken cancellationToken = default) {
-        return ToSvgCore(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null);
-    }
+        CancellationToken cancellationToken = default,
+        bool embedFonts = true) =>
+        FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null, embedFonts: embedFonts),
+            drawing, resourceIdPrefix, cancellationToken, maximumCharacters: null, embedFonts);
 
-    private static string ToSvgCore(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec,
-        string? resourceIdPrefix,
-        CancellationToken cancellationToken,
-        int? maximumCharacters) =>
-        FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters),
-            drawing, resourceIdPrefix, cancellationToken, maximumCharacters);
+    /// <summary>Embeds the fonts that the text of finished SVG markup uses, once for the whole document.</summary>
+    /// <param name="svg">Markup written by an OfficeIMO renderer, never an SVG from elsewhere.</param>
+    /// <param name="fonts">Fonts the text can name.</param>
+    /// <param name="resourceIdPrefix">Prefix for the embedded family names, for safe inline composition.</param>
+    /// <param name="maximumUtf8Bytes">Largest size of the result, or null for no limit.</param>
+    /// <param name="cancellationToken">Cancels the work between text elements.</param>
+    internal static string EmbedFonts(string svg, OfficeFontFaceCollection fonts, string? resourceIdPrefix, long? maximumUtf8Bytes,
+        CancellationToken cancellationToken) {
+        int root = svg.IndexOf("<svg", StringComparison.Ordinal), end = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
+        if (fonts.Faces.Count == 0 || root < 0 || end < root) return svg;
+        string prefix = ValidateResourceIdPrefix(resourceIdPrefix);
+        var usage = new SvgFontUsage(fonts);
+        CollectSvgTextFonts(svg.Substring(root), usage, cancellationToken);
+        var builder = new StringBuilder(svg, 0, end, svg.Length);
+        AppendEmbeddedFonts(builder, fonts, usage, prefix, cancellationToken);
+        builder.Append(svg, end, svg.Length - end);
+        // An XML declaration in front of the root element stays as it is.
+        string result = svg.Substring(0, root) + ScopeEmbeddedFontFamilies(builder.ToString(root, builder.Length - root), fonts, prefix, cancellationToken);
+        if (maximumUtf8Bytes is long maximum && Encoding.UTF8.GetByteCount(result) is int length && length > maximum)
+            throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), length, maximum);
+        return result;
+    }
 
     private static StringBuilder BuildSvg(
         OfficeDrawing drawing,
@@ -40,7 +54,7 @@ internal static partial class OfficeDrawingSvgExporter {
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
         int? maximumCharacters, long? maximumRasterPixels = null,
-        ICollection<OfficeDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
+        ICollection<OfficeDiagnostic>? diagnosticSink = null, string? diagnosticSource = null, bool embedFonts = true) {
         ArgumentNullException.ThrowIfNull(drawing);
         cancellationToken.ThrowIfCancellationRequested();
         if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0D) {
@@ -83,17 +97,15 @@ internal static partial class OfficeDrawingSvgExporter {
         };
         OfficeRasterCanvas textMetrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken);
         AppendDrawingContent(builder, drawing, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, OfficeTransform.Identity, textMetrics, drawing.SvgTextAsPaths, fontUsage);
-        if (drawing.Fonts.Faces.Count > 0) {
-            AppendEmbeddedFonts(builder, drawing.Fonts, cancellationToken, idPrefix, fontUsage);
-        }
+        if (embedFonts) AppendEmbeddedFonts(builder, drawing.Fonts, fontUsage, idPrefix, cancellationToken);
         builder.Append("</svg>");
         cancellationToken.ThrowIfCancellationRequested();
         return builder;
     }
 
     private static string FinishSvg(StringBuilder builder, OfficeDrawing drawing, string? resourceIdPrefix,
-        CancellationToken cancellationToken, int? maximumCharacters) {
-        string svg = ScopeEmbeddedFontFamilies(builder.ToString(), drawing.Fonts, ValidateResourceIdPrefix(resourceIdPrefix), cancellationToken);
+        CancellationToken cancellationToken, int? maximumCharacters, bool embedFonts = true) {
+        string svg = ScopeEmbeddedFontFamilies(builder.ToString(), drawing.Fonts, ValidateResourceIdPrefix(resourceIdPrefix), cancellationToken, embedFonts);
         if (maximumCharacters.HasValue && svg.Length > maximumCharacters.Value)
             throw new ArgumentOutOfRangeException(nameof(maximumCharacters), "The encoded SVG exceeds its configured character ceiling.");
         cancellationToken.ThrowIfCancellationRequested();

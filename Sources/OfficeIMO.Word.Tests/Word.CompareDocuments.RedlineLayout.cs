@@ -799,6 +799,201 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineKeepsHeadersTheEditedDocumentDoesNotShow() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_hidden_headers");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string text) in new[] { (source, "Annual maintenance plan"), (target, "Annual maintenance schedule") }) {
+                using WordDocument document = WordDocument.Create(path);
+                document.AddParagraph(text);
+                document.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(source, true)) {
+                MainDocumentPart main = package.MainDocumentPart!;
+                SectionProperties section = main.Document.Body!.Elements<SectionProperties>().Single();
+                section.RemoveAllChildren<HeaderReference>();
+                section.RemoveAllChildren<TitlePage>();
+                foreach ((HeaderFooterValues type, string text) in new[] { (HeaderFooterValues.Even, "Even pages"), (HeaderFooterValues.First, "First page") }) {
+                    HeaderPart part = main.AddNewPart<HeaderPart>();
+                    part.Header = new Header(new Paragraph(new Run(new Text(text))));
+                    section.PrependChild(new HeaderReference { Type = type, Id = main.GetIdOfPart(part) });
+                }
+                Settings settings = main.DocumentSettingsPart!.Settings!;
+                settings.RemoveAllChildren<EvenAndOddHeaders>();
+                settings.PrependChild(new EvenAndOddHeaders());
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            MainDocumentPart story = redline.MainDocumentPart!;
+            SectionProperties last = story.Document.Body!.Elements<SectionProperties>().Single();
+            string Deleted(HeaderFooterValues type) => string.Concat(((HeaderPart)story.GetPartById(
+                last.Elements<HeaderReference>().Single(reference => reference.Type!.Value == type).Id!)).Header!.Descendants<DeletedText>().Select(text => text.Text));
+            Assert.Equal("Even pages", Deleted(HeaderFooterValues.Even));
+            Assert.Equal("First page", Deleted(HeaderFooterValues.First));
+            Assert.Single(story.DocumentSettingsPart!.Settings!.Elements<EvenAndOddHeaders>());
+            // Word gives a document with any header or footer both default ones.
+            Assert.Contains(last.Elements<HeaderReference>(), reference => reference.Type!.Value == HeaderFooterValues.Default);
+            Assert.Contains(last.Elements<FooterReference>(), reference => reference.Type!.Value == HeaderFooterValues.Default);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsEachSectionsHeadersOnEvenPages(bool settingsPart) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_even_sections_" + settingsPart);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                bool edited = path == target;
+                using var package = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+                MainDocumentPart main = package.AddMainDocumentPart();
+                string Header(string text) {
+                    HeaderPart part = main.AddNewPart<HeaderPart>();
+                    part.Header = new Header(new Paragraph(new Run(new Text(text))));
+                    return main.GetIdOfPart(part);
+                }
+                SectionProperties Section(string even, string normal) {
+                    var section = new SectionProperties(new HeaderReference { Type = HeaderFooterValues.Default, Id = Header(normal) });
+                    if (!edited) section.PrependChild(new HeaderReference { Type = HeaderFooterValues.Even, Id = Header(even) });
+                    return section;
+                }
+                main.Document = new Document(new Body(
+                    new Paragraph(new ParagraphProperties(Section("Even one", edited ? "New one" : "Odd one")), new Run(new Text("First"))),
+                    new Paragraph(new Run(new Text("Second"))), Section("Even two", edited ? "New two" : "Odd two")));
+                if (!edited) main.AddNewPart<DocumentSettingsPart>().Settings = new Settings(new EvenAndOddHeaders());
+                else if (settingsPart) main.AddNewPart<DocumentSettingsPart>().Settings = new Settings();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            // Separate even pages stay on, so accepting leaves the edited header there and rejecting brings back the original's.
+            Assert.Equal(new[] { "New one", "New two" }, EvenHeaders(ResolveRedline(output, prefix, true)));
+            Assert.Equal(new[] { "Even one", "Even two" }, EvenHeaders(ResolveRedline(output, prefix, false)));
+
+            static string[] EvenHeaders(string path) {
+                using var package = WordprocessingDocument.Open(path, false);
+                MainDocumentPart main = package.MainDocumentPart!;
+                Assert.Single(main.DocumentSettingsPart!.Settings!.Elements<EvenAndOddHeaders>());
+                return main.Document.Body!.Descendants<SectionProperties>().Select(section => ((HeaderPart)main.GetPartById(section.Elements<HeaderReference>()
+                    .Single(reference => reference.Type!.Value == HeaderFooterValues.Even).Id!)).Header!.InnerText).ToArray();
+            }
+        }
+
+        [Theory]
+        [InlineData("added section")]
+        [InlineData("blank even header")]
+        [InlineData("empty table")]
+        [InlineData("same text in bold")]
+        public void CompareRedlineShowsTheEditedHeaderOnEvenPages(string scenario) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_even_" + scenario.Replace(' ', '_'));
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                bool edited = path == target;
+                using var package = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+                MainDocumentPart main = package.AddMainDocumentPart();
+                HeaderReference Reference(HeaderFooterValues type, params OpenXmlElement[] content) {
+                    HeaderPart part = main.AddNewPart<HeaderPart>();
+                    part.Header = new Header(content);
+                    return new HeaderReference { Type = type, Id = main.GetIdOfPart(part) };
+                }
+                static Paragraph Line(string text, bool bold = false) => new(new Run(new RunProperties(bold ? new Bold() : new NoProof()), new Text(text)));
+                OpenXmlElement[] normal = !edited ? new OpenXmlElement[] { Line("Odd pages") } : scenario switch {
+                    "empty table" => new OpenXmlElement[] {
+                        new Table(new TableProperties(new TableBorders(new TopBorder { Val = BorderValues.Single, Size = 8 })),
+                            new TableGrid(new GridColumn { Width = "4500" }), new TableRow(new TableCell(new Paragraph()))), new Paragraph() },
+                    "same text in bold" => new OpenXmlElement[] { Line("Even pages", bold: true) },
+                    _ => new OpenXmlElement[] { Line("Every page") }
+                };
+                var first = new SectionProperties(Reference(HeaderFooterValues.Default, normal));
+                if (!edited) first.PrependChild(Reference(HeaderFooterValues.Even, Line("Even pages")));
+                var body = new Body();
+                if (scenario == "blank even header" || scenario == "added section" && edited) {
+                    var second = new SectionProperties();
+                    if (scenario == "blank even header" && edited) second.Append(Reference(HeaderFooterValues.Even, new Paragraph()));
+                    body.Append(new Paragraph(new ParagraphProperties(first), new Run(new Text(scenario == "added section" ? "Foreword" : "Opening chapter"))));
+                    body.Append(new Paragraph(new Run(new Text("Closing chapter"))), second);
+                } else body.Append(new Paragraph(new Run(new Text("Closing chapter"))), first);
+                main.Document = new Document(body);
+                main.AddNewPart<DocumentSettingsPart>().Settings = edited ? new Settings() : new Settings(new EvenAndOddHeaders());
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(EvenPages(target, HeaderFooterValues.Default), EvenPages(ResolveRedline(output, prefix, true), HeaderFooterValues.Even));
+            Assert.Equal(EvenPages(source, HeaderFooterValues.Even), EvenPages(ResolveRedline(output, prefix, false), HeaderFooterValues.Even));
+
+            // What each section shows, taking over an earlier section's header when it names none.
+            static string[] EvenPages(string path, HeaderFooterValues type) {
+                using var package = WordprocessingDocument.Open(path, false);
+                MainDocumentPart main = package.MainDocumentPart!;
+                string shown = string.Empty;
+                return main.Document.Body!.Descendants<SectionProperties>().Select(section => {
+                    if (section.Elements<HeaderReference>().SingleOrDefault(reference => reference.Type!.Value == type)?.Id is { } id) {
+                        Header header = ((HeaderPart)main.GetPartById(id!)).Header!;
+                        shown = $"{header.InnerText}, {header.Descendants<Table>().Count()} tables, {header.Descendants<Bold>().Count()} bold";
+                    }
+                    return shown;
+                }).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineShowsRemovedTextInTheOriginalsThemeAndFonts() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_original_fonts");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string text) in new[] { (source, "Quarterly statement"), (target, "Visitor guide") }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph(text);
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                MainDocumentPart main = package.MainDocumentPart!;
+                if (path == target) {
+                    main.DeletePart(main.ThemePart!);
+                    continue;
+                }
+                main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface = "Georgia";
+                FontTablePart table = main.FontTablePart ?? main.AddNewPart<FontTablePart>();
+                table.Fonts ??= new Fonts();
+                table.Fonts.Append(new Font(new AltName { Val = "Arial" }) { Name = "Company Sans" });
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Equal("Georgia", redline.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface!.Value);
+            Font font = Assert.Single(redline.MainDocumentPart.FontTablePart!.Fonts!.Elements<Font>(), entry => entry.Name == "Company Sans");
+            Assert.Equal("Arial", font.AltName!.Val!.Value);
+            AssertValidRedline(output);
+        }
+
+        [Fact]
+        public void CompareRedlineEndsAHeaderWithOnlyATableInAParagraph() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_table_header");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string text) in new[] { (source, "Chain drive"), (target, "Chain drive, configurable") }) {
+                using WordDocument document = WordDocument.Create(path);
+                document.AddParagraph(text);
+                document.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(target, true)) {
+                MainDocumentPart main = package.MainDocumentPart!;
+                HeaderPart part = main.AddNewPart<HeaderPart>();
+                part.Header = new Header(new Table(new TableProperties(new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto }),
+                    new TableGrid(new GridColumn { Width = "4500" }), new TableRow(new TableCell(new Paragraph(new Run(new Text("Source")))))));
+                SectionProperties section = main.Document.Body!.Elements<SectionProperties>().Single();
+                section.RemoveAllChildren<HeaderReference>();
+                section.PrependChild(new HeaderReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(part) });
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Header header = Assert.Single(redline.MainDocumentPart!.HeaderParts, part => part.Header!.Elements<Table>().Any()).Header!;
+            Assert.IsType<Paragraph>(header.LastChild);
+        }
+
         private static string[] BlocksOf(string path) {
             using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
             return package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph =>
