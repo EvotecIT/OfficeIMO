@@ -61,6 +61,35 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void ChartInAGroupKeepsItsPlaceBesideTheOtherShapes() {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "drawings/drawing", drawing => {
+            XElement frame = drawing.Descendants(xdr + "graphicFrame").Single();
+            XElement Transform(XNamespace ns, int x, int width, params XElement[] inner) => new(ns + "xfrm", new XElement(A + "off", new XAttribute("x", x), new XAttribute("y", 0)),
+                new XElement(A + "ext", new XAttribute("cx", width), new XAttribute("cy", 2000000)), inner);
+            var group = new XElement(xdr + "grpSp",
+                new XElement(xdr + "nvGrpSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", 20), new XAttribute("name", "Board")), new XElement(xdr + "cNvGrpSpPr")),
+                new XElement(xdr + "grpSpPr", Transform(A, 0, 4000000, new XElement(A + "chOff", new XAttribute("x", 0), new XAttribute("y", 0)),
+                    new XElement(A + "chExt", new XAttribute("cx", 4000000), new XAttribute("cy", 2000000)))),
+                new XElement(xdr + "sp", new XElement(xdr + "nvSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", 21), new XAttribute("name", "Note")), new XElement(xdr + "cNvSpPr")),
+                    new XElement(xdr + "spPr", Transform(A, 0, 900000), new XElement(A + "prstGeom", new XAttribute("prst", "rect"), new XElement(A + "avLst")))));
+            frame.ReplaceWith(group);
+            frame.Element(xdr + "xfrm")!.ReplaceWith(Transform(xdr, 1000000, 3000000));
+            group.Add(frame);
+        });
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail })));
+        using var archive = new ZipArchive(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
+        using Stream part = archive.Entries.Single(entry => entry.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
+        XElement board = Assert.Single(XElement.Load(part).Elements()).Element(xdr + "grpSp")!;
+        XElement chart = Assert.Single(board.Elements(xdr + "graphicFrame"));
+        Assert.Single(board.Elements(xdr + "sp"));
+        Assert.Equal(new[] { "1000000", "3000000" }, new[] { chart.Descendants(A + "off").Single().Attribute("x")!.Value, chart.Descendants(A + "ext").First().Attribute("cx")!.Value });
+        Assert.Equal(Describe(Assert.Single(ReadCharts(document))), Describe(Assert.Single(ReadCharts(loaded))));
+    }
+
+    [Fact]
     public void LogarithmicAxisKeepsItsLimits() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
         chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, logScale: true);

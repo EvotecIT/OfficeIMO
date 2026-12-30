@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Trendlines, error bars, data tables, labels of single points and date axes of charts are saved to .xls files instead of being left out."
+  "description": "Trendlines, error bars, data tables, labels of single points and date axes of charts are saved to .xls files instead of being left out. Charts inside groups of shapes are loaded and saved in their group."
 }
