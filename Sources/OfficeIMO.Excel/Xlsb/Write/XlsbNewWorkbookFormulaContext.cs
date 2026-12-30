@@ -48,6 +48,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
 
     internal XlsbExternalLinkTable ExternalLinks { get; }
 
+    internal bool LeavesOutTables(ExcelSheet sheet) => _leftOutTableSheets?.Contains(sheet.Name) == true;
+
     /// <summary>The workbook relationships of the written links, once their parts have names.</summary>
     internal IReadOnlyList<string> ExternalLinkIds { get; set; } = Array.Empty<string>();
 

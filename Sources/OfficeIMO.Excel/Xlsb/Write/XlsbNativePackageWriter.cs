@@ -73,6 +73,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     : keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
                 XlsbRichTextFontTable? textFonts = writtenStyles.IsNone ? null : new XlsbRichTextFontTable(writtenStyles, textRuns);
                 XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, maximumBytes, CancellationToken.None, relatedParts, sourceWorkbook);
+                XlsbFilterControlTable filterControls = XlsbFilterControlTable.Create(document, new XlsbFilterControlTable.Targets {
+                    Tabs = structure.TabIds(),
+                    PivotCaches = pivotCaches,
+                    LeavesOutTables = sheet => kept.Contains(sheet.Name, XlsbWriteLoss.Codes.Table),
+                    SourceSheet = formulas.SourceSheet
+                }, relatedParts.Names, Math.Max(1, maximumBytes - pivotCaches.Size), relatedParts);
                 var extensionFormats = new XlsbExtensionFormats(writtenStyles, sourceWorkbook.Stylesheet?.PartialDifferentialFormats);
                 var richValues = new XlsbRichValueTable(document, sourceWorkbook, relatedParts);
                 bool formulaCellsChanged = structure.Bindings.Count(static item => item.Original != null) != sourceWorkbook.Sheets.Count;
@@ -89,7 +95,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         XlsbWorksheetPackageParts newParts = relatedParts.Open(structure.PartNames[binding.Part.Name],
                             hyperlinks.Relationships.Select(static relationship => relationship.Id), Array.Empty<string>());
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
-                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts) { PivotCaches = pivotCaches, ExtensionFormats = extensionFormats });
+                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts) { PivotCaches = pivotCaches, FilterControls = filterControls, ExtensionFormats = extensionFormats });
                         relatedParts.Commit(newParts, Array.Empty<string>());
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
@@ -144,7 +150,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     IEnumerable<string> relationshipIds = sourceSheet.Relationships.Keys
                         .Concat(hyperlinkPlan?.Relationships.Select(static relationship => relationship.Id) ?? Enumerable.Empty<string>());
                     rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetPartsRewrite.Apply(relatedParts, document, sheet, sourceSheet,
-                        sourceWorkbook, formulas, textFonts, pivotCaches, workbookPart, relationshipIds, replacements, generatedTables), maximumBytes);
+                        sourceWorkbook, formulas, textFonts, pivotCaches, filterControls, workbookPart, relationshipIds, replacements, generatedTables), maximumBytes);
                     rewrittenPart = ApplyFormulaCachePolicy(rewrittenPart, calculation, maximumBytes);
                     rewrittenPart = ApplyTabSelection(rewrittenPart, TabSelectionFor(sheet), maximumBytes);
                     if (!originalPart.SequenceEqual(rewrittenPart)) {
@@ -189,7 +195,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystemAndTheme(document, sourceWorkbook,
-                    RewriteCalculationProperties(document, sourceWorkbook, pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
+                    RewriteCalculationProperties(document, sourceWorkbook, filterControls.RewriteCaches(relatedParts, workbookPart,
+                        pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
                 if (formulaCellsChanged) relatedParts.RemovePositionList(workbookPart, "calcChain");

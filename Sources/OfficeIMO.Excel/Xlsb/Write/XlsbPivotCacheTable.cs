@@ -101,7 +101,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return parts;
         }
 
-        private static byte[] ReadMarkup(ExcelPartRef part) {
+        /// <summary>The markup of a pivot, slicer or timeline part with edits that are not in the package yet.</summary>
+        internal static byte[] ReadMarkup(ExcelPartRef part) {
             if (part.ReadLoadedPivotRootForSave() is not { } root) return part.ReadAllBytes();
             using var output = new MemoryStream();
             root.Write(output);
@@ -169,10 +170,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             yield return new XlsbGeneratedRecord(BrtEndPivotCacheIDs, Array.Empty<byte>());
         }
 
-        // Slicers and timelines stay in their native parts and name the pivot tables they filter.
+        // Slicers and timelines that could not be read stay in their native parts and name the pivot tables they filter.
         private static void RequireNoFilterControls(XlsbRewriteParts package, string workbookPart) {
-            if (package.RelationshipTypes(workbookPart).Any(static type => FilterControls.Any(control => type.EndsWith(control, StringComparison.Ordinal)))) {
-                throw new NotSupportedException("Native XLSB rewriting cannot remove a pivot table from a workbook with slicers or timelines; save as .xlsx to retain that change.");
+            if (package.Workbook.HasUndecodedFilterControls && package.RelationshipTypes(workbookPart).Any(static type => FilterControls.Any(control => type.EndsWith(control, StringComparison.Ordinal)))) {
+                throw new NotSupportedException("Native XLSB rewriting cannot remove a pivot table from a workbook with slicers or timelines that could not be read; save as .xlsx to retain that change.");
             }
         }
 
@@ -185,6 +186,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelPartRef[] tables = ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Pivot).ToArray();
             return tables.Length == source.PivotTables.Count && tables.All(table => package.TryGetSourceName(table, out string name)
                 && source.PivotTables.Exists(item => item.PartName == name) && package.IsUnedited(table));
+        }
+
+        /// <summary>Whether the save writes a pivot table. A loaded one stays when its changes can't be written.</summary>
+        internal bool Writes(ExcelPartRef table, ExcelSheet sheet, XlsbRewriteParts? source) {
+            ExcelPartRef[] children = table.Parts.Select(static pair => pair.Part).ToArray();
+            if (children.Length != 1 || !_caches.Exists(cache => cache.Part == children[0])) return false;
+            if (source?.TryGetSourceName(table, out _) == true) return true;
+            // The save itself reports the loss.
+            using ExcelBinaryWriteLoss probe = ExcelBinaryWriteLoss.BeginProbe(sheet.Document, xlsb: true);
+            try {
+                XlsbPivotTableCodec.Write(ReadMarkup(table), sheet);
+                return true;
+            } catch (NotSupportedException) {
+                return false;
+            }
         }
 
         /// <summary>Checks that the pivot tables a loaded worksheet lost can go.</summary>

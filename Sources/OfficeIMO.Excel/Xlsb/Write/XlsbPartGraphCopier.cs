@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         // XML parts are serialized from their loaded DOM so unsaved edits are written; other parts are copied as stored. VML is
         // among the latter: Excel accepts drawings that are not well-formed XML.
-        private static byte[] ReadContent(ExcelPartRef part) {
+        internal static byte[] ReadContent(ExcelPartRef part) {
             if (part.Kind is not (ExcelPartKind.Image or ExcelPartKind.EmbeddedPackage or ExcelPartKind.VmlDrawing) && part.Root is { Exists: true } root) {
                 using var xml = new MemoryStream();
                 using (var writer = System.Xml.XmlWriter.Create(xml, new System.Xml.XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false })) {

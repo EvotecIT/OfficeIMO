@@ -35,6 +35,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         internal bool Reading => _input != null;
 
+        /// <summary>The bytes that are still to be decoded.</summary>
+        internal int Remaining => _input?.Remaining ?? 0;
+
         /// <summary>A flag that equals a boolean attribute.</summary>
         internal void Flag(string name, bool omitted) => Flag(name, omitted, inverted: false);
 

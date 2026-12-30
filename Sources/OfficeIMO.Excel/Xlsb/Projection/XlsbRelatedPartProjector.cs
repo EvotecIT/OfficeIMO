@@ -63,6 +63,12 @@ internal sealed class XlsbRelatedPartProjector {
             workbook.ProjectionPartUris[workbook.ExternalLinks[index].PartName] = links[index].Name;
         }
         MapPivotCaches(document, workbook);
+        if (workbook.FilterControls.Count != 0) {
+            Dictionary<string, ExcelPartRef> caches = Write.XlsbFilterControlTable.CachesByName(document);
+            foreach (XlsbFilterControlPart cache in workbook.FilterControls) {
+                if (caches.TryGetValue(Write.XlsbFilterControlTable.ReadName(cache.Definition), out ExcelPartRef part)) workbook.ProjectionPartUris[cache.PartName] = part.Name;
+            }
+        }
         foreach ((_, string type, string partName) in workbook.RichValueParts) {
             ExcelPartRef part = ExcelPartRef.Workbook(document).Parts.Select(static pair => pair.Part).FirstOrDefault(part => part.NormalizedRelationshipType == type);
             if (workbook.CarriedRichValues != null && part.Exists) MapGraph(workbook, partName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
@@ -88,6 +94,11 @@ internal sealed class XlsbRelatedPartProjector {
             foreach (ExcelPartRef table in worksheet.PartsOfKind(ExcelPartKind.Pivot)) {
                 string name = Write.XlsbPivotCacheTable.ReadName(table);
                 if (source.PivotTables.Find(item => item.Name == name) is { } match) workbook.ProjectionPartUris[match.PartName] = table.Name;
+            }
+            foreach (XlsbFilterControlPart control in source.FilterControls) {
+                // A worksheet has one part for each list.
+                string? id = control.Kind.ReadMarkup(sheet.WorksheetMetadataRoot).FirstOrDefault();
+                if (worksheet.GetPartById(id) is { Exists: true } part) workbook.ProjectionPartUris[control.PartName] = part.Name;
             }
 
             void Map(string? sourceName, string element, ExcelPartKind kind) {
@@ -201,6 +212,28 @@ internal sealed class XlsbRelatedPartProjector {
         }
     }
 
+    /// <summary>Projects the slicer and timeline caches, which refer to pivot tables and tables by number.</summary>
+    internal void ProjectFilterControlCaches() {
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        ProjectFilterControls(workbook, workbook.Root, _workbook.FilterControls, () => XlsbWorkbookMarkup.Add(workbook.Root, "extLst"));
+    }
+
+    internal void ProjectFilterControls(ExcelSheet target, XlsbSheet source) {
+        OfficeXmlNode worksheet = target.WorksheetMetadataRoot;
+        ProjectFilterControls(ExcelPartRef.Worksheet(target), worksheet, source.FilterControls, () => XlsbWorksheetMarkup.Append(worksheet, "extLst"));
+    }
+
+    private void ProjectFilterControls(ExcelPartRef owner, OfficeXmlNode root, IReadOnlyCollection<XlsbFilterControlPart> controls, Func<OfficeXmlNode> addExtensionList) {
+        foreach (var group in controls.GroupBy(static control => control.Kind)) {
+            group.Key.WriteMarkup(root, group.Select(control => {
+                ExcelPartRef part = owner.AddNewPart(control.Kind.Part);
+                part.Feed(control.Definition);
+                _workbook.ProjectionPartUris[control.PartName] = part.Name;
+                return owner.GetIdOfPart(part)!;
+            }).ToArray(), addExtensionList);
+        }
+    }
+
     internal void ProjectPeople() {
         ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
         foreach ((_, string partName) in _workbook.PersonParts) Copy(workbook, partName, Write.XlsbThreadedCommentParts.PersonRelationshipType, null);
@@ -231,7 +264,7 @@ internal sealed class XlsbRelatedPartProjector {
         ExcelPartRef target = CreatePart(owner, relationshipType, source.ContentType, id, Path.GetExtension(sourceName));
         _copied.Add(sourceName, target);
         _workbook.ProjectionPartUris[sourceName] = target.Name;
-        target.Feed(source.Bytes);
+        target.Feed(source.ProjectedBytes ?? source.Bytes);
         CopyRelationships(target, sourceName);
         return target;
     }

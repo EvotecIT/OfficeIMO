@@ -90,6 +90,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, Child(stylesheet, "tableStyles"), differentialFormats.Count),
                 target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, OfficeXmlNode.None, 0));
             WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteColors(target, Child(stylesheet, "colors")), null);
+            WriteOptional(output, target => Styles.XlsbFilterStyleCodec.Write(target, stylesheet), null);
             XlsbRecordWriter.Write(output, BrtEndStyleSheet);
             return output.ToArray();
         }
@@ -113,9 +114,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(stylesheet)) {
                 if (child.LocalName != "extLst") continue;
                 foreach (OfficeXmlNode extension in child.Children()) {
-                    if (XlsbEditorMarkup.IsIgnorableStyleExtension(extension)) continue;
+                    if (XlsbEditorMarkup.IsIgnorableStyleExtension(extension) || Styles.XlsbFilterStyleCodec.IsStyles(extension)) continue;
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.StyleExtension, null,
-                        "Native XLSB generation does not yet encode style extensions such as custom slicer and timeline styles.");
+                        "Native XLSB generation supports only slicer and timeline styles among the style extensions.");
                 }
             }
         }

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSB workbooks keep slicers of pivot tables and tables, timelines, and their custom styles: when a new or XLSX workbook is saved as XLSB, when an XLSB file is edited, and when it is saved as XLSX. A slicer or timeline that can't be written, such as one of an OLAP cube, is reported and left out together with its drawing object. Gradient fills in conditional and table formatting are kept as well. New timelines use the style names Excel knows, starting with `TimeSlicerStyleLight2`; the former `TimelineStyle` names are still accepted."
+}

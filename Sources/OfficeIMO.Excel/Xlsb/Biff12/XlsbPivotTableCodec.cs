@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         internal const string Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
         private const string PivotDefaults = "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout";
         // FRTProductVersion as Excel writes it around records of the version that introduced them.
-        internal const ushort Version2010 = 0x0E02, Version2013 = 0x0F03, Version2016 = 0x1100;
+        internal const ushort Version2010 = 0x0E02, Version2013 = 0x0F03, Version2016 = 0x1100, Version2016Pivot = 0x1103;
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BrtBeginAFilter = 161, BrtEndAFilter = 162, BrtBeginFilterColumn = 163, BrtEndFilterColumn = 164, BrtBeginFilters = 165, BrtEndFilters = 166, BrtFilter = 167, BrtSxFilter15 = 2079;
         private const uint DefaultNumberFormat = 0xFFFFFFFF, AllItems = 0x001000FE, PreviousItem = 0x00100100;
@@ -126,6 +126,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     fields.OptionalText("altTextSummary");
                     fields.OptionalText("weightExpression");
                 }),
+                new Extension(ExcelExtensionUris.PivotTableDefaults, PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016Pivot, 5000, 5001, static fields => {
+                    fields.Flag("EnabledSubtotalsDefault", true);
+                    fields.Unused(7);
+                    fields.Flag("SubtotalsOnTopDefault", true);
+                    fields.Unused(7);
+                    fields.Flag("InsertBlankRowDefault", false);
+                    fields.Unused(7);
+                }, hasHeader: false),
+                // The specification has these numbers and one byte of flags. Excel writes the records above.
                 new Extension(ExcelExtensionUris.PivotTableDefaults, PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016, 1064, 1065, static fields => {
                     fields.Flag("EnabledSubtotalsDefault", true);
                     fields.Flag("SubtotalsOnTopDefault", true);

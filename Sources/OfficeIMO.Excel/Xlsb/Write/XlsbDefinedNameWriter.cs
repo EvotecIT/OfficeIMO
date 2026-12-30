@@ -166,7 +166,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation does not yet support built-in defined name '{openXmlName}'.");
             }
             uint flags = (XlsbWorkbookMarkup.ReadBoolean(definedName, "hidden") == true ? 0x00000001U : 0U)
-                | (builtIn ? 0x00000020U : 0U);
+                | (builtIn ? 0x00000020U : 0U)
+                // Excel sets this flag (fCalcExp) on the names of slicer and timeline caches, which are the error #N/A.
+                | (formulaTokens is { Length: 2 } && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x2A ? 0x00000010U : 0U);
             return new XlsbDefinedNameRecord(flags, localSheetIndex, recordName, formulaTokens!, formulaExtra, comment);
         }
 

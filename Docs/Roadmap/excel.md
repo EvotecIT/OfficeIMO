@@ -29,9 +29,9 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## XLSB
 
-- **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
+- **Pivot tables and OLAP slicers**: Write slicers of OLAP cubes, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
 - **Formulas `.xlsb` can't store yet**: Of the 169,284 formulas in this repository's workbooks, a save leaves out 94 with a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, 17 with trimmed ranges such as `A1.:.B9`, 6 with a name the workbook doesn't define and 1 with a multi-sheet reference that starts at a chart sheet. The published format doesn't describe how to store them. Calls of functions from the workbook's own VBA project are left out as well.
-- **Edits to loaded XLSB workbooks**: Save the edits that are still refused: workbook properties, changes to sheet or workbook protection with a modern password hash, allowed edit ranges for named users, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
+- **Edits to loaded XLSB workbooks**: Save the edits that are still refused: workbook properties, changes to sheet or workbook protection with a modern password hash, allowed edit ranges for named users, new printer settings, table columns removed while an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export

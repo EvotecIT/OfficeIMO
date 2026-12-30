@@ -83,7 +83,7 @@ internal static class ExcelCompatibilityCatalog {
             XlsbSubset("Formulas.Tokens", "Formulas", "BIFF12 formulas, cached values, and supported defined-name tokens.",
                 "Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."),
             XlsbSubset("Formatting.Styles", "Formatting", "Fonts, number formats, fills, borders, alignment, protection, and cell formats.",
-                "Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."),
+                "Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."),
             XlsbSubset("Formatting.Conditional", "Formatting", "Conditional formatting rules, color scales, data bars, and icon sets.",
                 "Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."),
             XlsbNative("Structure.Geometry", "Structure", "Dimensions, rows, columns, merges, panes, views, selections, and outline metadata."),
@@ -115,8 +115,8 @@ internal static class ExcelCompatibilityCatalog {
                 "Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."),
             XlsbSubset("Data.ExternalLinks", "Data", "Links to other workbooks, DDE topics, and OLE objects, with their cached values.",
                 "Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."),
-            XlsbVisualFallback("Analytics.SlicersTimelines", "Analytics", "Slicers, timelines, and their caches.",
-                "Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."),
+            XlsbSubset("Analytics.SlicersTimelines", "Analytics", "Slicers, timelines, and their caches.",
+                "Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."),
             Capability(XlsbFormatId, "Excel.Xlsb.Embedded.Vba", "Embedded", "VBA project and related macro carrier parts.",
                 OfficeCapabilityRepresentability.Opaque, OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.PreservedOpaque,
                 OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.PreservedOpaque,
@@ -179,13 +179,6 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.Native,
         OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
-
-    private static OfficeCapability XlsbVisualFallback(string id, string category, string description, string note) => Capability(
-        XlsbFormatId, "Excel.Xlsb." + id, category, description, OfficeCapabilityRepresentability.Approximation,
-        OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
-        OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Rasterized,
-        OfficeCapabilityCoverageState.EmbeddedSource,
-        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
     private static OfficeCapability XlsbOpaque(string id, string category, string description, OfficeCompatibilityImpacts impact) => Capability(
         XlsbFormatId, "Excel.Xlsb." + id, category, description, OfficeCapabilityRepresentability.Opaque,

@@ -192,6 +192,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 ReadLinkedParts(parts, sheetPartName, worksheetRelationships, Write.XlsbThreadedCommentParts.CommentRelationshipType,
                     worksheet.ThreadedCommentParts, resolved, workbook);
             }
+            ReadFilterControls(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
@@ -343,13 +344,23 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtExternSheet:
                         ParseExternalSheetReferences(record, workbook);
                         break;
+                    case BrtWbProp14 when record.Data.SequenceEqual(DefaultWorkbookOptions):
+                        break;
                     default:
+                        if (XlsbFilterControlKind.FindWorkbookKind(record) is { } control) {
+                            if (control.ReadReference(record) is { } reference) workbook.FilterControlIds.Add((control, reference));
+                            break;
+                        }
                         if (!XlsbWriteReservation.TryRead(record, workbook)) PreserveRecord(options, workbook, partName, record);
                         break;
                 }
             }
             // Defined names are decoded once every table is known (see Load), so names such as Sales[Amount] resolve.
         }
+
+        // Excel writes its picture and calculation options even when none was changed: images of 220 dpi that keep their editing data.
+        private const int BrtWbProp14 = 1117;
+        private static readonly byte[] DefaultWorkbookOptions = { 0, 0, 0, 0, 0, 0xDC, 0, 0, 0, 0, 0, 0, 0 };
 
         private static XlsbDefinedName ParseDefinedName(XlsbRecord record, XlsbImportOptions options) {
             var cursor = new XlsbBinaryCursor(record.Data);

@@ -76,7 +76,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "note":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"Excel.Xlsb.Formatting.Conditional",
@@ -384,14 +384,14 @@
       "family":"Excel",
       "category":"Analytics",
       "description":"Slicers, timelines, and their caches.",
-      "representability":"Approximation",
-      "legacyImport":"PreservedOpaque",
-      "newLegacyWrite":"Blocked",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
       "legacyRoundTrip":"PreservedOpaque",
-      "modernToLegacy":"Rasterized",
-      "legacyToModern":"EmbeddedSource",
-      "affectedFidelity":"Visual, Editability, Carrier",
-      "note":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"Excel.Xlsb.Embedded.Vba",
