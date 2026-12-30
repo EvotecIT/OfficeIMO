@@ -34,6 +34,7 @@ namespace OfficeIMO.Visio {
         internal bool RenderConnectorLabels { get; set; } = true;
         internal bool ResolveConnectorLabelOverlaps { get; set; } = true;
         internal bool IncludeXmlDeclaration { get; set; }
+        internal string? ResourceIdPrefix { get; set; }
         internal IOfficeRasterImageCodec? ImageCodec { get; set; }
         internal ICollection<OfficeDiagnostic>? ImageDiagnostics { get; set; }
         internal string? ImageDiagnosticSource { get; set; }

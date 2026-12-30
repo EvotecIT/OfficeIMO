@@ -1,6 +1,7 @@
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 using System.Text;
+using OfficeIMO.Drawing;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -24,7 +25,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
         var mappings = new SortedList<int, int>();
         for (int index = 0; index < 9000; index++) mappings.Add(0x1000 + index * 2, index % 2 + 1);
 
-        byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
+        byte[] cmap = OfficeOpenTypeCmap.BuildUnicodeCmap(mappings);
 
         Assert.Equal(1, ReadUInt16(cmap, 2));
         Assert.Equal(3, ReadUInt16(cmap, 4));
@@ -104,7 +105,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
         var mappings = new SortedList<int, int>();
         for (int scalar = 0x20; scalar < 0x20 + 9000; scalar++) mappings.Add(scalar, scalar - 0x1f);
 
-        byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
+        byte[] cmap = OfficeOpenTypeCmap.BuildUnicodeCmap(mappings);
 
         Assert.Equal(1, ReadUInt16(cmap, 2));
         Assert.Equal(3, ReadUInt16(cmap, 4));

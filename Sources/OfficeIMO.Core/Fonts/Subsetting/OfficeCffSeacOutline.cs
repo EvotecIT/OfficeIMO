@@ -1,16 +1,15 @@
-using OfficeIMO.Drawing;
 
-namespace OfficeIMO.Pdf;
+namespace OfficeIMO.Drawing;
 
 /// <summary>Resolves a name-keyed CFF accent into plain Type 2 cubic paths for a CID Font DICT.</summary>
-internal sealed class PdfCffSeacOutline : IOfficeCffPathSink, IDisposable {
+internal sealed class OfficeCffSeacOutline : IOfficeCffPathSink, IDisposable {
     private const int MaximumOutlineBytes = ushort.MaxValue - 6; // Reserve space for the optional width and endchar.
     private readonly MemoryStream _outline = new();
     private double _x;
     private double _y;
 
     internal static byte[] Flatten(OfficeCffFontData font, int glyph, OfficeCffOperationBudget budget) {
-        using var path = new PdfCffSeacOutline();
+        using var path = new OfficeCffSeacOutline();
         var interpreter = new OfficeType2CharStringInterpreter(font, glyph, path, default, budget);
         interpreter.RenderForSeacFlattening(font.GetCharString(glyph));
         if (!interpreter.UsedSeac) throw new InvalidDataException("A selected CFF accent program has no composition.");
@@ -62,6 +61,6 @@ internal sealed class PdfCffSeacOutline : IOfficeCffPathSink, IDisposable {
         double fixedPoint = value * 65536D;
         if (!(fixedPoint >= int.MinValue && fixedPoint <= int.MaxValue) || fixedPoint != Math.Truncate(fixedPoint))
             throw new NotSupportedException("A CFF accent coordinate cannot be represented exactly in Type 2.");
-        PdfType2CharStringNumber.Write(output, value, int.MaxValue / 65536D);
+        OfficeType2CharStringNumber.Write(output, value, int.MaxValue / 65536D);
     }
 }

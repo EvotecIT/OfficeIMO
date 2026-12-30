@@ -125,7 +125,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
 
         var tables = new List<(string Tag, byte[] Body)> {
             ("CFF ", cff.Data),
-            ("cmap", BuildUnicodeCmap(mappings)),
+            ("cmap", OfficeOpenTypeCmap.BuildUnicodeCmap(mappings)),
             ("head", head),
             ("hhea", hhea),
             ("hmtx", hmtx),

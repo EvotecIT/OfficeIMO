@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using Xunit;
@@ -847,9 +848,40 @@ public class VisioImageExport {
 
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
-        Assert.Contains("@font-face", svgText, StringComparison.Ordinal);
-        Assert.Contains("Scoped Visio", svgText, StringComparison.Ordinal);
-        Assert.Contains(Convert.ToBase64String(File.ReadAllBytes(fontPath)), svgText, StringComparison.Ordinal);
+        Assert.Contains("@font-face{font-family:\"Scoped Visio\"", svgText, StringComparison.Ordinal);
+
+        // A font whose licence forbids embedding is only named.
+        byte[] restricted = File.ReadAllBytes(fontPath);
+        int tables = restricted[4] << 8 | restricted[5];
+        int os2 = Enumerable.Range(0, tables).Select(index => 12 + index * 16).First(entry => Encoding.ASCII.GetString(restricted, entry, 4) == "OS/2") + 8;
+        int fsType = (restricted[os2] << 24 | restricted[os2 + 1] << 16 | restricted[os2 + 2] << 8 | restricted[os2 + 3]) + 8;
+        restricted[fsType] = 0;
+        restricted[fsType + 1] = 2;
+        var restrictedOptions = new VisioImageExportOptions();
+        restrictedOptions.Fonts.Add("Scoped Visio", restricted);
+        string named = Encoding.UTF8.GetString(page.ToImage(restrictedOptions.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
+        Assert.DoesNotContain("@font-face", named, StringComparison.Ordinal);
+        Assert.Contains(XElement.Parse(named).Descendants().Attributes("font-family"), family => family.Value.IndexOf("Scoped Visio", StringComparison.Ordinal) >= 0);
+    }
+
+    // Browsers draw small capitals from the capital letters of a font that has no smcp feature.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SmallCapsEmbedTheCapitalsTheyAreDrawnFrom(bool smallCaps) {
+        using MemoryStream package = new();
+        VisioPage page = VisioDocument.Create(package).AddPage("Caps").Size(OfficeLength.Inches(3), OfficeLength.Inches(1.5));
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(1.5), OfficeLength.Inches(0.75), OfficeLength.Inches(2.4), OfficeLength.Inches(0.7), "stra\u00DFe");
+        shape.TextStyle = new VisioTextStyle { FontFamily = "Caps", FontSize = OfficeLength.Points(18D), SmallCaps = smallCaps };
+        var options = new VisioImageExportOptions();
+        options.Fonts.Add("Caps", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+
+        byte[] svg = page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes;
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+        OfficeFontFace face = Assert.Single(drawing!.Fonts.Faces);
+        Assert.True(face.Covers("stra\u00DFe"));
+        Assert.Equal(smallCaps, face.Covers("STRASSE"));
     }
 
     [Fact]

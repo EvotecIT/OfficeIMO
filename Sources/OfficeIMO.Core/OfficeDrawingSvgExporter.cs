@@ -7,39 +7,27 @@ namespace OfficeIMO.Drawing;
 /// Exports dependency-free OfficeIMO drawings to SVG for consumers that need a portable visual fallback.
 /// </summary>
 internal static partial class OfficeDrawingSvgExporter {
-    internal static void AppendEmbeddedFonts(
+    private static void AppendEmbeddedFonts(
         StringBuilder sb,
         OfficeFontFaceCollection fonts,
-        System.Threading.CancellationToken cancellationToken,
-        string familyPrefix = "",
-        SvgFontUsage? usage = null) {
-        if (fonts.Faces.Count == 0) {
-            return;
-        }
-
+        SvgFontUsage usage,
+        string familyPrefix,
+        System.Threading.CancellationToken cancellationToken) {
         bool started = false;
         foreach (OfficeFontFace face in fonts.Faces) {
-            if (usage != null && !usage.Contains(face)) continue;
             // A face whose licence forbids embedding stays a family reference for the viewer's installed fonts.
-            if (!face.AllowsOutlineEmbedding) continue;
-            if (!started) {
-                sb.Append("<defs><style type=\"text/css\">");
-                started = true;
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            AppendEmbeddedFontFace(
-                sb,
-                face,
-                familyPrefix + face.ResourceFamilyName,
-                includeUnicodeRange: false,
-                cancellationToken);
-            if (!string.Equals(face.ResourceFamilyName, face.FamilyName, StringComparison.Ordinal)) {
-                AppendEmbeddedFontFace(
-                    sb,
-                    face,
-                    familyPrefix + face.FamilyName,
-                    includeUnicodeRange: true,
-                    cancellationToken);
+            if (!usage.Contains(face) || !face.AllowsOutlineEmbedding) continue;
+            // Text can name a face by its resource family, which serves every character, or by its own family.
+            foreach (string family in new[] { face.ResourceFamilyName, face.FamilyName }.Distinct(StringComparer.Ordinal)) {
+                if (!usage.TryGetText(face, family, out OfficeFontSubsetText? text)) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!started) {
+                    sb.Append("<defs><style type=\"text/css\">");
+                    started = true;
+                }
+                byte[] fontData = text == null ? face.DataSnapshot : OfficeOpenTypeSubsetter.Subset(face.DataSnapshot, text, cancellationToken);
+                AppendEmbeddedFontFace(sb, face, fontData, familyPrefix + family,
+                    includeUnicodeRange: !string.Equals(family, face.ResourceFamilyName, StringComparison.Ordinal), cancellationToken);
             }
         }
 
@@ -49,10 +37,10 @@ internal static partial class OfficeDrawingSvgExporter {
     private static void AppendEmbeddedFontFace(
         StringBuilder sb,
         OfficeFontFace face,
+        byte[] fontData,
         string familyName,
         bool includeUnicodeRange,
         System.Threading.CancellationToken cancellationToken) {
-        byte[] fontData = face.DataSnapshot;
         EnsureBase64PayloadFits(sb, fontData.LongLength);
         sb.Append(FontFaceRuleStart(familyName))
             .Append("src:url(data:font/ttf;base64,");

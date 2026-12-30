@@ -146,7 +146,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     }
 
     static string SlideSvg(PowerPointDocument presentation, PowerPointImageExportOptions options) =>
-        OfficeDrawingSvgExporter.ToSvg(presentation.Slides[0].CreateVisualSnapshot(options).Drawing);
+        OfficeDrawingSvgExporter.ToSvg(presentation.Slides[0].CreateVisualSnapshot(options).Drawing, resourceIdPrefix: "slide-1-");
 
     static byte[] ReadBaselineSans(string face = "Regular") =>
         File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-" + face + ".ttf"));
