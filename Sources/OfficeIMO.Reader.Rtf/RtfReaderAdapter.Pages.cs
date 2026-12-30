@@ -122,7 +122,7 @@ internal static partial class RtfReaderAdapter {
                      pageBreak.Kind == RtfBreakKind.SoftPage)) {
                     fragmentIndex++;
                 } else if (inline is RtfField field) {
-                    if (field.FormFieldData != null) {
+                    if (HasCurrentForm(field)) {
                         fragmentIndexes.Add(fragmentIndex);
                     }
                     VisitParagraph(field.Result);
@@ -153,7 +153,7 @@ internal static partial class RtfReaderAdapter {
                 } else if (inline is RtfRun run) {
                     occupied[fragmentIndex] |= !string.IsNullOrEmpty(run.Text);
                 } else if (inline is RtfField field) {
-                    occupied[fragmentIndex] |= field.FormFieldData != null;
+                    occupied[fragmentIndex] |= HasCurrentForm(field);
                     VisitParagraph(field.Result);
                 } else if (inline is RtfGeneratedText generatedText) {
                     occupied[fragmentIndex] |= !string.IsNullOrEmpty(generatedText.ToPlainText());

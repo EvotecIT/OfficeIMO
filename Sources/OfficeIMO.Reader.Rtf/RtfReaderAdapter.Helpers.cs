@@ -258,7 +258,7 @@ internal static partial class RtfReaderAdapter {
         for (int inlineIndex = 0; inlineIndex < paragraph.Inlines.Count; inlineIndex++) {
             switch (paragraph.Inlines[inlineIndex]) {
                 case RtfField field:
-                    if (field.FormFieldData != null) count++;
+                    if (HasCurrentForm(field)) count++;
                     count += CountFormFields(field.Result);
                     break;
                 case RtfObject rtfObject:

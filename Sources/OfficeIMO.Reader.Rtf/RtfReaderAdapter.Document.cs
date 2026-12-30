@@ -220,7 +220,7 @@ internal static partial class RtfReaderAdapter {
             else if (inline is RtfField field) {
                 RtfHyperlinkField? hyperlink = field.HyperlinkField;
                 if (hyperlink != null && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, RtfCurrentText.Read(field), location, linkIndex++));
-                if (field.FormFieldData != null) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
+                if (HasCurrentForm(field)) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
                 ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
             } else if (inline is RtfImage image) AddRtfImage(image, location, projection, ref assetIndex);
             else if (inline is RtfObject rtfObject) {
@@ -229,6 +229,9 @@ internal static partial class RtfReaderAdapter {
             }
         }
     }
+
+    /// <summary>Whether a field is a form field that no tracked change deleted, as in the text.</summary>
+    private static bool HasCurrentForm(RtfField field) => field.FormFieldData != null && !field.IsDeleted;
 
     private static void AddRtfImage(RtfImage image, ReaderLocation owner, RtfRichProjection projection, ref int assetIndex) {
         string id = "rtf-image-" + assetIndex.ToString("D4", CultureInfo.InvariantCulture);

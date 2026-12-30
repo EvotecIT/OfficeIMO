@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "RTF form fields that a tracked change deleted no longer appear in the `Forms` of a Reader result."
+}

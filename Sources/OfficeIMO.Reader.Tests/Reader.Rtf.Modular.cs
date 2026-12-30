@@ -78,19 +78,25 @@ public sealed class ReaderRtfModularTests {
     [InlineData(ReaderProjection.TextAndMetadata)]
     public void DocumentReaderRtf_ReadsCurrentTextAndCheckBoxes(ReaderProjection projection) {
         const string Box = @"{\field{\*\fldinst{ FORMCHECKBOX {\*\formfield{\fftype1\ffres1\ffdefres0{\*\ffname Agree}}}}}{\fldrslt }}";
+        const string Choice = @"{\field{\*\fldinst{ FORMDROPDOWN {\*\formfield{\fftype2\ffres1\ffdefres2{\*\ffname Fruit}{\*\ffl Apple}{\*\ffl Pear}{\*\ffl Plum}}}}}{\fldrslt }}";
         byte[] file = Encoding.ASCII.GetBytes(@"{\rtf1\ansi{\*\revtbl{Unknown;}{Ann;}}Price {\deleted\revauthdel1 100}{\revised\revauth1 200}\par "
             + Box + @" Agree\par " + Box.Replace("ffres1", "ffres0") + @" Decline\par " + Box.Replace("ffres1", "ffres25").Replace("ffdefres0", "ffdefres1") + @" Default\par "
             + Box.Replace(@"{\fldrslt }", @"{\fldrslt \u9744?}") + @" Stored\par "
             + @"Kept{\deleted\revauthdel1 " + Box + @"}\par Marked" + Box.Replace("{ FORMCHECKBOX", @"{\deleted\revauthdel1  FORMCHECKBOX") + @"\par "
-            + @"{\deleted{\field{\*\fldinst\deleted0 EQ Shown}}}\par}");
+            + @"{\deleted{\field{\*\fldinst\deleted0 EQ Shown}}}\par "
+            + Choice + @" pie\par " + Choice.Replace("ffres1", "ffres25") + @" juice\par "
+            + @"{\field{\*\fldinst{ FORMTEXT {\*\formfield{\fftype0{\*\ffname Who}{\*\ffdeftext Default}}}}}{\fldrslt Typed}}\par Gone{\deleted\revauthdel1 " + Choice + @"}\par}");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddRtfHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(file, "form.rtf", new ReaderOptions { Projection = projection });
 
-        Assert.Equal(new[] { "Price 200", "\u2612 Agree", "\u2610 Decline", "\u2612 Default", "\u2612 Stored", "Kept", "Marked", "Shown" },
+        Assert.Equal(new[] { "Price 200", "\u2612 Agree", "\u2610 Decline", "\u2612 Default", "\u2612 Stored", "Kept", "Marked", "Shown", "Pear pie", "Plum juice", "Typed", "Gone" },
             result.Blocks.Select(block => block.Text.Trim()).Where(text => text.Length > 0));
         if (projection == ReaderProjection.Full) {
-            Assert.Equal(new[] { "true", "false", "true" }, result.Forms.Take(3).Select(form => form.Value));
+            // Fields that a tracked change deleted are left out here as well.
+            string[] values = { "true", "false", "true", "true", "Pear", "Plum", "Typed" };
+            Assert.Equal(values, result.Forms.Select(form => form.Value));
+            Assert.All(result.Chunks, chunk => Assert.Equal(values.Length, chunk.Diagnostics!.FormFieldCount));
             string chunks = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
             Assert.Contains("Price 200", chunks);
             Assert.Contains("\u2612 Agree", chunks);
