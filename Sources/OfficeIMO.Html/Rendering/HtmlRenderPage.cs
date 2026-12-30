@@ -164,6 +164,7 @@ public sealed partial class HtmlRenderPage {
                     true, true, new[] { text }, text.PaintOrder, text.Source), surfaceWidth, surfaceHeight, fonts, cancellationToken);
                 return;
             }
+            OfficeFontInfo font = HtmlRenderText.GetDrawingFont(text.Font, text.UnsynthesizedStyles, text.Text, text.FontDescriptor, fonts);
             string drawingText = text.PreparedShaping == null && text.BidiVisualOrderResolved && !text.PreservesPaintedGlyphs
                 ? "\u202D" + text.Text + "\u202C"
                 : text.Text;
@@ -174,7 +175,7 @@ public sealed partial class HtmlRenderPage {
                     text.Y,
                     text.Width,
                     text.Height,
-                    text.Font,
+                    font,
                     text.Color,
                     text.Alignment,
                     text.PaintLineHeight,
@@ -199,7 +200,7 @@ public sealed partial class HtmlRenderPage {
                     text.Y,
                     text.Width,
                     text.Height,
-                    text.Font,
+                    font,
                     text.Color,
                     text.Alignment,
                     text.PaintLineHeight,
@@ -224,7 +225,7 @@ public sealed partial class HtmlRenderPage {
                     text.FeatureSettings,
                     text.FontPalette);
             } else {
-                drawing.AddText(drawingText, text.X, text.Y, text.Width, text.Height, text.Font, text.Color, text.Alignment, text.PaintLineHeight);
+                drawing.AddText(drawingText, text.X, text.Y, text.Width, text.Height, font, text.Color, text.Alignment, text.PaintLineHeight);
             }
             if (text.PreparedShaping is OfficePreparedTextShaping prepared)
                 drawing.MarkLastTextWithPreparedShaping(prepared);

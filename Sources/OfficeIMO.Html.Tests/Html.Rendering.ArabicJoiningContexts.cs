@@ -30,6 +30,17 @@ public sealed partial class HtmlRenderingTests {
         rendered.ThrowIfLoss();
     }
 
+    [Fact]
+    public void HtmlArabicJoining_EachPartOfAWordKeepsItsOwnFontSynthesis() {
+        HtmlRenderDocument rendered = RenderArabicContext("<b><span style='color:red'>م</span>"
+            + "<span style='color:blue;font-synthesis:none'>رحبا</span></b>");
+        HtmlRenderText[] text = ArabicContextText(rendered).ToArray();
+
+        Assert.All(text, item => Assert.Equal(item.Color == OfficeColor.Red ? OfficeFontStyle.Bold : OfficeFontStyle.Regular,
+            item.PreparedShaping!.SynthesizedStyle));
+        Assert.Equal(ArabicContextGlyphIds("\uFEE3"), ArabicContextPaintedGlyphIds(text.Where(item => item.Color == OfficeColor.Red)));
+    }
+
     [Theory]
     [InlineData("min-content", false)]
     [InlineData("max-content", false)]

@@ -63,8 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 OfficeConversionLossKind.Approximation);
         }
         var mathOptions = new OfficeMathRenderOptions {
-            Font = _fonts.TryResolveFaceForText("x", style.Font.FamilyName, out OfficeFontFace? face, style.FontDescriptor) && face != null
-                ? style.Font.WithStyle(style.Font.Style & ~(style.UnsynthesizedStyles & ~face.Style)) : style.Font,
+            Font = HtmlRenderText.GetDrawingFont(style.Font, style.UnsynthesizedStyles, "x", style.FontDescriptor, _fonts),
             Color = style.Color,
             Padding = 0D,
             RuleGap = Math.Max(0.75D, style.Font.Size / 16D),

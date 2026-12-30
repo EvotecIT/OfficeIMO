@@ -19,6 +19,7 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
     [InlineData("<p style='font-synthesis:style'><b><i>sample</i></b></p>", false, true)]
     [InlineData("<p style='font-synthesis-style:none'><b><i>sample</i></b></p>", true, false)]
     [InlineData("<p style='font-synthesis:none'><b style='font-synthesis-weight:auto'><i>sample</i></b></p>", true, false)]
+    [InlineData("<p style='font-synthesis:none'><b style='font-synthesis:initial'>sample</b></p>", true, false)]
     [InlineData("<p style='font-synthesis:none'><b style='font-synthesis:nonsense'>sample</b></p>", false, false)]
     public void ARegularWebFontIsThickenedAndSlantedLikeInBrowsers(string html, bool bold, bool italic) {
         string pdf = Write(html, out string text, "Regular");
@@ -48,6 +49,16 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
         double regular = Measure("sample").TextAdvanceWidth!.Value;
         Assert.Equal(regular, Measure("<b>sample</b>").TextAdvanceWidth!.Value, 6);
         Assert.Equal(regular, Measure("<b><i>sample</i></b>").TextAdvanceWidth!.Value, 6);
+    }
+
+    [Fact]
+    public void ADrawingOfThePageHonorsFontSynthesis() {
+        byte[] Draw(string html) => OfficeDrawingRasterRenderer.Render(HtmlRenderTestDriver.Render(
+            "<style>body{font:32px Fixture}</style>" + html, Options("Regular")).Pages[0].CreateDrawing(), scale: 1D).GetPixels();
+
+        byte[] regular = Draw("<span>sample</span>");
+        Assert.NotEqual(regular, Draw("<b>sample</b>"));
+        Assert.Equal(regular, Draw("<b style='font-synthesis:none'>sample</b>"));
     }
 
     private static void AssertStyle(string pdf, bool bold, bool italic) {

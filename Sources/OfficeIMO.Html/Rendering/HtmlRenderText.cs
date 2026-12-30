@@ -233,6 +233,12 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     /// <summary>The bold and italic styles that must not be imitated when the font has no face for them.</summary>
     internal OfficeFontStyle UnsynthesizedStyles => _style.UnsynthesizedStyles;
 
+    /// <summary>Takes the styles that must not be imitated off a font for a drawing, which imitates every missing one.</summary>
+    internal static OfficeFontInfo GetDrawingFont(OfficeFontInfo font, OfficeFontStyle unsynthesizedStyles, string text,
+        OfficeFontFaceDescriptor descriptor, OfficeFontFaceCollection fonts) =>
+        unsynthesizedStyles != OfficeFontStyle.Regular && fonts.TryResolveFaceForText(text, font.FamilyName, out OfficeFontFace? face, descriptor) && face != null
+            ? font.WithStyle(font.Style & ~(unsynthesizedStyles & ~face.Style)) : font;
+
     /// <summary>Forbids to imitate styles in a visual its creator has not shared yet.</summary>
     internal HtmlRenderText SetUnsynthesizedStyles(OfficeFontStyle styles) {
         if (styles != _style.UnsynthesizedStyles) _style = _style with { UnsynthesizedStyles = styles };

@@ -37,6 +37,7 @@ internal sealed partial class HtmlRenderStyleResolver {
 
         OfficeFontStyle Resolve(string property, OfficeFontStyle style) {
             string value = computed.GetValue(property).Trim();
+            if (value.Length == 0 && computed.IsResetValue(property)) return OfficeFontStyle.Regular;
             return value.Length == 0 ? (parent?.UnsynthesizedStyles ?? OfficeFontStyle.Regular) & style
                 : value.Equals("none", StringComparison.OrdinalIgnoreCase) ? style : OfficeFontStyle.Regular;
         }

@@ -189,7 +189,7 @@ public sealed partial class HtmlRenderingTests {
         // which the PDF thickens on both sides and the drawing on one.
         Assert.InRange(actual, (int)(expected * .97D), (int)(expected * 1.03D));
 
-        pdf = HtmlConversionDocument.Parse(html.Replace("<body style='", "<body style='font-synthesis:none;", StringComparison.Ordinal)).ToPdf(pdfOptions).ToBytes();
+        pdf = HtmlConversionDocument.Parse(html.Replace("<body style='", "<body style='font-synthesis:none;")).ToPdf(pdfOptions).ToBytes();
         Assert.True(CountBlackInk(OfficeDrawingRasterRenderer.Render(PdfCore.PdfPageImageRenderer.RenderPage(pdf), scale: 4D)) < expected * .97D);
     }
 
