@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
         }
 
-        private static string[] SplitAreas(string range) => range.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        private static string[] SplitAreas(string range) => ExcelSheet.GetDisjointAreas(range);
 
         /// <summary>
         /// Gives the ranges and values to send for a rule. Excel's relative references count from the top left corner of the
@@ -89,6 +89,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static IEnumerable<(string Range, IReadOnlyList<string> Values)> SplitConditionalRule(
             ExcelSheet sheet, string range, string conditionType, IReadOnlyList<string> values) {
             string[] areas = SplitAreas(range);
+            range = string.Join(" ", areas);
             if (areas.Length < 2 || !ExcelSheet.TryGetRuleOrigin(range, out var origin)) return new[] { (range, values) };
             var starts = areas.Select(static area => ExcelSheet.TryGetRuleOrigin(area, out var start) ? start : default).ToArray();
             int first = Array.IndexOf(starts, origin);

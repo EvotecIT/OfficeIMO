@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
+using OfficeIMO.Excel.Xlsb.Styles;
 using Ordinary = OfficeIMO.Excel.Xlsb.Write.XlsbWorksheetConditionalFormattingWriter;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -32,9 +33,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // An ordinary data bar of which an Excel 2010 rule holds the other settings joins that rule.
             var bars = new Dictionary<Guid, OfficeXmlNode>();
             var converted = new List<OfficeXmlNode>();
+            var formats = new Lazy<OfficeXmlNode[]>(() => XlsbStylesheetPartWriter.DifferentialFormats(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document))).ToArray());
             foreach (OfficeXmlNode rule in ordinary[true]) {
                 if (TryReadLink(rule.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst"), out Guid? link)) bars[link!.Value] = rule;
-                else converted.Add(Convert(rule, context));
+                else converted.Add(Convert(rule, context, formats));
             }
             var result = new List<XlsbGeneratedRecord>();
             foreach (OfficeXmlNode collection in XlsbFutureRecord.Groups(XlsbWorksheetMarkup.Child(worksheet, "extLst"), ElementName)
@@ -78,8 +80,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         #region Ordinary rules that refer to other sheets
 
         /// <summary>Restates an ordinary rule as an Excel 2010 collection, which holds its format and formulas in elements.</summary>
-        private static OfficeXmlNode Convert(OfficeXmlNode rule, XlsbWorksheetFeatureContext context) {
-            OfficeXmlNode collection = rule.CreateElement(XlsbFutureRecord.Excel2010, "conditionalFormatting", "x14");
+        private static OfficeXmlNode Convert(OfficeXmlNode rule, XlsbWorksheetFeatureContext context, Lazy<OfficeXmlNode[]> formats) {
+            // In a tree of its own, because the worksheet would keep it as long as it is open.
+            OfficeXmlNode collection = OfficeXmlNode.None.CreateElement(XlsbFutureRecord.Excel2010, "conditionalFormatting", "x14");
             CopyAttributes(rule.Parent, collection, "sqref");
             OfficeXmlNode target = XlsbFutureRecord.Append2010(collection, "cfRule");
             CopyAttributes(rule, target, "dxfId");
@@ -90,11 +93,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 else ConvertVisual(child, target);
             }
             if (XlsbWorkbookMarkup.ReadUInt32(rule, "dxfId") is uint index) {
-                OfficeXmlNode format = XlsbStylesheetPartWriter.DifferentialFormats(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document)))
-                    .Skip(index > int.MaxValue ? int.MaxValue : (int)index).FirstOrDefault();
-                if (format.IsNone) throw Ordinary.Refuse(context.Sheet.Name, $"a rule that refers to missing differential format {index}");
+                if (index >= formats.Value.Length) throw Ordinary.Refuse(context.Sheet.Name, $"a rule that refers to missing differential format {index}");
                 OfficeXmlNode copy = XlsbFutureRecord.Append2010(target, "dxf");
-                foreach (OfficeXmlNode part in format.Children()) copy.Append(part.Clone());
+                foreach (OfficeXmlNode part in formats.Value[index].Children()) copy.Append(part);
             }
             XlsbFutureRecord.AppendText(collection, "sqref", rule.Parent.Attribute("sqref") ?? string.Empty);
             return collection;
@@ -118,7 +119,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Completes an Excel 2010 data bar with the priority and color that it otherwise takes from the ordinary one.</summary>
         private static OfficeXmlNode JoinDataBar(OfficeXmlNode extended, OfficeXmlNode ordinary) {
-            OfficeXmlNode rule = extended.Clone(), bar = rule.Child(XlsbFutureRecord.Excel2010, "dataBar");
+            OfficeXmlNode rule = OfficeXmlNode.None.CreateElement(XlsbFutureRecord.Excel2010, "conditionalFormatting", "x14").Append(extended), bar = rule.Child(XlsbFutureRecord.Excel2010, "dataBar");
             rule.SetAttribute("priority", ordinary.Attribute("priority"));
             OfficeXmlNode color = ordinary.Child(OfficeXmlNamespaces.SpreadsheetML, "dataBar").Child(OfficeXmlNamespaces.SpreadsheetML, "color");
             if (bar.Exists && color.Exists && bar.Child(XlsbFutureRecord.Excel2010, "fillColor").IsNone) {
@@ -169,8 +170,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             OfficeXmlNode format = rule.Child(XlsbFutureRecord.Excel2010, "dxf");
             if (format.Exists && settings.Visual.Exists) throw Ordinary.Refuse(sheetName, $"a differential format on a {settings.Visual.LocalName} rule");
-            uint differentialFormat = extends ? 0U : format.IsNone ? NoDifferentialFormat
-                : (context.ExtensionFormats ?? throw Ordinary.Refuse(sheetName, "a rule format without a style table")).GetOrAdd(format);
+            uint differentialFormat = extends ? 0U : NoDifferentialFormat;
+            XlsbGeneratedRecord? ownFormat = null;
+            if (format.Exists && !extends) {
+                differentialFormat = (context.ExtensionFormats ?? throw Ordinary.Refuse(sheetName, "a rule format without a style table")).GetOrAdd(format, out ownFormat);
+            }
 
             byte[][] encoded = formulas.Select(formula => Ordinary.EncodeRuleFormula(context, formula, anchor, otherSheets: true)).ToArray();
             using (var payload = new MemoryStream()) {
@@ -181,6 +185,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbPayloadWriter.WriteUInt32(payload, id == null ? 0U : 1U);
                 XlsbPayloadWriter.WriteNullableWideString(payload, settings.Text);
                 result.Add(new XlsbGeneratedRecord(BrtBeginCFRule14, payload.ToArray()));
+            }
+            if (ownFormat != null) {
+                // The format follows its rule, one in number.
+                result.Add(Blank(XlsbDifferentialFormatCodec.BrtBeginDXFs, new byte[] { 1, 0, 0, 0 }));
+                result.Add(Blank(XlsbDifferentialFormatCodec.BrtDXF, ownFormat.Payload));
+                result.Add(Empty(XlsbDifferentialFormatCodec.BrtEndDXFs));
             }
             switch (settings.Visual.LocalName) {
                 case "colorScale": WriteColorScale(result, settings.Visual, context); break;

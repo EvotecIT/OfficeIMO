@@ -9,7 +9,6 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Theory]
         [InlineData("allowed-edit")]
-        [InlineData("ignored-error")]
         public void Test_RangeMove_RejectsPartiallyIntersectingRangeMetadata(string kind) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
@@ -20,9 +19,6 @@ namespace OfficeIMO.Tests {
                     sheet.Protect();
                     sheet.SetAllowedEditRange("Inputs", new[] { "A1:B1" });
                     break;
-                case "ignored-error":
-                    sheet.AddIgnoredErrorRegion(new[] { "A1:B1" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
-                    break;
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
@@ -31,6 +27,44 @@ namespace OfficeIMO.Tests {
             Assert.Contains("range metadata", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(1, sheet.Cell(1, 1).GetValue<int>());
             Assert.Equal(2, sheet.Cell(1, 2).GetValue<int>());
+        }
+
+        [Theory]
+        [InlineData("B2:B10", "B2")]
+        [InlineData("B1:B1048576", "B2")]
+        [InlineData("A3:XFD3", "A3")]
+        [InlineData("F1 B2:B10", "F1")]
+        public void Test_CellMoves_KeepSelectionsAndIgnoredErrorsTheyCoverInPart(string selected, string active) {
+            using var created = ExcelDocument.Create();
+            ExcelSheet createdSheet = created.AddSheet("Data");
+            for (int row = 1; row <= 10; row++) createdSheet.Cell(row, 2).Value(row);
+            createdSheet.AddIgnoredErrorRegion(new[] { "B2:B10" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(new SheetViews(new SheetView(new Selection {
+                    ActiveCell = active, SequenceOfReferences = new ListValue<StringValue> { InnerText = selected }
+                }) { WorkbookViewId = 0U }), worksheet.GetFirstChild<SheetData>());
+            });
+            ExcelSheet sheet = document["Data"];
+
+            sheet.PlanMoveRange("B2:B5", "D2").Apply();
+            Assert.Equal(new[] { "B6:B10", "D2:D5" }, sheet.GetIgnoredErrorRegions().SelectMany(static region => region.Ranges));
+            AssertSelection();
+            Assert.Equal(1, sheet.Cell(2, 4).GetValue<int>() - 1);
+
+            sheet.ClearIgnoredErrorRegions();
+            sheet.InsertCells("A2:B3", ExcelCellShiftDirection.Right);
+            sheet.DeleteCells("A2:B3", ExcelCellShiftDirection.Left);
+            sheet.InsertCells("A2:B3", ExcelCellShiftDirection.Down);
+            sheet.DeleteCells("A2:B3", ExcelCellShiftDirection.Up);
+            AssertSelection();
+
+            void AssertSelection() {
+                using SdkPackageSnapshot saved = SdkPackageSnapshot.Open(document);
+                Selection selection = saved.Worksheet("Data").Worksheet!.GetFirstChild<SheetViews>()!.Descendants<Selection>().Single();
+                Assert.Equal(selected + "|" + active, selection.SequenceOfReferences!.InnerText + "|" + selection.ActiveCell!.Value);
+            }
         }
 
         [Fact]

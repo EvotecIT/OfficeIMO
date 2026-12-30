@@ -246,7 +246,7 @@ public sealed class ExcelRuleOriginTests {
         string[] expected = new[] { kept }.Concat(separate.Where(static item => item != null).Select(static item => item!)).OrderBy(static item => item, StringComparer.Ordinal).ToArray();
         ExcelSheet result = saved["Data"];
         Assert.Equal(expected, result.GetDataValidations().Where(static rule => rule.Formula1!.IndexOf('!') < 0).Select(static rule => rule.Range + "|" + rule.Formula1).OrderBy(static item => item, StringComparer.Ordinal));
-        Assert.Equal(expected.Length, result.GetDataValidations().Count(static rule => rule.Formula1!.IndexOf('!') >= 0));
+        Assert.Equal(expected, result.GetDataValidations().Where(static rule => rule.Formula1!.IndexOf('!') >= 0).Select(static rule => rule.Range + "|" + rule.Formula1!.Replace("Data!", string.Empty)).OrderBy(static item => item, StringComparer.Ordinal));
         ExcelConditionalFormat[] formats = result.GetConditionalFormattingRules().ToArray();
         foreach (ExcelConditionalFormattingSource source in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
             Assert.Equal(expected, formats.Where(rule => rule.Source == source && rule.Type == ExcelConditionalFormatType.Expression).Select(static rule => rule.Range + "|" + rule.Formulas.Single()).OrderBy(static item => item, StringComparer.Ordinal));

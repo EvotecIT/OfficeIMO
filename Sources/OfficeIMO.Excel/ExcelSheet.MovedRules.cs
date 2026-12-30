@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -34,6 +35,16 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeXmlNode single in owners) {
                     OfficeXmlNode rule = ReadConditionalRuleChildren(single, extended).FirstOrDefault();
                     if (rule.Exists) Divide(single, references, parts, joined, _ => CloneConditionalOwner(single, rule, references, extended, splitExisting: true));
+                }
+            }
+            // An ignored error holds no formula, so its areas divide without a second entry.
+            foreach (OfficeXmlNode errors in ReadWorksheetExtensionGroups(ExcelExtensionUris.IgnoredErrors, "ignoredErrors")
+                .Prepend(WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors")).Where(static group => group.Exists).ToList()) {
+                bool extended = errors.NamespaceUri == Spreadsheet2010Namespace;
+                source.GetBounds(out int r1, out int c1, out int r2, out int c2);
+                foreach (OfficeXmlNode error in errors.Children(errors.NamespaceId, "ignoredError").ToList()) {
+                    (string? inside, string? outside) = DivideAreas(ReadDataValidationReferences(error, extended), (r1, c1, r2, c2));
+                    if (inside != null && outside != null) SetRuleReferences(error, outside + " " + inside);
                 }
             }
             return divided;

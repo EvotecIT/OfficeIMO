@@ -59,9 +59,9 @@ namespace OfficeIMO.Excel {
             }
 
             if (rewriteBoundary == null && capacityTransform == null) return;
-            // A move divides the rules that it moves in part.
+            // A move divides the rules and ignored errors that it moves in part.
             bool movesRules = rewriteBoundary != null && cellShiftDirection == null;
-            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPartRef, withoutRules: movesRules)) {
+            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPartRef, withoutDivided: movesRules)) {
                 consumeScannedElement?.Invoke();
                 if (!ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
                 ValidateMutationReferenceCapacity(reference!, referenceText, operation, capacityTransform);
@@ -125,14 +125,17 @@ namespace OfficeIMO.Excel {
             return intersects && !contained;
         }
 
-        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(ExcelPartRef worksheetPart, bool withoutRules) {
+        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(ExcelPartRef worksheetPart, bool withoutDivided) {
             IEnumerable<OfficeXmlNode> roots = new[] { worksheetPart.Root }
                 .Concat(worksheetPart.PartsOfKind(ExcelPartKind.NamedSheetViews).Select(part => part.Root));
             foreach (OfficeXmlNode root in roots) {
                 if (root.IsNone) continue;
                 foreach (OfficeXmlNode element in EnumerateMutationMetadataElements(root).Prepend(root)) {
-                    if (withoutRules && element.LocalName is "dataValidation" or "conditionalFormatting"
-                        && (element.Is(SparklineNamespace, element.LocalName) || element.Is(SpreadsheetMl, element.LocalName))) continue;
+                    // A selection holds nothing that an edit could lose.
+                    if (element.Is(SpreadsheetMl, "selection")) continue;
+                    if (withoutDivided && element.LocalName is "dataValidation" or "conditionalFormatting" or "ignoredError"
+                        && (element.Is(SpreadsheetMl, element.LocalName)
+                            || element.Is(SparklineNamespace, element.LocalName) && element.Parent.LocalName == element.LocalName + "s")) continue;
                     if (HasExtensionRanges(element)) {
                         foreach (string item in element.Child(ExcelMainNamespace, "sqref").InnerText
                             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {

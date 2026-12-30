@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests
             sheet.Range(areas).ConditionalFormat().Formula("B2>1", OfficeColor.Red);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "AZ1 A2000", Type = ExcelConditionalFormatType.ContainsBlanks,
                 Formulas = new[] { "LEN(TRIM(A1))=0" }, DifferentialFillColor = OfficeColor.Red });
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "D1:D3 F1", Type = ExcelConditionalFormatType.DuplicateValues, DifferentialFillColor = OfficeColor.Red });
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "D1:D3 D3 F1", Type = ExcelConditionalFormatType.DuplicateValues, DifferentialFillColor = OfficeColor.Red });
 
             GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
             GoogleSheetsApiBatchUpdatePayload payload = GoogleSheetsApiPayloadBuilder.BuildBatchUpdatePayload(batch, GoogleSheetsApiPayloadBuilder.BuildSheetIdMap(batch));

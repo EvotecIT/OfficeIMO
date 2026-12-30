@@ -264,7 +264,7 @@ namespace OfficeIMO.Excel {
             if (conflict) throw new InvalidOperationException(message);
         }
 
-        private static ExcelReference GetCellShiftBand(
+        internal static ExcelReference GetCellShiftBand(
             ExcelReference affected,
             ExcelCellShiftDirection direction) {
             affected.GetBounds(out int r1, out int c1, out int r2, out int c2);

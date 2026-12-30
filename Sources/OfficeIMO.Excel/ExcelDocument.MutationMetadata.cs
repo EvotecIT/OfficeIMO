@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private static void RewriteMutationViewReferences(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform) {
+        private static void RewriteMutationViewReferences(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform, ExcelReference? moved) {
             foreach (OfficeXmlNode node in ExcelSheet.WorksheetViewReferenceNodes(worksheet)) {
                 if (node.LocalName != "selection") {
                     if (node.Attribute("topLeftCell") is string firstCell)
@@ -11,9 +11,11 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
                 string? originalReferences = node.Attribute("sqref");
+                string? originalActiveCell = node.Attribute("activeCell");
+                // A selection follows only cells that move all together. Otherwise it stays, with its active cell.
+                if (!string.IsNullOrWhiteSpace(originalReferences) && moved != null && StaysInPlace(originalReferences!, moved, transform)) continue;
                 string rewrittenReferences = string.IsNullOrWhiteSpace(originalReferences)
                     ? string.Empty : RewriteReferenceList(originalReferences!, transform);
-                string? originalActiveCell = node.Attribute("activeCell");
                 string? activeCell = RewriteMutationSingleReference(originalActiveCell, transform);
                 if (!string.IsNullOrWhiteSpace(originalReferences)) {
                     if (rewrittenReferences.Length == 0) rewrittenReferences = activeCell ?? "A1";
@@ -30,6 +32,25 @@ namespace OfficeIMO.Excel {
                     else if (activeId >= (uint)references.Length) node.SetUInt32Attribute("activeCellId", (uint)references.Length - 1U);
                 }
             }
+        }
+
+        /// <summary>Whether a selection stays, because its cells do not all move together or would leave the sheet.</summary>
+        private static bool StaysInPlace(string selection, ExcelReference moved, Func<ExcelReference, ExcelReference?> transform) {
+            moved.GetBounds(out int r1, out int c1, out int r2, out int c2);
+            foreach (string area in selection.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+                if (!ExcelReference.TryParse(area, out ExcelReference? reference)) continue;
+                if (IsUnsafePartialMutationReference(reference!, r1, c1, r2, c2, cellShiftDirection: null)) return true;
+                try {
+                    if (transform(reference!) is not { } after) return true;
+                    reference!.GetBounds(out int top, out int left, out int bottom, out int right);
+                    after.GetBounds(out int newTop, out int newLeft, out int newBottom, out int newRight);
+                    // A transposed move turns the selection.
+                    if ((long)(bottom - top + 1) * (right - left + 1) != (long)(newBottom - newTop + 1) * (newRight - newLeft + 1)) return true;
+                } catch (Exception exception) when (exception is ArgumentOutOfRangeException || exception is OverflowException) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static uint? FindContainingReferenceIndex(string? activeCell, IReadOnlyList<string> references) {
