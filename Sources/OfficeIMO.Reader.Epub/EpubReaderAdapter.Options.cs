@@ -8,7 +8,8 @@ internal static partial class EpubReaderAdapter {
     /// Reader always needs chapter XHTML internally to preserve document structure.
     /// </summary>
     private static EpubLoadOptions CreateStructuredOptions(EpubLoadOptions? options, bool strict) {
-        EpubLoadOptions source = options ?? (strict ? EpubLoadOptions.UntrustedDefaults : new EpubLoadOptions());
+        EpubLoadOptions source = options?.Copy() ?? new EpubLoadOptions();
+        source.StrictDefaults = strict;
         return CloneOptions(
             source,
             includeRawHtml: true,
@@ -19,7 +20,8 @@ internal static partial class EpubReaderAdapter {
     /// Creates options for the rich result, which includes bounded manifest payloads by default.
     /// </summary>
     private static EpubLoadOptions CreateRichOptions(EpubLoadOptions? options, bool strict) {
-        EpubLoadOptions source = options ?? (strict ? EpubLoadOptions.UntrustedDefaults : new EpubLoadOptions());
+        EpubLoadOptions source = options?.Copy() ?? new EpubLoadOptions();
+        source.StrictDefaults = strict;
         return CloneOptions(
             source,
             includeRawHtml: true,

@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Core;
+using OfficeIMO.Epub;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Epub;
@@ -23,6 +24,20 @@ public sealed class ReaderLargePackageDefaultsTests {
 
         OfficeDocumentReadResult safe = Read(source, "wide.ods", ReaderOptions.CreateSafeIngestion());
         Assert.Contains(safe.Chunks.SelectMany(chunk => chunk.Warnings ?? Array.Empty<string>()), warning => warning.Contains("256 columns", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OpenDocumentSheetKeepsItsColumnsAcrossALongBlankStretch() {
+        OdsDocument document = OdsDocument.Create();
+        OdsSheet sheet = document.AddSheet("Sparse");
+        sheet.Cell(0, 0).SetString("First");
+        sheet.Cell(0, 399).SetString("Header");
+        sheet.Cell(1_000_000, 399).SetString("Far");
+
+        ReaderTable table = Assert.Single(Read(Save(document), "sparse.ods", new ReaderOptions { MaxTableRows = int.MaxValue }).Chunks
+            .SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
+
+        Assert.Equal("Far", Assert.Single(table.Rows)[399]);
     }
 
     [Fact]
@@ -62,7 +77,7 @@ public sealed class ReaderLargePackageDefaultsTests {
     }
 
     [Fact]
-    public void SmallEpubThatRepeatsOneChapterStopsAtTheTextLimit() {
+    public void SmallEpubThatRepeatsOneChapterStopsAtTheRepeatLimit() {
         byte[] source = Package(new[] { ("c", "c.xhtml", "application/xhtml+xml", "") },
             string.Concat(Enumerable.Repeat("<itemref idref='c'/>", 50_000)),
             new[] { ("c.xhtml", Xhtml("<p>" + new string('x', 2_000_000) + "</p>")) });
@@ -70,7 +85,19 @@ public sealed class ReaderLargePackageDefaultsTests {
         OfficeDocumentReadResult result = Read(source, "book.epub", new ReaderOptions());
 
         Assert.InRange(result.Pages.Count, 1, 1_000);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "epub.chapter.size-limit");
+    }
+
+    [Fact]
+    public void SafeIngestionKeepsTightEpubLimitsBesideOtherOptions() {
+        byte[] source = Package(new[] { ("c", "c.xhtml", "application/xhtml+xml", "") },
+            string.Concat(Enumerable.Repeat("<itemref idref='c'/>", 501)), new[] { ("c.xhtml", Xhtml("<p>Text</p>")) });
+
+        Assert.Equal(500, Pages(new EpubLoadOptions { PreferSpineOrder = true }));
+        Assert.Equal(501, Pages(new EpubLoadOptions { MaxChapters = 1_000 }));
+
+        int Pages(EpubLoadOptions load) => new OfficeDocumentReaderBuilder().AddEpubHandler(new ReaderEpubOptions { LoadOptions = load }).Build()
+            .ReadDocument(new MemoryStream(source), "book.epub", ReaderOptions.CreateSafeIngestion()).Pages.Count;
     }
 
     private static byte[] Save(OdfDocument document) {

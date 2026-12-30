@@ -9,6 +9,6 @@
     "OfficeIMO.Word.Pdf",
     "PSWriteOffice"
   ],
-  "description": "Large OpenDocument files, e-books with more than 500 chapters or long chapters, streamed `.csv.gz` files above 256 MiB and Word documents with thousands of styles saved as PDF now work without raising a limit. Reading an ODS sheet keeps up to 16,384 columns instead of 256. `ReaderOptions.CreateSafeIngestion` keeps the tight limits for uploaded files, and PSWriteOffice now stops small compressed CSV files that expand without end unless `-MaxDecompressedBytes` is given.",
+  "description": "Large OpenDocument files, e-books with more than 500 chapters or long chapters, streamed `.csv.gz` files above 256 MiB and Word documents with thousands of styles saved as PDF now work without raising a limit. Reading an ODS sheet keeps up to 16,384 columns instead of 256. `ReaderOptions.CreateSafeIngestion` keeps the tight limits for uploaded files, and `Import-OfficeCsv` now stops compressed files that unpack to more than 256 MiB and 200 times their size unless `-MaxDecompressedBytes` is given.",
   "pr": 5179
 }

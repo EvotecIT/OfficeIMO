@@ -12,19 +12,19 @@ public sealed class EpubLoadOptions {
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
     /// <summary>Maximum number of ZIP entries indexed from the container.</summary>
-    public int MaxArchiveEntries { get; set; } = 100_000;
+    public int MaxArchiveEntries { get => _maxArchiveEntries ?? (StrictDefaults ? 10_000 : 100_000); set => _maxArchiveEntries = value; }
 
     /// <summary>Maximum combined uncompressed size declared by ZIP entries.</summary>
     public long MaxTotalUncompressedBytes { get; set; } = 4L * 1024 * 1024 * 1024;
 
     /// <summary>Maximum size of container, OPF, navigation, NCX, or encryption XML read into memory.</summary>
-    public long MaxPackageMetadataBytes { get; set; } = 32L * 1024 * 1024;
+    public long MaxPackageMetadataBytes { get => _maxPackageMetadataBytes ?? (StrictDefaults ? 4L * 1024 * 1024 : 32L * 1024 * 1024); set => _maxPackageMetadataBytes = value; }
 
     /// <summary>Maximum number of ordered OPF metadata declarations retained.</summary>
     public int MaxMetadataItems { get; set; } = 4_096;
 
     /// <summary>Maximum combined number of table-of-contents, page-list, and landmark items retained.</summary>
-    public int MaxNavigationItems { get; set; } = 100_000;
+    public int MaxNavigationItems { get => _maxNavigationItems ?? (StrictDefaults ? 10_000 : 100_000); set => _maxNavigationItems = value; }
 
     /// <summary>Maximum retained navigation nesting depth.</summary>
     public int MaxNavigationDepth { get; set; } = 64;
@@ -32,21 +32,27 @@ public sealed class EpubLoadOptions {
     /// <summary>
     /// Maximum number of chapter entries to emit.
     /// </summary>
-    public int MaxChapters { get; set; } = 100_000;
+    public int MaxChapters { get => _maxChapters ?? (StrictDefaults ? 500 : 100_000); set => _maxChapters = value; }
 
     /// <summary>
     /// Optional maximum chapter size in bytes. With <see cref="IncludeRawHtml"/> it also bounds repeated markup: when the
     /// spine lists a chapter more than twice, the third and later positions of all chapters together stay within it.
     /// </summary>
-    public long? MaxChapterBytes { get; set; } = 64L * 1024 * 1024;
+    public long? MaxChapterBytes {
+        get => _hasMaxChapterBytes ? _maxChapterBytes : (StrictDefaults ? 4L : 64L) * 1024 * 1024;
+        set {
+            _maxChapterBytes = value;
+            _hasMaxChapterBytes = true;
+        }
+    }
 
     /// <summary>Maximum combined extracted chapter text length in UTF-16 characters.</summary>
-    public long MaxTotalTextCharacters { get; set; } = 128L * 1024 * 1024;
+    public long MaxTotalTextCharacters { get => _maxTotalTextCharacters ?? (StrictDefaults ? 32L * 1024 * 1024 : 128L * 1024 * 1024); set => _maxTotalTextCharacters = value; }
 
     /// <summary>
     /// Maximum combined uncompressed bytes of raw chapter HTML retained in memory.
     /// </summary>
-    public long MaxTotalRawHtmlBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxTotalRawHtmlBytes { get => _maxTotalRawHtmlBytes ?? (StrictDefaults ? 64L * 1024 * 1024 : 256L * 1024 * 1024); set => _maxTotalRawHtmlBytes = value; }
 
     /// <summary>
     /// When true, includes raw HTML per chapter.
@@ -61,21 +67,31 @@ public sealed class EpubLoadOptions {
     internal Func<string, string?, bool>? ResourceDataFilter { get; set; }
 
     /// <summary>Maximum number of manifest resources returned.</summary>
-    public int MaxResources { get; set; } = 100_000;
+    public int MaxResources { get => _maxResources ?? (StrictDefaults ? 2_000 : 100_000); set => _maxResources = value; }
 
     /// <summary>Maximum payload size for one manifest resource.</summary>
-    public long MaxResourceBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxResourceBytes { get => _maxResourceBytes ?? (StrictDefaults ? 8L * 1024 * 1024 : 64L * 1024 * 1024); set => _maxResourceBytes = value; }
 
     /// <summary>Maximum combined payload size returned for manifest resources.</summary>
-    public long MaxTotalResourceBytes { get; set; } = 512L * 1024 * 1024;
+    public long MaxTotalResourceBytes { get => _maxTotalResourceBytes ?? (StrictDefaults ? 64L * 1024 * 1024 : 512L * 1024 * 1024); set => _maxTotalResourceBytes = value; }
 
-    /// <summary>The tight limits of reading an uploaded book.</summary>
-    internal static EpubLoadOptions UntrustedDefaults => new() {
-        MaxArchiveEntries = 10_000, MaxPackageMetadataBytes = 4L * 1024 * 1024, MaxNavigationItems = 10_000,
-        MaxChapters = 500, MaxChapterBytes = 4L * 1024 * 1024, MaxTotalTextCharacters = 32L * 1024 * 1024,
-        MaxTotalRawHtmlBytes = 64L * 1024 * 1024, MaxResources = 2_000, MaxResourceBytes = 8L * 1024 * 1024,
-        MaxTotalResourceBytes = 64L * 1024 * 1024
-    };
+    /// <summary>Whether limits the caller left unset take the tight values for reading an uploaded book.</summary>
+    internal bool StrictDefaults { get; set; }
+
+    /// <summary>A copy that keeps which limits the caller left unset.</summary>
+    internal EpubLoadOptions Copy() => (EpubLoadOptions)MemberwiseClone();
+
+    private int? _maxArchiveEntries;
+    private long? _maxPackageMetadataBytes;
+    private int? _maxNavigationItems;
+    private int? _maxChapters;
+    private long? _maxTotalTextCharacters;
+    private long? _maxTotalRawHtmlBytes;
+    private int? _maxResources;
+    private long? _maxResourceBytes;
+    private long? _maxTotalResourceBytes;
+    private long? _maxChapterBytes;
+    private bool _hasMaxChapterBytes;
 
     /// <summary>
     /// When true, chapter order is deterministic by internal path.

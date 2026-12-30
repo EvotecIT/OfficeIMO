@@ -140,7 +140,12 @@ public sealed class BookProjectTests {
         publication.AddChapter("large", "EPUB/large.xhtml", "Large", "<p>Large</p><!--" + new string('x', 5 * 1024 * 1024) + "-->");
         publication.AddChapter("small", "EPUB/small.xhtml", "Small", "<p>Small selected chapter</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        Assert.NotEmpty(Assert.Single(project.PreviewChapter(chapter)).Bytes!);
+        var alone = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
+        if (chapter == 0) alone.AddChapter("large", "EPUB/large.xhtml", "Large", "<p>Large</p>");
+        else alone.AddChapter("small", "EPUB/small.xhtml", "Small", "<p>Small selected chapter</p>");
+        byte[] expected = Assert.Single(BookProject.FromEpub(alone.Write().Bytes).PreviewChapter(0)).Bytes!;
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, Assert.Single(project.PreviewChapter(chapter)).Bytes!);
     }
     [Theory]
     [InlineData("{\"Version\":99,\"Diagnostics\":[]}", typeof(NotSupportedException))]

@@ -120,6 +120,8 @@ internal static partial class OpenDocumentReaderAdapter {
 
         internal int RemainingSheetCells => _remainingSheetCells;
 
+        internal void TakeWideSheetHeader(int columns) => _remainingSheetCells = Math.Max(0, _remainingSheetCells - columns);
+
         internal bool TryTakeSheetRow(int columns) {
             if (_remainingSheetCells < columns) return false;
             _remainingSheetCells -= columns;

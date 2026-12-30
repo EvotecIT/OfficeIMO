@@ -38,8 +38,14 @@ internal static partial class OpenDocumentReaderAdapter {
         ReaderOptions options, ReaderOpenDocumentOptions formatOptions, ProjectionBudget budget, CancellationToken cancellationToken) {
         long sourceColumns = range.ColumnCount;
         // One value far to the right must not use up the cells of the rows below, so a wide sheet that does not fit loses columns first.
-        long wantedRows = Math.Max(1, Math.Min(options.MaxTableRows, range.RowCount));
-        int columnCount = (int)Math.Min(sourceColumns, Math.Min(formatOptions.SheetColumns, Math.Max(MaxTableColumns, budget.RemainingSheetCells / wantedRows)));
+        long columnLimit = Math.Min(sourceColumns, formatOptions.SheetColumns);
+        if (columnLimit > MaxTableColumns) {
+            long keptRows = CountKeptRows(sheet, range, Math.Min(options.MaxTableRows, budget.RemainingSheetCells / MaxTableColumns), cancellationToken);
+            columnLimit = Math.Min(columnLimit, Math.Max(MaxTableColumns, budget.RemainingSheetCells / Math.Max(1, keptRows)));
+            // The header row of every sheet costs memory too, also on sheets without data.
+            budget.TakeWideSheetHeader((int)columnLimit - MaxTableColumns);
+        }
+        int columnCount = (int)columnLimit;
         long headerRow = range.FirstRow;
         string[] columns = Enumerable.Range(0, columnCount).Select(index => {
             string value = formatOptions.HasHeaderRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
@@ -92,6 +98,18 @@ internal static partial class OpenDocumentReaderAdapter {
             Markdown = options.Projection == ReaderProjection.TextAndMetadata ? null : BuildTableMarkdown(columns, rows), Tables = new[] { table },
             Warnings = warnings.Count == 0 ? null : warnings
         };
+    }
+
+    /// <summary>Counts the header and the rows that extraction keeps, without long blank stretches, up to a maximum.</summary>
+    private static long CountKeptRows(OdsSheet sheet, OdsUsedRange range, long maximum, CancellationToken cancellationToken) {
+        long kept = 1;
+        for (long row = range.FirstRow; row <= range.LastRow && kept <= maximum;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            long run = Math.Min(sheet.CountRowRun(row, out bool blank), range.LastRow - row + 1);
+            if (!blank || run <= MaxBlankRows) kept += run;
+            row += run;
+        }
+        return kept;
     }
 
     internal static string ToA1(long row, long column) {
