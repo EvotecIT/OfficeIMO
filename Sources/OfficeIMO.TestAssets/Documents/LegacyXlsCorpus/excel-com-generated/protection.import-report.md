@@ -25,7 +25,7 @@ Pivot table records: 3
 Chart records: 0
 Chart sheet metadata records: 0
 Chart sheet future metadata records: 0
-Drawing records: 1
+Drawing records: 0
 Theme records: 1
 Drawing OfficeArt records: 0
 Drawing group blocks: 0
@@ -351,48 +351,6 @@ Warnings: 0
 | Key | Count |
 | --- | --- |
 | ShowAllItems:False\|Row:False\|Column:False\|Page:True\|Hide:False\|PreventData:False\|ServerBased:False | 1 |
-
-## Drawing Records By Kind
-
-| Key | Count |
-| --- | --- |
-| ShapePropertiesStream | 1 |
-
-## Drawing Records By Name
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream | 1 |
-
-## Drawing Future Record Wrapped Types
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|0x08A3 | 1 |
-
-## Drawing Future Record Flags
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|Flags:0x0000 | 1 |
-
-## Drawing Future Record Reference States
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|NoRange | 1 |
-
-## Drawing Future Record Stream Byte Counts
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|StreamBytes:12 | 1 |
-
-## Drawing Records By Location
-
-| Key | Count |
-| --- | --- |
-| (workbook) | 1 |
 
 ## Calculation Settings By Kind
 

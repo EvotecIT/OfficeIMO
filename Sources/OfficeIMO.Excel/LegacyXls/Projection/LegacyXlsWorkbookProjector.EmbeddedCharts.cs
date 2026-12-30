@@ -13,8 +13,9 @@ internal static partial class LegacyXlsWorkbookProjector {
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
                 var shape = FindChartAnchor(drawings, source.Offset);
-                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
+                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
                     chart.Write(sheet, workbook);
+                    ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
                     int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);
                     if (place < legacy.ProjectedDrawings.Count) sheet.MoveLastDrawing(place);
@@ -26,10 +27,37 @@ internal static partial class LegacyXlsWorkbookProjector {
                     && feature.Code == "xls-biff-feature-embedded-chart-unprojected")) continue;
                 workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart,
                     "xls-biff-feature-embedded-chart-unprojected",
-                    "This embedded chart uses an unqualified chart type, placement, or series source.",
+                    "This embedded chart has no place on the sheet, no series that can be read, or only series drawn as a surface.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
             }
         }
+    }
+
+    /// <summary>Fills the chart sheets whose charts have series, once the worksheets those refer to exist.</summary>
+    private static void ProjectChartSheetCharts(LegacyXlsWorkbook workbook, ExcelDocument document, CancellationToken token) {
+        if (workbook.ChartSheets.Count == 0) return;
+        ILookup<string?, LegacyXlsChartRecord> bySheet = workbook.ChartRecords.ToLookup(record => record.SheetName);
+        ExcelSheet? host = document.Sheets.FirstOrDefault();
+        foreach (XlsChartSheet source in workbook.ChartSheets) {
+            token.ThrowIfCancellationRequested();
+            LegacyXlsChartRecord[] records = bySheet[source.Name].ToArray();
+            if (!records.Any(record => record.RecordType == 0x1003)) continue; // The sheet of an empty chart stays empty.
+            ExcelChart? target = document.ChartSheets.FirstOrDefault(sheet => sheet.Name == source.Name)?.Chart;
+            if (host != null && target != null && LegacyXlsEditableChart.TryCreate(records, host, anchor: null) is { } chart) {
+                document.MoveChartToExistingChartSheet(chart.Write(host, workbook), target);
+                ReportChartLosses(workbook, chart, source.Name, records[0].RecordOffset);
+                continue;
+            }
+            workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-sheet-unprojected",
+                $"The chart on the chart sheet '{source.Name}' has no series that can be read; the sheet shows an empty chart.",
+                sheetName: source.Name, recordOffset: records[0].RecordOffset));
+        }
+    }
+
+    private static void ReportChartLosses(LegacyXlsWorkbook workbook, LegacyXlsEditableChart chart, string sheet, int offset) {
+        foreach (string loss in chart.Losses)
+            workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-detail-unprojected",
+                $"A chart on '{sheet}' was read without {loss}.", sheetName: sheet, recordOffset: offset, detailCode: "Chart:Detail"));
     }
 
     private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {

@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Doughnut, bubble, radar and stock charts, logarithmic axes, drop and high-low lines and up/down bars are saved to .xls files and read from them. 3-D and pie-of-pie charts are read from .xls files too."
+}

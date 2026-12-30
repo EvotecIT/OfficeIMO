@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private bool VariesColors(Group group) => group.Node.Child(C, "varyColors") is var vary && vary.Exists && vary.BoolVal() != false
-            && (group.Kind == "pieChart" || _series.Count == 1 && group.Kind != "areaChart");
+            && (group.IsRound || _series.Count == 1 && group.Kind != "areaChart");
 
         private void WriteSeriesFormat(Series series, int index) {
             Group group = _groups[series.Group];
@@ -160,7 +160,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode filled, OfficeXmlNode outlined, OfficeColor automatic,
             OfficeXmlNode marker, int explosion, OfficeXmlNode inverts) {
-            bool isLine = group.Kind is "lineChart" or "scatterChart";
+            bool isLine = group.DrawsLines;
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
             Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
@@ -170,13 +170,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ReadFill(filled, null);
                 WriteAutomaticArea();
             } else {
-                areaRecord = WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(inverts));
+                areaRecord = WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind is "barChart" or "bubbleChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(inverts));
             }
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {
                 if (OfficeOpenXmlChartPlotDetails.IsSmoothed(series.Node)) WriteRecord(0x105d, 1);
-                markerRecord = WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic);
+                markerRecord = WriteMarker(series, group, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic);
             }
+            if (series.Node.Child(C, "bubble3D").BoolVal() == true) WriteRecord(0x105d, 2);
             if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
             EnterBlock(DataFormatBlock, index, point ?? 0xffff);
             WriteExactLine(0, line, lineRecord, areaRecord);
@@ -188,11 +189,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private OfficeColor? ResolveLineColor(OfficeXmlNode properties) =>
             properties.Child(A, "ln").Child(A, "solidFill") is var fill && fill.Exists ? ResolveColor(fill) : null;
 
-        private byte[] WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic) {
+        private byte[] WriteMarker(Series series, Group group, OfficeXmlNode marker, OfficeColor automatic) {
             string? symbol = marker.ChildVal(C, "symbol");
             if (symbol == "picture") Lose("picture markers");
             int kind = symbol switch {
                 "none" => 0,
+                null when group.Kind == "radarChart" && group.Node.ChildVal(C, "radarStyle") != "marker" => 0,
                 "square" => 1,
                 "diamond" => 2,
                 "triangle" => 3,
@@ -238,14 +240,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return own.Exists ? own : series.Parent.Child(C, "dLbls");
         }
 
-        // 1 value, 2 percent, 4 category and percent, 16 category, 64 series name.
+        // 1 value, 2 percent, 4 category and percent, 16 category, 32 bubble size, 64 series name.
         private int ReadLabelFlags(Series series) {
             OfficeXmlNode labels = LabelsOf(series.Node);
             if (labels.Child(C, "dLbl").Exists) Lose("labels of single points");
             if (labels.IsNone || labels.Child(C, "delete").BoolVal() == true) return 0;
             bool Shows(string name) => labels.Child(C, name) is var show && show.Exists && show.BoolVal() != false;
-            bool isPie = _groups[series.Group].Kind == "pieChart", category = Shows("showCatName"), percent = isPie && Shows("showPercent");
-            return (Shows("showVal") ? 1 : 0) | (percent ? 2 : 0) | (percent && category ? 4 : 0) | (category ? 0x10 : 0) | (Shows("showSerName") ? 0x40 : 0);
+            bool isPie = _groups[series.Group].IsRound, category = Shows("showCatName"), percent = isPie && Shows("showPercent");
+            return (Shows("showVal") ? 1 : 0) | (percent ? 2 : 0) | (percent && category ? 4 : 0) | (category ? 0x10 : 0) | (Shows("showSerName") ? 0x40 : 0)
+                | (_groups[series.Group].Kind == "bubbleChart" && Shows("showBubbleSize") ? 0x20 : 0);
         }
 
         // The font, place and number format of a series' labels are a text linked to all its points.
@@ -255,7 +258,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode labels = LabelsOf(series.Node), format = labels.Child(C, "numFmt");
             if (labels.Child(C, "separator").Exists) Lose("separator of label parts");
             int textFlags = 0x10 | (labels.Child(C, "showLegendKey").BoolVal() == true ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
-                | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
+                | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x20) != 0 ? 0x2000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
             int place = labels.ChildVal(C, "dLblPos") switch {
                 "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0
             };
@@ -346,7 +349,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private (int X, int Y, int Width, int Height) EstimateLegend(string position) {
             bool isVertical = position is not ("t" or "b");
             double lineHeight = 14d, letterWidth = 5.5d;
-            int[] lengths = _groups[0].Kind == "pieChart"
+            int[] lengths = _groups[0].IsRound
                 ? _series[0].Categories?.Cache.Children(C, "pt").ToList().Select(point => (point.ChildText(C, "v") ?? "").Length).ToArray() ?? new[] { 2 }
                 : _series.Select(series => (series.NameText ?? "Series").Length).ToArray();
             if (lengths.Length == 0) lengths = new[] { 4 };

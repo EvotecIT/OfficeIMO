@@ -29,12 +29,16 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [InlineData(OfficeChartType.AreaStacked100)]
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Scatter)]
+    [InlineData(OfficeChartType.Doughnut)]
+    [InlineData(OfficeChartType.Bubble)]
+    [InlineData(OfficeChartType.Radar)]
+    [InlineData(OfficeChartType.Stock)]
     public void ChartKeepsItsTypeSeriesTitlesAndScale(OfficeChartType type) {
         using ExcelDocument document = CreateWorkbook(type, out ExcelChart chart);
-        if (type != OfficeChartType.Pie) {
+        if (type is not (OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.Radar)) {
             chart.SetCategoryAxisTitle("Quarter", OfficeChartAxisGroup.Primary);
             chart.SetValueAxisTitle("Revenue", OfficeChartAxisGroup.Primary);
-            if (type == OfficeChartType.Scatter) chart.SetScatterYAxisScale(0, 40, 10);
+            if (type is OfficeChartType.Scatter or OfficeChartType.Bubble) chart.SetScatterYAxisScale(0, 40, 10);
             else chart.SetValueAxisScale(0, 40, 10);
         }
 
@@ -43,8 +47,48 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
         Assert.Equal(Describe(expected), Describe(actual));
         Assert.Equal(Titles(expected), Titles(actual));
+        Assert.Equal(expected.Descendants(C + "hiLowLines").Count(), actual.Descendants(C + "hiLowLines").Count());
         Assert.Equal(expected.Descendants(C + "majorGridlines").Count(), actual.Descendants(C + "majorGridlines").Count());
-        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap", "delete", "tickLblPos", "crosses" }) Assert.Equal(Values(expected, name), Values(actual, name));
+        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap", "delete", "tickLblPos", "crosses",
+                     "holeSize", "bubbleScale", "sizeRepresents", "radarStyle" }) Assert.Equal(Values(expected, name), Values(actual, name));
+    }
+
+    [Fact]
+    public void LogarithmicAxisKeepsItsLimits() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, logScale: true);
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail });
+
+        XElement axis = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "valAx").Single();
+        Assert.Equal(new[] { "1", "1000", "10", "10" }, new[] { "min", "max", "majorUnit", "logBase" }.Select(name => Values(axis, name).Single()));
+        // The format holds the powers of ten.
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(saved));
+        Assert.Equal(3d, import.Workbook.ChartRecords.Single(record => record.ValueRange != null).ValueRange!.Maximum, 9);
+    }
+
+    [Fact]
+    public void LinesAndBarsBetweenSeriesAreKept() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "lineChart").Single().Elements(C + "ser").Last().AddAfterSelf(
+            new XElement(C + "dropLines", Look("112233", 28575)), new XElement(C + "hiLowLines", Look("445566", 28575)),
+            new XElement(C + "upDownBars", new XElement(C + "gapWidth", new XAttribute("val", 80)),
+                new XElement(C + "upBars", Fill("00AA00")), new XElement(C + "downBars"))));
+
+        XElement group = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "lineChart").Single();
+        // Each bar has a block of its own for its exact border.
+        Assert.True(OfficeCompoundFileReader.TryRead(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }), out OfficeCompoundFile? file, out string? error), error);
+        Assert.Equal(new[] { 0, 1 }, BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new()).Where(record => record.Type == 0x0852 && record.Payload[4] == 0x0f).Select(record => (int)record.Payload[8]));
+
+        Assert.Equal(new[] { "dropLines", "hiLowLines", "upDownBars" }, group.Elements().Select(item => item.Name.LocalName).Where(name => name.EndsWith("Lines") || name.EndsWith("Bars")));
+        Assert.Equal(new[] { "112233", "445566" }, new[] { "dropLines", "hiLowLines" }.Select(name => Color(group.Element(C + name)!)));
+        XElement bars = group.Element(C + "upDownBars")!;
+        // Bars without a look of their own get the color that the style of the chart gives them.
+        Assert.Equal(new[] { "00AA00", "464951" }, new[] { "upBars", "downBars" }.Select(name => Color(bars.Element(C + name)!)));
+        Assert.Equal(new[] { "80" }, Values(bars, "gapWidth"));
+
+        static XElement Look(string color, int width) => new(C + "spPr", new XElement(A + "ln", new XAttribute("w", width), Solid(color)));
+        static XElement Fill(string color) => new(C + "spPr", Solid(color));
+        static XElement Solid(string color) => new(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", color)));
     }
 
     [Fact]
@@ -424,7 +468,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
     [Fact]
     public void ChartTypeWithoutSupportIsRefusedOrLeftOutWhileOthersAreKept() {
-        using ExcelDocument document = CreateWorkbook(OfficeChartType.Doughnut, out _);
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Column3DClustered, out _);
         document.Sheets[0].AddChart(OfficeChartType.ColumnClustered, Ranges(2), new ExcelChartOptions { Title = "Kept", Row = 30, Column = 5 });
 
         Assert.Throws<OfficeConversionException>(() => ReadCharts(document, strict: true, out _));
@@ -433,7 +477,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "Kept" }, Titles(kept));
         OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
         Assert.Equal(OfficeConversionLossKind.Omission, lost.LossKind);
-        Assert.Contains("doughnut", lost.Message, StringComparison.Ordinal);
+        Assert.Contains("3-D", lost.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -468,16 +512,23 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         new ExcelChartSeriesRange("North", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("South", "A2:A5", "C2:C5")
     }.Take(count).ToArray());
 
-    private static ExcelDocument CreateWorkbook(OfficeChartType type, out ExcelChart chart) {
+    internal static ExcelDocument CreateWorkbook(OfficeChartType type, out ExcelChart chart) {
         ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Sales");
         for (int row = 2; row <= 5; row++) {
-            if (type == OfficeChartType.Scatter) sheet.Cell(row, 1).Value(row * 1.5d);
+            if (type is OfficeChartType.Scatter or OfficeChartType.Bubble) sheet.Cell(row, 1).Value(row * 1.5d);
             else sheet.Cell(row, 1).Value("Q" + (row - 1));
             sheet.Cell(row, 2).Value(row * 3d);
             sheet.Cell(row, 3).Value(20d - row);
+            if (type == OfficeChartType.Stock) sheet.Cell(row, 4).Value(row + 5d);
         }
-        chart = sheet.AddChart(type, Ranges(type is OfficeChartType.Pie or OfficeChartType.Doughnut ? 1 : 2), new ExcelChartOptions { Title = "Sales", Row = 2, Column = 5 });
+        ExcelChartDataRange data = type switch {
+            OfficeChartType.Pie or OfficeChartType.Doughnut => Ranges(1),
+            OfficeChartType.Bubble => ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("North", "A2:A5", "B2:B5", "C2:C5") }),
+            OfficeChartType.Stock => ExcelChartDataRange.From(new[] { "C", "D", "B" }.Select(column => new ExcelChartSeriesRange(column, "A2:A5", $"{column}2:{column}5")).ToArray()),
+            _ => Ranges(2)
+        };
+        chart = sheet.AddChart(type, data, new ExcelChartOptions { Title = "Sales", Row = 2, Column = 5 });
         return document;
     }
 
