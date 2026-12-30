@@ -6,6 +6,8 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.LegacyXls.Projection;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -613,6 +615,23 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Single(kept.Elements(A + "noFill"));
         XElement line = kept.Element(A + "ln")!;
         Assert.Equal(new[] { "28575", "C00000", "dash" }, new[] { line.Attribute("w")!.Value, line.Descendants(A + "srgbClr").Single().Attribute("val")!.Value, line.Element(A + "prstDash")!.Attribute("val")!.Value });
+    }
+
+    /// <summary>A border can be automatic, and a point without a fill can hold an unused color. Neither is written by the library.</summary>
+    [Fact]
+    public void HiddenPointsOfAnUnfilledSeriesStayHidden() {
+        static LegacyXlsChartLineFormat Line(ushort style, bool automatic) => new("#000000", style, "", 0, "", automatic, false, false, 8);
+        var source = new LegacyXlsEditableChart.Series { HasNoFill = true };
+        source.Line.Line = Line(0, automatic: true);
+        var point = new LegacyXlsEditableChart.Look { Area = new("#FFFFFF", "#FFFFFF", 0, "", false, false, 9, 9), Fill = "#4472C4" };
+        point.Border.Line = Line(5, automatic: false);
+        source.PointLooks[1] = point;
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+
+        chart.SetLegacyPoints(0, source);
+
+        XElement look = Assert.Single(ReadCharts(document)).Descendants(C + "dPt").Single().Element(C + "spPr")!;
+        Assert.Equal(new[] { "noFill", "ln/noFill" }, look.Elements().Select(node => node.Name.LocalName + string.Concat(node.Elements().Select(child => "/" + child.Name.LocalName))));
     }
 
     [Fact]

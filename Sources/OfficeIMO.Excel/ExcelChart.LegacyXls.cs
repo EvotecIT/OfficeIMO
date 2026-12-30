@@ -58,11 +58,12 @@ public sealed partial class ExcelChart {
         ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
             foreach (KeyValuePair<int, LegacyXls.Projection.LegacyXlsEditableChart.Look> point in source.PointLooks) {
                 LegacyXls.Projection.LegacyXlsEditableChart.Look look = point.Value;
-                OfficeColor? fill = OfficeColor.TryParse(look.Fill, out OfficeColor color) ? color : null;
+                // A point without a fill can still hold an unused color.
+                OfficeColor? fill = !look.HasNoFill && OfficeColor.TryParse(look.Fill, out OfficeColor color) ? color : null;
                 LegacyXlsChartLineFormat? line = look.Border.Line;
                 // A point without a fill states its border, which is all that shows of it. Others follow the border of their series.
                 bool isBordered = line is { Style: not 5 } && (look.HasNoFill || !line.Automatic && !look.Border.LooksLike(source.Line)) && OfficeColor.TryParse(line.RgbHex, out _);
-                bool hidesBorder = line is { Style: 5 } && source.Line.Line is { Style: not 5, Automatic: false };
+                bool hidesBorder = line is { Style: 5 } && source.Line.Line is { Style: not 5 } border && (!border.Automatic || source.HasNoFill);
                 if (fill == null && !look.HasNoFill && !isBordered && !hidesBorder) continue;
                 OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fill, noFill: look.HasNoFill,
                     outlineColor: isBordered ? OfficeColor.Parse(line!.RgbHex) : null, outlineWidth: isBordered ? look.Border.Width : null, showOutline: isBordered ? true : hidesBorder ? false : null));
