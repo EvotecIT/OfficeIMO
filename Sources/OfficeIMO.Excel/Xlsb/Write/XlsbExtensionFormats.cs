@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var indexes = new Dictionary<string, uint>(StringComparer.Ordinal);
             foreach (OfficeXmlNode format in XlsbStylesheetPartWriter.DifferentialFormats(_stylesheet)) {
                 uint index = (uint)_existing++;
-                if (_partial?.Contains((int)index) == true) continue;
+                if (IsPartial(index)) continue;
                 try {
                     string key = Convert.ToBase64String(XlsbDifferentialFormatCodec.CreateRecord(format).Payload);
                     if (!indexes.ContainsKey(key)) indexes.Add(key, index);
@@ -50,6 +50,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             return indexes;
         }
+
+        /// <summary>Whether a format holds more in the file than the style sheet shows, so a copy of it would lose that.</summary>
+        internal bool IsPartial(uint index) => index <= int.MaxValue && _partial?.Contains((int)index) == true;
 
         internal bool HasAdditions => _added.Count != 0;
 

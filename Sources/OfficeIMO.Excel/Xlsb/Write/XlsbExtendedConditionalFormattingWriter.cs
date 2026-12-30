@@ -94,6 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             if (XlsbWorkbookMarkup.ReadUInt32(rule, "dxfId") is uint index) {
                 if (index >= formats.Value.Length) throw Ordinary.Refuse(context.Sheet.Name, $"a rule that refers to missing differential format {index}");
+                if (context.ExtensionFormats?.IsPartial(index) == true) throw Ordinary.Refuse(context.Sheet.Name, "a rule with a format that could not be read completely");
                 OfficeXmlNode copy = XlsbFutureRecord.Append2010(target, "dxf");
                 foreach (OfficeXmlNode part in formats.Value[index].Children()) copy.Append(part);
             }
