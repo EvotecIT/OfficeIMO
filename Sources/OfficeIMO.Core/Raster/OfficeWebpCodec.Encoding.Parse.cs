@@ -17,7 +17,7 @@ internal static partial class OfficeWebpCodec {
     /// whether a pixel hits the cache does not depend on the parse.
     /// </summary>
     private static Vp8lTokens CreateVp8lCostedTokens(uint[] pixels, int width, Vp8lEncoderSettings settings, bool literalsPay,
-        Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits) {
+        Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits, int? fixedCacheBits = null) {
         int count = pixels.Length;
         int attempts = literalsPay ? 2 : settings.MatchAttempts;
         int maximumCacheBits = settings.MaximumCacheBits, passes = settings.ParsePasses;
@@ -83,7 +83,7 @@ internal static partial class OfficeWebpCodec {
             int startPasses = start == null && !bothStarts ? 1 : passes;
             int passCacheBits = 0;
             for (int pass = 0; pass < startPasses; pass++) {
-                passCacheBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, workspace, cancellationToken, out _);
+                passCacheBits = fixedCacheBits ?? SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, workspace, cancellationToken, out _);
                 Vp8lEntropyPlan plan = CreateVp8lSingleGroupPlan(tokens, pixels, passCacheBits, cancellationToken);
                 var model = new Vp8lCostModel(plan.Groups[0]);
                 // The previous parse is no longer needed once its code is fitted.
@@ -103,7 +103,7 @@ internal static partial class OfficeWebpCodec {
                 bestBits = bits;
                 workspace.Return(best);
                 best = tokens;
-                cacheBits = finalBits;
+                cacheBits = fixedCacheBits ?? finalBits;
             } else {
                 workspace.Return(tokens);
             }

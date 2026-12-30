@@ -80,6 +80,60 @@ public sealed class DrawingWebpLosslessCancellationTests {
         Assert.Equal(original, decoded!.GetPixels());
     }
 
+    [Theory]
+    [InlineData(OfficeImageEncodingEffort.Fast, 12)]
+    [InlineData(OfficeImageEncodingEffort.Balanced, 26)]
+    [InlineData(OfficeImageEncodingEffort.Smallest, 26)]
+    public void LittleMemoryStillCompressesEveryKindOfContentExactly(OfficeImageEncodingEffort effort, int megabytes) {
+        OfficeRasterImage image = CreateMixedImage(700, 601);
+        byte[] original = image.GetPixels();
+        var options = new OfficeWebpEncodeOptions {
+            Effort = effort, RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - original.Length - megabytes * 1024L * 1024L
+        };
+
+        byte[] encoded = OfficeWebpCodec.Encode(image, options);
+
+        Assert.True(encoded.Length < original.Length / 2, $"{encoded.Length} of {original.Length} bytes");
+        Assert.True(OfficeWebpCodec.TryDecode(encoded, out OfficeRasterImage? decoded));
+        Assert.Equal(original, decoded!.GetPixels());
+    }
+
+    [Fact]
+    public void LargeImagesAreCompressedExactlyAndCanBeCancelledMidway() {
+        OfficeRasterImage image = CreateMixedImage(2300, 1901);
+        byte[] original = image.GetPixels();
+
+        byte[] encoded = OfficeWebpCodec.Encode(image);
+
+        Assert.True(encoded.Length < original.Length / 2, $"{encoded.Length} of {original.Length} bytes");
+        Assert.True(OfficeWebpCodec.TryDecode(encoded, out OfficeRasterImage? decoded));
+        Assert.Equal(original, decoded!.GetPixels());
+        using var cancellation = new CancellationTokenSource();
+        using var output = new MemoryStream();
+        int blocks = 0;
+        Assert.Throws<OperationCanceledException>(() => OfficeWebpCodec.EncodeTo(image, output, null, null, cancellation.Token,
+            _ => { if (++blocks == 700) cancellation.Cancel(); }));
+        Assert.Equal(700, blocks);
+        Assert.Equal(0, output.Length);
+    }
+
+    /// <summary>Noise, a smooth gradient, line drawings with repeats, and partly transparent flat areas.</summary>
+    private static OfficeRasterImage CreateMixedImage(int width, int height) {
+        var random = new Random(7);
+        var image = new OfficeRasterImage(width, height);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                bool left = x < width / 2;
+                image.SetPixel(x, y, y < height / 3
+                    ? left ? OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256))
+                        : OfficeColor.FromRgb((byte)(x * 255 / width), (byte)(y * 255 / height), (byte)((x + y) / 16 % 256))
+                    : left ? (x * 7 + y * 3) % 40 < 3 || y % 24 == 0 ? OfficeColor.Black : OfficeColor.White
+                        : OfficeColor.FromRgba((byte)(x / 50 * 40), 90, (byte)(y / 50 * 30), (byte)(255 - x / 90 * 20)));
+            }
+        }
+        return image;
+    }
+
     private static OfficeRasterImage CreateRepeatedImage(bool transparency) {
         var image = new OfficeRasterImage(257, 193);
         for (int y = 0; y < image.Height; y++) {
