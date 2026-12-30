@@ -139,6 +139,15 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The pivot caches that could be decoded.</summary>
         internal List<XlsbPivotCache> PivotCaches { get; } = new List<XlsbPivotCache>();
 
+        /// <summary>The slicer and timeline caches the workbook lists.</summary>
+        internal List<(Biff12.XlsbFilterControlKind Kind, string RelationshipId)> FilterControlIds { get; } = new();
+
+        /// <summary>The slicer and timeline caches, when all of them could be decoded.</summary>
+        internal List<XlsbFilterControlPart> FilterControls { get; } = new();
+
+        /// <summary>Whether the workbook has slicers or timelines that stay in their native parts only.</summary>
+        internal bool HasUndecodedFilterControls { get; set; }
+
         /// <summary>Decoded parts with content that only their native form keeps.</summary>
         internal HashSet<string> PartiallyDecodedParts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

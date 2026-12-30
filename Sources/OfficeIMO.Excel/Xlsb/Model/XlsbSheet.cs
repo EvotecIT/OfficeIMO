@@ -124,6 +124,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The pivot tables that could be decoded.</summary>
         internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
 
+        /// <summary>The relationships of the worksheet's slicers and timelines.</summary>
+        internal List<(Biff12.XlsbFilterControlKind Kind, string RelationshipId)> FilterControlIds { get; } = new();
+
+        /// <summary>The slicers and timelines of the worksheet, when those of the workbook could be decoded.</summary>
+        internal List<XlsbFilterControlPart> FilterControls { get; } = new();
+
         internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 
         internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);

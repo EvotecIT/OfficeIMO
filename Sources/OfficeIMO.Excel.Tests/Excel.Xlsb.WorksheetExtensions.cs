@@ -534,9 +534,9 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     }
 
     [Fact]
-    public void Slicers_are_reported_and_leave_the_other_extensions_alone() {
-        const string slicers = "<ext uri='{A8765BA9-456A-4dab-B4F3-ACF838C121DE}'><x14:slicerList/></ext>";
-        using ExcelDocument document = Load(CreateWorkbook(Rules + Sparklines + slicers));
+    public void An_unknown_extension_is_reported_and_leaves_the_others_alone() {
+        const string unknown = "<ext uri='{11111111-2222-3333-4444-555555555555}'><x14:unknown/></ext>";
+        using ExcelDocument document = Load(CreateWorkbook(Rules + Sparklines + unknown));
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         AssertSame(Describe(CreateWorkbook(Rules + Sparklines)), loaded);

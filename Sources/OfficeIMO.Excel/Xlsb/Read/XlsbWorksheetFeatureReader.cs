@@ -24,6 +24,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private OfficeXmlNode _extensions;
         private OfficeXmlNode _sortState;
         private bool _sawSortState;
+        private ushort _futureVersion;
 
         internal XlsbWorksheetFeatureReader(XlsbSheet sheet, XlsbWorkbook workbook, int sheetIndex, string partName, XlsbImportOptions options) {
             Sheet = sheet;
@@ -98,7 +99,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             || TryReadSortState(record)
             || TryReadPhoneticSettings(record)
             || TryReadHeaderPictures(record)
-            || TryReadCommentDrawing(record);
+            || TryReadCommentDrawing(record)
+            || TryReadFilterControls(record);
+
+        private bool TryReadFilterControls(XlsbRecord record) {
+            // The version of the block tells slicers of pivot tables from those of tables.
+            if (record.Type == XlsbFutureRecord.BrtFRTBegin && record.Data.Length >= 2) _futureVersion = BitConverter.ToUInt16(record.Data, 0);
+            if (XlsbFilterControlKind.FindWorksheetKind(record, _futureVersion) is not { } kind) return false;
+            if (kind.ReadReference(record) is { } id) Sheet.FilterControlIds.Add((kind, id));
+            return true;
+        }
 
         private bool TryReadSortState(XlsbRecord record) {
             if (record.Type is < XlsbSortStateCodec.BrtBeginSortState or > XlsbSortStateCodec.BrtEndSortCond) return false;

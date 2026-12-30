@@ -833,11 +833,12 @@ sheet can be added and changed as well. An editable range for named Windows user
 is kept, and saving is refused when the ranges of its sheet were changed.
 
 A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
-links to other workbooks, sparklines, threaded comments, pictures in cells,
-linked data types, VBA project, custom XML
+links to other workbooks, slicers and timelines with their styles, sparklines,
+threaded comments, pictures in cells, linked data types, VBA project, custom XML
 parts, printer settings, header and footer pictures, dynamic arrays, custom table
 styles, sort orders and window position. Tables, drawings and comments can be
-added to a workbook loaded from XLSB. Slicers, timelines, chart sheets, embedded
+added to a workbook loaded from XLSB, and its slicers and timelines can be added,
+changed and removed. Slicers of OLAP cubes, embedded
 objects and pivot tables on OLAP or external data cannot be written yet: the save
 is refused with a list of them, or leaves them out and reports each one with
 `LossPolicy = OfficeLossPolicy.Report`.

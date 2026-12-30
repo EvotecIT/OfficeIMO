@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         internal const int BrtEndTableStyles = 509;
         internal const int BrtBeginColorPalette = 473;
         internal const int BrtEndColorPalette = 474;
+        private const int BrtACBegin = 37, BrtACEnd = 38, BrtUid = 3072;
         private const int BrtBeginTableStyle = 510;
         private const int BrtEndTableStyle = 511;
         private const int BrtTableStyleElement = 512;
@@ -63,7 +64,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 ushort flags = (ushort)((XlsbWorkbookMarkup.ReadBoolean(style, "pivot") ?? true ? 0x02 : 0)
                     | (XlsbWorkbookMarkup.ReadBoolean(style, "table") ?? true ? 0x04 : 0));
                 XlsbPayloadWriter.WriteUInt16(payload, flags);
-                XlsbPayloadWriter.WriteUInt32(payload, checked((uint)elements.Length));
+                // The count of a slicer or timeline style includes the elements that the extension of the style holds.
+                uint count = (flags & 0x06) == 0 && XlsbWorkbookMarkup.ReadUInt32(style, "count") is { } total && total > elements.Length && total <= ElementTypes.Length ? total : (uint)elements.Length;
+                XlsbPayloadWriter.WriteUInt32(payload, count);
                 XlsbPayloadWriter.WriteNullableWideString(payload, name);
                 XlsbRecordWriter.Write(output, BrtBeginTableStyle, payload.ToArray());
             }
@@ -135,6 +138,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             for (int index = 1; index < records.Count - 1; index++) {
                 cursor = new XlsbBinaryCursor(records[index].Data);
                 switch (records[index].Type) {
+                    case BrtACBegin when style.IsNone && index + 2 < records.Count && records[index + 1].Type == BrtUid && records[index + 2].Type == BrtACEnd:
+                        index += 2; // the revision id of the style, which the model doesn't have
+                        break;
                     case BrtBeginTableStyle when style.IsNone: {
                         ushort flags = cursor.ReadUInt16();
                         uint count = cursor.ReadUInt32();

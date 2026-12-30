@@ -5292,7 +5292,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:modern-to-legacy",
@@ -5502,7 +5502,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:modern-to-legacy",
@@ -7807,12 +7807,12 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
       "operation":"Create",
-      "state":"Rejected",
+      "state":"Partial",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:new-legacy-write",
@@ -8022,7 +8022,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:new-legacy-write",
@@ -8241,12 +8241,12 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
       "operation":"Read",
-      "state":"Preserved",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-import",
@@ -8456,7 +8456,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-import",
@@ -8680,7 +8680,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-edit",
@@ -8890,7 +8890,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-edit",
@@ -9114,7 +9114,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-preserve",
@@ -9324,7 +9324,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-preserve",
@@ -9543,12 +9543,12 @@
       "targetFormatId":"Excel",
       "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
       "operation":"Convert",
-      "state":"Partial",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-to-modern",
@@ -9758,7 +9758,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-to-modern",
