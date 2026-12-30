@@ -254,4 +254,18 @@ public sealed class HtmlPaintEffectTests {
         Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported
             && item.Detail == "unknown-property=3px");
     }
+
+    // Equal boxes share their border strokes, but a corner shape strokes them along another line.
+    [Fact]
+    public void BordersOfSquareCornerShapesDoNotDependOnTheBoxesBefore() {
+        const string plain = "<div style='width:60px;height:40px;border:8px solid red;border-right-color:blue'></div>";
+        const string shaped = "<div id='shaped' style='width:60px;height:40px;border:8px solid red;border-right-color:blue;border-radius:10px;corner-shape:square'></div>";
+
+        static double[] StrokeWidths(string html) => HtmlRenderEngine.Render(html).Pages[0].Visuals.OfType<HtmlRenderShape>()
+            .Where(shape => shape.Source?.Contains("#shaped") == true).Select(shape => shape.Shape.StrokeWidth).ToArray();
+
+        double[] alone = StrokeWidths(shaped);
+        Assert.NotEmpty(alone);
+        Assert.Equal(alone, StrokeWidths(plain + shaped));
+    }
 }

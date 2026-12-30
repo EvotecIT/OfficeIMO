@@ -8,6 +8,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private const int MaximumSharedBoxShapes = 1024;
     private readonly Dictionary<BoxShapeKey, OfficeShape> _boxShapes = new();
 
+    // Corners with a corner shape are stroked along another line, also when the shape is square and the radii are zero.
+    private static bool SharesBoxShape(HtmlResolvedBorderRadii radii) => radii.IsZero && !radii.HasCornerShapes;
+
     private void KeepBoxShape(BoxShapeKey key, OfficeShape shape) {
         if (_boxShapes.Count >= MaximumSharedBoxShapes) _boxShapes.Clear();
         _boxShapes[key] = shape;

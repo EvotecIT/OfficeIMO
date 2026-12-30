@@ -195,7 +195,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double innerHeight = height - inset * 2D;
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
         var key = new BoxShapeKey(BoxShapeKind.Border, width, height, color, strokeWidth, style, inset);
-        if (radii.IsZero && _boxShapes.TryGetValue(key, out OfficeShape? shared)) {
+        if (SharesBoxShape(radii) && _boxShapes.TryGetValue(key, out OfficeShape? shared)) {
             visuals.Add(HtmlRenderShape.CreateShared(shared, x, y, visuals.Count, source));
             return;
         }
@@ -222,7 +222,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.ClipPath = CreateBoxClipPath(width, height, radii);
-        if (radii.IsZero) KeepBoxShape(key, shape);
+        if (SharesBoxShape(radii)) KeepBoxShape(key, shape);
         visuals.Add(HtmlRenderShape.CreateShared(shape, x, y, visuals.Count, source));
     }
 
@@ -357,7 +357,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBorderInsets? boxBorderInsets = null,
         double insetFraction = 0D) {
         OfficeShape? shape;
-        bool shares = radii.IsZero;
+        bool shares = SharesBoxShape(radii);
         HtmlRenderBorderInsets keyInsets = boxBorderInsets.GetValueOrDefault();
         var key = new BoxShapeKey(boxBorderInsets.HasValue ? BoxShapeKind.BoxSide : BoxShapeKind.Side, width, height, color, strokeWidth, style,
             insetFraction, edge, keyInsets.Left, keyInsets.Top, keyInsets.Right, keyInsets.Bottom);
