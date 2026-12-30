@@ -17,6 +17,9 @@ internal sealed record OfficeChartSecondaryAxisLook(OfficeChartAxisLine Line, Of
     internal (int Gap, int Overlap)? Bars { get; init; }
 }
 
+/// <summary>The label text of a primary value axis whose look differs from that of the category axis.</summary>
+internal sealed record OfficeChartAxisText(bool Horizontal, OfficeColor Color, OfficeLength FontSize, string? FontFamily, OfficeFontStyle? FontStyle);
+
 /// <summary>Independent numeric scale and label format for a chart value axis.</summary>
 public sealed class OfficeChartValueAxisLayout {
     /// <summary>Creates a linear axis scale with optional explicit bounds, tick units, and numeric formatting.</summary>
@@ -81,6 +84,18 @@ public sealed class OfficeChartValueAxisLayout {
     internal OfficeChartValueAxisLayout WithLook(OfficeChartSecondaryAxisLook look) {
         var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
         copy.Look = look;
+        return copy;
+    }
+
+    /// <summary>What the labels of an axis read from a file are divided by, and the name of that unit when it is shown.</summary>
+    internal double? DisplayUnitDivisor { get; private set; }
+    internal string? DisplayUnitLabel { get; private set; }
+
+    /// <summary>Copies the axis with the display units read from a file.</summary>
+    internal OfficeChartValueAxisLayout WithDisplayUnits(double? divisor, string? label) {
+        var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
+        copy.DisplayUnitDivisor = divisor;
+        copy.DisplayUnitLabel = label;
         return copy;
     }
 

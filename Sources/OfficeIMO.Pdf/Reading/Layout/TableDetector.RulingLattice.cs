@@ -24,8 +24,11 @@ internal static partial class TableDetector {
         PdfUnderstandingPageContext context = candidates.Context;
         var result = new List<PdfStructuredTable>();
         (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetLatticeRules();
-        if (horizontal.Count < 2 || vertical.Count < 2 ||
-            (long)horizontal.Count * vertical.Count > MaximumLatticeIntersectionChecks) return result;
+        if (horizontal.Count < 2 || vertical.Count < 2) return result;
+        if ((long)horizontal.Count * vertical.Count > MaximumLatticeIntersectionChecks) {
+            context.SkippedTableBorders = true;
+            return result;
+        }
 
         // Union-find over rules that touch.
         int count = horizontal.Count + vertical.Count;

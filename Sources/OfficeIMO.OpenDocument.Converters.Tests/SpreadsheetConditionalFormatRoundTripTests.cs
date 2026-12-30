@@ -105,6 +105,25 @@ public sealed class SpreadsheetConditionalFormatRoundTripTests {
         Assert.Equal(new[] { "0", "2", "5", "9" }, icons.IconSetThresholds.Select(threshold => threshold.Value));
     }
 
+    [Fact]
+    public void AveragesWithStandardDeviationsBecomeFormulas() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        foreach ((bool above, string range) in new[] { (true, "B2:B9"), (false, "D4:D5 C3") })
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Range = range, Type = ExcelConditionalFormatType.AboveAverage, AboveAverageAbove = above, AboveAverageStdDev = 2, DifferentialFillColor = Fill
+            });
+
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        AssertAllConverted(conversion.Report, 2);
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes())).ToExcel();
+        // Excel measures the deviation of all values and marks a value on the bound too.
+        Assert.Equal(new[] {
+            "AND(ISNUMBER(B2),B2>=AVERAGE($B$2:$B$9)+2*STDEVP($B$2:$B$9))",
+            "AND(ISNUMBER(C3),C3<=AVERAGE($D$4:$D$5,$C$3:$C$3)-2*STDEVP($D$4:$D$5,$C$3:$C$3))"
+        }, back["Data"].GetConditionalFormattingRules().Select(static rule => rule.Formulas.Single()));
+    }
+
     [Theory]
     [InlineData("C4 B2")]
     [InlineData("B4 C2")]

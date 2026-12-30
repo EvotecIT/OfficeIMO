@@ -425,6 +425,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.PrintFitScale = PrintFitScale;
         target.FlowPlacement = FlowPlacement;
         target.AutoFitWidePrintRoot = AutoFitWidePrintRoot;
+        target.PackedTableRowThreshold = PackedTableRowThreshold;
         target.ClipContinuousSurfaceToViewport = ClipContinuousSurfaceToViewport;
         target.PageNumberOffset = PageNumberOffset;
         target.IsPublicationSection = IsPublicationSection;
@@ -461,6 +462,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     internal double? PrintFitScale { get; set; }
 
     internal bool AutoFitWidePrintRoot { get; set; }
+
+    // Set by a file writer whose pages no caller reads. A paged table with at least this many rows keeps
+    // its finished body rows packed, which takes far less memory and more time to read.
+    internal int? PackedTableRowThreshold { get; set; }
 
     // Set when the pages continue the flow of another document instead of being whole pages.
     internal HtmlRenderFlowPlacement? FlowPlacement { get; set; }

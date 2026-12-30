@@ -24,6 +24,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     continue;
                 }
+                if (visual is HtmlRenderBorderLines borderLines) {
+                    SliceBorderLines(borderLines, start, end, fragment);
+                    continue;
+                }
                 bool containsFlowAnchor = (_pageFloatEntries.Count > 0 || _columnEdgeFloatEntries.Count > 0) && ContainsFlowAnchor(visual);
                 double visualBottom = SliceBottom(visual);
                 if (visual is HtmlRenderShape { CollapsedBorderBoundaryY: double boundary }
@@ -282,6 +286,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         return fragment;
+    }
+
+    /// <summary>Slices the lines of a grid by the rules that <see cref="SliceVisuals"/> has for a single line.</summary>
+    private static void SliceBorderLines(HtmlRenderBorderLines lines, double start, double end, List<HtmlRenderVisual> fragment) {
+        lines.Slice(start, end, line => {
+            // A resumed fragment retains both sides of its starting rule.
+            if (line.CollapsedBorderBoundaryY is double boundary && Math.Abs(boundary - start) <= 0.0001D) return HtmlRenderLineFit.Whole;
+            double bottom = line.LayoutY + line.LayoutHeight;
+            if (Math.Min(end, bottom) <= Math.Max(start, line.LayoutY) + 0.0001D) return HtmlRenderLineFit.Outside;
+            return line.LayoutY >= start - 0.0001D && bottom <= end + 0.0001D ? HtmlRenderLineFit.Whole : HtmlRenderLineFit.Cut;
+        }, part => fragment.Add(part.Translate(0D, -start, fragment.Count)),
+            line => fragment.Add(CreateVerticallyClippedVisualFragment(line, start, Math.Max(start, line.LayoutY),
+                Math.Min(end, line.LayoutY + line.LayoutHeight), fragment.Count)));
     }
 
     private bool ContainsFlowAnchor(HtmlRenderVisual visual) {

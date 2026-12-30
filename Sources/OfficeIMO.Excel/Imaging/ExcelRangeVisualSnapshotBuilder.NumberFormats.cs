@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
             if (format.NumberFormat is not { } number || cell.CoveredByMerge) return cell.Text;
             if (sheet.TryGetIsoDate(cell.Row, cell.Column, out DateTime date, out double serial))
                 return string.IsNullOrWhiteSpace(number.Code) || string.Equals(number.Code, "General", StringComparison.OrdinalIgnoreCase) ? cell.Text
-                    : ExcelNumberFormatDisplay.FormatDateTimeText(date, number.Id, number.Code!, serial, culture) ?? cell.Text;
+                    : ExcelNumberFormatDisplay.FormatDateTimeText(date, number.Id, number.Code!, serial, sheet.Document.DateSystem, culture) ?? cell.Text;
             return sheet.GetCellValueSnapshot(cell.Row, cell.Column).Value switch {
                 // General shows the plain value, not the text of the cell's own format.
                 double value => ExcelNumberFormatDisplay.FormatNumericText(value, number.Id, number.Code,

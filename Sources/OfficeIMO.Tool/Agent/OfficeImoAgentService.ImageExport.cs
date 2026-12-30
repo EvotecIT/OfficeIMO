@@ -36,7 +36,7 @@ internal sealed partial class OfficeImoAgentService {
             _ => throw new AgentUsageException("Image format must be png, jpeg, webp, tiff, or svg.")
         };
         if (scale is <= 0 or > 8 || double.IsNaN(scale)) throw new AgentUsageException("Scale must be greater than 0 and at most 8.");
-        if (maxOutputBytes is < 1 or > 536870912) throw new AgentUsageException("maxOutputBytes must be from 1 through 536870912.");
+        if (maxOutputBytes is < 1 or > PdfWorkflowSettings.MaximumBytes) throw new AgentUsageException("maxOutputBytes must be from 1 through 2147483591.");
         OfficePageSelector? selector;
         try { selector = pages is null ? null : OfficePageSelector.Parse(pages); }
         catch (Exception exception) when (exception is ArgumentException or FormatException) {
@@ -108,7 +108,7 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     private (string Input, string Extension) ResolveImageSource(string path, long maxInputBytes) {
-        if (maxInputBytes is < 1 or > 268435456) throw new AgentUsageException("maxInputBytes must be from 1 through 268435456.");
+        if (maxInputBytes is < 1 or > PdfWorkflowSettings.MaximumBytes) throw new AgentUsageException("maxInputBytes must be from 1 through 2147483591.");
         string input = _pathPolicy.ResolveInput(path);
         string extension = Path.GetExtension(input).ToLowerInvariant();
         if (!File.Exists(input) || !ImageExportExtensions.Contains(extension))

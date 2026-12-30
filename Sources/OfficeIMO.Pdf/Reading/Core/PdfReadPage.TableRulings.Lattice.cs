@@ -16,7 +16,8 @@ public sealed partial class PdfReadPage {
         // A gap wider than this shows as a gap: the line reads as separate dashes.
         private const double MaximumDashGap = 1.5D;
         private const double MinimumRuleLength = 1D;
-        private const int MaximumFills = 16_384;
+        private const int MaximumFills = 65_536;
+        private const int MaximumRules = 32_768;
         private const double FillJoinGap = 0.5D;
         // Where two borders meet, each can be clipped to its own side of their common centre line.
         private const double ClipTolerance = 0.01D;
@@ -37,6 +38,7 @@ public sealed partial class PdfReadPage {
         private readonly PdfChunkedList<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
         private bool _overflow;
+        private bool _tooMany;
 
         internal LatticeRulingCollector(double pageWidth, double pageHeight, Func<double, double, (double X, double Y)> toReadingPoint) {
             _pageWidth = pageWidth;
@@ -46,6 +48,15 @@ public sealed partial class PdfReadPage {
 
         internal void Add(PdfPageVisualPrimitive primitive, PdfUnderstandingPageContext context) {
             if (_overflow) return;
+            // Borders are optional: a page that needs more work than their budget keeps its text tables.
+            try {
+                using (context.UseBorderBudget()) AddPrimitive(primitive, context);
+            } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+                _overflow = _tooMany = true;
+            }
+        }
+
+        private void AddPrimitive(PdfPageVisualPrimitive primitive, PdfUnderstandingPageContext context) {
             context.ConsumeWork();
             var clip = new PdfVisualBounds(0D, 0D, _pageWidth, _pageHeight);
             if (primitive.ClipPath is PdfPageClipPath clipPath) {
@@ -147,6 +158,7 @@ public sealed partial class PdfReadPage {
             foreach (var candidate in boxes) {
                 if (Math.Min(candidate.Right - candidate.Left, candidate.Bottom - candidate.Top) > MaximumRuleThickness) cellSized++;
             }
+            if (cellSized is > 1 and <= MaximumCompoundBoxes) context.ConsumeWork(1L + (long)cellSized * boxes.Count / 8);
             bool cover = cellSized <= 1 || (cellSized <= MaximumCompoundBoxes && !HasNestedBox(boxes));
             if (!cover && alpha >= 1D) {
                 // An opaque frame paints the ring around its hole. One hole is four bands; with more, the painted
@@ -267,7 +279,7 @@ public sealed partial class PdfReadPage {
                 return;
             }
             if (thickness <= MaximumRuleThickness) return;
-            if (_fills.Count >= MaximumFills) { _overflow = true; return; }
+            if (_fills.Count >= MaximumFills) { _overflow = _tooMany = true; return; }
             (double X, double Y) a = _toReadingPoint(left, top), b = _toReadingPoint(right, bottom);
             _fills.Add(new Fill(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), order, phase, color, alpha));
         }
@@ -365,7 +377,7 @@ public sealed partial class PdfReadPage {
         }
 
         private void AddRule(double x1, double y1, double x2, double y2, double thickness, double order, int phase, OfficeColor color, double alpha) {
-            if (_rules.Count >= TableDetector.MaximumRulingSegments) { _overflow = true; return; }
+            if (_rules.Count >= MaximumRules) { _overflow = _tooMany = true; return; }
             (double X, double Y) a = _toReadingPoint(x1, y1), b = _toReadingPoint(x2, y2);
             if (!IsFinite(a.X) || !IsFinite(a.Y) || !IsFinite(b.X) || !IsFinite(b.Y)) return;
             bool horizontal = Math.Abs(a.Y - b.Y) <= Math.Abs(a.X - b.X);
@@ -377,7 +389,17 @@ public sealed partial class PdfReadPage {
         }
 
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context) {
+            if (_tooMany) context.SkippedTableBorders = true;
             if (_overflow || _rules.Count < 4) return Array.Empty<PdfTableRuling>();
+            try {
+                using (context.UseBorderBudget()) return BuildVisible(context);
+            } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+                context.SkippedTableBorders = true;
+                return Array.Empty<PdfTableRuling>();
+            }
+        }
+
+        private IReadOnlyList<PdfTableRuling> BuildVisible(PdfUnderstandingPageContext context) {
             List<Fill> fills = _fills;
             double? sourceHeight = null;
             foreach (PdfImagePlacement image in context.ImagePlacements) {
@@ -430,9 +452,8 @@ public sealed partial class PdfReadPage {
                 double right = rule.Horizontal ? rule.Hi : rule.Position + rule.Half;
                 double bottom = rule.Horizontal ? rule.Position - rule.Half : rule.Lo;
                 double top = rule.Horizontal ? rule.Position + rule.Half : rule.Hi;
-                index.Query(left - FillJoinGap, bottom - FillJoinGap, right + FillJoinGap, top + FillJoinGap, candidates);
+                index.Query(left - FillJoinGap, bottom - FillJoinGap, right + FillJoinGap, top + FillJoinGap, candidates, context);
                 foreach (int candidate in candidates) {
-                    context.ConsumeWork();
                     Fill fill = fills[candidate];
                     if (fill.Opaque && fill.Color is { } side && Adjoins(rule, fill) && Contrasts(rule.Color, rule.Alpha, side)) {
                         beside.Add(rule.Horizontal ? (fill.Left, fill.Right) : (fill.Bottom, fill.Top));
@@ -516,7 +537,10 @@ public sealed partial class PdfReadPage {
                 if (FindContinuation(rule) is { } next) result.Add(rule.Horizontal
                     ? new PdfTableRuling(rule.Hi, rule.Position, next, rule.Position)
                     : new PdfTableRuling(rule.Position, rule.Hi, rule.Position, next));
-                if (result.Count > TableDetector.MaximumRulingSegments) return Array.Empty<PdfTableRuling>();
+                if (result.Count > MaximumRules) {
+                    context.SkippedTableBorders = true;
+                    return Array.Empty<PdfTableRuling>();
+                }
             }
             return result;
 
@@ -680,7 +704,7 @@ public sealed partial class PdfReadPage {
                 System.Buffers.ArrayPool<int>.Shared.Return(_stamps);
             }
 
-            internal void Query(double left, double bottom, double right, double top, List<int> found) {
+            internal void Query(double left, double bottom, double right, double top, List<int> found, PdfUnderstandingPageContext context) {
                 found.Clear();
                 if (_fillCount == 0) return;
                 _stamp++;
@@ -688,6 +712,9 @@ public sealed partial class PdfReadPage {
                 for (int y = y0; y <= y1; y++) {
                     for (int x = x0; x <= x1; x++) {
                         int bucket = y * BucketsPerAxis + x;
+                        // A fill that spans buckets is met in each of them.
+                        int listed = _bucketStarts[bucket + 1] - _bucketStarts[bucket];
+                        if (listed > 0) context.ConsumeWork(listed);
                         for (int entry = _bucketStarts[bucket]; entry < _bucketStarts[bucket + 1]; entry++) {
                             int fill = _entries[entry];
                             if (_stamps[fill] == _stamp) continue;

@@ -13,6 +13,13 @@ internal sealed partial class OfficeAv1PaletteReader {
     private readonly ushort[] _aboveColors, _leftColors;
     private readonly int[][] _hasY = CreateHasY(), _hasUv = CreateHasUv(), _sizeY = CreateSizeY(), _sizeUv = CreateSizeUv();
     private readonly int[][] _indexY = CreateIndexY(), _indexUv = CreateIndexUv(), _useFilter = CreateUseFilter();
+    /// <summary>Live probabilities, read by the encoder to estimate the size of a palette.</summary>
+    internal int[][] HasLumaCdfs => _hasY;
+    internal int[][] HasChromaCdfs => _hasUv;
+    internal int[][] LumaSizeCdfs => _sizeY;
+    internal int[][] ChromaSizeCdfs => _sizeUv;
+    internal int[][] LumaIndexCdfs => _indexY;
+    internal int[][] ChromaIndexCdfs => _indexUv;
     private readonly int[] _filterModes = { 8949, 12776, 17211, 29558, 32768, 0 };
     private readonly ushort[] _cache = new ushort[16];
     private readonly int[] _scores = new int[8], _order = new int[8];

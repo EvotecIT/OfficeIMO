@@ -13,15 +13,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<double> columnWidths,
         IReadOnlyList<double> columnOffsets,
         double x,
-        double y) {
+        double y,
+        HtmlRenderBorderLines.Grid? lines = null) {
         if (borderLayout == null) return;
         bool rtl = tableStyle.Direction == "rtl";
         double gridWidth = columnWidths.Sum();
         double[] rowOffsets = new double[rows.Count + 1];
         for (int row = 1; row < rowOffsets.Length; row++) rowOffsets[row] = rowOffsets[row - 1] + rows[row - 1].Height;
-        string source = HtmlRenderStyleResolver.DescribeSource(table) + ":collapsed-border";
+        string source = DescribeCollapsedBorders(table);
         var shapes = new HtmlRenderShape.CollapsedBorderStrokeShapes();
-        IReadOnlyDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners = borderLayout.Winners;
+        CollapsedBorderGrid winners = borderLayout.Winners;
         // Visit the grid in its paint order, horizontal rules first, then by boundary and segment.
         // Only these in-range keys paint, so no sorted copy of the winners is needed. A resolved
         // grid has a winner for nearly every slot, so the scan costs about the same as the winners;
@@ -29,8 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int boundary = 0; boundary < rowOffsets.Length; boundary++) {
             for (int segment = 0; segment < columnWidths.Count; segment++) {
                 CheckCancellation();
-                if (!winners.TryGetValue(new CollapsedBorderKey(true, boundary, segment), out CollapsedBorderCandidate winner)) continue;
-                HtmlRenderBorderSide border = winner.Border;
+                if (!winners.TryGetBorder(new CollapsedBorderKey(true, boundary, segment), out HtmlRenderBorderSide border)) continue;
                 if (!border.IsPainted) continue;
                 // The grid ends at the centres of the outer strokes. Complete the
                 // two outside corners where matching solid borders meet.
@@ -46,15 +46,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     y + rowOffsets[boundary],
                     columnWidths[segment] + leading + trailing,
                     border,
-                    $"{source}-h-{boundary}-{segment}",
-                    shapes);
+                    new HtmlRenderBorderLineSource(source, "-h-", boundary, segment),
+                    shapes, lines);
             }
         }
         for (int boundary = 0; boundary <= columnOffsets.Count; boundary++) {
             for (int segment = 0; segment < rows.Count; segment++) {
                 CheckCancellation();
-                if (!winners.TryGetValue(new CollapsedBorderKey(false, boundary, segment), out CollapsedBorderCandidate winner)) continue;
-                HtmlRenderBorderSide border = winner.Border;
+                if (!winners.TryGetBorder(new CollapsedBorderKey(false, boundary, segment), out HtmlRenderBorderSide border)) continue;
                 if (!border.IsPainted) continue;
                 // Where the horizontal strokes touch across an empty row,
                 // join matching vertical edges at the centre of that rule.
@@ -69,15 +68,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     y + start,
                     end - start,
                     border,
-                    $"{source}-v-{boundary}-{segment}",
-                    shapes);
+                    new HtmlRenderBorderLineSource(source, "-v-", boundary, segment),
+                    shapes, lines);
             }
         }
 
         double CornerExtension(int row, int column, HtmlRenderBorderSide edge) {
             if (row != 0 && row != rows.Count || edge.Style != "solid" || edge.Color.A != byte.MaxValue) return 0D;
             var key = new CollapsedBorderKey(false, column, row == 0 ? 0 : row - 1);
-            return winners.TryGetValue(key, out var side) && edge.Equals(side.Border) ? edge.Width / 2D : 0D;
+            return winners.TryGetBorder(key, out var side) && edge.Equals(side) ? edge.Width / 2D : 0D;
         }
 
         double EmptyRowJoin(int row, int boundary, HtmlRenderBorderSide edge) {
@@ -87,17 +86,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // extend a header or footer stroke outside its reusable bounds.
             if (rows[row - 1].IsHeader != rows[row].IsHeader || rows[row + 1].IsHeader != rows[row].IsHeader
                 || rows[row - 1].IsFooter != rows[row].IsFooter || rows[row + 1].IsFooter != rows[row].IsFooter) return 0D;
-            if (winners.TryGetValue(new CollapsedBorderKey(false, boundary, row), out var middle)
-                && (middle.Border.Style == "hidden" || middle.Border.ParticipatesInLayout)) return 0D;
-            if (!winners.TryGetValue(new CollapsedBorderKey(false, boundary, row - 1), out var above)
-                || !winners.TryGetValue(new CollapsedBorderKey(false, boundary, row + 1), out var below)
-                || !edge.Equals(above.Border) || !edge.Equals(below.Border)) return 0D;
+            if (winners.TryGetBorder(new CollapsedBorderKey(false, boundary, row), out var middle)
+                && (middle.Style == "hidden" || middle.ParticipatesInLayout)) return 0D;
+            if (!winners.TryGetBorder(new CollapsedBorderKey(false, boundary, row - 1), out var above)
+                || !winners.TryGetBorder(new CollapsedBorderKey(false, boundary, row + 1), out var below)
+                || !edge.Equals(above) || !edge.Equals(below)) return 0D;
             for (int column = Math.Max(0, boundary - 1); column <= Math.Min(boundary, columnWidths.Count - 1); column++) {
-                if (!winners.TryGetValue(new CollapsedBorderKey(true, row, column), out var top)
-                    || !winners.TryGetValue(new CollapsedBorderKey(true, row + 1, column), out var bottom)
-                    || top.Border.Style != "solid" || bottom.Border.Style != "solid"
-                    || !top.Border.IsPainted || !bottom.Border.IsPainted
-                    || top.Border.Width + bottom.Border.Width < 2D * rows[row].Height) return 0D;
+                if (!winners.TryGetBorder(new CollapsedBorderKey(true, row, column), out var top)
+                    || !winners.TryGetBorder(new CollapsedBorderKey(true, row + 1, column), out var bottom)
+                    || top.Style != "solid" || bottom.Style != "solid"
+                    || !top.IsPainted || !bottom.IsPainted
+                    || top.Width + bottom.Width < 2D * rows[row].Height) return 0D;
             }
             return rows[row].Height / 2D;
         }
@@ -117,12 +116,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gridWidth = columnWidths.Sum();
         for (int segment = 0; segment < columnWidths.Count; segment++) {
             CheckCancellation();
-            if (!sourceBorders.Winners.TryGetValue(new CollapsedBorderKey(true, boundary, segment),
-                out CollapsedBorderCandidate winner) || !winner.Border.IsPainted) continue;
+            if (!sourceBorders.Winners.TryGetBorder(new CollapsedBorderKey(true, boundary, segment),
+                out HtmlRenderBorderSide winner) || !winner.IsPainted) continue;
             AddCollapsedBorderLine(visuals, horizontal: true,
                 x + (rtl ? gridWidth - columnOffsets[segment] - columnWidths[segment] : columnOffsets[segment]),
-                y, columnWidths[segment], winner.Border,
-                source + ":collapsed-border-h-continuation-" + boundary + "-" + segment);
+                y, columnWidths[segment], winner,
+                new HtmlRenderBorderLineSource(source, ":collapsed-border-h-continuation-", boundary, segment));
         }
     }
 
@@ -131,13 +130,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<HtmlRenderVisual> borders,
         double start,
         double end) {
-        HtmlRenderShape[] strokes = borders.OfType<HtmlRenderShape>().ToArray();
-        var includedHorizontalBorders = new HashSet<string>(strokes
-            .Where(border => border.Source?.Contains(":collapsed-border-h-", StringComparison.Ordinal) == true)
-            .GroupBy(border => CollapsedBorderStrokeSource(border.Source!))
-            .Where(group => group.Any(border => border.Y >= start - 0.0001D && border.Y <= end + 0.0001D))
-            .Select(group => group.Key), StringComparer.Ordinal);
-        foreach (HtmlRenderShape border in strokes) {
+        // Both strokes of a line belong together, so one of them in the range includes the other.
+        var includedHorizontalBorders = new HashSet<string>(StringComparer.Ordinal);
+        foreach (HtmlRenderShape border in borders.OfType<HtmlRenderShape>()) {
+            if (border.Y >= start - 0.0001D && border.Y <= end + 0.0001D
+                && border.Source?.Contains(":collapsed-border-h-", StringComparison.Ordinal) == true)
+                includedHorizontalBorders.Add(CollapsedBorderStrokeSource(border.Source!));
+        }
+        foreach (HtmlRenderShape border in borders.OfType<HtmlRenderShape>()) {
             bool horizontal = border.Source?.Contains(":collapsed-border-h-", StringComparison.Ordinal) == true;
             bool vertical = border.Source?.Contains(":collapsed-border-v-", StringComparison.Ordinal) == true;
             if (horizontal) {
@@ -148,13 +148,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private static string DescribeCollapsedBorders(IElement table) => HtmlRenderStyleResolver.DescribeSource(table) + ":collapsed-border";
+
+    /// <summary>
+    /// Whether the table and everything around it are plain blocks in the normal flow. Other boxes measure, clip or
+    /// repaint the single lines of a grid.
+    /// </summary>
+    private bool IsInPlainFlow(IElement table) {
+        for (IElement? element = table; element != null; element = element.ParentElement) {
+            if (!_layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? style)) {
+                // Layout starts at body and records no style for the root element.
+                if (!ReferenceEquals(element, _document.DocumentElement)) return false;
+                style = _styleResolver.Resolve(element, ActiveSurfaceWidth);
+            }
+            if (style.Display is not ("block" or "table") || style.Position != "static" || style.FloatSide != "none"
+                || style.OverflowX != "visible" || style.OverflowY != "visible" || style.UsedTransform != "none"
+                || style.Opacity < 1D || style.HasGroupEffects || style.ClipPath != "none"
+                || style.ColumnCount.HasValue || style.ColumnWidth.HasValue || IsVerticalWritingMode(style.WritingMode)) return false;
+        }
+        return true;
+    }
+
     private static string CollapsedBorderStrokeSource(string source) =>
         source.EndsWith("-outer", StringComparison.Ordinal) ? source.Substring(0, source.Length - 6)
         : source.EndsWith("-inner", StringComparison.Ordinal) ? source.Substring(0, source.Length - 6)
         : source;
 
     private void AddCollapsedColumnBorders(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         IElement table,
         HtmlRenderBoxStyle tableStyle,
         int rowCount,
@@ -205,7 +226,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void AddCollapsedColumnRange(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         int start,
         int end,
         int rowCount,
@@ -220,7 +241,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void AddCollapsedRowGroupBorders(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         IReadOnlyList<TableFormattingRow> rows,
         int columnCount,
         bool rtl,
@@ -244,7 +265,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void AddHorizontalBorderRange(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         int boundary,
         int start,
         int end,
@@ -257,7 +278,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void AddVerticalBorderRange(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         int boundary,
         int start,
         int end,
@@ -270,7 +291,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void AddCollapsedBorderCandidate(
-        IDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
+        CollapsedBorderGrid winners,
         CollapsedBorderKey key,
         HtmlRenderBorderSide border,
         CollapsedBorderOrigin origin,
@@ -281,8 +302,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ChargeLayoutOperation("collapsed-table-border");
         if (border.Style == "none") return;
         var candidate = new CollapsedBorderCandidate(border, origin, sourceOrder, inlineStart, blockStart);
-        if (winners.TryGetValue(key, out CollapsedBorderCandidate current)) {
-            if (CompareCollapsedBorders(candidate, current) >= 0) winners[key] = candidate;
+        if (winners.TryGetCandidate(key, out CollapsedBorderCandidate current)) {
+            if (CompareCollapsedBorders(candidate, current) >= 0) winners.Set(key, candidate);
             return;
         }
         if (winners.Count >= _options.MaxCollapsedTableBorderSegments) {
@@ -293,7 +314,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 winners.Count + 1L,
                 _options.MaxCollapsedTableBorderSegments);
         }
-        winners[key] = candidate;
+        winners.Set(key, candidate);
     }
 
     private static int CompareCollapsedBorders(CollapsedBorderCandidate left, CollapsedBorderCandidate right) {
@@ -336,8 +357,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double y,
         double length,
         HtmlRenderBorderSide border,
-        string source,
-        HtmlRenderShape.CollapsedBorderStrokeShapes? shapes = null) {
+        in HtmlRenderBorderLineSource source,
+        HtmlRenderShape.CollapsedBorderStrokeShapes? shapes = null,
+        HtmlRenderBorderLines.Grid? lines = null) {
         if (length <= 0.0001D || border.Width <= 0D) return;
         if (IsThreeDimensionalStroke(border.Style)) {
             HtmlBorderEdge edge = horizontal ? HtmlBorderEdge.Top : HtmlBorderEdge.Left;
@@ -345,7 +367,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AddCollapsedBorderStroke(
                     visuals, horizontal, x, y, length,
                     ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: false),
-                    border.Width, "solid", source, shapes: shapes);
+                    border.Width, "solid", source, shapes: shapes, lines: lines);
                 return;
             }
 
@@ -354,23 +376,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AddCollapsedBorderStroke(
                 visuals, horizontal, horizontal ? x : x - offset, horizontal ? y - offset : y, length,
                 ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: false),
-                threeDimensionalStrokeWidth, "solid", source + "-outer", y, shapes);
+                threeDimensionalStrokeWidth, "solid", source.With(HtmlRenderBorderStroke.Outer), y, shapes, lines);
             AddCollapsedBorderStroke(
                 visuals, horizontal, horizontal ? x : x + offset, horizontal ? y + offset : y, length,
                 ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: true),
-                threeDimensionalStrokeWidth, "solid", source + "-inner", y, shapes);
+                threeDimensionalStrokeWidth, "solid", source.With(HtmlRenderBorderStroke.Inner), y, shapes, lines);
             return;
         }
         if (border.Style != "double") {
-            AddCollapsedBorderStroke(visuals, horizontal, x, y, length, border.Color, border.Width, border.Style, source, shapes: shapes);
+            AddCollapsedBorderStroke(visuals, horizontal, x, y, length, border.Color, border.Width, border.Style, source, shapes: shapes, lines: lines);
             return;
         }
         double strokeWidth = Math.Max(0.01D, border.Width / 3D);
         double doubleOffset = border.Width / 3D;
         AddCollapsedBorderStroke(visuals, horizontal, horizontal ? x : x - doubleOffset, horizontal ? y - doubleOffset : y,
-            length, border.Color, strokeWidth, "solid", source + "-outer", y, shapes);
+            length, border.Color, strokeWidth, "solid", source.With(HtmlRenderBorderStroke.Outer), y, shapes, lines);
         AddCollapsedBorderStroke(visuals, horizontal, horizontal ? x : x + doubleOffset, horizontal ? y + doubleOffset : y,
-            length, border.Color, strokeWidth, "solid", source + "-inner", y, shapes);
+            length, border.Color, strokeWidth, "solid", source.With(HtmlRenderBorderStroke.Inner), y, shapes, lines);
     }
 
     private static void AddCollapsedBorderStroke(
@@ -382,12 +404,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeColor color,
         double width,
         string style,
-        string source,
+        in HtmlRenderBorderLineSource source,
         double? horizontalBoundaryY = null,
-        HtmlRenderShape.CollapsedBorderStrokeShapes? shapes = null) {
-        visuals.Add(HtmlRenderShape.CreateCollapsedBorderStroke(horizontal, x, y, length, color, width,
-            MapStrokeDashStyle(style), style == "dotted" ? OfficeStrokeLineCap.Round : OfficeStrokeLineCap.Butt,
-            visuals.Count, source, horizontalBoundaryY, shapes));
+        HtmlRenderShape.CollapsedBorderStrokeShapes? shapes = null,
+        HtmlRenderBorderLines.Grid? lines = null) {
+        OfficeStrokeDashStyle dash = MapStrokeDashStyle(style);
+        OfficeStrokeLineCap cap = style == "dotted" ? OfficeStrokeLineCap.Round : OfficeStrokeLineCap.Butt;
+        if (lines != null) lines.Add(source, horizontal, x, y, length, color, width, dash, cap, horizontalBoundaryY);
+        else visuals.Add(HtmlRenderShape.CreateCollapsedBorderStroke(horizontal, x, y, length, color, width, dash, cap,
+            visuals.Count, source.ToString(), horizontalBoundaryY, shapes));
     }
 
     private enum CollapsedBorderOrigin {

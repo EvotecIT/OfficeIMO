@@ -52,6 +52,12 @@ public static partial class ExcelOdsConverterExtensions {
                 ExcelChart added = isBubble ? excelSheet.AddBubbleChart(bubbles, placement) : excelSheet.AddChart(chartType, data!, placement);
                 if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
                 added.ApplyDepthForm(new ExcelChartDepthForm(chart.IsDeep, chart.SolidType is "cylinder" or "cone" or "pyramid" ? chart.SolidType : null));
+                if (chartType is OfficeChartType.Pie or OfficeChartType.Pie3D or OfficeChartType.Doughnut) {
+                    // ODF counts against the clock from the right, Excel with it from the top.
+                    if (chart.AngleOffset is { } offset) added.SliceAngle = (int)Math.Round(((90D - offset) % 360D + 360D) % 360D) % 360;
+                    if (chartType == OfficeChartType.Doughnut && chart.HolePercent is { } hole)
+                        added.SetRadialLayout(new OfficeChartRadialLayout(added.SliceAngle, (int)Math.Round(Math.Min(Math.Max(hole, 10D), 90D))));
+                }
                 added.BlankDisplay = chart.EmptyCells switch {
                     // Zero would bring back the points that have no X value.
                     "use-zero" => hasUnplacedPoints ? OfficeChartBlankDisplay.Gap : OfficeChartBlankDisplay.Zero,

@@ -38,11 +38,13 @@ internal static partial class PdfRedactionApplier {
         PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, document.UncheckedMetadata, pdf, PdfRewriteFileForm.Read(document), cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentPreflight result = PdfInspector.Preflight(rewritten, options: null, cancellationToken: cancellationToken);
+        // The size was accepted when the source was read.
+        var ownOutput = new PdfLoadOptions { MaxInputBytes = Math.Max(PdfLoadOptions.Default.MaxInputBytes, rewritten.LongLength) };
+        PdfDocumentPreflight result = PdfInspector.Preflight(rewritten, ownOutput, cancellationToken);
         if (result.Probe.HasSignatures || result.Probe.HasEncryption) {
             throw new InvalidDataException("The unsigned derivative rewrite retained signature or encryption state.");
         }
-        return new PdfUnsignedDerivativeResult(rewritten, signatureCount);
+        return new PdfUnsignedDerivativeResult(rewritten, signatureCount, ownOutput);
     }
 
     private static void RemoveReferences(

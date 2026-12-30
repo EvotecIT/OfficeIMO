@@ -112,6 +112,42 @@ internal sealed class OfficeAv1CoefficientEncoder {
         return running;
     }
 
+    /// <summary>Size in bits of a block without coefficients.</summary>
+    internal float EmptyBits(OfficeAv1TransformBlock block, int skipContext) =>
+        OfficeAv1SymbolCost.Of(_probabilities.SkipCdfs[SizeContext(block.Size) * 13 + skipContext], 1);
+
+    /// <summary>Number of scan positions up to the last level that is not zero.</summary>
+    internal static int End(int[] levels, OfficeAv1TransformBlock block) {
+        int[] scan = Scan(block.Width, block.Height, 0);
+        int end = scan.Length;
+        while (end > 0 && levels[scan[end - 1]] == 0) end--;
+        return end;
+    }
+
+    /// <summary>Size in bits of given levels of a small transform, which are coded as they are.</summary>
+    internal float Measure(int[] levels, OfficeAv1TransformBlock block, int skipContext, int dcContext, out int end) {
+        end = End(levels, block);
+        if (end == 0) return EmptyBits(block, skipContext);
+        int width = block.Width, height = block.Height, count = width * height;
+        int[] scan = Scan(width, height, 0);
+        int sizeContext = SizeContext(block.Size), plane = block.Plane == 0 ? 0 : 1, gridStride = width + Pad;
+        byte[] grid = _grid, positionContexts = PositionContexts(block.Size, width, height, 0);
+        Array.Clear(grid, 0, gridStride * (height + Pad));
+        int baseOffset = (sizeContext * 2 + plane) * 42, rangeOffset = (Math.Min(sizeContext, 3) * 2 + plane) * 21;
+        float bits = OfficeAv1SymbolCost.Of(_probabilities.SkipCdfs[sizeContext * 13 + skipContext], 0) + EndBits(end, width, height, sizeContext, plane, 0);
+        for (int c = end - 1; c >= 0; c--) {
+            int position = scan[c], at = position / width * gridStride + position % width, level = Math.Abs(levels[position]);
+            bits += c == end - 1
+                ? OfficeAv1SymbolCost.Of(_probabilities.LastCdfs[(sizeContext * 2 + plane) * 4 + OfficeAv1CoefficientReader.LastContext(c, count)], Math.Min(level, 3) - 1)
+                : OfficeAv1SymbolCost.Of(_probabilities.BaseCdfs[baseOffset + BaseContext(grid, at, gridStride, position, 0, positionContexts)], Math.Min(level, 3));
+            if (level == 0) continue;
+            if (level > 2) bits += RangeBits(_probabilities.RangeCdfs[rangeOffset + RangeContext(grid, at, gridStride, position, width, 0)], level);
+            bits += c == 0 ? OfficeAv1SymbolCost.Of(_probabilities.DcSignCdfs[plane * 3 + dcContext], levels[0] < 0 ? 1 : 0) : 1F;
+            grid[at] = (byte)Math.Min(15, level);
+        }
+        return bits;
+    }
+
     internal void Write(OfficeAv1SymbolWriter symbols, OfficeAv1TransformBlock block, int type, int typeSymbol, int typeCount, int[] levels, int end) {
         symbols.Bool(end == 0);
         if (end == 0) return;

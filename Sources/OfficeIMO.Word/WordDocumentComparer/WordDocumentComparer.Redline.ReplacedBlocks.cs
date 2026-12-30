@@ -26,13 +26,14 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Tracks the marks of paragraphs that hold nothing but new pictures, so rejecting the changes takes the whole
-        /// paragraph away and not only its pictures. The last paragraph of a story keeps its mark.
+        /// paragraph away and not only its pictures. The last paragraph of a story keeps its mark, and so do those in
+        /// <paramref name="placed"/>, which the original has without the pictures.
         /// </summary>
-        private static void TrackAddedPictureParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
+        private static void TrackAddedPictureParagraphs(OfficeXmlNode container, HashSet<OfficeXmlNode> placed, WordComparisonOptions options) {
             if (!container.Is(W, "body") || !options.TrackTextFindings || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
                 List<OfficeXmlNode> added = paragraph.Children(W, "ins").ToList();
-                if (added.Count == 0 || !added.All(HasPicture) || GetParagraphText(paragraph).Length != 0 ||
+                if (placed.Contains(paragraph) || added.Count == 0 || !added.All(HasPicture) || GetParagraphText(paragraph).Length != 0 ||
                     paragraph.Child(W, "del").Exists || !IsReplacedParagraph(paragraph) || !HasFollowingParagraph(paragraph)) continue;
                 TrackParagraphMark(paragraph, "ins", options);
             }
@@ -140,6 +141,43 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// The edited document's last paragraph takes the removed mark of the original's, and a removed table can come to stand
+        /// between them. The original has no paragraph there, so rejecting has to take that one away as well.
+        /// </summary>
+        private static void TrackAddedParagraphsBeforeRemovedTables(OfficeXmlNode container, HashSet<OfficeXmlNode> placed, WordComparisonOptions options) {
+            foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
+                OfficeXmlNode mark = paragraph.Child(W, "pPr").Child(W, "rPr");
+                if (!mark.Child(W, "del").Exists || mark.Child(W, "ins").Exists || placed.Contains(paragraph) || !HasOnlyAddedContent(paragraph)) continue;
+                OfficeXmlNode next = paragraph.NextSibling;
+                while (next.Exists && (IsParagraphNeighbor(next) || next.Is(W, "p") && next.Child(W, "pPr").Child(W, "rPr") is var other && other.Child(W, "ins").Exists && other.Child(W, "del").Exists)) next = next.NextSibling;
+                if (!IsRemovedTable(next)) continue;
+                mark.Child(W, "del").RemoveKeepingLeadingMarkup();
+                TrackPassingMark(paragraph, options);
+            }
+        }
+
+        /// <summary>
+        /// A new last paragraph borrows the mark of the kept paragraph before it, which is right when the original ends with
+        /// that one. Where the original goes on, the kept paragraph has a mark of its own, and rejecting would join it to the
+        /// text after it. A new paragraph further on that couldn't be marked, such as a blank one before a content control, still
+        /// needs the borrowed mark.
+        /// </summary>
+        private static void ReturnBorrowedMarks(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, HashSet<OfficeXmlNode> placed, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            foreach (RedlineParagraphEntry entry in sourceParagraphs) {
+                if (!entry.Paragraph.Parent.Is(W, "body") || !HasFollowingParagraph(entry.Paragraph)) continue;
+                OfficeXmlNode kept = targetForSourceParagraph(entry.Paragraph);
+                if (!kept.Exists || !kept.IsAttached || !kept.Parent.Is(W, "body") || kept.Child(W, "pPr").Child(W, "sectPr").Exists || GetParagraphText(entry.Paragraph).Length == 0 ||
+                    !kept.Children().ToList().Any(child => child.Is(W, "del") || child.Is(W, "r"))) continue;
+                OfficeXmlNode mark = kept.Child(W, "pPr").Child(W, "rPr").Child(W, "ins");
+                if (!mark.Exists) continue;
+                OfficeXmlNode next = kept.NextSibling;
+                while (next.Exists && !(next.Is(W, "p") && !HasParagraphMarkRevision(next.Child(W, "pPr").Child(W, "rPr")))) next = next.NextSibling;
+                if (next.Exists && !placed.Contains(next) && !next.Child(W, "del").Exists) continue;
+                mark.RemoveKeepingLeadingMarkup();
+            }
+        }
+
+        /// <summary>
         /// Gives paragraphs whose mark is removed the original's formatting, which goes with that mark: accepting joins the
         /// text to the next paragraph and takes that one's formatting, so there is no change of formatting to track.
         /// </summary>
@@ -179,6 +217,9 @@ namespace OfficeIMO.Word {
             child.Is(W, "pPr") || child.Is(W, "del") || IsCommentReferenceRun(child) ||
             child.Is(W, "hyperlink") && child.Children().ToList().All(content => content.Is(W, "del") || IsNeutral(content)) || IsNeutral(child));
 
+        private static bool HasOnlyAddedContent(OfficeXmlNode paragraph) =>
+            paragraph.Child(W, "ins").Exists && paragraph.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || IsNeutral(child));
+
         private static bool IsNeutral(OfficeXmlNode child) => child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) || IsEmptyRun(child);
 
         private static bool IsEmptyRun(OfficeXmlNode child) =>
@@ -188,15 +229,23 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Tracks the marks of paragraphs with new text that stand for no paragraph of the original, so rejecting the changes leaves
-        /// no blank ones. <paramref name="placed"/> holds what the original's paragraphs became.
+        /// no blank ones. <paramref name="placed"/> holds what the original's paragraphs became, and <paramref name="blanks"/> new
+        /// paragraphs without text.
         /// </summary>
-        private static void TrackAddedParagraphMarks(OfficeXmlNode container, HashSet<OfficeXmlNode> placed, WordComparisonOptions options) {
+        private static void TrackAddedParagraphMarks(OfficeXmlNode container, HashSet<OfficeXmlNode> placed, HashSet<OfficeXmlNode> blanks, WordComparisonOptions options) {
             if (!container.Is(W, "body") || !options.TrackTextFindings || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
                 if (placed.Contains(paragraph) || HasParagraphMarkRevision(paragraph.Child(W, "pPr").Child(W, "rPr")) || !IsReplacedParagraph(paragraph) ||
-                    paragraph.Child(W, "del").Exists || !paragraph.Child(W, "ins").Exists || !HasFollowingParagraph(paragraph)) continue;
+                    paragraph.Child(W, "del").Exists || !paragraph.Child(W, "ins").Exists && !blanks.Contains(paragraph) ||
+                    !HasFollowingParagraph(paragraph) && !StandsBeforeAControl(paragraph)) continue;
                 TrackParagraphMark(paragraph, "ins", options);
             }
+        }
+
+        private static bool StandsBeforeAControl(OfficeXmlNode paragraph) {
+            OfficeXmlNode next = paragraph.NextSibling;
+            while (next.Exists && (IsParagraphNeighbor(next) || next.Is(W, "customXmlDelRangeStart"))) next = next.NextSibling;
+            return next.Is(W, "sdt") && next.DescendantElements(W, "p").Any();
         }
 
         /// <summary>
@@ -282,7 +331,7 @@ namespace OfficeIMO.Word {
             return paragraph.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || child.Is(W, "del") ||
                 child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) || IsCommentReferenceRun(child) ||
                 // Word reads no break that isn't in a run.
-                child.Is(W, "br") || child.Is(W, "r") && child.Children().ToList().All(content => content.Is(W, "rPr") || content.Is(W, "lastRenderedPageBreak")));
+                child.Is(W, "br") || child.Is(W, "r") && child.Children().ToList().All(content => content.Is(W, "rPr") || content.Is(W, "lastRenderedPageBreak") || content.Is(W, "t") && content.InnerText.Length == 0));
         }
 
         private static void OrderReplacedBlock(List<OfficeXmlNode> block, WordComparisonOptions options) {

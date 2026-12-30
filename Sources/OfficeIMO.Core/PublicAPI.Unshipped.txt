@@ -4346,6 +4346,8 @@ OfficeIMO.OfficeImageExportFormat.Avif = 10 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.Drawing.OfficeAvifEncodeOptions
 OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.get -> OfficeIMO.Drawing.OfficeImageEncodingEffort
 OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.set -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Lossless.get -> bool
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Lossless.set -> void
 OfficeIMO.Drawing.OfficeAvifEncodeOptions.OfficeAvifEncodeOptions() -> void
 OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.get -> int
 OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.set -> void
@@ -4353,6 +4355,7 @@ OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent
 OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.get -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
 OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.set -> void
 static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Effort(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, OfficeIMO.Drawing.OfficeImageEncodingEffort value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Lossless(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
 static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Quality(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeAvifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeAvifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!

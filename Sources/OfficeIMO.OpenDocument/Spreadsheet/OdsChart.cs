@@ -50,6 +50,10 @@ public sealed class OdsChart {
     internal string? EmptyCells { get; private set; }
     /// <summary>Whether bars instead of ticks show the opening and closing values of a stock chart.</summary>
     internal bool HasCandleSticks { get; private set; }
+    /// <summary>Where the first slice starts, in degrees against the clock from the right, when the plot style says so.</summary>
+    internal double? AngleOffset { get; private set; }
+    /// <summary>The hole of a doughnut as a percentage of its diameter, when the plot style says so.</summary>
+    internal double? HolePercent { get; private set; }
     /// <summary>For bar charts, true means horizontal bars; false means vertical columns.</summary>
     public bool? VerticalBars { get; }
     /// <summary>Frame position and size in the parent worksheet.</summary>
@@ -177,6 +181,10 @@ public sealed class OdsChart {
                 threeDimensional, vertical, default, null, null) {
                 IsDeep = threeDimensional && UnsafeFlag("deep"),
                 EmptyCells = (string?)plotProperties?.Attribute(chart + "treat-empty-cells"),
+                AngleOffset = OdfGradient.TryReadDegrees((string?)plotProperties?.Attribute(chart + "angle-offset"), out double offset) ? offset : null,
+                HolePercent = (string?)plotProperties?.Attribute(chart + "hole-size") is { } hole && hole.Trim().EndsWith("%", StringComparison.Ordinal)
+                    && double.TryParse(hole.Trim().TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double percent)
+                    && percent >= 0 && percent <= 100 ? percent : null,
                 HasCandleSticks = OdfBoolean.TryParseXml((string?)plotProperties?.Attribute(chart + "japanese-candle-stick") ?? "false", out bool candles) && candles,
                 SolidType = allProperties.Select(element => (string?)element.Attribute(chart + "solid-type")).FirstOrDefault(static value => value != null)
             };
@@ -211,7 +219,8 @@ public sealed class OdsChart {
         return new OdsChart((string?)frame.Attribute(OdfNamespaces.Draw + "name") ?? string.Empty,
             ChartClass, Title, TitleCellRangeAddress, CategoriesAddress, Series, IsStacked, IsPercentage,
             IsThreeDimensional, VerticalBars, bounds, anchorRow, anchorColumn) {
-            IsDeep = IsDeep, SolidType = SolidType, EmptyCells = EmptyCells, HasCandleSticks = HasCandleSticks
+            IsDeep = IsDeep, SolidType = SolidType, EmptyCells = EmptyCells, HasCandleSticks = HasCandleSticks,
+            AngleOffset = AngleOffset, HolePercent = HolePercent
         };
     }
 
@@ -299,18 +308,18 @@ public sealed class OdsChartSeries {
     internal bool IsSecondary { get; init; }
 
     internal OdsChartSeries WithLines(bool connectsPoints, bool showsSymbols) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) {
-            ConnectsPoints = connectsPoints, ShowsSymbols = showsSymbols, Kind = Kind, IsSecondary = IsSecondary
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles, domainAddress: DomainAddress) {
+            SecondDomainAddress = SecondDomainAddress, ConnectsPoints = connectsPoints, ShowsSymbols = showsSymbols, Kind = Kind, IsSecondary = IsSecondary
         };
 
     internal OdsChartSeries WithKind(OfficeChartType? kind, bool secondary) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) {
-            ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = kind, IsSecondary = secondary
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles, domainAddress: DomainAddress) {
+            SecondDomainAddress = SecondDomainAddress, ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = kind, IsSecondary = secondary
         };
 
     /// <summary>Returns a series with native per-point appearance overrides.</summary>
     public OdsChartSeries WithPointStyles(IReadOnlyList<OfficeChartPointStyle?>? styles) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles) {
-            ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = Kind, IsSecondary = IsSecondary
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles, domainAddress: DomainAddress) {
+            SecondDomainAddress = SecondDomainAddress, ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = Kind, IsSecondary = IsSecondary
         };
 }
