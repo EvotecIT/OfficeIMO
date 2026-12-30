@@ -44,13 +44,13 @@ internal static class JsonReaderAdapter {
             inputLimitProbe: null,
             cancellationToken,
             out var ownsParseStream);
-        source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
-        long start = parseStream.Position;
         List<StructuredRow>? rows = null;
         var warnings = new List<string>();
         string? parseError = null;
         try {
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
+            long start = parseStream.Position;
             try {
                 ReadOnlyMemory<byte> json = ReadUtf8Payload(parseStream, cancellationToken);
                 rows = ReadRows(json, sourcePath, options, warnings, cancellationToken);

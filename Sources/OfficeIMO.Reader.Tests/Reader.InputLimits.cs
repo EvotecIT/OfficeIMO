@@ -46,6 +46,40 @@ public sealed class ReaderInputLimitTests {
         Assert.False(Directory.Exists(snapshotDirectory));
     }
 
+    /// <summary>The read is cancelled when its copy of the input is complete, before anything is parsed.</summary>
+    [Theory]
+    [InlineData("json")]
+    [InlineData("xml")]
+    [InlineData("epub")]
+    public async Task ACancelledReadDeletesItsCopyOfTheInput(string format) {
+        using var cancellation = new CancellationTokenSource();
+        string[] existing = SnapshotDirectories();
+        using var source = new CancelAtEndStream(new byte[] { 1 }, cancellation);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => (format switch {
+            "json" => OfficeIMO.Reader.Json.JsonReaderAdapter.Read(source, cancellationToken: cancellation.Token),
+            "xml" => OfficeIMO.Reader.Xml.XmlReaderAdapter.Read(source, cancellationToken: cancellation.Token),
+            _ => OfficeIMO.Reader.Epub.EpubReaderAdapter.Read(source, cancellationToken: cancellation.Token)
+        }).ToArray());
+
+        // Other tests use the same folder for a short time.
+        string[] left = SnapshotDirectories().Except(existing).ToArray();
+        for (int attempt = 0; attempt < 100 && left.Any(Directory.Exists); attempt++) await Task.Delay(100);
+        Assert.DoesNotContain(left, Directory.Exists);
+    }
+
+    private static string[] SnapshotDirectories() => Directory.GetDirectories(Path.GetTempPath(), "officeimo-reader-*");
+
+    private sealed class CancelAtEndStream(byte[] bytes, CancellationTokenSource cancellation) : MemoryStream(bytes, writable: false) {
+        public override bool CanSeek => false;
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            if (read == 0) cancellation.Cancel();
+            return read;
+        }
+    }
+
     [Fact]
     public async Task SmallSeekableInputsSnapshotInMemoryWhateverTheBudget() {
         byte[] payload = System.Text.Encoding.UTF8.GetBytes("small seekable input");

@@ -30,9 +30,10 @@ internal static partial class EpubReaderAdapter {
 
         var options = readerOptions ?? new ReaderOptions();
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, options.MaxInputBytes, out var ownsParseStream, cancellationToken);
-        var source = ReaderSource.FromStream(parseStream, sourceName, "document.epub", options, options.ComputeHashes, cancellationToken).AsContainer();
+        ReaderSource source;
         EpubDocument document;
         try {
+            source = ReaderSource.FromStream(parseStream, sourceName, "document.epub", options, options.ComputeHashes, cancellationToken).AsContainer();
             document = EpubDocument.Load(parseStream, CreateStructuredOptions(epubOptions, options.StrictFormatLimits), cancellationToken);
         } finally {
             if (ownsParseStream) {

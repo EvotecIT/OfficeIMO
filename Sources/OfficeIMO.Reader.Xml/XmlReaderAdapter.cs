@@ -41,10 +41,10 @@ internal static partial class XmlReaderAdapter {
             effectiveReaderOptions.MaxInputBytes,
             out var ownsParseStream,
             cancellationToken);
-        source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
-        long start = parseStream.Position;
         try {
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
+            long start = parseStream.Position;
             List<StructuredRow>? rows = null;
             string? parseError = null;
             try {
