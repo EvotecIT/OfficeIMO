@@ -18,35 +18,47 @@ internal sealed class WordReaderText {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
     private const int MaximumDepth = 256;
     private readonly StringBuilder _text = new();
-    private readonly List<(WordRunInfo Run, int Start)> _runs = new();
+    // Where the text of each run starts, in order; it goes up to the start of the next one.
+    private readonly List<(WordRunInfo? Run, int Start)> _runs = new();
     private int _boxEnd = -1;
     // The open fields of the current paragraph: where the result of a check box starts, or -1 for another field.
     private List<(int Start, int BoxEnd)> _fields = new();
 
     internal int Length => _text.Length;
-    internal string Since(int start) => _text.ToString(start, _text.Length - start);
 
-    /// <summary>Links a run to the text it added from a position on, so that a later cut reaches it too.</summary>
-    internal WordRunInfo Track(WordRunInfo run, int start) {
-        _runs.Add((run, start));
+    /// <summary>Starts the text of the next run.</summary>
+    internal void StartRun() => _runs.Add((null, _text.Length));
+
+    /// <summary>Whether the run that was started last has added text.</summary>
+    internal bool RunHasText => _text.Length > _runs[_runs.Count - 1].Start;
+
+    /// <summary>Names the run that was started last. <see cref="Complete"/> gives it its text.</summary>
+    internal WordRunInfo SetRun(WordRunInfo run) {
+        _runs[_runs.Count - 1] = (run, _runs[_runs.Count - 1].Start);
         return run;
     }
 
     internal void RemoveSince(int start) => Cut(start, _boxEnd > start ? -1 : _boxEnd);
 
-    // Drops the text after a position, also from the runs that added it.
+    // Drops the text after a position. Runs that started later start there now, so what follows belongs to the last one.
     private void Cut(int length, int boxEnd) {
         _boxEnd = boxEnd;
         if (length >= _text.Length) return;
         _text.Length = length;
-        for (int index = _runs.Count - 1; index >= 0 && _runs[index].Start + _runs[index].Run.Text.Length > length; index--) {
-            (WordRunInfo run, int start) = _runs[index];
-            run.Text = start >= length ? string.Empty : run.Text.Substring(0, length - start);
-        }
+        for (int index = _runs.Count - 1; index >= 0 && _runs[index].Start > length; index--) _runs[index] = (_runs[index].Run, length);
     }
 
-    /// <summary>Whether the text ends with the line break that closes a text box, which nothing follows.</summary>
-    internal bool EndsWithBoxBreak => _boxEnd == _text.Length && _text[_boxEnd - 1] == '\n';
+    /// <summary>Returns the text of the paragraph and gives each run its part, once the whole paragraph was read.</summary>
+    internal string Complete() {
+        // Nothing follows the paragraph's last text box, so its closing line break goes.
+        if (_boxEnd == _text.Length && _text[_boxEnd - 1] == '\n') RemoveSince(_boxEnd - 1);
+        for (int index = 0; index < _runs.Count; index++) {
+            (WordRunInfo? run, int start) = _runs[index];
+            int end = index + 1 < _runs.Count ? _runs[index + 1].Start : _text.Length;
+            if (run != null) run.Text = _text.ToString(start, end - start);
+        }
+        return _text.ToString();
+    }
 
     /// <summary>Adds what a run shows, given the fields that are open before it.</summary>
     internal void AppendRun(OfficeXmlNode run, WordComplexFieldRunVisibility.FieldState? fields) {

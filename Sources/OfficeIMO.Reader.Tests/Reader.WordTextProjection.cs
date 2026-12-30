@@ -324,6 +324,9 @@ public sealed class ReaderWordTextProjectionTests {
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Outer </w:t></w:r><w:sdt><w:sdtContent><w:r><w:t>kept</w:t></w:r>"
         + "<w:sdt><w:sdtPr><w14:checkbox/></w:sdtPr><w:sdtContent><w:r><w:t>box</w:t></w:r></w:sdtContent></w:sdt></w:sdtContent></w:sdt></w:p>")]
     [InlineData("<w:p><w:sdt><w:sdtPr><w14:checkbox/></w:sdtPr><w:sdtContent><w:r><w:t>box</w:t></w:r></w:sdtContent></w:sdt><w:r><w:t>after</w:t></w:r></w:p>")]
+    // A check box that starts in a hidden comment mark shows no state, so its result stays.
+    [InlineData("<w:p><w:r><w:t>X</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:commentReference w:id=\"0\"/><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:checkBox><w:checked/></w:checkBox></w:ffData></w:fldChar></w:r>"
+        + "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>AB</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>")]
     // The text box of a hidden comment mark adds nothing, so the line break after "X" is the paragraph's own.
     [InlineData("<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:commentReference w:id=\"0\"/><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:shape><v:textbox><w:txbxContent><w:p><w:r><w:t>A</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>"
         + "<w:r><w:t>X</w:t><w:br/></w:r></w:p><w:p><w:r><w:t>next</w:t></w:r></w:p>")]
@@ -373,6 +376,10 @@ public sealed class ReaderWordTextProjectionTests {
         foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata }) {
             Assert.Equal(expected, Assert.Single(Read(projection).Blocks, block => block.Text.Length > 0).Text.Replace('\n', '|'));
         }
+        // Chunks and their Markdown are built from the paragraph's runs.
+        ReaderChunk chunk = Assert.Single(Read(ReaderProjection.Full).Chunks, item => item.Text.Length > 0);
+        Assert.Equal(expected, chunk.Text.Replace("\r\n", "\n").Replace('\n', '|'));
+        Assert.Contains(expected.Split('|').Last().Split('[')[0], chunk.Markdown, StringComparison.Ordinal);
         OfficeDocumentReadResult streamed = Read(ReaderProjection.Text);
         Assert.Equal(expected, streamed.GetText().Replace("\r\n", "\n").Replace('\n', '|'));
         Assert.Contains(StreamedCapability, streamed.CapabilitiesUsed);

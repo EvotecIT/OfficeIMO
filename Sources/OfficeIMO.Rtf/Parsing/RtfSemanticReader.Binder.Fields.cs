@@ -27,7 +27,9 @@ internal static partial class RtfSemanticReader {
                 RtfParagraph savedParagraph = _currentParagraph;
                 _currentParagraph = resultParagraph;
                 CharacterState textState = state.Clone();
+                // The instruction can end a deletion around the field as well as start one.
                 if (isDeleted) textState.RevisionKind = RtfRevisionKind.Deleted;
+                else if (textState.RevisionKind == RtfRevisionKind.Deleted) textState.RevisionKind = RtfRevisionKind.None;
                 AppendText(implicitText!, textState);
                 _currentParagraph = savedParagraph;
             }

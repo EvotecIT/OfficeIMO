@@ -632,19 +632,19 @@ internal static class WordStreamedBodyText {
     private static bool ReadRun(OfficeXmlPullReader reader, Context context, OfficeCharBuffer run, ParagraphState state, out string? firstFieldChar) {
         firstFieldChar = null;
         if (reader.IsEmptyElement) return true;
-        int runStart = run.Length, boxEnd = context.BoxEnd;
-        bool hidden = false, commentReference = false;
+        int runStart = run.Length;
+        // A hidden run that carries a comment reference adds nothing, but its field marks still count.
+        bool skipped = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
             if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) RollBack(context, run, runStart, boxEnd);
                 return true;
             }
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
             if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility && reader.LocalNameEquals("AlternateContent")) {
                 // A drawing or text box in compatibility markup: the model reads the branch it can interpret.
                 if (!state.Visible) reader.SkipElement();
-                else if (!AppendVisible(reader, context, run)) return false;
+                else if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, run))) return false;
                 continue;
             }
             if (reader.NamespaceId != W) return context.Decline(Outside(reader));
@@ -652,7 +652,7 @@ internal static class WordStreamedBodyText {
             if (name == "fldChar") {
                 string type = reader.TryGetAttribute(W, "fldCharType", out string value) ? value : string.Empty;
                 firstFieldChar ??= type;
-                AppendFieldMark(reader, context, run, state.Visible);
+                AppendFieldMark(reader, context, run, state.Visible && !skipped);
                 bool known = type switch {
                     "begin" => Begin(state),
                     "separate" => state.Separate(),
@@ -666,16 +666,19 @@ internal static class WordStreamedBodyText {
             if (name == "rPr") {
                 if (!reader.IsEmptyElement) {
                     int propertiesDepth = reader.Depth;
+                    bool hidden = false;
                     while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == propertiesDepth)) {
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                         // A compatibility branch could change whether the run is hidden.
                         if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) return context.Decline("markup compatibility in run properties");
                         if (reader.Depth == propertiesDepth + 1 && reader.NamespaceId == W && reader.LocalName == "vanish") hidden = IsOn(reader);
                     }
+                    skipped = hidden && (commentReference || HasCommentReferenceAhead(reader, depth));
+                    if (skipped && run.Length != runStart) return context.Decline("run properties after content");
                 }
                 continue;
             }
-            bool visible = state.Visible;
+            bool visible = state.Visible && !skipped;
             switch (name) {
                 case "t":
                     bool preserve = reader.TryGetAttribute(OfficeXmlNamespaces.Xml, "space", out string space) && space == "preserve";
@@ -707,7 +710,7 @@ internal static class WordStreamedBodyText {
                     reader.SkipElement();
                     break;
                 case "footnoteReference": case "endnoteReference":
-                    if (visible && state.RecordNotes && reader.TryGetAttribute(W, "id", out string noteId)) {
+                    if (state.Visible && state.RecordNotes && reader.TryGetAttribute(W, "id", out string noteId)) {
                         context.AddNoteReference(name == "endnoteReference", NoteId(noteId));
                     }
                     reader.SkipElement();
@@ -728,8 +731,8 @@ internal static class WordStreamedBodyText {
                     break;
                 case "drawing": case "pict": case "object":
                     // Text boxes contribute their text on lines of their own, as the model reads them.
-                    if (!visible) reader.SkipElement();
-                    else if (!AppendVisible(reader, context, run)) return false;
+                    if (!state.Visible) reader.SkipElement();
+                    else if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, run))) return false;
                     break;
                 default:
                     return context.Decline("run element w:" + name);
@@ -892,30 +895,39 @@ internal static class WordStreamedBodyText {
     // A nested run hidden with vanish that carries a comment reference adds nothing, as in the host paragraph.
     private static bool AppendVisibleRun(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder) {
         if (reader.IsEmptyElement) return true;
-        int start = builder.Length, boxEnd = context.BoxEnd;
-        bool hidden = false, commentReference = false;
+        int start = builder.Length;
+        bool skipped = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
-            if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) RollBack(context, builder, start, boxEnd);
-                return true;
-            }
+            if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) return true;
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
             if (reader.NamespaceId == W && reader.LocalName == "rPr") {
                 if (!reader.IsEmptyElement) {
                     int propertiesDepth = reader.Depth;
+                    bool hidden = false;
                     while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == propertiesDepth)) {
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                         if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) return context.Decline("markup compatibility in run properties");
                         if (reader.Depth == propertiesDepth + 1 && reader.NamespaceId == W && reader.LocalName == "vanish") hidden = IsOn(reader);
                     }
+                    skipped = hidden && (commentReference || HasCommentReferenceAhead(reader, depth));
+                    if (skipped && builder.Length != start) return context.Decline("run properties after content");
                 }
                 continue;
             }
             if (reader.NamespaceId == W && reader.LocalName == "commentReference") commentReference = true;
-            if (!AppendVisible(reader, context, builder)) return false;
+            if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, builder))) return false;
         }
         return context.Decline("unclosed run");
+    }
+
+    // Whether the rest of the run at a depth holds a comment reference.
+    private static bool HasCommentReferenceAhead(OfficeXmlPullReader reader, int depth) {
+        OfficeXmlPullReader ahead = reader.Fork();
+        while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
+            if (ahead.NodeKind == OfficeXmlNodeKind.StartElement && ahead.Depth == depth + 1 && ahead.NamespaceId == W && ahead.LocalNameEquals("commentReference")) return true;
+        }
+        return false;
     }
 
     // The first Choice whose required namespaces are all supported, else the Fallback.
