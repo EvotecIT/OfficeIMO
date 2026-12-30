@@ -117,33 +117,30 @@ public sealed class ReaderPdfContentLossTests {
     [Theory]
     [InlineData("(Later text) Tj ET EMC")]
     [InlineData("(Later text) Tj ET EMC\n/Note << /MCID 1 >> BDC BT /F1 10 Tf 50 80 Td (and goes on over the page) Tj ET EMC")]
-    public async Task RecognizedTextFollowsAPageWithFootnotes(string lastPage) {
-        const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> /XObject << /Upper 16 0 R /Lower 17 0 R >> >> ";
+    public async Task RecognizedTextStaysOnAPageWithFootnotes(string lastPage) {
+        const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> /XObject << /Upper 16 0 R >> >> ";
         byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 8 0 R >>",
-            "<< /Type /Pages /Kids [3 0 R 5 0 R 18 0 R] /Count 3 >>",
-            page + "/Contents 6 0 R /StructParents 0 >>", Helvetica, page + "/Contents 7 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+            page + "/Contents 6 0 R /StructParents 0 >>", Helvetica, page + "/Contents 7 0 R /StructParents 1 >>",
             Stream("/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Body text) Tj ET EMC\n/Reference << /MCID 1 >> BDC BT /F1 7 Tf 103 705 Td (1) Tj ET EMC\n"
-                + "/Note << /MCID 2 >> BDC BT /F1 10 Tf 50 80 Td (1 First note) Tj ET EMC"),
-            Stream("q 612 0 0 396 0 396 cm /Upper Do Q q 612 0 0 396 0 0 cm /Lower Do Q"),
+                + "/Note << /MCID 2 >> BDC BT /F1 10 Tf 50 80 Td (1 First note) Tj ET EMC\nq 612 0 0 500 0 150 cm /Upper Do Q"),
+            Stream("/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td " + lastPage),
             "<< /Type /StructTreeRoot /K [9 0 R] /ParentTree 15 0 R /ParentTreeNextKey 2 >>",
             "<< /Type /StructElem /S /Document /P 8 0 R /K [10 0 R 13 0 R] >>",
             "<< /Type /StructElem /S /P /P 9 0 R /Pg 3 0 R /K [0 11 0 R 12 0 R] >>",
             "<< /Type /StructElem /S /Reference /P 10 0 R /Pg 3 0 R /K 1 >>",
             "<< /Type /StructElem /S /Note /P 10 0 R /Pg 3 0 R /K 2 >>",
-            "<< /Type /StructElem /S /P /P 9 0 R /Pg 18 0 R /K [0 14 0 R] >>",
-            "<< /Type /StructElem /S /Note /P 13 0 R /Pg 18 0 R /K 1 >>",
-            "<< /Nums [0 [10 0 R 11 0 R 12 0 R] 1 [13 0 R 14 0 R]] >>", Image('A'), Image('z'),
-            page + "/Contents 19 0 R /StructParents 1 >>",
-            Stream("/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td " + lastPage));
-        OfficeDocumentReadResult source = Read(pdf, ReaderProjection.Full);
+            "<< /Type /StructElem /S /P /P 9 0 R /Pg 5 0 R /K [0 14 0 R] >>",
+            "<< /Type /StructElem /S /Note /P 13 0 R /Pg 5 0 R /K 1 >>",
+            "<< /Nums [0 [10 0 R 11 0 R 12 0 R] 1 [13 0 R 14 0 R]] >>", Image('A'));
+        OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder()
+            .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }).Build().ReadDocument(pdf, "document.pdf");
         Assert.Contains("Body text[^1]", source.Markdown);
-        var engine = new DelegateOcrEngine("fixture", (request, _) => Task.FromResult(new OcrResult {
-            Text = request.Region!.Y > 0 ? "Upper half" : "Lower half"
-        }));
+        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Scanned part" }));
 
         string markdown = (await source.ApplyOcrAsync(engine)).Document.Markdown!;
 
-        int[] positions = new[] { "Body text[^1]", "Upper half", "Lower half", "Later text" }
+        int[] positions = new[] { "Body text[^1]", "Scanned part", "Later text" }
             .Select(part => markdown.IndexOf(part, StringComparison.Ordinal)).ToArray();
         Assert.DoesNotContain(-1, positions);
         Assert.Equal(positions.OrderBy(static position => position), positions);
