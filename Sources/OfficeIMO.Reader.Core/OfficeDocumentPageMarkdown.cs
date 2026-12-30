@@ -69,8 +69,12 @@ public static partial class OfficeDocumentReadResultExtensions {
             var tableLocations = content.Where(item => item.Table != null && !string.IsNullOrWhiteSpace(item.Location?.BlockAnchor))
                 .GroupBy(item => item.Location!.BlockAnchor!, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.Select(item => item.Location!).ToArray(), StringComparer.Ordinal);
+            // A block that holds more text after its table shows the table itself.
+            var blockTables = new HashSet<ReaderLocation>(content.Where(static item => item.Block != null)
+                .Select(item => FindStructuredTable(item, tableLocations) is ReaderLocation table && ExtendsPast(item, table) ? table : null).OfType<ReaderLocation>());
             foreach (OfficeDocumentModelTraversal.ContentEntry item in content) {
                 if (item.Table != null) {
+                    if (item.Location != null && blockTables.Contains(item.Location)) continue;
                     markdown.AppendLine(item.Table.ToMarkdownTable());
                     markdown.AppendLine();
                 } else if (item.Block != null && !HasMatchingStructuredTable(item, tableLocations)) {
@@ -88,10 +92,17 @@ public static partial class OfficeDocumentReadResultExtensions {
         return pages.AsReadOnly();
     }
 
-    private static bool HasMatchingStructuredTable(OfficeDocumentModelTraversal.ContentEntry item, IReadOnlyDictionary<string, ReaderLocation[]> tables) {
+    private static bool HasMatchingStructuredTable(OfficeDocumentModelTraversal.ContentEntry item, IReadOnlyDictionary<string, ReaderLocation[]> tables) =>
+        FindStructuredTable(item, tables) is ReaderLocation table && !ExtendsPast(item, table);
+
+    // A chunk that starts with a table takes the table's anchor, but may hold more text after it.
+    private static bool ExtendsPast(OfficeDocumentModelTraversal.ContentEntry item, ReaderLocation table) => item.Location!.EndLine > table.EndLine;
+
+    private static ReaderLocation? FindStructuredTable(OfficeDocumentModelTraversal.ContentEntry item, IReadOnlyDictionary<string, ReaderLocation[]> tables) {
         if (item.Block?.Kind != "table" || string.IsNullOrWhiteSpace(item.Location?.BlockAnchor)
-            || !tables.TryGetValue(item.Location!.BlockAnchor!, out ReaderLocation[]? locations)) return false;
-        return locations.Count(location => OfficeDocumentModelTraversal.SameContainerWhenKnown(item.Location, location)) == 1;
+            || !tables.TryGetValue(item.Location!.BlockAnchor!, out ReaderLocation[]? locations)) return null;
+        ReaderLocation[] matches = locations.Where(location => OfficeDocumentModelTraversal.SameContainerWhenKnown(item.Location, location)).Take(2).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
     }
 
     /// <summary>

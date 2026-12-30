@@ -5,8 +5,6 @@ namespace OfficeIMO.Csv;
 
 public sealed partial class CsvDocument
 {
-    private const int IncrementalDelimiterDetectionCharacterLimit = 64 * 1024;
-
     private static async Task<TextReader> DetectIncrementalDelimiterAsync(TextReader reader,
         CsvLoadOptions options, CancellationToken token)
     {
@@ -14,11 +12,11 @@ public sealed partial class CsvDocument
         var buffer = new char[4096];
         int physicalLines = 0, nextProbe = DelimiterDetectionSampleLimit;
         bool pendingSample = false, pendingInQuotes = false, previousCr = false, ended = false;
-        while (text.Length < IncrementalDelimiterDetectionCharacterLimit)
+        while (text.Length < DelimiterDetectionCharacterLimit)
         {
             token.ThrowIfCancellationRequested();
             int count = await reader.ReadAsync(buffer.AsMemory(0,
-                Math.Min(buffer.Length, IncrementalDelimiterDetectionCharacterLimit - text.Length)), token).ConfigureAwait(false);
+                Math.Min(buffer.Length, DelimiterDetectionCharacterLimit - text.Length)), token).ConfigureAwait(false);
             if (count == 0) { ended = true; break; }
             text.Append(buffer, 0, count);
             for (int i = 0; i < count; i++)
@@ -46,6 +44,14 @@ public sealed partial class CsvDocument
         }
 
         string prefix = text.ToString();
+        int firstLineEnd = prefix.AsSpan().IndexOfAny('\r', '\n');
+        string firstLine = firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd);
+        if (TryReadDelimiterDirective(firstLine, out char declared))
+        {
+            ApplyDelimiterDirective(options, firstLine, declared);
+            return new CsvPrefixTextReader(prefix, reader);
+        }
+
         // A capped partial physical line is replayed, but never treated as a complete sample.
         int sampleLength = ended ? prefix.Length : GetCompleteDetectionPrefixLength(prefix);
         string[] samples = ReadIncrementalDelimiterSamples(prefix, sampleLength, options)

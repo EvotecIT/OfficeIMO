@@ -158,8 +158,10 @@ public sealed class ReaderChunk {
     }
 
     // Adapter projections can span multiple bounded chunks while remaining one
-    // logical Markdown block. This is intentionally an internal aggregation
-    // contract rather than part of the versioned transport schema.
+    // logical Markdown block. This is an internal aggregation contract, written to
+    // JSON only when set so a restored result joins the same parts.
+    [System.Text.Json.Serialization.JsonInclude]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     internal bool ContinuesPreviousChunk { get; set; }
 
     /// <summary>

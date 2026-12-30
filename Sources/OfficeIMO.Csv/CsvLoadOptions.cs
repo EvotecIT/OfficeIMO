@@ -172,6 +172,7 @@ public sealed partial class CsvLoadOptions
     /// <summary>
     /// Gets or sets whether the delimiter should be detected from the first meaningful records.
     /// Detection is opt-in and leaves <see cref="Delimiter"/> unchanged when no candidate clearly fits.
+    /// A first line such as <c>sep=;</c> names the delimiter and is not returned as data.
     /// </summary>
     public bool DetectDelimiter { get => Parsing.DetectDelimiter; set => Parsing.DetectDelimiter = value; }
 
@@ -217,8 +218,9 @@ public sealed partial class CsvLoadOptions
     public CsvCompressionType CompressionType { get => Parsing.CompressionType; set => Parsing.CompressionType = value; }
 
     /// <summary>
-    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files.
-    /// Defaults to 256 MiB. Set to <c>null</c> only for trusted inputs that intentionally exceed the limit.
+    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files. The default is 256 MiB for APIs
+    /// that hold the whole input in memory. Streamed reads (readers, data readers and row enumeration) go on past it while the
+    /// data stays within 200 times the compressed bytes read. Set to <c>null</c> only for trusted inputs.
     /// </summary>
     public long? MaxDecompressedBytes { get => Parsing.MaxDecompressedBytes; set => Parsing.MaxDecompressedBytes = value; }
 

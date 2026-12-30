@@ -23,11 +23,11 @@ internal static class EpubImportedPublication {
             MaxResources = saveOptions.MaxEntries,
             IncludeNonLinearSpineItems = true,
             FallbackToHtmlScan = false,
-            MaxChapters = 2_000,
+            MaxChapters = saveOptions.MaxEntries,
             MaxChapterBytes = new EpubPublicationLoadOptions().MaxEntryBytes,
             MaxTotalRawHtmlBytes = saveOptions.MaxExpandedBytes,
-            MaxResourceBytes = 32L * 1024 * 1024,
-            MaxTotalResourceBytes = 192L * 1024 * 1024
+            MaxResourceBytes = new EpubPublicationLoadOptions().MaxEntryBytes,
+            MaxTotalResourceBytes = saveOptions.MaxExpandedBytes
         }, token);
         if (document.Chapters.Count != publication.Spine.Count || document.Chapters.Any(static chapter => chapter.Html == null)) {
             string? diagnostic = document.Diagnostics.FirstOrDefault(static item => item.Code.StartsWith("epub.chapter.", StringComparison.Ordinal))?.Message;

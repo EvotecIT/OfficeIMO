@@ -157,11 +157,11 @@ internal static partial class RtfReaderAdapter {
                     break;
                 case RtfObject rtfObject:
                     options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfObjectFlattened", "RTF object was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "object");
-                    yield return new RtfReaderBlock("object", index++, rtfObject.ToPlainText(), rtfObject.ToPlainText(), null, null, null);
+                    yield return new RtfReaderBlock("object", index++, RtfCurrentText.Read(rtfObject), RtfCurrentText.Read(rtfObject), null, null, null);
                     break;
                 case RtfShape shape:
                     options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfShapeFlattened", "RTF shape was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "shape");
-                    yield return new RtfReaderBlock("shape", index++, shape.ToPlainText(), shape.ToPlainText(), null, null, null);
+                    yield return new RtfReaderBlock("shape", index++, RtfCurrentText.Read(shape), RtfCurrentText.Read(shape), null, null, null);
                     break;
             }
         }
@@ -169,7 +169,7 @@ internal static partial class RtfReaderAdapter {
         if (options.IncludeHeadersAndFooters) {
             for (int i = 0; i < document.HeaderFooters.Count; i++) {
                 RtfHeaderFooter headerFooter = document.HeaderFooters[i];
-                string text = headerFooter.ToPlainText();
+                string text = RtfCurrentText.Read(headerFooter);
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 yield return new RtfReaderBlock("header-footer", index++, text, text, null, null, null);
             }
@@ -180,7 +180,7 @@ internal static partial class RtfReaderAdapter {
         if (options.IncludeNotes) {
             for (int i = 0; i < document.Notes.Count; i++) {
                 RtfNote note = document.Notes[i];
-                string text = note.ToPlainText();
+                string text = RtfCurrentText.Read(note);
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 yield return new RtfReaderBlock("note", index++, text, text, null, null, null);
             }
@@ -207,7 +207,7 @@ internal static partial class RtfReaderAdapter {
             "RtfNormalizationStyleControlOmitted" or "RtfNormalizationStyleDestinationOmitted";
 
     private static RtfReaderBlock BuildParagraphBlock(RtfParagraph paragraph, string kind, int index) {
-        string text = paragraph.ToPlainText();
+        string text = RtfCurrentText.Read(paragraph);
         string markdown = ApplyParagraphMarkdown(paragraph, text);
         return new RtfReaderBlock(kind, index, text, markdown, null, null, null);
     }
@@ -261,7 +261,7 @@ internal static partial class RtfReaderAdapter {
     private static string CellText(RtfTableCell cell) {
         if (cell.Blocks.Count == 0) return string.Empty;
         return string.Join(" ", cell.Blocks.Select(block => block is RtfParagraph paragraph
-            ? paragraph.ToPlainText()
+            ? RtfCurrentText.Read(paragraph)
             : block is RtfTable table ? NestedTableText(table) : string.Empty).Where(static text => !string.IsNullOrWhiteSpace(text)));
     }
 

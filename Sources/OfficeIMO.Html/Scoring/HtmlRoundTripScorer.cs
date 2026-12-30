@@ -1035,7 +1035,7 @@ public static partial class HtmlRoundTripScorer {
             return;
         }
 
-        if (node.Text.Length > 0 && (node.Kind == HtmlLogicalNodeKind.Text || !HasTextChild(node))) {
+        if (node.Text.Length > 0 && !HasTextChild(node)) {
             parts.Add(node.Text);
         }
 

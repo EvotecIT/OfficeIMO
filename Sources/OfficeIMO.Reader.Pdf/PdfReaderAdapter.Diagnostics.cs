@@ -6,13 +6,47 @@ internal static partial class PdfReaderAdapter {
     private static IReadOnlyList<OfficeDocumentDiagnostic> BuildDocumentDiagnostics(
         IReadOnlyList<ReaderChunk> chunks,
         IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates,
-        PdfDocumentPreflight? preflight) {
+        PdfDocumentPreflight? preflight, IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source, bool hasPageOutcomes) {
         var diagnostics = new List<OfficeDocumentDiagnostic>();
+        AddMissingPageDiagnostics(diagnostics, pages, source);
+        // An inspection read already reports every page whose text could not be decoded.
+        if (!hasPageOutcomes) AddOmittedTextDiagnostics(diagnostics, pages, source);
         AddChunkWarnings(diagnostics, chunks);
         AddOcrDiagnostics(diagnostics, ocrCandidates);
         AddPdfPreflightDiagnostics(diagnostics, preflight);
 
         return diagnostics.Count == 0 ? Array.Empty<OfficeDocumentDiagnostic>() : diagnostics.AsReadOnly();
+    }
+
+    private static void AddMissingPageDiagnostics(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source) {
+        for (int index = 0; index < pages.Count; index++) {
+            if (!pages[index].IsMissingFromSource) continue;
+            int pageNumber = pages[index].PageNumber;
+            diagnostics.Add(new OfficeDocumentDiagnostic {
+                Severity = OfficeDiagnosticSeverity.Warning,
+                Category = OfficeDocumentDiagnosticCategory.Content,
+                Code = "pdf-page-unreadable",
+                Message = BuildMissingPageMessage(pageNumber),
+                IsRecoverable = true,
+                Location = InspectionLocation(source, pageNumber, GetPageSelectionIndex(source, index))
+            });
+        }
+    }
+
+    private static void AddOmittedTextDiagnostics(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source) {
+        for (int index = 0; index < pages.Count; index++) {
+            PdfLogicalPage page = pages[index];
+            string[] reasons = page.Analysis.TextDecodingDiagnostics.Select(static item => item.Message).Distinct(StringComparer.Ordinal).ToArray();
+            if (reasons.Length == 0) continue;
+            diagnostics.Add(new OfficeDocumentDiagnostic {
+                Severity = OfficeDiagnosticSeverity.Warning,
+                Category = OfficeDocumentDiagnosticCategory.Content,
+                Code = "pdf-page-unmappable-text",
+                Message = "PDF page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + " has text that could not be read. " + string.Join(" ", reasons),
+                IsRecoverable = true,
+                Location = InspectionLocation(source, page.PageNumber, GetPageSelectionIndex(source, index))
+            });
+        }
     }
 
     private static void AddChunkWarnings(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<ReaderChunk> chunks) {
@@ -36,6 +70,9 @@ internal static partial class PdfReaderAdapter {
     private static void AddOcrDiagnostics(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates) {
         for (int i = 0; i < ocrCandidates.Count; i++) {
             OfficeDocumentOcrCandidate candidate = ocrCandidates[i];
+            // A page scanned as several images needs one notice.
+            if (i > 0 && ocrCandidates[i - 1].Location.PageNumber == candidate.Location.PageNumber
+                && ocrCandidates[i - 1].Location.SourceBlockIndex == candidate.Location.SourceBlockIndex) continue;
             diagnostics.Add(BuildOcrDiagnostic(candidate.Reason ?? "OCR should be considered for this source region.", candidate.Location));
         }
     }

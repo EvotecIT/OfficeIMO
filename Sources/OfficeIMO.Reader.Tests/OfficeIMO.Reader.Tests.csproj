@@ -76,6 +76,7 @@
     <ProjectReference Include="..\OfficeIMO.Yaml\OfficeIMO.Yaml.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Archives\OfficeIMO.Reader.Archives.csproj" />
     <ProjectReference Include="..\OfficeIMO.Rtf\OfficeIMO.Rtf.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Security\OfficeIMO.Security.csproj" />
     <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
     <!-- Other engines expose the same internal XML node type; the shared Word test helpers name Word's. -->
     <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" Aliases="global,WordEngine" />

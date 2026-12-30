@@ -35,6 +35,15 @@ public sealed class HtmlLogicalNode {
     /// <summary>Child logical nodes.</summary>
     public IReadOnlyList<HtmlLogicalNode> Children => _children;
 
+    /// <summary>Whether whitespace, a line break or a block boundary separates this node's text from the text before it.</summary>
+    internal bool SeparatedBefore { get; set; }
+
+    /// <summary>Whether whitespace, a line break or a block boundary separates this node's text from the text after it.</summary>
+    internal bool SeparatedAfter { get; set; }
+
+    /// <summary>Whether the source element starts on a new line.</summary>
+    internal bool IsBlockLevel { get; set; }
+
     internal void AddAttribute(string name, string value) {
         if (!string.IsNullOrWhiteSpace(name)) {
             _attributes[name] = value ?? string.Empty;

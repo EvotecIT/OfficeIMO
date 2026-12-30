@@ -28,6 +28,48 @@ public sealed partial class OdsSheet {
     }
 
     /// <summary>
+    /// Reads the text a cell shows. A formula saved without a result is told apart from one with an empty result, and gives
+    /// the formula, with A1 references when it can be written that way.
+    /// </summary>
+    internal string ReadText(long rowIndex, long columnIndex, out bool formulaWithoutResult) {
+        formulaWithoutResult = false;
+        XElement? cell = FindPrototypeCell(rowIndex, columnIndex);
+        if (cell == null) return string.Empty;
+        string text = OdsCell.ReadText(cell, out formulaWithoutResult);
+        return formulaWithoutResult ? OdsCell.ReadFormulaText(cell) : text;
+    }
+
+    /// <summary>
+    /// Reads the links in the text of the cells, or of those in a range, with the zero-based position of each. A repeated
+    /// cell gives its links once, at its first position in the range. The text of cells outside the range is not read.
+    /// </summary>
+    internal IEnumerable<(long Row, long Column, string Href, string Text)> ReadHyperlinks(OdsUsedRange? range = null) {
+        (long firstRow, long firstColumn, long lastRow, long lastColumn) = range is OdsUsedRange selected
+            ? (selected.FirstRow, selected.FirstColumn, selected.LastRow, selected.LastColumn) : (0, 0, long.MaxValue, long.MaxValue);
+        long rowStart = 0;
+        foreach (XElement row in RowElements()) {
+            if (rowStart > lastRow) yield break;
+            long rowEnd = checked(rowStart + OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated"));
+            long columnStart = 0;
+            foreach (XElement cell in rowEnd > firstRow ? CellElements(row) : Enumerable.Empty<XElement>()) {
+                if (columnStart > lastColumn) break;
+                long columnEnd = checked(columnStart + OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated"));
+                if (columnEnd <= firstColumn) {
+                    columnStart = columnEnd;
+                    continue;
+                }
+                foreach (XElement link in cell.Elements().Where(static child => child.Name == OdfNamespaces.Text + "p" || child.Name == OdfNamespaces.Text + "list")
+                    .SelectMany(static paragraph => paragraph.Descendants(OdfNamespaces.Text + "a"))) {
+                    string? href = (string?)link.Attribute(OdfNamespaces.XLink + "href");
+                    if (!string.IsNullOrWhiteSpace(href)) yield return (Math.Max(rowStart, firstRow), Math.Max(columnStart, firstColumn), href!, OdfTextCodec.Read(link));
+                }
+                columnStart = columnEnd;
+            }
+            rowStart = rowEnd;
+        }
+    }
+
+    /// <summary>
     /// Counts the rows from <paramref name="rowIndex"/> that are blank, or the repeats of its row when it has a value.
     /// Rows after the last stored one are blank without end.
     /// </summary>
@@ -37,7 +79,7 @@ public sealed partial class OdsSheet {
         ReadRun[] runs = _readRows!;
         long end = rowIndex;
         for (int index = FindRunIndex(runs, rowIndex); index < runs.Length; index++) {
-            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadValue(cell).ToString().Length > 0)) {
+            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadText(cell, out bool withoutResult).Length > 0 || withoutResult)) {
                 if (end > rowIndex) return end - rowIndex;
                 blank = false;
                 return runs[index].End - rowIndex;

@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Reading a workbook no longer fails because of a styled empty cell or a single value far down a sheet, a sheet over the cell limit no longer costs the others, and `ReaderExcelOptions.MaxProjectedCells` raises that limit. Links from `HYPERLINK` formulas, on empty cells and in OpenDocument sheets are listed, and OpenDocument sheet text keeps the header row and shows formulas saved without a result.",
+  "pr": 5171
+}

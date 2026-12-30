@@ -10,6 +10,16 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public class HtmlFidelityScoreV2 {
+    [Theory]
+    [InlineData("<figure><figcaption>Caption<span></span></figcaption></figure>")]
+    [InlineData("<p>Caption<span></span></p>")]
+    public void LogicalText_CountsTextBesideAnEmptyElementOnce(string html) {
+        HtmlRoundTripScore score = HtmlRoundTripScorer.Compare(
+            HtmlLogicalDocumentBuilder.FromHtml(html), HtmlLogicalDocumentBuilder.FromHtml(html.Replace("<span></span>", string.Empty)));
+
+        Assert.Equal(1D, score.Metrics["text"], 12);
+    }
+
     [Fact]
     public void FidelityV2_ScoresStylesResourcesAnnotationsFormulasChartsAndGeometry() {
         const string source = """

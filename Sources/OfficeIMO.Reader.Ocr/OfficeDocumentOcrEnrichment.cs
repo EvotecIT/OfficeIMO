@@ -56,7 +56,7 @@ public sealed class OfficeDocumentOcrEnrichmentOptions {
     public bool RemoveResolvedOcrNeededDiagnostics { get; set; } = true;
 
     /// <summary>
-    /// Appends recognized OCR text to the result-level Markdown payload.
+    /// Adds recognized OCR text to the result-level Markdown payload, after the content of its page.
     /// </summary>
     public bool AppendRecognizedTextToMarkdown { get; set; } = true;
 
@@ -162,12 +162,12 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Kind = result.Kind,
             Source = result.Source ?? new OfficeDocumentSource(),
             CapabilitiesUsed = AppendCapability(result.CapabilitiesUsed, "officeimo.reader.ocr-enrichment"),
-            Markdown = BuildMarkdown(result.Markdown, applied, effectiveOptions),
+            Markdown = BuildMarkdown(result, applied, effectiveOptions),
             Html = result.Html,
             Json = result.Json,
-            Chunks = Append(result.Chunks, enrichedChunks),
+            Chunks = PlaceChunks(result.Chunks, enrichedChunks),
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
             Blocks = Append(enrichedBlocks.Length == 0 ? result.Blocks : PreserveFallbackBlocks(result), enrichedBlocks),
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
@@ -247,7 +247,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return location;
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildPages(IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
+    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
         if (pages == null || pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
@@ -256,10 +256,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         for (int i = 0; i < pages.Count; i++) {
             OfficeDocumentPage page = pages[i];
             OfficeDocumentBlock[] pageBlocks = enrichedBlocks
-                .Where(block => IsSameContainer(block.Location, page.Location))
+                .Where(block => IsOnPage(block.Location, page.Location, kind))
                 .ToArray();
             OfficeDocumentOcrCandidate[] pageCandidates = remainingCandidates
-                .Where(candidate => IsSameContainer(candidate.Location, page.Location))
+                .Where(candidate => IsOnPage(candidate.Location, page.Location, kind))
                 .ToArray();
             enrichedPages[i] = new OfficeDocumentPage {
                 Number = page.Number,
@@ -358,29 +358,11 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Location = candidate.Location
         };
 
-    private static string? BuildMarkdown(string? markdown, IReadOnlyList<AppliedOcrText> applied, OfficeDocumentOcrEnrichmentOptions options) {
-        if (!options.AppendRecognizedTextToMarkdown || applied.Count == 0) {
-            return markdown;
-        }
-
-        var builder = new System.Text.StringBuilder();
-        if (!string.IsNullOrWhiteSpace(markdown)) {
-            builder.Append(markdown!.TrimEnd());
-            builder.AppendLine();
-            builder.AppendLine();
-        }
-
-        for (int i = 0; i < applied.Count; i++) {
-            if (i > 0) {
-                builder.AppendLine();
-            }
-
-            builder.Append(applied[i].Result.Text.Trim());
-            builder.AppendLine();
-        }
-
-        return builder.ToString().TrimEnd();
-    }
+    private static string? BuildMarkdown(OfficeDocumentReadResult result, IReadOnlyList<AppliedOcrText> applied, OfficeDocumentOcrEnrichmentOptions options) =>
+        !options.AppendRecognizedTextToMarkdown || applied.Count == 0
+            ? result.Markdown
+            : PlaceMarkdown(result.Markdown, result.Chunks,
+                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Result.Text.Trim())).ToArray());
 
     private static IReadOnlyList<string> AppendCapability(IReadOnlyList<string>? capabilities, string capability) {
         string[] existing = capabilities == null || capabilities.Count == 0 ? Array.Empty<string>() : capabilities.ToArray();
@@ -417,6 +399,11 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         });
     }
 
+    /// <summary>A PDF page can be selected more than once, and its content carries the index of the selection.</summary>
+    private static bool IsOnPage(ReaderLocation? location, ReaderLocation? page, ReaderInputKind kind) =>
+        IsSameContainer(location, page) && (kind != ReaderInputKind.Pdf || location!.SourceBlockIndex is null
+            || page!.SourceBlockIndex is null || location.SourceBlockIndex == page.SourceBlockIndex);
+
     private static bool IsSameContainer(ReaderLocation? left, ReaderLocation? right) {
         if (left == null || right == null) {
             return false;
@@ -450,6 +437,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return new ReaderLocation {
             Path = location.Path,
             BlockIndex = location.BlockIndex,
+            LogicalOrder = location.LogicalOrder,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,

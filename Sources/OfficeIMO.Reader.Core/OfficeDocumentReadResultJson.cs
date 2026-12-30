@@ -332,8 +332,68 @@ public static partial class OfficeDocumentReadResultJson {
         result.Visuals ??= Array.Empty<ReaderVisual>();
         result.Diagnostics ??= Array.Empty<OfficeDocumentDiagnostic>();
         result.NestedDocuments ??= Array.Empty<OfficeDocumentNestedResult>();
+        RestoreChunkProjections(result);
         foreach (var nested in result.NestedDocuments) NormalizeDeserializedResult(nested.Document);
         return result;
+    }
+
+    // Blocks promoted from chunks carry the chunk's identifier and location. The transport has no other link between
+    // them, and without it the text projection repeats tables and breaks continued lines.
+    private static void RestoreChunkProjections(OfficeDocumentReadResult result) {
+        if (result.Chunks.Count == 0) return;
+        var chunks = new ChunkProjectionIndex(result.Chunks);
+        foreach (OfficeDocumentBlock block in OfficeDocumentModelTraversal.BlockInstances(result)) {
+            if (string.IsNullOrEmpty(block.Id)) continue;
+            block.ChunkProjection = chunks.Find(block);
+        }
+    }
+
+    /// <summary>
+    /// Finds the first chunk with a block's identifier, text and source container without comparing every chunk that
+    /// shares the identifier. As in <see cref="OfficeDocumentModelTraversal.SameContainerWhenKnown"/>, a part of the
+    /// container that either side leaves out matches, so chunks are indexed for each combination of known parts.
+    /// </summary>
+    private sealed class ChunkProjectionIndex {
+        private readonly IReadOnlyList<ReaderChunk> _chunks;
+        private readonly int[] _chunkParts;
+        private readonly Dictionary<int, Dictionary<(string, string?, int, string?, int?, int?, string?), int>> _indexes = new();
+
+        internal ChunkProjectionIndex(IReadOnlyList<ReaderChunk> chunks) {
+            _chunks = chunks;
+            _chunkParts = chunks.Where(static chunk => chunk != null).Select(static chunk => KnownParts(chunk.Location)).Distinct().ToArray();
+        }
+
+        internal ReaderChunk? Find(OfficeDocumentBlock block) {
+            int blockParts = KnownParts(block.Location);
+            if (!_indexes.TryGetValue(blockParts, out var index)) _indexes.Add(blockParts, index = Build(blockParts));
+            int first = int.MaxValue;
+            foreach (int chunkParts in _chunkParts) {
+                if (index.TryGetValue(Key(block.Id, block.Text, chunkParts, block.Location, blockParts), out int match)) first = Math.Min(first, match);
+            }
+            return first == int.MaxValue ? null : _chunks[first];
+        }
+
+        private Dictionary<(string, string?, int, string?, int?, int?, string?), int> Build(int blockParts) {
+            var index = new Dictionary<(string, string?, int, string?, int?, int?, string?), int>();
+            for (int position = 0; position < _chunks.Count; position++) {
+                ReaderChunk chunk = _chunks[position];
+                if (chunk == null) continue;
+                var key = Key(DocumentReaderEngine.BuildChunkBlockId(chunk, position), chunk.Text, KnownParts(chunk.Location), chunk.Location, blockParts);
+                if (!index.ContainsKey(key)) index.Add(key, position);
+            }
+            return index;
+        }
+
+        private static int KnownParts(ReaderLocation location) =>
+            (string.IsNullOrWhiteSpace(location.Path) ? 0 : 1) | (location.PageNumber.HasValue ? 2 : 0)
+            | (location.Slide.HasValue ? 4 : 0) | (string.IsNullOrWhiteSpace(location.Sheet) ? 0 : 8);
+
+        // Only the parts known on both sides are compared.
+        private static (string, string?, int, string?, int?, int?, string?) Key(string id, string? text, int chunkParts, ReaderLocation location, int blockParts) {
+            int shared = chunkParts & blockParts;
+            return (id, text, chunkParts, (shared & 1) != 0 ? location.Path : null, (shared & 2) != 0 ? location.PageNumber : null,
+                (shared & 4) != 0 ? location.Slide : null, (shared & 8) != 0 ? location.Sheet : null);
+        }
     }
 
     private static object ProjectResult(OfficeDocumentReadResult result) {

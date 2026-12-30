@@ -191,15 +191,18 @@ public sealed class ReaderOptions {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ReaderFolderOptions {
+    internal const int DefaultMaxFiles = 10_000;
+
     /// <summary>
     /// When true, enumerates all subdirectories. Default: true.
     /// </summary>
     public bool Recurse { get; set; } = true;
 
     /// <summary>
-    /// Maximum number of files enumerated. Default: 500.
+    /// Maximum number of supported files read. Default: 10,000. A folder read that leaves files out adds a warning to the
+    /// last document and chunk it returns.
     /// </summary>
-    public int MaxFiles { get; set; } = 500;
+    public int MaxFiles { get; set; } = DefaultMaxFiles;
 
     /// <summary>
     /// Maximum raw file-system entries inspected before filtering and deterministic sorting. Default: 10,000.

@@ -59,7 +59,8 @@ public sealed class NewOfficeDocumentReaderOptionsCommand : PSCmdlet {
         if (MaxTotalImageAssetBytes.HasValue) options.MaxOpenXmlImageTotalAssetBytes = MaxTotalImageAssetBytes;
         if (MaxImagePlacementsPerRelationship.HasValue) options.MaxOpenXmlImagePlacementsPerRelationship = MaxImagePlacementsPerRelationship;
         if (MaxTraversalEntries.HasValue || MyInvocation.BoundParameters.ContainsKey(nameof(FollowSymlink)) || MyInvocation.BoundParameters.ContainsKey(nameof(NoDeterministicOrder))) {
-            options.FolderOptions = new ReaderFolderOptions { Recurse = false, SkipReparsePoints = !FollowSymlink, DeterministicOrder = !NoDeterministicOrder };
+            // The caller chose no file limit, so the 500 files of the reading cmdlets apply.
+            options.FolderOptions = new ReaderFolderOptions { MaxFiles = 500, Recurse = false, SkipReparsePoints = !FollowSymlink, DeterministicOrder = !NoDeterministicOrder };
             if (MaxTraversalEntries.HasValue) options.FolderOptions.MaxTraversalEntries = MaxTraversalEntries.Value;
         }
         WriteObject(options);

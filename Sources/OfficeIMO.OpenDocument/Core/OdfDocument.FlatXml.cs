@@ -47,6 +47,8 @@ public abstract partial class OdfDocument {
 
     /// <summary>Builds a package from a flat ODT, ODS, ODP, or ODG XML snapshot.</summary>
     internal static OdfPackage LoadFlatPackage(byte[] snapshot, OdfLoadOptions effective, CancellationToken cancellationToken) {
+        // The package made from this document is smaller than the document, so its limits are settled here.
+        effective.ScaleTo(snapshot.LongLength);
         XDocument flat = OdfXmlCodec.Load(snapshot, "flat-document.xml", effective.MaxXmlCharacters, effective.MaxXmlDepth);
         cancellationToken.ThrowIfCancellationRequested();
         return LoadFlatPackage(flat, effective);
@@ -61,7 +63,7 @@ public abstract partial class OdfDocument {
             throw new NotSupportedException("Deferred OpenDocument binary payloads do not support inline flat-XML binary-data; the ordinary profile decodes those payloads eagerly.");
         string? versionToken = (string?)root.Attribute(OdfNamespaces.Office + "version");
         if (!OdfVersionExtensions.TryParse(versionToken, out OdfVersion version)) version = OdfVersion.V1_4;
-        OdfPackage package = OdfPackage.Create(kind, version);
+        OdfPackage package = OdfPackage.Create(kind, version, options);
         ExtractFlatBinaryData(root, package, options);
 
         XDocument content = OdfPackageTemplates.CreateContent(kind, version);

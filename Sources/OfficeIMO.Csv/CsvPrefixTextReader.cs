@@ -1,5 +1,3 @@
-#if NET8_0_OR_GREATER
-
 namespace OfficeIMO.Csv;
 
 // Replays bounded detection lookahead without reopening or seeking the source.
@@ -11,11 +9,12 @@ internal sealed class CsvPrefixTextReader(string prefix, TextReader source) : Te
     {
         if (_position == prefix.Length) return source.Read(buffer, index, count);
         int copied = Math.Min(count, prefix.Length - _position);
-        prefix.AsSpan(_position, copied).CopyTo(buffer.AsSpan(index, count));
+        prefix.CopyTo(_position, buffer, index, copied);
         _position += copied;
         return copied;
     }
 
+#if NET8_0_OR_GREATER
     public override ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -28,6 +27,7 @@ internal sealed class CsvPrefixTextReader(string prefix, TextReader source) : Te
 
     public override Task<int> ReadAsync(char[] buffer, int index, int count) =>
         ReadAsync(buffer.AsMemory(index, count)).AsTask();
+#endif
 
     protected override void Dispose(bool disposing)
     {
@@ -35,4 +35,3 @@ internal sealed class CsvPrefixTextReader(string prefix, TextReader source) : Te
         base.Dispose(disposing);
     }
 }
-#endif

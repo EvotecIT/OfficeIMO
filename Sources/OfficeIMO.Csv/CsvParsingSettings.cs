@@ -94,6 +94,15 @@ internal sealed class CsvParsingSettings
     /// </summary>
     public CsvQuoteParsingMode QuoteParsingMode { get; set; } = CsvQuoteParsingMode.Lenient;
 
+    /// <summary>
+    /// Whether raw record reads treat quotes that enclose no field as text, so damaged quoting neither merges rows
+    /// nor fails the read. Applies to single-character delimiters and the standard quote.
+    /// </summary>
+    internal bool RecoverStrayQuotes { get; set; }
+
+    /// <summary>Set while records are read to detect the delimiter instead of their values.</summary>
+    internal CsvDetectionSplit? DetectionSplit { get; set; }
+
     /// <summary>Gets or sets escape decoding for unquoted fields.</summary>
     public CsvEscapeMode EscapeMode { get; set; }
 
@@ -218,10 +227,22 @@ internal sealed class CsvParsingSettings
     public CsvCompressionType CompressionType { get; set; } = CsvCompressionType.Auto;
 
     /// <summary>
-    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files.
-    /// Defaults to 256 MiB. Set to <c>null</c> only for trusted inputs that intentionally exceed the limit.
+    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files. The default is 256 MiB for APIs
+    /// that hold the whole input in memory. Streamed reads (readers, data readers and row enumeration) go on past it while the
+    /// data stays within 200 times the compressed bytes read. Set to <c>null</c> only for trusted inputs.
     /// </summary>
-    public long? MaxDecompressedBytes { get; set; } = DefaultMaxInputBytes;
+    public long? MaxDecompressedBytes
+    {
+        get => _maxDecompressedBytes;
+        set
+        {
+            _maxDecompressedBytes = value;
+            _hasMaxDecompressedBytes = true;
+        }
+    }
+
+    private long? _maxDecompressedBytes = DefaultMaxInputBytes;
+    private bool _hasMaxDecompressedBytes;
 
     /// <summary>
     /// Gets or sets the maximum number of input bytes. APIs that hold the whole input in memory (loading a document,
@@ -240,7 +261,12 @@ internal sealed class CsvParsingSettings
     /// streamed reads and the in-memory default for document loads.
     /// </summary>
     internal long EffectiveInputLimit => _maxInputBytes
-        ?? (StreamsInput || Mode == CsvLoadMode.Stream ? long.MaxValue : DefaultMaxInputBytes);
+        ?? (ReadsAsStream ? long.MaxValue : DefaultMaxInputBytes);
+
+    /// <summary>Whether decompressed data may pass the default limit in proportion to the compressed bytes read.</summary>
+    internal bool DecompressedLimitGrows => ReadsAsStream && !_hasMaxDecompressedBytes;
+
+    private bool ReadsAsStream => StreamsInput || Mode == CsvLoadMode.Stream;
 
     /// <summary>The cancellation token of the read these settings belong to.</summary>
     internal CancellationToken CancellationToken { get; set; }
