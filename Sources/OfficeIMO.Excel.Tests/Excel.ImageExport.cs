@@ -3318,6 +3318,7 @@ namespace OfficeIMO.Tests {
                     new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
 
             Assert.Contains("100000 rendered cells", error.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxRenderedCells", error.Message, StringComparison.Ordinal);
         }
 
         [Fact]

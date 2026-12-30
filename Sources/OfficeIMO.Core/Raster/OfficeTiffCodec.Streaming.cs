@@ -60,7 +60,7 @@ internal static partial class OfficeTiffCodec {
         long retainedOutputBytes = OfficeRasterOutput.TryGetMemoryStream(destination, out _)
             ? checked(2L * (header.LongLength + stripLength))
             : header.LongLength;
-        if (!IsMultiPageTiffWorkingSetWithinLimit(pixels.LongLength, retainedStripBytes, retainedOutputBytes)) {
+        if (!IsMultiPageTiffWorkingSetWithinLimit(sourceBytes: 0L, retainedStripBytes, retainedOutputBytes)) {
             throw new ArgumentException("The TIFF encoding working set exceeds the managed limit.", nameof(image));
         }
         cancellationToken.ThrowIfCancellationRequested();

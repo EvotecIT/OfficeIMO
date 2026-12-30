@@ -21,7 +21,8 @@ internal static partial class OfficeTiffCodec {
         OfficeRasterDecodeOptions options,
         TiffValidationBudget? validationBudget,
         bool retainPixels,
-        out byte[] source, out TiffJpegColorTransform? jpegColor) {
+        out byte[] source, out TiffJpegColorTransform? jpegColor,
+        bool returnsSamples = false) {
         source = Array.Empty<byte>();
         jpegColor = null;
         if (compression == 6 || compression == 7) return TryDecodeJpegSegments(encodedBytes, entries, littleEndian, width, height,
@@ -54,7 +55,7 @@ internal static partial class OfficeTiffCodec {
             int predictorRowBytes = predictor == 3 ? checked(width * segmentSamples * sampleBytes) : 0;
             int scratchLength = retainPixels && planarConfiguration == 1 ? 0 : maximumDecodedSegment;
             long segmentMetadataBytes = checked((long)segmentCount * 2L * sizeof(int));
-            int finalRgbaLength = retainPixels
+            int finalRgbaLength = retainPixels && !returnsSamples
                 ? OfficeRasterGuards.EnsureByteCount(
                     (long)width * height * 4L,
                     "TIFF RGBA output exceeds the managed limit.")
@@ -145,7 +146,7 @@ internal static partial class OfficeTiffCodec {
             "TIFF decoded tile exceeds the managed limit.");
         int tilePredictorRowBytes = predictor == 3 ? checked(tileWidth * tileSamples * sampleBytes) : 0;
         long tileMetadataBytes = checked((long)tileSegmentCount * 2L * sizeof(int));
-        int tileFinalRgbaLength = retainPixels
+        int tileFinalRgbaLength = retainPixels && !returnsSamples
             ? OfficeRasterGuards.EnsureByteCount(
                 (long)width * height * 4L,
                 "TIFF RGBA output exceeds the managed limit.")
