@@ -20,6 +20,12 @@ namespace OfficeIMO.Excel {
     }
 
     internal static partial class ExcelRangeImageRenderer {
+        /// <summary>Adds the options that keep a large worksheet readable to the warning about its smaller scale.</summary>
+        internal static OfficeDiagnostic DescribeReducedSheet(OfficeDiagnostic reduced) =>
+            OfficeImageExportDiagnostics.Create(reduced.Severity, reduced.Code, reduced.Message +
+                " To keep the text readable, export a smaller Range, split the sheet at manual page breaks with PageBreaks, or use SVG.",
+                reduced.Location, reduced.LossKind);
+
         internal static OfficeImageExportResult Render(
             ExcelRangeVisualInfo snapshot,
             OfficeImageExportFormat format,
@@ -108,9 +114,7 @@ namespace OfficeIMO.Excel {
                 source);
             rasterState = ExcelRasterRenderState.FromPlan(plan);
             if (plan.Diagnostic != null) {
-                diagnostics.Add(OfficeImageExportDiagnostics.Create(plan.Diagnostic.Severity, plan.Diagnostic.Code, plan.Diagnostic.Message +
-                    " To keep the text readable, export a smaller Range, split the sheet at manual page breaks with PageBreaks, or use SVG.",
-                    plan.Diagnostic.Location, plan.Diagnostic.LossKind));
+                diagnostics.Add(DescribeReducedSheet(plan.Diagnostic));
             }
             ExcelImageExportOptions renderOptions = options.Clone();
             renderOptions.Scale = rasterState.Scale;

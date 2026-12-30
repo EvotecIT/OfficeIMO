@@ -45,6 +45,7 @@ public sealed class DrawingRasterLimitTests {
 
         Assert.InRange((long)result.Width * result.Height, 1L, 50_000_000L);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
+        if (compression == OfficeTiffCompression.None) Assert.True(OfficeRasterImageDecoder.TryDecode(result.Bytes, out _));
     }
 
     [Fact]

@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
                 rasterState = ExcelRasterRenderState.FromPlan(rasterPlan.Value);
                 renderScale = rasterState.Scale;
                 if (rasterPlan.Value.Diagnostic != null) {
-                    diagnostics.Add(rasterPlan.Value.Diagnostic);
+                    diagnostics.Add(ExcelRangeImageRenderer.DescribeReducedSheet(rasterPlan.Value.Diagnostic));
                 }
             }
 

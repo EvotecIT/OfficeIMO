@@ -3,7 +3,11 @@
   "pr": 5212,
   "packages": [
     "OfficeIMO.Core",
-    "OfficeIMO.Excel"
+    "OfficeIMO.Excel",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio"
   ],
-  "description": "Very large TIFF images, such as those of long worksheets, are now exported at a smaller scale with a warning, as in the other formats, instead of stopping with an error. The same happens when MaxRasterPixels is raised above the 50 million pixels an image can hold. The messages for large worksheets name the options that help."
+  "description": "A TIFF image too large to encode, such as that of a long worksheet, is exported at a smaller scale with a warning, as in the other formats, unless RasterOverflowBehavior is Throw. MaxRasterPixels above the 50 million pixels one image can hold now counts as that limit, and the messages for large worksheets name the options that help."
 }
