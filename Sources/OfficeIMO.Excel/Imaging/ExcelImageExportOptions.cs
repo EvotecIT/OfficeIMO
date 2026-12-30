@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Width of the columns when neither they nor the worksheet store one: a default or base column width of the worksheet comes
         /// first. Until it is set, the image uses the width Excel gives such columns with the default font of the workbook, which is
-        /// 64 pixels for Calibri 11, Aptos Narrow 11 and Arial 10.
+        /// 64 pixels for Calibri 11, Aptos Narrow 11 and Arial 10. Columns are whole pixels wide, as in Excel, so a value is rounded.
         /// </summary>
         public OfficeLength DefaultColumnWidth {
             get => ColumnWidthOverride ?? OfficeLength.Pixels(64);

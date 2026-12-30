@@ -233,8 +233,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(unknownIndex ? Array.Empty<double>() : new[] { 30d }, sheet.Descendants(SpreadsheetNs + "row")
                 .Where(row => row.Attribute("ht") != null)
                 .Select(row => double.Parse(row.Attribute("ht")!.Value, CultureInfo.InvariantCulture)));
-            Assert.Equal((40.5d * 96d / 72d - 5d) / 7d, double.Parse(sheet.Descendants(SpreadsheetNs + "col")
-                .Single().Attribute("width")!.Value, CultureInfo.InvariantCulture), 10);
+            Assert.Equal(OfficeLength.Points(40.5), reopened.Sheets[0].GetColumnDefinitions().Single().Width!.Value.ToLength(reopened.Sheets[0]));
         } else {
             using var automatic = source.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
