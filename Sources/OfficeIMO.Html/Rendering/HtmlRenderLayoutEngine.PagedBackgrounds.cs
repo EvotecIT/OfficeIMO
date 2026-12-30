@@ -35,7 +35,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AppendFragmentSideBorders(ordered, repeated, 0D, 0D, height);
         foreach (HtmlRenderVisual visual in visuals) {
             ordered.Add(visual is HtmlRenderSemanticGroup group
-                ? visual.CopyStackingContextTo(group.ProjectPaint(group.Visuals, 0D, 0D, ordered.Count))
+                ? group.WithPaintOrder(ordered.Count)
                 : visual.Translate(0D, 0D, ordered.Count));
         }
         visuals.Clear();

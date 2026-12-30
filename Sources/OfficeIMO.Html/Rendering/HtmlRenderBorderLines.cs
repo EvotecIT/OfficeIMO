@@ -138,10 +138,13 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
     /// <summary>Collects the lines of one table in paint order.</summary>
     internal sealed class Grid {
         private const int BlockSize = 1024;
+        // Strokes found by comparing them one after another; more different strokes are found through a map.
+        private const int MaximumComparedStrokes = 8;
         private readonly List<Line[]> _blocks = new();
         // The horizontal lines, and then the vertical lines of every column boundary, are runs that go down the table.
         private readonly List<int> _runStarts = new();
         private readonly List<Stroke> _strokes = new();
+        private Dictionary<Stroke, int>? _strokeNumbers;
         // Row heights are differences of sums, so most of the vertical lines have a length of their own.
         private readonly HtmlRenderShape.CollapsedBorderStrokeShapes _shapes = new(maximumCount: 1024);
         private readonly string _source;
@@ -165,8 +168,14 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
         }
 
         private int NumberOf(Stroke stroke) {
-            // Neighbours mostly look the same, and a table has few different strokes.
-            for (int index = _strokes.Count - 1; index >= 0; index--) if (_strokes[index].Equals(stroke)) return index;
+            for (int index = 0; index < _strokes.Count && index < MaximumComparedStrokes; index++) {
+                if (_strokes[index].Equals(stroke)) return index;
+            }
+            if (_strokes.Count >= MaximumComparedStrokes) {
+                _strokeNumbers ??= new();
+                if (_strokeNumbers.TryGetValue(stroke, out int number)) return number;
+                _strokeNumbers.Add(stroke, _strokes.Count);
+            }
             _strokes.Add(stroke);
             return _strokes.Count - 1;
         }

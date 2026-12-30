@@ -86,7 +86,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // cell descendants, nested tables and their contexts as the same tree.
             ordered.Add(visual.PaintOrder == ordered.Count ? visual
                 : visual is HtmlRenderSemanticGroup group
-                    ? visual.CopyStackingContextTo(group.ProjectPaint(group.Visuals, 0D, 0D, ordered.Count))
+                    ? group.WithPaintOrder(ordered.Count)
                     : visual.Translate(0D, 0D, ordered.Count));
         }
     }

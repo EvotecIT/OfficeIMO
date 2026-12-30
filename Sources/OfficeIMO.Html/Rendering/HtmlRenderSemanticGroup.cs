@@ -363,26 +363,29 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
             && Volatile.Read(ref _visuals) is { } ownVisuals
             && ReferenceEquals(visuals, ownVisuals)) {
             // Membership is private and immutable; internal paint-order changes still require the ordinary sort.
-            bool ordered = true;
-            for (int index = 1; index < ownVisuals.Count; index++) {
-                if (ownVisuals[index - 1].PaintOrder <= ownVisuals[index].PaintOrder) continue;
-                ordered = false;
-                break;
-            }
-            if (ordered) return new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending: null, ownVisuals);
+            if (IsInPaintOrder(ownVisuals)) return new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending: null, ownVisuals);
         }
         return new HtmlRenderSemanticGroup(this, X + offsetX, Y + offsetY, LayoutY, paintOrder, pending: null, OrderVisuals(visuals));
+    }
+
+    /// <summary>This group with another place among its siblings. Packed children that are in paint order stay packed.</summary>
+    internal HtmlRenderVisual WithPaintOrder(int paintOrder) {
+        PendingVisuals? pending = Volatile.Read(ref _pending);
+        // Reading a pending step numbers the children by position.
+        bool staysPacked = pending is { Source: HtmlRenderPackedVisuals } && (pending.Offsets.Length > 0 || IsInPaintOrder(Visuals));
+        return CopyStackingContextTo(staysPacked
+            ? new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending, visuals: null)
+            : ProjectPaint(Visuals, 0D, 0D, paintOrder));
+    }
+
+    private static bool IsInPaintOrder(IReadOnlyList<HtmlRenderVisual> visuals) {
+        for (int index = 1; index < visuals.Count; index++) if (visuals[index - 1].PaintOrder > visuals[index].PaintOrder) return false;
+        return true;
     }
 
     private static ReadOnlyCollection<HtmlRenderVisual> OrderVisuals(IEnumerable<HtmlRenderVisual> visuals) {
         ArgumentNullException.ThrowIfNull(visuals);
         HtmlRenderVisual[] materialized = visuals.ToArray();
-        bool ordered = true;
-        for (int index = 1; index < materialized.Length; index++) {
-            if (materialized[index - 1].PaintOrder <= materialized[index].PaintOrder) continue;
-            ordered = false;
-            break;
-        }
-        return new(ordered ? materialized : materialized.OrderBy(item => item.PaintOrder).ToArray());
+        return new(IsInPaintOrder(materialized) ? materialized : materialized.OrderBy(item => item.PaintOrder).ToArray());
     }
 }
