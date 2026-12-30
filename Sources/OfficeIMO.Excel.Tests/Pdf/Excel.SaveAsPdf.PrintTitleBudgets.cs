@@ -77,7 +77,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 300; row++) sheet.Cell(row, 1).Value(row);
         sheet.PageSetup.PrintArea = "A1:A300";
-        sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 200, firstColumn: null, lastColumn: null);
+        sheet.PageSetup.PrintTitles(firstRow: 2, lastRow: 200, firstColumn: null, lastColumn: null);
         sheet.PageSetup.FitToWidth = 1;
         sheet.PageSetup.FitToHeight = 2;
 
