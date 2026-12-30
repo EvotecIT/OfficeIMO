@@ -1,8 +1,10 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -88,6 +90,20 @@ public sealed class ExcelChartStyleFormattingTests {
         C.Title title = space.GetFirstChild<C.Chart>()!.Title!;
         Assert.Equal(A.TextAnchoringTypeValues.Center, title.Descendants<A.BodyProperties>().Single().Anchor!.Value);
         Assert.Equal(900, space.Descendants<C.BarChartSeries>().First().GetFirstChild<C.DataLabels>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+    }
+
+    [Theory]
+    [InlineData("standard", false)]
+    [InlineData("marker", false)]
+    [InlineData("filled", true)]
+    public void OnlyAFilledRadarIsDrawnFilled(string radarStyle, bool filled) {
+        using var document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Radar, Data(2), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        document["Results"].WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings).PartsOfKind(ExcelPartKind.Chart).Single().Root
+            .Descendants(OfficeXmlNamespaces.Chart, "radarStyle").Single().SetAttribute("val", radarStyle);
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(filled, snapshot!.Layout!.FillRadarSeries);
     }
 
     [Fact]
