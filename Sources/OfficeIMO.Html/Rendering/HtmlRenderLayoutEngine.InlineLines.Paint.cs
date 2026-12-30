@@ -141,6 +141,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 current.RecordInlineScopePositions(lineStart, _currentInlineEdgeGeometry);
             }
             int lineVisualStart = visuals.Count;
+            var lineDecorations = new List<InlineTextDecoration>();
             for (int paintIndex = 0; paintIndex < paintLineSegments.Count; paintIndex++) {
                 InlineSegment segment = paintLineSegments[paintIndex];
                 double x = rightToLeftLine
@@ -295,7 +296,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     foreach (InlinePaintSegment paintSegment in paintSegments) {
                         // Retained glyph paths cannot delegate decoration to SVG <text>.
                         // Keep CSS decoration paint in the existing shared HTML owner.
-                        bool vectorDecoration = segment.Run.Style.VectorTextDecoration || paintSegment.PreparedShaping != null;
+                        bool vectorDecoration = segment.Run.Style.DecorationGeometry != null || paintSegment.PreparedShaping != null;
                         double frameWidth = Math.Min(Math.Max(0.01D, lineRight - paintSegment.X), paintSegment.Width + frameTolerance);
                         AddTextMetricVisual(textVisuals, new HtmlRenderText(
                             paintSegment.Text,
@@ -366,7 +367,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 && !OfficeTextElements.ContainsBidiControl(segment.Text)
                         }
                         : textVisuals[0];
-                    AddInlineTextDecorations(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: false);
+                    AddInlineTextDecorations(lineDecorations, visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: false);
                     AddTextShadowVisuals(
                         visuals,
                         ownedVisuals,
@@ -379,12 +380,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         ApplyInlineElementSemantics(textVisual.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count), segment.Run),
                         segment.Run.OwnerElement,
                         formattingContainer);
-                    AddInlineTextDecorations(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: true);
+                    AddInlineTextDecorations(lineDecorations, visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: true);
                     AddTextEmphasis(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, paragraphStyle.WritingMode);
                 }
                 cursor += rightToLeftLine ? -segment.Advance : segment.Advance;
             }
 
+            PlaceInlineTextDecorations(lineDecorations);
             RecordInlineFontDecorationGeometry(current, paragraphStyle, formattingContainer,
                 lineStart, lineY, lineHeight, baseline, emptyAtomicBaseline, lineBidiResolved, inlineBounds);
 

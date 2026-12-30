@@ -67,7 +67,7 @@ internal static partial class OfficeWebpCodec {
                 ValidateDpi(dpiY!.Value, nameof(dpiY));
             }
             EncodeStreaming(image, destination, resolution, dpiX ?? 96D, dpiY ?? 96D,
-                cancellationToken, checkpointObserver, options.RetainedManagedBytes, materializeOutput, options.Effort);
+                cancellationToken, checkpointObserver, options.RetainedManagedBytes, materializeOutput, options.Effort, options.ColorProfile);
             return;
         }
         if (image.Width > 16383 || image.Height > 16383) {
@@ -104,8 +104,10 @@ internal static partial class OfficeWebpCodec {
         // Nothing is written once the operation is cancelled.
         cancellationToken.ThrowIfCancellationRequested();
         byte[]? exif = writeResolution ? CreateResolutionExif(image.Width, image.Height, dpiX!.Value, dpiY!.Value) : null;
+        byte[]? profile = options.ColorProfile;
         int length = checked(12 + 8 + vp8.Length + (vp8.Length & 1) +
-            ((alpha.Length > 0 || exif != null) ? 18 : 0) +
+            ((alpha.Length > 0 || exif != null || profile != null) ? 18 : 0) +
+            (profile != null ? 8 + profile.Length + (profile.Length & 1) : 0) +
             (alpha.Length > 0 ? 8 + alpha.Length + (alpha.Length & 1) : 0) +
             (exif != null ? 8 + exif.Length + (exif.Length & 1) : 0));
         if (length > OfficeRasterGuards.MaxEncodedBytes) {
@@ -119,13 +121,14 @@ internal static partial class OfficeWebpCodec {
         WriteUInt32(header, 4, length - 8);
         WriteAscii(header, 8, "WEBP");
         destination.Write(header, 0, header.Length);
-        if (alpha.Length > 0 || exif != null) {
+        if (alpha.Length > 0 || exif != null || profile != null) {
             var vp8x = new byte[10];
-            vp8x[0] = (byte)((alpha.Length > 0 ? 0x10 : 0) | (exif != null ? 0x08 : 0));
+            vp8x[0] = (byte)((alpha.Length > 0 ? 0x10 : 0) | (exif != null ? 0x08 : 0) | (profile != null ? 0x20 : 0));
             WriteUInt24(vp8x, 4, image.Width - 1);
             WriteUInt24(vp8x, 7, image.Height - 1);
             WriteLossyWebpChunk(destination, "VP8X", vp8x, cancellationToken);
         }
+        if (profile != null) WriteLossyWebpChunk(destination, "ICCP", profile, cancellationToken);
         if (alpha.Length > 0) WriteLossyWebpChunk(destination, "ALPH", alpha, cancellationToken);
         WriteLossyWebpChunk(destination, "VP8 ", vp8, cancellationToken);
         if (exif != null) WriteLossyWebpChunk(destination, "EXIF", exif, cancellationToken);

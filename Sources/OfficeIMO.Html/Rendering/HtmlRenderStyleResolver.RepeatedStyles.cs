@@ -33,9 +33,7 @@ internal sealed partial class HtmlRenderStyleResolver {
 
         int diagnosticCount = _diagnostics.Count;
         HtmlRenderBoxStyle style = Resolve(element, containingWidth, parent, out widthIndependent);
-        // A vector decoration also depends on the element's own text.
         if (repeated.Entries.Count < RepeatedTableStyles.MaximumEntries && _diagnostics.Count == diagnosticCount
-            && !style.VectorTextDecoration && style.OverlineStyle == OfficeTextDecorationStyle.None
             && style.LineRelativeAlignRoot == null) {
             HtmlRenderBoxStyle source = style.Display == "table-cell" ? style : style.Clone();
             repeated.Entries.Add(new RepeatedTableStyles.Entry(computed.DeclarationIdentity, element.LocalName, parentSource,

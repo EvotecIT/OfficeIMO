@@ -52,7 +52,7 @@ namespace OfficeIMO.Drawing {
                 temporaryBytes = Math.Max(temporaryBytes, plans[i].AdditionalWorkingBytes);
             }
             int planningIndex = 0, mappingIndex = 0;
-            return Transform(source => OfficeRasterResampler.Resize(source, plans[mappingIndex++], cancellationToken),
+            return Transform(source => source.WithMetadata(OfficeRasterResampler.Resize(source, plans[mappingIndex++], cancellationToken)),
                 _ => { OfficeRasterResizePlan plan = plans[planningIndex++]; return (plan.Width, plan.Height); },
                 checked(additionalRetainedBytes + temporaryBytes + Count * 128L), cancellationToken);
         }

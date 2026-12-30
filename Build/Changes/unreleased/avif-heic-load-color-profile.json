@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "OfficeRasterImage.Load and OfficeRasterFrames.Load now return AVIF and HEIC pictures that have an ICC color profile with their stored colors and the profile in Metadata, as for PNG and JPEG, instead of converting them to sRGB. To get sRGB pixels as before, save the loaded image as BMP and load that file.",
+  "pr": 5191
+}

@@ -82,7 +82,7 @@ internal static partial class OfficePngWriter {
     [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
     private static void EncodeAdaptiveRgba(int width, int height, byte[] rgba, Stream output,
         double? dpiX, double? dpiY, CancellationToken token,
-        Action<OfficeRasterEncodingCheckpoint>? observer, bool requireRgbColorSpace, bool requireGrayColorSpace, OfficePngCompression compression, OfficeImageEncodingEffort effort) {
+        Action<OfficeRasterEncodingCheckpoint>? observer, bool requireRgbColorSpace, bool requireGrayColorSpace, OfficePngCompression compression, OfficeImageEncodingEffort effort, byte[]? colorProfile = null) {
         bool gray = true, opaque = true;
         int grayDepths = GrayDepthOne | GrayDepthTwo | GrayDepthFour;
         Dictionary<uint, int>? palette = new Dictionary<uint, int>();
@@ -142,7 +142,7 @@ internal static partial class OfficePngWriter {
             gray && opaque ? one ? 1 : two ? 2 : four ? 4 : 8 : 8);
         if (compression != OfficePngCompression.Optimal) {
             WriteColorPng(output, width, height, rgba, null, layout, false, dpiX, dpiY, token, observer,
-                level: compression == OfficePngCompression.Fastest ? CompressionLevel.Fastest : CompressionLevel.NoCompression);
+                level: compression == OfficePngCompression.Fastest ? CompressionLevel.Fastest : CompressionLevel.NoCompression, colorProfile: colorProfile);
             return;
         }
         if (effort != OfficeImageEncodingEffort.Smallest) {
@@ -155,7 +155,7 @@ internal static partial class OfficePngWriter {
             }
             WriteColorPng(output, width, height, rgba, null, layout, true, dpiX, dpiY, token, observer,
                 level: effort == OfficeImageEncodingEffort.Fast ? CompressionLevel.Fastest : CompressionLevel.Optimal,
-                sampledFilters: true);
+                sampledFilters: true, colorProfile: colorProfile);
             return;
         }
         // Compare actual deflated output rather than choosing a palette merely
@@ -171,7 +171,7 @@ internal static partial class OfficePngWriter {
             }
         }
         WriteColorPng(output, width, height, rgba, null, layout, best.Adaptive,
-            dpiX, dpiY, token, observer, workspace);
+            dpiX, dpiY, token, observer, workspace, colorProfile: colorProfile);
     }
 
     private static (long Size, bool Adaptive) ProbeColor(int width, int height, byte[] rgba,
@@ -187,11 +187,11 @@ internal static partial class OfficePngWriter {
     private static void WriteColorPng(Stream output, int width, int height, byte[]? rgba,
         ushort[]? rgba64, PngColorLayout layout, bool adaptive, double? dpiX, double? dpiY,
         CancellationToken token, Action<OfficeRasterEncodingCheckpoint>? observer,
-        PngColorWorkspace? workspace = null, CompressionLevel? level = null, bool sampledFilters = false) {
+        PngColorWorkspace? workspace = null, CompressionLevel? level = null, bool sampledFilters = false, byte[]? colorProfile = null) {
         token.ThrowIfCancellationRequested();
         output.Write(PngSignature, 0, PngSignature.Length);
         WriteChunk(output, "IHDR", BuildIhdr(width, height, layout.Depth, layout.Type));
-        WriteSrgbChunks(output);
+        WriteColorSpace(output, colorProfile, token);
         if (dpiX.HasValue && dpiY.HasValue) WriteChunk(output, "pHYs", BuildPhysicalResolution(dpiX.Value, dpiY.Value));
         if (layout.Colors != null) {
             var colors = new byte[layout.Colors.Length * 3];
@@ -217,6 +217,18 @@ internal static partial class OfficePngWriter {
 
     private static long ColorPayloadBytes(long compressedBytes) =>
         checked(compressedBytes + ((compressedBytes + StreamingIdatChunkSize - 1) / StreamingIdatChunkSize) * 12);
+
+    private static void WriteColorSpace(Stream output, byte[]? colorProfile, CancellationToken token) {
+        if (colorProfile == null) {
+            WriteSrgbChunks(output);
+            return;
+        }
+        byte[] compressed = OfficeIMO.Core.Internal.OfficeZlibCodec.Compress(colorProfile, token);
+        var chunk = new byte[compressed.Length + 5];
+        chunk[0] = (byte)'I'; chunk[1] = chunk[2] = (byte)'C'; // the profile name, its end and the zlib method follow
+        Buffer.BlockCopy(compressed, 0, chunk, 5, compressed.Length);
+        WriteChunk(output, "iCCP", chunk);
+    }
 
     private static void WriteSrgbChunks(Stream output) {
         WriteChunk(output, "sRGB", new byte[] { 0 });

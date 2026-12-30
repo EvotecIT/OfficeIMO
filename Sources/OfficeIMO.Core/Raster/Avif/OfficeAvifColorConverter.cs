@@ -65,7 +65,9 @@ internal static partial class OfficeAvifColorConverter {
         bool hdr = profile == null && OfficeCodedColorConverter.IsHdr(color.Transfer);
         colorNote = hdr ? OfficeRasterDecodeInfo.HdrToneMappedMessage
             : iccProfile != null && profile == null ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;
-        OfficeIccPixelConverter? matrix = profile is { HasMatrix: true, IsSrgb: false } ? profile : null;
+        // A caller that keeps the stored colors gets them only together with a profile that describes them.
+        bool applyProfile = !options.KeepSourceColors;
+        OfficeIccPixelConverter? matrix = applyProfile && profile is { HasMatrix: true, IsSrgb: false } ? profile : null;
         bool convert = hdr || (profile == null && color.Primaries is 9 or 12 && OfficeCodedColorConverter.IsSupported(color.Primaries, color.Transfer));
         var converter = convert ? new OfficeCodedColorConverter(color.Primaries, color.Transfer) : null;
         int left = presentation.Left, right = presentation.Right, bottom = presentation.Bottom, step = presentation.Step * 4;
@@ -109,7 +111,7 @@ internal static partial class OfficeAvifColorConverter {
         options.CancellationToken.ThrowIfCancellationRequested();
         if (options.DeepSamples != null) options.DeepSamples.Rgba = deep;
         OfficeRasterImage image = OfficeRasterImage.FromOwnedRgba32(presentation.Width, presentation.Height, rgba);
-        if (profile is { HasMatrix: false }) profile.Convert(image, options.DeepSamples, options.CancellationToken);
+        if (applyProfile && profile is { HasMatrix: false }) profile.Convert(image, options.DeepSamples, options.CancellationToken);
         return image;
     }
 

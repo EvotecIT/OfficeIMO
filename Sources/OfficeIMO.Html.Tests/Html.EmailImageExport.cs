@@ -163,7 +163,7 @@ public sealed class HtmlEmailImageExportTests {
         if (format == OfficeImageExportFormat.Svg) {
             OfficeDrawing drawing = HtmlSvgPaintAssertions.Read(result.Bytes);
             HtmlSvgPaintAssertions.TextPaint(drawing, result.Bytes, "Styled", OfficeFontStyle.Italic);
-            HtmlSvgPaintAssertions.WavyStrokes(drawing, OfficeColor.FromRgb(0x33, 0x66, 0x99), 2);
+            HtmlSvgPaintAssertions.WavyLines(drawing, OfficeColor.FromRgb(0x33, 0x66, 0x99), 2);
         }
     }
 

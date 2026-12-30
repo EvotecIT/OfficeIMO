@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
             int length = stride * height;
             if (40 + length > limit)
                 throw new NotSupportedException("The layout exceeds the 1 MiB embedded bitmap limit.");
-            var pixels = image.GetPixels();
+            var pixels = image.ToSrgb().GetPixels(); // the bitmap has no place for a color profile
             using var output = new MemoryStream(40 + length);
             using var writer = new BinaryWriter(output);
             writer.Write(40); // BITMAPINFOHEADER

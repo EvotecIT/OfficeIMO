@@ -4,7 +4,7 @@
 
 ## Read complete image sequences
 
-`OfficeRasterFrames.Load` and `OfficeRasterImage.Load` accept a file path, a stream, or encoded bytes. The stream overloads read from the current position, leave the stream open, and return a seekable stream to its starting position. Keep the encoded bytes when a workflow also needs the original metadata through `OfficeImageMetadata.Read`; a single loaded image also exposes its EXIF, XMP and ICC profiles through `Metadata`.
+`OfficeRasterFrames.Load` and `OfficeRasterImage.Load` accept a file path, a stream, or encoded bytes. The stream overloads read from the current position, leave the stream open, and return a seekable stream to its starting position. Keep the encoded bytes when a workflow also needs the original metadata through `OfficeImageMetadata.Read`; a single loaded image also exposes its EXIF, XMP and ICC profiles through `Metadata` (for AVIF and HEIC only the ICC profile), and each frame its ICC profile.
 
 ```csharp
 using System;
@@ -122,7 +122,7 @@ cover.Save("cover.jpg", new OfficeRasterEncodingOptions {
 }, cancellationToken);
 ```
 
-`Save(path)` selects the format from the file extension; `ToBytes(format)` and `Save(stream, format)` take it explicitly. Only `OfficeRasterEncodingOptions.Metadata` is written: a loaded image's own `Metadata` is saved only when it is passed there. `RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded output to inspect exact density after native quantization.
+`Save(path)` selects the format from the file extension; `ToBytes(format)` and `Save(stream, format)` take it explicitly. `OfficeRasterEncodingOptions.Metadata` is written when set. Otherwise a loaded image keeps its colors, through its RGB profile or by conversion to sRGB, and the rest of its own `Metadata` is not saved. `RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded output to inspect exact density after native quantization.
 
 `OfficeRasterFrames.Save` and `ToBytes` write GIF and WebP animations, TIFF pages and icon resolutions, or a single still image in any raster format. They throw `NotSupportedException` for several frames in other formats. Metadata describes the primary TIFF image, with a shared page-density setting, or the whole animation; it does not promise per-page EXIF or profile preservation.
 

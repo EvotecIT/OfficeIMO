@@ -60,7 +60,7 @@ internal static partial class OfficePngWriter {
             options.WritePhysicalResolution ? options.DpiX : (double?)null,
             options.WritePhysicalResolution ? options.DpiY : (double?)null,
             cancellationToken,
-            checkpointObserver, requireRgbColorSpace: options.RequireRgbColorSpace, requireGrayColorSpace: options.RequireGrayColorSpace, effort: options.Effort);
+            checkpointObserver, requireRgbColorSpace: options.RequireRgbColorSpace, requireGrayColorSpace: options.RequireGrayColorSpace, effort: options.Effort, colorProfile: options.ColorProfile);
     }
 
 #if NET8_0_OR_GREATER
@@ -102,7 +102,7 @@ internal static partial class OfficePngWriter {
         System.Threading.CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null,
         bool requireRgbColorSpace = false, bool requireGrayColorSpace = false,
-        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced) {
+        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced, byte[]? colorProfile = null) {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateRgba(width, height, rgba);
         ValidatePngEffort(effort);
@@ -113,12 +113,12 @@ internal static partial class OfficePngWriter {
 
         if (compression == OfficePngCompression.Optimal || requireGrayColorSpace) {
             EncodeAdaptiveRgba(width, height, rgba, destination, dpiX, dpiY,
-                cancellationToken, checkpointObserver, requireRgbColorSpace, requireGrayColorSpace, compression, effort);
+                cancellationToken, checkpointObserver, requireRgbColorSpace, requireGrayColorSpace, compression, effort, colorProfile);
             return;
         }
         destination.Write(PngSignature, 0, PngSignature.Length);
         WriteChunk(destination, "IHDR", BuildIhdr(width, height, 8, 6));
-        WriteSrgbChunks(destination);
+        WriteColorSpace(destination, colorProfile, cancellationToken);
         if (dpiX.HasValue && dpiY.HasValue)
             WriteChunk(destination, "pHYs", BuildPhysicalResolution(dpiX.Value, dpiY.Value));
         var idat = new PngIdatChunkStream(destination, StreamingIdatChunkSize);

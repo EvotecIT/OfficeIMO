@@ -107,7 +107,8 @@ internal static partial class OfficeTiffCodec {
         int bitsPerSampleOffset = checked(ifdOffset + ifdLength);
         int xResolutionOffset = checked(bitsPerSampleOffset + GetEncodingSampleBytes(options));
         int yResolutionOffset = checked(xResolutionOffset + 8);
-        int stripOffset = options.WriteResolution ? checked(yResolutionOffset + 8) : xResolutionOffset;
+        int profileOffset = options.WriteResolution ? checked(yResolutionOffset + 8) : xResolutionOffset;
+        int stripOffset = checked(profileOffset + GetEncodingProfileBytes(options));
         var output = new byte[stripOffset];
 
         output[0] = (byte)'I';
@@ -115,7 +116,8 @@ internal static partial class OfficeTiffCodec {
         WriteUInt16(output, 2, 42);
         WriteUInt32(output, 4, ifdOffset);
         WritePageIfd(output, ifdOffset, image, options, stripOffset, stripLength,
-            bitsPerSampleOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset: 0);
+            bitsPerSampleOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset: 0, profileOffset);
+        options.ColorProfile?.CopyTo(output, profileOffset);
         return output;
     }
 
