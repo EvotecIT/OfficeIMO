@@ -287,6 +287,27 @@ public sealed class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void RowsBelowOneOfTwoDrawnGridsStayInATable() {
+        string[] names = { "Spain", "Germany", "France", "Italy", "Greece", "Poland", "Latvia" };
+        string[] levels = { "high", "low", "medium", "high", "low", "medium", "high" };
+        var content = new StringBuilder();
+        for (int grid = 0; grid < 2; grid++) {
+            double left = 60 + grid * 170;
+            for (int line = 0; line <= 5; line++) content.Append(FormattableString.Invariant($"{left} {711 - line * 12} m {left + 140} {711 - line * 12} l S\n"));
+            foreach (double x in new[] { left, left + 90, left + 140 }) content.Append(FormattableString.Invariant($"{x} 711 m {x} 651 l S\n"));
+            for (int row = 0; row < (grid == 0 ? 5 : 7); row++) {
+                Text(content, left + 3, 702 - row * 12, names[row]);
+                Text(content, left + 95, 702 - row * 12, levels[row]);
+            }
+        }
+
+        string[] cells = Assert.Single(Read(content.ToString())).Tables.SelectMany(table => table.Rows).SelectMany(row => row).ToArray();
+
+        Assert.Contains("Poland", cells);
+        Assert.Contains("Latvia", cells);
+    }
+
+    [Fact]
     public void RangeAmongNumberedLabelsWithLeadersStaysInItsTable() {
         string[] labels = { "0.85", "0.80", "0.75", "0.56-0.74", "0.55", "0.50", "0.45" };
         var content = new StringBuilder();
@@ -304,6 +325,8 @@ public sealed class PdfTextTableBoundaryTests {
     [Theory]
     // The scales on both sides of a chart.
     [InlineData("20|20;15|15;10|10;5|5;0|0", 0)]
+    // Evenly falling figures with a name over each column.
+    [InlineData("Input|Output;100|200;90|180;80|160", 1)]
     // Grades with what they mean.
     [InlineData("100|Normal;90|Able to work;80|Some effort;70|Cares for self", 1)]
     // Figures that do not go down evenly.

@@ -145,6 +145,8 @@ internal static partial class TableDetector {
     private static bool IsChartScale(PdfStructuredTable table, Action<long>? consumeWork) {
         if (string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) return false;
         consumeWork?.Invoke((long)table.Rows.Count * table.Columns.Count);
+        // A name over every column makes evenly falling figures a table.
+        if (table.Rows.Count > 0 && table.Rows[0].All(static cell => PdfUnicodeScalarAnalysis.ContainsLetter(cell))) return false;
         int scales = 0, steps = 0;
         for (int column = 0; column < table.Columns.Count; column++) {
             double? previous = null, step = null;

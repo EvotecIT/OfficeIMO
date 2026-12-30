@@ -273,7 +273,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             // rows) would lose them if the grid replaced it.
             int outsideRows = 0;
             bool? columnBeside = null;
-            PdfStructuredTable? gridBeside = null;
+            bool? gridBeside = null;
             bool[]? columnsWithGridText = null;
             foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
                 context.ConsumeWork();
@@ -288,9 +288,18 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 }
                 // A caption or a heading beside a closed grid is no row of it. A figure in a later column, such as a total, is.
                 // Neither are the captions or notes of several grids side by side, which share a line.
-                if (!owned && lattice.HasClosedCells && CountColumns(table, line, gridBeside ??= HasGridBeside(table, lattice, latticeRuns, gridRuns, context) ? lattice : table, context) < 2 && !IsFigureOutsideRows(table, lattice, line) &&
+                if (!owned && lattice.HasClosedCells && CountOutsideColumns(line) < 2 && !IsFigureOutsideRows(table, lattice, line) &&
                     !(columnBeside ??= HasColumnBeside(table, lattice, latticeRuns, gridRuns, context))) continue;
                 if (!owned && line.Spans.Count > 0 && ++outsideRows >= 2) return;
+            }
+
+            int CountOutsideColumns(TextLayoutEngine.TextLine line) {
+                if (gridBeside ??= HasGridBeside(table, lattice, latticeRuns, gridRuns, context)) {
+                    int own = CountColumns(table, line, lattice, context);
+                    if (own > 0) return own;
+                }
+                // A line that passes this grid by can be a row below the other one.
+                return CountColumns(table, line, table, context);
             }
         }
         foreach (PdfStructuredTable table in covered) tables.Remove(table);

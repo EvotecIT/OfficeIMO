@@ -23,12 +23,13 @@ internal static partial class TableDetector {
                 index++;
                 continue;
             }
+            // Each piece is measured against its own columns, so before their lines are joined.
+            double[]? boundaries = FindSharedBoundaries(upper, lower);
             if (between.Count > 0) AddRowsBetween(upper, between);
             upper.MutableRows.AddRange(lower.Rows);
             upper.SourceLines = upper.SourceLines.Concat(lower.SourceLines).ToList();
             upper.SourceRuns = upper.SourceRuns.Concat(lower.SourceRuns).Distinct().ToArray();
             upper.YBottom = lower.YBottom;
-            double[]? boundaries = FindSharedBoundaries(upper, lower);
             for (int column = 0; column < upper.Columns.Count; column++) {
                 upper.Columns[column].From = Math.Min(upper.Columns[column].From, lower.Columns[column].From);
                 upper.Columns[column].To = Math.Max(upper.Columns[column].To, lower.Columns[column].To);

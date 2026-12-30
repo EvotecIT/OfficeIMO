@@ -434,19 +434,33 @@ internal static partial class TableDetector {
     /// Whether cells of a row hold nothing but figures, one below another on the same lines, and the row's label has a
     /// line for most of them: rows of data without rules between them, however wide their figures fill the cells.
     /// </summary>
-    private static bool StacksFigures(List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures) {
+    private static bool StacksFigures(List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures, PdfUnderstandingPageContext context) {
         if (figures.Count < 5) return false;
         int key = baselines.Min(static line => line.Column), first = figures[0].Column, shared = 0, labelled = 0;
         if (figures.Exists(line => line.Column == key)) return false;
-        bool single = !figures.Exists(line => line.Column != first);
+        context.ConsumeWork(baselines.Count + figures.Count);
+        var labels = new List<double>();
+        foreach ((double y, int column) in baselines) if (column == key) labels.Add(y);
+        var others = new List<double>();
+        foreach ((double y, int column) in figures) if (column != first) others.Add(y);
+        labels.Sort();
+        others.Sort();
+        bool single = others.Count == 0;
         foreach ((double y, int column) in figures) {
-            if (column != first || !single && !figures.Exists(line => line.Column != first && Math.Abs(line.Y - y) <= LatticeBaselineTolerance)) continue;
+            context.ConsumeWork();
+            if (column != first || !single && !HasLineAt(others, y)) continue;
             shared++;
-            if (baselines.Exists(line => line.Column == key && Math.Abs(line.Y - y) <= LatticeBaselineTolerance)) labelled++;
+            if (HasLineAt(labels, y)) labelled++;
         }
         // One column of figures says less than several, so each of its lines needs its label and each label its figure.
-        if (single) return shared >= 5 && labelled == shared && baselines.Count(line => line.Column == key) == shared;
+        if (single) return shared >= 5 && labelled == shared && labels.Count == shared;
         return shared >= 3 && shared * 3 >= CountLongestCell(figures) * 2 && labelled * 4 >= shared * 3;
+    }
+
+    private static bool HasLineAt(List<double> sorted, double y) {
+        int index = sorted.BinarySearch(y - LatticeBaselineTolerance);
+        if (index < 0) index = ~index;
+        return index < sorted.Count && sorted[index] <= y + LatticeBaselineTolerance;
     }
 
     /// <summary>Whether a cell's lines are figures, or the dashes that stand for a missing one.</summary>
@@ -739,7 +753,7 @@ internal static partial class TableDetector {
             // The first row with text is the header, whose cells may all wrap to the same lines; a body row where
             // most multi-line cells wrap is one row of long values, not several rows folded together. So is a row of
             // closed cells with a paragraph in one of them.
-            if (textRows > 0 && !labelWraps && StacksFigures(baselines, figures)) {
+            if (textRows > 0 && !labelWraps && StacksFigures(baselines, figures, context)) {
                 // The text says better where columns without rules are.
                 if (sideBySide || linesAreRows) return null;
                 AddLineBoundaries(lineBoundaries, baselines, rowRuns[row].Max(static run => run.FontSize));

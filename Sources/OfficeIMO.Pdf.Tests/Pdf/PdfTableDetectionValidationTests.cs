@@ -605,6 +605,28 @@ public sealed class PdfTableDetectionValidationTests {
     }
 
     [Fact]
+    public void JoinedPiecesPartTheirColumnsWhereBothDo() {
+        PdfStructuredTable Piece(double top, double divider, string label, double labelWidth) {
+            var piece = new PdfStructuredTable { Kind = "number-columns", YTop = top, YBottom = top - 12D };
+            foreach ((double from, double to) in new[] { (10D, divider), (divider, 210D), (210D, 280D), (280D, 350D) })
+                piece.MutableColumns.Add(new PdfStructuredTableColumn { From = from, To = to });
+            TextLayoutEngine.TextLine[] lines = Enumerable.Range(0, 2).Select(row => CreateLine(top - row * 12D, (label, 10D, labelWidth, "Helvetica"),
+                ("12", 150D, 12D, "Helvetica"), ("34", 220D, 12D, "Helvetica"), ("56", 290D, 12D, "Helvetica"))).ToArray();
+            foreach (TextLayoutEngine.TextLine _ in lines) piece.MutableRows.Add(new[] { label, "12", "34", "56" });
+            piece.SourceLines = lines;
+            piece.SourceRuns = lines.SelectMany(static line => line.Spans).ToArray();
+            return piece;
+        }
+        var tables = new List<PdfStructuredTable> { Piece(500D, 90D, "Men", 20D), Piece(476D, 135D, "Less than high school", 110D) };
+
+        TableDetector.MergeStackedTablePieces(tables, tables.SelectMany(static table => table.SourceLines).ToArray(), null, null);
+
+        PdfStructuredTable joined = Assert.Single(tables);
+        Assert.Equal(135D, joined.Columns[0].To);
+        Assert.Equal(joined.Columns.Skip(1).Select(static column => column.From), joined.Columns.Take(3).Select(static column => column.To));
+    }
+
+    [Fact]
     public void TableOwnership_RequiresHorizontalAsWellAsVerticalOverlap() {
         var table = new PdfStructuredTable { YTop = 500D, YBottom = 450D };
         table.MutableColumns.Add(new PdfStructuredTableColumn { From = 50D, To = 150D });
