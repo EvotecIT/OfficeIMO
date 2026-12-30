@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 if (!TryReadReference(values, sheetIndex, out Reference? valueReference) || valueReference == null) return "values that aren't a single range of cells of the workbook";
                 if (!TryReadReference(categories, sheetIndex, out Reference? categoryReference)) return "categories that aren't a single range of cells of the workbook";
                 if (!TryReadReference(node.Child(C, "bubbleSize"), sheetIndex, out Reference? sizeReference)) return "bubble sizes that aren't a single range of cells of the workbook";
-                remainingPoints -= Math.Max(valueReference.Count, categoryReference?.Count ?? 0);
+                remainingPoints -= Math.Max(Math.Max(valueReference.Count, categoryReference?.Count ?? 0), sizeReference?.Count ?? 0);
                 if (remainingPoints < 0) return "more than 100,000 points across chart series";
                 if (valueReference.Count > MaximumPoints || categoryReference?.Count > MaximumPoints || sizeReference?.Count > MaximumPoints) return $"more than {MaximumPoints:N0} points in a series";
                 // A name from cells that can't be referred to keeps its text.

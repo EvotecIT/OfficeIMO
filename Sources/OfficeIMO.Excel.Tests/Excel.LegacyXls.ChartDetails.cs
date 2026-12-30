@@ -19,7 +19,6 @@ public sealed class ExcelLegacyXlsChartDetailTests {
     [InlineData("data table", "dTable", "showHorzBorder=1 showVertBorder=0 showOutline=1 showKeys=1")]
     [InlineData("point label", "dLbl", "idx=2 showLegendKey=0 showVal=1 showCatName=0 showSerName=0 showPercent=0 showBubbleSize=0")]
     [InlineData("depth", "view3D", "rotX=15 rotY=20 depthPercent=100 rAngAx=1 perspective=30")]
-    [InlineData("shape", "shape", "shape=cylinder")]
     public void DetailIsRead(string detail, string element, string expected) {
         XElement chart = Load(Column(), records => AddDetail(records, detail), out string[] warnings);
 
@@ -77,9 +76,9 @@ public sealed class ExcelLegacyXlsChartDetailTests {
             categories[1].Payload[8 + 3] = 2;
             int values = records.FindLastIndex(record => record.Type == 0x1051 && record.Payload[0] == 1);
             records[values] = new BiffRecord(0x1051, 0, new byte[] { 1, 1, 0, 0, 0, 0, 0, 0 });
-            // Its last value is an empty cell.
+            // Its last value is #N/A.
             int last = records.FindLastIndex(record => record.Type == 0x0203 && record.Payload[2] == 1);
-            records[last] = new BiffRecord(0x0201, 0, records[last].Payload.Take(6).ToArray());
+            records[last] = new BiffRecord(0x0205, 0, Bytes(records[last].Payload.Take(6).ToArray(), new byte[] { 0x2a, 1 }));
         }, out string[] warnings);
 
         Assert.Empty(warnings);
@@ -97,6 +96,49 @@ public sealed class ExcelLegacyXlsChartDetailTests {
 
         Assert.Contains("data table", Assert.Single(warnings), StringComparison.Ordinal);
         Assert.Single(chart.Descendants(C + "doughnutChart"));
+    }
+
+    [Fact]
+    public void ErrorBarsThatEndDifferentlyAreNamed() {
+        XElement chart = Load(Column(), records => {
+            AddDetail(records, "error bars");
+            records[records.FindIndex(record => record.Type == 0x105b)].Payload[2] = 0;
+        }, out string[] warnings);
+
+        Assert.Contains("ends of the lower error bars", Assert.Single(warnings), StringComparison.Ordinal);
+        Assert.Equal("both", Assert.Single(chart.Descendants(C + "errBarType")).Attribute("val")!.Value);
+    }
+
+    [Fact]
+    public void SeriesKeepTheirOwnBarShapes() {
+        XElement chart = Load(Column(), records => {
+            AddDetail(records, "shape");
+            records.Insert(records.FindLastIndex(record => record.Type == 0x1006) + 2, new BiffRecord(0x105f, 0, new byte[] { 0, 1 }));
+        }, out string[] warnings);
+
+        Assert.Empty(warnings);
+        Assert.Equal(new[] { "ser pyramid", "bar3DChart cylinder" }, chart.Descendants(C + "shape").Select(shape => $"{shape.Parent!.Name.LocalName} {shape.Attribute("val")!.Value}"));
+    }
+
+    [Fact]
+    public void DashedLineStaysDashedBesideItsTrendline() {
+        XElement chart = Load(ExcelLegacyXlsNativeWriteChartTests.CreateWorkbook(OfficeChartType.Line, out _), records => {
+            AddDetail(records, "trendline");
+            // Color, dashes, a thin line and nothing automatic.
+            records[records.FindIndex(records.FindIndex(record => record.Type == 0x1006), record => record.Type == 0x1007)] = new BiffRecord(0x1007, 0, Shorts(0x3412, 0x0056, 1, 0, 0, 8));
+        }, out string[] warnings);
+
+        Assert.Empty(warnings);
+        Assert.Equal("dash", chart.Descendants(C + "ser").First().Element(C + "spPr")!.Descendants().Single(item => item.Name.LocalName == "prstDash").Attribute("val")!.Value);
+    }
+
+    [Fact]
+    public void AutomaticMarkersOfAStockSeriesAreShown() {
+        XElement chart = Load(ExcelLegacyXlsNativeWriteChartTests.CreateWorkbook(OfficeChartType.Stock, out _), records =>
+            records[records.FindIndex(records.FindIndex(record => record.Type == 0x1006), record => record.Type == 0x1009)] = new BiffRecord(0x1009, 0, Shorts(0, 0, 0, 0, 2, 1, 8, 9, 100, 0)), out string[] warnings);
+
+        Assert.Empty(warnings);
+        Assert.Equal("diamond", chart.Descendants(C + "ser").First().Element(C + "marker")!.Element(C + "symbol")!.Attribute("val")!.Value);
     }
 
     [Fact]

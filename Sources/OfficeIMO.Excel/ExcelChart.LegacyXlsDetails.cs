@@ -20,11 +20,25 @@ public sealed partial class ExcelChart {
         OfficeXmlNode properties = owner.New(C, "spPr");
         if (line.Style == 5) ApplyNoLine(properties);
         else ApplyOptionalLine(properties, color, exact ?? line.Width);
-        if (line.Style is > 0 and < 5) {
-            OfficeXmlNode outline = properties.Child(A, "ln");
-            outline.Append(outline.NewVal(A, "prstDash", line.Style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));
-        }
+        ApplyLegacyDash(properties.Child(A, "ln"), line.Style);
         return properties;
+    }
+
+    private static void ApplyLegacyDash(OfficeXmlNode outline, ushort style) {
+        if (style is > 0 and < 5)
+            outline.Child(A, "solidFill").InsertAfterSelf(outline.NewVal(A, "prstDash", style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));
+    }
+
+    /// <summary>Gives the bars of one series another shape than their group has.</summary>
+    internal void SetLegacySeriesShape(int seriesIndex, string shape) {
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => OfficeChartXml.SetOrdered(series, series.NewVal(C, "shape", shape), CBarSerView.Order));
+        Save();
+    }
+
+    /// <summary>Gives the line of a series, which has a color already, the dashes of the workbook's records.</summary>
+    internal void SetLegacySeriesDash(int seriesIndex, ushort style) {
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => ApplyLegacyDash(series.Child(C, "spPr").Child(A, "ln"), style));
+        Save();
     }
 
     /// <summary>The border and fill of an area; what is automatic stays without formatting.</summary>
@@ -110,8 +124,7 @@ public sealed partial class ExcelChart {
         if (group.ThreeD is { } view && layer.LocalName != "pie3DChart") {
             if (layer.LocalName == "bar3DChart" && !view.IsClustered && layer.ChildVal(C, "grouping") == "clustered") Value("grouping", "standard");
             Value("gapDepth", Number(Math.Min((int)view.GapWidthPercent, 500)));
-            if (members[0].Shape is { } shape)
-                Value("shape", (shape.Riser, shape.Taper) switch { (0, 1) => "pyramid", (0, 2) => "pyramidToMax", (1, 0) => "cylinder", (1, 1) => "cone", (1, 2) => "coneToMax", _ => "box" });
+            if (layer.LocalName == "bar3DChart") Value("shape", members[0].BarShape);
         }
         if (group.Lines.TryGetValue(0, out LegacyXlsEditableChart.Stroke? drop) && layer.LocalName is "lineChart" or "line3DChart" or "areaChart" or "area3DChart") Lines("dropLines", drop!);
         if (group.Lines.TryGetValue(1, out LegacyXlsEditableChart.Stroke? range) && layer.LocalName is "lineChart" or "stockChart") Lines("hiLowLines", range!);
