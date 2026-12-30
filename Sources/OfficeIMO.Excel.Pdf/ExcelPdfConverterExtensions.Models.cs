@@ -60,6 +60,7 @@ namespace OfficeIMO.Excel.Pdf {
             public ExcelCellTextMeasurer? TextMeasurer { get; set; }
             public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
+            public HashSet<WorksheetChartExportData> ReportedCharts { get; } = new();
             public double[]? RowHeightPrefix { get; set; }
             public double[]? ColumnWidthPrefix { get; set; }
         }

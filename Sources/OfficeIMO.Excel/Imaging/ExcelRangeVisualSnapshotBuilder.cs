@@ -644,6 +644,10 @@ namespace OfficeIMO.Excel {
                     }
                     continue;
                 }
+                if (image.HasBrokenAnchor) {
+                    ReportBrokenAnchor("Worksheet image", GetImageDiagnosticSource(sheet, image), diagnostics);
+                    continue;
+                }
 
                 bool shown = TryGetImageAnchor(geometry,
                     options,
@@ -721,7 +725,10 @@ namespace OfficeIMO.Excel {
 
             // Objects lie over the drawing layer.
             int order = int.MaxValue / 2;
-            foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
+            var broken = new List<string>();
+            IReadOnlyList<ExcelObjectPreview> previews = sheet.GetObjectPreviews(broken);
+            foreach (string name in broken) ReportBrokenAnchor("The picture of an embedded object", sheet.Name + "!" + name, diagnostics);
+            foreach (ExcelObjectPreview preview in previews) {
                 string source = sheet.Name + "!" + preview.Name;
                 ExcelVisibleDrawingAnchor cells = preview.ReadCellAnchor(hiddenCells, defaultRowsHidden);
                 if (cells.IsHidden) {
@@ -1566,6 +1573,10 @@ namespace OfficeIMO.Excel {
             number = 0D;
             return false;
         }
+
+        private static void ReportBrokenAnchor(string subject, string source, List<OfficeDiagnostic> diagnostics) =>
+            diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported,
+                subject + " was omitted because " + ExcelDrawingAnchorGeometry.BrokenAnchorReason + ".", source));
 
         private static void ReportUnsupportedDrawingObject(
             ExcelSheet sheet,

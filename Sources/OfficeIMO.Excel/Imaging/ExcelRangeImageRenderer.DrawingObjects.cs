@@ -78,7 +78,8 @@ namespace OfficeIMO.Excel {
                     OfficeSvgSizeUnit.Point,
                     imageCodec: null,
                     resourceIdPrefix: null,
-                    cancellationToken)));
+                    cancellationToken,
+                    embedFonts: false)));
         }
 
         /// <param name="drawingObject">The object to draw.</param>

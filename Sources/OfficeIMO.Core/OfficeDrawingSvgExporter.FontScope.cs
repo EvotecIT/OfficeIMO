@@ -6,7 +6,7 @@ internal static partial class OfficeDrawingSvgExporter {
     // Font references are CSS values even in standalone SVG. Quote embedded
     // names when necessary, and scope them for inline pages sharing a document.
     private static string ScopeEmbeddedFontFamilies(string svg, OfficeFontFaceCollection fonts,
-        string prefix, CancellationToken cancellationToken) {
+        string prefix, CancellationToken cancellationToken, bool embedded = true) {
         bool generatedNames = svg.IndexOf(OfficeFontFaceCollection.GeneratedNameMarker, StringComparison.Ordinal) >= 0;
         if (fonts.Faces.Count == 0 && !generatedNames || !ContainsFontFamilyAttribute(svg)) return svg;
         var families = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -17,7 +17,7 @@ internal static partial class OfficeDrawingSvgExporter {
         }
         // Parse only markup produced above by our renderer, never external SVG.
         var root = XElement.Parse(svg, LoadOptions.PreserveWhitespace);
-        bool changed = generatedNames && prefix.Length == 0 && SeparateInstalledFamilies(root, families);
+        bool changed = embedded && generatedNames && prefix.Length == 0 && SeparateInstalledFamilies(root, families);
         foreach (var element in root.DescendantsAndSelf()) {
             cancellationToken.ThrowIfCancellationRequested();
             var attribute = element.Attribute("font-family");

@@ -10,6 +10,28 @@ namespace OfficeIMO.Tests;
 
 /// <summary>Columns and rows without a size of their own, in images and PDF files and under the drawings on them.</summary>
 public sealed class ExcelDefaultCellSizeTests {
+    // Row heights in points that Excel for Windows 16.0.20625 gives one line of text at 150 % display scaling, where rows are
+    // multiples of half a point. The default height of the sheet is 14.5 points, which smaller text keeps.
+    // Font size            8     9    10    11    12    14    16    18    20    24    28    36    48    72
+    // Calibri           14.5  14.5  14.5  14.5  15.5  18.5    21  23.5    26    31    36    46  61.5    92
+    // Aptos Narrow      14.5  14.5  14.5  14.5    16  18.5    21  23.5    26    31    37  47.5  62.5  93.5
+    // Aptos             14.5  14.5  14.5  14.5    16  18.5    21  23.5    26    31    37  47.5  62.5  93.5
+    // Arial             14.5  14.5  14.5  14.5  15.5  17.5    20  22.5    25  29.5    35  44.5    60  90.5
+    // Times New Roman   14.5  14.5  14.5  14.5  15.5    18  20.5    23  25.5  30.5  35.5    46    61    92
+    // Segoe UI          14.5    15    16  16.5  17.5    21    25    26    29    35  39.5    51    68   101
+    // Verdana           14.5  14.5  14.5  14.5  15.5  17.5  19.5    23  24.5  30.5    34  43.5  58.5  87.5
+    // Tahoma            14.5  14.5  14.5  14.5  15.5  17.5    20    22  24.5  29.5  34.5    44  58.5  87.5
+    // Cambria           14.5  14.5  14.5  14.5  15.5  17.5    20  22.5    25    30  34.5  44.5    59  88.5
+    // Courier New       14.5  14.5  14.5  14.5    16  18.5    21  23.5    26    31    36  46.5  61.5    92
+    // Consolas          14.5  14.5  14.5  14.5  15.5    18  20.5    23  25.5  30.5  35.5  45.5  60.5  90.5
+    // Georgia           14.5  14.5  14.5  14.5  15.5  17.5    20  22.5    25    30    35  44.5    59  88.5
+    // As the workbook font it gives a row with text these points, and a column without a width these points:
+    // Aptos 12: 16 and 60; AptosNarrow 12: 16 and 52; Arial 10: 12.5 and 48; Arial 12: 15.5 and 60;
+    // Calibri 12: 15.5 and 52; Calibri 14: 18.5 and 64; Calibri 16: 21 and 72; Calibri 18: 23.5 and 80;
+    // Cambria 11: 14 and 52; Consolas 11: 14.5 and 52; CourierNew 10: 13 and 52; Georgia 11: 14.5 and 64;
+    // SegoeUI 10: 16 and 48; Tahoma 10: 12.5 and 48; TimesNewRoman 10: 13 and 44; TimesNewRoman 12: 15.5 and 52;
+    // Verdana 10: 13.5 and 60.
+
     // Excel shows these columns 64 pixels wide.
     [Theory]
     [InlineData("Calibri", 11, 15)]

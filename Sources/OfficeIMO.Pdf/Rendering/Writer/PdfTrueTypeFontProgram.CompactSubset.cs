@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class PdfTrueTypeFontProgram {
@@ -33,41 +35,39 @@ internal sealed partial class PdfTrueTypeFontProgram {
         offsets[glyphOrder.Length] = checked((uint)glyf.Length);
         bool shortLoca = glyf.Length / 2 <= ushort.MaxValue;
 
-        var tables = new List<SubsetTable> {
-            new SubsetTable("glyf", glyf.ToArray()),
-            new SubsetTable("loca", BuildCompactLoca(offsets, shortLoca))
+        var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) {
+            ["glyf"] = glyf.ToArray(),
+            ["loca"] = OfficeTrueTypeGlyphSubset.BuildLoca(offsets, !shortLoca)
         };
         byte[] head = CopyTableData(GetTable(_tables, "head"));
-        WriteUInt32(head, 8, 0);
         WriteUInt16(head, 50, shortLoca ? (ushort)0 : (ushort)1);
-        tables.Add(new SubsetTable("head", head));
+        tables["head"] = head;
 
         byte[] hmtx = BuildCompactHorizontalMetrics(glyphOrder, out int numberOfHMetrics);
         byte[] hhea = CopyTableData(GetTable(_tables, "hhea"));
         WriteUInt16(hhea, 34, checked((ushort)numberOfHMetrics));
-        tables.Add(new SubsetTable("hhea", hhea));
-        tables.Add(new SubsetTable("hmtx", hmtx));
+        tables["hhea"] = hhea;
+        tables["hmtx"] = hmtx;
 
         byte[] maxp = CopyTableData(GetTable(_tables, "maxp"));
         WriteUInt16(maxp, 4, checked((ushort)glyphOrder.Length));
-        tables.Add(new SubsetTable("maxp", maxp));
+        tables["maxp"] = maxp;
 
         if (_tables.TryGetValue("post", out TableRecord post) && post.Length >= 32) {
             var compactPost = new byte[32];
             Buffer.BlockCopy(_data, post.Offset, compactPost, 0, 32);
             WriteUInt32(compactPost, 0, 0x00030000);
-            tables.Add(new SubsetTable("post", compactPost));
+            tables["post"] = compactPost;
         }
 
-        tables.Add(new SubsetTable("cmap", BuildCompactCmap(newGlyphIds)));
-        if (TryBuildCompactName(out byte[] name)) tables.Add(new SubsetTable("name", name));
-        else if (_tables.TryGetValue("name", out TableRecord originalName)) tables.Add(new SubsetTable("name", CopyTableData(originalName)));
+        tables["cmap"] = BuildCompactCmap(newGlyphIds);
+        if (TryBuildCompactName(out byte[] name)) tables["name"] = name;
+        else if (_tables.TryGetValue("name", out TableRecord originalName)) tables["name"] = CopyTableData(originalName);
         foreach (string tag in new[] { "OS/2", "cvt ", "fpgm", "gasp", "prep" }) {
-            if (_tables.TryGetValue(tag, out TableRecord record)) tables.Add(new SubsetTable(tag, CopyTableData(record)));
+            if (_tables.TryGetValue(tag, out TableRecord record)) tables[tag] = CopyTableData(record);
         }
 
-        tables.Sort(static (left, right) => string.CompareOrdinal(left.Tag, right.Tag));
-        return BuildTrueTypeFile(tables);
+        return OfficeTrueTypeFont.WriteFontFile(tables);
     }
 
     private static void RenumberCompositeComponents(byte[] glyph, Dictionary<int, int> newGlyphIds) {
@@ -87,15 +87,6 @@ internal sealed partial class PdfTrueTypeFontProgram {
             else if ((flags & 0x0080) != 0) cursor += 8;
             if ((flags & 0x0020) == 0) return;
         }
-    }
-
-    private static byte[] BuildCompactLoca(uint[] offsets, bool shortLoca) {
-        using var output = new MemoryStream();
-        foreach (uint offset in offsets) {
-            if (shortLoca) WriteUInt16(output, checked((ushort)(offset / 2)));
-            else WriteUInt32(output, offset);
-        }
-        return output.ToArray();
     }
 
     private byte[] BuildCompactHorizontalMetrics(int[] glyphOrder, out int numberOfHMetrics) {
@@ -135,7 +126,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 newGlyphIds.TryGetValue(entry.Value, out int glyphId) && glyphId > 0)
                 mappings[entry.Key] = glyphId;
         }
-        return PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
+        return OfficeOpenTypeCmap.BuildUnicodeCmap(mappings);
     }
 
     // Family, subfamily, unique, full and PostScript names (Windows Unicode, then Macintosh

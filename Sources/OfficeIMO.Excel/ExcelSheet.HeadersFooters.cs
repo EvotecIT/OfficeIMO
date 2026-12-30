@@ -288,7 +288,8 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                image = new ExcelHeaderFooterImageInfo(position, bytes, type, OfficeLength.Points(width), OfficeLength.Points(height));
+                // A size beyond every length stays out of range, so that outputs can report the picture.
+                image = new ExcelHeaderFooterImageInfo(position, bytes, type, OfficeLength.Points(Math.Min(width, int.MaxValue)), OfficeLength.Points(Math.Min(height, int.MaxValue)));
                 return true;
             } catch (Exception exception) when (exception is ArgumentOutOfRangeException || exception is OverflowException) {
                 image = null;

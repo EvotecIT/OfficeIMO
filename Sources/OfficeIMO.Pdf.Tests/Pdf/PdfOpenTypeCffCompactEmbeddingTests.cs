@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -54,7 +55,7 @@ public class PdfOpenTypeCffCompactEmbeddingTests {
             .Concat(names).Concat(top).Concat(strings).Concat(globalSubrs)
             .Concat(charStrings).Concat(fdSelect).Concat(fdArray).ToArray();
 
-        PdfCffCharStringSubset? subset = PdfCffCidSubsetter.TryCreate(cff, new[] { 1 }, 3);
+        OfficeCffCharStringSubset? subset = OfficeCffCidSubsetter.TryCreate(cff, new[] { 1 }, 3);
         Assert.NotNull(subset);
         Assert.True(subset!.IsSubset);
         Assert.Equal(2, subset.RetainedGlyphCount);
@@ -72,7 +73,7 @@ public class PdfOpenTypeCffCompactEmbeddingTests {
         byte[] compact = plan.Data;
         PdfOpenTypeFontInfo compactInfo = PdfOpenTypeFontInspector.Inspect(compact, "OfficeIMO Source Serif CFF");
         IReadOnlyList<string> compactTables = ReadTableTags(compact);
-        PdfCffCharStringSubset subset = Assert.IsType<PdfCffCharStringSubset>(plan.CharStringSubset);
+        OfficeCffCharStringSubset subset = Assert.IsType<OfficeCffCharStringSubset>(plan.CharStringSubset);
 
         Assert.True(compact.Length < full.Length);
         Assert.True(subset.IsSubset);

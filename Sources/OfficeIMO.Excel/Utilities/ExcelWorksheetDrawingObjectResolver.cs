@@ -70,6 +70,11 @@ namespace OfficeIMO.Excel.Utilities {
                         objects.Add(drawsSmartArt ? CreateSmartArtInfo(element, position, order, workbookPart, drawingPart, geometry)
                             : CreateUnsupportedInfo(element, position, order, null));
                     }
+                    // A shape needs a starting cell; one whose anchor names none can't be placed either.
+                    if (ExcelDrawingAnchorGeometry.IsBroken(anchor, ExcelDrawingAnchorGeometry.TransformOf(element), drawingPart)
+                        || !element.Is(Xdr, "grpSp") && !position.Absolute.HasValue && (position.Row <= 0 || position.Column <= 0)) {
+                        for (int index = firstOfAnchor; index < objects.Count; index++) objects[index].UnsupportedReason = ExcelDrawingAnchorGeometry.BrokenAnchorReason;
+                    }
                     if (cells is { IsHidden: true } hidden) {
                         for (int index = firstOfAnchor; index < objects.Count; index++) objects[index].HiddenAt = (hidden.Row, hidden.Column);
                     }
@@ -1321,7 +1326,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal OfficeShadow? Shadow { get; }
 
-        internal string? UnsupportedReason { get; }
+        internal string? UnsupportedReason { get; set; }
 
         internal OfficeShapeFill? Paint { get; set; }
 

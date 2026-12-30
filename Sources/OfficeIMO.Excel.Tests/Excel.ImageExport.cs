@@ -2292,7 +2292,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExcelRange_ImageExportSaturatesOverflowingTwoCellAnchorOffsets() {
+        public void ExcelImage_UsesItsStoredSizeWhenAnchorOffsetsAreOutOfRange() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             byte[] banner = CreateSolidPng(8, 8, OfficeColor.FromRgb(37, 99, 235));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -2311,7 +2311,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelImage image = Assert.Single(loaded.Sheets.Single().Images);
 
-            Assert.Throws<OverflowException>(() => image.Width);
+            // This picture stores no size of its own.
+            Assert.Equal(0L, image.Width.ToEmus());
         }
 
         [Fact]
@@ -3309,7 +3310,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            MoveFirstChartToAbsoluteAnchor(filePath, xPixels: 1_000_000, yPixels: 1_000_000, widthPixels: 1_000_000, heightPixels: 1_000_000);
+            MoveFirstChartToAbsoluteAnchor(filePath, xPixels: 200_000, yPixels: 200_000, widthPixels: 200_000, heightPixels: 200_000);
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
