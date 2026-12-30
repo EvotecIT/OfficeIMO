@@ -234,8 +234,10 @@ internal static class DataConversionEngine {
         CancellationToken cancellationToken = default) {
         DataConversionOptions effective = DataConversionOptions.CreateEffective(options);
         // A new file is fine, because JSON is valid in both relaxed syntaxes; an existing one would lose its comments.
-        if (effective.FileConflict == OfficeFileConflictPolicy.Replace && OfficeRelaxedJson.WhyNotWritten(path) is { } reason && File.Exists(path)) {
-            throw new NotSupportedException(reason);
+        if (effective.FileConflict == OfficeFileConflictPolicy.Replace && OfficeRelaxedJson.WhyNotWritten(path) is { } reason) {
+            if (File.Exists(path)) throw new NotSupportedException(reason);
+            // Nor may the save replace a file that appears while the data is written.
+            effective.FileConflict = OfficeFileConflictPolicy.Fail;
         }
 
         return OfficeConversionOutput.SaveStreamed(path, effective, write, cancellationToken);

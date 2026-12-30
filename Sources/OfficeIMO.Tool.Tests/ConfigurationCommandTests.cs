@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Tool.Commands.Configuration;
+using OfficeIMO.Yaml;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -82,13 +83,14 @@ public sealed class ConfigurationCommandTests : IDisposable {
     [Fact]
     public async Task PatchFilesCanHaveComments() {
         string input = Write("app.yaml", "port: 1\n");
-        string patch = Write("ports.json5", "// new port\n{port: 0x2,}");
+        string patch = Write("ports.json5", "// new port\n{port: 0x2, end: '\\x7F',}");
 
         (int exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", patch, "--merge", "--write");
 
         Assert.Equal(string.Empty, error);
         Assert.Equal(0, exitCode);
-        Assert.Equal("port: 2\n", File.ReadAllText(input));
+        using YamlDocument saved = YamlDocument.Load(input);
+        Assert.Equal("{\"port\":2,\"end\":\"\u007F\"}", saved.ToJsonData().ToString());
     }
 
     [Fact]

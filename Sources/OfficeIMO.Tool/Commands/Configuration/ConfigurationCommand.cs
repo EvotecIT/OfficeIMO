@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using OfficeIMO.Diff;
 using OfficeIMO.Json;
 using OfficeIMO.Toml;
@@ -203,7 +205,12 @@ in the result must validate before the command prints or writes the patch.
 
     private static async Task<string> ReadPatchAsync(string path, CancellationToken cancellationToken) {
         string patch = await ReadJsonAsync(path, "JSON patch", cancellationToken).ConfigureAwait(false);
-        if (JsonSyntaxes.FromPath(path) != JsonSyntax.Strict) return CreateParser(path, patch, cancellationToken).RewriteAsJson();
+        if (JsonSyntaxes.FromPath(path) != JsonSyntax.Strict) {
+            string json = CreateParser(path, patch, cancellationToken).RewriteAsJson();
+            // YAML reads the patch too, and there these characters are only allowed escaped.
+            return Regex.Replace(json, "[\u007F-\u009F\uFFFE\uFFFF]", static match => "\\u" + ((int)match.Value[0]).ToString("X4", CultureInfo.InvariantCulture));
+        }
+
         // The document reads the text itself: a number keeps its form, and a repeated name is an error there.
         _ = JsonData.Parse(patch);
         return patch;

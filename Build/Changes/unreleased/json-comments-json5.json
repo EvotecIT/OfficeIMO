@@ -8,6 +8,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "JSON with comments (`.jsonc`) and JSON5 (`.json5`) files are read by conversions, the document reader, `officeimo convert`, `query`, `tabular` and `config`, and `Convert-OfficeDocument`; `config validate` also takes JSON files. `JsonData.Parse(text, JsonSyntax.Json5)` reads them in code. `.json` stays strict, and neither format is written over an existing file.",
+  "description": "JSON with comments (`.jsonc`) and JSON5 (`.json5`) files are read by conversions, the document reader, `officeimo convert`, `query`, `tabular` and `config`, and `Convert-OfficeDocument`; `config validate` also takes JSON files. `JsonData.Parse(text, JsonSyntax.Json5)` reads them in code. Conversions and `JsonData.Parse(text)` keep `.json` strict, and `SaveAsJson` can create a `.jsonc` or `.json5` file but does not replace one.",
   "pr": 5204
 }

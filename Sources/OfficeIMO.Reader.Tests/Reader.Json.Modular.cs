@@ -182,11 +182,38 @@ public sealed class ReaderJsonModularTests {
         Assert.Equal(json, Read("a.json5", "{rate: 1.50, rate: 3.0, max: 1E5}"));
     }
 
-    [Fact]
-    public void Json5KeepsTheDepthLimitAndWarnsAboutMistakes() {
-        using var deep = new MemoryStream(Encoding.UTF8.GetBytes(new string('[', 600) + new string(']', 600)));
-        Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(deep, "deep.json5", jsonOptions: new ReaderJsonOptions { MaxDepth = 100 }).ToList());
+    // What follows the limit is not JSON, so reading it at all would give a warning instead of the limit.
+    [Theory]
+    [InlineData("MaxDepth", 1, "[[], NaN]")]
+    [InlineData("MaxNodes", 3, "[1, 2, 3, NaN]")]
+    [InlineData("MaxScalarLength", 4, "['abcde', NaN]")]
+    [InlineData("MaxScalarLength", 4, "{abcde: NaN}")]
+    [InlineData("MaxScalarLength", 4, "[1.250, NaN]")]
+    public void Json5StopsAtTheLimitLikeJson(string limit, int value, string json5) {
+        var options = new ReaderJsonOptions();
+        typeof(ReaderJsonOptions).GetProperty(limit)!.SetValue(options, value);
+        foreach ((string name, string text) in new[] {
+            ("a.json5", json5), ("a.json", json5.Replace("'", "\"").Replace("{abcde", "{\"abcde\""))
+        }) {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(stream, name, jsonOptions: options).ToList());
+            Assert.Equal((limit, (long?)value), (error.LimitName, error.Limit));
+        }
+    }
 
+    [Theory]
+    [InlineData("settings.json5", "{\n/*\n# Settings\n*/\nport: 8080\n}", ReaderInputKind.Json)]
+    [InlineData("settings.jsonc", "{\n/*\n# Settings\n*/\n\"port\": 8080,\n}", ReaderInputKind.Json)]
+    [InlineData("notes.json5", "# Notes\n\nport: 8080\n", ReaderInputKind.Markdown)]
+    public void PreferContentKeepsJsonWhoseCommentsLookLikeMarkdown(string name, string text, ReaderInputKind expected) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJsonHandler().AddMarkdownHandler().Build();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+
+        Assert.All(reader.Enumerate(stream, name, new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }), chunk => Assert.Equal(expected, chunk.Kind));
+    }
+
+    [Fact]
+    public void Json5WarnsAboutMistakes() {
         using var invalid = new MemoryStream(Encoding.UTF8.GetBytes("{a: NaN}"));
         Assert.Contains(JsonReaderAdapter.Read(invalid, "invalid.json5"), chunk => chunk.Warnings is { Count: > 0 });
     }

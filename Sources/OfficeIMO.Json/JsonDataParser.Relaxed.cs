@@ -29,8 +29,8 @@ internal sealed partial class JsonDataParser {
         return ParseDocument().ToStringWithNumberText();
     }
 
-    /// <summary>Whether parsing failed because the text nests deeper than <see cref="MaxDepth"/> levels.</summary>
-    public bool IsTooDeep { get; private set; }
+    /// <summary>Limits of the caller that stop parsing as soon as one is exceeded.</summary>
+    public JsonParseLimits? Limits { private get; set; }
 
     private JsonData ParseRelaxedDocument() {
         SkipRelaxedBlanks();
@@ -41,14 +41,20 @@ internal sealed partial class JsonDataParser {
     }
 
     private JsonData ParseRelaxedValue(int depth) {
-        if (depth > MaxDepth) {
-            IsTooDeep = true;
-            throw Error("JSON nests deeper than " + MaxDepth.ToString(CultureInfo.InvariantCulture) + " levels");
-        }
         char c = Peek();
+        if (c is '{' or '[') Limits?.Open(depth + 1);
+        if (depth > MaxDepth) throw Error("JSON nests deeper than " + MaxDepth.ToString(CultureInfo.InvariantCulture) + " levels");
         var at = new JsonDataLocation(_line, _pos - _lineStart + 1);
         if (c == '{') return ParseRelaxedObject(depth, at);
         if (c == '[') return ParseRelaxedArray(depth, at);
+        int start = _pos;
+        JsonData value = ParseRelaxedScalar(c, depth, at);
+        // A number counts as written, a string as read.
+        Limits?.AddScalar(value.Kind == JsonDataKind.Number ? _pos - start : value.Kind == JsonDataKind.String ? value.GetString().Length : 0);
+        return value;
+    }
+
+    private JsonData ParseRelaxedScalar(char c, int depth, JsonDataLocation at) {
         // Everything else that JSON5 changes; words and errors are the same in every syntax.
         if (_syntax == JsonSyntax.Json5) {
             if (c is '"' or '\'') return JsonData.CreateString(ParseJson5String(c), at);
@@ -72,6 +78,7 @@ internal sealed partial class JsonDataParser {
             string name = _syntax == JsonSyntax.Json5 ? ParseJson5Name()
                 : Peek() == '"' ? ParseString(isName: true)
                 : throw Error("Expected a property name in double quotes");
+            Limits?.CheckLength(name.Length);
             if (_rejectDuplicateNames && IsRepeated(name, start, ref names)) throw Error("Duplicate JSON property name");
             SkipRelaxedBlanks();
             if (Peek() != ':') throw Error("Expected ':' after a property name");
@@ -230,8 +237,16 @@ internal sealed partial class JsonDataParser {
             if (c == quote) return FinishString(new string(_buffer, 0, _bufferLength));
             if (c is '\n' or '\r') throw Error("Line breaks must be escaped in strings");
             _pos++;
-            if (c == '\\') ReadJson5Escape();
-            else Append(c);
+            if (c == '\\') {
+                ReadJson5Escape();
+                continue;
+            }
+            Append(c);
+            // The only line breaks that a string can hold as they are.
+            if (c is LineSeparator or ParagraphSeparator) {
+                _line++;
+                _lineStart = _pos;
+            }
         }
         throw Error("Unterminated string");
     }

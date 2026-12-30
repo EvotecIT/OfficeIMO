@@ -151,14 +151,37 @@ internal static class JsonReaderAdapter {
         return true;
     }
 
-    /// <summary>Rewrites JSON5 as JSON, so its limits and rows, with number text and repeated names, are those of any other JSON file.</summary>
-    private static ReadOnlyMemory<byte> ToJson(ReadOnlyMemory<byte> json5, ReaderJsonOptions options, CancellationToken cancellationToken) {
-        string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(json5.ToArray());
-        var parser = new JsonDataParser(text, syntax: JsonSyntax.Json5) { CancellationToken = cancellationToken, KeepRepeatedNames = true };
+    /// <summary>
+    /// Rewrites JSON5 as JSON, so its rows, with number text and repeated names, are those of any other JSON file.
+    /// The limits apply while it is parsed, before any of it is built.
+    /// </summary>
+    private static ReadOnlyMemory<byte> ToJson(ReadOnlyMemory<byte> json5, ReaderJsonOptions options, CancellationToken cancellationToken) =>
+        Encoding.UTF8.GetBytes(CreateParser(json5, JsonSyntax.Json5, options, cancellationToken).RewriteAsJson());
+
+    private static JsonDataParser CreateParser(ReadOnlyMemory<byte> json, JsonSyntax syntax, ReaderJsonOptions options, CancellationToken cancellationToken) {
+        string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(json.ToArray());
+        return new JsonDataParser(text, syntax: syntax) {
+            CancellationToken = cancellationToken,
+            KeepRepeatedNames = true,
+            Limits = new JsonParseLimits(options.MaxDepth, options.MaxNodes, options.MaxScalarLength, static (name, limit) => ReaderLimit.Exceeded(name, limit))
+        };
+    }
+
+    /// <summary>
+    /// Confirms the extension of a <c>.jsonc</c> or <c>.json5</c> file whose content looks like something else, such as
+    /// Markdown because of a comment.
+    /// </summary>
+    internal static bool Probe(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderJsonOptions? jsonOptions, CancellationToken cancellationToken) {
+        JsonSyntax syntax = JsonSyntaxes.FromPath(sourceName);
+        if (syntax == JsonSyntax.Strict) return false;
+        Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, readerOptions.MaxInputBytes, inputLimitProbe: null, cancellationToken, out bool ownsInput);
         try {
-            return Encoding.UTF8.GetBytes(parser.RewriteAsJson());
-        } catch (FormatException) when (parser.IsTooDeep && options.MaxDepth <= JsonDataParser.MaxDepth) {
-            throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
+            CreateParser(ReadUtf8Payload(input, cancellationToken), syntax, Normalize(jsonOptions), cancellationToken).ParseDocument();
+            return true;
+        } catch (Exception exception) when (exception is FormatException or DecoderFallbackException) {
+            return false;
+        } finally {
+            if (ownsInput) input.Dispose();
         }
     }
 

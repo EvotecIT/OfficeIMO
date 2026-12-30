@@ -53,6 +53,7 @@ public class JsonRelaxedSyntaxTests {
     [InlineData(JsonSyntax.Json5, "['a\nb']", 1, 4)]
     [InlineData(JsonSyntax.Json5, "['\\1']", 1, 4)]
     [InlineData(JsonSyntax.Json5, "['a \\\n b', oops]", 2, 6)]
+    [InlineData(JsonSyntax.Json5, "['a\u2028b\u2029\\u2028', oops]", 3, 10)]
     [InlineData(JsonSyntax.Json5, "/* a\r\n b */ [\u2028 oops]", 3, 2)]
     public void InvalidTextIsRefusedAtItsLineAndColumn(JsonSyntax syntax, string text, int line, int column) {
         FormatException error = Assert.Throws<FormatException>(() => JsonData.Parse(text, syntax));
