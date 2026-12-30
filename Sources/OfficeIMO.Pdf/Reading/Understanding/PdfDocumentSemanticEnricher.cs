@@ -220,6 +220,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfUnderstandingSemanticKind.Footer or
                     PdfUnderstandingSemanticKind.Footnote ||
                     element.Kind == PdfUnderstandingSemanticKind.Table && uniquePageCount >= MinimumPagesOfRunningTable &&
+                    element.Region.Text.Length <= PdfTextSimilarity.MaximumSignatureLength &&
                     FindAlignedTextTable(tableCandidates[pageIndex], element.Region, workBudget) is not null;
                 PdfUnderstandingRegion region = element.Region;
                 PdfVisualBounds visual = readPage.TransformBoundsToVisual(
@@ -304,7 +305,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingRegion region, PdfUnderstandingWorkBudget workBudget) {
         foreach (PdfUnderstandingTableCandidate table in tables) {
             workBudget.Consume();
-            if (table.TaggedSegment is null && table.DetectionKind is not (null or "leaders" or "closed-ruling-cells" or "ruling-lattice") && table.SourceLines.Contains(region.Lines[0])) return table;
+            if (table.TaggedSegment is null && table.DetectionKind is not (null or "leaders" or "closed-ruling-cells" or "ruling-lattice") &&
+                !table.Evidence.Any(static evidence => evidence.Code == "table-closed-ruling-grid") && table.SourceLines.Contains(region.Lines[0])) return table;
         }
         return null;
     }

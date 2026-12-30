@@ -430,6 +430,57 @@ internal static partial class TableDetector {
     private static bool StartsWithLabel(List<TextLayoutEngine.TextLine> lines) =>
         !string.Equals(lines[0].Spans[0].BaseFont, lines[1].Spans[0].BaseFont, StringComparison.Ordinal);
 
+    /// <summary>
+    /// Whether cells of a row hold nothing but figures, one below another on the same lines, and the row's label has a
+    /// line for most of them: rows of data without rules between them, however wide their figures fill the cells.
+    /// </summary>
+    private static bool StacksFigures(List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures) {
+        if (figures.Count < 5) return false;
+        int key = baselines.Min(static line => line.Column), first = figures[0].Column, shared = 0, labelled = 0;
+        if (figures.Exists(line => line.Column == key)) return false;
+        bool single = !figures.Exists(line => line.Column != first);
+        foreach ((double y, int column) in figures) {
+            if (column != first || !single && !figures.Exists(line => line.Column != first && Math.Abs(line.Y - y) <= LatticeBaselineTolerance)) continue;
+            shared++;
+            if (baselines.Exists(line => line.Column == key && Math.Abs(line.Y - y) <= LatticeBaselineTolerance)) labelled++;
+        }
+        // One column of figures says less than several, so each of its lines needs its label and each label its figure.
+        if (single) return shared >= 5 && labelled == shared && baselines.Count(line => line.Column == key) == shared;
+        return shared >= 3 && shared * 3 >= CountLongestCell(figures) * 2 && labelled * 4 >= shared * 3;
+    }
+
+    /// <summary>Whether a cell's lines are figures, or the dashes that stand for a missing one.</summary>
+    private static bool HoldsFigures(List<TextLayoutEngine.TextLine> lines) {
+        int figures = 0;
+        foreach (TextLayoutEngine.TextLine line in lines) {
+            PdfUnicodeScalarAnalysis.CountCharacters(line.Text, out int letters, out int digits, out _);
+            if (letters > 0) return false;
+            if (digits > 0) figures++;
+            else if (line.Text.Trim() is not ("-" or "\u2013" or "\u2014" or "\u2212")) return false;
+        }
+        return lines.Count >= 3 && figures * 2 >= lines.Count;
+    }
+
+    /// <summary>Whether most lines of a cell set two numbers apart: columns that no rule parts.</summary>
+    private static bool SetsNumbersSideBySide(List<TextLayoutEngine.TextLine> lines) {
+        int apart = 0;
+        foreach (TextLayoutEngine.TextLine line in lines) {
+            string[] words = line.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            // "12 345" is one number with its thousands set apart, and "12 (3%)" a number with its share.
+            if (words.Length >= 2 && char.IsDigit(words[0][words[0].Length - 1]) && char.IsDigit(words[1][0]) &&
+                (words[1].Length != 3 || words[0].Length > 3)) apart++;
+        }
+        return apart * 2 > lines.Count;
+    }
+
+    // The boundaries between the lines of a row, half way between the text of one and the next.
+    private static void AddLineBoundaries(List<double> boundaries, List<(double Y, int Column)> baselines, double fontSize) {
+        double[] ys = baselines.Select(static line => line.Y).OrderByDescending(static y => y).ToArray();
+        for (int index = 1; index < ys.Length; index++) {
+            if (ys[index - 1] - ys[index] > LatticeBaselineTolerance) boundaries.Add((ys[index - 1] + ys[index]) / 2D + fontSize * 0.3D);
+        }
+    }
+
     private static int CountLongestCell(List<(double Y, int Column)> baselines) {
         int longest = 0;
         // Lines are listed cell by cell.
@@ -566,7 +617,8 @@ internal static partial class TableDetector {
     }
 
     private static PdfStructuredTable? BuildLatticeTable(List<PdfTextSpan> spans, double[] x, double[] y,
-        List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals, bool inSeries, PdfUnderstandingPageContext context) {
+        List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals, bool inSeries, PdfUnderstandingPageContext context,
+        bool linesAreRows = false) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         var cells = new List<PdfTextSpan>?[rowCount * columnCount];
         // Pieces of runs split at a divider map back to their run, which the table owns as a whole.
@@ -633,6 +685,8 @@ internal static partial class TableDetector {
 
         var values = new string[rowCount][];
         var baselines = new List<(double Y, int Column)>();
+        var figures = new List<(double Y, int Column)>();
+        var lineBoundaries = new List<double>();
         var rowRuns = new List<PdfTextSpan>[rowCount];
         bool[] usedColumns = new bool[columnCount];
         int fullRows = 0, foldedRows = 0, textRows = 0, filledCells = 0;
@@ -641,8 +695,9 @@ internal static partial class TableDetector {
             values[row] = new string[columnCount];
             rowRuns[row] = new List<PdfTextSpan>();
             int filled = 0, multiLine = 0, stacked = 0;
-            bool paragraph = false;
+            bool paragraph = false, labelWraps = false, sideBySide = false;
             baselines.Clear();
+            figures.Clear();
             for (int column = 0; column < columnCount; column++) {
                 context.ConsumeWork();
                 List<PdfTextSpan>? runs = cells[row * columnCount + column];
@@ -662,6 +717,11 @@ internal static partial class TableDetector {
                         bool wraps = WrapsInCell(cellLines, x[column], x[column + 1], out bool runsOn);
                         if (!wraps && !StartsWithLabel(cellLines)) stacked++;
                         paragraph |= runsOn;
+                        if (HoldsFigures(cellLines)) {
+                            foreach (TextLayoutEngine.TextLine line in cellLines) figures.Add((line.Y, column));
+                            sideBySide |= SetsNumbersSideBySide(cellLines);
+                        }
+                        else if (figures.Count == 0 && wraps) labelWraps = true;
                     }
                 }
                 int length = values[row][column].Length;
@@ -679,8 +739,21 @@ internal static partial class TableDetector {
             // The first row with text is the header, whose cells may all wrap to the same lines; a body row where
             // most multi-line cells wrap is one row of long values, not several rows folded together. So is a row of
             // closed cells with a paragraph in one of them.
-            if (textRows > 0 && !(enclosed && paragraph) && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
+            if (textRows > 0 && !labelWraps && StacksFigures(baselines, figures)) {
+                // The text says better where columns without rules are.
+                if (sideBySide || linesAreRows) return null;
+                AddLineBoundaries(lineBoundaries, baselines, rowRuns[row].Max(static run => run.FontSize));
+            }
+            else if (textRows > 0 && !(enclosed && paragraph) && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
             if (filled > 0) textRows++;
+        }
+        if (lineBoundaries.Count > 0) {
+            // The lines are the rows, so the grid is read again as if each had its rule.
+            if ((long)(rowCount + lineBoundaries.Count) * columnCount > MaximumPositionedRecoveryCells) return null;
+            var ruled = new List<PdfTableRuling>(horizontals);
+            foreach (double boundary in lineBoundaries) ruled.Add(CreateSegment(horizontal: true, boundary, x[0], x[columnCount]));
+            return BuildLatticeTable(spans, x, y.Concat(lineBoundaries).OrderByDescending(static value => value).ToArray(), verticals, ruled,
+                inSeries, context, linesAreRows: true);
         }
         // Rows whose cells hold several lines on shared baselines are rows the producer did not rule (rules only
         // above and below a block of data). When they make up a good part of the table the grid would fold them

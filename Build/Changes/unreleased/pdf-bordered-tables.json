@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Tables with drawn borders are read as tables when their cells hold long text, several lines, blank values or full-width rows, and each merged cell gives its text once. Running headers, boxed notes and flow charts are taken for tables less often."
+  "description": "Tables with drawn borders are read as tables when their cells hold long text, several lines, blank values or full-width rows, and each merged cell gives its text once. Rows without lines between them stay separate, and tables with section headings are no longer cut into pieces. Running headers, boxed notes, contact details, chart scales and flow charts are taken for tables less often."
 }

@@ -127,13 +127,108 @@ internal static partial class TableDetector {
         // A slice of the page's column layout goes back to the paragraph flow; callers keep its lines out of
         // their per-line table fallback so the same prose is not split into cells again.
         tables.RemoveAll(table => {
-            if (table.Kind == "leaders" || !IsPageColumnFlowProse(table, pageLines) && !IsPageOfIndexColumns(table, pageLines, consumeWork)) return false;
+            if (table.Kind == "leaders" || !IsPageColumnFlowProse(table, pageLines) && !IsPageOfIndexColumns(table, pageLines, consumeWork) &&
+                !HoldsAddressBlocks(table)) return false;
             columnFlowLines?.UnionWith(table.SourceLines);
             return true;
         });
+        tables.RemoveAll(table => IsTextCutInTwo(table, consumeWork) || IsChartScale(table, consumeWork));
         RecoverNumberColumnTables(tables, bands, consumeWork, cancellationCheck);
         AttachYearRows(tables, sourceBands, pageHeight, consumeWork, cancellationCheck);
         return tables;
+    }
+
+    /// <summary>
+    /// Whether the columns are the scales of charts, alone or after text beside the chart: numbers that go down from
+    /// line to line by the same step.
+    /// </summary>
+    private static bool IsChartScale(PdfStructuredTable table, Action<long>? consumeWork) {
+        if (string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) return false;
+        consumeWork?.Invoke((long)table.Rows.Count * table.Columns.Count);
+        int scales = 0, steps = 0;
+        for (int column = 0; column < table.Columns.Count; column++) {
+            double? previous = null, step = null;
+            int values = 0, texts = 0, characters = 0;
+            bool even = true;
+            foreach (string[] row in table.Rows) {
+                string cell = column < row.Length ? row[column].Trim() : string.Empty;
+                if (cell.Length == 0) continue;
+                if (!TryReadScaleValue(cell, out double value)) {
+                    texts++;
+                    characters += cell.Length;
+                    continue;
+                }
+                values++;
+                if (previous is double last) {
+                    even &= last > value && (step is not double usual || Math.Abs(last - value - usual) <= usual * 0.01D);
+                    step ??= last - value;
+                }
+                previous = value;
+            }
+            // The text beside a chart can reach into the column of its left scale.
+            if (values >= 2 && even && (texts <= 1 || characters >= texts * 20)) {
+                scales++;
+                steps = Math.Max(steps, values);
+            } else if (scales > 0 || values > 0 || texts > 0 && characters < texts * 30) return false;
+        }
+        return scales > 1 || scales == 1 && steps >= 3;
+    }
+
+    // "20", "-2.5" or, where the scales of two charts meet, "20 20".
+    private static bool TryReadScaleValue(string text, out double value) {
+        value = 0D;
+        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index < words.Length; index++) {
+            if (index > 0 && !string.Equals(words[index], words[0], StringComparison.Ordinal)) return false;
+            if (!double.TryParse(words[index].Replace('\u2212', '-').Replace(',', '.'), System.Globalization.NumberStyles.AllowLeadingSign |
+                System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out value)) return false;
+        }
+        return words.Length > 0;
+    }
+
+    /// <summary>
+    /// Whether two columns are one text cut apart: the numbers of a list or of headings and what they number, or lines
+    /// whose halves mostly follow one another without the space that parts two cells.
+    /// </summary>
+    private static bool IsTextCutInTwo(PdfStructuredTable table, Action<long>? consumeWork) {
+        if (table.Columns.Count != 2 || string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) return false;
+        int rows = 0, joined = 0, numbered = 0, labels = 0;
+        double boundary = table.Columns[1].From;
+        foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
+            consumeWork?.Invoke(line.Spans.Count);
+            PdfTextSpan? last = null, next = null;
+            foreach (PdfTextSpan span in line.VisibleSpansByX) {
+                if (string.IsNullOrWhiteSpace(span.Text)) continue;
+                if (span.X < boundary) last = span;
+                else { next = span; break; }
+            }
+            if (last is null || next is null) continue;
+            rows++;
+            if (next.X - last.X - Math.Max(0D, last.Advance) < next.FontSize * 0.5D) joined++;
+        }
+        if (rows > 0 && joined * 2 > rows) return true;
+        // "9." and below it "9.1", or "3)": what ends like the number of an item, then digits and points alone.
+        foreach (string[] row in table.Rows) {
+            string label = row[0].Trim();
+            if (label.Length == 0) continue;
+            int end = 0;
+            while (end < label.Length && (char.IsDigit(label[end]) || end > 0 && label[end] == '.')) end++;
+            if (end == 0 || end > 8) return false;
+            bool ends = label[end - 1] == '.' || end < label.Length && label[end] == ')';
+            // The first letter of a heading can stand with its number.
+            if (labels++ == 0 && !ends || label.Length - end > (ends ? 2 : 0)) return false;
+            if (ends) numbered++;
+        }
+        return numbered > 0;
+    }
+
+    /// <summary>Whether both of two columns hold an e-mail address: contact details set side by side, read one after the other.</summary>
+    private static bool HoldsAddressBlocks(PdfStructuredTable table) =>
+        table.Columns.Count == 2 && table.Rows.Any(static row => HasAddress(row[0])) && table.Rows.Any(static row => HasAddress(row[1]));
+
+    private static bool HasAddress(string text) {
+        int at = text.IndexOf('@');
+        return at > 0 && at + 1 < text.Length && !char.IsWhiteSpace(text[at - 1]) && text.IndexOf('.', at) > at + 1;
     }
 
     private static bool IsSubsumedByPositionedTable(PdfStructuredTable candidate, PdfStructuredTable positioned,

@@ -164,13 +164,16 @@ internal static partial class TableDetector {
         var sourceLines = new List<TextLayoutEngine.TextLine>();
         var sourceRuns = new List<PdfTextSpan>();
         var baselines = new List<(double Y, int Column)>();
+        var figures = new List<(double Y, int Column)>();
         TextLayoutEngine.Options? cellOptions = null;
         int foldedRows = 0, textRows = 0;
         for (int row = 0; row < rowCount; row++) {
             var values = new string[columnCount];
             var rowRuns = new List<PdfTextSpan>();
             int filled = 0, multiLine = 0, stacked = 0;
+            bool labelWraps = false;
             baselines.Clear();
+            figures.Clear();
             for (int column = 0; column < columnCount; column++) {
                 context.ConsumeWork();
                 List<PdfTextSpan>? runs = cells[row * columnCount + column];
@@ -190,12 +193,19 @@ internal static partial class TableDetector {
                 foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                 if (cellLines.Count > 1) {
                     multiLine++;
-                    if (!WrapsInCell(cellLines, x[column], x[column + 1], out _)) stacked++;
+                    bool wraps = WrapsInCell(cellLines, x[column], x[column + 1], out _);
+                    if (!wraps) stacked++;
+                    if (HoldsFigures(cellLines)) {
+                        foreach (TextLayoutEngine.TextLine line in cellLines) figures.Add((line.Y, column));
+                    }
+                    else if (figures.Count == 0 && wraps) labelWraps = true;
                 }
                 rowRuns.AddRange(runs);
                 filled++;
             }
             if (filled > 0) textRows++;
+            // Lines of figures are rows of their own, which RecoverRulingLatticeTables tells apart.
+            if (table.Rows.Count > 0 && !labelWraps && StacksFigures(baselines, figures)) return null;
             // The header row's cells may all wrap to the same lines; only body rows can be folded data, and not
             // those where most multi-line cells wrap (see RecoverRulingLatticeTables).
             if (table.Rows.Count > 0 && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
