@@ -423,6 +423,24 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.Equal(new[] { "Intro", "Visible result", "Outro" }, text.Split(new[] { Environment.NewLine }, StringSplitOptions.None));
     }
 
+    // The end of a field in a later paragraph cannot take its stored result back, so the choice is shown once.
+    [Theory]
+    [InlineData(DropDownStart + "<w:result w:val=\"1\"/>" + DropDownEnd, "Pear", "Pear")]
+    [InlineData(DropDownStart + "<w:result w:val=\"1\"/>" + DropDownEnd, "Old", "Old")]
+    [InlineData(DropDownStart + "<w:result w:val=\"1\"/>" + DropDownEnd, "", "Pear")]
+    [InlineData(FormBoxOpen, "\u2610", "\u2612")]
+    [InlineData(FormBoxOpen, "", "\u2612")]
+    public void AFormFieldThatEndsInAnotherParagraphShowsItsChoiceOnce(string field, string stored, string expected) {
+        byte[] package = CreateDocumentWithParagraph("<w:p><w:r><w:t xml:space=\"preserve\">Fruit </w:t></w:r>" + field + "<w:r><w:t>" + stored + "</w:t></w:r></w:p>"
+            + "<w:p><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t>Outro</w:t></w:r></w:p>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
+            Assert.Equal("Fruit " + expected + Environment.NewLine + "Outro", reader.ReadDocument(package, "field.docx", new ReaderOptions { Projection = projection }).GetText());
+        }
+        Assert.Equal("Fruit " + expected, reader.ReadDocument(package, "field.docx").Chunks[0].Text);
+    }
+
     // Replaces the paragraph that holds "Marker" with raw markup, so comments and instructions stay where they are.
     private static byte[] CreateDocumentWithParagraph(string paragraph) {
         using var stream = new MemoryStream();

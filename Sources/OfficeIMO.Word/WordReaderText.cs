@@ -21,8 +21,9 @@ internal sealed class WordReaderText {
     // Where the text of each run starts, in order; it goes up to the start of the next one.
     private readonly List<(WordRunInfo? Run, int Start)> _runs = new();
     private int _boxEnd = -1;
-    // The open fields of the current paragraph: where the stored result starts of a check box or drop-down, or -1 for another field.
-    private List<(int Start, int BoxEnd)> _fields = new();
+    // The open fields of the current paragraph: where the stored result starts of a check box or drop-down and how much text shows
+    // its choice before that, or -1 for another field.
+    private List<(int Start, int Choice, int BoxEnd)> _fields = new();
 
     internal int Length => _text.Length;
 
@@ -50,6 +51,7 @@ internal sealed class WordReaderText {
 
     /// <summary>Returns the text of the paragraph and gives each run its part, once the whole paragraph was read.</summary>
     internal string Complete() {
+        CloseFields();
         // Nothing follows the paragraph's last text box, so its closing line break goes.
         if (_boxEnd == _text.Length && _text[_boxEnd - 1] == '\n') RemoveSince(_boxEnd - 1);
         for (int index = 0; index < _runs.Count; index++) {
@@ -80,15 +82,39 @@ internal sealed class WordReaderText {
             case "begin":
                 string? shown = visible ? ReadLegacyFormField(mark) : null;
                 _text.Append(shown);
-                _fields.Add((shown != null ? _text.Length : -1, _boxEnd));
+                _fields.Add((shown != null ? _text.Length : -1, shown?.Length ?? 0, _boxEnd));
                 break;
             case "end" when _fields.Count > 0:
-                (int start, int boxEnd) = _fields[_fields.Count - 1];
+                (int start, _, int boxEnd) = _fields[_fields.Count - 1];
                 _fields.RemoveAt(_fields.Count - 1);
                 if (start >= 0) Cut(start, boxEnd);
                 break;
         }
     }
+
+    // A field that ends in a later paragraph keeps its stored result, so its choice must not stand beside it.
+    private void CloseFields() {
+        for (int index = _fields.Count - 1; index >= 0; index--) {
+            (int start, int choice, _) = _fields[index];
+            if (start < 0 || start >= _text.Length) continue;
+            (int from, int count) = FindRepeatedChoice(_text.ToString(start - choice, _text.Length - start + choice), choice);
+            if (count == 0) continue;
+            from += start - choice;
+            _text.Remove(from, count);
+            if (_boxEnd >= from + count) _boxEnd -= count;
+            for (int run = _runs.Count - 1; run >= 0 && _runs[run].Start > from; run--) _runs[run] = (_runs[run].Run, Math.Max(from, _runs[run].Start - count));
+        }
+        _fields.Clear();
+    }
+
+    /// <summary>
+    /// Finds what to remove from the choice of a form field and the stored result behind it. The state of a check box replaces the
+    /// box that Word stored; a stored drop-down entry replaces the choice.
+    /// </summary>
+    internal static (int Start, int Length) FindRepeatedChoice(string text, int choice) =>
+        string.IsNullOrWhiteSpace(text.Substring(choice)) ? default
+            : text[0] is not (CheckedBox or UncheckedBox) ? (0, choice)
+            : text[choice] is CheckedBox or UncheckedBox ? (choice, 1) : default;
 
     internal void Append(string text) => _text.Append(text);
 
@@ -119,9 +145,10 @@ internal sealed class WordReaderText {
                     return;
                 case "p":
                     BreakLine();
-                    List<(int Start, int BoxEnd)> outerFields = _fields;
-                    _fields = new List<(int Start, int BoxEnd)>();
+                    List<(int Start, int Choice, int BoxEnd)> outerFields = _fields;
+                    _fields = new List<(int Start, int Choice, int BoxEnd)>();
                     AppendChildren(element, depth);
+                    CloseFields();
                     _fields = outerFields;
                     return;
                 case "txbxContent":

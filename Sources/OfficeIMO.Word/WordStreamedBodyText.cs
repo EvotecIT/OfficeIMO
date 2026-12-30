@@ -88,10 +88,10 @@ internal static class WordStreamedBodyText {
         internal int BoxEnd { get; set; }
 
         /// <summary>
-        /// The open fields of the current paragraph: where the result of a check box starts and the text box end before it, or -1 for
-        /// another field.
+        /// The open fields of the current paragraph: where the result of a check box or drop-down starts, how much text shows its
+        /// choice before that, and the text box end before it, or -1 for another field.
         /// </summary>
-        internal List<(int Start, int BoxEnd)> Fields { get; set; } = new();
+        internal List<(int Start, int Choice, int BoxEnd)> Fields { get; set; } = new();
 
         /// <summary>Field state of the document story, which spans body paragraphs and table cells.</summary>
         internal ParagraphState BodyFields { get; } = new();
@@ -407,6 +407,7 @@ internal static class WordStreamedBodyText {
             }
             if (!closed) return context.Decline("unclosed paragraph");
         }
+        CloseFields(context, builder);
         // The model keeps an empty paragraph, a lone run or properties, and properties followed by one run as they are.
         bool kept = !canDrop || children == 0 || hasPart
             || fieldPartDepth > 0 && (builder.Length > 0 || context.NoteReferences.Count > noteMark)
@@ -581,12 +582,26 @@ internal static class WordStreamedBodyText {
         if (mark == "begin") {
             string? shown = visible ? ReadLegacyFormField(reader) : null;
             foreach (char character in shown ?? string.Empty) builder.Append(character);
-            context.Fields.Add((shown != null ? builder.Length : -1, context.BoxEnd));
+            context.Fields.Add((shown != null ? builder.Length : -1, shown?.Length ?? 0, context.BoxEnd));
         } else if (mark == "end" && context.Fields.Count > 0) {
-            (int start, int boxEnd) = context.Fields[context.Fields.Count - 1];
+            (int start, _, int boxEnd) = context.Fields[context.Fields.Count - 1];
             context.Fields.RemoveAt(context.Fields.Count - 1);
             if (start >= 0) RollBack(context, builder, start, boxEnd);
         }
+    }
+
+    // Does what WordReaderText does at the end of a paragraph with fields that end in a later one.
+    private static void CloseFields(Context context, OfficeCharBuffer builder) {
+        for (int index = context.Fields.Count - 1; index >= 0; index--) {
+            (int start, int choice, _) = context.Fields[index];
+            if (start < 0 || start >= builder.Length) continue;
+            (int from, int count) = WordReaderText.FindRepeatedChoice(new string(builder.Chars, start - choice, builder.Length - start + choice), choice);
+            if (count == 0) continue;
+            from += start - choice;
+            builder.Remove(from, count);
+            if (context.BoxEnd >= from + count) context.BoxEnd -= count;
+        }
+        context.Fields.Clear();
     }
 
     // Takes back text, with the text box end it moved. The end of a check box field may already have taken back more.
@@ -847,9 +862,10 @@ internal static class WordStreamedBodyText {
                     return AppendVisibleRun(reader, context, builder);
                 case "p":
                     BreakLine(builder);
-                    List<(int Start, int BoxEnd)> outerFields = context.Fields;
-                    context.Fields = new List<(int Start, int BoxEnd)>();
+                    List<(int Start, int Choice, int BoxEnd)> outerFields = context.Fields;
+                    context.Fields = new List<(int Start, int Choice, int BoxEnd)>();
                     if (!AppendVisibleChildren(reader, context, builder)) return false;
+                    CloseFields(context, builder);
                     context.Fields = outerFields;
                     return true;
                 case "txbxContent":
