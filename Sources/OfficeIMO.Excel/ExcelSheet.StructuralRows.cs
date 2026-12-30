@@ -487,7 +487,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 OfficeXmlNode worksheet = formulaSheet.WorksheetMetadataRoot;
-                foreach (string formula in formulaSheet.ReadRuleFormulasForFirstCell(static references => FirstRuleCell(references))) {
+                foreach (string formula in formulaSheet.ReadRuleFormulasForFirstCell(static (_, references) => FirstRuleCells(references))) {
                     ThrowIfFormulaReferenceOverflows(formula, firstRow, count, rewriteUnqualified);
                 }
                 foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
@@ -549,7 +549,8 @@ namespace OfficeIMO.Excel {
                 ValidateReferenceListDoesNotOverflow(input.Attribute("r"), firstRow, count);
             }
             OfficeXmlNode viewRoot = WorksheetMetadataRoot;
-            foreach (string? reference in WorksheetViewReferenceNodes(viewRoot).SelectMany(WorksheetViewReferences)) {
+            // A selection without room to move stays where it is.
+            foreach (string? reference in WorksheetViewReferenceNodes(viewRoot).Where(static node => node.LocalName != "selection").SelectMany(WorksheetViewReferences)) {
                 ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
             }
             foreach (string? reference in WorksheetSortStates(viewRoot).SelectMany(SortStateReferences)) {
@@ -782,18 +783,18 @@ namespace OfficeIMO.Excel {
         }
 
         private static void ValidateReferenceListDoesNotOverflow(string? referenceList, int firstRow, int count) {
-            if (referenceList is not string references || string.IsNullOrWhiteSpace(references)) {
-                return;
+            if (FindOverflowingReference(referenceList, firstRow, count) is { } part) {
+                throw new InvalidOperationException($"Inserting rows would move reference '{part}' beyond Excel's row limit.");
             }
+        }
 
-            foreach (ReferenceListPart part in SplitReferenceList(references)) {
-                if (TryParseReference(part, out var bounds)
-                    && bounds.r2 >= firstRow
-                    && (long)bounds.r2 + count > ExcelA1.MaxRows) {
-                    throw new InvalidOperationException(
-                        $"Inserting rows would move reference '{part}' beyond Excel's row limit.");
-                }
+        /// <summary>Finds a reference that has no room to move when rows are inserted.</summary>
+        private static string? FindOverflowingReference(string? referenceList, int firstRow, int count) {
+            if (string.IsNullOrWhiteSpace(referenceList)) return null;
+            foreach (ReferenceListPart part in SplitReferenceList(referenceList!)) {
+                if (TryParseReference(part, out var bounds) && bounds.r2 >= firstRow && (long)bounds.r2 + count > ExcelA1.MaxRows) return part.ToString();
             }
+            return null;
         }
 
         private void InvalidateStructuralFormulaResults() {

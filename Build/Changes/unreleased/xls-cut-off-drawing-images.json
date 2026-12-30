@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5170,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Images in a cut-off worksheet drawing of an XLS file count only once against the limit for decoded images, so fewer of them are left out."
+}

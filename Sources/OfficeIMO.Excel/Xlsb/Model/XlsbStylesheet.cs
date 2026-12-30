@@ -24,6 +24,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Differential formats from the DXFS collection, already in their canonical SpreadsheetML shape.</summary>
         internal IReadOnlyList<OfficeXmlNode> DifferentialFormats => _differentialFormats;
 
+        /// <summary>Positions of the differential formats with a property that <see cref="DifferentialFormats"/> doesn't show.</summary>
+        internal HashSet<int> PartialDifferentialFormats { get; } = new HashSet<int>();
+
         /// <summary>The formats of Excel 2010 conditional formatting rules, which SpreadsheetML keeps in the rules.</summary>
         internal List<OfficeXmlNode> ExtensionFormats { get; } = new List<OfficeXmlNode>();
 
