@@ -38,10 +38,8 @@ internal static partial class OpenDocumentReaderAdapter {
         OpenDocumentRichResources resources, CancellationToken token) {
         OdsUsedRange? requested = ParseRequestedRange(formatOptions);
         foreach (OdsSheet sheet in SelectSheets(document, formatOptions)) {
-            foreach ((long row, long column, string href, string text) in sheet.ReadHyperlinks()) {
+            foreach ((long row, long column, string href, string text) in sheet.ReadHyperlinks(requested)) {
                 token.ThrowIfCancellationRequested();
-                if (requested is OdsUsedRange range && (row < range.FirstRow || row > range.LastRow
-                    || column < range.FirstColumn || column > range.LastColumn)) continue;
                 var location = new ReaderLocation { Path = path, Sheet = sheet.Name, A1Range = ToA1(row, column), SourceBlockKind = "hyperlink" };
                 if (resources.TryAddLink(href, text, location)) continue;
                 // The cells themselves are read, so a sheet with more links than the limit is not refused.

@@ -88,7 +88,8 @@ internal static class ExcelExtractionExtensions {
 
             if (!headersResolved) {
                 headersResolved = true;
-                if (extract.HasHeaderRow && chunk.Rows.Length > 0) {
+                // A blank header row need not be stored, and the first chunk then starts below it.
+                if (extract.HasHeaderRow && chunk.StartRow == r1 && chunk.Rows.Length > 0) {
                     headers.Clear();
                     var hdrRow = chunk.Rows[0];
                     for (int c = 0; c < chunk.ColCount; c++) headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
@@ -187,8 +188,7 @@ internal static class ExcelExtractionExtensions {
         ExcelContentRows content = sheet.FindContentRows(cancellationToken);
         if (requested is not ExtractRange range) {
             return content.IsEmpty ? new ExtractRange(1, 1, new[] { new ExcelContentRows.Run(1, 1) })
-                : new ExtractRange(content.FirstColumn, content.LastColumn,
-                    sheet.LimitRowRuns(content.Runs, content.StoredInOrder), content.StoredInOrder);
+                : new ExtractRange(content.FirstColumn, content.LastColumn, content.Runs, content.StoredInOrder);
         }
 
         int firstRow = range.Runs[0].FirstRow, lastRow = range.Runs[0].LastRow, column = range.FirstColumn;
@@ -201,7 +201,7 @@ internal static class ExcelExtractionExtensions {
         }
         if (kept.IsEmpty) kept.Add(firstRow, firstRow, column, column);
         return new ExtractRange(column, Math.Max(column, Math.Min(range.LastColumn, content.LastColumn)),
-            sheet.LimitRowRuns(kept.Runs, content.StoredInOrder), content.StoredInOrder);
+            kept.Runs, content.StoredInOrder);
     }
 
     private readonly struct ExtractRange {

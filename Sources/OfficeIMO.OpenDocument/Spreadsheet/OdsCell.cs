@@ -339,7 +339,9 @@ public sealed class OdsCell {
     internal static string ReadFormulaText(XElement element) {
         string formula = (string?)element.Attribute(OdfNamespaces.Table + "formula") ?? string.Empty;
         SpreadsheetFormulaSyntaxTree syntax = SpreadsheetFormulaSyntaxTree.Parse(formula, SpreadsheetFormulaDialect.OpenFormula);
-        return syntax.IsValid ? syntax.TranslateTo(SpreadsheetFormulaDialect.ExcelA1).Formula : formula;
+        if (!syntax.IsValid) return formula;
+        SpreadsheetFormulaTranslationResult translated = syntax.TranslateTo(SpreadsheetFormulaDialect.ExcelA1);
+        return translated.IsSuccessful ? translated.Formula : formula;
     }
 
     internal static bool IsEmpty(XElement element) => element.Name == OdfNamespaces.Table + "covered-table-cell" ||

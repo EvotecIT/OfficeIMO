@@ -9,7 +9,8 @@ internal static class ExcelRichMapping {
         ReaderOptions readerOptions,
         ReaderExcelOptions options,
         OfficeDocumentReadResult result,
-        ExcelCellDisplayText? display = null) {
+        ExcelCellDisplayText? display = null,
+        ISet<string>? unreadSheets = null) {
         result.Source.Title = snapshot.Title;
         result.Source.Author = snapshot.Author;
         result.Source.Subject = snapshot.Subject;
@@ -29,7 +30,9 @@ internal static class ExcelRichMapping {
             .ToArray();
         ExcelRangeSelection? selectedRange = ParseExcelRangeSelection(options.A1Range);
         OfficeDocumentLink[] links = BuildExcelLinks(worksheets, result.Source.Path, selectedRange).ToArray();
-        ReaderTable[] ownerTables = BuildExcelOwnerTables(worksheets, result.Source.Path, readerOptions.MaxTableRows, selectedRange, display).ToArray();
+        // The rows of a worksheet over the cell limit stay out, also those of its tables.
+        ExcelWorksheetInfo[] readSheets = unreadSheets is { Count: > 0 } ? worksheets.Where(sheet => !unreadSheets.Contains(sheet.Name)).ToArray() : worksheets;
+        ReaderTable[] ownerTables = BuildExcelOwnerTables(readSheets, result.Source.Path, readerOptions.MaxTableRows, selectedRange, display).ToArray();
         IReadOnlyList<ReaderTable> tables = MergeExcelTables(ownerTables, result.Tables);
         AttachOwnerTablesToSheetText(result.Chunks, ownerTables);
         IReadOnlyList<OfficeDocumentPage> pages = BuildExcelPages(result.Pages, result.Blocks, tables, result.Assets, links);

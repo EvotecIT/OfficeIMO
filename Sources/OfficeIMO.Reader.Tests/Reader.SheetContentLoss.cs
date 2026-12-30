@@ -4,6 +4,7 @@ using OfficeIMO.Reader.Excel;
 using OfficeIMO.Reader.OpenDocument;
 using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Reader.Tests;
@@ -86,6 +87,49 @@ public sealed class ReaderSheetContentLossTests {
     }
 
     [Fact]
+    public void RowsOutOfOrderAreReadBelowTheLimitForOneDenseRange() {
+        string rows = string.Concat(new[] { 3, 1, 2, 900 }.Select(row => $"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c></row>"));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions {
+            HasHeaderRow = false, ReadOptions = new ExcelReaderOptions { MaxRangeCells = 2 }
+        }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Workbook(rows), "order.xlsx");
+
+        Assert.Equal(new[] { "1", "2", "3", "900" }, result.Tables.SelectMany(table => table.Rows).Select(row => Assert.Single(row)));
+    }
+
+    [Theory]
+    [InlineData("A1:A1048576", 1000, 500)]
+    [InlineData("A1:A400000", 201, 1_000_000)]
+    public void BlankHeaderRowDoesNotTakeTheFirstValueAsColumnName(string range, int row, long limit) {
+        var options = new ReaderExcelOptions { A1Range = range, MaxProjectedCells = limit };
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddExcelHandler(options).Build()
+            .ReadDocument(Workbook($"<row r=\"{row}\"><c r=\"A{row}\"><v>7</v></c></row>"), "header.xlsx");
+
+        ReaderTable table = Assert.Single(result.Tables, item => item.Rows.Any(cells => cells[0] == "7"));
+        Assert.Equal("Column1", Assert.Single(table.Columns));
+    }
+
+    [Fact]
+    public void WorkbookTableOfASheetOverTheCellLimitIsLeftOutToo() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet big = document.AddSheet("Big");
+        for (int row = 1; row <= 6; row++) big.Cell(row, 1).Value("Big " + row);
+        big.AddTable("A1:A6", name: "Large");
+        ExcelSheet small = document.AddSheet("Small");
+        small.Cell(1, 1).Value("Name");
+        small.Cell(2, 1).Value("First");
+        small.AddTable("A1:A2", name: "Little");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 3 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "tables.xlsx");
+
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("'Big' were not read"));
+        Assert.Equal("Little", Assert.Single(result.Tables).Title);
+        Assert.DoesNotContain("Big 2", result.GetText());
+    }
+
+    [Fact]
     public void WorkbookTableWithBlankRowsAtItsEndAppearsOnceInTheText() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -118,6 +162,51 @@ public sealed class ReaderSheetContentLossTests {
             "internal|Sheet2!A2|Blank cell|G9", "internal|Sheet2!A1||H9"
         }, result.Links.Select(link => $"{link.Kind}|{link.Uri ?? link.DestinationName}|{link.Text}|{link.Location!.A1Range}"));
         Assert.Contains(result.Diagnostics, item => item.Message.StartsWith("1 HYPERLINK formula(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FormulaLinkThatChangesWithEachCalculationIsReportedInsteadOfGuessed() {
+        const string cells = "<row r=\"1\"><c r=\"A1\"><f>RAND()</f><v>0.5</v></c>" +
+            "<c r=\"B1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;RAND(),\"Random\")</f><v>Random</v></c>" +
+            "<c r=\"C1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;TEXT(NOW(),\"yyyy\"),\"Dated\")</f><v>Dated</v></c>" +
+            "<c r=\"D1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;A1,\"Saved\")</f><v>Saved</v></c></row>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(cells), "volatile.xlsx");
+
+        Assert.Equal("https://example.test/0.5", Assert.Single(result.Links).Uri);
+        Assert.Contains(result.Diagnostics, item => item.Message.StartsWith("2 HYPERLINK formula(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OpenDocumentFormulaWithoutAnA1FormIsShownAsWritten() {
+        using var spreadsheet = OdsDocument.Create();
+        spreadsheet.AddSheet("Data").Cell(0, 0).Formula = "of:=[.A1048577]";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(spreadsheet.ToBytes(), "large.ods");
+
+        Assert.Equal("of:=[.A1048577]", Assert.Single(result.Chunks).Text);
+    }
+
+    [Fact]
+    public void OpenDocumentRangeListsTheLinksOfItsOwnCells() {
+        using var spreadsheet = OdsDocument.Create();
+        OdsSheet sheet = spreadsheet.AddSheet("Data");
+        sheet.Cell(0, 0).SetHyperlink("Repeated", "https://example.test/repeated");
+        sheet.Cell(0, 3).SetHyperlink("Outside", "https://example.test/outside");
+        XElement content = spreadsheet.Package.GetXml("content.xml").Root!;
+        XElement row = content.Descendants(OdfNamespaces.Table + "table-row").First();
+        row.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 3);
+        row.Elements(OdfNamespaces.Table + "table-cell").First().SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 2);
+        // More spaces than one text may hold; reading a range without this cell must not depend on it.
+        row.Descendants(OdfNamespaces.Text + "a").Last().Add(new XElement(OdfNamespaces.Text + "s", new XAttribute(OdfNamespaces.Text + "c", 100_000_000)));
+        spreadsheet.Package.MarkXmlDirty("content.xml");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddOpenDocumentHandler(new ReaderOpenDocumentOptions { A1Range = "B2:B3" }).Build();
+
+        OfficeDocumentLink link = Assert.Single(reader.ReadDocument(spreadsheet.ToBytes(), "range.ods").Links);
+
+        Assert.Equal("https://example.test/repeated", link.Uri);
+        Assert.Equal("B2", link.Location!.A1Range);
     }
 
     [Fact]
