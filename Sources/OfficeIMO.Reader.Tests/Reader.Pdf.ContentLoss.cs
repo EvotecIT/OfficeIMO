@@ -377,6 +377,42 @@ public sealed class ReaderPdfContentLossTests {
         Assert.Empty(Read(pdf, ReaderProjection.TextAndMetadata).Assets);
     }
 
+    /// <summary>Strips on a page of 900 points, each named by its image and bottom edge, and the images of the scans found.</summary>
+    [Theory]
+    [InlineData("A400 B200 C0 A400 B200", "ABC")]
+    // Two scans can start with the same image.
+    [InlineData("A650 B450 A200 C0", "AB AC")]
+    public void EveryJoinedScanIsOfferedOnceWithItsOwnImages(string strips, string expected) {
+        string content = string.Concat(strips.Split(' ').Select(static strip => "q 600 0 0 200 0 " + strip.Substring(1) + " cm /" + strip[0] + " Do Q "));
+
+        OfficeDocumentReadResult result = Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 900] /Contents 4 0 R /Resources << /XObject << /A 5 0 R /B 6 0 R /C 7 0 R >> >> >>",
+            Stream(content), Image('A'), Image('B'), Image('C')), ReaderProjection.Full);
+
+        Assert.Equal(expected.Split(' '), result.OcrCandidates.Select(candidate => {
+            OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Assets.First(asset => asset.Id == candidate.AssetId).PayloadBytes!);
+            return new string(Enumerable.Range(0, raster.Height / 13).Select(strip => (char)raster.GetPixel(0, strip * 13).R).ToArray());
+        }));
+        Assert.Equal(result.Assets.Count, result.Assets.Select(static asset => asset.Id).Distinct().Count());
+    }
+
+    /// <summary>Two slanted strips that would make too little of the page when joined, above seven thin images.</summary>
+    [Fact]
+    public void ImagesStaySeparateWhenThePageIsNotRecognizedWithItsStripsJoined() {
+        string Sized(char sample, int width) => Image(sample).Replace("/Width 20 /Height 13", "/Width " + width + " /Height 20").Replace("/Length 260", "/Length " + width * 20)
+            .Replace(new string(sample, 260), new string(sample, width * 20));
+        string content = "q 549.24624 28.78478 -5.23360 99.86295 10 650 cm /I0 Do Q q 549.24624 28.78478 -5.23360 99.86295 15.23360 550.13705 cm /I1 Do Q " +
+            string.Concat(Enumerable.Range(0, 7).Select(static index => "q 550 0 0 35 10 " + (10 + index * 40) + " cm /I" + (index + 2) + " Do Q "));
+
+        OfficeDocumentReadResult result = Read(BuildPdf(new[] { "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << " +
+            string.Concat(Enumerable.Range(0, 9).Select(static index => "/I" + index + " " + (index + 5) + " 0 R ")) + ">> >> >>", Stream(content), Sized('A', 110), Sized('B', 110) }
+            .Concat(Enumerable.Range(0, 7).Select(index => Sized((char)('C' + index), 20 + index))).ToArray()), ReaderProjection.Full);
+
+        Assert.Equal(9, result.OcrCandidates.Count);
+        Assert.All(result.OcrCandidates, static candidate => Assert.Equal("image", candidate.Kind));
+    }
+
     private static string Pieces(int columns, int rows, double shown) {
         double width = 612D / columns, height = 792D / rows;
         return string.Concat(Enumerable.Range(0, columns * rows).Select(index => string.Format(CultureInfo.InvariantCulture,

@@ -31,11 +31,14 @@ internal static partial class PdfImagePlacementImportPolicy {
         // Producers round the position of a strip, some of them to whole points.
         double roundingError = 0.5D / (page.UserUnit ?? 1D);
         var strips = new List<ScanStrip>();
+        // An image can be painted again in the same place.
+        var seen = new HashSet<(int, double, double, double, double, double, double)>();
         foreach ((int imageIndex, PdfImagePlacement placement) in placements) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfLogicalImage image = page.Images[imageIndex];
             if (image.Width <= 0 || image.Height <= 0 || image.SourceImage.HasUnresolvedTransparencyMask || !(Length(placement.C, placement.D) > 0D) ||
-                ResolveVisibleScan(page, placement) is not { CanPrepare: true, Crop: null }) continue;
+                ResolveVisibleScan(page, placement) is not { CanPrepare: true, Crop: null } ||
+                !seen.Add((imageIndex, placement.A, placement.B, placement.C, placement.D, placement.E, placement.F))) continue;
             strips.Add(new ScanStrip(imageIndex, image.Width, image.Height, placement));
         }
         strips.Sort(static (first, second) => {

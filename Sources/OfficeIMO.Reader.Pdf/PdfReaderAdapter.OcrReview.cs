@@ -21,10 +21,12 @@ internal static partial class PdfReaderAdapter {
             OfficeDocumentAsset[]? parts = null;
             // The whole image could add text that the page does not show, so several images are left for a review of the page
             // when a part of one cannot be cut out. A single one keeps its candidate, whose missing payload is reported.
-            // Strips of one scan that cannot be joined are treated as separate images.
+            // Strips are treated as separate images when they cannot be joined or the page is not recognized with them joined.
+            bool joinStrips = true;
             for (int attempt = 0; attempt < 2 && parts is null; attempt++) {
-                tiles = FindScanTiles(page, joinStrips: attempt == 0, cancellationToken);
-                if (attempt == 0 && !tiles.Any(static tile => tile.Strips is not null)) attempt++;
+                tiles = FindScanTiles(page, ref joinStrips, cancellationToken);
+                if (joinStrips) joinStrips = false;
+                else attempt++;
                 assetIds = tiles.Select(tile => idPrefix + "-image-" + tile.ImageIndex.ToString("D4", CultureInfo.InvariantCulture)).ToArray();
                 if (tiles.Count > 0) parts = TryBuildVisibleParts(page, tiles, assetIds, source, selectionIndex, cancellationToken);
             }
@@ -89,13 +91,18 @@ internal static partial class PdfReaderAdapter {
     /// together is left to page recognition. Otherwise the thin remainder of a scan is included, and only images too small
     /// to hold text are not.
     /// </summary>
-    private static IReadOnlyList<ScanTile> FindScanTiles(PdfLogicalPage page, bool joinStrips, CancellationToken cancellationToken) {
+    /// <param name="page">The page to search.</param>
+    /// <param name="joinStrips">Whether to join strips. It is false afterwards when there were none.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    private static IReadOnlyList<ScanTile> FindScanTiles(PdfLogicalPage page, ref bool joinStrips, CancellationToken cancellationToken) {
         // In points; a page can use a larger unit.
         double minimumTileSide = 36D / (page.UserUnit ?? 1D), minimumTextHeight = 8D / (page.UserUnit ?? 1D);
         // Parts are cut out and kept in memory, and overlapping ones could hold the pixels of an image many times.
         const int maximumParts = 64;
         const double maximumCoverage = 2D;
         bool single = page.Images.Count == 1;
+        bool join = joinStrips;
+        joinStrips = false;
         if (page.Images.Count == 0 || single && page.Images[0].Placements.Count == 0) return Array.Empty<ScanTile>();
         List<(int ImageIndex, PdfImagePlacement Placement)> placements = (single
             ? page.Images[0].Placements.Select(static placement => (ImageIndex: 0, Placement: placement))
@@ -104,8 +111,10 @@ internal static partial class PdfReaderAdapter {
                 .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]))).ToList();
         List<ScanTile> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken)
             .ConvertAll(static scan => new ScanTile(scan.ImageIndex, scan.Visible));
-        if (scans.Count > 1 && !single && joinStrips) {
-            scans = JoinStrips(scans, PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken));
+        if (scans.Count > 1 && !single && join) {
+            List<PdfScanStrips> joined = PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken);
+            joinStrips = joined.Count > 0;
+            scans = JoinStrips(scans, joined);
         }
         // The pieces of one image can be painted in any order.
         if (single) scans = OrderAsShown(page, scans);
@@ -192,10 +201,15 @@ internal static partial class PdfReaderAdapter {
                 parts[index] = BuildPart(id, payload, width, height, image, visible);
             }
         }
+        // Several scans can start with the same image.
+        var joinedIds = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int index = 0; index < tiles.Count; index++) {
             if (tiles[index].Strips is not PdfScanStrips strips) continue;
             if (PdfImagePlacementImportPolicy.TryJoinStrips(page, strips, out bool isJpeg, cancellationToken) is not byte[] payload) return null;
-            parts[index] = BuildPart(assetIds[index] += "-joined", payload, strips.Width, strips.Height, page.Images[tiles[index].ImageIndex], strips.Visible, isJpeg);
+            string id = assetIds[index] + "-joined";
+            joinedIds[id] = joinedIds.TryGetValue(id, out int count) ? ++count : count = 1;
+            if (count > 1) id += "-" + count.ToString("D4", CultureInfo.InvariantCulture);
+            parts[index] = BuildPart(assetIds[index] = id, payload, strips.Width, strips.Height, page.Images[tiles[index].ImageIndex], strips.Visible, isJpeg);
         }
         return parts.OfType<OfficeDocumentAsset>().ToArray();
 
