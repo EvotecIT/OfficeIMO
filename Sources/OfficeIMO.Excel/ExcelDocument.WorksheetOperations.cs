@@ -82,6 +82,9 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Copy strategy options.</param>
         /// <returns>The copied worksheet.</returns>
         /// <remarks>
+        /// The default <see cref="ExcelWorksheetCopyMode.Values"/> copies values, tables and the sheet layout, but no cell styles,
+        /// formulas, charts or pictures. Set <see cref="ExcelSheetImportOptions.CopyMode"/> to
+        /// <see cref="ExcelWorksheetCopyMode.Package"/> to copy those too.
         /// The copy keeps the source worksheet's hidden or very hidden state. A workbook needs a visible sheet, so a copy
         /// that would leave none is shown, and when the active worksheet is hidden after the copy, the first visible
         /// worksheet becomes active.

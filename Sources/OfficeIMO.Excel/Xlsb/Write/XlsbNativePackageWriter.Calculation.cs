@@ -42,10 +42,11 @@ internal static partial class XlsbNativePackageWriter {
         }) ? output.ToArray() : original;
     }
 
-    /// <summary>Sets the date-system flag of the workbook properties record to the model's date system.</summary>
-    private static byte[] RewriteDateSystem(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
+    /// <summary>Sets the date system and the version of the built-in theme in the workbook properties record. A changed theme has no version.</summary>
+    private static byte[] RewriteDateSystemAndTheme(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
         bool uses1904 = document.DateSystem == ExcelDateSystem.NineteenFour;
-        if (uses1904 == source.Uses1904DateSystem) return original;
+        uint themeVersion = XlsbWorkbookMarkup.ReadUInt32(XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProperties.ElementName), "defaultThemeVersion") ?? 0U;
+        if (uses1904 == source.Uses1904DateSystem && themeVersion == source.DefaultThemeVersion) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         using var output = new ExcelMemoryLimitStream(maximumBytes); bool written = false;
         foreach (var record in records) {
@@ -53,6 +54,7 @@ internal static partial class XlsbNativePackageWriter {
             if (record.Type == 153 && !written) { // BrtWbProp: bit 0 of the flags is f1904
                 payload = (byte[])payload.Clone();
                 payload[0] = (byte)(uses1904 ? payload[0] | 0x01 : payload[0] & ~0x01);
+                BitConverter.GetBytes(themeVersion).CopyTo(payload, 4);
                 written = true;
             }
             XlsbRecordWriter.Write(output, record.Type, payload);

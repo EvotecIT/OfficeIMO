@@ -25,10 +25,11 @@ internal static class ExcelLegacyVbaHostEditor {
         writeOptions.MaxProjectBytes += bytes.LongLength;
         var project = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxProjectBytes = writeOptions.MaxProjectBytes });
         foreach (var item in removed) {
-            var module = project.Modules.FirstOrDefault(module => module.Name.Equals(item.Value, StringComparison.OrdinalIgnoreCase));
+            var module = project.Modules.FirstOrDefault(module => module.Kind == OfficeVbaModuleKind.Document && module.Name.Equals(item.Value, StringComparison.OrdinalIgnoreCase));
             if (module != null) project.DeleteDocumentModule(module.Name);
         }
-        var used = new HashSet<string>(project.Modules.Select(module => module.Name), StringComparer.OrdinalIgnoreCase);
+        // The stream of a module can have another name than the module itself, and a new module needs both.
+        var used = new HashSet<string>(project.Modules.SelectMany(static module => new[] { module.Name, module.Directory.StreamName }), StringComparer.OrdinalIgnoreCase);
         var modules = new HashSet<string>(isReplaced ? project.Modules.Where(static module => module.Kind == OfficeVbaModuleKind.Document).Select(static module => module.Name)
             : Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         // The code names of the other sheets, which a replaced project need not have modules for.

@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 richValues.RewriteParts(relatedParts, workbookPart, ReadPart, replacements);
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
-                byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystem(document, sourceWorkbook,
+                byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystemAndTheme(document, sourceWorkbook,
                     RewriteCalculationProperties(document, sourceWorkbook, pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);

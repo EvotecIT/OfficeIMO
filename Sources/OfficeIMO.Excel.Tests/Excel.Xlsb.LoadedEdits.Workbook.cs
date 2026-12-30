@@ -37,6 +37,72 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         static IEnumerable<XlsbRecord> CellFormats(byte[] workbook) => Records(workbook, "xl/styles.bin").SkipWhile(static record => record.Type != 617).Where(static record => record.Type == 47);
     }
 
+    /// <summary>With a version of a built-in theme, Excel shows that theme and not the one in the file.</summary>
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsb, false)]
+    [InlineData(ExcelFileFormat.Xlsx, false)]
+    [InlineData(ExcelFileFormat.Xlsx, true)]
+    public void A_changed_theme_replaces_the_built_in_theme_of_a_workbook_from_Excel(ExcelFileFormat format, bool opensPackage) {
+        byte[] source = Asset("XlsbCorpus", "excel-generated", "styles-dates-formulas.xlsb");
+        if (format == ExcelFileFormat.Xlsx) source = ToXlsx(Load(source));
+        Assert.NotEqual("0", Version(source));
+        using ExcelDocument document = Load(source);
+        if (opensPackage) Assert.True(document.Sheets[0].WorksheetMetadataRoot.Exists);
+        Assert.Equal(Version(source), Version(document.ToBytes(new ExcelSaveOptions { Format = format })));
+
+        document.ApplyTheme(OfficeTheme.Boardroom);
+
+        Assert.Equal("0", Version(document.ToBytes(new ExcelSaveOptions { Format = format })));
+
+        string Version(byte[] workbook) => format == ExcelFileFormat.Xlsb
+            ? BitConverter.ToUInt32(Records(workbook, "xl/workbook.bin").Single(static record => record.Type == 153).Data, 4).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : (string?)PackageEntries.ReadXml(workbook, "xl/workbook.xml").Descendants().Single(static node => node.Name.LocalName == "workbookPr").Attribute("defaultThemeVersion") ?? "0";
+    }
+
+    [Fact]
+    public void An_imported_sheet_keeps_its_table_chart_rules_formulas_and_cell_styles() {
+        using ExcelDocument other = ExcelDocument.Create();
+        ExcelSheet origin = other.AddSheet("Origin");
+        origin.Cell(1, 1).Value("Region");
+        origin.Cell(1, 2).Value("Sales");
+        for (int row = 2; row < 7; row++) {
+            origin.Cell(row, 1).Value("Region " + row);
+            origin.Cell(row, 2).Value(row * 10d);
+        }
+        origin.Cell(8, 2).Formula("SUM(B2:B6)");
+        origin.AddTable("A1:B6", true, "Sales");
+        origin.AddChart(OfficeChartType.ColumnClustered, "A1:B6");
+        origin.Range("B2:B6").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
+        other.DefineNamedStyle("Theirs", new ExcelStyleDefinition { Bold = true, BackgroundColor = OfficeColor.Yellow });
+        origin.ApplyNamedStyle("Theirs", "A6:B6");
+        using ExcelDocument document = Load(Asset("XlsbCorpus", "excel-generated", "tables.xlsb"));
+
+        document.ImportSheet(origin, "Imported", options: new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+        using ExcelDocument saved = Load(Save(document));
+
+        Assert.Equal(Describe(origin), Describe(saved["Imported"]));
+
+        static string[] Describe(ExcelSheet sheet) {
+            // A new formula is marked for calculation.
+            IEnumerable<string> Content(IEnumerable<XElement> roots) => roots.SelectMany(static root => root.DescendantsAndSelf()).Select(node => node.Name.LocalName + " "
+                + string.Join(" ", node.Attributes().Where(static item => !item.IsNamespaceDeclaration && item.Name.LocalName != "ca").Select(static item => item.Name.LocalName + "=" + item.Value).OrderBy(static item => item, StringComparer.Ordinal))
+                + (node.HasElements ? "" : " " + node.Value));
+            using ExcelDocument alone = ExcelDocument.Create();
+            alone.ImportSheet(sheet, "Alone", options: new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+            byte[] package = ToXlsx(alone);
+            string chart = PackageEntries.Names(package).Single(static name => name.IndexOf("/charts/chart", StringComparison.Ordinal) >= 0);
+            string table = PackageEntries.Names(package).Single(static name => name.StartsWith("xl/tables/table", StringComparison.Ordinal));
+            var cells = Enumerable.Range(1, 8).SelectMany(static row => new[] { (row, 1), (row, 2) }).Select(cell => {
+                var style = sheet.Cell(cell.row, cell.Item2).GetStyle();
+                return $"{cell}: {sheet.Cell(cell.row, cell.Item2).GetValue().Value} {style.Bold} {style.FillColorArgb}";
+            });
+            XElement worksheet = PackageEntries.ReadXml(package, "xl/worksheets/sheet1.xml").Root!;
+            return Content(new[] { PackageEntries.ReadXml(package, chart).Root! }).Concat(cells)
+                .Concat(Content(worksheet.Descendants().Where(static node => node.Name.LocalName is "conditionalFormatting" or "f")))
+                .Append((string?)PackageEntries.ReadXml(package, table).Root!.Attribute("ref") ?? "").ToArray();
+        }
+    }
+
     [Fact]
     public void A_dynamic_array_is_added_beside_pictures_in_cells() {
         byte[] source = Asset("XlsbCorpus", "excel-generated", "pictures-in-cells.xlsb");
@@ -89,6 +155,15 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         string[] modules = OfficeVbaProject.Load(complete).Modules.Select(static module => module.Name).ToArray();
         Assert.Contains("Added", modules);
         Assert.All(names, name => Assert.Contains(name, modules));
+
+        // A standard module can have the code name of a removed sheet, and the stream of a module another name than the module.
+        using ExcelDocument plain = Load(source);
+        OfficeVbaProject other = OfficeVbaProject.Create();
+        other.AddModule(names[0], "Sub Kept()\r\nEnd Sub\r\n");
+        plain.SetVbaProjectBytes(other.Write().ToBytes());
+        plain.RemoveSheet(plain.Sheets[0].Name);
+        using ExcelDocument removed = Load(Save(plain));
+        Assert.Contains(names[0], OfficeVbaProject.Load(removed.GetVbaProjectBytes()!).Modules.Select(static module => module.Name));
 
         // The complete project already has a module for the code name of the copy.
         using ExcelDocument again = Load(source);

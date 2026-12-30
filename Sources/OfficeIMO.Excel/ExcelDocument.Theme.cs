@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
@@ -53,10 +54,22 @@ namespace OfficeIMO.Excel {
             byte[] bytes = Encoding.UTF8.GetBytes(themeXml);
             MarkPackageDirty();
             theme.Feed(bytes);
+            if (ClearDefaultThemeVersion(workbook.Root)) workbook.SaveRoot();
             _creationTheme = null;
 
             EnsureWorkbookThemeAndStyles();
             return this;
+        }
+
+        /// <summary>
+        /// Removes the version of a built-in Office theme. Excel shows that theme instead of the one in the workbook as long
+        /// as the workbook states a version.
+        /// </summary>
+        private static bool ClearDefaultThemeVersion(OfficeXmlNode workbook) {
+            OfficeXmlNode properties = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "workbookPr");
+            if (properties.Attribute("defaultThemeVersion") == null) return false;
+            properties.SetAttribute("defaultThemeVersion", null);
+            return true;
         }
 
         /// <summary>

@@ -77,14 +77,14 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             foreach (var attribute in attributes) properties.SetAttribute(attribute.Key, attribute.Value);
         }
 
-        /// <summary>Whether a loaded workbook still has the settings it was read with, apart from the date system.</summary>
+        /// <summary>Whether a loaded workbook still has the settings it was read with, apart from the date system and the theme version, which are written.</summary>
         internal static bool Matches(OfficeXmlNode properties, XlsbWorkbook source) {
             if (properties.FirstChild.Exists) return false;
-            var expected = Attributes(source).Where(static item => item.Key != "date1904").ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+            var expected = Attributes(source).Where(static item => item.Key is not ("date1904" or "defaultThemeVersion")).ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
             int matched = 0;
             foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (attribute.NamespaceUri.Length != 0) return false;
-                if (attribute.LocalName == "date1904") continue;
+                if (attribute.LocalName is "date1904" or "defaultThemeVersion") continue;
                 if (!expected.TryGetValue(attribute.LocalName, out string? value) || value != attribute.Value) return false;
                 matched++;
             }
