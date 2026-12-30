@@ -640,10 +640,11 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists && !IsHiddenAxis(axis)).ToArray();
+            OfficeXmlNode ownText = OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(plotArea);
             var legendText = ReadText(() => OfficeOpenXmlChartTextReader.ReadNativeText(
                 chart, legend, OwnerColorScheme, allowMultiline: true), "legend");
             var axisText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(
-                chart, logicalAxes, OwnerColorScheme, allowMultiline: true), "axis label");
+                chart, logicalAxes.Where(axis => axis != ownText), OwnerColorScheme, allowMultiline: true), "axis label");
             var axisTitleText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
                 logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                 OwnerColorScheme, allowMultiline: true), "axis title");
@@ -693,6 +694,7 @@ namespace OfficeIMO.PowerPoint {
                 SecondaryValueAxis = forDataUpdate ? null :
                     OfficeOpenXmlChartSecondaryAxis.Read(plotArea, visibleFormats)
             };
+            if (readText) layout = layout.WithValueAxisText(plotArea, OwnerColorScheme, tolerant: kind != PowerPointChartSnapshotKind.Bubble);
             return (radialLabels?.ApplyTo(layout, seriesSourceIndexes) ?? layout with { ShowDataLabelLeaderLines = false })
                 .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
                 .WithSecondaryAxisLook(plotArea, OwnerColorScheme)

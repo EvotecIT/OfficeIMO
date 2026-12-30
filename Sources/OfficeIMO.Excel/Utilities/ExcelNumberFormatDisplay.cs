@@ -102,12 +102,23 @@ namespace OfficeIMO.Excel {
             } catch (ArgumentException) {
                 return value.ToString(provider ?? CultureInfo.InvariantCulture);
             }
-            return FormatDateTimeText(date, numberFormatId, formatCode, value, provider)
+            return FormatDateTimeText(date, numberFormatId, formatCode, value, dateSystem, provider)
                 ?? value.ToString(provider ?? CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Whether Excel shows the serial as day 0 of January 1900, for which the date is the last day of 1899.</summary>
+        internal static bool IsDayZero(double value, DateTime date, ExcelDateSystem dateSystem) =>
+            dateSystem == ExcelDateSystem.NineteenHundred && value >= 0D && date < new DateTime(1900, 1, 1);
+
         /// <summary>Shares ISO-cell and numeric-date section selection and calendar-safe provider formatting.</summary>
-        internal static string? FormatDateTimeText(DateTime date, uint numberFormatId, string formatCode, double sectionValue, IFormatProvider? provider = null) {
+        internal static string? FormatDateTimeText(DateTime date, uint numberFormatId, string formatCode, double sectionValue, ExcelDateSystem dateSystem, IFormatProvider? provider = null) {
+            if (IsDayZero(sectionValue, date, dateSystem)) {
+                if (numberFormatId == 14U && provider != null) {
+                    DateTimeFormatInfo format = DateTimeFormatInfo.GetInstance(provider);
+                    formatCode = format.ShortDatePattern.Replace('\'', '"').Replace("/", "\"" + format.DateSeparator + "\"");
+                }
+                return FormatDateTimeValue(date.AddDays(1), formatCode, sectionValue, provider, dayZero: true);
+            }
             if (numberFormatId == 14U && provider != null) {
                 var calendar = DateTimeFormatInfo.GetInstance(provider).Calendar;
                 if (date < calendar.MinSupportedDateTime || date > calendar.MaxSupportedDateTime) return null;

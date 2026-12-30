@@ -29,36 +29,16 @@ internal static class HtmlSvgPaintAssertions {
             && !string.IsNullOrWhiteSpace(element.Attribute("d")?.Value));
     }
 
-    internal static void WavyStrokes(OfficeDrawing drawing, OfficeColor color, int count) {
-        OfficeDrawingShape[] waves = DrawingTestTraversal.Elements(drawing).OfType<OfficeDrawingShape>()
-            .Where(item => item.Shape.StrokeColor == color && item.Shape.StrokeWidth > 0D
-                && item.Shape.FillColor == null && item.Shape.PathCommands.Count >= 4
-                && item.Shape.PathCommands.All(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo)
-                && item.Shape.Width > item.Shape.Height * 3D
-                && item.Shape.Height > item.Shape.StrokeWidth / 2D)
-            .ToArray();
-        Assert.Equal(count, waves.Length);
-        Assert.All(waves, item => {
-            OfficePoint[] points = item.Shape.PathCommands.Select(command => command.Point).ToArray();
-            Assert.True(points.Zip(points.Skip(1), (first, second) => second.X > first.X).All(increasing => increasing));
-            double[] slopes = points.Zip(points.Skip(1), (first, second) => second.Y - first.Y).ToArray();
-            Assert.True(slopes.Zip(slopes.Skip(1), (first, second) => first * second < 0D).All(alternating => alternating));
-        });
-    }
+    internal static void WavyLines(OfficeDrawing drawing, OfficeColor color, int count) =>
+        Assert.Equal(count, DecorationShapes(drawing, color).Count(shape => shape.PathCommands.Any(command =>
+            command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo)));
 
-    internal static void DoubleStroke(OfficeDrawing drawing, OfficeColor color) {
-        var strokes = DrawingTestTraversal.Elements(drawing).OfType<OfficeDrawingShape>()
-            .Where(item => item.Shape.StrokeColor == color && item.Shape.StrokeWidth > 0D && item.Shape.FillColor == null)
-            .Select(item => (Item: item, Points: item.Shape.Kind == OfficeShapeKind.Line
-                ? item.Shape.Points.ToArray()
-                : item.Shape.PathCommands.Where(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo)
-                    .Select(command => command.Point).ToArray()))
-            .Where(item => item.Points.Length == 2 && Math.Abs(item.Points[0].Y - item.Points[1].Y) < 0.001D)
-            .ToArray();
-        Assert.Contains(strokes, first => strokes.Any(second => !ReferenceEquals(first.Item, second.Item)
-            && Math.Abs(first.Item.X - second.Item.X) < 0.001D
-            && Math.Abs(first.Item.Shape.Width - second.Item.Shape.Width) < 0.001D
-            && Math.Abs(first.Item.Y - second.Item.Y) > 0.1D
-            && Math.Abs(first.Item.Y - second.Item.Y) < Math.Max(first.Item.Shape.StrokeWidth, second.Item.Shape.StrokeWidth) * 3D));
-    }
+    internal static void DoubleLine(OfficeDrawing drawing, OfficeColor color) =>
+        Assert.Contains(DecorationShapes(drawing, color), shape => shape.PathCommands.Where(command => command.Kind == OfficePathCommandKind.MoveTo)
+            .Select(command => Math.Round(command.Point.Y, 3)).Distinct().Count() == 2);
+
+    /// <summary>Lines are filled bands, much wider than they are high.</summary>
+    private static IEnumerable<OfficeShape> DecorationShapes(OfficeDrawing drawing, OfficeColor color) =>
+        DrawingTestTraversal.Elements(drawing).OfType<OfficeDrawingShape>().Select(item => item.Shape)
+            .Where(shape => shape.FillColor == color && shape.Width > shape.Height * 6D);
 }

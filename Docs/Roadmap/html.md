@@ -19,7 +19,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Baselines with inline boxes**: Match browser baselines in lines that contain inline boxes, mixed scripts or very short line heights, compared with the same fonts.
 - **Synthetic bold in layout**: Give bold text the browser's weight, width and wrapping in PDF, SVG and images when only a regular font is available. Honor `font-synthesis` and prefer a real bold font.
 - **Percentages inside shrink-to-fit boxes**: Keep content minimums, column priorities and caption widths for nested tables and cyclic percentages inside content-sized boxes, with the same result in PDF and images.
-- **Shared text details**: Skip descenders and spaces in link underlines, measure right-to-left overrides the way they are drawn, and fit negative glyph advances to the layout width. Compare each with browsers using the same embedded fonts.
+- **Shared text details**: Measure right-to-left overrides the way they are drawn, and fit negative glyph advances to the layout width. Compare each with browsers using the same embedded fonts.
 - **More hyphenation languages**: Add `hyphens:auto` for languages beyond US English and German. Each language needs redistributable patterns with a known source, and checks of the actual breaks, long words and page boundaries.
 - **Vertical text and many fonts in PDF**: Write vertical text, and text in fonts beyond the 64 named families of one PDF, with embedded fonts. Both become [outlines](../../Sources/OfficeIMO.Html.Pdf/PDF.md#fonts-and-text-shaping) today.
 

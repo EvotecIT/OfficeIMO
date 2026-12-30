@@ -201,7 +201,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode marker = element.Child(NsC, "marker");
             OfficeXmlNode markerProperties = marker.Child(NsC, "spPr");
             OfficeColor? markerFill = OfficeOpenXmlThemeColorResolver.ResolveColor(markerProperties.Child(NsA, "solidFill"), scheme);
-            int? markerSize = marker.Child(NsC, "size").ByteVal();
+            double? markerSize = marker.Child(NsC, "size").ByteVal();
             if (markerSize.HasValue && (markerSize < 2 || markerSize > 72))
                 throw new InvalidDataException("The native chart marker size is outside the supported DrawingML bound.");
             OfficeChartMarkerShape? markerShape = Enum.TryParse(marker.ChildVal(NsC, "symbol"),
@@ -280,7 +280,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // Series without a stored symbol use Office's automatic marker sequence.
             if (showMarkers && (!markerShape.HasValue || markerShape == OfficeChartMarkerShape.Auto) && !forDataUpdate) {
                 markerShape = OfficeOpenXmlChartAutomaticColors.ResolveMarker(element.Child(NsC, "idx").UIntVal() ?? (uint)fallbackIndex);
-                markerSize ??= OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
+                markerSize ??= OfficeOpenXmlChartAutomaticColors.DocumentMarkerScale * OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
                     OfficeOpenXmlChartAutomaticColors.ReadStyle(element.Ancestor(NsC, "chartSpace")));
             }
             Reject(showMarkers && markerShape == OfficeChartMarkerShape.Picture, "picture markers");

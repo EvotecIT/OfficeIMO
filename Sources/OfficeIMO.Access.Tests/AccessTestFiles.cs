@@ -5,6 +5,9 @@ namespace OfficeIMO.Access.Tests {
     internal static class AccessTestFiles {
         private static readonly ConcurrentDictionary<string, Lazy<string>> Copies = new();
 
+        internal static string ColorProfile([CallerFilePath] string caller = "") =>
+            Path.Combine(Path.GetDirectoryName(caller)!, "..", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc");
+
         /// <summary>
         /// Returns a copy of a fixture that belongs to the calling test class. Saving a loaded database keeps its file locked meanwhile,
         /// and test classes run at the same time.

@@ -165,12 +165,12 @@ public class HtmlTextFormattingConversionTests {
         // Synthetic small caps: capitals keep their size, lowercase letters become smaller capitals.
         HtmlRenderText[] visibleTexts = page.Visuals.OfType<HtmlRenderText>().Where(item => item.Text.Trim().Length > 0).ToArray();
 
-        Assert.Equal(OfficeTextDecorationStyle.Wavy, styled.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Wavy, styled.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, styled.UnderlineStyle);
+        Assert.Equal(new[] { "line-through", "line-through", "underline", "underline" }, page.Visuals.OfType<HtmlRenderShape>()
+            .Where(item => item.Source?.Contains(":decoration:") == true)
+            .Select(item => item.Source!.Substring(item.Source.LastIndexOf(':') + 1)).OrderBy(item => item, StringComparer.Ordinal));
         Assert.Equal(OfficeTextBaseline.Superscript, superscript.Baseline);
-        Assert.Equal(OfficeTextDecorationStyle.Double, superscript.UnderlineStyle);
         Assert.Equal(OfficeTextBaseline.Subscript, subscript.Baseline);
-        Assert.Equal(OfficeTextDecorationStyle.Dotted, subscript.StrikethroughStyle);
         Assert.Contains("SMALLCAPS", string.Concat(visibleTexts.Select(item => item.Text.Trim())));
         Assert.True(Assert.Single(visibleTexts, item => item.Text.Trim() == "MALL").Font.Size
             < Assert.Single(visibleTexts, item => item.Text.Trim() == "S").Font.Size);
@@ -181,12 +181,11 @@ public class HtmlTextFormattingConversionTests {
         OfficeDrawing drawing = page.CreateDrawing();
         OfficeDrawingText drawingSuper = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), item => item.Text == "Super");
         Assert.Equal(OfficeTextBaseline.Superscript, drawingSuper.Baseline);
-        Assert.Equal(OfficeTextDecorationStyle.Double, drawingSuper.UnderlineStyle);
 
         byte[] svgBytes = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Svg }).Bytes;
         OfficeDrawing svgDrawing = HtmlSvgPaintAssertions.Read(svgBytes);
-        HtmlSvgPaintAssertions.WavyStrokes(svgDrawing, OfficeColor.FromRgb(0x33, 0x66, 0x99), 2);
-        HtmlSvgPaintAssertions.DoubleStroke(svgDrawing, OfficeColor.FromRgb(0x33, 0x66, 0x99));
+        HtmlSvgPaintAssertions.WavyLines(svgDrawing, OfficeColor.FromRgb(0x33, 0x66, 0x99), 2);
+        HtmlSvgPaintAssertions.DoubleLine(svgDrawing, OfficeColor.FromRgb(0x33, 0x66, 0x99));
         HtmlSvgPaintAssertions.TextPaint(svgDrawing, svgBytes, "Styled");
 
         foreach (OfficeImageExportFormat format in new[] {

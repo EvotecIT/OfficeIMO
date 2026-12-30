@@ -155,6 +155,15 @@ public sealed class DrawingEmbeddedProfileTests {
         return result;
     }
 
+    [Fact]
+    public void RgbProfileOfAGrayJpegXrIsNotUsedForItsFrames() {
+        byte[] plain = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegXr", "l-19x13-spatial-overlap0-alpha0.jxr"));
+
+        OfficeRasterFrames frames = OfficeRasterFrames.Load(WithJpegXrProfile(plain, Profile("icc-dci-p3-matrix.icc")));
+
+        Assert.Equal(OfficeRasterFrames.Load(plain).ToBytes(OfficeImageExportFormat.Png), frames.ToBytes(OfficeImageExportFormat.Png));
+    }
+
     /// <summary>Appends a copy of the directory that also names the profile.</summary>
     private static byte[] WithJpegXrProfile(byte[] jxr, byte[] profile) {
         byte[] padded = jxr.Concat(new byte[jxr.Length % 2]).ToArray();

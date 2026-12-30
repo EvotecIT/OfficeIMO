@@ -77,6 +77,26 @@ public sealed class ExcelExportCultureTests {
     }
 
     [Fact]
+    public void PdfShowsATimeOfDayStoredAsTextLikeItsFraction() {
+        using var source = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Dates");
+            sheet.Cell(1, 1).Value(0d).NumberFormat("yyyy-mm-dd hh:mm");
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(35));
+            created.Save(source);
+        }
+        source.Position = 0;
+        using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(source, true)) {
+            var cell = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Date;
+            cell.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("12:00:00");
+        }
+        source.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(source);
+        Assert.Contains("1900-01-00", PdfText(document, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public void PdfWritesDatesOutsideTheCalendarOfTheCultureInvariantly() {
         var culture = new CultureInfo("ar-SA");
         culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();

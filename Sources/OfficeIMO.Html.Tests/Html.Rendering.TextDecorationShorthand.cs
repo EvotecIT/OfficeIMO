@@ -79,9 +79,8 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeTextDecorationStyle.None, label.UnderlineStyle);
         Assert.Equal(OfficeColor.FromRgb(88,88,88), label.DecorationColor);
         HtmlRenderShape decoration = Assert.Single(scene.Pages.SelectMany(p => EnumerateCorpusVisuals(p.Scene)).OfType<HtmlRenderShape>(),
-            s => s.Source?.EndsWith(":decoration:underline", StringComparison.Ordinal) == true);
+            s => s.Source?.EndsWith(":decoration:underline", StringComparison.Ordinal) == true && s.Shape.FillColor == OfficeColor.FromRgb(88,88,88));
         Assert.Equal(1D, decoration.Height);
-        Assert.Equal(OfficeColor.FromRgb(88,88,88), decoration.Shape.FillColor);
         Assert.Contains(scene.NativeDiagnostics, d => d.Code == "HtmlRenderTextDecorationThicknessApproximated"
             && d.Detail?.Contains("pattern", StringComparison.Ordinal) == true);
     }
@@ -114,9 +113,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlComputedStyle computed = HtmlComputedStyleEngine.Compute(source)[source.Document.QuerySelector("#target")!];
             Assert.Equal("line-through", computed.GetValue("text-decoration-line"));
             HtmlRenderDocument scene = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions());
-            HtmlRenderText label = Assert.Single(scene.Pages.SelectMany(p => EnumerateCorpusVisuals(p.Scene)).OfType<HtmlRenderText>(), t => t.Text == "Label");
-            Assert.Equal(OfficeTextDecorationStyle.Single, label.StrikethroughStyle);
-            Assert.Equal(OfficeTextDecorationStyle.None, label.UnderlineStyle);
+            Assert.EndsWith(":decoration:line-through", Assert.Single(DecorationLines(scene)).Source);
         }
     }
 

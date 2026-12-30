@@ -27,8 +27,8 @@ public static partial class OfficeScanProcessor {
             throw OfficeScanLimit.Exceeded(nameof(options.MaxWorkingBytes), settings.MaxWorkingBytes, (sourcePixels + outputPixels) * 4L,
                 "Perspective correction exceeds MaxWorkingBytes.");
         var mapping = new OfficeScanPerspectiveMap(settings, source.Width, source.Height, width, height);
-        return new OfficeScanPerspectiveResult(OfficeRasterResampler.TransformMapped(source, mapping.MapProcessedToSource,
-            width, height, OfficeColor.White, cancellationToken), mapping);
+        return new OfficeScanPerspectiveResult(source.WithColorProfile(OfficeRasterResampler.TransformMapped(source, mapping.MapProcessedToSource,
+            width, height, OfficeColor.White, cancellationToken)), mapping);
         double Length(OfficePoint a, OfficePoint b) {
             double x = (b.X - a.X) * source.Width, y = (b.Y - a.Y) * source.Height;
             return Math.Sqrt(x * x + y * y);

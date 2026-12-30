@@ -38,7 +38,7 @@ internal static partial class LegacyXlsWorkbookProjector {
                     && feature.Code == "xls-biff-feature-embedded-chart-unprojected")) continue;
                 workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart,
                     "xls-biff-feature-embedded-chart-unprojected",
-                    "This embedded chart has no place on the sheet, no series that can be read, or only series drawn as a surface.",
+                    "This embedded chart has no place on the sheet or no series that can be read.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
             }
             if (sheet == null || legacy.GroupedCharts.Count == 0) continue;

@@ -37,11 +37,7 @@ internal static class OfficeOpenXmlThemeColorResolver {
         if (radial && AllRadialPointsHaveExplicitFill(group, pointCount)) return null;
         OfficeColor[]? colors = scheme.IsNone && !useSpreadsheetDefaultTheme ? null :
             OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartPart.ChartSpace, pointCount, scheme,
-                useSpreadsheetDefaultTheme, chartPart);
-        // The slice that stands for the second plot of a pie-of-pie chart takes the next colour.
-        if (colors != null && group.Is(NsC, "ofPieChart") && OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartPart.ChartSpace,
-                pointCount + 1, scheme, useSpreadsheetDefaultTheme, chartPart) is { } extended)
-            colors = colors.Concat(extended.Skip(pointCount)).ToArray();
+                useSpreadsheetDefaultTheme, chartPart, includesRest: group.Is(NsC, "ofPieChart"));
         if (colors == null && requireQualifiedPalette)
             throw new NotSupportedException("The automatic radial palette has no resolvable theme colours.");
         return colors;

@@ -19,4 +19,7 @@ public abstract class OfficeImageEncodeOptions {
 
     /// <summary>Vertical resolution in dots per inch written to the format's resolution field.</summary>
     public double DpiY { get; set; } = 96D;
+
+    /// <summary>ICC profile the encoder writes with the pixels. <see cref="OfficeRasterEncodingOptions"/> hands it over for each file.</summary>
+    internal byte[]? ColorProfile { get; set; }
 }

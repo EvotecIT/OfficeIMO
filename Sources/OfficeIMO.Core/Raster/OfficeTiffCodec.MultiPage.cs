@@ -32,7 +32,9 @@ internal static partial class OfficeTiffCodec {
 
         int entryCount = GetEncodingEntryCount(effective);
         int ifdBlockLength = 2 + entryCount * 12 + 4 + GetEncodingSampleBytes(effective) + (effective.WriteResolution ? 16 : 0);
-        long headerLength = checked(8L + (long)pages.Count * ifdBlockLength);
+        // All pages refer to one copy of the profile.
+        long profileOffset = checked(8L + (long)pages.Count * ifdBlockLength);
+        long headerLength = checked(profileOffset + GetEncodingProfileBytes(effective));
         long sourceBytes = checked(totalPixels * 4L + additionallyRetainedBytes + pages.Count * 64L);
         var strips = new byte[pages.Count][];
         long stripBytes = 0;
@@ -70,6 +72,7 @@ internal static partial class OfficeTiffCodec {
         WriteUInt16(output, 2, 42);
         WriteUInt32(output, 4, 8);
 
+        effective.ColorProfile?.CopyTo(output, (int)profileOffset);
         int stripOffset = checked((int)headerLength);
         for (int index = 0; index < pages.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -80,7 +83,7 @@ internal static partial class OfficeTiffCodec {
             int yResolutionOffset = xResolutionOffset + 8;
             int nextIfdOffset = index + 1 < pages.Count ? ifdOffset + ifdBlockLength : 0;
             WritePageIfd(output, ifdOffset, page, effective, stripOffset, strips[index].Length,
-                bitsOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset);
+                bitsOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset, (int)profileOffset);
             for (int offset = 0; offset < strips[index].Length; offset += 65536) {
                 cancellationToken.ThrowIfCancellationRequested();
                 Buffer.BlockCopy(strips[index], offset, output, stripOffset + offset, Math.Min(65536, strips[index].Length - offset));
@@ -211,7 +214,11 @@ internal static partial class OfficeTiffCodec {
     }
 
     private static int GetEncodingEntryCount(OfficeTiffEncodeOptions options) =>
-        BaseEntryCount - (options.WriteResolution ? 0 : 3) + (UsesHorizontalPredictor(options) ? 1 : 0);
+        BaseEntryCount - (options.WriteResolution ? 0 : 3) + (UsesHorizontalPredictor(options) ? 1 : 0) + (options.ColorProfile != null ? 1 : 0);
+
+    /// <summary>The profile, padded to the even offset TIFF asks for.</summary>
+    private static int GetEncodingProfileBytes(OfficeTiffEncodeOptions options) =>
+        options.ColorProfile is { } profile ? checked((profile.Length + 1) & ~1) : 0;
 
     private static int GetEncodingSampleBytes(OfficeTiffEncodeOptions options) =>
         options.Compression == OfficeTiffCompression.CcittGroup4 ? 0 : 8;
@@ -226,7 +233,8 @@ internal static partial class OfficeTiffCodec {
         int bitsOffset,
         int xResolutionOffset,
         int yResolutionOffset,
-        int nextIfdOffset) {
+        int nextIfdOffset,
+        int profileOffset) {
         bool writePredictor = UsesHorizontalPredictor(options);
         bool bilevel = options.Compression == OfficeTiffCompression.CcittGroup4;
         int entryCount = GetEncodingEntryCount(options);
@@ -253,6 +261,7 @@ internal static partial class OfficeTiffCodec {
         if (options.WriteResolution) WriteShortEntry(output, ref entry, 296, resolutionUnit);
         if (writePredictor) WriteShortEntry(output, ref entry, 317, (int)options.Predictor);
         if (!bilevel) WriteShortEntry(output, ref entry, 338, 2);
+        if (options.ColorProfile is { } profile) WriteEntry(output, ref entry, 34675, 7, profile.Length, profileOffset);
         WriteUInt32(output, entry, nextIfdOffset);
         if (!bilevel) for (int sample = 0; sample < 4; sample++) WriteUInt16(output, bitsOffset + sample * 2, 8);
         if (options.WriteResolution) {

@@ -65,6 +65,15 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
+    // The layout and style with the text of the value axis on the given side as their axis text.
+    private static OfficeChartLayout WithValueAxisText(OfficeChartLayout layout, bool horizontal) =>
+        layout.ValueAxisText is not { } text || text.Horizontal != horizontal ? layout : layout with {
+            ValueAxisText = null, AxisLabelFontSize = text.FontSize, AxisTextFontFamily = text.FontFamily, AxisTextFontStyle = text.FontStyle
+        };
+
+    private static OfficeChartStyle WithValueAxisText(OfficeChartStyle style, OfficeChartLayout layout, bool horizontal) =>
+        layout.ValueAxisText is not { } text || text.Horizontal != horizontal ? style : style with { MutedTextColor = text.Color };
+
     private static double GetVerticalAxisLabelBandWidth(
         OfficeChartSnapshot snapshot,
         ValueRange valueRange,
@@ -96,6 +105,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool percentDefault,
         bool horizontalValueAxis,
         double minimumWidth = MinimumValueAxisLabelWidth) {
+        layout = WithValueAxisText(layout, horizontalValueAxis);
         string? numberFormat = horizontalValueAxis ? layout.HorizontalAxisNumberFormat : layout.VerticalAxisNumberFormat;
         double? displayUnitDivisor = horizontalValueAxis ? layout.HorizontalAxisDisplayUnitDivisor : layout.VerticalAxisDisplayUnitDivisor;
         double widest = 0D;

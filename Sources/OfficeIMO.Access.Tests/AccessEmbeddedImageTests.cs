@@ -4,6 +4,20 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessEmbeddedImageTests {
         [Fact]
+        public void ImagesWithAColorProfileAreEmbeddedInSrgb() {
+            byte[] profile = File.ReadAllBytes(AccessTestFiles.ColorProfile());
+            var picture = new OfficeRasterImage(2, 2, OfficeColor.FromRgb(230, 60, 40)) { Metadata = new OfficeImageMetadata { IccProfile = profile } };
+            OfficeRasterImage shown = OfficeRasterImage.Load(picture.ToBytes(OfficeImageExportFormat.Bmp));
+            using var model = AccessDocument.Create();
+            var form = model.Forms.Add("Form", new AccessDesign("Product").EmbeddedImage("Photo", picture, 200, 300));
+
+            Assert.True(form.Definition!.Children.Single().Children.Single(n => n.Name == "Photo").TryDecodeEmbeddedImage(out var image));
+
+            Assert.NotEqual(picture.GetPixels(), image!.GetPixels());
+            Assert.Equal(shown.GetPixels(), image.GetPixels());
+        }
+
+        [Fact]
         public void NewImagesRoundTripThroughFormsReportsAndLayoutEdits() {
             using var model = AccessDocument.Create();
             var raster = new OfficeRasterImage(5, 3);

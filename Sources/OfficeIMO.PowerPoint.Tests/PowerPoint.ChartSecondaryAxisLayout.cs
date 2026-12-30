@@ -281,7 +281,8 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var secondary = markup.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        secondary.AddChild(new C.DisplayUnits(new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
+        secondary.RemoveAllChildren<C.Crosses>();
+        secondary.AddChild(new C.CrossesAt { Val = 1D }, true);
         string Appearance(C.ValueAxis axis) {
             var copy = (C.ValueAxis)axis.CloneNode(true);
             copy.RemoveAllChildren<C.AxisId>();

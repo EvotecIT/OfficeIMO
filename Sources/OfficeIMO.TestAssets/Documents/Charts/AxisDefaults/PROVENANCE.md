@@ -46,17 +46,15 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
 - An automatic trendline is 1 point wide in the text colour. A stored width is kept.
 - Filled series have an outline of 1 point in styles 9 to 16 (white), 33 (black), 34 (their own colour, shaded by half)
   and 35 to 40 (the accent of the style, shaded by half).
-- Lines are 3 points wide in styles 1 to 8, 7 points in styles 25 to 32 and 5 points in the others. Markers are 7, 10, 13
-  and 10 points in the same groups; style 34 was not measured.
+- Lines are 3 points wide in styles 1 to 8, 7 points in styles 25 to 32 and 5 points in the others. Automatic markers
+  are 9.1, 13, 16.9 and 13 points in the same groups, 1.3 times the 7, 10, 13 and 10 points of Excel. Markers with a
+  stored size have that size in both. Style 34 was not measured.
 
 **Dates below zero**
 
+- Day 0 is labelled `1/0/1900` (charts 155 to 160).
 - They stand before the first calendar day without a label. The value axis stays at day 0, or at the end when all
   dates lie before it.
-
-Not drawn that way yet:
-
-- Day 0 is labelled `1/0/1900` (charts 155 to 160). It is written as `12/31/1899`.
 
 Excel exports are not covered.
 

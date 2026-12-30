@@ -85,6 +85,16 @@ public class SpreadsheetNumberFormatDisplayContractsTests {
         Assert.Equal("#####", SpreadsheetNumberFormatDisplay.FormatSerialValue(serial, "yyyy-mm-dd"));
     }
 
+    // Office counts from day zero, 0 January 1900.
+    [Theory]
+    [InlineData(0d, "m/d/yyyy", "1/0/1900")]
+    [InlineData(0d, "dd mmm yy", "00 Jan 00")]
+    [InlineData(0.75, "d/m/yyyy hh:mm", "0/1/1900 18:00")]
+    [InlineData(1d, "m/d/yyyy", "1/1/1900")]
+    public void DayZeroIsShownAsTheDayBeforeTheFirst(double serial, string format, string expected) {
+        Assert.Equal(expected, SpreadsheetNumberFormatDisplay.FormatSerialValue(serial, format));
+    }
+
     [Fact]
     public void TheLastSerialOfTheDateSystemIsStillADate() {
         Assert.Equal("9999-12-31", SpreadsheetNumberFormatDisplay.FormatSerialValue(2958465d, "yyyy-mm-dd"));

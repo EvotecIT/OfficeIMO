@@ -144,16 +144,17 @@ namespace OfficeIMO.Excel {
             }
 
             IReadOnlyList<OfficeXmlNode> legendOwners = GetImageExportLegendTextOwners(chart).ToArray();
+            IReadOnlyList<OfficeXmlNode> labelAxes = GetImageExportLabelAxes(plotArea).ToArray();
             return HasConflictingImageExportTextColors(legendOwners, workbookPart) ||
-                HasConflictingImageExportAxisLabelTextColors(axisLabelOwners, workbookPart) ||
+                HasConflictingImageExportAxisLabelTextColors(labelAxes, workbookPart) ||
                 HasConflictingImageExportTextColors(axisTitleOwners, workbookPart) ||
                 HasConflictingImageExportTextFontFamilies(legendOwners) ||
-                HasConflictingImageExportAxisLabelTextFontFamilies(axisLabelOwners) ||
+                HasConflictingImageExportAxisLabelTextFontFamilies(labelAxes) ||
                 HasConflictingImageExportTextFontFamilies(axisTitleOwners) ||
-                HasConflictingImageExportAxisLabelTextFontSizes(axisLabelOwners) ||
+                HasConflictingImageExportAxisLabelTextFontSizes(labelAxes) ||
                 HasConflictingImageExportTextFontSizes(axisTitleOwners) ||
                 HasConflictingImageExportTextFontStyles(legendOwners) ||
-                HasConflictingImageExportAxisLabelTextFontStyles(axisLabelOwners) ||
+                HasConflictingImageExportAxisLabelTextFontStyles(labelAxes) ||
                 HasConflictingImageExportTextFontStyles(axisTitleOwners);
         }
 
@@ -239,10 +240,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        // The axes whose labels share one look. The secondary value axis has its own.
+        // The axes whose labels share one look. The value axes have their own.
         private static IEnumerable<OfficeXmlNode> GetImageExportLabelAxes(OfficeXmlNode plotArea) {
             OfficeXmlNode secondary = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea);
-            return GetImageExportAxes(plotArea).Where(axis => axis != secondary);
+            OfficeXmlNode value = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(plotArea);
+            return GetImageExportAxes(plotArea).Where(axis => axis != secondary && axis != value);
         }
 
         private static IEnumerable<OfficeXmlNode> GetImageExportAxisLabelTextOwners(OfficeXmlNode plotArea) {
@@ -250,8 +252,9 @@ namespace OfficeIMO.Excel {
                 yield break;
             }
 
-            foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
-                yield return axis;
+            OfficeXmlNode secondary = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea);
+            foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+                if (axis != secondary) yield return axis;
             }
         }
 

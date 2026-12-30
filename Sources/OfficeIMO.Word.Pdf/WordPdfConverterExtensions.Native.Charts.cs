@@ -765,7 +765,7 @@ namespace OfficeIMO.Word.Pdf {
             // chart style and theme; the OfficeIMO palette only covers an unresolvable theme.
             var palette = new List<OfficeColor>(paletteCount);
             OfficeColor[]? automaticPoints = IsNativeWordPieLikeChart(chartKind)
-                ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolvePoints(chart.Parent, paletteCount, scheme)
+                ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolvePoints(chart.Parent, paletteCount, scheme, includesRest: chartElement.LocalName == "ofPieChart")
                 : null;
             OfficeXmlNode[] automaticSeries = GetNativeWordOrderedSeriesElements(chartElement)
                 .Where(item => IsNativeWordChartSeriesRenderable(item.SeriesElement, chartKind))
@@ -779,9 +779,7 @@ namespace OfficeIMO.Word.Pdf {
                 palette.Add(automatic ?? OfficeChartStyle.Default.GetSeriesColor(index));
             }
             // The slice that stands for the second plot of a pie-of-pie chart takes the next colour.
-            if (automaticPoints != null && chartElement.LocalName == "ofPieChart" &&
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolvePoints(chart.Parent, paletteCount + 1, scheme) is { } extended)
-                palette.Add(extended[paletteCount]);
+            if (automaticPoints?.Length > paletteCount) palette.Add(automaticPoints[paletteCount]);
 
             if (IsNativeWordPieLikeChart(chartKind)) {
                 OfficeXmlNode seriesElement = chartElement.Elements().FirstOrDefault(element => element.LocalName == "ser" && IsNativeWordChartSeriesRenderable(element, chartKind));
@@ -1428,7 +1426,9 @@ namespace OfficeIMO.Word.Pdf {
             string? symbol = GetNativeWordChartMarkerSymbol(seriesElement);
             return IsNativeWordLineLikeChart(chartKind) && (symbol == null || symbol == "auto") &&
                 HasNativeWordChartGroupMarkers(chartElement)
-                ? OfficeLength.Points(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize)
+                ? OfficeLength.Points(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.DocumentMarkerScale *
+                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
+                        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ReadStyle(chartElement.Ancestor(C, "chartSpace"))))
                 : (OfficeLength?)null;
         }
 
