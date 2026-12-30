@@ -108,6 +108,7 @@ public sealed partial class PdfReadPage {
             }
         }
         if (!strict && HasMaskingGraphicsState(resources, forms ? new HashSet<PdfStream>() : null, 0, context)) return Array.Empty<PdfTableRuling>();
+        if (collectLattice) context.RestartBorderBudget();
         LatticeRulingCollector? lattice = collectLattice ? new LatticeRulingCollector(width, height, ToReadingPoint) : null;
         // Collected in a per-thread list and copied out once, so only the kept rulings are allocated.
         List<PdfTableRuling> rulings = t_collectedRulings ??= new List<PdfTableRuling>();

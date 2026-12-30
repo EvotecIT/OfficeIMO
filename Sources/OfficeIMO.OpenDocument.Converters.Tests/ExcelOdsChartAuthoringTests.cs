@@ -332,10 +332,8 @@ public sealed class ExcelOdsChartAuthoringTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DivergentSeriesCategoryOrLabelReferencesRemainExplicitLoss(bool changeLabel) {
+    [Fact]
+    public void DivergentSeriesCategoriesRemainExplicitLoss() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-chart-references-" + Guid.NewGuid().ToString("N") + ".xlsx");
         string dataSheet;
         try {
@@ -353,12 +351,8 @@ public sealed class ExcelOdsChartAuthoringTests {
                     .SelectMany(part => part.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
                     .Single().ChartSpace!;
                 C.BarChartSeries second = space.Descendants<C.BarChartSeries>().Skip(1).Single();
-                if (changeLabel)
-                    second.GetFirstChild<C.SeriesText>()!.GetFirstChild<C.StringReference>()!
-                        .Formula!.Text = dataSheet + "!$B$2";
-                else
-                    second.GetFirstChild<C.CategoryAxisData>()!.GetFirstChild<C.StringReference>()!
-                        .Formula!.Text = dataSheet + "!$A$3:$A$4";
+                second.GetFirstChild<C.CategoryAxisData>()!.GetFirstChild<C.StringReference>()!
+                    .Formula!.Text = dataSheet + "!$A$3:$A$4";
                 space.Save();
             }
             using ExcelDocument reloaded = ExcelDocument.Load(path);

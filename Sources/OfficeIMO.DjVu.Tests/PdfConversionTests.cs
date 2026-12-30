@@ -6,6 +6,17 @@ namespace OfficeIMO.DjVu.Tests;
 
 public sealed class PdfConversionTests {
     [Fact]
+    public void UnsetTotalsGrowWithTheSelectedPagesAndSetOnesStay() {
+        var book = new DjVuPdfExportOptions { SelectedPageCount = 200 };
+        Assert.Equal(800L * 1024 * 1024, book.MaxTotalImageBytes);
+        Assert.Equal(1_000_000, book.MaxTextSpans);
+
+        var limited = new DjVuPdfExportOptions { MaxTotalImageBytes = DjVuPdfExportOptions.DefaultMaxTotalImageBytes, MaxTextSpans = 10 }.Clone();
+        limited.SelectedPageCount = 200;
+        Assert.Equal(DjVuPdfExportOptions.DefaultMaxTotalImageBytes, limited.MaxTotalImageBytes);
+        Assert.Equal(10, limited.MaxTextSpans);
+    }
+    [Fact]
     public void StoredUnicodeIsSearchableWithPhysicalRotatedPageSize() {
         var document = DjVuDocument.Load(ReaderAdapterTests.Fixture("unicode.djvu"));
         OfficeConversionReport report = null!;

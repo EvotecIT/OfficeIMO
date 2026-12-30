@@ -1736,7 +1736,9 @@ namespace OfficeIMO.Tests {
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
             InsertedRun insertedImage = Assert.Single(paragraph.Descendants<InsertedRun>(), run => run.Descendants<A.Blip>().Any());
             Assert.Empty(insertedImage.Descendants<Text>());
-            Assert.Contains(paragraph.Elements<Run>(), run => run.InnerText == "Before  after");
+            // The picture stays between the words it was added between.
+            Assert.Equal("Before ", Assert.IsType<Run>(insertedImage.PreviousSibling()).InnerText);
+            Assert.Equal(" after", Assert.IsType<Run>(insertedImage.NextSibling()).InnerText);
             Assert.DoesNotContain(paragraph.Descendants<InsertedRun>(), run => run.InnerText.Contains("Before", StringComparison.Ordinal) || run.InnerText.Contains("after", StringComparison.Ordinal));
         }
 

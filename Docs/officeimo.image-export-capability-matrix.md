@@ -108,12 +108,12 @@ Managed composition tests use fake tile samples; ImageIO platform tests compare 
 
 | | Written |
 | --- | --- |
-| Color | Lossy 8-bit YUV 4:2:0, full range, BT.709 primaries with the sRGB curve; gray images as monochrome |
-| Transparency | Separate lossy alpha image at a higher quality |
-| Size | Up to 32,768 pixels per side and 24 million pixels |
-| Metadata | Exif and XMP; ICC and IPTC profiles are omitted, or rejected with `RequireMetadataPreservation` |
+| Color | 8 bits, full range, BT.709 primaries with the sRGB curve; lossy YUV 4:2:0, or exact RGB 4:4:4 with `Lossless`; gray images as monochrome |
+| Transparency | Separate alpha image, lossy at a higher quality or exact with `Lossless` |
+| Size | Up to 32,768 pixels per side and 24 million pixels, or 16 million with `Lossless` |
+| Metadata | Exif, XMP and ICC profiles; IPTC is omitted, or rejected with `RequireMetadataPreservation` |
 
-Lossless output, 4:4:4 color, ten-bit samples, HDR, grids and image sequences are not written. Files are checked with the managed decoder, dav1d and Apple ImageIO.
+Lossy 4:4:4 color, ten-bit samples, HDR, grids and image sequences are not written. Files are checked with the managed decoder, dav1d, Chromium and Apple ImageIO. ImageIO shows the red and blue of gray images one step darker than stored, unless the file has a gray ICC profile.
 
 ## Bounded AVIF source decoding
 

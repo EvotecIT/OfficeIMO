@@ -88,6 +88,8 @@ internal static class HtmlRenderScrollableOverflow {
             HtmlRenderVisual visual = visuals[index];
             cancellationToken.ThrowIfCancellationRequested();
             if (visual is HtmlRenderLayoutBox) { result ??= Retain(index); continue; }
+            HtmlRenderPackedVisuals.Writer? packer = null;
+            if (visual is HtmlRenderSemanticGroup { HoldsPackedVisuals: true } row) visual = row.Unpack(out packer);
             IReadOnlyList<HtmlRenderVisual>? children = Children(visual);
             IReadOnlyList<HtmlRenderVisual>? retained = children == null ? null : RemoveLayoutBoxes(children, cancellationToken);
             if (children != null && !ReferenceEquals(children, retained)) {
@@ -97,8 +99,9 @@ internal static class HtmlRenderScrollableOverflow {
                 // logical, navigation and form owners retain their own meaning.
                 if (children.Count > 0 && retained!.Count == 0
                     && visual is HtmlRenderClipGroup or HtmlRenderPathClipGroup or HtmlRenderEffectGroup) continue;
-                result.Add(visual.ProjectPaintChildren(retained!, 0D, 0D, visual.PaintOrder));
-            } else result?.Add(visual);
+                HtmlRenderVisual projected = visual.ProjectPaintChildren(retained!, 0D, 0D, visual.PaintOrder);
+                result.Add(packer != null ? ((HtmlRenderSemanticGroup)projected).Pack(packer) : projected);
+            } else result?.Add(visuals[index]);
         }
         return result ?? visuals;
 

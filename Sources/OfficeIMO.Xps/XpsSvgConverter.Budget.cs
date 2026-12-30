@@ -1,7 +1,9 @@
 namespace OfficeIMO.Xps;
 
 internal sealed partial class XpsSvgConverter {
-    private const long MaximumOutputCharacters = 32 * 1024 * 1024;
+    private const long MaximumOutputCharacters = 128 * 1024 * 1024;
+    // As many as the drawing importer reads from one page.
+    private const int MaximumPathCommands = 1_000_000;
     private int _resourceBindings;
 
     private void EnsureOutputCapacity(long characters) {

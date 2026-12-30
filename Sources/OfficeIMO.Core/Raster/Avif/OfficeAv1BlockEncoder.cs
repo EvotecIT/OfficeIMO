@@ -15,6 +15,9 @@ internal sealed partial class OfficeAv1BlockEncoder {
     private readonly OfficeAv1EncoderSettings _settings;
     private readonly CancellationToken _cancellation;
     private readonly bool _monochrome;
+    // Chroma halvings per axis: one for 4:2:0, none for 4:4:4.
+    private readonly int _subsampling;
+    private readonly bool _lossless;
     private readonly int _miRows, _miCols, _dc, _ac;
     private readonly float _lambda, _modeLambda;
     private readonly OfficeAv1EncoderContext _context;
@@ -30,21 +33,26 @@ internal sealed partial class OfficeAv1BlockEncoder {
         _settings = settings;
         _cancellation = cancellation;
         _monochrome = source.Length == 1;
+        _subsampling = header.SubsamplingX;
+        _lossless = header.CodedLossless;
         _miRows = header.MiRows;
         _miCols = header.MiCols;
         _context = context;
         _coefficientEncoder = new OfficeAv1CoefficientEncoder(reader.Coefficients);
         _dc = OfficeAv1QuantizationTables.Dc[header.BaseQIndex];
         _ac = OfficeAv1QuantizationTables.Ac[header.BaseQIndex];
-        _lambda = settings.LambdaScale * _ac * _ac / 64F;
+        // Exact blocks have no error, so their cost is their size in bits.
+        _lambda = _lossless ? 1F : settings.LambdaScale * _ac * _ac / 64F;
         _modeLambda = (float)Math.Sqrt(_lambda) * settings.ModeLambdaScale;
     }
 
     internal void EncodeSuperblock(int miRow, int miCol, OfficeAv1SymbolWriter symbols) {
         _frame.BeginTrials(miRow, miCol);
+        if (_lossless) ScoreModes(miRow, miCol);
         Node node = Search(miRow, miCol, 64, float.PositiveInfinity)!;
-        _frame.EndTrials();
+        if (_lossless) _frame.BeginTrials(miRow, miCol);
         Write(node, symbols);
+        _frame.EndTrials();
     }
 
     /// <summary>Returns the cheapest coding of a square, or null when nothing is cheaper than the limit.</summary>
@@ -58,7 +66,7 @@ internal sealed partial class OfficeAv1BlockEncoder {
         int half = pixels / 8;
         bool hasRows = row + half < _miRows, hasCols = col + half < _miCols;
         Node? best = null;
-        Snapshot snapshot = _snapshots[OfficeAv1CoefficientReader.Log2(pixels)] ??= new Snapshot(pixels);
+        Snapshot snapshot = _snapshots[OfficeAv1CoefficientReader.Log2(pixels)] ??= new Snapshot(_lossless ? 0 : pixels, pixels, _subsampling, _context.HasPalettes);
         bool stored = false;
         void Keep(Node node) {
             best = node;
@@ -134,16 +142,16 @@ internal sealed partial class OfficeAv1BlockEncoder {
 
     private void Forget(OfficeAv1BlockRegion region) {
         for (int plane = 0; plane < _source.Length; plane++) {
-            int sub = plane == 0 ? 0 : 1;
+            int sub = plane == 0 ? 0 : _subsampling;
             _frame.ForgetTrials(plane, region.MiCol * 4 >> sub, region.MiRow * 4 >> sub, region.Width >> sub, region.Height >> sub);
         }
     }
 
     private void Copy(Snapshot snapshot, OfficeAv1BlockRegion region, bool save) {
-        _context.Copy(snapshot.Cells, region, save);
+        _context.Copy(snapshot.Cells, snapshot.Palettes, region, save);
         int stride = _frame.Stride;
-        for (int plane = 0, offset = 0; plane < _source.Length; plane++) {
-            int sub = plane == 0 ? 0 : 1, x = region.MiCol * 4 >> sub, y = region.MiRow * 4 >> sub, size = region.Width >> sub;
+        for (int plane = 0, offset = 0; plane < _source.Length && !_lossless; plane++) {
+            int sub = plane == 0 ? 0 : _subsampling, x = region.MiCol * 4 >> sub, y = region.MiRow * 4 >> sub, size = region.Width >> sub;
             ushort[] pixels = _frame.Planes[plane];
             for (int row = 0; row < size; row++, offset += size) {
                 int at = (y + row) * (stride >> sub) + x;
@@ -159,7 +167,7 @@ internal sealed partial class OfficeAv1BlockEncoder {
                 }
             // Following blocks look at availability, which only depends on the coding order.
             for (int plane = 0; plane < _source.Length; plane++) {
-                int sub = plane == 0 ? 0 : 1, size = region.Width >> sub;
+                int sub = plane == 0 ? 0 : _subsampling, size = region.Width >> sub;
                 for (int yy = 0; yy < size; yy += 4)
                     for (int xx = 0; xx < size; xx += 4) _frame.MarkTrial(new OfficeAv1TransformBlock(plane, (region.MiCol * 4 >> sub) + xx, (region.MiRow * 4 >> sub) + yy, 0));
             }
@@ -167,12 +175,14 @@ internal sealed partial class OfficeAv1BlockEncoder {
     }
 
     private sealed class Snapshot {
-        internal Snapshot(int pixels) {
-            Pixels = new ushort[pixels * pixels * 3 / 2];
+        internal Snapshot(int samples, int pixels, int subsampling, bool palettes) {
+            Pixels = new ushort[samples * samples + 2 * (samples * samples >> (2 * subsampling))];
+            Palettes = palettes ? new OfficeAv1PaletteCell[pixels * pixels / 16] : Array.Empty<OfficeAv1PaletteCell>();
             Cells = new OfficeAv1EncoderCell[pixels * pixels / 16];
         }
         internal ushort[] Pixels { get; }
         internal OfficeAv1EncoderCell[] Cells { get; }
+        internal OfficeAv1PaletteCell[] Palettes { get; }
     }
 
     private sealed class Node {

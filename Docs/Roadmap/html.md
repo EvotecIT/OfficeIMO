@@ -27,7 +27,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Table heights and spanning rows**: Give percentage row groups, content in cells that span rows, and spanning cells taller than a page the height and alignment of browsers, without losing content or breaking authored keep rules.
 - **Repeated groups in transformed tables**: Repeat table headers and footers when the table or its container has opacity, a transform or clipping. Today they appear once and the conversion reports it.
-- **Memory of very long tables**: Lay out and write tables without spanning cells or group effects in blocks of rows, so a PDF of 100,000 rows does not hold the layout of the whole table.
+- **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
 - **Column breaks and spanning blocks**: Honor page and column breaks in nested, floating and flex or grid column regions, and continue balanced columns that overflow without approximation.

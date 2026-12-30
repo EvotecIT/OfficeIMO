@@ -87,6 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IDictionary<HtmlRenderVisual, object> projectionIdentities) {
         // Effects, positioned contexts, floats and independent formatting boxes
         // own their descendants' order and remain atomic in the parent phases.
+        if (visual is HtmlRenderSemanticGroup { HoldsPackedVisuals: true } packed) return FilterPackedFlowPaint(packed, phase, projectionIdentities);
         IReadOnlyList<HtmlRenderVisual>? groupChildren = visual.StackingContext == null
             && visual.PaintPhase == HtmlRenderPaintPhase.Content ? GetFlowPaintChildren(visual, invariantOnly: true) : null;
         if (groupChildren != null) {
@@ -144,6 +145,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderPaintPhase effective = visual.PaintPhase == HtmlRenderPaintPhase.Atomic
             ? HtmlRenderPaintPhase.Content : visual.PaintPhase;
         return effective == phase ? visual : null;
+    }
+
+    /// <summary>
+    /// The paint of one phase of a packed row. All phases are split off on the first request, because the fragments
+    /// of one cell share an identity and a packed row builds other cells on every read.
+    /// </summary>
+    private static HtmlRenderVisual? FilterPackedFlowPaint(HtmlRenderSemanticGroup row, HtmlRenderPaintPhase phase,
+        IDictionary<HtmlRenderVisual, object> projectionIdentities) {
+        if (!projectionIdentities.TryGetValue(row, out object? split)) {
+            HtmlRenderSemanticGroup unpacked = row.Unpack(out HtmlRenderPackedVisuals.Writer writer);
+            var identities = new Dictionary<HtmlRenderVisual, object>();
+            var fragments = new HtmlRenderVisual?[FlowPaintPhases.Length];
+            for (int index = 0; index < fragments.Length; index++) {
+                HtmlRenderVisual? fragment = FilterFlowPaint(unpacked, FlowPaintPhases[index], identities);
+                fragments[index] = ReferenceEquals(fragment, unpacked) ? row
+                    : fragment is HtmlRenderSemanticGroup group ? group.Pack(writer) : fragment;
+            }
+            projectionIdentities.Add(row, split = fragments);
+        }
+        return ((HtmlRenderVisual?[])split)[Array.IndexOf(FlowPaintPhases, phase)];
     }
 
     /// <summary>Orders a box before an atomic formatting or effect envelope hides its phases.</summary>

@@ -11,6 +11,8 @@ public static partial class ExcelOdsConverterExtensions {
     private static readonly Regex FormatCondition = new(@"^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$", RegexOptions.CultureInvariant);
     private static readonly Regex FractionFormat = new(@"^(?:(?<integer>#|0)(?: |\\ |"" ""))?(?<numerator>[?#]+|0)/(?<denominator>[?#]{1,9}|0|[1-9]\d{0,8})(?![\d?#])", RegexOptions.CultureInvariant);
     private static readonly Regex ScientificFormat = new(@"^(?<integer>#*0+)(?:\.(?<required>0*)(?<optional>#*))?[Ee](?<sign>[+-])(?<exponent>0+)(?![\d?#])", RegexOptions.CultureInvariant);
+    // Seven commas divide the largest numbers that are not scientific anyway to nothing.
+    private const int MaxThousandsDivisors = 7;
     private static readonly Dictionary<string, string> FormatColors = new(StringComparer.OrdinalIgnoreCase) {
         ["Black"] = "#000000", ["Blue"] = "#0000ff", ["Cyan"] = "#00ffff", ["Green"] = "#00ff00",
         ["Magenta"] = "#ff00ff", ["Red"] = "#ff0000", ["White"] = "#ffffff", ["Yellow"] = "#ffff00"
@@ -120,12 +122,16 @@ public static partial class ExcelOdsConverterExtensions {
                 if (wroteNumber || CreateNumber(tokens, fixedDecimals, ref index, ref exact) is not { } number) return null;
                 wroteNumber = true;
                 content.Add(number);
+            } else if (token.Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator) {
+                // The number holds how often it is divided, wherever in the section the commas stand.
+                continue;
             } else if (percentage && token.Kind == SpreadsheetNumberFormatTokenKind.Literal && token.Value.Contains('%')
                 || !content.TryAddDecoration(token)) {
                 return null;
             }
         }
-        return content.ToStyle();
+        // Commas without digits have nothing to divide.
+        return !wroteNumber && !blankZero && tokens.Any(static token => token.Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator) ? null : content.ToStyle();
     }
 
     private static bool IsGeneral(List<SpreadsheetNumberFormatToken> tokens, int index) =>
@@ -143,8 +149,10 @@ public static partial class ExcelOdsConverterExtensions {
     /// <summary>Writes the digits that start at a token, and moves to the last token that belongs to them.</summary>
     private static XElement? CreateNumber(List<SpreadsheetNumberFormatToken> tokens, bool fixedDecimals, ref int index, ref bool exact) {
         static XAttribute Attribute(string name, object value) => new(OdfNamespaces.Number + name, value);
+        int thousands = tokens.Count(static token => token.Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator);
+        if (thousands > MaxThousandsDivisors) return null;
         if (IsGeneral(tokens, index)) {
-            if (fixedDecimals) return null;
+            if (fixedDecimals || thousands > 0) return null;
             index += "General".Length - 1;
             return new XElement(OdfNamespaces.Number + "number", Attribute("min-integer-digits", 1));
         }
@@ -152,7 +160,7 @@ public static partial class ExcelOdsConverterExtensions {
         string rest = string.Concat(tokens.Skip(index).Select(static token => token.Text));
         if (FractionFormat.Match(rest) is { Success: true } fraction) {
             // ODF has no fractions or exponents in styles for currencies and percentages.
-            if (fixedDecimals) return null;
+            if (fixedDecimals || thousands > 0) return null;
             index = Skip(tokens, index, fraction.Length);
             string denominator = fraction.Groups["denominator"].Value;
             bool fixedDenominator = denominator[0] is >= '1' and <= '9';
@@ -166,7 +174,7 @@ public static partial class ExcelOdsConverterExtensions {
                 fixedDenominator ? null : Attribute("max-denominator-value", new string('9', denominator.Length)));
         }
         if (ScientificFormat.Match(rest) is { Success: true } scientific) {
-            if (fixedDecimals) return null;
+            if (fixedDecimals || thousands > 0) return null;
             // ODF always shows a capital E.
             exact &= !scientific.Value.Contains('e');
             index = Skip(tokens, index, scientific.Length);
@@ -196,6 +204,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
         string decimalDigits = string.Empty;
         if (point >= 0) {
+            while (position < point && tokens[position].Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator) position++;
             if (position != point) return null;
             position++;
             while (position < tokens.Count && tokens[position].Kind == SpreadsheetNumberFormatTokenKind.Placeholder) decimalDigits += tokens[position++].Text;
@@ -203,17 +212,24 @@ public static partial class ExcelOdsConverterExtensions {
         }
         index = position - 1;
         string integerDigits = digits.ToString();
-        // ODF has no blanks in place of missing digits.
-        if (integerDigits.Contains('?') || decimalDigits.Contains('?')) {
-            exact = false;
-            integerDigits = integerDigits.Replace('?', '#');
-            decimalDigits = decimalDigits.Replace('?', '#');
-        }
-        int required = decimalDigits.TrimEnd('#').Length;
-        if (integerDigits.TrimStart('#').Contains('#') || decimalDigits.Substring(0, required).Contains('#')) return null;
+        // ODF states the blanks in place of missing decimals for whole numbers, and LibreOffice reads them for every number. Only
+        // LibreOffice has blanks before the decimal separator, as part of the digits that others fill with zeros.
+        string shownDigits = integerDigits.TrimStart('#');
+        int blanks = shownDigits.Length - shownDigits.TrimStart('?').Length;
+        if (blanks > 0) exact = false;
+        int required = decimalDigits.TrimEnd('#', '?').Length;
+        string optionalDecimals = decimalDigits.Substring(required);
+        bool blankDecimals = optionalDecimals.Length > 0 && optionalDecimals.Trim('?').Length == 0;
+        // Whole numbers show the blank in place of all decimals, also of those that Excel always shows.
+        if ((!blankDecimals || required > 0) && optionalDecimals.Contains('?')) exact = false;
+        if (shownDigits.Substring(blanks).Trim('0').Length > 0 || decimalDigits.Substring(0, required).Trim('0').Length > 0) return null;
         return new XElement(OdfNamespaces.Number + "number",
             Attribute("decimal-places", decimalDigits.Length), required < decimalDigits.Length ? Attribute("min-decimal-places", required) : null,
-            Attribute("grouping", grouping), Attribute("min-integer-digits", integerDigits.TrimStart('#').Length),
+            blankDecimals ? Attribute("decimal-replacement", " ") : null,
+            Attribute("grouping", grouping), Attribute("min-integer-digits", shownDigits.Length),
+            blanks > 0 ? new XAttribute(XNamespace.Xmlns + "loext", OdfNamespaces.LoExt.NamespaceName) : null,
+            blanks > 0 ? new XAttribute(OdfNamespaces.LoExt + "max-blank-integer-digits", blanks) : null,
+            thousands > 0 ? Attribute("display-factor", "1" + new string('0', 3 * thousands)) : null,
             // Their place is counted from the decimal separator.
             embedded.GroupBy(static item => item.After).Select(group => new XElement(OdfNamespaces.Number + "embedded-text",
                 Attribute("position", integerDigits.Length - group.Key), string.Concat(group.Select(static item => item.Text)))));

@@ -26,6 +26,9 @@ public enum PdfUnderstandingSemanticKind {
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfUnderstandingPageContext {
     private readonly PdfUnderstandingWorkBudget _workBudget;
+    // Reading table borders is optional, so it never uses up the budget the rest of the page needs.
+    private readonly PdfUnderstandingWorkBudget _borderBudget;
+    private PdfUnderstandingWorkBudget _activeBudget;
 
     internal PdfUnderstandingPageContext(PdfReadPage page, int pageNumber, PdfTextLayoutOptions options,
         int maxTextCharactersPerPage, int maxWordsPerPage,
@@ -39,7 +42,8 @@ public sealed class PdfUnderstandingPageContext {
         Height = height;
         MaxTextCharactersPerPage = maxTextCharactersPerPage;
         MaxWordsPerPage = maxWordsPerPage;
-        _workBudget = new PdfUnderstandingWorkBudget(maxWorkUnitsPerPage, cancellationToken);
+        _workBudget = _activeBudget = new PdfUnderstandingWorkBudget(maxWorkUnitsPerPage, cancellationToken);
+        _borderBudget = new PdfUnderstandingWorkBudget(maxWorkUnitsPerPage, cancellationToken);
     }
 
     /// <summary>Parsed source page.</summary>
@@ -66,9 +70,9 @@ public sealed class PdfUnderstandingPageContext {
     /// <summary>Maximum comparison and traversal work units available to this page.</summary>
     public long MaxWorkUnitsPerPage => _workBudget.Maximum;
     /// <summary>Work units consumed so far by semantic reconstruction for this page.</summary>
-    public long WorkUnitsConsumed => _workBudget.Consumed;
+    public long WorkUnitsConsumed => _activeBudget.Consumed;
     /// <summary>Charges comparison or traversal work and observes cancellation.</summary>
-    public void ConsumeWork(long units = 1) => _workBudget.Consume(units);
+    public void ConsumeWork(long units = 1) => _activeBudget.Consume(units);
     /// <summary>Throws when semantic reconstruction has been cancelled.</summary>
     public void ThrowIfCancellationRequested() => _workBudget.ThrowIfCancellationRequested();
     private Action<long>? _consumeWorkCallback;
@@ -77,9 +81,30 @@ public sealed class PdfUnderstandingPageContext {
     internal Action<long> ConsumeWorkCallback => _consumeWorkCallback ??= units => ConsumeWork(units);
     /// <summary><see cref="ThrowIfCancellationRequested"/> as one delegate for the page.</summary>
     internal Action CancellationCheck => _cancellationCheck ??= ThrowIfCancellationRequested;
-    internal void CompleteOperation() => _workBudget.CompleteOperation();
+    internal void CompleteOperation() {
+        _workBudget.CompleteOperation();
+        _borderBudget.CompleteOperation();
+    }
+    /// <summary>
+    /// Charges work to the table-border budget until the result is disposed. A charge over that budget throws
+    /// <see cref="OfficeLimitExceededException"/>, which the border code catches while <see cref="IsBorderBudgetExhausted"/>
+    /// is true: the page then keeps the tables read from its text.
+    /// </summary>
+    internal BorderBudgetScope UseBorderBudget() => new(this);
+    internal bool IsBorderBudgetExhausted => _borderBudget.IsExhausted;
+    internal void RestartBorderBudget() => _borderBudget.Restart();
+    internal readonly struct BorderBudgetScope : IDisposable {
+        private readonly PdfUnderstandingPageContext _context;
+        internal BorderBudgetScope(PdfUnderstandingPageContext context) {
+            _context = context;
+            context._activeBudget = context._borderBudget;
+        }
+        public void Dispose() => _context._activeBudget = _context._workBudget;
+    }
     /// <summary>Set on pages whose tables a tagged structure tree is expected to supply: the painted-border pass is skipped there.</summary>
     internal bool SkipPaintedBorders { get; set; }
+    /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
+    internal bool SkippedTableBorders { get; set; }
     internal void RewindWork(long consumed) => _workBudget.Rewind(consumed);
     internal PdfUnderstandingReadingFrame? ReadingFrame { get; private set; }
     internal void SetReadingFrame(PdfUnderstandingReadingFrame frame) {
@@ -347,6 +372,8 @@ public sealed class PdfUnderstandingStageTrace {
     public int InputCount { get; }
     /// <summary>Output artifact count.</summary>
     public int OutputCount { get; }
+    /// <summary>On the table-detection stage: the page draws too many lines to look for table borders.</summary>
+    internal bool SkippedTableBorders { get; init; }
 }
 
 /// <summary>All intermediate and final artifacts for one page.</summary>

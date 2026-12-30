@@ -30,6 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IElement? _viewportOverflowElement;
     private HtmlRenderBoxStyle? _viewportOverflowStyle;
     private int _paintOrder;
+    private HtmlRenderPackedVisuals.Writer? _packedTableRows;
     private int _positionedSourceOrder;
     private int _nextLogicalTextOrder;
     private int _nextSemanticNodeId;
@@ -258,7 +259,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderDocument RenderWithReadyViews() {
         HtmlRenderDocument rendered = RenderOnCurrentStack();
         _ = rendered.Headings;
-        foreach (HtmlRenderPage page in rendered.Pages) _ = page.Visuals;
+        foreach (HtmlRenderPage page in rendered.Pages) {
+            // A page with packed rows builds its leaves for every reader, so preparing them would be wasted.
+            if (!page.HasPackedRows) _ = page.Visuals;
+        }
         return rendered;
     }
 
@@ -859,7 +863,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     copied = true;
                     y += offset.Y;
                 }
-            } else if (visual is HtmlRenderShape or HtmlRenderLayoutBox or HtmlRenderSemanticGroup) {
+            } else if (visual is HtmlRenderShape or HtmlRenderLayoutBox or HtmlRenderBorderLines or HtmlRenderSemanticGroup) {
                 foreach (HtmlRenderOffset offset in offsets) y += offset.Y;
             } else {
                 return false;

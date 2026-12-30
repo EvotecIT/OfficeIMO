@@ -157,7 +157,7 @@ public abstract partial class HtmlRenderVisual {
     }
 
     // Translation numbers every child by its position, so a copy changes no order here.
-    private static bool HasIndexedPaintOrder(HtmlRenderVisual visual) {
+    private protected static bool HasIndexedPaintOrder(HtmlRenderVisual visual) {
         // A pending translation numbers its subtree the same way when it is materialized.
         if (visual is HtmlRenderSemanticGroup { HasPendingTranslation: true }) return true;
         if (visual.PaintChildren is not { } children) return true;

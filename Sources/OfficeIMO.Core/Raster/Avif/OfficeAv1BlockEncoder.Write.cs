@@ -2,6 +2,10 @@ namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeAv1BlockEncoder {
     /// <summary>Queues the chosen superblock in the order in which the tile reader asks for it.</summary>
+    /// <remarks>
+    /// Palette colors are coded relative to the neighbors, whose cells hold the chosen result by now: a block reads only its
+    /// own superblock's earlier blocks and the cells around the superblock.
+    /// </remarks>
     private void Write(Node node, OfficeAv1SymbolWriter symbols) {
         int pixels = node.Region.Width;
         if (pixels > 4) {
@@ -28,8 +32,13 @@ internal sealed partial class OfficeAv1BlockEncoder {
             }
             if (HasAngle(region, leaf.ChromaMode)) symbols.Symbol(leaf.ChromaAngle + 3, 7);
         }
+        WritePalettes(leaf, symbols);
         int maximum = OfficeAv1TransformSize.Maximum(region.Width, region.Height);
-        if (maximum != 0) symbols.Symbol(leaf.TransformDepth, OfficeAv1TransformSize.Depth(maximum) == 1 ? 2 : 3);
+        if (maximum != 0 && !_lossless) symbols.Symbol(leaf.TransformDepth, OfficeAv1TransformSize.Depth(maximum) == 1 ? 2 : 3);
+        if (_lossless) {
+            WriteExact(leaf, symbols);
+            return;
+        }
         if (leaf.Skip) return;
         foreach (CodedTransform transform in leaf.Transforms) {
             int set = transform.Block.Plane == 0 ? TypeSet(transform.Block.Size) : 0;

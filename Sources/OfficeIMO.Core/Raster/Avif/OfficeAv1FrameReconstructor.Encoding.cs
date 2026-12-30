@@ -14,6 +14,15 @@ internal sealed partial class OfficeAv1FrameReconstructor {
     internal int Stride => _stride;
     internal OfficeAv1IntraPredictor Predictor => _predictor;
 
+    /// <summary>Puts exact samples in place, which the replay then writes again.</summary>
+    internal void FillPlanes(byte[][] source) {
+        for (int plane = 0; plane < source.Length; plane++) {
+            byte[] from = source[plane];
+            ushort[] to = _pixels[plane];
+            for (int i = 0; i < from.Length; i++) to[i] = from[i];
+        }
+    }
+
     internal void EncodeTile(OfficeAv1Tile tile, OfficeAv1TileReader reader, OfficeAv1SymbolReader symbols) {
         _tile = tile;
         _tileComplete = false;
@@ -36,7 +45,7 @@ internal sealed partial class OfficeAv1FrameReconstructor {
         _block = new OfficeAv1TileBlock(region, default, default, default, null!, null!);
 
     internal void ForgetTrials(int plane, int x, int y, int width, int height) {
-        int sub = plane == 0 ? 0 : 1;
+        int sub = _frame.SubX(plane);
         int column = (x - (_sbCol * 4 >> sub)) / 4, row = (y - (_sbRow * 4 >> sub)) / 4;
         for (int r = 0; r < height / 4; r++) Array.Clear(_decoded[plane], (row + r + 1) * 34 + column + 1, width / 4);
     }

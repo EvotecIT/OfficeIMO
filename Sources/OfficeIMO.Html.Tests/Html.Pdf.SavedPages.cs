@@ -36,6 +36,31 @@ public sealed class HtmlPdfSavedPagesTests {
         Assert.Equal(expected, savedAsync.ToArray());
     }
 
+    // Saving keeps the rows and grid lines of a long table in a compact form until their page is written.
+    [Theory]
+    [InlineData("border-collapse:separate;border-spacing:1px 2px")]
+    [InlineData("border-collapse:collapse")]
+    [InlineData("border-collapse:collapse", "position:relative;top:3px;opacity:.9")]
+    public void SavingALongTableWritesTheSameFileAsTheDocumentModel(string table, string wrapper = "") {
+        static string Cells(int row) => (row % 97) switch {
+            5 => "<td rowspan='2'>Two rows</td><td>a</td><td>b</td>",
+            6 => "<td>c</td><td>d</td>",
+            20 => "<td colspan='3' style='border:3px double red'>Wide</td>",
+            40 => $"<td>{string.Concat(Enumerable.Repeat("Many words. ", 60))}</td><td style='position:relative;left:2px'>moved</td><td></td>",
+            _ => $"<td id='c{row}'>Row {row}</td><td><a href='#c{(row * 7) % 1200}'>link</a> <b>{row * 31 % 1000}</b></td><td>{(row % 3 == 0 ? "ąę €" : "x")}</td>"
+        };
+        string html = $"<style>table{{{table};width:100%}}td,th{{border:1px solid #888;padding:2px}}tr:nth-child(even){{background:#eef}}</style><div style='{wrapper}'><table>"
+            + "<thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tfoot><tr><td colspan='3'>End</td></tr></tfoot><tbody>"
+            + string.Concat(Enumerable.Range(0, 1200).Select(row => $"<tr>{Cells(row)}</tr>")) + "</tbody></table></div>";
+        var document = HtmlConversionDocument.Parse(html);
+        byte[] expected = document.ToPdf().ToBytes();
+
+        using var saved = new MemoryStream();
+        document.SaveAsPdf(saved);
+
+        Assert.True(expected.AsSpan().SequenceEqual(saved.ToArray()), "The saved file differs from the document model.");
+    }
+
     // Rendering a long source lets go of its parsed tree, so later readers parse it again.
     [Fact]
     public void LongSourceCanBeRenderedAndReadAgain() {
