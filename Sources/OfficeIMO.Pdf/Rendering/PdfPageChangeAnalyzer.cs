@@ -116,7 +116,7 @@ internal static class PdfPageChangeAnalyzer {
             if (pixels > options.MaxPixelsPerPage) throw PdfReadLimit.Exceeded(nameof(options.MaxPixelsPerPage), options.MaxPixelsPerPage, pixels);
             totalPixels = checked(totalPixels + pixels);
             if (totalPixels > options.MaxTotalPixels) throw PdfReadLimit.Exceeded(nameof(options.MaxTotalPixels), options.MaxTotalPixels, totalPixels);
-            PdfVisualComparisonOptions.EnsureIgnoredRegionWork(ignoredRegions.Count, totalPixels);
+            PdfVisualComparisonOptions.EnsureIgnoredRegionWork(ignoredRegions.Count, pixels);
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = options.RenderScale,
                 Background = options.Background,

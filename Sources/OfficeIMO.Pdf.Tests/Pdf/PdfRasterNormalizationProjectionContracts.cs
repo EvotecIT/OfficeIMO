@@ -55,12 +55,12 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(OfficeRasterImageDecoder.TryDecode(encoded,
                 new OfficeRasterDecodeOptions { FrameIndex = 1 }, out var coreSelected, out _));
             Assert.NotNull(coreSelected);
-            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 50_000_000L };
+            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 8_000_000L };
 
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
                 new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions });
 
-            Assert.Equal(50_000_000L, decodeOptions.MaxDecodedPixels);
+            Assert.Equal(8_000_000L, decodeOptions.MaxDecodedPixels);
             if (firstPageIsLarge) {
                 AssertArtifactMatchesRaster(result, small);
             } else {

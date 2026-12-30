@@ -5,14 +5,16 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="data">The chart data to validate.</param>
         /// <param name="defaultKind">The chart's default family.</param>
         /// <param name="allowEmptyValues">Whether NaN series values (empty cells read from a native cache) are accepted.</param>
-        internal static void ValidateSharedChartData(OfficeChartData data, OfficeChartType defaultKind, bool allowEmptyValues = false) {
+        /// <param name="maximumTotalPoints">Points of all series together. A reader may accept more than a new chart can have.</param>
+        internal static void ValidateSharedChartData(OfficeChartData data, OfficeChartType defaultKind, bool allowEmptyValues = false,
+            long maximumTotalPoints = MaximumSharedChartPoints) {
             ArgumentNullException.ThrowIfNull(data);
             if (!Enum.IsDefined(typeof(OfficeChartType), defaultKind))
                 throw new ArgumentOutOfRangeException(nameof(defaultKind), "Chart kind is not supported.");
             if (data.Series.Any(series => series.ChartType.HasValue && !Enum.IsDefined(typeof(OfficeChartType), series.ChartType.Value) ||
                 !Enum.IsDefined(typeof(OfficeChartAxisGroup), series.AxisGroup)))
                 throw new ArgumentException("Series chart kinds and axis groups must be supported values.", nameof(data));
-            ValidateSharedWorkbookDimensionsAndValues(data, defaultKind, allowEmptyValues);
+            ValidateSharedWorkbookDimensionsAndValues(data, defaultKind, allowEmptyValues, maximumTotalPoints);
             if (defaultKind == OfficeChartType.Scatter && data.Series.Count > SpreadsheetMaximumColumns / 2)
                 throw new ArgumentException("Scatter chart data exceeds the embedded worksheet column limit.", nameof(data));
             if (defaultKind == OfficeChartType.Bubble) {
@@ -23,7 +25,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 long totalPoints = data.Series.Sum(series =>
                     (long)series.Values.Count);
                 ValidateBubbleWorkbookDimensions(
-                    data.Series.Count, maximumPoints, totalPoints);
+                    data.Series.Count, maximumPoints, totalPoints, maximumTotalPoints);
             }
             for (int index = 0; index < data.Series.Count; index++) {
                 OfficeSeries series = data.Series[index];
@@ -99,12 +101,12 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         private static void ValidateSharedWorkbookDimensionsAndValues(
-            OfficeChartData data, OfficeChartType defaultKind, bool allowEmptyValues) {
+            OfficeChartData data, OfficeChartType defaultKind, bool allowEmptyValues, long maximumTotalPoints) {
             const int maximumCellTextLength = 32767;
             long totalPoints = data.Series.Sum(series =>
                 (long)series.Values.Count);
             ValidateSharedWorkbookDimensions(data.Categories.Count,
-                data.Series.Count, totalPoints);
+                data.Series.Count, totalPoints, maximumTotalPoints);
             if (data.Categories.Any(category => category != null && category.Length > maximumCellTextLength)) {
                 throw new ArgumentException("Chart category text exceeds the embedded worksheet cell limit.", nameof(data));
             }
@@ -131,7 +133,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static void ValidateSharedWorkbookDimensions(
-            int categoryCount, int seriesCount, long totalPoints) {
+            int categoryCount, int seriesCount, long totalPoints, long maximumTotalPoints = MaximumSharedChartPoints) {
             if (categoryCount > SpreadsheetMaximumRows - 1) {
                 throw new ArgumentException(
                     "Chart data exceeds the embedded worksheet row limit.",
@@ -142,7 +144,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     "Chart data exceeds the embedded worksheet column limit.",
                     "data");
             }
-            if (totalPoints > MaximumSharedChartPoints) {
+            if (totalPoints > maximumTotalPoints) {
                 throw new ArgumentException(
                     "Chart data exceeds the shared chart total point limit.",
                     "data");
@@ -150,7 +152,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static void ValidateBubbleWorkbookDimensions(
-            int seriesCount, int maximumPoints, long totalPoints) {
+            int seriesCount, int maximumPoints, long totalPoints, long maximumTotalPoints = MaximumSharedChartPoints) {
             if (seriesCount >
                 SpreadsheetMaximumColumns / BubbleWorkbookColumnsPerSeries) {
                 throw new ArgumentException(
@@ -162,12 +164,12 @@ namespace OfficeIMO.OpenXml.Internal {
                     "Bubble chart data exceeds the embedded worksheet row limit.",
                     "data");
             }
-            if (maximumPoints > MaximumSharedChartPoints) {
+            if (maximumPoints > maximumTotalPoints) {
                 throw new ArgumentException(
                     "Bubble chart data exceeds the shared chart snapshot point limit.",
                     "data");
             }
-            if (totalPoints > MaximumSharedChartPoints) {
+            if (totalPoints > maximumTotalPoints) {
                 throw new ArgumentException(
                     "Bubble chart data exceeds the shared chart total point limit.",
                     "data");

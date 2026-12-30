@@ -80,8 +80,8 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
     /// </summary>
     public OfficeImageExportMode ImageExportMode { get; set; } = OfficeImageExportMode.None;
 
-    /// <summary>Maximum size of one embedded image in bytes. Defaults to 1,000,000.</summary>
-    public long MaxEmbeddedImageBytes { get; set; } = 1_000_000;
+    /// <summary>Maximum size of one embedded image in bytes. Defaults to 64 MiB; a larger image is left out with a warning.</summary>
+    public long MaxEmbeddedImageBytes { get; set; } = 64L * 1024 * 1024;
 
     /// <summary>
     /// Optional callback that stores or maps an RTF image and returns its HTML source URL.

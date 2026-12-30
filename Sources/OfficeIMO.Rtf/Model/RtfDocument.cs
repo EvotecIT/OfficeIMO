@@ -129,7 +129,7 @@ public sealed partial class RtfDocument {
 
     /// <summary>Parses RTF text into the semantic document, keeping its lossless syntax and diagnostics on the document.</summary>
     /// <param name="text">RTF source text.</param>
-    /// <param name="options">Reader settings and limits, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings and limits, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
     public static RtfDocument Parse(string text, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(text, options ?? new RtfLoadOptions(), cancellationToken),
@@ -145,7 +145,7 @@ public sealed partial class RtfDocument {
 
     /// <summary>Loads RTF from a file, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
     /// <param name="path">Source path.</param>
-    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static RtfDocument Load(string path, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => {
@@ -160,7 +160,7 @@ public sealed partial class RtfDocument {
 
     /// <summary>Loads RTF from source bytes, keeping the bytes for lossless saves.</summary>
     /// <param name="bytes">Source bytes. The document keeps its own copy.</param>
-    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static RtfDocument Load(ReadOnlyMemory<byte> bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => {
@@ -171,7 +171,7 @@ public sealed partial class RtfDocument {
 
     /// <summary>Loads RTF from a stream, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
     /// <param name="stream">Readable source stream.</param>
-    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static RtfDocument Load(Stream stream, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => {

@@ -7,7 +7,10 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private const double NativeEmusPerPoint = 12700D;
         private const int MaxNativeWordChartSeries = 256;
-        private const int MaxNativeWordChartPoints = 4096;
+        private const int MaxNativeWordChartPoints = 1_000_000;
+        private const int MaxNativeWordChartSparsePoints = 10_000;
+        // The renderer keeps every category for every series, also where a series has no point.
+        private const long MaxNativeWordChartTotalPoints = 4_000_000L;
         // The chart fills its wp:extent frame. The bounds only reject degenerate or runaway
         // frames; page-width fitting happens when the drawing is placed (NativeChartDrawingStyle).
         private const double MinNativeWordChartWidthPoints = 72D;
@@ -70,13 +73,20 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
                     AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);
             }
-            OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
-            if (quality.HasIssues && options != null) {
-                AddNativeExportWarning(
-                    options,
-                    "chart-quality",
-                    source,
-                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
+            if (options == null) return drawing;
+            try {
+                OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
+                if (quality.HasIssues) {
+                    AddNativeExportWarning(
+                        options,
+                        "chart-quality",
+                        source,
+                        "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
+                }
+            } catch (NotSupportedException) {
+                // A chart with thousands of labels goes past the limits of the overlap check. The chart itself is fine.
+                AddNativeExportWarning(options, "chart-quality", source,
+                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' has too many overlapping labels to list.");
             }
 
             return drawing;
@@ -374,6 +384,11 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                long categoryCount = Math.Max(categoryList.Count, Math.Max(currentCategories.Count, values.Count));
+                if (categoryCount * (series.Count + 1) > MaxNativeWordChartTotalPoints) {
+                    throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
+                }
+
                 if (categoryList.Count == 0) {
                     categoryList.AddRange(currentCategories.Count > 0 ? currentCategories : CreateNativeWordChartDefaultCategories(values.Count));
                 } else if (currentCategories.Count > categoryList.Count) {
@@ -510,6 +525,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<string>();
             }
 
+            EnsureNativeWordChartDeclaredCount(container);
             var values = new SortedDictionary<uint, string>();
             uint fallbackIndex = 0;
             uint maxIndex = 0;
@@ -536,6 +552,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<string>();
             }
 
+            EnsureNativeWordChartStoredPoints(maxIndex + 1L, fallbackIndex);
             var result = new List<string>();
             for (uint index = 0; index <= maxIndex; index++) {
                 result.Add(values.TryGetValue(index, out string? value)
@@ -551,6 +568,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<double>();
             }
 
+            EnsureNativeWordChartDeclaredCount(container);
             var values = new SortedDictionary<uint, double>();
             uint fallbackIndex = 0;
             uint maxIndex = 0;
@@ -580,6 +598,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<double>();
             }
 
+            EnsureNativeWordChartStoredPoints(maxIndex + 1L, fallbackIndex);
             var result = new List<double>();
             for (uint index = 0; index <= maxIndex; index++) {
                 result.Add(values.TryGetValue(index, out double value) ? value : double.NaN);
@@ -1635,6 +1654,19 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>An <c>xsd:boolean</c> value as the SDK's <c>BooleanValue</c> reads it; a value it can't parse throws as the SDK does.</summary>
         private static bool ParseNativeWordChartBoolean(string text) =>
             ParseBoolean(text) ?? throw new FormatException("The text value is not a valid boolean.");
+
+        private static void EnsureNativeWordChartDeclaredCount(OfficeXmlNode container) {
+            if (container.FirstDescendant(C, "ptCount").UIntVal() > MaxNativeWordChartPoints) {
+                throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
+            }
+        }
+
+        // A few stored points must not make a small file draw a million positions.
+        private static void EnsureNativeWordChartStoredPoints(long length, long storedPoints) {
+            if (length > MaxNativeWordChartSparsePoints && storedPoints * 100L < length) {
+                throw new NativeWordChartLimitException("Word chart cache stores too few points for the maximum supported point count.");
+            }
+        }
 
         private static void EnsureNativeWordChartPointIndex(uint index) {
             if (index >= MaxNativeWordChartPoints) {

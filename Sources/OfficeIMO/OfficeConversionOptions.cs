@@ -56,9 +56,9 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <remarks>Unsupported routes reject the theme. Themes are execution-only in saved and checkpointed batches.</remarks>
     public OfficeTheme? Theme { get; set; }
     /// <summary>Maximum complete input size, in bytes.</summary>
-    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum XML characters in an Open XML package part.</summary>
-    public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
+    public long MaxXmlCharactersInPart { get; set; } = 256L * 1024 * 1024;
     /// <summary>Optional canonical route identifier when file extensions are ambiguous.</summary>
     public string? RouteId { get; set; }
     /// <summary>Physical source filename for stream conversion; its extension distinguishes native format variants.</summary>

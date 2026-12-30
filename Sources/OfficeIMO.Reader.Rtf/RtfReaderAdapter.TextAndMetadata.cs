@@ -2,7 +2,7 @@ namespace OfficeIMO.Reader.Rtf;
 
 internal static partial class RtfReaderAdapter {
     private static RtfLoadOptions GetEffectiveReadOptions(ReaderOptions options, ReaderRtfOptions formatOptions, Encoding? encoding) {
-        RtfLoadOptions result = ReaderRtfOptions.CloneReadOptions(formatOptions.LoadOptions)!;
+        RtfLoadOptions result = formatOptions.ResolveLoadOptions(options.StrictFormatLimits);
         if (encoding != null) result.Encoding = encoding;
         result.OnReport = null;
         if (options.Projection == ReaderProjection.TextAndMetadata) result.DeferBinaryPayloads = true;
