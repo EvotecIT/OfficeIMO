@@ -1,14 +1,14 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeWebpCodec {
-    private static void FillVp8lSourcePixels(byte[] rgba, uint[] pixels, CancellationToken cancellationToken,
-        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
-        for (int index = 0; index < pixels.Length; index++) {
+    private static void FillVp8lSourcePixels(byte[] rgba, int source, uint[] pixels, int destination, int count,
+        CancellationToken cancellationToken, Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
+        for (int index = 0; index < count; index++) {
             if ((index & 4095) == 0) {
                 checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.WebpCompressionBlock);
                 cancellationToken.ThrowIfCancellationRequested();
             }
-            pixels[index] = PackRgba(rgba, index * 4);
+            pixels[destination + index] = PackRgba(rgba, (source + index) * 4);
         }
     }
 
@@ -76,8 +76,9 @@ internal static partial class OfficeWebpCodec {
     /// Chooses a predictor per tile by the bits its residuals would take under a code fitted to the
     /// residuals chosen so far, then writes the residuals (green already subtracted when requested).
     /// </summary>
+    /// <remarks>The first <paramref name="context"/> rows of the pixels come before the image and are only predicted from.</remarks>
     private static uint[] SelectVp8lPredictors(uint[] pixels, uint[] residuals, int width, int height, int bits,
-        int[] modes, bool subtractGreen, CancellationToken cancellationToken) {
+        int[] modes, bool subtractGreen, CancellationToken cancellationToken, int context = 0) {
         int size = 1 << bits;
         int columns = DivideRoundUp(width, size), rows = DivideRoundUp(height, size);
         var map = new uint[columns * rows];
@@ -90,7 +91,7 @@ internal static partial class OfficeWebpCodec {
         var floors = new float[size * size + 1];
         for (int tileY = 0; tileY < rows; tileY++) {
             cancellationToken.ThrowIfCancellationRequested();
-            int startY = tileY * size, endY = Math.Min(startY + size, height);
+            int startY = context + tileY * size, endY = Math.Min(startY + size, context + height);
             FillVp8lScoreFloors(costs, floors);
             for (int tileX = 0; tileX < columns; tileX++) {
                 int startX = tileX * size, endX = Math.Min(startX + size, width);
@@ -119,7 +120,7 @@ internal static partial class OfficeWebpCodec {
                 int best = modes[bestOrder];
                 map[tileY * columns + tileX] = 0xFF000000U | (uint)best << 8;
                 for (int y = startY; y < endY; y++) {
-                    int row = y * width;
+                    int row = (y - context) * width;
                     WriteVp8lResiduals(pixels, width, y, startX, endX, best, subtractGreen, residuals, row + startX);
                     for (int position = row + startX; position < row + endX; position++) {
                         uint residual = residuals[position];
@@ -169,13 +170,18 @@ internal static partial class OfficeWebpCodec {
     /// <summary>Predicts every pixel with one mode and returns the matching (uniform) predictor map.</summary>
     private static uint[] ApplyVp8lUniformPredictor(uint[] pixels, uint[] residuals, int width, int height, int bits,
         int mode, bool subtractGreen, CancellationToken cancellationToken) {
-        for (int y = 0; y < height; y++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            WriteVp8lResiduals(pixels, width, y, 0, width, mode, subtractGreen, residuals, y * width);
-        }
+        PredictVp8lRows(pixels, residuals, width, height, mode, subtractGreen, cancellationToken);
         var map = new uint[DivideRoundUp(width, 1 << bits) * DivideRoundUp(height, 1 << bits)];
         for (int index = 0; index < map.Length; index++) map[index] = 0xFF000000U | (uint)mode << 8;
         return map;
+    }
+
+    private static void PredictVp8lRows(uint[] pixels, uint[] residuals, int width, int height, int mode, bool subtractGreen,
+        CancellationToken cancellationToken, int context = 0) {
+        for (int y = 0; y < height; y++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            WriteVp8lResiduals(pixels, width, y + context, 0, width, mode, subtractGreen, residuals, y * width);
+        }
     }
 
     // Bits per residual value under the residuals so far; the prior keeps unseen values plausible
@@ -232,6 +238,12 @@ internal static partial class OfficeWebpCodec {
             }
         }
         if (savings <= map.Length * 12L + 256L) return Array.Empty<uint>();
+        ApplyVp8lColorTransform(residuals, width, height, bits, map, cancellationToken);
+        return map;
+    }
+
+    private static void ApplyVp8lColorTransform(uint[] residuals, int width, int height, int bits, uint[] map, CancellationToken cancellationToken) {
+        int columns = DivideRoundUp(width, 1 << bits);
         for (int y = 0; y < height; y++) {
             cancellationToken.ThrowIfCancellationRequested();
             int rowStart = y * width;
@@ -240,7 +252,6 @@ internal static partial class OfficeWebpCodec {
                 residuals[rowStart + x] = ApplyVp8lColorTransform(residuals[rowStart + x], data);
             }
         }
-        return map;
     }
 
     private static uint ApplyVp8lColorTransform(uint color, uint data) {

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Managed AVIF still-image writer: 8-bit 4:2:0 color with an optional alpha item.</summary>
+/// <summary>Managed AVIF still-image writer: 8-bit 4:2:0 color, or exact 4:4:4 color, with an optional alpha item.</summary>
 internal static class OfficeAvifWriter {
     // BT.709 primaries and the sRGB curve, coded with the BT.601 matrix in full range.
     internal const int Primaries = 1, Transfer = 13, Matrix = 6;
@@ -9,13 +9,18 @@ internal static class OfficeAvifWriter {
 
     // Level 5.1, the highest that the AVIF baseline profile brand allows.
     private const int MaximumBaselineLevel = 13;
+    // Level 6.0, the highest of the advanced profile, which also allows 4:4:4.
+    private const int MaximumAdvancedLevel = 16;
 
     // Source, planes, reconstruction and block state take about ten bytes per pixel of the 256 MiB working memory.
     internal const long MaximumPixels = 24_000_000L;
+    // Exact color has three full planes, which takes about fourteen bytes per pixel.
+    internal const long MaximumLosslessPixels = 16_000_000L;
+    private const int MainConfiguration = 0x0C, MonochromeConfiguration = 0x1C, FullColorConfiguration = 0x00;
 
     internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, long maximumBytes, CancellationToken cancellation) {
         if (options.Quality < 1 || options.Quality > 100) throw new ArgumentOutOfRangeException(nameof(options), "AVIF quality must be from 1 through 100.");
-        return Encode(image, Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), maximumBytes, cancellation);
+        return Encode(image, options.Lossless ? 0 : Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), maximumBytes, cancellation);
     }
 
     /// <summary>Follows the quality steps of JPEG: photos of equal quality have about the same structural similarity.</summary>
@@ -24,26 +29,29 @@ internal static class OfficeAvifWriter {
     internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, long maximumBytes, CancellationToken cancellation) {
         if (maximumBytes < 32) throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), 32, maximumBytes);
         int width = image.Width, height = image.Height;
-        if (width > MaximumDimension || height > MaximumDimension || (long)width * height > MaximumPixels) {
-            throw new InvalidOperationException($"AVIF encoding supports images up to {MaximumDimension} pixels in either direction and {MaximumPixels / 1_000_000} million pixels in total.");
+        bool lossless = quantizer == 0;
+        long maximumPixels = lossless ? MaximumLosslessPixels : MaximumPixels;
+        if (width > MaximumDimension || height > MaximumDimension || (long)width * height > maximumPixels) {
+            throw new InvalidOperationException($"AVIF encoding supports images up to {MaximumDimension} pixels in either direction and {maximumPixels / 1_000_000} million pixels in total.");
         }
         byte[] pixels = image.PixelBuffer;
         long padded = (long)((width + 63) & ~63) * ((height + 63) & ~63);
         var options = new OfficeRasterDecodeOptions { CancellationToken = cancellation }
-            .WithAdditionalRetainedManagedBytes(checked(image.PixelBuffer.LongLength + padded * 3 / 2));
-        byte[][] planes = Planes(pixels, width, height, cancellation, out bool transparent);
+            .WithAdditionalRetainedManagedBytes(checked(image.PixelBuffer.LongLength + (lossless ? padded * 3 : padded * 3 / 2)));
+        byte[][] planes = Planes(pixels, width, height, lossless, cancellation, out bool transparent);
         byte[] color = OfficeAv1StillEncoder.Encode(planes, width, height, quantizer, settings, options, out int level, maximumBytes);
         byte[]? alpha = null;
         if (transparent) {
-            byte[][] coverage = { AlphaPlane(pixels, width, height) };
-            alpha = OfficeAv1StillEncoder.Encode(coverage, width, height, Math.Max(1, quantizer / 2), settings, options, out _, maximumBytes - color.LongLength);
+            byte[][] coverage = { Channel(pixels, 3, width, height) };
+            alpha = OfficeAv1StillEncoder.Encode(coverage, width, height, lossless ? 0 : Math.Max(1, quantizer / 2), settings, options, out _, maximumBytes - color.LongLength);
         }
-        return Container(width, height, color, planes.Length == 1, alpha, level, null, null, maximumBytes);
+        return Container(width, height, color, planes.Length == 1 ? MonochromeConfiguration : lossless ? FullColorConfiguration : MainConfiguration,
+            alpha, level, null, null, null, maximumBytes);
     }
 
-    /// <summary>Rebuilds a file from this writer with an Exif item, an XMP item, or both.</summary>
-    internal static byte[] AddMetadata(byte[] encoded, byte[]? exif, byte[]? xmp, long retainedBytes, CancellationToken cancellation) {
-        long length = encoded.LongLength + (exif?.LongLength ?? 0L) + (xmp?.LongLength ?? 0L);
+    /// <summary>Rebuilds a file from this writer with an Exif item, an XMP item and an ICC profile, where given.</summary>
+    internal static byte[] AddMetadata(byte[] encoded, byte[]? exif, byte[]? xmp, byte[]? icc, long retainedBytes, CancellationToken cancellation) {
+        long length = encoded.LongLength + (exif?.LongLength ?? 0L) + (xmp?.LongLength ?? 0L) + (icc?.LongLength ?? 0L);
         if (length > OfficeRasterGuards.MaxEncodedBytes || checked(length * 4L + retainedBytes) > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("Metadata encoding exceeds the managed working-memory limit.");
         }
@@ -51,12 +59,12 @@ internal static class OfficeAvifWriter {
             throw new FormatException("The encoded AVIF container is malformed or unsupported.");
         }
         OfficeAvifImageItem color = file!.Color;
-        return Container(color.Width, color.Height, Item(color), (color.Configuration[2] & 0x10) != 0, file.Alpha == null ? null : Item(file.Alpha), color.Configuration[1], exif, xmp);
+        return Container(color.Width, color.Height, Item(color), color.Configuration[2], file.Alpha == null ? null : Item(file.Alpha), color.Configuration[1] & 31, exif, xmp, icc);
 
         byte[] Item(OfficeAvifImageItem item) => encoded.AsSpan(item.Offset, item.Length).ToArray();
     }
 
-    private static byte[][] Planes(byte[] rgba, int width, int height, CancellationToken cancellation, out bool transparent) {
+    private static byte[][] Planes(byte[] rgba, int width, int height, bool lossless, CancellationToken cancellation, out bool transparent) {
         int stride = (width + 63) & ~63, rows = (height + 63) & ~63;
         bool gray = true;
         transparent = false;
@@ -65,6 +73,7 @@ internal static class OfficeAvifWriter {
             transparent |= rgba[i + 3] != 255;
             if (!gray && transparent) break;
         }
+        if (lossless && !gray) return new[] { Channel(rgba, 1, width, height), Channel(rgba, 2, width, height), Channel(rgba, 0, width, height) };
         var luma = new byte[stride * rows];
         for (int y = 0; y < height; y++) {
             cancellation.ThrowIfCancellationRequested();
@@ -93,13 +102,13 @@ internal static class OfficeAvifWriter {
         return new[] { luma, blue, red };
     }
 
-    private static byte[] AlphaPlane(byte[] rgba, int width, int height) {
+    private static byte[] Channel(byte[] rgba, int channel, int width, int height) {
         int stride = (width + 63) & ~63, rows = (height + 63) & ~63;
-        var alpha = new byte[stride * rows];
+        var plane = new byte[stride * rows];
         for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++) alpha[y * stride + x] = rgba[(y * width + x) * 4 + 3];
-        Pad(alpha, stride, rows, width, height);
-        return alpha;
+            for (int x = 0; x < width; x++) plane[y * stride + x] = rgba[(y * width + x) * 4 + channel];
+        Pad(plane, stride, rows, width, height);
+        return plane;
     }
 
     private static void Pad(byte[] plane, int stride, int rows, int width, int height) {
@@ -113,7 +122,8 @@ internal static class OfficeAvifWriter {
     private static byte Clip(int value) => (byte)Math.Max(0, Math.Min(255, value));
 
     /// <summary>One primary AV1 item, an auxiliary alpha item when needed, and metadata items (ISO/IEC 23008-12 and the AVIF specification).</summary>
-    private static byte[] Container(int width, int height, byte[] color, bool monochrome, byte[]? alpha, int level, byte[]? exif, byte[]? xmp, long maximumBytes = long.MaxValue) {
+    private static byte[] Container(int width, int height, byte[] color, int configuration, byte[]? alpha, int level, byte[]? exif, byte[]? xmp, byte[]? icc, long maximumBytes = long.MaxValue) {
+        bool fullColor = configuration == FullColorConfiguration;
         var file = new OfficeBoxWriter(maximumBytes);
         var items = new List<(string Type, string Name, string? Relation, byte[] Data)> { ("av01", "Color", null, color) };
         if (alpha != null) items.Add(("av01", "Alpha", "auxl", alpha));
@@ -124,7 +134,8 @@ internal static class OfficeAvifWriter {
             file.Text("avif");
             file.Integer(0, 4);
             file.Text("avifmif1miaf");
-            if (level <= MaximumBaselineLevel) file.Text("MA1B");
+            if (!fullColor && level <= MaximumBaselineLevel) file.Text("MA1B");
+            else if (level <= MaximumAdvancedLevel) file.Text("MA1A");
         });
         file.FullBox("meta", 0, 0, () => {
             file.FullBox("hdlr", 0, 0, () => {
@@ -177,26 +188,34 @@ internal static class OfficeAvifWriter {
                         file.Integer(width, 4);
                         file.Integer(height, 4);
                     });
-                    Depth(monochrome ? 1 : 3);
-                    Configuration(monochrome);
+                    Depth(configuration == MonochromeConfiguration ? 1 : 3);
+                    Configuration(configuration);
                     file.Box("colr", () => {
                         file.Text("nclx");
                         file.Integer(Primaries, 2);
                         file.Integer(Transfer, 2);
-                        file.Integer(Matrix, 2);
+                        file.Integer(fullColor ? 0 : Matrix, 2);
                         file.Integer(128, 1);
                     });
-                    if (alpha == null) return;
-                    Depth(1);
-                    Configuration(true);
-                    file.FullBox("auxC", 0, 0, () => {
-                        file.Text("urn:mpeg:mpegB:cicp:systems:auxiliary:alpha");
-                        file.Integer(0, 1);
+                    if (alpha != null) {
+                        Depth(1);
+                        Configuration(MonochromeConfiguration);
+                        file.FullBox("auxC", 0, 0, () => {
+                            file.Text("urn:mpeg:mpegB:cicp:systems:auxiliary:alpha");
+                            file.Integer(0, 1);
+                        });
+                    }
+                    // The code points keep the matrix; a reader takes the primaries and the curve from the profile.
+                    if (icc == null) return;
+                    file.Box("colr", () => {
+                        file.Text("prof");
+                        file.Bytes(icc);
                     });
                 });
                 file.FullBox("ipma", 0, 0, () => {
                     file.Integer(alpha == null ? 1 : 2, 4);
-                    Associate(1, 1, 2, 128 | 3, 4);
+                    if (icc == null) Associate(1, 1, 2, 128 | 3, 4);
+                    else Associate(1, 1, 2, 128 | 3, 4, alpha == null ? 5 : 8);
                     if (alpha != null) Associate(2, 1, 5, 128 | 6, 7);
                 });
             });
@@ -213,10 +232,10 @@ internal static class OfficeAvifWriter {
             file.Integer(channels, 1);
             for (int i = 0; i < channels; i++) file.Integer(8, 1);
         });
-        void Configuration(bool single) => file.Box("av1C", () => {
+        void Configuration(int layout) => file.Box("av1C", () => {
             file.Integer(0x81, 1);
-            file.Integer(level, 1);
-            file.Integer(single ? 0x1C : 0x0C, 1);
+            file.Integer((layout == FullColorConfiguration ? 32 : 0) | level, 1);
+            file.Integer(layout, 1);
             file.Integer(0, 1);
         });
         void Associate(int id, params int[] properties) {

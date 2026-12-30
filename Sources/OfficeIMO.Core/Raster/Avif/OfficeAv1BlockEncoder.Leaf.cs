@@ -24,6 +24,7 @@ internal sealed partial class OfficeAv1BlockEncoder {
     private struct Candidate {
         internal int Mode, Angle, AlphaU, AlphaV;
         internal float Score, Bits;
+        internal Palette? Palette;
     }
 
     /// <summary>One coded transform. Levels are null when the block is all zero.</summary>
@@ -37,12 +38,14 @@ internal sealed partial class OfficeAv1BlockEncoder {
         internal OfficeAv1BlockRegion Region;
         internal int LumaMode, LumaAngle, ChromaMode, ChromaAngle, AlphaU, AlphaV, TransformDepth;
         internal bool Skip, HasChroma;
+        internal Palette? LumaPalette, ChromaPalette;
         internal float Cost;
         internal List<CodedTransform> Transforms = new();
     }
 
     /// <summary>Codes one block with its best modes. The planes and cells then hold the result.</summary>
     private Leaf EncodeLeaf(OfficeAv1BlockRegion region) {
+        if (_lossless) return EncodeExactLeaf(region);
         var leaf = new Leaf { Region = region };
         leaf.HasChroma = !_monochrome && !(region.Height == 4 && (region.MiRow & 1) == 0) && !(region.Width == 4 && (region.MiCol & 1) == 0);
         _frame.BeginTrialBlock(region);
@@ -56,8 +59,14 @@ internal sealed partial class OfficeAv1BlockEncoder {
         // A skipped block writes no all-zero flags.
         leaf.Cost = leaf.Skip ? error + _lambda * OfficeAv1SymbolCost.Of(skip, 1) + ModeCost(leaf) : cost + _lambda * OfficeAv1SymbolCost.Of(skip, 0) + ModeCost(leaf);
 
+        Publish(leaf, LumaTransform(region, leaf.TransformDepth));
+        return leaf;
+    }
+
+    /// <summary>Makes a block visible to the contexts of later blocks.</summary>
+    private void Publish(Leaf leaf, int transformSize) {
+        OfficeAv1BlockRegion region = leaf.Region;
         int endRow = Math.Min(_miRows, region.MiRow + region.Height / 4), endCol = Math.Min(_miCols, region.MiCol + region.Width / 4);
-        int transformSize = LumaTransform(region, leaf.TransformDepth);
         for (int r = region.MiRow; r < endRow; r++)
             for (int c = region.MiCol; c < endCol; c++) {
                 ref OfficeAv1EncoderCell cell = ref _context.Cell(r, c);
@@ -69,12 +78,12 @@ internal sealed partial class OfficeAv1BlockEncoder {
                 cell.Transform = (byte)transformSize;
             }
         _frame.SetTrialModes(region, leaf.LumaMode, leaf.ChromaMode);
-        return leaf;
+        StorePalettes(leaf);
     }
 
     private float ModeCost(Leaf leaf) {
-        float bits = LumaModeBits(leaf.Region, leaf.LumaMode, leaf.LumaAngle) + DepthBits(leaf.Region, leaf.TransformDepth);
-        if (leaf.HasChroma) bits += ChromaModeBits(leaf.Region, leaf.LumaMode, leaf.ChromaMode, leaf.ChromaAngle, leaf.AlphaU, leaf.AlphaV);
+        float bits = LumaModeBits(leaf.Region, leaf.LumaMode, leaf.LumaAngle, leaf.LumaPalette) + DepthBits(leaf.Region, leaf.TransformDepth);
+        if (leaf.HasChroma) bits += ChromaModeBits(leaf, leaf.ChromaMode, leaf.ChromaAngle, leaf.AlphaU, leaf.AlphaV, leaf.ChromaPalette);
         return _lambda * bits;
     }
 
@@ -99,16 +108,22 @@ internal sealed partial class OfficeAv1BlockEncoder {
             leaf.LumaMode = candidate.Mode;
             leaf.LumaAngle = candidate.Angle;
             leaf.TransformDepth = depth;
+            leaf.LumaPalette = candidate.Palette;
             (bestTransforms, trial) = (trial, bestTransforms ?? new List<CodedTransform>());
             CopyBlock(0, x, y, region.Width, region.Height, _keptLuma, save: true);
         }
+        // An exact palette leaves little for the predictions to win, so it goes first.
+        if (AllowsPalette(region) && FindLumaPalette(region) is { } palette) {
+            Try(new Candidate { Palette = palette, Bits = LumaModeBits(region, 0, 0, palette) }, 0);
+            if (bestError == 0F) limit = Math.Min(limit, 1);
+        }
         for (int i = 0; i < limit; i++) Try(_candidates[i], 0);
-        var chosen = new Candidate { Mode = leaf.LumaMode, Angle = leaf.LumaAngle, Bits = LumaModeBits(region, leaf.LumaMode, leaf.LumaAngle) };
+        var chosen = new Candidate { Mode = leaf.LumaMode, Angle = leaf.LumaAngle, Bits = LumaModeBits(region, leaf.LumaMode, leaf.LumaAngle, leaf.LumaPalette), Palette = leaf.LumaPalette };
         int deepest = maximum == 0 ? 0 : Math.Min(_settings.MaximumTransformDepth, OfficeAv1TransformSize.Depth(maximum));
         for (int depth = 1; depth <= deepest && leaf.TransformDepth == depth - 1; depth++) {
             bool coded = false;
             foreach (CodedTransform transform in bestTransforms!) coded |= transform.End > 0;
-            if (!coded && depth > 1) break;
+            if (!coded && (depth > 1 || chosen.Palette != null)) break;
             Try(chosen, depth);
         }
 
@@ -122,7 +137,7 @@ internal sealed partial class OfficeAv1BlockEncoder {
         _lumaEndX = last.X + last.Width;
         _lumaEndY = last.Y + last.Height;
         error += bestError;
-        return best - _lambda * (LumaModeBits(region, leaf.LumaMode, leaf.LumaAngle) + DepthBits(region, leaf.TransformDepth));
+        return best - _lambda * (LumaModeBits(region, leaf.LumaMode, leaf.LumaAngle, leaf.LumaPalette) + DepthBits(region, leaf.TransformDepth));
     }
 
     private float CodeLuma(OfficeAv1BlockRegion region, Candidate candidate, int size, List<CodedTransform> output, float cost, float limit) {
@@ -133,7 +148,8 @@ internal sealed partial class OfficeAv1BlockEncoder {
             for (int x = 0; x < region.Width; x += width) {
                 if (left + x >= _miCols * 4 || top + y >= _miRows * 4) continue;
                 var block = new OfficeAv1TransformBlock(0, left + x, top + y, size);
-                _frame.Predictor.Predict(size, (OfficeAv1IntraMode)candidate.Mode, candidate.Angle, _frame.TrialEdges(block), true,
+                if (candidate.Palette != null) PredictPalette(candidate.Palette, region, block);
+                else _frame.Predictor.Predict(size, (OfficeAv1IntraMode)candidate.Mode, candidate.Angle, _frame.TrialEdges(block), true,
                     _frame.TrialSmoothNeighbors(0), -1, _prediction);
                 CodedTransform coded = CodeTransform(region, block, candidate.Mode, _prediction, ref cost, limit);
                 output.Add(coded);
@@ -155,14 +171,19 @@ internal sealed partial class OfficeAv1BlockEncoder {
         RankChromaModes(leaf, blue, red);
         float best = float.PositiveInfinity, bestError = 0F, bestBits = 0F;
         CodedTransform? bestBlue = null, bestRed = null;
-        for (int i = 0; i < Math.Min(_settings.ChromaCandidates, _candidates.Count); i++) {
+        int count = Math.Min(_settings.ChromaCandidates, _candidates.Count);
+        if (AllowsPalette(region) && FindChromaPalette(leaf) is { } palette) {
+            _candidates.Insert(0, new Candidate { Palette = palette, Bits = ChromaModeBits(leaf, 0, 0, 0, 0, palette) });
+            count++;
+        }
+        for (int i = 0; i < count; i++) {
             Candidate candidate = _candidates[i];
             float cost = _lambda * candidate.Bits;
             _error = 0F;
-            PredictChroma(blue, candidate);
+            PredictChroma(region, blue, candidate);
             CodedTransform first = CodeTransform(region, blue, candidate.Mode, _prediction, ref cost, best);
             if (cost >= best) continue;
-            PredictChroma(red, candidate);
+            PredictChroma(region, red, candidate);
             CodedTransform second = CodeTransform(region, red, candidate.Mode, _prediction, ref cost, best);
             if (cost >= best) continue;
             best = cost;
@@ -172,6 +193,7 @@ internal sealed partial class OfficeAv1BlockEncoder {
             bestRed = second;
             leaf.ChromaMode = candidate.Mode;
             leaf.ChromaAngle = candidate.Angle;
+            leaf.ChromaPalette = candidate.Palette;
             leaf.AlphaU = candidate.AlphaU;
             leaf.AlphaV = candidate.AlphaV;
             CopyBlock(1, x, y, width, height, _keptBlue, save: true);
@@ -189,7 +211,11 @@ internal sealed partial class OfficeAv1BlockEncoder {
         return best - _lambda * bestBits;
     }
 
-    private void PredictChroma(OfficeAv1TransformBlock block, Candidate candidate) {
+    private void PredictChroma(OfficeAv1BlockRegion region, OfficeAv1TransformBlock block, Candidate candidate) {
+        if (candidate.Palette != null) {
+            PredictPalette(candidate.Palette, region, block);
+            return;
+        }
         if (candidate.Mode != (int)OfficeAv1IntraMode.ChromaFromLuma) {
             _frame.Predictor.Predict(block.Size, (OfficeAv1IntraMode)candidate.Mode, candidate.Angle, _frame.TrialEdges(block), true,
                 _frame.TrialSmoothNeighbors(block.Plane), -1, _prediction);
