@@ -17,7 +17,7 @@ public sealed class EmailEvidenceOptions {
     /// <summary>Maximum displayed body characters per message. Omission is reported in the manifest.</summary>
     public int MaxBodyTextCharacters { get; set; } = 100_000;
     /// <summary>Maximum messages exported from one conversation.</summary>
-    public int MaxMessages { get; set; } = 100;
+    public int MaxMessages { get; set; } = 1000;
     /// <summary>Maximum items scanned when building the conversation graph.</summary>
     public int MaxItemsScanned { get; set; } = 10_000;
     /// <summary>Maximum characters in each HTML or Markdown report.</summary>
@@ -25,7 +25,7 @@ public sealed class EmailEvidenceOptions {
     /// <summary>Maximum cumulative uncompressed output bytes, and maximum ZIP bytes.</summary>
     public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rendered PDF pages.</summary>
-    public int MaxPdfPages { get; set; } = 200;
+    public int MaxPdfPages { get; set; } = 1000;
     internal void Validate() {
         ArgumentNullException.ThrowIfNull(ReaderOptions);
         if (MaxBodySourceCharacters < 1 || MaxBodySourceCharacters > 16 * 1024 * 1024 ||

@@ -69,7 +69,9 @@ internal static class EmailAttachmentExtractor {
                     if (depth == 0 && selected != null && !selected.Contains(index)) continue;
                     if (visitedAttachments >= effective.MaxAttachments || consumed >= effective.MaxOutputBytes) {
                         truncated = true;
-                        diagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_BUDGET", "Attachment count or total byte budget stopped traversal.", location: prefix));
+                        diagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_BUDGET", visitedAttachments >= effective.MaxAttachments
+                            ? "Extraction stopped at MaxAttachments (" + effective.MaxAttachments.ToString(CultureInfo.InvariantCulture) + "). Raise it to extract the rest."
+                            : "Extraction stopped at MaxOutputBytes (" + effective.MaxOutputBytes.ToString(CultureInfo.InvariantCulture) + "). Raise it to extract the rest.", location: prefix));
                         return;
                     }
                     EmailAttachment attachment = current.Attachments[index];
