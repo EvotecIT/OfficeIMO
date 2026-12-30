@@ -68,6 +68,14 @@ namespace OfficeIMO.Excel {
         private static OfficeStrokeDashStyle? ImageExportReadTrendlineDash(OfficeXmlNode outline, bool projecting) =>
             projecting ? OfficeOpenXmlChartTrendlines.ReadDashOrApproximate(outline) : OfficeOpenXmlChartTrendlines.ReadDash(outline);
 
+        private static bool ImageExportIsDrawnFill(OfficeXmlNode fill, ExcelPartRef workbookPart) =>
+            fill.Is(A, "gradFill") ? OfficeOpenXmlChartPointStyles.IsSupportedGradient(fill, ImageExportColorScheme(workbookPart)) :
+            (fill.Is(A, "pattFill") || fill.Is(A, "blipFill")) && OfficeOpenXmlChartFills.IsSupported(fill, ImageExportColorScheme(workbookPart));
+
+        // The gradient, pattern or picture of the chart or plot area.
+        private static OfficeChartPointStyle? ImageExportReadSurfaceFill(OfficeXmlNode properties, ExcelPartRef workbookPart) =>
+            OfficeOpenXmlChartFills.ReadSurface(properties, ImageExportColorScheme(workbookPart));
+
         // Both callers pass a data point's or its marker's c:spPr, read as chart shape properties.
         private static bool ImageExportIsSupportedPointStyle(OfficeXmlNode properties, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme);

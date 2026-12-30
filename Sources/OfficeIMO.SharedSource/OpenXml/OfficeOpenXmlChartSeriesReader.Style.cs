@@ -55,9 +55,9 @@ namespace OfficeIMO.OpenXml.Internal {
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, LabelAxes(chart), scheme, allowMultiline);
             var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
-            var area = ReadSurface(chart.Parent.Child(NsC, "spPr"), scheme, colorMap);
+            var area = ReadSurface(chart.Parent.Child(NsC, "spPr"), scheme, colorMap, area: true);
             var plot = chart.Child(NsC, "plotArea");
-            var plotStyle = ReadSurface(plot.Child(NsC, "spPr"), scheme, colorMap);
+            var plotStyle = ReadSurface(plot.Child(NsC, "spPr"), scheme, colorMap, area: true);
             OfficeXmlNode categoryAxis = OfficeXmlNode.None, valueAxis = OfficeXmlNode.None;
             if (!plot.IsNone && kind != OfficeChartType.Pie && kind != OfficeChartType.Doughnut) {
                 var groups = OfficeOpenXmlChartAxisGroups.Create(plot);
@@ -87,7 +87,8 @@ namespace OfficeIMO.OpenXml.Internal {
             return new OfficeChartStyle() {
                 SeriesPalette = radialPalette,
                 FontFamily = textStyle?.FontFamily,
-                BackgroundColor = OfficeChartValues.Or(area.Fill, automatic.Background),
+                BackgroundColor = OfficeChartValues.Or(area.Fill ?? area.Paint?.FillColor, automatic.Background),
+                BackgroundFill = area.Paint,
                 BorderColor = OfficeChartValues.Or(area.Stroke, automatic.Border),
                 TextColor = OfficeChartValues.Or(defaultText.Color, automatic.Text),
                 MutedTextColor = OfficeChartValues.Or(axisText.Color, automatic.Text),
@@ -96,7 +97,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 TitleFontFamily = textStyle?.TitleFontFamily,
                 TitleFontSize = OfficeChartValues.Points(titleText.Size) ?? OfficeChartStyle.Default.TitleFontSize,
                 TitleFontStyle = titleText.Style,
-                PlotAreaBackgroundColor = plotStyle.NoFill ? null : plotStyle.Fill ?? automatic.PlotBackground,
+                PlotAreaBackgroundColor = plotStyle.NoFill ? null : plotStyle.Fill ?? plotStyle.Paint?.FillColor ?? automatic.PlotBackground,
+                PlotAreaFill = plotStyle.Paint,
                 PlotAreaBorderColor = plotStyle.NoOutline ? null : plotStyle.Stroke,
                 ChartBorderWidth = OfficeChartValues.Points(area.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 PlotAreaBorderWidth = OfficeChartValues.Points(plotStyle.Width),

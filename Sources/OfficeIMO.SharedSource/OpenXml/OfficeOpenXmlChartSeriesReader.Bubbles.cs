@@ -119,9 +119,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool HasUnsupportedPointStyle(
             OfficeXmlNode properties, OfficeXmlNode scheme) =>
-            properties.Children().ToList().Any(child => child.NamespaceId == NsA && child.LocalName is "gradFill" or "blipFill" or "grpFill") ||
-            (properties.Child(NsA, "pattFill") is { IsNone: false } pattern &&
-                !OfficeOpenXmlChartPointStyles.ReadHatch(pattern.Attribute("prst")).HasValue) ||
+            properties.Children().ToList().Any(child => child.NamespaceId == NsA && child.LocalName == "grpFill" || HasUnsupportedDrawnFill(child, scheme)) ||
             HasUnsupportedEffects(properties, scheme) ||
             HasUnsupportedOutlineFill(properties.Child(NsA, "ln"));
 
@@ -138,27 +136,20 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool HasUnresolvedSeriesColor(
             OfficeXmlNode properties, OfficeXmlNode colorScheme) {
-            if (properties.Child(NsA, "pattFill") is { IsNone: false } pattern)
-                return !OfficeOpenXmlChartPointStyles.IsSupportedPattern(pattern, colorScheme) ||
-                    HasUnresolvedPointColor(properties, colorScheme);
-            // An automatic fill comes from the chart style, which gives bubbles no outline. Other stored paints are not read.
-            foreach (OfficeXmlNode paint in new[] { properties, properties.Child(NsA, "ln") })
-                if (!paint.Child(NsA, "gradFill").IsNone || !paint.Child(NsA, "pattFill").IsNone || !paint.Child(NsA, "blipFill").IsNone) return true;
+            // An automatic fill comes from the chart style, which gives bubbles no outline.
+            OfficeXmlNode outline = properties.Child(NsA, "ln");
+            if (!outline.Child(NsA, "gradFill").IsNone || !outline.Child(NsA, "pattFill").IsNone || !outline.Child(NsA, "blipFill").IsNone) return true;
             return HasUnresolvedSolidFill(properties.Child(NsA, "solidFill"), colorScheme) ||
                 HasUnresolvedSolidFill(properties.Child(NsA, "ln").Child(NsA, "solidFill"), colorScheme);
         }
 
-        private static bool HasUnresolvedPointColor(
-            OfficeXmlNode properties, OfficeXmlNode colorScheme) {
-            if (HasUnresolvedSolidFill(properties.Child(NsA, "solidFill"), colorScheme) ||
-                HasUnresolvedSolidFill(properties.Child(NsA, "ln").Child(NsA, "solidFill"), colorScheme)) return true;
-            if (properties.Child(NsA, "pattFill") is { IsNone: false } pattern)
-                return OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(pattern.Child(NsA, "fgClr")) ||
-                    OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(pattern.Child(NsA, "bgClr")) ||
-                    !OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "fgClr"), colorScheme).HasValue ||
-                    !OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "bgClr"), colorScheme).HasValue;
-            return false;
-        }
+        private static bool HasUnresolvedPointColor(OfficeXmlNode properties, OfficeXmlNode colorScheme) =>
+            HasUnresolvedSolidFill(properties.Child(NsA, "solidFill"), colorScheme) ||
+            HasUnresolvedSolidFill(properties.Child(NsA, "ln").Child(NsA, "solidFill"), colorScheme);
+
+        private static bool HasUnsupportedDrawnFill(OfficeXmlNode fill, OfficeXmlNode scheme) =>
+            fill.IsDrawing("gradFill") ? !OfficeOpenXmlChartPointStyles.IsSupportedGradient(fill, scheme) :
+            (fill.IsDrawing("pattFill") || fill.IsDrawing("blipFill")) && !OfficeOpenXmlChartFills.IsSupported(fill, scheme);
 
         private static bool HasUnresolvedSolidFill(
             OfficeXmlNode fill, OfficeXmlNode colorScheme) =>

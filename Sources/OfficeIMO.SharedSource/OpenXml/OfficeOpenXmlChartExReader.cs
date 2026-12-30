@@ -861,6 +861,7 @@ internal static class OfficeOpenXmlChartExReader {
         public OfficeXmlNode HostFontScheme => _source.HostFontScheme;
         public IReadOnlyList<IOfficeChartEmbeddedPackage> EmbeddedPackages(int limit) => Array.Empty<IOfficeChartEmbeddedPackage>();
         public bool IsExternalRelationship(string? id) => false;
+        public Stream? OpenImage(string id) => _source.OpenImage(id);
         public void MarkEdited() => throw new NotSupportedException("A restated chart is only read.");
     }
 }

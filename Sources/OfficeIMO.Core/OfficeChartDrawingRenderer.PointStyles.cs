@@ -5,7 +5,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static bool HasUnsupportedAreaPointStyles(OfficeChartSnapshot snapshot) => snapshot.Data.Series.Any(series =>
         IsAreaChart(series.ChartType ?? snapshot.ChartType) && series.PointStyles?.Any(style => style != null &&
-            (style.NoFill || style.FillColor.HasValue || style.Hatch.HasValue || style.OutlineColor.HasValue ||
+            (style.NoFill || style.FillColor.HasValue || style.Fill != null || style.OutlineColor.HasValue ||
                 style.OutlineWidth.HasValue || style.ShowOutline.HasValue || style.OutlineJoin.HasValue)) == true);
 
     private static OfficeChartPointStyle? GetPointStyle(OfficeSeries series, int index) {
@@ -38,7 +38,9 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddStyledPointShape(OfficeDrawing drawing, OfficeShape shape, double x, double y,
-        OfficeColor color, OfficeChartPointStyle? style, OfficeColor? defaultOutline, double defaultWidth, bool spherical = false) {
+        OfficeColor color, OfficeChartPointStyle? style, OfficeColor? defaultOutline, double defaultWidth, bool spherical = false,
+        OfficeChartBarFrame? bar = null, bool slice = false) {
+        OfficeChartFill? drawn = style?.Fill;
         OfficeColor? fill = style?.NoFill == true ? null : style?.FillColor ?? color;
         OfficeColor? outline = style?.ShowOutline == false ? null : style?.OutlineColor ?? defaultOutline;
         if (style?.ShowOutline != false && (style?.ShowOutline == true || style?.OutlineWidth?.ToPoints() != null) && !outline.HasValue) outline = OfficeColor.Black;
@@ -47,56 +49,45 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeShape baseShape = shape.Clone();
         baseShape.StrokeLineJoin = style?.OutlineJoin;
         baseShape.FillGradient = style?.GetFillGradient(shape.Width, shape.Height);
-        if (spherical && fill.HasValue && baseShape.FillGradient == null && style?.Hatch == null) baseShape.FillRadialGradient = CreateSphereGradient(fill.Value);
-        AddShape(drawing, baseShape, x, y, fill, style?.Hatch == null ? outline : null,
-            style?.Hatch == null && outline.HasValue ? width : 0);
-        AddShapeEffects(drawing, drawing.Elements.Count - 1, style);
-        if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {
-            OfficeClipPath clip;
-            if (shape.Kind == OfficeShapeKind.Ellipse) {
-                clip = OfficeClipPath.Path(OfficeShapePresets.CreateEllipsePath(shape.Width / 2D, shape.Height / 2D,
-                    shape.Width / 2D, shape.Height / 2D, clockwise: true));
-            } else if (shape.Kind == OfficeShapeKind.Path) clip = OfficeClipPath.Path(shape.PathCommands);
-            else if (shape.Kind == OfficeShapeKind.Polygon) {
-                var commands = shape.Points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToList();
-                commands.Add(OfficePathCommand.Close());
-                clip = OfficeClipPath.Path(commands);
-            } else clip = OfficeClipPath.Rectangle(shape.Width, shape.Height);
-            AddPointHatch(drawing, x, y, shape.Width, shape.Height, clip, hatch, style.HatchColor!.Value);
-            if (outline.HasValue) {
-                shape.StrokeLineJoin = style?.OutlineJoin;
-                AddShape(drawing, shape, x, y, null, outline, width);
-            }
+        if (spherical && fill.HasValue && style?.HasDrawnFill != true) baseShape.FillRadialGradient = CreateSphereGradient(fill.Value);
+        if (drawn is OfficeChartPathFill circles && UsesCircles(circles, shape, slice)) {
+            baseShape.FillRadialGradient = circles.CreateCircles(shape.Width, shape.Height);
+            drawn = null;
+        }
+        int added = drawing.Elements.Count;
+        AddShape(drawing, baseShape, x, y, drawn == null ? fill : drawn.Base, drawn == null ? outline : null, drawn == null && outline.HasValue ? width : 0);
+        AddShapeEffects(drawing, added, style);
+        if (drawn == null) return;
+        if (shape.Width > 0 && shape.Height > 0) AddShapeFill(drawing, shape, x, y, drawn, bar);
+        if (outline.HasValue && width > 0D) {
+            shape.StrokeLineJoin = style?.OutlineJoin;
+            AddShape(drawing, shape, x, y, null, outline, width);
         }
     }
 
     private static void AddStyledPointPolygon(OfficeDrawing drawing, IReadOnlyList<OfficePoint> points,
         OfficeColor color, OfficeChartPointStyle? pointStyle, OfficeColor? defaultOutline, double defaultWidth) {
+        if (pointStyle?.Fill != null) {
+            double left = points.Min(point => point.X), top = points.Min(point => point.Y);
+            // A polygon without an area adds no shape.
+            if (points.Max(point => point.X) > left && points.Max(point => point.Y) > top)
+                AddStyledPointShape(drawing, OfficeShape.Polygon(points), left, top, color, pointStyle, defaultOutline, defaultWidth);
+            return;
+        }
         OfficeColor? fill = pointStyle?.NoFill == true ? null : pointStyle?.FillColor ?? color;
         OfficeColor? outline = pointStyle?.ShowOutline == false ? null : pointStyle?.OutlineColor ?? defaultOutline;
         double outlineWidth = pointStyle?.OutlineWidth?.ToPoints() ?? defaultWidth;
         if (pointStyle?.ShowOutline != false && (pointStyle?.ShowOutline == true || pointStyle?.OutlineWidth?.ToPoints() != null) && !outline.HasValue) outline = OfficeColor.Black;
         if (outline.HasValue && outlineWidth <= 0 && (pointStyle?.ShowOutline == true || pointStyle?.OutlineColor != null)) outlineWidth = 0.75;
-        // A polygon without an area adds no shape.
         int start = drawing.Elements.Count;
-        if (pointStyle?.Hatch == null) {
-            AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
-                strokeLineJoin: pointStyle?.OutlineJoin, fillStyle: pointStyle);
-            AddShapeEffects(drawing, start, pointStyle);
-            return;
-        }
-        AddPolygonShape(drawing, points, fill, null, 0);
+        AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
+            strokeLineJoin: pointStyle?.OutlineJoin, fillStyle: pointStyle);
         AddShapeEffects(drawing, start, pointStyle);
-        if (pointStyle?.Hatch is OfficeChartHatchPattern hatch) {
-            AddPointHatch(drawing, points, hatch, pointStyle.HatchColor!.Value);
-        }
-        if (outline.HasValue && outlineWidth > 0) AddPolygonShape(drawing, points, null, outline, outlineWidth,
-            strokeLineJoin: pointStyle?.OutlineJoin);
     }
 
     /// <summary>Adds a styled closed path, such as a pie slice, given in chart coordinates.</summary>
     private static void AddStyledPointPath(OfficeDrawing drawing, IReadOnlyList<OfficePathCommand> commands,
-        OfficeColor color, OfficeChartPointStyle? pointStyle, OfficeColor? defaultOutline, double defaultWidth) {
+        OfficeColor color, OfficeChartPointStyle? pointStyle, OfficeColor? defaultOutline, double defaultWidth, bool slice = false) {
         double minX = double.PositiveInfinity, minY = double.PositiveInfinity;
         double maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
         foreach (OfficePathCommand command in commands) {
@@ -106,7 +97,7 @@ public static partial class OfficeChartDrawingRenderer {
             if (command.Kind == OfficePathCommandKind.CubicBezierTo) Include(command.ControlPoint2);
         }
         if (!(maxX > minX) || !(maxY > minY)) return;
-        AddStyledPointShape(drawing, OfficeShape.Path(commands), minX, minY, color, pointStyle, defaultOutline, defaultWidth);
+        AddStyledPointShape(drawing, OfficeShape.Path(commands), minX, minY, color, pointStyle, defaultOutline, defaultWidth, slice: slice);
 
         void Include(OfficePoint point) {
             minX = Math.Min(minX, point.X); minY = Math.Min(minY, point.Y);
@@ -123,43 +114,5 @@ public static partial class OfficeChartDrawingRenderer {
         AddStyledPointPolygon(drawing, new[] { new OfficePoint(x, y), new OfficePoint(x + size, y),
             new OfficePoint(x + size, y + size), new OfficePoint(x, y + size) }, color, style.WithoutShadow(),
             OfficeColor.White, 0.5D);
-    }
-
-    private static void AddPointHatch(OfficeDrawing drawing, IReadOnlyList<OfficePoint> points,
-        OfficeChartHatchPattern hatch, OfficeColor color) {
-        double left = points.Min(point => point.X), top = points.Min(point => point.Y);
-        double width = points.Max(point => point.X) - left, height = points.Max(point => point.Y) - top;
-        if (width <= 0 || height <= 0) return;
-        var commands = new List<OfficePathCommand> { OfficePathCommand.MoveTo(points[0].X - left, points[0].Y - top) };
-        for (int index = 1; index < points.Count; index++)
-            commands.Add(OfficePathCommand.LineTo(points[index].X - left, points[index].Y - top));
-        commands.Add(OfficePathCommand.Close());
-        AddPointHatch(drawing, left, top, width, height, OfficeClipPath.Path(commands), hatch, color);
-    }
-
-    private static void AddPointHatch(OfficeDrawing drawing, double left, double top, double width, double height,
-        OfficeClipPath clip, OfficeChartHatchPattern hatch, OfficeColor color) {
-        var strokes = new OfficeDrawing(width, height);
-        // Keep cost bounded for large chart frames while maintaining a readable normal-size hatch.
-        double step = Math.Max(6, (width + height) / 512);
-        if (hatch == OfficeChartHatchPattern.WideForwardDiagonal) step = Math.Max(7D, step);
-        void Line(double x1, double y1, double x2, double y2) =>
-            AddShape(strokes, OfficeShape.Line(x1, y1, x2, y2), Math.Min(x1, x2), Math.Min(y1, y2), null, color, 0.75);
-        if (hatch == OfficeChartHatchPattern.Horizontal || hatch == OfficeChartHatchPattern.Cross)
-            for (double y = Math.Min(step / 2, height / 2); y < height; y += step) Line(0, y, width, y);
-        if (hatch == OfficeChartHatchPattern.Vertical || hatch == OfficeChartHatchPattern.Cross)
-            for (double x = Math.Min(step / 2, width / 2); x < width; x += step) Line(x, 0, x, height);
-        if (hatch == OfficeChartHatchPattern.ForwardDiagonal || hatch == OfficeChartHatchPattern.WideForwardDiagonal ||
-            hatch == OfficeChartHatchPattern.DiagonalCross)
-            for (double sum = Math.Min(step / 2, (width + height) / 2); sum < width + height; sum += step) {
-                double x1 = Math.Max(0, sum - height), x2 = Math.Min(width, sum);
-                Line(x1, sum - x1, x2, sum - x2);
-            }
-        if (hatch == OfficeChartHatchPattern.BackwardDiagonal || hatch == OfficeChartHatchPattern.DiagonalCross)
-            for (double offset = Math.Min(-height + step / 2, (width - height) / 2); offset < width; offset += step) {
-                double x1 = Math.Max(0, offset), x2 = Math.Min(width, offset + height);
-                Line(x1, x1 - offset, x2, x2 - offset);
-            }
-        drawing.AddClippedDrawing(strokes, left, top, clip);
     }
 }

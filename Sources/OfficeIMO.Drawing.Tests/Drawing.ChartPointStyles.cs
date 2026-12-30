@@ -360,6 +360,33 @@ public sealed class DrawingChartPointStylesTests {
     private static bool IsPurpleStroke(OfficeColor pixel) =>
         pixel.R < 200 && pixel.G < 150 && pixel.B > pixel.G + 40 && pixel.R > pixel.G + 20;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ManyBarsShareTheImageOfTheirFillInSvg(bool pattern) {
+        var noise = new OfficeRasterImage(64, 64);
+        for (int i = 0; i < 4096; i++) noise.SetPixel(i % 64, i / 64, OfficeColor.FromRgb((byte)(i * 7919 >> 3), (byte)(i * 104729 >> 5), (byte)(i * 1299709 >> 7)));
+        OfficeChartFill fill = pattern ? new OfficeChartPatternFill(OfficePresetPatternType.Weave, OfficeColor.Red, OfficeColor.White)
+            : new OfficeChartPictureFill(new OfficeChartPicture(OfficeRasterImageEncoder.Encode(noise, OfficeImageExportFormat.Png), "image/png", 48D, 48D), OfficeChartPictureLayout.Stack);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
+            Enumerable.Range(1, 60).Select(value => "C" + value).ToArray(),
+            new[] { new OfficeSeries("S", Enumerable.Range(1, 60).Select(value => (double)value).ToArray()) { SeriesStyle = OfficeChartPointStyle.CreateFilled(fill) } }))));
+
+        Assert.Equal(1, svg.Split(new[] { "data:image/png" }, StringSplitOptions.None).Length - 1);
+        Assert.True(svg.Split(new[] { "<use" }, StringSplitOptions.None).Length > 60);
+    }
+
+    [Fact]
+    public void AnInvertedFillSwapsPatternColorsAndTurnsAGradientAround() {
+        OfficeGradientStop[] stops = [new(0D, OfficeColor.Red), new(0.25D, OfficeColor.Green), new(1D, OfficeColor.Blue)];
+        var pattern = (OfficeChartPatternFill)OfficeChartPointStyle.CreateFilled(new OfficeChartPatternFill(OfficePresetPatternType.Wave, OfficeColor.Red, OfficeColor.Blue)).InvertFill().Fill!;
+        var path = (OfficeChartPathFill)OfficeChartPointStyle.CreateFilled(new OfficeChartPathFill(OfficeChartGradientPath.Circle, new(0.5D, 0.5D, 0.5D, 0.5D), default, stops)).InvertFill().Fill!;
+
+        Assert.Equal((OfficeColor.Blue, OfficeColor.Red), (pattern.Foreground, pattern.Background));
+        Assert.Equal(new[] { (0D, OfficeColor.Blue), (0.75D, OfficeColor.Green), (1D, OfficeColor.Red) }, path.Stops.Select(stop => (stop.Offset, stop.Color)));
+    }
+
     [Fact]
     public void FilledRadarKeepsTheHatchOfItsSeries() {
         OfficeColor lines = OfficeColor.FromRgb(9, 8, 7);

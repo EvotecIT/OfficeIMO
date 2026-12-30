@@ -69,12 +69,15 @@ namespace OfficeIMO.OpenXml.Internal {
             internal OfficeStrokeDashStyle? Dash { get; }
             internal bool NoFill { get; }
             internal bool NoOutline { get; }
+            internal OfficeChartPointStyle? Paint { get; init; }
         }
 
-        private static Surface ReadSurface(OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap) {
+        private static Surface ReadSurface(OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap, bool area = false) {
             if (properties.IsNone) return default;
+            OfficeChartPointStyle? paint = area ? OfficeOpenXmlChartFills.ReadSurface(properties, scheme, colorMap) : null;
             // An empty effect list, as Office writes on most chart surfaces, draws nothing.
             if (properties.Children().ToList().Any(child => !child.IsDrawing("solidFill") && !child.IsDrawing("noFill") && !child.IsDrawing("ln") &&
+                !(paint != null && (child.IsDrawing("gradFill") || child.IsDrawing("pattFill") || child.IsDrawing("blipFill"))) &&
                 !(child.IsDrawing("effectLst") && !child.HasChildElements())))
                 OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported fill or effect.",
                     "A chart surface fill or effect the renderer cannot draw is left out.");
@@ -115,7 +118,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var dash = ReadDash(outline);
             if (!outline.Child(NsA, "prstDash").IsNone && !dash.HasValue)
                 throw new NotSupportedException("The chart outline dash pattern cannot be projected.");
-            return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone);
+            return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone) { Paint = paint };
         }
 
         /// <summary>

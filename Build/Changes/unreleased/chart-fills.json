@@ -1,0 +1,14 @@
+{
+  "kind": "changed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts draw path gradients, picture fills, all preset patterns, and gradients, patterns and pictures of markers, inverted bars and the chart and plot area as Office does, in images, SVG and PDF. Hatches set through `OfficeChartPointStyle` now have the look of the Office pattern instead of thin lines."
+}

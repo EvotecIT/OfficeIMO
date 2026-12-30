@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel {
             OfficeColor? chartFill = TryGetSolidFill(chartAreaProperties, workbookPart, out OfficeColor resolvedChartFill) ? resolvedChartFill : null;
             OfficeColor? chartLine = TryGetSolidLine(chartAreaProperties, workbookPart, out OfficeColor resolvedChartLine) ? resolvedChartLine : null;
             OfficeColor? plotFill = TryGetSolidFill(plotAreaProperties, workbookPart, out OfficeColor resolvedPlotFill) ? resolvedPlotFill : null;
+            OfficeChartPointStyle? chartPaint = ImageExportReadSurfaceFill(chartAreaProperties, workbookPart), plotPaint = ImageExportReadSurfaceFill(plotAreaProperties, workbookPart);
             OfficeColor? plotLine = TryGetSolidLine(plotAreaProperties, workbookPart, out OfficeColor resolvedPlotLine) ? resolvedPlotLine : null;
             OfficeXmlNode categoryAxis = plotArea.IsNone ? OfficeXmlNode.None : ResolveImageExportCategoryAxis(plotArea);
             OfficeXmlNode valueAxis = plotArea.IsNone ? OfficeXmlNode.None : ResolveImageExportValueAxis(plotArea);
@@ -71,7 +72,8 @@ namespace OfficeIMO.Excel {
             OfficeOpenXmlChartAutomaticFrame automatic = ImageExportAutomaticFrame(chartSpace, workbookPart);
             var style = new OfficeChartStyle() {
                 SeriesPalette = radialPalette,
-                BackgroundColor = OfficeChartValues.Or(chartFill, automatic.Background),
+                BackgroundColor = OfficeChartValues.Or(chartFill ?? chartPaint?.FillColor, automatic.Background),
+                BackgroundFill = chartPaint,
                 BorderColor = OfficeChartValues.Or(chartLine, automatic.Border),
                 TextColor = OfficeChartValues.Or(chartText.Color, automatic.Text),
                 MutedTextColor = OfficeChartValues.Or(mutedTextColor ?? chartText.Color, automatic.Text),
@@ -80,7 +82,8 @@ namespace OfficeIMO.Excel {
                 TitleFontFamily = titleFontFamily,
                 TitleFontSize = OfficeLength.Points(titleFontSize ?? OfficeOpenXmlChartAutomaticFrame.PlainTitleSize),
                 TitleFontStyle = titleFontStyle,
-                PlotAreaBackgroundColor = HasNoFill(plotAreaProperties) ? null : plotFill ?? automatic.PlotBackground,
+                PlotAreaBackgroundColor = HasNoFill(plotAreaProperties) ? null : plotFill ?? plotPaint?.FillColor ?? automatic.PlotBackground,
+                PlotAreaFill = plotPaint,
                 PlotAreaBorderColor = plotLine,
                 ChartBorderWidth = OfficeChartValues.Points(chartLineWidth ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 PlotAreaBorderWidth = OfficeChartValues.Points(plotLineWidth),
@@ -345,7 +348,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode properties = series.Child(C, "spPr");
                 if (properties.Exists) {
                     style.SeriesStyle = ImageExportReadSeriesStyle(series, scheme);
-                    style.SeriesColorArgb = style.SeriesStyle?.FillGradient != null && style.SeriesStyle.FillColor is OfficeColor gradientColor
+                    style.SeriesColorArgb = (style.SeriesStyle?.FillGradient != null || style.SeriesStyle?.Fill is OfficeChartPathFill) && style.SeriesStyle.FillColor is OfficeColor gradientColor
                         ? gradientColor.ToRgbHex() : GetImageExportSeriesColor(properties, workbookPart);
                     style.SeriesLineWidth = GetImageExportSeriesLineWidth(properties);
                     style.SeriesLineDashStyle = GetImageExportSeriesLineDashStyle(properties);
@@ -670,6 +673,8 @@ namespace OfficeIMO.Excel {
                 case "auto":
                 case "circle":
                     return OfficeChartMarkerShape.Circle;
+                case "picture":
+                    return OfficeChartMarkerShape.Picture;
                 case "square":
                     return OfficeChartMarkerShape.Square;
                 case "diamond":
@@ -1201,7 +1206,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (child.Is(A, "noFill")) {
+                if (child.Is(A, "noFill") || ImageExportReadSurfaceFill(properties, workbookPart) != null && (child.Is(A, "gradFill") || child.Is(A, "pattFill") || child.Is(A, "blipFill"))) {
                     continue;
                 }
 
@@ -1344,7 +1349,8 @@ namespace OfficeIMO.Excel {
                 symbol != "plus" &&
                 symbol != "x" &&
                 symbol != "star" &&
-                symbol != "none") {
+                symbol != "none" &&
+                !(symbol == "picture" && ImageExportIsDrawnFill(marker.Child(C, "spPr").Child(A, "blipFill"), workbookPart))) {
                 return false;
             }
 
@@ -1363,6 +1369,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode child in properties.Children()) {
                 if (IsNeutralImageExportShapeNode(child)) continue;
                 if (child.Is(A, "noFill")) continue;
+                if (ImageExportIsDrawnFill(child, workbookPart)) continue;
                 if ((child.Is(A, "effectLst") || child.Is(A, "scene3d") || child.Is(A, "sp3d")) &&
                     OfficeOpenXmlChartPointStyles.IsSupportedEffect(child, ImageExportColorScheme(workbookPart))) continue;
                 if (child.Is(A, "solidFill")) {

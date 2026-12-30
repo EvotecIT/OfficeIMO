@@ -25,6 +25,9 @@ internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers
     /// <summary>The shadow and bevel of the markers.</summary>
     internal OfficeChartEffects? MarkerEffects { get; init; }
 
+    /// <summary>The pattern, gradient or picture of the markers.</summary>
+    internal OfficeChartPointStyle? MarkerFill { get; init; }
+
     internal OfficeSeriesLineDetails WithoutMarkerShadow() =>
         MarkerEffects?.Shadow == null ? this : this with { MarkerEffects = MarkerEffects with { Shadow = null } };
 }

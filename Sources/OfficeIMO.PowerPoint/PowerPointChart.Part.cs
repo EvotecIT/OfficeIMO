@@ -124,6 +124,12 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        public Stream? OpenImage(string id) {
+            foreach (PowerPointRelationship relationship in _part.InternalRelationships())
+                if (relationship.Id == id) return relationship.TargetPart.OpenRead();
+            return null;
+        }
+
         private const string NotesMasterRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster";
 
         private static OfficeXmlNode OverrideMap(OfficeXmlNode root) =>

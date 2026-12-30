@@ -777,6 +777,8 @@ namespace OfficeIMO.Excel.OpenXml {
 
         public bool IsExternalRelationship(string? id) => _part.ReferenceRelationships().Any(relationship => relationship.External && relationship.Id == id);
 
+        public Stream? OpenImage(string id) => _part.GetPartById(id) is { IsNone: false } image ? image.OpenRead() : null;
+
         // The chart space is the part's tree, which the package writes when it saves.
         public void MarkEdited() { }
 
