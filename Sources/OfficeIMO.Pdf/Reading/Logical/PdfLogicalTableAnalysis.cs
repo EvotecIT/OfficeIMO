@@ -398,7 +398,7 @@ public static class PdfLogicalTableAnalysis {
 
     /// <summary>
     /// A first row whose cells are filled or bold while the next row is styled differently is a header row, as
-    /// drawn by most report and invoice generators. Rows of values alone never qualify.
+    /// drawn by most report and invoice generators. Rows of values alone never qualify, nor does an instruction above them.
     /// </summary>
     internal static bool HasStyledHeaderRow(PdfLogicalTable table) {
         IReadOnlyList<IReadOnlyList<PdfLogicalTableCellStyle?>>? styles = table.CellStyles;
@@ -408,6 +408,7 @@ public static class PdfLogicalTableAnalysis {
         for (int column = 0; column < firstRow.Count; column++) {
             string value = firstRow[column]?.Trim() ?? string.Empty;
             if (value.Length == 0) continue;
+            if (IsSentence(value)) return false;
             filled++;
             if (value.Any(char.IsLetter)) textual++;
             PdfLogicalTableCellStyle? header = column < styles[0].Count ? styles[0][column] : null;
@@ -419,6 +420,9 @@ public static class PdfLogicalTableAnalysis {
         }
         return filled > 0 && textual * 2 >= filled && styledHeader * 2 > filled;
     }
+
+    // Labels can end in an abbreviation, such as "Order no."; a sentence has more words before its full stop.
+    private static bool IsSentence(string text) => text[text.Length - 1] is '.' or '!' && text.Count(char.IsWhiteSpace) >= 4;
 
     private static ScopeRepresentation IsTextBlockRepresentedByAnyTable(
         PdfLogicalTextBlock block,
