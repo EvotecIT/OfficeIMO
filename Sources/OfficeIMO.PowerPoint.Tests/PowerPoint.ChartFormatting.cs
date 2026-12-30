@@ -553,6 +553,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LabelsForTheWholeChartReachASeriesWithOneLabelledPoint() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+                    new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
+                .SetSeriesDataLabelForPoint(0, 1, showCategoryName: true)
+                .SetSeriesDataLabels(1, showValue: false, showSeriesName: true)
+                .DataLabels(showValue: true);
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(document));
+            C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
+            Assert.True(labels[0].GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.False(labels[0].Elements<C.DataLabel>().Single().GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.False(labels[1].GetFirstChild<C.ShowValue>()!.Val!.Value);
+        }
+
+        [Fact]
         public void CanApplySeriesDataLabelTemplate() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 

@@ -74,6 +74,24 @@ internal static class OfficeOpenXmlChartDataLabels {
         return labels;
     }
 
+    /// <summary>
+    /// Passes labels that were switched on for a chart group to its series whose own labels show nothing, as they do after
+    /// a label for one point. Office would leave those series without labels. Series that show something keep their choice.
+    /// </summary>
+    internal static void ShowInSeries(OfficeXmlNode groupLabels) {
+        if (groupLabels.Parent.Is(NsC, "ser") || groupLabels.Is(NsC, "dLbl")) return;
+        foreach (OfficeXmlNode series in groupLabels.Parent.Children(NsC, "ser")) {
+            OfficeXmlNode labels = series.Child(NsC, "dLbls");
+            if (labels.IsNone || !ContentFlags.All(flag => labels.Child(NsC, flag).BoolVal() == false)) continue;
+            foreach (string name in CopiedSettings) {
+                OfficeXmlNode setting = groupLabels.Child(NsC, name);
+                if (setting.Exists && labels.Child(NsC, name).IsNone) SetOrdered(labels, setting.Clone(), CDLblsView.Order);
+            }
+            foreach (string flag in ContentFlags)
+                SetFlag(labels, flag, groupLabels.Child(NsC, flag).BoolVal() == true, CDLblsView.Order);
+        }
+    }
+
     /// <summary>The <c>c:dLbl</c> override for one point of a series, added after the existing overrides when missing.</summary>
     internal static OfficeXmlNode EnsureLabel(OfficeXmlNode series, int pointIndex) {
         OfficeXmlNode labels = EnsureLabelsForPoint(series);
@@ -230,6 +248,8 @@ internal static class OfficeOpenXmlChartDataLabels {
         SetFlag(labels, "showSerName", template.ShowSeriesName, order);
         SetFlag(labels, "showPercent", template.ShowPercent, order);
         SetFlag(labels, "showBubbleSize", template.ShowBubbleSize, order);
+        if (template.ShowLegendKey == true || template.ShowValue == true || template.ShowCategoryName == true ||
+            template.ShowSeriesName == true || template.ShowPercent == true || template.ShowBubbleSize == true) ShowInSeries(labels);
 
         if (template.Separator != null) {
             OfficeXmlNode separator = labels.CreateElement(NsC, "separator");

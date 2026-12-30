@@ -38,6 +38,12 @@ public sealed class WordSharedChartAuthoringTests {
         WordChart chart = document.AddChart(OfficeChartType.ColumnStacked100, Data(OfficeChartType.ColumnStacked100, 0));
         Assert.Equal("0%", ValueFormat());
 
+        // A format of the caller stays while the chart keeps its type.
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "General");
+        chart.UpdateData(Data(OfficeChartType.ColumnStacked100, 5));
+        Assert.Equal("General", ValueFormat());
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "0%");
+
         chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Results", new[] { 1d, 2d }) { ChartType = OfficeChartType.ColumnClustered } }));
         Assert.Equal("General", ValueFormat());
 

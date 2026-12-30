@@ -318,7 +318,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode format = axis.Child(NsC, "numFmt");
             string? current = format.Attribute("formatCode"), wanted = generated.Child(NsC, "numFmt").Attribute("formatCode");
             if (format.Exists && wanted != null && current != wanted &&
-                (wanted == PercentAxisFormat ? current == "General" : sourcePercent && current == PercentAxisFormat))
+                (wanted == PercentAxisFormat ? !sourcePercent && current == "General" : sourcePercent && current == PercentAxisFormat))
                 format.SetAttribute("formatCode", wanted);
         }
 

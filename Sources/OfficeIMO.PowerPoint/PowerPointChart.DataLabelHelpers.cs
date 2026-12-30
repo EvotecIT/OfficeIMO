@@ -38,6 +38,8 @@ namespace OfficeIMO.PowerPoint {
             ReplaceValChild(labels, "showPercent", showPercent);
             ReplaceValChild(labels, "showBubbleSize", false);
             NormalizeDataLabelsOrder(labels);
+            if (showLegendKey || showValue || showCategoryName || showSeriesName || showPercent)
+                OfficeOpenXmlChartDataLabels.ShowInSeries(labels);
         }
 
         private static void SetDataLabelPosition(OfficeXmlNode labels, OfficeChartDataLabelPosition? position) {
