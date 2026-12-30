@@ -191,7 +191,7 @@ namespace OfficeIMO.OpenXml.Internal {
             } catch (NotSupportedException exception) {
                 OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
                 OfficeOpenXmlChartFidelityScope.Record("The unit of a value axis is drawn with the automatic text format: " + exception.Message);
-                format = default;
+                format = ReadAutomaticUnitText(chart, scheme);
             }
             if (label.Child(NsC, "layout").Child(NsC, "manualLayout").Children().ToList().Count > 0)
                 OfficeOpenXmlChartFidelityScope.Record("A unit of a value axis that was moved is drawn in its automatic position.");
@@ -204,6 +204,19 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!typed.IsNone) body = typed;
             return new OfficeChartUnitLabel(text, format.Color ?? OfficeColor.Black, format.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize, format.Family,
                 format.Style ?? OfficeFontStyle.Bold, ReadTurn(body));
+        }
+
+        /// <summary>The bold text of the chart, or the automatic one if that cannot be drawn either.</summary>
+        private static NativeText ReadAutomaticUnitText(OfficeXmlNode chart, OfficeXmlNode scheme) {
+            IOfficeChartPart? part = ChartPartOf(chart);
+            OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
+            var automatic = new NativeText(OfficeOpenXmlChartAutomaticFrame.TextSize, OfficeFontStyle.Bold,
+                OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap).Text, null);
+            try {
+                return ReadTextPropertyDefaults(automatic, chart.Parent.Child(NsC, "txPr"), scheme, colorMap);
+            } catch (NotSupportedException) {
+                return automatic;
+            }
         }
 
         // Quarter turns are drawn; others are brought to the closest one.

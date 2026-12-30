@@ -180,6 +180,16 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.Equal(expected, AllTexts(drawing).Any(text => double.TryParse(text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double value) && value >= 142D));
     }
 
+    // The median lies beyond the end of the axis and the lower numbers do not.
+    [Fact]
+    public void LabelsOfABoxAreLeftOutOneByOneBeyondTheAxis() {
+        OfficeDrawing drawing = Render(OfficeChartType.BoxWhisker, Enumerable.Repeat("A", 5).ToArray(), new OfficeChartLayout {
+            ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true, ShowValueAxisLabels = false, VerticalAxisMaximum = 15D, ShowDataLabelsOverMaximum = false
+        }, new OfficeSeries("Marks", new[] { 0D, 10D, 20D, 30D, 40D }));
+
+        Assert.Equal(new[] { "0", "5" }, AllTexts(drawing).Where(text => double.TryParse(text, out _)));
+    }
+
     private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
         drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
 

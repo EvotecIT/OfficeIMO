@@ -168,7 +168,7 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficePoint end = values[values.Count - 1].Item2;
                 double labels = values.Max(value => MeasureAxisLabelWidth(value.Item1, valueLayout)) + 4D + UnitLabelGap, box = GetAxisLabelBoxHeight(valueLayout);
                 if (space.Horizontal) AddUnitBlock(space.Drawing, block, end.X - HorizontalUnitInset - block.Width, valueLabelsHigh ? end.Y - 5D - box - block.Height : end.Y + 4D + box, valueStyle);
-                else AddUnitBlock(space.Drawing, block, labelSide > 0.5D ? end.X + labels : end.X - labels - block.Width, end.Y + VerticalUnitInset, valueStyle);
+                else AddUnitBlock(space.Drawing, block, GetOutward(labelSide, labelDepth) > 0D ? end.X + labels : end.X - labels - block.Width, end.Y + VerticalUnitInset, valueStyle);
             } else if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
                 double unitWidth = MeasureAxisLabelWidth(units, valueLayout) + 4D;

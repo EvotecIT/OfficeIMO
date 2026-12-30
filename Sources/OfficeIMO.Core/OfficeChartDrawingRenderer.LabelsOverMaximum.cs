@@ -24,7 +24,8 @@ public static partial class OfficeChartDrawingRenderer {
                 for (int i = 0; i < current.XValues.Count; i++)
                     if (current.XValues[i] > xMaximum) hidden.Add((s, i));
             }
-            if (!maximum.HasValue) continue;
+            // Every number of a box has a label of its own, which is left out where it lies beyond the axis.
+            if (!maximum.HasValue || current.Boxes != null) continue;
             if (IsStackedForLabelMaximum(kind)) {
                 if (!stacks.TryGetValue((kind, current.AxisGroup), out List<int>? members))
                     stacks.Add((kind, current.AxisGroup), members = new List<int>());

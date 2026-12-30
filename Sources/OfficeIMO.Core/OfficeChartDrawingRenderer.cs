@@ -425,6 +425,9 @@ public static partial class OfficeChartDrawingRenderer {
                 spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D + (verticalAxisLabelsHigh ? 0D : units.VerticalWidth));
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
                 spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
+                // Seen from behind, the labels and the unit stand on the other side, and so does their room.
+                if (!barChart && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
+                    spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - labelRoom - 7D - units.VerticalWidth);
                 spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
                 if (replacesCategoryLabels) {
                     // The table hangs on the front edge of the floor, or stands below the names along a floor that is seen askew.
