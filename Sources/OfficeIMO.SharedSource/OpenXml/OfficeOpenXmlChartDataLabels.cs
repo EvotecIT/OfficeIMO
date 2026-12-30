@@ -114,14 +114,18 @@ internal static class OfficeOpenXmlChartDataLabels {
         group.RemoveChildren(NsC, "dLbls");
     }
 
-    // The c:dLbls of the series whose content is the same as the content of the group's labels.
+    // The c:dLbls of the series whose content is the same as the content of the group's labels. Labels from cells are a
+    // choice of the series, although all of its flags can be off.
     private static List<OfficeXmlNode> FollowingSeries(OfficeXmlNode group) {
         OfficeXmlNode groupLabels = group.Child(NsC, "dLbls");
         return group.Children(NsC, "ser").ToList().Select(series => series.Child(NsC, "dLbls")).Where(labels =>
-            labels.Exists && ContentFlags.All(flag => labels.Child(NsC, flag).Exists && Shows(labels, flag) == Shows(groupLabels, flag))).ToList();
+            labels.Exists && !ShowsCells(labels) && ContentFlags.All(flag => labels.Child(NsC, flag).Exists && Shows(labels, flag) == Shows(groupLabels, flag))).ToList();
     }
 
     private static bool Shows(OfficeXmlNode labels, string flag) => labels.Child(NsC, flag) is { IsNone: false } value && value.BoolVal() != false;
+
+    private static bool ShowsCells(OfficeXmlNode labels) => labels.Child(NsC, "extLst").Children(NsC, "ext").ToList()
+        .Any(extension => extension.Children().ToList().Any(child => child.LocalName == "showDataLabelsRange" && child.NamespaceUri == C15Uri && child.BoolVal() != false));
 
     private static string? Markup(OfficeXmlNode labels, string name) => labels.Child(NsC, name) is { IsNone: false } setting ? setting.OuterXmlText() : null;
 

@@ -51,6 +51,20 @@ public sealed class WordSharedChartAuthoringTests {
         chart.UpdateData(Data(OfficeChartType.ColumnClustered, 5));
         Assert.Equal("0%", ValueFormat());
 
+        // An axis that no series used says nothing about the type before.
+        WordChartXml.Edit(document, chart, space => {
+            C.ValueAxis unused = (C.ValueAxis)space.Descendants<C.ValueAxis>().Single().CloneNode(true);
+            unused.AxisId!.Val = 987654U;
+            unused.AxisPosition!.Val = C.AxisPositionValues.Right;
+            unused.NumberingFormat!.FormatCode = "General";
+            space.Descendants<C.PlotArea>().Single().InsertAfter(unused, space.Descendants<C.ValueAxis>().Single());
+        });
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Results", new[] { 1d, 2d }) { ChartType = OfficeChartType.ColumnClustered },
+            new OfficeSeries("Share", new[] { 3d, 4d }) { ChartType = OfficeChartType.ColumnStacked100, AxisGroup = OfficeChartAxisGroup.Secondary }
+        }));
+        Assert.Equal("0%", WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).NumberingFormat!.FormatCode!.Value);
+
         string? ValueFormat() => WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode!.Value;
     }
 

@@ -562,6 +562,7 @@ namespace OfficeIMO.Tests {
         [InlineData("point,values,off,categories", "showCatName")]
         [InlineData("point,values,clear", "")]
         [InlineData("values,point,clear,values", "showVal")]
+        [InlineData("point,bars,dashes", "showCatName")]
         [InlineData("point,callouts", "showVal", true)]
         [InlineData("callouts,point", "showVal", true)]
         [InlineData("point,callouts,no callouts", "")]
@@ -577,6 +578,8 @@ namespace OfficeIMO.Tests {
                     "categories" => chart.DataLabels(showValue: false, showCategoryName: true),
                     "off" => chart.DataLabels(showValue: false),
                     "clear" => chart.ClearDataLabels(),
+                    "bars" => chart.DataLabelTemplate(new OfficeChartDataLabelTemplate { Separator = " | ", Position = OfficeChartDataLabelPosition.Center }),
+                    "dashes" => chart.DataLabelTemplate(new OfficeChartDataLabelTemplate { ShowCategoryName = true, Separator = " - ", Position = OfficeChartDataLabelPosition.InsideEnd }),
                     _ => chart.DataLabelCallouts(call == "callouts")
                 };
             }
@@ -592,6 +595,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(shown, Shown(labels[0]));
             Assert.Contains("showLegendKey", Shown(point));
             Assert.Equal("showSerName", Shown(labels[1]));
+            C.DataLabels? group = labels[0].Ancestors<C.BarChart>().Single().GetFirstChild<C.DataLabels>();
+            Assert.Equal(group?.GetFirstChild<C.Separator>()?.Text, labels[0].GetFirstChild<C.Separator>()?.Text);
+            Assert.Equal(group?.GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText, labels[0].GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText);
             Assert.All(new DocumentFormat.OpenXml.OpenXmlElement[] { point, labels[0] }, owner =>
                 Assert.Equal(callouts, owner.ChildElements.Where(child => child.LocalName == "extLst").Any(list => list.InnerXml.Contains("wedgeRectCallout"))));
         }
