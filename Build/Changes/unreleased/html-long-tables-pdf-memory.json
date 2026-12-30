@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Saving HTML with very long tables as PDF needs much less memory, because each page is released once it is written."
+}

@@ -140,9 +140,13 @@ public static partial class HtmlComputedStyleEngine {
     private static string SelectorIdentityKey(string value, bool quirksMode) =>
         quirksMode ? OfficeIMO.Html.Css.HtmlCssAscii.ToLowerInvariant(value) : value;
 
+    // Reading the class list of an element builds one that stays with the element, so elements without a class are left alone.
+    private static IEnumerable<string> GetClasses(IElement element) =>
+        string.IsNullOrEmpty(element.ClassName) ? Array.Empty<string>() : element.ClassList;
+
     private static bool MatchesClass(IElement element, string name) {
-        if (!UsesQuirksIdClassMatching(element.Owner)) return element.ClassList.Contains(name);
-        foreach (string token in element.ClassList)
+        if (!UsesQuirksIdClassMatching(element.Owner)) return !string.IsNullOrEmpty(element.ClassName) && element.ClassList.Contains(name);
+        foreach (string token in GetClasses(element))
             if (OfficeIMO.Html.Css.HtmlCssAscii.EqualsIgnoreCase(token, name)) return true;
         return false;
     }

@@ -212,11 +212,12 @@ internal static partial class HtmlPdfRenderedConverter {
         HtmlConversionDocument document,
         PreparedPdfRequest prepared,
         HtmlRenderOptions resolved,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool paintsWhileSaving = false) {
         HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(
             document, prepared.Request, resolved, cancellationToken);
         return CheckAccessibility(
-            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered),
+            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken, paintsWhileSaving: paintsWhileSaving).WithRenderResult(rendered),
             (HtmlPdfExportOptions)resolved, cancellationToken);
     }
 
@@ -224,11 +225,12 @@ internal static partial class HtmlPdfRenderedConverter {
         HtmlConversionDocument document,
         PreparedPdfRequest prepared,
         HtmlRenderOptions resolved,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool paintsWhileSaving = false) {
         HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
             document, prepared.Request, resolved, cancellationToken).ConfigureAwait(false);
         return CheckAccessibility(
-            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered),
+            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken, paintsWhileSaving: paintsWhileSaving).WithRenderResult(rendered),
             (HtmlPdfExportOptions)resolved, cancellationToken);
     }
 
@@ -285,7 +287,7 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     internal static HtmlPdfRenderResult CreatePdf(HtmlRenderDocument rendered, HtmlPdfExportOptions options, CancellationToken cancellationToken,
-        IReadOnlyList<HtmlPdfOutlineTarget>? documentOutline = null, PdfImageResourceCache? sharedImages = null, int? sectionOrder = null) {
+        IReadOnlyList<HtmlPdfOutlineTarget>? documentOutline = null, PdfImageResourceCache? sharedImages = null, int? sectionOrder = null, bool paintsWhileSaving = false) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlDiagnosticReport diagnostics = rendered.DiagnosticReport.Clone();
 
@@ -400,12 +402,14 @@ internal static partial class HtmlPdfRenderedConverter {
         ILookup<int, HtmlPdfPageOutline>? documentOutlinesByPage = documentOutline == null ? null
             : ResolveDocumentOutlines(rendered, documentOutline, options.NamedDestinationPrefix, diagnostics, cancellationToken);
         double printLayoutScale = ResolvePrintLayoutScale(options);
+        // A strict conversion serializes the model before it saves it, which would paint such pages once more.
+        paintsWhileSaving &= options.LossPolicy != OfficeLossPolicy.Fail;
         foreach (HtmlRenderPage renderedPage in rendered.Pages) {
             cancellationToken.ThrowIfCancellationRequested();
             double pageWidth = renderedPage.Width * PointsPerCssPixel * printLayoutScale;
             double pageHeight = renderedPage.Height * PointsPerCssPixel * printLayoutScale;
             pdf.Page(page => {
-                webFonts.PageOptions = pdf.CompositionOptions;
+                PdfCore.PdfCreateOptions pageOptions = pdf.CompositionOptions;
                 page.Size(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight))
                     .Margin(global::OfficeIMO.OfficeLength.Points(0D));
                 if (renderedPage.PrintProduction != null) {
@@ -415,7 +419,8 @@ internal static partial class HtmlPdfRenderedConverter {
                         global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(trimInset)),
                         global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(bleedInset))));
                 }
-                page.Canvas(canvas => {
+                void PaintPage(PdfCore.PdfPageCanvas canvas) {
+                    webFonts.PageOptions = pageOptions;
                     // The retained HTML surface already clips its paint at the page edge.
                     // Keep that source boundary outside print and element transforms.
                     void Paint(PdfCore.PdfPageCanvas target) {
@@ -444,7 +449,15 @@ internal static partial class HtmlPdfRenderedConverter {
                     }
                     if (documentOutlinesByPage == null)
                         AddPageOutlines(canvas, headingsByPage[renderedPage.PageNumber], headingDocumentOrder, printLayoutScale, cancellationToken);
-                });
+                }
+                if (!paintsWhileSaving) {
+                    page.Canvas(PaintPage);
+                    return;
+                }
+                // Painting reports each finding once, so only a page without findings paints the same again.
+                int findings = conversionReport.Warnings.Count + diagnostics.Count;
+                page.RepeatableCanvas(PaintPage, () => conversionReport.Warnings.Count + diagnostics.Count == findings,
+                    renderedPage.ReleaseScene, cancellationToken);
             });
         }
 

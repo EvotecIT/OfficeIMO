@@ -102,21 +102,22 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         if (paintTopOverflow < 0D || double.IsNaN(paintTopOverflow) || double.IsInfinity(paintTopOverflow)) {
             throw new ArgumentOutOfRangeException(nameof(paintTopOverflow));
         }
-        LinkBounds = linkBounds;
+        _linkBounds = linkBounds;
         EstimatedFontMetrics = estimatedFontMetrics;
         _values = new ResolvedValues(
             text ?? throw new ArgumentNullException(nameof(text)),
+            semanticNodeId,
+            semanticFragmentOrder,
+            logicalTextOrder,
+            textAdvanceWidth,
+            textPaintWidth);
+        _style = TextStyle.Share(new TextStyle(
             font,
             fontDescriptor ?? OfficeFontFaceDescriptor.FromStyle(font.Style),
             color,
             alignment,
             lineHeight,
             semanticRole,
-            semanticNodeId,
-            semanticFragmentOrder,
-            logicalTextOrder,
-            textAdvanceWidth,
-            textPaintWidth,
             bidiVisualOrderResolved,
             underlineStyle != OfficeTextDecorationStyle.None
                 ? underlineStyle
@@ -136,26 +137,30 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             baselineOffset,
             paintTopOverflow,
             paintOnly,
-            ordinaryLineCarrier);
+            ordinaryLineCarrier));
     }
 
     // Placement copies a text visual several times. Copies differ only in position and paint order, so
     // they share everything the layout resolved for the text.
-    private ResolvedValues _values;
+    private readonly ResolvedValues _values;
+    private TextStyle _style;
 
     private sealed record ResolvedValues(
         string Text,
+        int? SemanticNodeId,
+        int? SemanticFragmentOrder,
+        int? LogicalTextOrder,
+        double? TextAdvanceWidth,
+        double? TextPaintWidth);
+
+    /// <summary>Resolved values that most text of a document repeats, such as every cell of a table.</summary>
+    private sealed record TextStyle(
         OfficeFontInfo Font,
         OfficeFontFaceDescriptor FontDescriptor,
         OfficeColor Color,
         OfficeAlignment Alignment,
         double LineHeight,
         string? SemanticRole,
-        int? SemanticNodeId,
-        int? SemanticFragmentOrder,
-        int? LogicalTextOrder,
-        double? TextAdvanceWidth,
-        double? TextPaintWidth,
         bool BidiVisualOrderResolved,
         OfficeTextDecorationStyle UnderlineStyle,
         OfficeTextDecorationStyle StrikethroughStyle,
@@ -169,15 +174,25 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double PaintTopOverflow,
         bool IsPaintOnly,
         bool UsesOrdinaryLineCarrier,
-        HtmlRenderTextOutline? Outline = null);
+        HtmlRenderTextOutline? Outline = null) {
+        // A few recent styles are enough to share those of the text around a visual.
+        [ThreadStatic]
+        private static TextStyle?[]? t_recent;
+
+        internal static TextStyle Share(TextStyle style) {
+            TextStyle?[] recent = t_recent ??= new TextStyle?[16];
+            ref TextStyle? slot = ref recent[style.GetHashCode() & 15];
+            return style.Equals(slot) ? slot! : slot = style;
+        }
+    }
 
     /// <summary>Glyph stroke; the fill is <see cref="Color"/>, which is transparent for text that is only outlined.</summary>
-    internal HtmlRenderTextOutline? Outline => _values.Outline;
+    internal HtmlRenderTextOutline? Outline => _style.Outline;
 
     /// <summary>One layer of text whose stroke is painted before its fill: the stroke alone, or the fill for null.</summary>
     internal HtmlRenderText WithOutlineOnly(HtmlRenderTextOutline? outline) {
         var layer = new HtmlRenderText(this, WrappedLines, PreparedShaping);
-        layer._values = _values with {
+        layer._style = _style with {
             Outline = outline == null ? null : outline with { BeforeFill = false },
             Color = outline == null ? Color : OfficeColor.Transparent,
             UnderlineStyle = outline == null ? UnderlineStyle : OfficeTextDecorationStyle.None,
@@ -189,13 +204,13 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     /// <summary>Plain filled text at the same place, without a stroke.</summary>
     internal HtmlRenderText WithFill(OfficeColor color) {
         var filled = new HtmlRenderText(this, WrappedLines, PreparedShaping);
-        filled._values = _values with { Outline = null, Color = color };
+        filled._style = _style with { Outline = null, Color = color };
         return CopyStackingContextTo(filled);
     }
 
     internal HtmlRenderText MapColors(Func<OfficeColor, OfficeColor> map) {
         var mapped = new HtmlRenderText(this, WrappedLines, PreparedShaping);
-        mapped._values = _values with {
+        mapped._style = _style with {
             Color = map(Color),
             DecorationColor = map(DecorationColor),
             Outline = Outline is { } outline ? outline with { Color = map(outline.Color) } : null
@@ -205,7 +220,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
 
     /// <summary>Adds the stroke to a visual its creator has not shared yet.</summary>
     internal HtmlRenderText SetOutline(HtmlRenderTextOutline? outline) {
-        if (!ReferenceEquals(outline, _values.Outline)) _values = _values with { Outline = outline };
+        if (!ReferenceEquals(outline, _style.Outline)) _style = _style with { Outline = outline };
         return this;
     }
 
@@ -213,26 +228,26 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     public string Text => _values.Text;
 
     /// <summary>Resolved font family, size, and compatibility style flags.</summary>
-    public OfficeFontInfo Font => _values.Font;
+    public OfficeFontInfo Font => _style.Font;
 
     /// <summary>Resolved CSS face weight, stretch, and slant requested for this text.</summary>
-    public OfficeFontFaceDescriptor FontDescriptor => _values.FontDescriptor;
+    public OfficeFontFaceDescriptor FontDescriptor => _style.FontDescriptor;
 
     /// <summary>Resolved text color.</summary>
-    public OfficeColor Color => _values.Color;
+    public OfficeColor Color => _style.Color;
 
     /// <summary>Resolved horizontal text alignment.</summary>
-    public OfficeAlignment Alignment => _values.Alignment;
+    public OfficeAlignment Alignment => _style.Alignment;
 
     /// <summary>Resolved line height in CSS pixels.</summary>
-    public double LineHeight => _values.LineHeight;
+    public double LineHeight => _style.LineHeight;
 
     // Positioned paint adapters require a positive carrier even when CSS keeps
     // a legal zero line metric. The adapter never uses this to advance HTML flow.
     internal double PaintLineHeight => LineHeight == 0D ? 0.01D : LineHeight;
 
     /// <summary>Optional semantic role such as heading, paragraph, or list item.</summary>
-    public string? SemanticRole => _values.SemanticRole;
+    public string? SemanticRole => _style.SemanticRole;
 
     /// <summary>Stable operation-scoped semantic node identifier shared by fragments from the same source element.</summary>
     public int? SemanticNodeId => _values.SemanticNodeId;
@@ -248,37 +263,40 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     public double? TextPaintWidth => _values.TextPaintWidth;
 
     /// <summary>Resolved CSS underline pattern.</summary>
-    public OfficeTextDecorationStyle UnderlineStyle => _values.UnderlineStyle;
+    public OfficeTextDecorationStyle UnderlineStyle => _style.UnderlineStyle;
 
     /// <summary>Resolved CSS strikethrough pattern.</summary>
-    public OfficeTextDecorationStyle StrikethroughStyle => _values.StrikethroughStyle;
+    public OfficeTextDecorationStyle StrikethroughStyle => _style.StrikethroughStyle;
 
     /// <summary>Resolved CSS color used to paint underlines and strikethroughs.</summary>
-    public OfficeColor DecorationColor => _values.DecorationColor;
+    public OfficeColor DecorationColor => _style.DecorationColor;
 
     /// <summary>Resolved OpenType feature selections for this text run.</summary>
-    public OfficeTextFeatureSettings FeatureSettings => _values.FeatureSettings;
+    public OfficeTextFeatureSettings FeatureSettings => _style.FeatureSettings;
 
     /// <summary>Resolved CSS font-palette value.</summary>
-    public string FontPalette => _values.FontPalette;
+    public string FontPalette => _style.FontPalette;
 
     /// <summary>Resolved CSS script baseline.</summary>
-    public OfficeTextBaseline Baseline => _values.Baseline;
+    public OfficeTextBaseline Baseline => _style.Baseline;
 
     /// <summary>Resolved cumulative CSS script nesting level.</summary>
-    public int BaselineLevel => _values.BaselineLevel;
+    public int BaselineLevel => _style.BaselineLevel;
 
     /// <summary>Resolved cumulative CSS script font-size scale.</summary>
-    public double BaselineScale => _values.BaselineScale;
+    public double BaselineScale => _style.BaselineScale;
 
     /// <summary>Resolved cumulative CSS baseline displacement in layout units; negative values raise text.</summary>
-    public double BaselineOffset => _values.BaselineOffset;
+    public double BaselineOffset => _style.BaselineOffset;
 
     // Selected face ascent can extend above the one-em baseline anchor used by positioned text.
-    internal double PaintTopOverflow => _values.PaintTopOverflow;
+    internal double PaintTopOverflow => _style.PaintTopOverflow;
 
     // Linked glyph paint and advance exclude paint-frame tolerance and extra line leading.
-    internal HtmlRenderRectangle? LinkBounds { get; }
+    internal HtmlRenderRectangle? LinkBounds => (HtmlRenderRectangle?)_linkBounds;
+
+    // Boxed: the rectangle is large and few texts are links.
+    private readonly object? _linkBounds;
 
     private HtmlRenderRectangle? TranslateLinkBounds(double x, double y) =>
         LinkBounds is HtmlRenderRectangle bounds
@@ -286,10 +304,10 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             : null;
 
     /// <summary>Shadow clones paint text but do not contribute to scrollable layout overflow.</summary>
-    internal bool IsPaintOnly => _values.IsPaintOnly;
+    internal bool IsPaintOnly => _style.IsPaintOnly;
 
     /// <summary>Layout admitted selected normal face metrics for this unshifted ordinary text carrier.</summary>
-    internal bool UsesOrdinaryLineCarrier => _values.UsesOrdinaryLineCarrier;
+    internal bool UsesOrdinaryLineCarrier => _style.UsesOrdinaryLineCarrier;
 
     internal HtmlRenderText ResolveBaselineForPainting() =>
         Baseline == OfficeTextBaseline.Normal && BaselineScale == 1D && BaselineOffset == 0D
@@ -297,7 +315,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             : new HtmlRenderText(Text, X, Y + BaselineOffset, Width, Height,
                 Font.WithSize(Font.Size * BaselineScale), Color, Alignment, LineHeight, PaintOrder,
                 LinkUri, Source, SemanticRole, LayoutY, SemanticNodeId, TextAdvanceWidth,
-                _values.BidiVisualOrderResolved, SemanticFragmentOrder, LogicalTextOrder,
+                _style.BidiVisualOrderResolved, SemanticFragmentOrder, LogicalTextOrder,
                 UnderlineStyle, StrikethroughStyle, OfficeTextBaseline.Normal, 0, 1D, 0D,
                 TextPaintWidth, DecorationColor, FeatureSettings, FontPalette, LayoutHeight, FontDescriptor,
                 PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics)
@@ -346,10 +364,10 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
 
     /// <summary>Requests the same face under another family name, keeping glyphs already prepared for it.</summary>
     internal HtmlRenderText WithFontFamily(string family) =>
-        CopyStackingContextTo(new HtmlRenderText(this, _values with { Font = Font.WithFamilyName(family) }));
+        CopyStackingContextTo(new HtmlRenderText(this, _style with { Font = Font.WithFamilyName(family) }));
 
-    private HtmlRenderText(HtmlRenderText source, ResolvedValues values)
-        : this(source, source.X, source.Y, source.PaintOrder, source.LayoutY, source.LinkBounds) => _values = values;
+    private HtmlRenderText(HtmlRenderText source, TextStyle style)
+        : this(source, source.X, source.Y, source.PaintOrder, source.LayoutY, source.LinkBounds) => _style = style;
 
     internal HtmlRenderText WithWrappedLines(IReadOnlyList<OfficeTextLine>? lines) {
         if (lines == null) return this;
@@ -388,7 +406,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         }
     }
 
-    internal bool BidiVisualOrderResolved => PreparedShaping != null || _values.BidiVisualOrderResolved;
+    internal bool BidiVisualOrderResolved => PreparedShaping != null || _style.BidiVisualOrderResolved;
 
     // RTL paragraph fragments already contain visual glyph order. The legacy
     // per-glyph Arabic path also carries contextual forms that must not be isolated again.
@@ -426,7 +444,8 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     private HtmlRenderText(HtmlRenderText source, double x, double y, int paintOrder, double layoutY, HtmlRenderRectangle? linkBounds)
         : base(HtmlRenderVisualKind.Text, x, y, source.Width, source.Height, paintOrder, source.LinkUri, source.Source, layoutY, source.LayoutHeight) {
         _values = source._values;
-        LinkBounds = linkBounds;
+        _style = source._style;
+        _linkBounds = linkBounds;
         EstimatedFontMetrics = source.EstimatedFontMetrics;
         WrappedLines = source.WrappedLines;
         PreparedShaping = source.PreparedShaping;
