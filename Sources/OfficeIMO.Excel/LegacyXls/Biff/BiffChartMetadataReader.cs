@@ -186,7 +186,6 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return null;
         }
 
-        /// <summary>Keeps a value that the chart showed last with the SIIndex record it follows.</summary>
         /// <summary>Remembers where the values a chart showed last start, which only few charts need.</summary>
         internal static void NoteCachedValue(ushort type, int offset, byte[] stream, List<LegacyXlsChartRecord> records) {
             if (type is 0x0203 or 0x0204 && records.Count > 0 && records[records.Count - 1] is { SeriesDataCacheIndex: not null } cache) cache.NoteCachedValues(stream, offset);
