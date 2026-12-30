@@ -190,7 +190,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
         IReadOnlyList<PdfUnderstandingLine> pageLines, double top, double bottom) {
         const double MarginShare = 0.12D;
         const int MaximumLines = 3;
-        if (table.Columns.Count != 2 || table.Rows.Count > MaximumLines || table.Rows.All(static row => IsFigure(row[1])) ||
+        // Two figures below a column title are values too.
+        bool hasFigures = table.Rows.Skip(table.Rows.Count == MaximumLines ? 1 : 0).All(static row => row.Count > 1 && IsFigure(row[1]));
+        if (table.Columns.Count != 2 || table.Rows.Count > MaximumLines || hasFigures ||
             bottom < context.Height * (1D - MarginShare) && top > context.Height * MarginShare) return false;
         // A table with nothing before or after it is all the page has.
         bool outermost = true, hasBody = false;

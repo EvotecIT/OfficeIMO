@@ -30,14 +30,21 @@ public sealed class PdfTextTableBoundaryTests {
 
     [Fact]
     public void SmallTableOnBothCopiesOfAPageStaysATable() {
-        var content = new StringBuilder();
-        foreach ((double y, string[] cells) in new[] { (750D, new[] { "Name", "Room", "Phone" }), (736D, new[] { "Ann", "12", "555" }), (722D, new[] { "Bob", "14", "556" }) })
-            for (int cell = 0; cell < 3; cell++) Text(content, 72 + cell * 180, y, cells[cell]);
-        for (int line = 0; line < Body.Length; line++) Text(content, 72, 650 - line * 12, Body[line]);
+        string content = Contacts("12", "555", "14", "556");
 
-        Assert.All(Read(content.ToString(), content.ToString()), page => Assert.Single(page.Tables));
+        Assert.All(Read(content, content), page => Assert.Single(page.Tables));
         // A page without the table does not make it a header either.
-        Assert.Equal(new[] { 1, 1, 0 }, Read(content.ToString(), content.ToString(), Paragraph()).Select(page => page.Tables.Count));
+        Assert.Equal(new[] { 1, 1, 0 }, Read(content, content, Paragraph()).Select(page => page.Tables.Count));
+        // Values that change between pages are the table's own.
+        Assert.All(Read(content, content, Contacts("18", "700", "20", "800")), page => Assert.Single(page.Tables));
+
+        static string Contacts(params string[] values) {
+            var content = new StringBuilder();
+            string[][] rows = { new[] { "Name", "Room", "Phone" }, new[] { "Ann", values[0], values[1] }, new[] { "Bob", values[2], values[3] } };
+            for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++) Text(content, 72 + cell * 180, 750 - row * 14, rows[row][cell]);
+            for (int line = 0; line < Body.Length; line++) Text(content, 72, 650 - line * 12, Body[line]);
+            return content.ToString();
+        }
     }
 
     [Fact]
@@ -76,6 +83,8 @@ public sealed class PdfTextTableBoundaryTests {
     [InlineData("Version 2 of the plan", "Page 4", "Final text", false)]
     // The last rows of a table that began on the page before.
     [InlineData("12,450", "980", "7", true)]
+    // A short table with a title above its figures.
+    [InlineData("Amount", "12,450", "980", true)]
     public void TitleBesideRightAlignedTextAtTheTopOfThePageIsNoTable(string first, string second, string third, bool isTable) {
         var content = new StringBuilder();
         double right = 72 + Body.Max(line => line.Length) * 5.4;
