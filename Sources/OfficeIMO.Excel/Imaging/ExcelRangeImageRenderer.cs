@@ -22,9 +22,14 @@ namespace OfficeIMO.Excel {
     internal static partial class ExcelRangeImageRenderer {
         /// <summary>Adds the options that keep a large worksheet readable to the warning about its smaller scale.</summary>
         internal static OfficeDiagnostic DescribeReducedSheet(OfficeDiagnostic reduced) =>
-            OfficeImageExportDiagnostics.Create(reduced.Severity, reduced.Code, reduced.Message +
-                " To keep the text readable, export a smaller Range, split the sheet at manual page breaks with PageBreaks, or use SVG.",
-                reduced.Location, reduced.LossKind);
+            AddAdvice(reduced, " To keep the text readable, export a smaller Range, split the sheet at manual page breaks with PageBreaks, or use SVG.");
+
+        /// <summary>Adds what helps when the paper itself, whatever is on it, is larger than the image can be.</summary>
+        internal static OfficeDiagnostic DescribeReducedPage(OfficeDiagnostic reduced) =>
+            AddAdvice(reduced, " The paper size sets the size of the page. To keep the detail, choose a smaller paper size or use SVG.");
+
+        private static OfficeDiagnostic AddAdvice(OfficeDiagnostic reduced, string advice) =>
+            OfficeImageExportDiagnostics.Create(reduced.Severity, reduced.Code, reduced.Message + advice, reduced.Location, reduced.LossKind);
 
         internal static OfficeImageExportResult Render(
             ExcelRangeVisualInfo snapshot,
