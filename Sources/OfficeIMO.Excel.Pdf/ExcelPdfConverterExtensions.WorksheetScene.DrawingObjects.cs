@@ -6,11 +6,13 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            WorksheetDrawingFilter filter, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
+            WorksheetDrawingFilter filter, ExcelSourceImageBudget budget, WorksheetGeometryData geometry,
+            Lazy<ExcelWorksheetGeometryIndex>? cellSizes) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: filter.HiddenCells != null,
-                drawsSmartArt: DrawsWorksheetSmartArt(options))) {
+                drawsSmartArt: DrawsWorksheetSmartArt(options),
+                automaticRowHeight: row => cellSizes?.Value.AutomaticRowHeight?.Invoke(row) ?? 0D)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (drawing.HiddenAt.HasValue) {
                     filter.HiddenDrawings++;

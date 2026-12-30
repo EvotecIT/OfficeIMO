@@ -38,7 +38,9 @@ namespace OfficeIMO.Excel.Pdf {
             public bool ClipToExportRange { get; }
             public bool RightToLeft { get; set; }
             public bool LeavesOutBlankPages { get; set; }
-            public WorksheetTextMeasurer? TextMeasurer { get; set; }
+            /// <summary>The worksheet, or null when it was read within limits.</summary>
+            public ExcelSheet? Sheet { get; set; }
+            public ExcelCellTextMeasurer? TextMeasurer { get; set; }
             public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
             public double[]? RowHeightPrefix { get; set; }
@@ -195,7 +197,7 @@ namespace OfficeIMO.Excel.Pdf {
             public bool HasExplicitDefaultColumnWidth { get; }
             public double BaseColumnWidth { get; }
             private double? _digitWidth;
-            private Dictionary<int, double>? _autoHeights;
+            private Func<int, double>? _automaticRowHeight;
             private List<double>? _columnEnds, _rowEnds;
 
             public double? MaximumDigitWidthPoints {
@@ -205,10 +207,10 @@ namespace OfficeIMO.Excel.Pdf {
             /// <summary>The digit width of the workbook font in pixels, for columns without a stated width when the PDF has no program of that font.</summary>
             public Lazy<double>? WorkbookDigitWidthPixels { get; set; }
 
-            /// <summary>Excel's automatic heights for rows without a stored height, keyed by source row.</summary>
-            public Dictionary<int, double>? AutoRowHeights {
-                get => _autoHeights;
-                set { _autoHeights = value; _rowEnds = null; }
+            /// <summary>Excel's automatic height for a source row without a stored height, or zero when it has the default height.</summary>
+            public Func<int, double>? AutomaticRowHeight {
+                get => _automaticRowHeight;
+                set { _automaticRowHeight = value; _rowEnds = null; }
             }
 
             // Resolve in PDF points, with the same hidden cells, widths and heights

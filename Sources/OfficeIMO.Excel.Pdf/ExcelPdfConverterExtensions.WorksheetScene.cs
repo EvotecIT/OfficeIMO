@@ -400,8 +400,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double GetWorksheetAutomaticRowHeightPoints(WorksheetGeometryData geometry, int sourceRow) =>
-            geometry.AutoRowHeights != null && geometry.AutoRowHeights.TryGetValue(sourceRow, out double height)
-                ? height : geometry.DefaultRowHeight;
+            geometry.AutomaticRowHeight?.Invoke(sourceRow) is double height && height > 0D ? height : geometry.DefaultRowHeight;
 
         // Stored heights apply even without customHeight; that flag only prevents native refitting.
         private static double GetWorksheetDefinedRowHeightPoints(WorksheetGeometryData geometry, ExcelRowInfo definition) =>
@@ -420,10 +419,9 @@ namespace OfficeIMO.Excel.Pdf {
                 if (definition.Index < firstRow || definition.Index >= endRow || !seen.Add(definition.Index)) continue;
                 total += GetWorksheetDefinedRowHeightPoints(geometry, definition) - undefinedHeight;
             }
-            if (geometry.AutoRowHeights != null && !geometry.HidesUndefinedRows) {
-                foreach (var automatic in geometry.AutoRowHeights) {
-                    if (automatic.Key >= firstRow && automatic.Key < endRow && !geometry.RowsByIndex.ContainsKey(automatic.Key))
-                        total += automatic.Value - geometry.DefaultRowHeight;
+            if (geometry.AutomaticRowHeight is { } automatic && !geometry.HidesUndefinedRows) {
+                for (int row = firstRow; row < endRow; row++) {
+                    if (automatic(row) is double height && height > 0D && !geometry.RowsByIndex.ContainsKey(row)) total += height - geometry.DefaultRowHeight;
                 }
             }
             return total;

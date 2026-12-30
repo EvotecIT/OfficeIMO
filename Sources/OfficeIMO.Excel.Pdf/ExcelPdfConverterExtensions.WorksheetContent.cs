@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -44,7 +45,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
             ExcelPdfExportOptions options, string sheetName, WorksheetDrawingFilter filter,
-            ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
+            ExcelSourceImageBudget budget, WorksheetGeometryData geometry, Lazy<ExcelWorksheetGeometryIndex> cellSizes) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
             }
@@ -53,14 +54,14 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 bool isAbsolute = image.HasAbsoluteAnchor;
-                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells, filter.DefaultRowsHidden);
+                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells, filter.DefaultRowsHidden, cellSizes.Value);
                 if (cells.IsHidden) {
                     filter.HiddenDrawings++;
                     continue;
                 }
                 int row = cells.Row, column = cells.Column;
                 double x = cells.OffsetX.ToPoints(), y = cells.OffsetY.ToPoints();
-                OfficeLength width = image.Width, height = image.Height;
+                (OfficeLength width, OfficeLength height) = image.GetFrameSize(cellSizes.Value);
                 if (cells.IsAdjusted) (width, height) = image.IsQuarterTurned ? (cells.Height, cells.Width) : (cells.Width, cells.Height);
                 (double X, double Y)? absolute = null;
                 if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {
@@ -215,7 +216,8 @@ namespace OfficeIMO.Excel.Pdf {
             return null;
         }
 
-        private static IReadOnlyList<WorksheetChartExportData> ReadWorksheetCharts(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName) {
+        private static IReadOnlyList<WorksheetChartExportData> ReadWorksheetCharts(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName,
+            Lazy<ExcelWorksheetGeometryIndex>? cellSizes) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Charts) || workbookSheet == null) {
                 return Array.Empty<WorksheetChartExportData>();
             }
@@ -223,7 +225,7 @@ namespace OfficeIMO.Excel.Pdf {
             AddWorksheetSmartArtWarnings(workbookSheet, options, sheetName);
             var charts = new List<WorksheetChartExportData>();
             foreach (ExcelChart chart in workbookSheet.DrawnCharts) {
-                if (!chart.TryGetSnapshot(options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
+                if (!chart.TryGetSnapshot(cellSizes!.Value, options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
                     AddWarning(
                         options,
                         sheetName,

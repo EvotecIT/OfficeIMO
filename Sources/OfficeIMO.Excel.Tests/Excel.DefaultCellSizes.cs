@@ -55,6 +55,74 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.Equal(pixels * 72D / 96D, letters.Single(letter => letter.Value == "R").StartBaseLine.X - letters.Single(letter => letter.Value == "L").StartBaseLine.X, 1);
     }
 
+    // Sizes read from Excel at 96 DPI, for sheets that state none.
+    [Theory]
+    [InlineData("Calibri", 14, 25, 88)]
+    [InlineData("Arial", 10, 17, 64)]
+    [InlineData("Times New Roman", 12, 21, 72)]
+    [InlineData("Segoe UI", 9, 16, 56)]
+    [InlineData("Aptos", 11, 20, 72)]
+    public void UnstatedSizesAreTheOnesOfExcel(string font, double size, double rowPixels, double columnPixels) {
+        using ExcelDocument document = Workbook(font, size, null);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        Assert.Equal((columnPixels, rowPixels), (image.Columns[0].Width, image.Rows[0].Height));
+    }
+
+    [Fact]
+    public void ImagesAndPdfFilesFitTheSameRowsToTheirText() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Title").FontSize(OfficeLength.Points(24));
+        sheet.Cell(2, 1).Value("one\ntwo\nthree").WrapText();
+        sheet.Cell(3, 1).Value("four\nfive").WrapText();
+        sheet.SetRowHeight(3, OfficeLength.Points(60));
+        sheet.Cell(4, 1).Value("Z");
+
+        ExcelVisualRow[] rows = sheet.Range("A1:B5").CreateVisualSnapshot(new ExcelImageExportOptions()).Rows.ToArray();
+
+        Assert.Equal(new[] { 44D, 60D, 80D, 20D, 20D }, rows.Select(row => row.Height));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        double top = letters.First(letter => letter.Value == "w").StartBaseLine.Y, below = letters.Single(letter => letter.Value == "Z").StartBaseLine.Y;
+        // From the middle line of row 2 to row 4: one line more, the 80 pixels of row 3 and one line.
+        Assert.InRange((top - below) * 96D / 72D, 114D, 126D);
+
+        // A height chosen for the image is the height of every row without one.
+        Assert.Equal(new[] { 30D, 30D, 80D, 30D, 30D }, sheet.Range("A1:B5")
+            .CreateVisualSnapshot(new ExcelImageExportOptions { DefaultRowHeight = OfficeLength.Pixels(30) }).Rows.Select(row => row.Height));
+    }
+
+    [Fact]
+    public void DrawingsCoverTheRowsFittedToTheirText() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelShape first = sheet.AddShape("A1:B3", new ExcelShapeOptions { Name = "First", Text = "P" });
+        ExcelShape last = sheet.AddShape("A5:B5", new ExcelShapeOptions { Name = "Last", Text = "Q" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { first, last }, "Both");
+        sheet.Cell(2, 1).Value("one\ntwo\nthree").WrapText();
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:C8").CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        ExcelVisualDrawingObject shape = image.DrawingObjects.Single(item => item.Name == "Last");
+        // Rows of 140 pixels stretch the group, which was 100 pixels high with this shape at 80.
+        Assert.Equal(112D, shape.Y, 0);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D, -1D, 1D);
+    }
+
+    [Fact]
+    public void ADefaultHeightSetByHandDoesNotStretchLines() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.SetDefaultRowHeight(OfficeLength.Points(30));
+        sheet.Cell(1, 1).Value("one\ntwo\nthree").WrapText();
+
+        Assert.Equal(new[] { 60D, 40D }, sheet.Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions()).Rows.Select(row => row.Height));
+    }
+
     [Fact]
     public void ASizeChosenForTheImageMovesCellsAndDrawingsTogether() {
         using ExcelDocument document = Workbook("Calibri", 11, 15);
@@ -145,7 +213,7 @@ public sealed class ExcelDefaultCellSizeTests {
         return stream;
     }
 
-    private static ExcelDocument Workbook(string font, double size, double rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
+    private static ExcelDocument Workbook(string font, double size, double? rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
         var stream = new MemoryStream();
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
@@ -164,7 +232,8 @@ public sealed class ExcelDefaultCellSizeTests {
             first.Append(new X.FontSize { Val = size }, new X.FontName { Val = font });
             X.Worksheet worksheet = package.WorkbookPart.WorksheetParts.First(part => part.Worksheet!.Descendants<X.Cell>().Any(cell => cell.CellReference == "B1")).Worksheet!;
             worksheet.RemoveAllChildren<X.SheetFormatProperties>();
-            var format = new X.SheetFormatProperties { DefaultRowHeight = rowHeight };
+            var format = new X.SheetFormatProperties();
+            if (rowHeight is double height) format.DefaultRowHeight = height;
             if (baseWidth is uint characters) format.BaseColumnWidth = characters;
             worksheet.InsertBefore(format, worksheet.GetFirstChild<X.SheetData>());
             if (columnWidth is double width) worksheet.InsertBefore(new X.Columns(new X.Column { Min = 1U, Max = 1U, Width = width }), worksheet.GetFirstChild<X.SheetData>());
