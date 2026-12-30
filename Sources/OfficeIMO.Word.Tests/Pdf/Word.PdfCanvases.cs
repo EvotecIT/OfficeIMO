@@ -34,7 +34,7 @@ public partial class Word {
         Assert.Equal(fills.Count - 1, fills.FindIndex(color => color.r > 0.7D && color.g < 0.05D && color.b < 0.05D));
     }
 
-    // One shape without a known geometry, one canvas without content and one in a table cell, where its text cannot be placed.
+    // One damaged chart, one shape without a known geometry, one canvas without content and one in a table cell, where its text cannot be placed.
     [Fact]
     public void SaveAsPdf_CanvasContentThatCannotBeDrawnIsLeftOutWithAWarning() {
         byte[] source = EditCanvases(xml => {
@@ -46,6 +46,8 @@ public partial class Word {
 
         using PdfPigDocument pdf = SaveCanvases(source, out OfficeConversionReport report);
 
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart" && diagnostic.Message.Contains("damaged"));
+        Assert.Contains("Pasttheedges", CanvasPageText(pdf, 6));
         Assert.Equal(2, report.Diagnostics.Count(diagnostic => diagnostic.Code == "native-shape-group-unsupported"));
         Assert.Contains("Betweentwoshapes", CanvasPageText(pdf, 1));
         Assert.Contains("Withtext", CanvasPageText(pdf, 2));
@@ -68,6 +70,8 @@ public partial class Word {
         byte[] source = File.ReadAllBytes(CanvasFixture("charts-in-canvases.docx"));
         package.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            archive.GetEntry("word/charts/chart8.xml")!.Delete();
+            using (var damaged = new StreamWriter(archive.CreateEntry("word/charts/chart8.xml").Open())) damaged.Write("<c:chartSpace damaged");
             ZipArchiveEntry part = archive.GetEntry("word/document.xml")!;
             string xml;
             using (var reader = new StreamReader(part.Open(), Encoding.UTF8)) xml = reader.ReadToEnd();

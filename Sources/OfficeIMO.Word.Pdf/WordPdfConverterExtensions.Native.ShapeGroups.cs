@@ -587,7 +587,14 @@ namespace OfficeIMO.Word.Pdf {
             double scale = Math.Max(1D, Math.Max(MinNativeWordChartWidthPoints / width, MinNativeWordChartHeightPoints / height));
             scale = Math.Min(scale, MaxNativeWordChartWidthPoints / Math.Max(width, height));
             var size = (width * scale, height * scale);
-            if (PrepareNativeChart(new WordChart(run._document, run, frame), options, "shape group chart", size) is not { Width: > 0D, Height: > 0D } drawing) return;
+            WordChart chart;
+            try {
+                chart = new WordChart(run._document, run, frame);
+            } catch (Exception exception) when (exception is System.Xml.XmlException or OfficeInvalidFileException) {
+                WarnNativeGroup(options, "unsupported-chart", "A chart in a shape group or canvas is damaged and was left out: " + exception.Message);
+                return;
+            }
+            if (PrepareNativeChart(chart, options, "shape group chart", size) is not { Width: > 0D, Height: > 0D } drawing) return;
             scene.AddEffectDrawing(drawing, OfficeTransform.Scale(width / drawing.Width, height / drawing.Height).Then(OfficeTransform.Translate(x, y)));
         }
 
