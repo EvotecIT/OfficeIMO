@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5193,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "A theme applied to a workbook from Excel is now shown when the workbook is saved as XLSX. Excel kept showing the built-in Office theme, because the workbook still named its version."
+}

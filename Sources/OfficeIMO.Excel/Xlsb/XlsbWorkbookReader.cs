@@ -344,7 +344,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         ParseExternalSheetReferences(record, workbook);
                         break;
                     default:
-                        PreserveRecord(options, workbook, partName, record);
+                        if (!XlsbWriteReservation.TryRead(record, workbook)) PreserveRecord(options, workbook, partName, record);
                         break;
                 }
             }
@@ -898,6 +898,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         // BrtCellMeta describes the cell record that follows it.
                         cellMetadata = XlsbCellMetadata.ReadBlock(record.Data);
                         if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
+                        if (cellMetadata == 0U || cellMetadata > workbook.CellMetadataBlocks) workbook.CellMetadataBlocks = null;
                         break;
                     case XlsbCellMetadata.BrtValueMeta when inSheetData:
                         uint valueBlock = XlsbCellMetadata.ReadBlock(record.Data);

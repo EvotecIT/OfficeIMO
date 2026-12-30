@@ -33,6 +33,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _asStored = asStored;
         }
 
+        /// <summary>Content to write for the copied part itself in place of its own.</summary>
+        internal byte[]? RootContent { get; init; }
+
         /// <summary>Copies <paramref name="part"/> with everything it relates to and returns its name in the generated package.</summary>
         internal string Copy(ExcelPartRef part) => Copy(part, 0);
 
@@ -49,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             _copied.Add(part, partName);
             byte[]? unedited = loaded ? _parts.Source!.UneditedContent(part, partName) : null;
-            var generated = new XlsbGeneratedPart(partName, part.ContentType, unedited ?? (_asStored ? part.ReadAllBytes() : ReadContent(part)));
+            var generated = new XlsbGeneratedPart(partName, part.ContentType, (depth == 0 ? RootContent : null) ?? unedited ?? (_asStored ? part.ReadAllBytes() : ReadContent(part)));
             foreach ((string relationshipId, ExcelPartRef child) in part.Parts) {
                 string? childType = child.NormalizedRelationshipType;
                 if (childType == null || !_internalTypes.Contains(childType) && _parts.Source?.TryGetSourceName(child, out _) != true) {

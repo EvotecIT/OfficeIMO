@@ -26,6 +26,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     });
                 }
             }
+            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbProtectedRangeCodec.ElementName)) {
+                Edit(XlsbWriteLoss.Codes.AllowedEditRange, () => {
+                    if (source.HasUnprojectedProtectedRanges)
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change the allowed edit ranges of worksheet '{context.Sheet.Name}' because one is for named users or could not be read. Save as .xlsx.");
+                    // A salted hash comes in front of its range, so the ranges are written together.
+                    return new[] {
+                        new XlsbRecordBlockEdit(XlsbProtectedRangeCodec.BrtRangeProtectionIso, XlsbProtectedRangeCodec.BrtRangeProtectionIso,
+                            XlsbProtectedRangeCodec.CreateRecords(worksheet, context.Sheet.Name)),
+                        new XlsbRecordBlockEdit(XlsbProtectedRangeCodec.BrtRangeProtection, XlsbProtectedRangeCodec.BrtRangeProtection, Array.Empty<XlsbGeneratedRecord>())
+                    };
+                });
+            }
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbPhoneticSettingsCodec.ElementName)) {
                 Edit(XlsbWriteLoss.Codes.Layout, () => new[] { new XlsbRecordBlockEdit(XlsbPhoneticSettingsCodec.BrtPhoneticInfo,
                     XlsbPhoneticSettingsCodec.BrtPhoneticInfo, XlsbPhoneticSettingsCodec.CreateRecords(worksheet, context.Sheet.Name)) });

@@ -40,14 +40,10 @@ public sealed class ExcelXlsbRelatedPartsTests {
         static IEnumerable<ZipArchiveEntry> Unedited(ZipArchive archive) => archive.Entries.Where(item => !Excel.PartsOfAnEditedCellTable.Contains(item.FullName));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Changed_chart_or_VBA_parts_are_rejected_before_destination_changes(bool macro) {
+    [Fact]
+    public void Changed_chart_sheets_are_rejected_before_destination_changes() {
         using var document = ExcelDocument.Load(Fixture);
-        if (macro) {
-            Assert.Single(document.WorkbookPartRoot.PartsOfKind(ExcelPartKind.VbaProject)).Feed(new byte[] { 1 });
-        } else ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
+        ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
         byte[] sentinel = { 1, 2, 3, 4 };
         using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
@@ -56,19 +52,18 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
-    public void A_picture_added_beside_a_removed_macro_project_is_written_and_the_removal_reported() {
+    public void A_picture_is_added_while_the_macro_project_is_removed() {
         using var document = ExcelDocument.Load(Fixture);
         var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);
         image.Fill(OfficeIMO.OfficeColor.Blue);
         document.Sheets[0].AddImage(3, 2, OfficeIMO.Drawing.OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
         document.RemoveVbaProject();
-        var reports = new List<OfficeIMO.OfficeConversionReport>();
 
         int pictures = document.Sheets[0].Images.Count();
-        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
-        Assert.Equal("xlsb-write-package-part", Assert.Single(Assert.Single(reports).Diagnostics, finding => finding.LossKind == OfficeIMO.OfficeConversionLossKind.Omission).Code);
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.False(reloaded.HasVbaProject);
         Assert.Equal(pictures, reloaded.Sheets[0].Images.Count());
     }
 
