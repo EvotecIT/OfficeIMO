@@ -299,6 +299,15 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
         return true;
     }
 
+    bool IOfficeGlyphRunFontProgram.TryGetGlyphContours(int glyphId, double fontSize, CancellationToken cancellationToken,
+        out List<List<OfficePoint>> contours) {
+        contours = new List<List<OfficePoint>>();
+        int pointCount = 0;
+        RenderGlyph(glyphId, 0D, 0D, Scale(fontSize), contours, ref pointCount, OfficePlacedGlyph.MaximumOutlinePoints,
+            cancellationToken, new OfficeCffOperationBudget());
+        return contours.Count > 0;
+    }
+
     public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,

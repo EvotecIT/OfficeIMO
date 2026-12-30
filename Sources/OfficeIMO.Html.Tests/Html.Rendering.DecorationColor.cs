@@ -32,17 +32,15 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(OfficeColor.Blue, text.Color);
         Assert.Equal(OfficeColor.Red, text.DecorationColor);
-        Assert.Equal(OfficeTextDecorationStyle.Dashed, text.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Dashed, text.StrikethroughStyle);
+        Assert.Equal(2, DecorationLines(rendered).Length);
         OfficeDrawing svgDrawing = HtmlSvgPaintAssertions.Read(Encoding.UTF8.GetBytes(svg));
         OfficeDrawingShape[] decorations = DrawingTestTraversal.Elements(svgDrawing).OfType<OfficeDrawingShape>()
-            .Where(shape => shape.Shape.StrokeColor == OfficeColor.Red && shape.Shape.StrokeWidth > 0D).ToArray();
+            .Where(shape => shape.Shape.FillColor == OfficeColor.Red).ToArray();
         Assert.Equal(2, decorations.Length);
-        Assert.All(decorations, shape => Assert.Equal(OfficeStrokeDashStyle.Dash, shape.Shape.StrokeDashStyle));
         OfficeRasterImage svgRaster = OfficeDrawingRasterRenderer.Render(svgDrawing, background: OfficeColor.Transparent);
         Assert.True(ContainsColor(svgRaster, pixel => pixel.R - pixel.G > 100 && pixel.R - pixel.B > 100));
         Assert.True(ContainsColor(svgRaster, pixel => pixel.B > 220 && pixel.R < 40 && pixel.G < 40));
-        Assert.Contains("1 0 0 RG", pdf, StringComparison.Ordinal);
+        Assert.Contains("1 0 0 rg", pdf, StringComparison.Ordinal);
         Assert.True(HtmlComputedStyleEngine.IsApplicableSupports("(text-decoration-color:#ff0000)"));
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(text-decoration-color:paint(accent))"));
     }

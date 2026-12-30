@@ -2,6 +2,9 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>One glyph of a horizontal run in paint order. Distances use the units of the requested font size.</summary>
 internal readonly struct OfficePlacedGlyph {
+    /// <summary>Points read for one glyph when its shape only guides other paint.</summary>
+    internal const int MaximumOutlinePoints = 20_000;
+
     internal OfficePlacedGlyph(int glyphId, double advance, double offsetX, double offsetY, string text, int textIndex, int clusterStart) {
         GlyphId = glyphId;
         Advance = advance;
@@ -44,6 +47,9 @@ internal interface IOfficeGlyphRunFontProgram {
     /// </summary>
     bool TryPlaceGlyphs(string text, OfficeTextShapingResult? result, double fontSize, CancellationToken cancellationToken,
         out OfficePlacedGlyph[] glyphs);
+
+    /// <summary>Gets a glyph's outline with its origin at 0,0, y down. Returns false for a glyph without a plain outline.</summary>
+    bool TryGetGlyphContours(int glyphId, double fontSize, CancellationToken cancellationToken, out List<List<OfficePoint>> contours);
 
     /// <summary>
     /// Returns a standalone static font file with this program's glyph ids and advances. The caller must not

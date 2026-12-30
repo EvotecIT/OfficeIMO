@@ -199,7 +199,7 @@ public static class HtmlRenderEngine {
         resolved.Validate();
         var operationBudget = new HtmlRenderOperationBudget();
         HtmlComputedStyleSet styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
-        if (HtmlCssPrintFitResolver.TryApplyWideRoot(document, styles, pageRules, resolved, cancellationToken, operationBudget)) {
+        if (HtmlCssPrintFitResolver.TryApplyWideRoot(document, styles, pageRules, resolved, cancellationToken)) {
             resolved.Validate();
             styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
         }
@@ -394,7 +394,7 @@ public static class HtmlRenderEngine {
         resolved.Validate();
         var operationBudget = new HtmlRenderOperationBudget();
         HtmlComputedStyleSet styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
-        if (HtmlCssPrintFitResolver.TryApplyWideRoot(document, styles, pageRules, resolved, cancellationToken, operationBudget)) {
+        if (HtmlCssPrintFitResolver.TryApplyWideRoot(document, styles, pageRules, resolved, cancellationToken)) {
             resolved.Validate();
             styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
         }
