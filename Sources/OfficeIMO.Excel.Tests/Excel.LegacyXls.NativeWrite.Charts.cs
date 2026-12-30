@@ -746,6 +746,16 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         });
         XElement series = Assert.Single(ReadCharts(grouped, strict: true, out _)).Descendants(C + "ser").First();
         Assert.Equal(new[] { "1", "1" }, new[] { series.Descendants(C + "dLbl").First(), series.Element(C + "dLbls")! }.Select(item => (string?)item.Element(C + "showVal")!.Attribute("val")));
+
+        // Nothing stands between the parts of a label that has only its legend key, so an empty separator is no loss.
+        using ExcelDocument keyed = EditPart(document, "charts/chart", chart => {
+            XElement all = chart.Descendants(C + "ser").First().Element(C + "dLbls")!;
+            all.Elements(C + "dLbl").Remove();
+            all.Element(C + "showLegendKey")!.SetAttributeValue("val", 1);
+            all.Element(C + "showVal")!.SetAttributeValue("val", 0);
+            all.Add(new XElement(C + "separator", ""));
+        });
+        Assert.Equal("1", Values(Assert.Single(ReadCharts(keyed, strict: true, out _)).Descendants(C + "ser").First(), "showLegendKey").First());
     }
 
     [Fact]
