@@ -148,6 +148,7 @@ internal sealed partial class LegacyXlsEditableChart {
         OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary;
         ushort axis = 0;
         string? label = null;
+        (Series Series, ushort Point)? labeled = null;
         Series? active = null;
         Stroke? groupLine = null;
         Look? bar = null, frame = null;
@@ -248,6 +249,7 @@ internal sealed partial class LegacyXlsEditableChart {
             }
             if (record.RecordType == 0x1025) {
                 label = null;
+                labeled = null;
                 font = null;
                 text = record.Text;
                 textDepth = depth;
@@ -266,12 +268,19 @@ internal sealed partial class LegacyXlsEditableChart {
             }
             afterTick = record.Tick != null;
             if (depth == textDepth + 1 && record.SeriesText is string words) label = words;
+            if (labeled is { } target && depth == textDepth + 1 && record.AttachedLabel is { } contents) {
+                if (target.Point == 0xFFFF) target.Series.Labels = contents;
+                else if (target.Point < MaximumPoints) LabelOf(target.Series, target.Point).Shows = contents;
+            }
             if (depth == textDepth + 1 && record.ObjectLink is { } link) {
                 switch (link.LinkedObject) {
                     case 1 when depth == 2: _title = label; _titleLook = font; break;
                     case 2 when label != null: SetAxisTitle(1); break;
                     case 3 when label != null: SetAxisTitle(0); break;
-                    case 4 when text != null && link.SeriesIndex < _all.Count: ReadLabel(_all[link.SeriesIndex], link.DataPointIndex, text, label); break;
+                    case 4 when text != null && link.SeriesIndex < _all.Count:
+                        labeled = (_all[link.SeriesIndex], link.DataPointIndex);
+                        ReadLabel(labeled.Value.Series, labeled.Value.Point, text, label);
+                        break;
                     case 7 when label != null: Lose("the title of its series axis"); break;
                 }
             }

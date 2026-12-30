@@ -95,11 +95,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteDouble(stream, node.Child(C, "backward").DoubleVal() ?? 0d);
             WriteRecord(0x104b, stream.ToArray());
             OfficeXmlNode label = node.Child(C, "trendlineLbl");
-            if (label.Child(C, "tx").Exists || label.Child(C, "spPr").Exists || label.Child(C, "txPr").Exists || label.Child(C, "layout").FirstChild.Exists
-                || label.Child(C, "numFmt") is var format && format.Exists && format.Attribute("formatCode") != "General") Lose("own text, place and look of trendline labels");
+            if (label.Child(C, "layout").Child(C, "manualLayout").FirstChild.Exists) Lose("own place of trendline labels");
 
-            // Excel shows both when the file doesn't mention them.
-            byte Shows(string name) => (byte)(!isAverage && (node.Child(C, name) is var shows && shows.IsNone || shows.BoolVal() != false) ? 1 : 0);
+            byte Shows(string name) => (byte)(ShowsInLabel(node, name) ? 1 : 0);
+        }
+
+        // Excel shows the equation and R-squared when the file doesn't mention them.
+        private static bool ShowsInLabel(OfficeXmlNode trendline, string name) => trendline.ChildVal(C, "trendlineType") != "movingAvg"
+            && (trendline.Child(C, name) is var shows && shows.IsNone || shows.BoolVal() != false);
+
+        // Excel hides the equation and R-squared of a trendline that has no text for them.
+        private void WriteTrendlineLabel(Extra extra, int index) {
+            if (extra.Direction != 0 || !ShowsInLabel(extra.Node, "dispEq") && !ShowsInLabel(extra.Node, "dispRSqr")) return;
+            OfficeXmlNode label = extra.Node.Child(C, "trendlineLbl"), format = label.Child(C, "numFmt");
+            string? text = ReadTitleText(label);
+            WriteText(ReadTextStyle(label, TextKind.Label), (4, index, 0xffff), text, label.Child(C, "spPr"), 0x4000 | (text == null ? 0x10 : 0),
+                numberFormat: format.Exists && format.BooleanAttribute("sourceLinked") != true ? FindNumberFormat(format) : null);
         }
 
         private void WriteErrorBars(Extra extra) {
@@ -137,7 +148,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WritePosition(3, 2, 0, 0, 0, 0);
             WriteText(ReadTextStyle(table.Child(C, "txPr"), TextKind.Label), link: null);
             EnterBlock(LegendBlock);
-            WriteFrame(table.Child(C, "spPr"), sizesItself: true, defaultFill: null, defaultLine: Dark, number: 0);
+            WriteFrame(table.Child(C, "spPr"), sizesItself: true, defaultFill: null, defaultLine: AutomaticLine, number: 0);
             LeaveBlock();
             End();
             LeaveBlock();

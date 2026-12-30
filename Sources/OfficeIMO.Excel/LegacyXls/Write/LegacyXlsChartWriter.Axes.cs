@@ -93,14 +93,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(0x1026, style.Font);
             WriteRecord(0x1021, 0);
-            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), Gray);
+            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), AutomaticLine);
             // Without this flag Excel removes the axis, not just its line.
             var lines = new List<(int Kind, Line Line, byte[] Record)> { (0, line, WriteLine(line, flags: isDeleted ? 0 : 4)) };
             for (int kind = 1; !isDeleted && kind <= 2; kind++) {
                 OfficeXmlNode gridlines = axis.Child(C, kind == 1 ? "majorGridlines" : "minorGridlines");
                 if (gridlines.IsNone) continue;
                 WriteRecord(0x1021, kind);
-                line = ReadLine(gridlines.Child(C, "spPr"), Gray);
+                line = ReadLine(gridlines.Child(C, "spPr"), AutomaticLine);
                 lines.Add((kind, line, WriteLine(line)));
             }
             EnterBlock(AxisBlock, 0, number);

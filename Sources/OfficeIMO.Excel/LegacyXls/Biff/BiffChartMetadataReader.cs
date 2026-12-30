@@ -379,6 +379,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadAttachedLabel(BiffRecord record, out LegacyXlsChartAttachedLabel? attachedLabel) {
             attachedLabel = null;
+            // Newer versions list the parts of a label in a record of its own.
+            if (record.Type == 0x086B && record.Payload.Length >= 16) {
+                byte[] payload = record.Payload;
+                int parts = BiffRecordReader.ReadUInt16(payload, 12), length = BiffRecordReader.ReadUInt16(payload, 14);
+                string? separator = null;
+                if (length > 0 && payload.Length > 16) {
+                    bool isWide = (payload[16] & 1) != 0;
+                    if (payload.Length >= 17 + (isWide ? length * 2 : length)) {
+                        separator = isWide ? System.Text.Encoding.Unicode.GetString(payload, 17, length * 2) : string.Concat(payload.Skip(17).Take(length).Select(static item => (char)item));
+                    }
+                }
+                attachedLabel = new LegacyXlsChartAttachedLabel((ushort)((parts & 1) << 6 | (parts & 2) << 3 | (parts & 4) >> 2 | (parts & 8) >> 2 | (parts & 0x10) << 1), separator);
+                return true;
+            }
             if (record.Type != 0x100C || record.Payload.Length < 2) {
                 return false;
             }
@@ -1481,6 +1495,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1046: // AxesUsed
                 case 0x1062: // AxcExt
                     return XlsChartRecordKind.Axis;
+                case 0x086B: // DataLabExtContents
                 case 0x100C: // AttachedLabel
                 case 0x100D: // SeriesText
                 case 0x1024: // DefaultText

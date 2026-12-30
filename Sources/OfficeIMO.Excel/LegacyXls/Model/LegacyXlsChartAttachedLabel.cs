@@ -3,9 +3,13 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
     /// Describes data-label display options decoded from a legacy XLS chart AttachedLabel record.
     /// </summary>
     internal sealed class LegacyXlsChartAttachedLabel {
-        internal LegacyXlsChartAttachedLabel(ushort flags) {
+        internal LegacyXlsChartAttachedLabel(ushort flags, string? separator = null) {
             Flags = flags;
+            Separator = separator;
         }
+
+        /// <summary>Gets what stands between the parts of the label, when it isn't the usual sign.</summary>
+        public string? Separator { get; }
 
         /// <summary>Gets the raw AttachedLabel flag field.</summary>
         public ushort Flags { get; }

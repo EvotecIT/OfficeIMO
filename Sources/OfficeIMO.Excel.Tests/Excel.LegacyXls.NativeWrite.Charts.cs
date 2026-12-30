@@ -525,7 +525,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [InlineData(OfficeChartType.Scatter, "ser", "errBars", "<errDir val='y'/><errBarType val='both'/><errValType val='cust'/><noEndCap val='0'/><plus><numRef><f>'Sales'!$C$2:$C$5</f></numRef></plus>"
         + "<minus><numLit><ptCount val='2'/><pt idx='0'><v>1</v></pt><pt idx='1'><v>2.5</v></pt></numLit></minus>LINE")]
     [InlineData(OfficeChartType.ColumnClustered, "plotArea", "dTable", "<showHorzBorder val='1'/><showVertBorder val='0'/><showOutline val='1'/><showKeys val='0'/>LINE")]
-    [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/><delete val='1'/></dLbl><dLbl><idx val='2'/><tx><rich><bodyPr/><p><r><t>Best</t></r></p></rich></tx><dLblPos val='t'/>SHOWN</dLbl><dLblPos val='b'/>SHOWN")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/><delete val='1'/></dLbl><dLbl><idx val='2'/><tx><rich><bodyPr/><p><r><t>Best</t></r></p></rich></tx><dLblPos val='t'/>SHOWN</dLbl><dLbl><idx val='3'/><dLblPos val='t'/>SHOWN<separator> | </separator></dLbl><dLblPos val='b'/>SHOWN")]
     public void PartsOfAChartAreKept(OfficeChartType type, string owner, string part, string content) {
         const string Shown = "<showLegendKey val='0'/><showVal val='1'/><showCatName val='1'/><showSerName val='0'/><showPercent val='0'/><showBubbleSize val='0'/>";
         const string Line = "<spPr><ln w='28575'><solidFill><srgbClr val='C00000'/></solidFill><prstDash val='dash'/></ln></spPr>";
@@ -550,6 +550,19 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
             return string.Join("\n", element.Descendants().Where(item => item.HasAttributes || !item.HasElements)
                 .Select(item => item.Name.LocalName + " " + string.Join(" ", item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Value)) + (item.HasElements ? "" : item.Value)));
         }
+    }
+
+    [Fact]
+    public void EquationOfATrendlineHasTheTextThatExcelShowsItIn() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "cat").First().AddBeforeSelf(
+            new XElement(C + "trendline", new XElement(C + "trendlineType", new XAttribute("val", "linear")))));
+        int series = ReadCharts(document).Single().Descendants(C + "ser").Count();
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+        var link = Assert.Single(import.Workbook.ChartRecords, record => record.ObjectLink?.LinkedObject == 4).ObjectLink!;
+        Assert.Equal((series, 0xFFFF), (link.SeriesIndex, link.DataPointIndex));
     }
 
     [Fact]

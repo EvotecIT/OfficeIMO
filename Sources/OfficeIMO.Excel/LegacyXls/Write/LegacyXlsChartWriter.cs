@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             EnterBlock(SheetBlock);
             WriteRecord(0x00a0, 1, 1);
             WriteRecord(0x1064, 0, 1, 0, 1);
-            WriteFrame(_chartSpace.Child(C, "spPr"), sizesItself: false, defaultFill: White, defaultLine: Gray, number: 2);
+            WriteFrame(_chartSpace.Child(C, "spPr"), sizesItself: false, defaultFill: White, defaultLine: AutomaticLine, number: 2);
             for (int index = 0; index < _series.Count; index++) WriteSeries(_series[index], index);
             for (int index = 0; index < _extras.Count; index++) WriteExtra(_extras[index], _series.Count + index);
             OfficeChartBlankDisplay blanks = OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(_chart);
@@ -214,6 +214,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteDataTable();
             WriteChartTitle();
             for (int index = 0; index < _series.Count; index++) WriteLabelText(_series[index], index);
+            for (int index = 0; index < _extras.Count; index++) WriteTrendlineLabel(_extras[index], _series.Count + index);
             LeaveBlock();
             End();
             WriteCachedValues();

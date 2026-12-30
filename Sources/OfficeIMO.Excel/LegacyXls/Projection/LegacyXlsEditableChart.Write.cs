@@ -112,6 +112,7 @@ internal sealed partial class LegacyXlsEditableChart {
             showCategoryName: labels.ShowLabel || labels.ShowLabelAndPercent, showSeriesName: labels.ShowSeriesName,
             showPercent: labels.ShowPercent || labels.ShowLabelAndPercent);
         template.ShowBubbleSize = labels.ShowBubbleSizes;
+        template.Separator = labels.Separator;
         OfficeChartDataLabelPosition? place = position switch {
             1 => OfficeChartDataLabelPosition.OutsideEnd,
             2 => OfficeChartDataLabelPosition.InsideEnd,
