@@ -183,7 +183,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         string? documentPath, CancellationToken cancellationToken) {
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            if (timedOutOperations.HasTimedOutOperation) {
+            if (!await timedOutOperations.WaitUntilSettledAsync(budget.RemainingTime, cancellationToken).ConfigureAwait(false)) {
                 return CandidateOutcome.Skipped(job, BuildDiagnostic(
                     job.Candidate,
                     job.Asset,
@@ -191,7 +191,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     OfficeDiagnosticSeverity.Error,
                     OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-engine-timeout",
-                    "OCR was not started because an earlier provider call exceeded its execution timeout.",
+                    "OCR was not started because an earlier provider call exceeded its execution timeout and is still running.",
                     true));
             }
             var request = new OcrRequest {
@@ -224,7 +224,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     cancellationToken).ConfigureAwait(false);
                 return CandidateOutcome.Success(job, result);
             } catch (OcrEngineTimeoutException exception) {
-                timedOutOperations.MarkTimedOut();
+                timedOutOperations.MarkTimedOut(exception.Settlement);
                 if (totalDeadline) budget.MarkDeadlineExpired();
                 if (options.ContinueOnError) {
                     OfficeDocumentDiagnostic diagnostic = BuildDiagnostic(
