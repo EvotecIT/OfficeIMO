@@ -26,6 +26,7 @@ public abstract partial class HtmlRenderVisual {
         void Mark(HtmlRenderVisual visual) {
             if (visual.IsOutOfFlowPaint) return;
             visual.RelativePaintOffsetY += offsetY;
+            (visual as HtmlRenderSemanticGroup)?.KeepVisuals();
             if (visual.PaintChildren is { } children) {
                 foreach (HtmlRenderVisual child in children) Mark(child);
             }
@@ -40,6 +41,7 @@ public abstract partial class HtmlRenderVisual {
 
         static void Mark(HtmlRenderVisual visual) {
             visual.IsOutOfFlowPaint = true;
+            (visual as HtmlRenderSemanticGroup)?.KeepVisuals();
             if (visual.PaintChildren is { } children) {
                 foreach (HtmlRenderVisual child in children) Mark(child);
             }

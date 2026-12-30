@@ -66,7 +66,7 @@ public partial class DrawingRasterTests {
     }
 
     [Fact]
-    public void AvifCarriesExifAndXmpAndLeavesOutTheColorProfile() {
+    public void AvifCarriesExifXmpAndTheColorProfile() {
         var source = new OfficeRasterImage(40, 30, OfficeColor.FromRgba(20, 120, 200, 128));
         var icc = new byte[132];
         icc[3] = 132;
@@ -74,12 +74,16 @@ public partial class DrawingRasterTests {
         var metadata = new OfficeImageMetadata { IccProfile = icc, XmpProfile = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>"u8.ToArray() };
         metadata.SetExifValue(OfficeExifTag.Make, "Example Camera");
 
-        byte[] bytes = source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { Metadata = metadata });
+        byte[] bytes = source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { Metadata = metadata, RequireMetadataPreservation = true });
 
         Assert.True(OfficeHeifMetadataReader.TryReadExifProfile(bytes, out OfficeImageMetadata? exif));
         Assert.Equal("Example Camera", exif!.GetExifValue(OfficeExifTag.Make)!.Value);
         Assert.True(OfficeHeifMetadataReader.TryReadXmp(bytes, out string? xmp));
         Assert.Contains("xmpmeta", xmp);
+        Assert.True(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions(), out OfficeAvifContainer? file));
+        (int start, int length) = file!.Color.IccProfile!.Value;
+        Assert.Equal(icc, bytes.AsSpan(start, length).ToArray());
+        Assert.NotNull(file.Alpha);
         Assert.Equal(OfficeRasterImage.Load(source.ToBytes(OfficeImageExportFormat.Avif)).GetPixels(), OfficeRasterImage.Load(bytes).GetPixels());
     }
 
@@ -88,9 +92,65 @@ public partial class DrawingRasterTests {
         var source = new OfficeRasterImage(256, 256, OfficeColor.CornflowerBlue);
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { Avif = { Quality = 0 } }));
         Assert.Throws<OfficeLimitExceededException>(() => source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { MaxEncodedBytes = 64 }));
+        Assert.Throws<OfficeLimitExceededException>(() => source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { MaxEncodedBytes = 64, Avif = { Lossless = true } }));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToBytes(OfficeImageExportFormat.Avif, cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
+    public void AvifRejectsAMalformedColorProfile() =>
+        Assert.Throws<FormatException>(() => new OfficeRasterImage(8, 8, OfficeColor.White).ToBytes(OfficeImageExportFormat.Avif,
+            new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = new byte[] { 1, 2, 3 } } }));
+
+    [Theory]
+    [InlineData(1, 1, OfficeImageEncodingEffort.Balanced, false)]
+    [InlineData(150, 91, OfficeImageEncodingEffort.Fast, false)]
+    [InlineData(150, 91, OfficeImageEncodingEffort.Balanced, false)]
+    [InlineData(150, 91, OfficeImageEncodingEffort.Smallest, false)]
+    [InlineData(4170, 70, OfficeImageEncodingEffort.Fast, false)] // wider than one AV1 tile
+    [InlineData(4097, 64, OfficeImageEncodingEffort.Fast, false)] // frame headers that end on a byte boundary
+    [InlineData(8193, 128, OfficeImageEncodingEffort.Fast, true)]
+    [InlineData(133, 70, OfficeImageEncodingEffort.Balanced, true)]
+    public void LosslessAvifReturnsEverySample(int width, int height, OfficeImageEncodingEffort effort, bool gray) {
+        var random = new Random(width);
+        var source = new OfficeRasterImage(width, height);
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) {
+                int kind = (x / 50 + y / 30) % 3;
+                byte value = kind == 0 ? (byte)random.Next(256) : kind == 1 ? (byte)(x + y) : (x * y) % 7 < 2 ? (byte)255 : (byte)0;
+                byte alpha = kind == 1 ? (byte)(y * 3) : (byte)255;
+                source.SetPixel(x, y, gray ? OfficeColor.FromRgb(value, value, value)
+                    : OfficeColor.FromRgba(value, kind == 0 ? (byte)random.Next(256) : (byte)(value ^ 90), (byte)(value / 2), alpha));
+            }
+
+        byte[] bytes = source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { Avif = { Lossless = true, Quality = 1, Effort = effort } });
+
+        Assert.Equal(source.GetPixels(), OfficeRasterImage.Load(bytes).GetPixels());
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(95)]
+    public void AvifKeepsTheEdgesOfFlatDrawings(int quality) {
+        OfficeColor[] colors = { OfficeColor.White, OfficeColor.FromRgb(20, 60, 160), OfficeColor.FromRgb(230, 120, 30), OfficeColor.FromRgb(40, 40, 40) };
+        var random = new Random(3);
+        var cells = new int[50 * 40];
+        for (int i = 0; i < cells.Length; i++) cells[i] = random.Next(colors.Length);
+        var source = new OfficeRasterImage(199, 157);
+        for (int y = 0; y < 157; y++)
+            for (int x = 0; x < 199; x++) source.SetPixel(x, y, colors[cells[y / 4 * 50 + x / 4]]);
+
+        byte[] bytes = source.ToBytes(OfficeImageExportFormat.Avif, new OfficeRasterEncodingOptions { Avif = { Quality = quality } });
+
+        // Color is halved in both directions, so only the brightness can keep hard edges.
+        OfficeRasterImage decoded = OfficeRasterImage.Load(bytes);
+        double worst = 0D;
+        for (int y = 0; y < 157; y++)
+            for (int x = 0; x < 199; x++) worst = Math.Max(worst, Math.Abs(Brightness(source.GetPixel(x, y)) - Brightness(decoded.GetPixel(x, y))));
+        Assert.True(worst < 12D && bytes.Length < 3000, $"Largest error {worst} in {bytes.Length} bytes");
+
+        static double Brightness(OfficeColor color) => 0.299D * color.R + 0.587D * color.G + 0.114D * color.B;
     }
 
     [Theory]

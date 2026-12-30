@@ -23,6 +23,7 @@ public static partial class PdfHtmlConverterExtensions {
         options.CancellationToken.ThrowIfCancellationRequested();
         options.Validate();
         IReadOnlyList<PdfCore.PdfLogicalPage> pages = GetRenderPages(document, options);
+        options.ScaleDefaultOutputLimit(pages.Count);
         PdfCore.PdfLogicalContentProjection.RequireComplete(document, cancellationToken);
         string html;
         try {
@@ -78,6 +79,15 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfSemanticLayoutReflowed,
                 "Semantic HTML reconstructs readable document structure; fixed PDF coordinates, pagination, and authoring layout are not preserved.",
                 OfficeDiagnosticSeverity.Information,
+                OfficeConversionLossKind.Approximation);
+        }
+
+        if (PdfCore.PdfLogicalPage.DescribeSkippedTableBorders(pages) is { } skippedBorders) {
+            AddWarning(
+                options,
+                PdfCore.PdfLogicalPage.SkippedTableBordersCode,
+                skippedBorders,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Approximation);
         }
 

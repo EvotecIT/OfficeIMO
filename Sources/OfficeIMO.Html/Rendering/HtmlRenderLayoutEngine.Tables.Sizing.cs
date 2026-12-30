@@ -50,7 +50,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         cell.Style.TableVerticalAlignment != "top" && cell.Style.TableVerticalAlignment != "middle" && cell.Style.TableVerticalAlignment != "bottom";
 
     private static double ResolveTableCellBaseline(TableCellLayout cell) =>
-        cell.Style.BorderTopWidth + cell.Style.PaddingTop + (FindTableContentBaseline(cell.Inline.Visuals) ?? cell.Inline.Height);
+        cell.Style.BorderTopWidth + cell.Style.PaddingTop + (cell.ContentBaseline ?? cell.Inline.Height);
 
     private static double? FindTableContentBaseline(IEnumerable<HtmlRenderVisual> visuals) {
         foreach (HtmlRenderVisual visual in visuals) {

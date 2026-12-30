@@ -7,7 +7,10 @@ namespace OfficeIMO.OpenDocument;
 /// <param name="SolidType">The shape of three-dimensional bars.</param>
 /// <param name="EmptyCells">What an empty value cell becomes, or none for the default of the chart type.</param>
 /// <param name="HasCandleSticks">Whether bars show the opening and closing values of a stock chart.</param>
-internal readonly record struct OdsChartForm(bool IsDeep, string? SolidType = null, string? EmptyCells = null, bool HasCandleSticks = false);
+/// <param name="AngleOffset">Where the first slice starts, in degrees against the clock from the right, or none for the top.</param>
+/// <param name="HolePercent">The hole of a doughnut as a part of its diameter, or none for the choice of the application.</param>
+internal readonly record struct OdsChartForm(bool IsDeep, string? SolidType = null, string? EmptyCells = null, bool HasCandleSticks = false,
+    double? AngleOffset = null, double? HolePercent = null);
 
 public sealed partial class OdsSheet {
     /// <summary>
@@ -49,6 +52,8 @@ public sealed partial class OdsSheet {
                     throw new ArgumentException("A bubble series requires as many X and Y values as sizes.", nameof(series));
             } else if (ValidateChartRange(item.ValuesAddress, nameof(series), singleCell: false) != pointCount)
                 throw new ArgumentException("Each chart series must match the category count.", nameof(series));
+            if (type == OfficeChartType.Scatter && item.DomainAddress != null && ValidateChartRange(item.DomainAddress, nameof(series), singleCell: false) != pointCount)
+                throw new ArgumentException("A scatter series requires as many X values as Y values.", nameof(series));
             if (item.LabelAddress != null) ValidateChartRange(item.LabelAddress, nameof(series), singleCell: true);
             if (item.PointStyles != null && item.PointStyles.Count != pointCount)
                 throw new ArgumentException("Point-style count must match the category count.", nameof(series));
@@ -105,7 +110,9 @@ public sealed partial class OdsSheet {
             }
             if (type == OfficeChartType.Scatter) {
                 // Later series without a domain share the X values of the first one.
-                if (seriesIndex == 0) output.Add(new XElement(chart + "domain", new XAttribute(OdfNamespaces.Table + "cell-range-address", categoriesAddress)));
+                string xAddress = seriesIndex == 0 ? categoriesAddress : item.DomainAddress ?? categoriesAddress;
+                if (seriesIndex == 0 || xAddress != categoriesAddress)
+                    output.Add(new XElement(chart + "domain", new XAttribute(OdfNamespaces.Table + "cell-range-address", xAddress)));
                 string seriesStyleName = "ChartSeries" + seriesIndex.ToString(CultureInfo.InvariantCulture);
                 output.SetAttributeValue(chart + "style-name", seriesStyleName);
                 pointStyleDefinitions.Add(new XElement(OdfNamespaces.Style + "style",
@@ -168,6 +175,8 @@ public sealed partial class OdsSheet {
             new XAttribute(chart + "three-dimensional", IsThreeDimensional(type) ? "true" : "false"),
             form.IsDeep ? new XAttribute(chart + "deep", "true") : null,
             form.SolidType == null ? null : new XAttribute(chart + "solid-type", form.SolidType),
+            form.AngleOffset is not { } offset ? null : new XAttribute(chart + "angle-offset", offset.ToString("R", CultureInfo.InvariantCulture)),
+            form.HolePercent is not { } hole ? null : new XAttribute(chart + "hole-size", hole.ToString("R", CultureInfo.InvariantCulture) + "%"),
             form.EmptyCells == null ? null : new XAttribute(chart + "treat-empty-cells", form.EmptyCells),
             type != OfficeChartType.Stock ? null : new XAttribute(chart + "japanese-candle-stick", form.HasCandleSticks && series.Count == 4 ? "true" : "false"),
             // Bars of the second axis stand in front of the others, as they do in Excel.

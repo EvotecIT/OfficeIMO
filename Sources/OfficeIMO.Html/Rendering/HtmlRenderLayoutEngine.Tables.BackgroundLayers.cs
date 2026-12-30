@@ -86,7 +86,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // cell descendants, nested tables and their contexts as the same tree.
             ordered.Add(visual.PaintOrder == ordered.Count ? visual
                 : visual is HtmlRenderSemanticGroup group
-                    ? visual.CopyStackingContextTo(group.ProjectPaint(group.Visuals, 0D, 0D, ordered.Count))
+                    ? group.WithPaintOrder(ordered.Count)
                     : visual.Translate(0D, 0D, ordered.Count));
         }
     }
@@ -115,19 +115,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         void AddEdge(bool horizontal, int edge, int segment, double center, double start, double end) {
             CheckCancellation();
             ChargeLayoutOperation("collapsed row border clip");
-            if (!layout.Winners.TryGetValue(new CollapsedBorderKey(horizontal, edge, segment), out var winner)) return;
-            double radius = winner.Border.LayoutWidth / 2D;
+            if (!layout.Winners.TryGetBorder(new CollapsedBorderKey(horizontal, edge, segment), out var winner)) return;
+            double radius = winner.LayoutWidth / 2D;
             if (radius <= 0D) return;
             // Join only the actual winning vertical segment at each
             // outside corner. A hidden or absent edge contributes nothing.
             if (horizontal) {
                 int row = edge == first ? first : first + count - 1;
                 if (segment == (rtl ? widths.Count - 1 : 0)
-                    && layout.Winners.TryGetValue(new CollapsedBorderKey(false, rtl ? widths.Count : 0, row), out var leftEdge))
-                    start -= leftEdge.Border.LayoutWidth / 2D;
+                    && layout.Winners.TryGetBorder(new CollapsedBorderKey(false, rtl ? widths.Count : 0, row), out var leftEdge))
+                    start -= leftEdge.LayoutWidth / 2D;
                 if (segment == (rtl ? 0 : widths.Count - 1)
-                    && layout.Winners.TryGetValue(new CollapsedBorderKey(false, rtl ? 0 : widths.Count, row), out var rightEdge))
-                    end += rightEdge.Border.LayoutWidth / 2D;
+                    && layout.Winners.TryGetBorder(new CollapsedBorderKey(false, rtl ? 0 : widths.Count, row), out var rightEdge))
+                    end += rightEdge.LayoutWidth / 2D;
             }
             double left = horizontal ? start : center - radius;
             double right = horizontal ? end : center + radius;

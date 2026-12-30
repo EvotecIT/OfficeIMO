@@ -59,7 +59,10 @@ public sealed class PdfUnderstandingPipelineOptions {
     /// <summary>Maximum viable image-caption association edges retained before deterministic matching.</summary>
     public int MaxImageCaptionCandidatesPerPage { get; set; } = 100_000;
     internal const long DefaultMaxWorkUnitsPerPage = 10_000_000;
-    /// <summary>Maximum comparison and traversal work performed by built-in stages for one page.</summary>
+    /// <summary>
+    /// Maximum comparison and traversal work performed by built-in stages for one page. Reading painted table borders is counted
+    /// apart, up to the same value: a page that needs more keeps the tables read from its text instead of failing.
+    /// </summary>
     public long MaxWorkUnitsPerPage { get; set; } = DefaultMaxWorkUnitsPerPage;
     /// <summary>Maximum comparison and traversal work performed by document-wide semantic enrichment.</summary>
     public long MaxDocumentWorkUnits { get; set; } = 10_000_000;
@@ -510,7 +513,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             _limits.MaxTextCharactersPerPage);
         context.TableCandidates = tableCandidates;
         cancellationToken.ThrowIfCancellationRequested();
-        trace.Add(new PdfUnderstandingStageTrace("table-detection", tableProviderType, lines.Count, tableCandidates.Count));
+        trace.Add(new PdfUnderstandingStageTrace("table-detection", tableProviderType, lines.Count, tableCandidates.Count) { SkippedTableBorders = context.SkippedTableBorders });
         IReadOnlyList<PdfUnderstandingRegion> regions = NotNull(_pageSegmentation.Segment(context, lines), nameof(IPdfPageSegmentationStage));
         EnsureCount(regions.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
         cancellationToken.ThrowIfCancellationRequested();

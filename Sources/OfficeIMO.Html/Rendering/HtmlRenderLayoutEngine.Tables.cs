@@ -123,6 +123,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var rowLayouts = new List<TableRowLayout>();
         var occupiedColumns = new int[columnCount];
         var usedStyles = new UsedTableCellStyles(legacyBorderWidth);
+        bool packsContent = _options.Mode == HtmlRenderMode.Paged && rows.Count >= _options.PackedTableRowThreshold;
+        var cellFlows = new TableCellFlows();
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             CheckCancellation();
             TableFormattingRow row = rows[rowIndex];
@@ -147,9 +149,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ReportUnsupportedMultiColumnValues(cell.Element, cellStyle);
                 // Repeated groups change fragment paint topology, not the source cell's
                 // authored neighbors or the insets used to size its content.
-                if (sourceBorders?.CellInsets.TryGetValue(cell, out HtmlRenderBorderInsets sourceInsets) == true) {
+                if (sourceBorders?.Cells.TryGetInsets(cell, out HtmlRenderBorderInsets sourceInsets) == true) {
                     cellStyle = usedStyles.Get(cellStyle, sourceInsets);
-                } else if (fragmentBorders?.CellInsets.TryGetValue(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
+                } else if (fragmentBorders?.Cells.TryGetInsets(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
                     cellStyle = usedStyles.Get(cellStyle, collapsedInsets);
                 } else cellStyle = usedStyles.Get(cellStyle, null);
                 if (rowSpan == 1) cellStyle = PrepareTablePercentageHeight(cellStyle, style);
@@ -179,7 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (column >= columnCount) break;
             }
 
-            rowLayouts.Add(new TableRowLayout(
+            var rowLayout = new TableRowLayout(
                 row.Element,
                 rowStyle,
                 rowGroupElement,
@@ -187,7 +189,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 cellLayouts,
                 rowHeight,
                 headerRowSet.Contains(row),
-                footerRowSet.Contains(row), row.Anonymous, row.ContinuationElement, row.StructureKey));
+                footerRowSet.Contains(row), row.Anonymous, row.ContinuationElement, row.StructureKey);
+            if (packsContent && !rowLayout.IsHeader && !rowLayout.IsFooter) rowLayout.PackContent(_packedTableRows ??= new HtmlRenderPackedVisuals.Writer(), cellFlows);
+            rowLayouts.Add(rowLayout);
             DecrementOccupancy(occupiedColumns);
         }
 
@@ -234,6 +238,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderShape? tableBackdrop = visuals.Skip(tablePaintStart).OfType<HtmlRenderShape>()
             .FirstOrDefault(visual => visual.CanExtendFragmentBackground);
         int rowBackgroundStart = visuals.Count;
+        bool packsRows = _options.Mode == HtmlRenderMode.Paged && rowLayouts.Count >= _options.PackedTableRowThreshold;
         var rowBackgroundLayers = new List<TableRowBackgroundLayer>();
         var reusableHeaders = new List<TableRowBackgroundLayer>();
         List<HtmlRenderVisual>? fadedGroupBackground = null;
@@ -312,6 +317,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             PaintRowBackground(row.Style, 1, row.Height, row.Element, false);
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
+            row.ReadyVisuals();
             foreach (TableCellLayout cell in row.Cells) {
                 double logicalCellX = horizontalSpacing + columnOffsets[cell.Column] + horizontalSpacing * cell.Column;
                 double cellX = contentX + (style.Direction == "rtl" ? contentWidth - logicalCellX - cell.Width : logicalCellX);
@@ -326,7 +332,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && (cell.RowSpan > 1 || HasTableContentCutsInRow(safeBreakRanges, rowY, row.Height)
                         || cell.Inline.PagedPaintExtent > cell.Inline.Height + 0.0001D))
                     AppendTableCellLineBreakGroups(lineBreakGroups, cell, textY);
-                foreach (HtmlRenderVisual visual in cell.Inline.Visuals) {
+                foreach (HtmlRenderVisual visual in cell.Visuals) {
                     cellVisuals.Add(visual.Translate(textX, textY, cellVisuals.Count));
                 }
                 if (!cell.Anonymous) runningStringAssignments.AddRange(ResolveRunningStringAssignments(
@@ -364,7 +370,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             bool semanticRow = formatting.SemanticTable && (row.Anonymous || HasRowSemantics(row.Element));
-            visuals.Add(new HtmlRenderSemanticGroup(
+            var rowGroup = new HtmlRenderSemanticGroup(
                 semanticRow ? HtmlRenderSemanticGroupRole.TableRow : HtmlRenderSemanticGroupRole.Division,
                 contentX,
                 rowY,
@@ -376,7 +382,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 structureElementKey: row.StructureKey ?? GetTableStructureElementKey(row.Element),
                 tableRowGroup: semanticRow && row.GroupElement != null ? new HtmlRenderTableRowGroup(
                     row.IsHeader ? HtmlRenderTableRowGroupKind.Head : row.IsFooter ? HtmlRenderTableRowGroupKind.Foot : HtmlRenderTableRowGroupKind.Body,
-                    GetTableStructureElementKey(row.GroupElement), GetSemanticSourceOrder(row.GroupElement)) : null));
+                    GetTableStructureElementKey(row.GroupElement), GetSemanticSourceOrder(row.GroupElement)) : null);
+            // Headers and footers are few and are copied to every page.
+            visuals.Add(packsRows && !row.IsHeader && !row.IsFooter
+                ? rowGroup.Pack(_packedTableRows ??= new HtmlRenderPackedVisuals.Writer()) : rowGroup);
 
             bool rowIndependent = !row.IsHeader
                 && !row.IsFooter
@@ -412,7 +421,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             // Everything the rest of the table needs from this row is in its visuals and heights now.
-            foreach (TableCellLayout cell in row.Cells) cell.ReleaseContent();
+            row.ReleaseContent();
             rowY += row.Height + verticalSpacing;
             HtmlPageBreakTarget forcedTarget = ApplicableForcedFlowBreak(row.Style.BreakAfter);
             if (forcedTarget == HtmlPageBreakTarget.None && rowIndex + 1 < rowLayouts.Count) {
@@ -442,10 +451,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             rowBackgroundLayers.Where(layer => layer.IsFooter), 0, -trailingStart);
         if (style.BorderCollapse == "collapse") {
             int borderVisualStart = visuals.Count;
-            AddCollapsedTableBorders(visuals, table, style, fragmentBorders, rowLayouts, columnWidths, columnOffsets, contentX, tableY + style.BorderTopWidth + style.PaddingTop);
-            IReadOnlyList<HtmlRenderVisual> collapsedBorders = visuals.Skip(borderVisualStart).ToArray();
+            HtmlRenderBorderLines.Grid? grid = packsRows && IsInPlainFlow(table) ? new HtmlRenderBorderLines.Grid(DescribeCollapsedBorders(table)) : null;
+            AddCollapsedTableBorders(visuals, table, style, fragmentBorders, rowLayouts, columnWidths, columnOffsets, contentX, tableY + style.BorderTopWidth + style.PaddingTop, grid);
+            HtmlRenderBorderLines? borderLines = grid?.ToVisual(visuals.Count);
+            if (borderLines != null) visuals.Add(borderLines);
+            IEnumerable<HtmlRenderVisual> collapsedBorders = borderLines != null ? borderLines.Lines : visuals.Skip(borderVisualStart).ToArray();
             if (continuationVisuals.Count > 0) {
-                IReadOnlyList<HtmlRenderVisual> headerBorders = collapsedBorders;
+                IEnumerable<HtmlRenderVisual> headerBorders = collapsedBorders;
                 if (!ReferenceEquals(sourceBorders, fragmentBorders) && sourceBorders != null) {
                     // A resumed body's winning edge belongs only to that fragment.
                     // Future headers retain the original source header's grid rules.
@@ -467,7 +479,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // incorrectly copied into the next repeated header's paint.
             if (!ReferenceEquals(sourceBorders, fragmentBorders) && sourceBorders != null
                 && continuationRow?.Cells.FirstOrDefault() is TableFormattingCell resumedCell
-                && sourceBorders.Placements.TryGetValue(resumedCell, out CollapsedTableCellPlacement placement)
+                && sourceBorders.Cells.TryGetPlacement(resumedCell, out CollapsedTableCellPlacement placement)
                 && rowLayouts.TakeWhile(row => row.IsHeader).Any()) {
                 double boundaryY = tableY + style.BorderTopWidth + style.PaddingTop
                     + rowLayouts.TakeWhile(row => row.IsHeader).Sum(row => row.Height);
@@ -705,7 +717,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool IsTableCell(IElement element) => string.Equals(element.TagName, "td", StringComparison.OrdinalIgnoreCase) || string.Equals(element.TagName, "th", StringComparison.OrdinalIgnoreCase);
 
     private string GetTableStructureElementKey(IElement element) =>
-        "html-element:" + GetSemanticNodeId(element).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        HtmlRenderSemanticGroup.ElementKey(GetSemanticNodeId(element));
 
     private static int ReadSpan(string? value, int maximum) {
         if (!HtmlIntegerSemantics.TryParsePositiveInteger(value, out int span)) span = 1;

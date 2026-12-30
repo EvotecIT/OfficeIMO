@@ -332,7 +332,7 @@ public static partial class ExcelOdsConverterExtensions {
         int changedBarShapes = 0, changedBubbleSizes = 0;
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts, ref changedBarShapes, ref changedBubbleSizes);
+            omittedCharts, ref replacedTexts, ref changedBarShapes, ref changedBubbleSizes);
         var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots);
         // The conditional formats follow the rows of their sheet, which are complete now.
@@ -358,7 +358,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (unmappedConditionalRules > 0) report.Add("conditional-formatting-style-maps", OdfConversionMappingStatus.Approximated, unmappedConditionalRules,
             "These rules cover too many cells to repeat them as ODF style maps, so only applications that read the list of LibreOffice show them.");
         AddUnsupported(report, "conditional-formatting", unsupportedConditionalRules,
-            "Reversed and custom icon sets, averages with standard deviations and conditional-formatting rules whose formula OpenDocument cannot hold were not transferred.");
+            "Reversed and custom icon sets and conditional-formatting rules whose formula OpenDocument cannot hold were not transferred.");
         AddConverted(report, "cells", cells);
         AddConverted(report, "rows", rows);
         if (columns > 0) report.Add("column-layout", OdfConversionMappingStatus.Approximated, columns,
@@ -407,10 +407,8 @@ public static partial class ExcelOdsConverterExtensions {
         int sourceChartObjects = sourceChartFrames +
             Math.Max(0, snapshot.ChartPartCount - source.CountReferencedClassicChartParts());
         foreach (KeyValuePair<string, int> omission in omittedCharts) AddUnsupported(report, "charts", omission.Value, omission.Key);
-        AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts - unsupportedRadialGeometry - omittedCharts.Values.Sum()),
+        AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts - omittedCharts.Values.Sum()),
             "Excel 2016 charts, charts that no worksheet shows, and charts beyond the configured limits are not translated.");
-        AddUnsupported(report, "chart-radial-layout", unsupportedRadialGeometry,
-            "The current ODS chart model does not preserve a nondefault pie rotation or doughnut hole size; these charts were not translated.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
             "Pivots become ODF data pilots with their fields, values, page filters, hidden items, and number and date groups. Excel cache, style, layout, sorting, subtotal, value caption and interaction details are not transferred.");
         foreach (KeyValuePair<string, int> omission in omittedPivots) AddUnsupported(report, "pivot-tables", omission.Value, omission.Key);
@@ -1158,7 +1156,7 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "cell-format-details", unsupportedDataStyleFormats,
             $"ODF data styles with components Excel does not have, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
         if (approximatedDataStyleFormats > 0) report.Add("cell-format-details", OdfConversionMappingStatus.Approximated, approximatedDataStyleFormats,
-            "Percentages without a percent sign got one, because Excel shows the bare fraction otherwise. Names of months and days in a language Excel has no number for follow the language of the reader.");
+            "Percentages without a percent sign got one, because Excel shows the bare fraction otherwise. Whole numbers show the decimals that a format always has, where ODF puts a blank. Names of months and days in a language Excel has no number for follow the language of the reader.");
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,

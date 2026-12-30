@@ -82,6 +82,12 @@ public sealed partial class HtmlRenderPage {
         _visuals = null;
     }
 
+    /// <summary>Whether this page builds the visuals of table rows again on every read.</summary>
+    internal bool HasPackedRows => HtmlRenderVisual.ContainsPackedRow(_scene);
+
+    /// <summary>Keeps the visuals of packed rows while the page is painted, because painting finds them again by instance.</summary>
+    internal void HoldPackedRows(bool hold) => HtmlRenderVisual.HoldPackedRows(_scene, hold);
+
     internal HtmlRenderPage WithScene(IEnumerable<HtmlRenderVisual> scene) =>
         new(PageNumber, Width, Height, scene, PageName, _fonts, _runningStrings, Margins, PrintProduction);
 
@@ -103,6 +109,7 @@ public sealed partial class HtmlRenderPage {
         var flattened = new List<HtmlRenderVisual>(_scene.Count);
         FlattenSemanticGroups(_scene, flattened);
         ReadOnlyCollection<HtmlRenderVisual> visuals = flattened.AsReadOnly();
+        if (HasPackedRows) return visuals;
         return Interlocked.CompareExchange(ref _visuals, visuals, null) ?? visuals;
     }
 

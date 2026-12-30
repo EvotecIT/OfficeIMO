@@ -76,10 +76,19 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             }
         }
         if (latticeRulings.Count > 0) {
-            List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(candidates);
-            foreach (PdfStructuredTable lattice in lattices) {
-                context.ConsumeWork();
-                ReconcileLattice(tables, lattice, allowAdjacentProse: lattices.Count == 1, context);
+            // Merged into a copy, so running out of the border budget part way leaves the text tables as they were.
+            var merged = new List<PdfStructuredTable>(tables);
+            try {
+                using (context.UseBorderBudget()) {
+                    List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(candidates);
+                    foreach (PdfStructuredTable lattice in lattices) {
+                        context.ConsumeWork();
+                        ReconcileLattice(merged, lattice, allowAdjacentProse: lattices.Count == 1, context);
+                    }
+                }
+                tables = merged;
+            } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+                context.SkippedTableBorders = true;
             }
         }
         result.Capacity = tables.Count;

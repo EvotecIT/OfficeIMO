@@ -29,7 +29,11 @@ public sealed partial class PdfLoadOptions {
             MaxTokensPerObject = 100_000,
             MaxContentOperations = 1_000_000,
             MaxClippingIntersectionWorkPerPage = PdfPageClipPath.MaximumClippingIntersectionWork,
-            MaxContentOperands = 1_000_000
+            MaxContentOperands = 1_000_000,
+            MaxTextSearchMatches = 100_000,
+            MaxPositionedTextCharactersPerPage = 100_000,
+            MaxPositionedTextWorkCharactersPerPage = 100_000,
+            MaxPositionedTextProjectionCharactersPerPage = 1_000_000
         }
     };
 

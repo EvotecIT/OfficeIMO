@@ -31,12 +31,13 @@ namespace OfficeIMO.Excel.Pdf {
             pdf.Page(page => {
                 ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                 ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup);
+                var repeatedTitles = new RepeatedTitleAllowance(options);
                 for (int areaIndex = 0; areaIndex < plans.Count; areaIndex++) {
                     WorksheetPdfExportPlan plan = plans[areaIndex];
                     int columns = plan.ExportData.Values.GetLength(1);
-                    double worksheetScale = ResolveWorksheetPlanScale(plan, options, columns, availableWidth, availableHeight);
+                    double worksheetScale = ResolveWorksheetPlanScale(plan, repeatedTitles, columns, availableWidth, availableHeight);
                     IReadOnlyList<TableChunk> chunks = plan.HasTable
-                        ? CreateWorksheetSceneChunks(plan, options, columns, availableWidth, availableHeight, worksheetScale)
+                        ? CreateWorksheetSceneChunks(plan, options, repeatedTitles, columns, availableWidth, availableHeight, worksheetScale)
                         : new[] { new TableChunk(Array.Empty<int>(), 0, 0, 0) };
                     // Vertical pages share the same column projection. Keep one per horizontal
                     // segment for this print area instead of copying all source rows on every page.

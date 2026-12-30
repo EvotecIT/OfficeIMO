@@ -1,12 +1,12 @@
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<TableChunk> CreateWorksheetSceneChunks(
-            WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int columns,
+            WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, RepeatedTitleAllowance repeatedTitles, int columns,
             double availableWidth, double availableHeight, double scale) {
-            long maximumCells = GetMaximumProjectedCells(plan, options);
+            long maximumProjectedCells = repeatedTitles.GetMaxProjectedCells(plan, columns);
             // A constrained fit axis controls its breaks; the unlimited axis retains manual breaks.
             IReadOnlyList<TableChunk> requested = CreateTableChunks(plan, options, columns,
-                maximumCells,
+                maximumProjectedCells,
                 honorRowBreaks: !IsFitToHeight(plan.PageSetup), honorColumnBreaks: !IsFitToWidth(plan.PageSetup));
             var chunks = new List<TableChunk>();
             long projectedCells = 0;
@@ -14,21 +14,22 @@ namespace OfficeIMO.Excel.Pdf {
                 var columnSegments = SplitWorksheetColumns(plan, requestedChunk.StartColumn,
                     requestedChunk.ColumnCount, availableWidth / scale);
                 var rowSegments = SplitWorksheetRows(plan, requestedChunk.RowIndexes,
-                    requestedChunk.HeaderRowCount, availableHeight / scale, maximumCells);
+                    requestedChunk.HeaderRowCount, availableHeight / scale, maximumProjectedCells);
                 IReadOnlyList<int> titles = plan.ExportData.PrintTitleColumnIndexes;
                 int repeatedColumns = 0;
                 foreach ((int startColumn, int columnCount) in columnSegments) {
                     while (repeatedColumns < titles.Count && titles[repeatedColumns] < startColumn) repeatedColumns++;
                     foreach (IReadOnlyList<int> rowIndexes in rowSegments) {
                         long cells = (long)rowIndexes.Count * (columnCount + repeatedColumns);
-                        if (cells > maximumCells - projectedCells)
-                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet page projection exceeds the supported cell budget.");
+                        if (cells > maximumProjectedCells - projectedCells)
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet page projection exceeds the supported cell budget.");
                         projectedCells += cells;
                         chunks.Add(new TableChunk(rowIndexes, GetChunkHeaderRowCount(plan, rowIndexes),
                             startColumn, columnCount, CreateChunkColumnIndexes(plan, startColumn, columnCount)));
                     }
                 }
             }
+            repeatedTitles.Use(plan, columns, projectedCells);
             // An all-header chunk still has a source position. A zero fallback would
             // move a middle title-only page ahead of earlier body pages.
             int BodyRow(TableChunk chunk) => chunk.HeaderRowCount < chunk.RowIndexes.Count
@@ -40,7 +41,7 @@ namespace OfficeIMO.Excel.Pdf {
             return plan.LeavesOutBlankPages && string.IsNullOrEmpty(options.EmptyCellText) ? LeaveOutBlankPages(plan, ordered, options.CancellationToken) : ordered;
         }
 
-        private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int columns, double availableWidth, double availableHeight) {
+        private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, RepeatedTitleAllowance repeatedTitles, int columns, double availableWidth, double availableHeight) {
             if (!ExcelPageSetupGeometry.HasFitToPageScale(plan.PageSetup)) return GetWorksheetAuthoredScale(plan.PageSetup);
             double scale = 1D;
             // Fit before choosing page breaks. A retained banner/chart can extend beyond
@@ -58,8 +59,15 @@ namespace OfficeIMO.Excel.Pdf {
             if (IsFitToHeight(plan.PageSetup)) {
                 scale = Math.Min(scale, availableHeight * plan.PageSetup!.FitToHeight!.Value / Math.Max(1D, (Math.Max(heights.Sum(), objects.Bottom) - objects.Top)));
                 var rows = Enumerable.Range(0, plan.ExportedRows).ToArray();
-                scale = FindWorksheetFitScale(scale, candidate => SplitWorksheetRows(plan, rows,
-                    plan.ExportData.HeaderRowCount, availableHeight / candidate, GetMaximumProjectedCells(plan, options)).Count, plan.PageSetup!.FitToHeight!.Value);
+                long maximumProjectedCells = repeatedTitles.GetMaxProjectedCells(plan, columns);
+                scale = FindWorksheetFitScale(scale, candidate => {
+                    try {
+                        return SplitWorksheetRows(plan, rows, plan.ExportData.HeaderRowCount, availableHeight / candidate, maximumProjectedCells).Count;
+                    } catch (OfficeLimitExceededException) {
+                        // Titles that leave little room repeat on many pages. A smaller scale can still fit.
+                        return int.MaxValue;
+                    }
+                }, plan.PageSetup!.FitToHeight!.Value);
             }
             return scale;
         }
