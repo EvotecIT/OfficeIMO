@@ -8,7 +8,8 @@
 | 1-54 | Treemaps: one to three levels, labels of groups, banners, legends, fills and outlines, uneven levels, blank and returning names, zero, missing and negative values, long names, frame sizes, chart styles, many values, and two series |
 | 55-95 | Sunburst charts with the same data and settings |
 
-Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF; the export is not stored. It shows that:
+Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF, and Microsoft Word 16.118 the charts of slides
+54 and 95. The exports are not stored. They show that:
 
 - **Names**: Neighbouring rows with the same outer name form a group, and a name that returns later starts another one. A blank outer cell
   continues the group above. A row without inner names is a member of its last named level. Rows with equal names stay apart.
@@ -23,11 +24,12 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF; the 
 - **Sunburst**: The hole is as wide as two rings. Segments run clockwise from the top, the largest first and of equal ones the last of the
   file. Labels run along the radius and are left out where the inner edge of the segment is shorter than their lines are high. They are white,
   or dark over a pale fill. A label box or a missing fill does not change it, so light text can vanish on them.
+- **Several series**: Every series fills the whole plot and lies over the one before it, with its own names and sizes. The labels of all
+  series stand on top, and the legend has the names of the first.
 - Labels of groups never show a value. The stored label positions have no effect.
 
 Not drawn as in the export:
 
-- Charts with several series, which PowerPoint draws over each other. They are reported.
 - A label colour from the chart style, which PowerPoint changes for sunburst charts (slide 84). The labels are white.
 - Legend keys are slightly smaller than in PowerPoint, and names break at other places where a tile or ring is barely wide enough.
 

@@ -6,8 +6,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="defaultKind">The chart's default family.</param>
         /// <param name="allowEmptyValues">Whether NaN series values (empty cells read from a native cache) are accepted.</param>
         /// <param name="maximumTotalPoints">Points of all series together. A reader may accept more than a new chart can have.</param>
+        /// <param name="allowSecondaryBars">Whether horizontal bars may be on both axes, which a chart read from a file can have.</param>
         internal static void ValidateSharedChartData(OfficeChartData data, OfficeChartType defaultKind, bool allowEmptyValues = false,
-            long maximumTotalPoints = MaximumSharedChartPoints) {
+            long maximumTotalPoints = MaximumSharedChartPoints, bool allowSecondaryBars = false) {
             ArgumentNullException.ThrowIfNull(data);
             if (!Enum.IsDefined(typeof(OfficeChartType), defaultKind))
                 throw new ArgumentOutOfRangeException(nameof(defaultKind), "Chart kind is not supported.");
@@ -90,7 +91,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             bool hasHorizontalBar = descriptors.Any(item => IsHorizontalBarKind(item.Kind));
-            if (hasHorizontalBar && (descriptors.Any(item => !IsHorizontalBarKind(item.Kind)) || hasSecondary)) {
+            if (hasHorizontalBar && (descriptors.Any(item => !IsHorizontalBarKind(item.Kind)) || hasSecondary && !allowSecondaryBars)) {
                 throw new NotSupportedException("Horizontal bar charts cannot be mixed with other families or secondary axes.");
             }
 

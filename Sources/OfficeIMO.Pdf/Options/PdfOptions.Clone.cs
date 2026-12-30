@@ -67,6 +67,7 @@ public sealed partial class PdfCreateOptions {
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageNumberInDashes = PageNumberInDashes,
+            WrapsRunningTextAtMargins = WrapsRunningTextAtMargins,
             PageLabelPrefix = PageLabelPrefix,
             _pageLabelRanges = ClonePageLabelRanges(_pageLabelRanges),
             FlattenVisualAnnotations = FlattenVisualAnnotations,

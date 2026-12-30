@@ -81,6 +81,46 @@ public sealed class PowerPointChartPlotSemanticsTests {
         Assert.Equal("in thousands", Snapshot(presentation).Layout.VerticalAxisDisplayUnitLabel);
     }
 
+    // The text of style 42 is white on a dark chart, and the placement of the text in its box cannot be drawn.
+    [Fact]
+    public void DisplayUnitWithTextThatCannotBeDrawnFollowsTheChartText() {
+        string chart = Chart(BarGroup(Series(0, "Sales", 3000, 2000, 4500)),
+            axes: Axes(valueExtra: "<c:dispUnits><c:builtInUnit val=\"thousands\"/><c:dispUnitsLbl><c:txPr><a:bodyPr anchor=\"t\"/><a:p><a:endParaRPr/></a:p></c:txPr></c:dispUnitsLbl></c:dispUnits>"));
+        using PowerPointDocument presentation = LoadChart(chart.Replace("<c:chart>", "<c:style val=\"42\"/><c:chart>")
+            .Replace("</c:chart>", "</c:chart><c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr></a:p></c:txPr>"));
+
+        OfficeChartUnitLabel unit = Snapshot(presentation).Layout.VerticalUnit!;
+
+        Assert.Equal((OfficeColor.White, 14D), (unit.Color, unit.FontSize));
+    }
+
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(180, true)] // the left end of the axis is then seen at the right
+    public void DisplayUnitOfATurnedChartStandsOutsideItsLabels(int turn, bool right) {
+        string chart = Chart(BarGroup(Series(0, "Sales", 3000, 2000, 4500)), legend: string.Empty,
+            axes: Axes(valueExtra: "<c:dispUnits><c:builtInUnit val=\"thousands\"/><c:dispUnitsLbl/></c:dispUnits>"));
+        using PowerPointDocument presentation = LoadChart(chart.Replace("barChart>", "bar3DChart>").Replace("<c:plotArea>",
+            "<c:view3D><c:rotX val=\"0\"/><c:rotY val=\"" + turn + "\"/><c:rAngAx val=\"0\"/><c:perspective val=\"0\"/></c:view3D><c:plotArea>"));
+
+        var texts = Texts(OfficeChartDrawingRenderer.Render(Snapshot(presentation)), 0D).ToList();
+        double unit = texts.Single(text => text.Text == "Thousands").X, label = texts.Single(text => text.Text == "3").X;
+
+        Assert.Equal(right, unit > label);
+
+        static IEnumerable<(string Text, double X)> Texts(OfficeDrawing drawing, double left) => drawing.Elements.SelectMany(element => element switch {
+            OfficeDrawingText text => new[] { (text.Text, left + GetCenter(text)) },
+            OfficeDrawingGroup group => Texts(group.Drawing, left + group.X),
+            _ => Array.Empty<(string, double)>()
+        });
+
+        // The unit is turned around a point outside its middle.
+        static double GetCenter(OfficeDrawingText text) {
+            double turned = text.RotationDegrees * Math.PI / 180D, x = text.X + text.Width / 2D - text.RotationCenterX, y = text.Y + text.Height / 2D - text.RotationCenterY;
+            return text.RotationCenterX + x * Math.Cos(turned) - y * Math.Sin(turned);
+        }
+    }
+
     [Fact]
     public void TopRightLegendKeepsItsPosition() {
         using PowerPointDocument presentation = LoadChart(Chart(BarGroup(Series(0, "A", 1, 2, 3) + Series(1, "B", 2, 3, 4)),

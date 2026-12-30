@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 5208,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Core"
+  ],
+  "description": "Images and PDFs draw Word charts with bars on both the primary and the secondary axis, the unit label of a value axis (such as \"Thousands\") in bold beside its axis, and the data labels of box and whisker charts. They draw every series of funnel, histogram, Pareto, treemap and sunburst charts."
+}

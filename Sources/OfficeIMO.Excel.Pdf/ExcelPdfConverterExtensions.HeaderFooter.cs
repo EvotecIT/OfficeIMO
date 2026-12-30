@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return;
             }
 
+            page.Options.WrapsRunningTextAtMargins = true;
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
             global::OfficeIMO.OfficeInsets pageMargins = GetEffectiveMargins(options, pageSetup);
             double pageWidth = GetEffectivePageSize(options, pageSetup).Width.ToPoints();

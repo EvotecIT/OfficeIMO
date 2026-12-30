@@ -201,7 +201,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool showVerticalAxis = barChart ? layout.ShowCategoryAxisLine : layout.ShowValueAxisLine;
         bool showHorizontalAxisLabels = barChart ? layout.ShowValueAxisLabels : layout.ShowCategoryAxisLabels;
         bool showVerticalAxisLabels = barChart ? layout.ShowCategoryAxisLabels : layout.ShowValueAxisLabels;
-        layout = WithDateSlots(snapshot, layout);
+        layout = WithoutPlainUnits(WithDateSlots(snapshot, layout));
         layout = WithOfficeAxisSteps(snapshot, layout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
             GetSeriesLegendWidth(legendSeries, width, layout), IsPercentStackedBarOrColumnChart(snapshot.ChartType));
         SecondaryAxisRenderContext secondaryAxis = CreateSecondaryAxisRenderContext(
@@ -286,9 +286,16 @@ public static partial class OfficeChartDrawingRenderer {
         if (barChart && secondaryLook != null && showSecondaryLabels && !secondaryLabelsLow)
             horizontalAxisTopLabelHeight = Math.Max(horizontalAxisTopLabelHeight, 15D + extraSecondaryLabelHeight + GetSecondaryUnitHeight(layout));
         double secondaryAxisLabelBandWidth = secondaryAxis.LabelBandWidth;
+        var units = new UnitBands(layout, barChart, width, height, verticalAxisLabelsHigh, horizontalAxisLabelsHigh, secondaryLabelsLow,
+            showVerticalAxisLabels && !barChart ? MeasureTickLabels(axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults) : 0D,
+            showSecondaryLabels && !barChart ? MeasureTickLabels(secondaryAxisRange, secondaryAxis.MajorTicks, secondaryAxis.Layout, secondaryAxis.UsesPercentDefaults) : 0D,
+            hasSecondaryAxis);
+        horizontalAxisTopLabelHeight += units.Above;
         double verticalAxisRightLabelWidth = Math.Max(
             showVerticalAxisLabels && verticalAxisLabelsHigh ? verticalAxisLabelBandWidth + 8D + GetVerticalLevelBand(snapshot, layout) : 0D,
             !barChart && secondaryAxisLabelBandWidth > 0D && !secondaryLabelsLow ? secondaryAxisLabelBandWidth + 8D : 0D);
+        double unitsRight = units.Right(verticalAxisRightLabelWidth + 5D);
+        verticalAxisRightLabelWidth += unitsRight;
         // Vertical axis titles read bottom to top in their own band beside the tick labels,
         // so they never collide with display-unit labels or data labels above the plot.
         double verticalAxisTitleBand = HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetVerticalAxisTitle(snapshot.ChartType, layout)) : 0D;
@@ -307,7 +314,9 @@ public static partial class OfficeChartDrawingRenderer {
         // Labels drawn beside an axis inside the plot need no band outside it.
         double verticalAxisLabelBandReserve = showVerticalAxisLabels && verticalAxisLabelsAtAxis ? 0D : verticalAxisLabelBandWidth;
         double plainLabelBandReserve = verticalAxisLabelBandReserve;
-        verticalAxisLabelBandReserve = Math.Max(verticalAxisLabelBandReserve + (verticalAxisLabelsHigh ? 0D : GetVerticalLevelBand(snapshot, layout)),
+        double primaryUnitLeft = units.PrimaryLeft(verticalAxisLabelBandReserve), secondaryUnitLeft = units.SecondaryLeft(secondaryAxisLabelBandWidth);
+        double unitsLeft = primaryUnitLeft + secondaryUnitLeft;
+        verticalAxisLabelBandReserve = Math.Max(verticalAxisLabelBandReserve + (verticalAxisLabelsHigh ? 0D : GetVerticalLevelBand(snapshot, layout)) + unitsLeft,
             GetDataTableNameWidth(snapshot, layout) - verticalAxisTitleBand);
         // Secondary labels placed low stand outside those of the primary axis.
         double lowSecondaryBand = secondaryLabelsLow ? barChart ? 13D + extraSecondaryLabelHeight + GetSecondaryUnitHeight(layout) : secondaryAxisLabelBandWidth + 4D : 0D;
@@ -327,6 +336,7 @@ public static partial class OfficeChartDrawingRenderer {
             ? GetExtraLabelBand(snapshot, layout, Math.Max(minimumPlotWidth, width - plotLeft - plotRight)) : 0D;
         double labelBandBelow = layout.PlotDetails?.DataTable == null && !barChart && (horizontalAxisLabelsHigh || horizontalAxisLabelsAtAxis) ? 0D : extraCategoryBand - labelBandAbove;
         if (barChart) labelBandBelow += lowSecondaryBand;
+        labelBandBelow += units.Below;
         plotBottom += labelBandBelow;
         plotTop += labelBandAbove;
         double minimumPlotHeight = Math.Min(20D, height);
@@ -379,7 +389,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (layout.PlotAreaLayout != null || !barChart && lowSecondaryBand > 0D || verticalAxisLabelBandReserve > plainLabelBandReserve) {
             // A placed plot carries its left labels and axis title with it.
             axisLabelLeft = plotLeft - 6D - axisLabelWidth;
-            verticalAxisTitleLeft = axisLabelLeft - (barChart ? 0D : lowSecondaryBand) - verticalAxisTitleBand + 2D;
+            verticalAxisTitleLeft = axisLabelLeft - (barChart ? 0D : lowSecondaryBand) - unitsLeft - verticalAxisTitleBand + 2D;
         }
         double axisLabelRight = plotLeft + plotWidth + 4D;
         double axisLabelRightWidth = Math.Max(12D,
@@ -412,9 +422,12 @@ public static partial class OfficeChartDrawingRenderer {
             if (layout.PlotAreaLayout == null) {
                 double labelRoom = showVerticalAxisLabels && !verticalAxisLabelsHigh ? valueAxisMajorTicks.Select(tick => MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(tick, layout, false),
                     layout, valueAxisUsesPercentDefaults, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), WithValueAxisText(layout, horizontal: false))).DefaultIfEmpty(0D).Max() : 0D;
-                spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D);
+                spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D + (verticalAxisLabelsHigh ? 0D : units.VerticalWidth));
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
                 spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
+                // Seen from behind, the labels and the unit stand on the other side, and so does their room.
+                if (!barChart && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
+                    spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - labelRoom - 7D - units.VerticalWidth);
                 spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
                 if (replacesCategoryLabels) {
                     // The table hangs on the front edge of the floor, or stands below the names along a floor that is seen askew.
@@ -778,7 +791,7 @@ public static partial class OfficeChartDrawingRenderer {
                     valueAxisUsesPercentDefaults);
             }
             if (showSecondaryLabels) {
-                AddHorizontalSecondaryValueAxisLabels(drawing, secondaryAxis, plotLeft, secondaryLabelsLow ? plotBottomY + 17D : plotTop - 13D - extraSecondaryLabelHeight,
+                AddHorizontalSecondaryValueAxisLabels(drawing, secondaryAxis, plotLeft, secondaryLabelsLow ? plotBottomY + 17D + units.PrimaryBelow : plotTop - 13D - extraSecondaryLabelHeight,
                     plotWidth, secondaryStyle, secondaryLabelsLow);
             }
             AddAxisTitles(drawing, layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null, layout.ShowValueAxis ? layout.ValueAxisTitle : null, plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
@@ -799,7 +812,7 @@ public static partial class OfficeChartDrawingRenderer {
 
             if (showSecondaryLabels) {
                 AddSecondaryValueAxisLabels(drawing, secondaryAxis, plotTop, plotHeight,
-                    secondaryLabelsLow ? plotLeft - 6D - verticalAxisLabelBandWidth - 4D - secondaryAxisLabelBandWidth : axisLabelRight,
+                    secondaryLabelsLow ? plotLeft - 6D - verticalAxisLabelBandWidth - primaryUnitLeft - 4D - secondaryAxisLabelBandWidth : axisLabelRight,
                     secondaryLabelsLow ? secondaryAxisLabelBandWidth : axisLabelRightWidth, secondaryStyle, secondaryLabelsLow);
             }
 
@@ -845,6 +858,16 @@ public static partial class OfficeChartDrawingRenderer {
             AddAxisTitles(drawing, layout.ShowValueAxis ? layout.ValueAxisTitle : null, layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null, plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
         }
 
+        // Where the labels of each axis end toward the plot, or beyond them.
+        double labelsAbove = showHorizontalAxisLabels && horizontalAxisLabelsHigh ? plotTop - 13D - extraHighLabelHeight : plotTop;
+        double labelsBelow = (horizontalAxisLabelsAtAxis ? horizontalAxisY : plotBottomY) + 4D +
+            (showHorizontalAxisLabels ? GetAxisLabelBoxHeight(WithValueAxisText(layout, horizontal: true)) : 0D);
+        units.Draw(drawing, style, plotTop, plotLeft + plotWidth,
+            verticalAxisLabelsHigh ? axisLabelRight : verticalAxisLabelsAtAxis ? verticalAxisX - 6D : plotLeft - 6D,
+            secondaryLabelsLow ? plotLeft - 6D - verticalAxisLabelBandWidth - primaryUnitLeft - 4D : axisLabelRight,
+            labelsAbove, labelsBelow, showSecondaryLabels ? plotTop - 13D - extraSecondaryLabelHeight : plotTop,
+            plotBottomY + 17D + units.PrimaryBelow + (showSecondaryLabels ? 13D + extraSecondaryLabelHeight : 0D));
+
         return Finish();
 
         // The table, the legend and a title over the plot.
@@ -857,8 +880,8 @@ public static partial class OfficeChartDrawingRenderer {
 
             if (hasSecondaryAxisTitle)
                 AddSecondaryAxisTitle(drawing, layout.SecondaryValueAxis!.Title!, plotLeft, plotTop, plotWidth,
-                    plotHeight, plotLeft + plotWidth + 4D + (secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D),
-                    barChart, contentTop + topLegendHeight, style, layout);
+                    plotHeight, plotLeft + plotWidth + 4D + (secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D) + unitsRight,
+                    barChart, units.Above, contentTop + topLegendHeight, style, layout);
 
             if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
                 AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
@@ -1398,7 +1421,8 @@ public static partial class OfficeChartDrawingRenderer {
         // last categories sit on the plot edges and their bars are cut there, as in Office.
         bool onTickMarks = UsesTickMarkCategoryPoints(snapshot, layout);
         int slotIntervals = GetCategoryIntervals(snapshot, layout);
-        bool clipped = onTickMarks || series.Any(item => item.Boxes != null);
+        // The bars of a funnel with several series cover each other, but not the labels.
+        bool clipped = onTickMarks || series.Any(item => item.Boxes != null) || layout.PlotDetails?.FitsLabelsInBars == true && series.Count > 1;
         OfficeDrawing barGeometry = clipped ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         var errorBars = new List<Action>();
         var means = new Dictionary<int, OfficePoint?>();
@@ -1450,8 +1474,10 @@ public static partial class OfficeChartDrawingRenderer {
                         barWidth * GetColumnSeriesSlot(clusteredSlots[sourceSeriesIndex], barSeriesCount, layout);
                     OfficeColor boxColor = GetSeriesColor(style, series, sourceSeriesIndex);
                     double boxWidth = barSeriesCount > 1 ? barWidth * BoxShare : barWidth;
-                    OfficePoint mean = AddBox(barGeometry, box, boxColor, currentSeries.SeriesStyle, place, boxWidth,
-                        item => plotTop + plotHeight * (1D - Math.Max(-1E3D, Math.Min(1E3D, GetUnclampedPlotRatio(item, boxRange.Min, boxRange.Max)))), out OfficeChartPointPlacement rectangle);
+                    double ToY(double item) => plotTop + plotHeight * (1D - Math.Max(-1E3D, Math.Min(1E3D, GetUnclampedPlotRatio(item, boxRange.Min, boxRange.Max))));
+                    OfficePoint mean = AddBox(barGeometry, box, boxColor, currentSeries.SeriesStyle, place, boxWidth, ToY, out OfficeChartPointPlacement rectangle);
+                    AddBoxLabels(barLabels, snapshot, layout, style, categories[category], currentSeries, boxColor, box, place + boxWidth / 2D, boxWidth, ToY,
+                        new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight), sourceSeriesIndex, category);
                     pointRendered?.Invoke(new OfficeChartPointPlacement(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, currentSeries.Name, categories[category], null, box.Median));
                     if (box.Settings.MeanLine && means.TryGetValue(s, out OfficePoint? last) && last is { } from)
                         meanLines.Add(() => AddBoxLine(barGeometry, from.X, from.Y, mean.X, mean.Y, boxColor, box.Lines));
@@ -2191,6 +2217,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
+        layout = WithoutPlainUnits(layout);
         double legendWidth = GetSeriesLegendWidth(legendSeries, width, layout);
         bool leftLegend = layout.LegendPosition == OfficeChartLegendPosition.Left;
         GetRadialPlotGeometry(width, height, contentTop, bottomLegendHeight, legendWidth,
@@ -2368,6 +2395,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         void AddValueLabels() {
+            if (layout.ShowValueAxis) AddRadarUnit(drawing, layout, centerX, centerY, radius, style);
             if (!layout.ShowValueAxisLabels) return;
             OfficeChartStyle valueStyle = WithValueAxisText(style, layout, horizontal: false);
             OfficeChartLayout valueLayout = WithValueAxisText(layout, horizontal: false);
