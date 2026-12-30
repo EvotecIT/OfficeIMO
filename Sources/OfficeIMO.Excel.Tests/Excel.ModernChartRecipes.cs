@@ -61,14 +61,14 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new uint[] { 0, 1 }, waterfallSeries[1].GetFirstChild<C.DataLabels>()!
                     .Elements<C.DataLabel>().Select(label => label.Index!.Val!.Value));
                 Assert.All(waterfallSeries[1].GetFirstChild<C.DataLabels>()!.Elements<C.DataLabel>(), label =>
-                    Assert.Equal("+#,##0.###############", label.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value));
+                    Assert.Equal("+#,##0.00", label.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value));
                 Assert.Equal(new uint[] { 2 }, waterfallSeries[2].GetFirstChild<C.DataLabels>()!
                     .Elements<C.DataLabel>().Select(label => label.Index!.Val!.Value));
-                Assert.Equal("-#,##0.###############", waterfallSeries[2].GetFirstChild<C.DataLabels>()!
+                Assert.Equal("-#,##0.00", waterfallSeries[2].GetFirstChild<C.DataLabels>()!
                     .GetFirstChild<C.DataLabel>()!.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value);
                 Assert.Equal(new uint[] { 3 }, waterfallSeries[3].GetFirstChild<C.DataLabels>()!
                     .Elements<C.DataLabel>().Select(label => label.Index!.Val!.Value));
-                Assert.Equal("#,##0.###############", waterfallSeries[3].GetFirstChild<C.DataLabels>()!
+                Assert.Equal("#,##0.00", waterfallSeries[3].GetFirstChild<C.DataLabels>()!
                     .GetFirstChild<C.DataLabel>()!.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value);
 
                 C.BarChart funnelChart = spreadsheet.WorkbookPart!.WorksheetParts
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                     .SelectMany(part => part.DrawingsPart!.ChartParts)
                     .SelectMany(part => part.ChartSpace.Descendants<C.BarChart>())
                     .Single(chart => chart.Elements<C.BarChartSeries>().Count() == 3);
-                Assert.Equal("#,##0.###############", funnelChart.Elements<C.BarChartSeries>().ElementAt(1)
+                Assert.Equal("#,##0.000", funnelChart.Elements<C.BarChartSeries>().ElementAt(1)
                     .GetFirstChild<C.DataLabels>()?.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value);
             }
 
@@ -138,6 +138,41 @@ namespace OfficeIMO.Tests {
                 new ExcelChartOptions { UseClassicChart = true, Row = 10, Column = 10, Waterfall = { IncludeTotal = false } });
             Assert.True(noTotalWaterfall.TryGetChartData(out OfficeChartData noTotalData));
             Assert.Equal(3, noTotalData.Series.Count);
+        }
+
+        [Theory]
+        [InlineData(new[] { 120D, -40D }, "#,##0", "#,##0")]
+        // Steps of a small axis can have decimals.
+        [InlineData(new[] { 2D, 1D }, "#,##0", "General")]
+        // Sums such as 0.30000000000000004 add no decimals.
+        [InlineData(new[] { 0.1D, 0.2D, 0.30000000000000004D }, "#,##0.0", "General")]
+        [InlineData(new[] { 1000D, 1D / 3D }, "#,##0.0000", "#,##0")]
+        [InlineData(new[] { 0.000012D, 0.00001D }, "#,##0.000000", "General")]
+        // Decimals stay beside very large values.
+        [InlineData(new[] { 1E12D, 0.25D }, "#,##0.00", "#,##0")]
+        public void Test_WaterfallChart_NumberFormatsFollowTheValues(double[] changes, string labels, string axis) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Waterfall").AddChart(OfficeChartType.Waterfall, new OfficeChartData(changes.Select((_, index) => "C" + index).ToArray(),
+                new[] { new OfficeSeries("Value", changes) }), new ExcelChartOptions { UseClassicChart = true, Row = 1, Column = 5 });
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
+            C.ChartSpace chart = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
+
+            Assert.Equal(axis, chart.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode!.Value);
+            Assert.All(chart.Descendants<C.DataLabel>(), label => Assert.Equal(labels, label.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value!.TrimStart('+', '-')));
+            Assert.Contains(chart.Descendants<C.DataLabel>(), label => label.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value == "+" + labels);
+        }
+
+        [Fact]
+        public void Test_ClassicChartLabels_ShowValuesBelowTwelveDecimalsWithAnExponent() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelChart chart = document.AddSheet("Funnel").AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" },
+                new[] { new OfficeSeries("Value", new[] { 2D, 1E-13D }) }), new ExcelChartOptions { UseClassicChart = true, Row = 1, Column = 5 });
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
+            string format = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<C.DataLabels>().Select(labels => labels.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value).Single(code => code != null)!;
+
+            Assert.Equal("[=0]0;[<0.0000000001]0.00E+00;#,##0", format);
+            Assert.Contains(">1.00E-13<", System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes));
         }
 
 #if EXCEL_PERFORMANCE_EVIDENCE

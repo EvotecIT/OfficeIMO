@@ -154,10 +154,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        /// <summary>Names the bands that the legend of a surface leaves out, counted from the lowest.</summary>
-        private void WriteHiddenBands() {
-            foreach (OfficeXmlNode entry in _chart.Child(C, "legend").Children(C, "legendEntry")) {
-                if (IsOn(entry.Child(C, "delete")) && entry.Child(C, "idx").UInt32Val() is uint band && band < 0xffff) WriteRecord(0x1043, (int)band, 1);
+        /// <summary>Names the points, or the bands of a surface counted from the lowest, that the legend leaves out.</summary>
+        private void WriteHiddenPoints() {
+            foreach (int point in OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(_chart)) {
+                if (point < 0xffff) WriteRecord(0x1043, point, 1);
             }
         }
 

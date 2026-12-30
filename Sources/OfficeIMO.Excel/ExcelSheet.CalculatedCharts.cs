@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
             chart.ApplyAuthoredSeriesStyles(data.Series, new[] { false, showInLegend, false });
             return chart.SetSeriesNoFill(0)
                 .SetSeriesNoFill(2)
-                .SetSeriesDataLabels(1, ExcelChart.ExplicitLabels(position: OfficeChartDataLabelPosition.Center, numberFormat: "#,##0.###############"))
+                .SetSeriesDataLabels(1, ExcelChart.ExplicitLabels(position: OfficeChartDataLabelPosition.Center, numberFormat: GetValueFormat(actual)))
                 .SetCategoryAxisReverseOrder()
                 .SetValueAxisGridlines(showMajor: false, showMinor: false);
         }
@@ -252,11 +252,11 @@ namespace OfficeIMO.Excel {
 
             var data = new ExcelChartData(chartCategories, series);
             ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnStacked, title);
-            const string waterfallNumberFormat = "#,##0.###############";
+            double[] changed = points.Select(point => point.Value).ToArray();
             chart.ApplyAuthoredSeriesStyles(data.Series, visibleSeriesStyles);
             chart.SetSeriesNoFill(0)
                 .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
-                .SetValueAxisNumberFormat(waterfallNumberFormat, sourceLinked: false);
+                .SetValueAxisNumberFormat(GetAxisFormat(baseline.Zip(increases, (lower, change) => lower + change).Max()), sourceLinked: false);
 
             var increasePoints = new List<int>();
             var decreasePoints = new List<int>();
@@ -270,20 +270,35 @@ namespace OfficeIMO.Excel {
 
             if (increasePoints.Count > 0) {
                 chart.SetSeriesDataLabelsForPoints(1, increasePoints, showValue: true,
-                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "+" + waterfallNumberFormat);
+                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: GetValueFormat(changed, "+"));
             }
             if (decreasePoints.Count > 0) {
                 chart.SetSeriesDataLabelsForPoints(2, decreasePoints, showValue: true,
-                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "-" + waterfallNumberFormat);
+                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: GetValueFormat(changed, "-"));
             }
 
             if (includeTotal) {
                 chart.SetSeriesDataLabelsForPoints(3, new[] { count - 1 }, showValue: true,
-                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: waterfallNumberFormat);
+                    position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: GetValueFormat(changed));
             }
 
             return chart;
         }
+
+        // A format with optional decimals leaves a separator behind whole numbers, so the decimals are counted: up to four, or
+        // enough for three digits of the smallest value. Smaller values than a cell shows in twelve decimals get an exponent.
+        private static string GetValueFormat(IReadOnlyList<double> values, string sign = "") {
+            const double tiny = 1E-10D;
+            double[] sizes = values.Select(value => Math.Abs(value)).Where(value => value > 0D).ToArray(), usual = sizes.Where(value => value >= tiny).ToArray();
+            int limit = Math.Max(4, 2 + (int)Math.Ceiling(-Math.Log10(usual.DefaultIfEmpty(1D).Min()))), decimals = 0;
+            // Sums such as 0.30000000000000004 differ from what they stand for by less than the digits that Excel shows.
+            while (decimals < limit && usual.Any(value => Math.Abs(value - Math.Round(value, decimals)) > value * 1E-13D)) decimals++;
+            string format = sign + (decimals == 0 ? "#,##0" : "#,##0." + new string('0', decimals));
+            return usual.Length == sizes.Length ? format : "[=0]0;[<0.0000000001]" + sign + "0.00E+00;" + format;
+        }
+
+        // The steps of an axis can have decimals when the values have none, but only where no thousands need a separator.
+        private static string GetAxisFormat(double maximum) => maximum >= 100D ? "#,##0" : "General";
 
         private static List<double> MaterializeFiniteChartValues(IEnumerable<double> values, string parameterName, bool allowNegative) {
             ArgumentNullException.ThrowIfNull(values, parameterName);
