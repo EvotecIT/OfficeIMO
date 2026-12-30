@@ -205,7 +205,13 @@ internal sealed partial class PdfFontResource {
     }
 
     private static bool DetectSymbolicSubstitute(string baseFont, int? descriptorFlags) {
-        if (descriptorFlags is int flags && (flags & 4) != 0) return true;
+        return descriptorFlags is int flags && (flags & 4) != 0 || IsSymbolName(baseFont);
+    }
+
+    /// <summary>True when the font is named like one of the common pictorial fonts, whose codes are not letters.</summary>
+    internal bool HasSymbolName => IsSymbolName(BaseFont);
+
+    private static bool IsSymbolName(string baseFont) {
         int subsetSeparator = baseFont.IndexOf('+');
         int offset = subsetSeparator >= 0 ? subsetSeparator + 1 : 0;
         return HasPrefix("Symbol") || HasPrefix("ZapfDingbats") ||
