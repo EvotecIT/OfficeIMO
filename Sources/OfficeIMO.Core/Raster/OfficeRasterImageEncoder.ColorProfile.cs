@@ -14,7 +14,7 @@ internal static partial class OfficeRasterImageEncoder {
         // Writing the profile needs no tables, so it also works for pictures that cannot be converted within the memory limit.
         OfficeIccPixelConverter? converter = keep && !image.CanReadProfile ? null : image.GetProfileConverter(cancellationToken);
         if (!keep) return converter == null ? image : image.ToSrgb(converter, cancellationToken);
-        if (converter != null || !image.CanReadProfile) options.ColorProfile = image.Metadata.IccProfileData;
+        if (converter != null || !image.CanReadProfile && IsValid(image.Metadata.IccProfileData, cancellationToken)) options.ColorProfile = image.Metadata.IccProfileData;
         return image;
     }
 
@@ -30,7 +30,7 @@ internal static partial class OfficeRasterImageEncoder {
             shared = shared && image.HasRelatedRgbProfile && first.Metadata!.IccProfileData.AsSpan().SequenceEqual(image.Metadata!.IccProfileData);
         }
         if (shared) {
-            if (!first.CanReadProfile || first.GetProfileConverter(cancellationToken) != null) options.ColorProfile = first.Metadata!.IccProfileData;
+            if (first.CanReadProfile ? first.GetProfileConverter(cancellationToken) != null : IsValid(first.Metadata!.IccProfileData, cancellationToken)) options.ColorProfile = first.Metadata!.IccProfileData;
             return frames;
         }
         // One converter at a time stays in memory. Frames of an animation have the same profile and use it together.
@@ -57,6 +57,9 @@ internal static partial class OfficeRasterImageEncoder {
         }
         return converted == null ? frames : new OfficeRasterFrames(converted, frames.PlayCount);
     }
+
+    private static bool IsValid(byte[]? profile, CancellationToken cancellationToken) =>
+        profile != null && OfficeIccProfileValidator.TryValidate(profile, 0, profile.Length, cancellationToken);
 
     /// <summary>GIF and BMP can hold a profile, but hardly any program reads it there.</summary>
     private static bool CarriesColorProfile(OfficeImageExportFormat format) =>

@@ -133,12 +133,15 @@ public sealed partial class OfficeRasterImage {
     /// <param name="cancellationToken">Cancels layout and drawing.</param>
     public void DrawText(string? text, double x, double y, double width, double height, OfficeColor color,
         OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) {
+        options ??= new OfficeRasterTextOptions();
         if (!string.IsNullOrEmpty(text)) {
+            // A rejected call leaves the picture as it is.
+            OfficeRasterText.Validate(this, x, y, width, height, options);
             MatchColors(color, cancellationToken);
-            if (options?.ShadowColor is { } shadow) MatchColors(shadow, cancellationToken);
-            if (options?.OutlineColor is { } outline) MatchColors(outline, cancellationToken);
+            if (options.ShadowColor is { } shadow) MatchColors(shadow, cancellationToken);
+            if (options.OutlineColor is { } outline) MatchColors(outline, cancellationToken);
         }
-        OfficeRasterText.Draw(this, text, x, y, width, height, color, options ?? new OfficeRasterTextOptions(), cancellationToken);
+        OfficeRasterText.Draw(this, text, x, y, width, height, color, options, cancellationToken);
     }
 
     /// <summary>Draws another image, scaled into a rectangle, onto this image.</summary>

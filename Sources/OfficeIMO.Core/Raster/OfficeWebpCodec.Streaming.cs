@@ -181,12 +181,13 @@ internal static partial class OfficeWebpCodec {
             if (fileLength > OfficeRasterGuards.MaxEncodedBytes) return false;
             int firstPayloadWrite = compressed ? Math.Min(payloadLength, LiteralStreamBufferSize) : 1;
             int thirdWrite = compressed ? 0 : Math.Min(payloadLength - 1, LiteralStreamBufferSize);
-            int profileWrite = Math.Min(profileBytes, 16384); // written in blocks of this size
+            // The file header, the chunk header and then the profile in blocks are written one after another.
+            int profileWrite = profileBytes == 0 ? 0 : Math.Min(profileBytes - 8 - (exif == null ? 18 : 0), 16384);
             int maximumBlock = Math.Max(Math.Min(payloadLength, LiteralStreamBufferSize), Math.Max(Math.Max(exif?.Length ?? 0, profileWrite), 8));
             long outputPeak = OfficeRasterOutput.TryGetMemoryStream(destination, out MemoryStream? memory)
                 ? OfficeRasterOutput.GetMemoryStreamBlockWritePeakBytes(memory!, fileLength, materializeOutput,
-                    maximumBlock, exif == null && profileBytes == 0 ? 20 : 38,
-                    profileBytes > 0 ? profileWrite : firstPayloadWrite, profileBytes > 0 ? 0 : thirdWrite) : 0L;
+                    maximumBlock, profileBytes > 0 ? 30 : exif == null ? 20 : 38,
+                    profileBytes > 0 ? 8 : firstPayloadWrite, profileBytes > 0 ? profileWrite : thirdWrite) : 0L;
             long peak = checked(additionalRetainedManagedBytes + image.PixelBuffer.LongLength + 24L +
                 retainedPayloadBytes + outputPeak + (exif?.LongLength ?? 0L) + 24L +
                 (compressed ? 0L : LiteralStreamBufferSize + 24L) +

@@ -211,9 +211,8 @@ public sealed class DrawingRasterOptionalCodecTests {
 
         OfficeRasterFrames frames = OfficeRasterFrames.Load(bytes, new OfficeRasterDecodeOptions { ImageCodec = new TiffCodec(16) });
 
-        byte[] saved = frames.ToBytes(OfficeImageExportFormat.Png);
-        Assert.True(OfficeRasterImageDecoder.TryDecode(saved, out OfficeRasterImage? shown));
-        Assert.Equal(OfficeColor.Red, shown!.GetPixel(8, 8));
+        Assert.Null(frames[0].Image.Metadata?.IccProfile);
+        Assert.Equal(OfficeColor.Red, frames[0].Image.GetPixel(8, 8));
     }
 
     private sealed class TiffCodec(int size) : IOfficeRasterImageCodec {

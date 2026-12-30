@@ -45,7 +45,8 @@ public sealed partial class OfficeRasterImage {
 
     /// <summary>Returns a copy in sRGB, without the profile.</summary>
     internal OfficeRasterImage ToSrgb(OfficeIccPixelConverter converter, CancellationToken cancellationToken) {
-        if (!CanCopyPixels) throw ProfileMemoryException();
+        // The picture, its copy and the tables of the profile are in memory together.
+        if (_pixels.LongLength * 2L + OfficeIccPixelConverter.GetWorkingBytes(Metadata?.IccProfileData) > OfficeRasterGuards.MaxDecodedBytes) throw ProfileMemoryException();
         OfficeRasterImage copy = Clone();
         copy.ConvertToSrgb(converter, cancellationToken);
         return copy;

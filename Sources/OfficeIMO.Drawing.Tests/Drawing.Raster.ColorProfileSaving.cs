@@ -257,6 +257,13 @@ public sealed class DrawingColorProfileSavingTests {
         Assert.Equal(1, Count(saved, profile, OfficeImageExportFormat.Png));
         Assert.Contains("Metadata", Assert.Throws<ArgumentException>(() => picture.ToBytes(OfficeImageExportFormat.Bmp)).Message);
         Assert.Contains("Metadata", Assert.Throws<ArgumentException>(() => picture.FillRectangle(0, 0, 5, 5, OfficeColor.Red)).Message);
+
+        // Only the color model is left of this one, so it is damaged and must not reach the file.
+        Array.Clear(profile, 0, 16);
+        Array.Clear(profile, 20, 200);
+        Assert.Null(OfficeImageMetadata.Read(Tagged(picture, profile).ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions {
+            Png = new OfficePngEncodeOptions { Compression = OfficePngCompression.Fastest }
+        })).IccProfile);
     }
 
     [Fact]
@@ -278,6 +285,8 @@ public sealed class DrawingColorProfileSavingTests {
         picture.DrawText("", 0, 0, 20, 20, OfficeColor.Red);
         Assert.ThrowsAny<OperationCanceledException>(() => picture.FillRectangle(0, 0, 5, 5, OfficeColor.Red, new CancellationToken(true)));
         Assert.ThrowsAny<OperationCanceledException>(() => picture.DrawImage(new OfficeRasterImage(2, 2, OfficeColor.Red), 0, 0, 5, 5, 1, new CancellationToken(true)));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => picture.DrawText("A", 0, 0, 0, 20, OfficeColor.Red));
 
         Assert.Equal(Picture().PixelBuffer, picture.PixelBuffer);
         Assert.Equal(Profile(Rgb), picture.Metadata!.IccProfile);
@@ -319,6 +328,14 @@ public sealed class DrawingColorProfileSavingTests {
 
         for (int index = 0; index < names.Length; index++)
             Assert.Equal(Shown(frames[index].Image.ToBytes(OfficeImageExportFormat.Png)).PixelBuffer, saved[index].Image.PixelBuffer);
+    }
+
+    [Fact]
+    public void TinyWebpKeepsItsProfile() {
+        byte[] saved = Tagged(new OfficeRasterImage(1, 1, OfficeColor.Black), Rgb).ToBytes(OfficeImageExportFormat.Webp,
+            new OfficeRasterEncodingOptions { WriteResolutionMetadata = false });
+
+        Assert.Equal(Profile(Rgb), OfficeRasterImage.Load(saved).Metadata!.IccProfile);
     }
 
     [Fact]
