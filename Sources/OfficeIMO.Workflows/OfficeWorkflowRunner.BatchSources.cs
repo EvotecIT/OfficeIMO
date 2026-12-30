@@ -9,12 +9,19 @@ public sealed partial class OfficeWorkflowRunner {
     /// </summary>
     /// <remarks>
     /// A destination is refused when it is the same file, also through a link, or lies where a file was selected, also after
-    /// that file was moved or replaced.
+    /// that file was moved or replaced. Nothing is published once a selected file that was missing at the start appears, because
+    /// that file was never compared with the outputs.
     /// </remarks>
     private sealed class WorkflowFileIndex {
         private readonly HashSet<string> _files = new(StringComparer.Ordinal);
         private readonly HashSet<string> _folders = new(StringComparer.Ordinal);
         private readonly HashSet<string> _visitedFolders = new(StringComparer.Ordinal);
+        private readonly List<string> _missingSources = new();
+
+        internal void AddSource(string location) {
+            Add(location);
+            if (OfficeStorageIdentity.GetLocalPath(location) is { } local && !Path.Exists(local)) _missingSources.Add(local);
+        }
 
         internal void Add(string location) {
             if (OfficeStorageIdentity.GetLocalPath(location) is not { } local) {
@@ -36,6 +43,7 @@ public sealed partial class OfficeWorkflowRunner {
         }
 
         internal bool IsSeparate(string path, bool isDirectory) {
+            if (_missingSources.Exists(Path.Exists)) throw new IOException("A selected source that was missing appeared while the batch was running.");
             if (OfficeStorageIdentity.GetLocalPath(path) is not { } local) return !_files.Contains(OfficeStorageIdentity.Normalize(path));
             string physical = OfficePathIdentity.ResolvePhysicalPath(local);
             string identity = OfficePathIdentity.GetPathIdentityKey(physical), place = PlaceKey(physical);

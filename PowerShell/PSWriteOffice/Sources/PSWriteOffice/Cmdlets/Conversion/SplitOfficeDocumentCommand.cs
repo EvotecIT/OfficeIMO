@@ -154,6 +154,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         bool pad = PadIndex, refuseExisting = NoClobber || AutoRename;
         string[] titles = Bookmark?.ToArray() ?? Array.Empty<string>();
         string[] sources = _paths.ToArray();
+        var selectedSources = new OfficeSelectedSources(sources);
         var stems = new OfficeOutputStems(destination, AutoRename);
         var selected = new List<(string Source, string Preferred, string Stem)>();
         foreach (string path in sources.GroupBy(path => path, OfficeFile.PathComparer).Select(same => same.First())) {
@@ -191,7 +192,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
             string[] outputs = stems.Files(source, item.Preferred, item.Stem, stem => Enumerable.Range(1, groups.Length).Select(index =>
                 stem + "-" + index.ToString(digits > 0 ? "D" + digits.ToString(CultureInfo.InvariantCulture) : "D", CultureInfo.InvariantCulture) + ".pdf"));
             foreach (string output in outputs) {
-                if (sources.Any(input => OfficePath.AreEquivalent(input, output)))
+                if (selectedSources.Contains(output))
                     throw new IOException("A split output would overwrite an input document: " + output);
                 OfficePath.ValidateDestination(output, refuseExisting);
             }

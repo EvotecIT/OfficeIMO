@@ -964,7 +964,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new OfficeWorkflowRunner().RunBatchAsync(requests));
 
-        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString(), exception.Message, StringComparison.Ordinal);
+        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString("N0"), exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

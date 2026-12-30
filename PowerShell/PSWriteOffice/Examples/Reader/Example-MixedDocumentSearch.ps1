@@ -14,7 +14,6 @@ $matches = @(Search-OfficeDocument `
         -Path $Path `
         -Recurse `
         -Pattern $Query `
-        -MaxFiles 5000 `
         -MaxStoreItems 25000 `
         -MaxResults 100 `
         -ThrottleLimit 4 `
@@ -44,5 +43,5 @@ if ($readErrors.Count -gt 0) {
     } | Format-Table -AutoSize
 }
 
-# For an intentionally unbounded run, replace the three numeric limits above with:
-# -MaxFiles 0 -MaxStoreItems 0 -MaxResults 0
+# Every selected file is searched. To search whole mailboxes and return every match, use:
+# -MaxStoreItems 0 -MaxResults 0

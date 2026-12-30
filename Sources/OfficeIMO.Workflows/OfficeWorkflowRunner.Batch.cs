@@ -41,7 +41,7 @@ public sealed partial class OfficeWorkflowRunner {
         var localSources = new WorkflowFileIndex();
         foreach (var source in sources.Where(item => item.Stream is null)) {
             if (cancellationToken.IsCancellationRequested) return Array.Empty<OfficeWorkflowResult>();
-            localSources.Add(source.Location);
+            localSources.AddSource(source.Location);
         }
         WorkflowSourceAccess[] accesses = sources.Where(item => item.Stream is not null)
             .Select(item => new WorkflowSourceAccess(item.Location!, item.Stream!)).ToArray();

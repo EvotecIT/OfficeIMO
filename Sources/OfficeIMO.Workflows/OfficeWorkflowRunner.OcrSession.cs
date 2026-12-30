@@ -45,7 +45,7 @@ public sealed partial class OfficeWorkflowRunner {
         var localSources = new WorkflowFileIndex();
         foreach (string location in sources.Select(item => item.Location).Where(location => !scopedLocations.Contains(location)).Distinct(StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
-            localSources.Add(location);
+            localSources.AddSource(location);
         }
         var destinations = batch.Select(item => {
             var output = item.Pdf?.OutputStream ?? item.Image?.OutputStream;
