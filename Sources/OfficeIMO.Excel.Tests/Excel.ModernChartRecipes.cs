@@ -165,13 +165,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_ClassicChartLabels_ShowValuesBelowTwelveDecimalsWithAnExponent() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Funnel").AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" },
+            ExcelChart chart = document.AddSheet("Funnel").AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" },
                 new[] { new OfficeSeries("Value", new[] { 2D, 1E-13D }) }), new ExcelChartOptions { UseClassicChart = true, Row = 1, Column = 5 });
             using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
             string format = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
                 .Descendants<C.DataLabels>().Select(labels => labels.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value).Single(code => code != null)!;
 
             Assert.Equal("[=0]0;[<0.0000000001]0.00E+00;#,##0", format);
+            Assert.Contains(">1.00E-13<", System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes));
         }
 
 #if EXCEL_PERFORMANCE_EVIDENCE

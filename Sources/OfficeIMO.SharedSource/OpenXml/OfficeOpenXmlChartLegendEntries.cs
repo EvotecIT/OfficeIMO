@@ -27,7 +27,7 @@ internal sealed class OfficeOpenXmlChartLegendEntries {
         ListsPoints = layers.Any(layer => layer.LocalName is "pieChart" or "pie3DChart" or "ofPieChart" or "doughnutChart") ||
             OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
         if (ListsPoints && layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Take(2).ToList() is { Count: 1 } only)
-            _pointSeries = (ReadIndex(only[0]), new[] { "cat", "val" }.SelectMany(name => only[0].Child(NsC, name).ContentDescendants(NsC, "ptCount"))
+            _pointSeries = (ReadIndex(only[0]), new[] { "cat", "val", "xVal", "yVal" }.SelectMany(name => only[0].Child(NsC, name).ContentDescendants(NsC, "ptCount"))
                 .Select(count => count.UIntVal() ?? 0U).DefaultIfEmpty(0U).Max());
         if (ListsBands || ListsPoints) return;
 

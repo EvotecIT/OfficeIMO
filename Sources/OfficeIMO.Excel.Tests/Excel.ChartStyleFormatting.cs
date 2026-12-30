@@ -263,15 +263,20 @@ public sealed class ExcelChartStyleFormattingTests {
         Assert.Empty(series[1].Descendants<A.SchemeColor>().Where(color => color.Val!.InnerText is "accent1" or "accent3"));
     }
 
-    // A shape has either a list or a graph of effects.
-    [Fact]
-    public void APointWithAGraphOfEffectsGetsNoListOfEffects() {
+    // A shape has either a list or a graph of effects, and a line either a preset or a custom dash.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PointsKeepTheirKindOfEffectsAndDashes(bool pointHasList) {
         using var document = ExcelDocument.Create();
         document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, Data(1), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
             C.ChartSpace space = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
             space.Descendants<C.VaryColors>().Single().Val = true;
-            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.DataPoint(new C.Index { Val = 1 }, new C.ChartShapeProperties(new A.EffectDag())), true);
+            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.DataPoint(new C.Index { Val = 1 }, new C.ChartShapeProperties(
+                new A.Outline(new A.CustomDash(new A.DashStop { DashLength = 300000, SpaceLength = 100000 })), pointHasList ? new A.EffectList() : new A.EffectDag())), true);
+            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.ChartShapeProperties(
+                new A.Outline(new A.PresetDash { Val = A.PresetLineDashValues.Dash }), pointHasList ? new A.EffectDag() : new A.EffectList()), true);
         });
         edited.Sheets[0].Charts.Single().ApplyStylePreset().UpdateData(Data(2));
         using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(edited.ToBytes()), false);
@@ -279,8 +284,10 @@ public sealed class ExcelChartStyleFormattingTests {
             .Descendants<C.BarChartSeries>().First();
         C.ChartShapeProperties look = first.Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 1).GetFirstChild<C.ChartShapeProperties>()!;
 
-        Assert.Single(look.Elements<A.EffectDag>());
-        Assert.Empty(look.Elements<A.EffectList>());
+        Assert.Equal(pointHasList ? 0 : 1, look.Elements<A.EffectDag>().Count());
+        Assert.Equal(pointHasList ? 1 : 0, look.Elements<A.EffectList>().Count());
+        Assert.Single(look.Descendants<A.CustomDash>());
+        Assert.Empty(look.Descendants<A.PresetDash>());
     }
 
     [Fact]

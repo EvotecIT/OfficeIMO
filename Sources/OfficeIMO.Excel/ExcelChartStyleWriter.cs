@@ -176,11 +176,16 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode child in source.Children().ToList()) {
                 if (child.NamespaceId != A) continue;
                 bool join = child.LocalName is "round" or "bevel" or "miter";
-                OfficeXmlNode own = IsFill(child) ? Fill(target) : join ? Join(target)
-                    : child.LocalName is "effectLst" or "effectDag" && target.Child(A, "effectDag") is { IsNone: false } effects ? effects : target.Child(A, child.LocalName);
+                OfficeXmlNode own = IsFill(child) ? Fill(target) : join ? Join(target) : child.LocalName switch {
+                    "effectLst" or "effectDag" => Either("effectLst", "effectDag"),
+                    "prstDash" or "custDash" => Either("prstDash", "custDash"),
+                    _ => target.Child(A, child.LocalName)
+                };
                 if (own.IsNone) target.AddOrdered(child.Clone(), order);
                 else if (child.LocalName == "ln") AddMissing(own, child, DmlLinePropertiesView.Order);
             }
+
+            OfficeXmlNode Either(string name, string other) => target.Child(A, name) is { IsNone: false } found ? found : target.Child(A, other);
         }
 
         // A series that moves to another kind of chart is created again there, so its index alone does not identify it.

@@ -92,11 +92,16 @@ public sealed class ExcelChartLegendEntryTests {
         Assert.Equal("0", (string?)Assert.Single(ReadChart(document).Descendants(C + "legendEntry")).Element(C + "idx")!.Attribute("val"));
     }
 
-    [Fact]
-    public void SeriesWithoutAnyPointInTheLegendStaysHiddenBesideItsTrendline() {
-        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, 1);
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Scatter)]
+    public void SeriesWithoutAnyPointInTheLegendStaysHiddenBesideItsTrendline(OfficeChartType type) {
+        using ExcelDocument created = CreateWorkbook(type, 1);
         using ExcelDocument document = EditChart(created, chart => {
             for (int point = 2; point >= 0; point--) Hide(chart, "r", point);
+            // Excel stores the values with every chart.
+            foreach (XElement source in chart.Descendants(C + "yVal").Elements(C + "numRef").Where(source => source.Element(C + "numCache") == null))
+                source.Add(new XElement(C + "numCache", new XElement(C + "formatCode", "General"), Value("ptCount", 3)));
             chart.Descendants(C + "varyColors").Single().SetAttributeValue("val", 1);
         });
         ExcelChart loaded = document.Sheets[0].Charts.Single();
