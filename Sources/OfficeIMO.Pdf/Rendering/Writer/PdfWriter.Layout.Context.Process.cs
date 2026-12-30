@@ -173,6 +173,7 @@ internal static partial class PdfWriter {
                     IReadOnlyList<PdfCanvasItem> items = canvas.Items;
                     if (canvas.AwaitsTextCheck) PdfDocument.CheckDeferredText(canvas, items, optionsStack.Peek(), cancellationToken);
                     RenderCanvasItems(items);
+                    canvas.ReleaseLaidOutContent();
                     continue;
                 }
                 if (block is ShapeBlock shape) { RenderShapeFlowBlock(shape, nextBlock, blockList, blockIndex); continue; }
