@@ -39,12 +39,11 @@ namespace OfficeIMO.Excel.Utilities {
             _defaultRowHeightPoints = defaultRowHeightPoints;
         }
 
-        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, double maximumDigitWidth, bool snapshotRows = false, double unstatedRowHeight = 15D) {
-            return Create(worksheet, worksheet.Child(Spreadsheet, "sheetData"), maximumDigitWidth, snapshotRows, unstatedRowHeight);
+        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, double maximumDigitWidth, bool snapshotRows = false) {
+            return Create(worksheet, worksheet.Child(Spreadsheet, "sheetData"), maximumDigitWidth, snapshotRows);
         }
 
-        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, OfficeXmlNode sheetData, double maximumDigitWidth, bool snapshotRows = false,
-            double unstatedRowHeight = 15D) {
+        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, OfficeXmlNode sheetData, double maximumDigitWidth, bool snapshotRows = false) {
             OfficeXmlNode format = worksheet.Child(Spreadsheet, "sheetFormatPr");
             double? defaultRowHeight = format.DoubleAttribute("defaultRowHeight");
             var columnIndexes = new ushort[16385];
@@ -88,7 +87,7 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             var geometry = new ExcelWorksheetGeometryIndex(columnIndexes, columns, rows, sheetData, rowIndexMayBeTruncated,
-                format, maximumDigitWidth, defaultRowHeight > 0D ? defaultRowHeight.Value : unstatedRowHeight);
+                format, maximumDigitWidth, defaultRowHeight > 0D ? defaultRowHeight.Value : ExcelDefaultCellSizes.EmptyRowPoints);
             if (snapshotRows) {
                 if (rowIndexMayBeTruncated) geometry.EnsureOverflowRowsIndexed();
                 geometry._sheetData = default;

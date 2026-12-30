@@ -662,18 +662,17 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The column and row geometry of a worksheet part; the default geometry for none.</summary>
         internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet, double? maximumDigitWidth = null) {
             double digitWidth = maximumDigitWidth ?? GetMaximumDigitWidth(worksheet);
-            double rowHeight = Utilities.ExcelDefaultCellSizes.GetRowHeightPoints(Utilities.ExcelColumnGeometry.ReadWorkbookFont(worksheet));
             if (worksheet.Kind != ExcelPartKind.Worksheet) return Utilities.ExcelWorksheetGeometryIndex.Create(default, digitWidth);
             ExcelWorksheetGrid? grid = worksheet._worksheet?.GetOrCreateSheetData();
             if (grid != null || ExcelSheet.TryGetLoadedGrid(worksheet, out grid)) {
-                return Utilities.ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, unstatedRowHeight: rowHeight);
+                return Utilities.ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth);
             }
             using Stream source = worksheet.OpenRead();
             var buffer = new ExcelPartBuffer();
             try {
                 buffer.ReadFrom(source);
                 OfficeXmlNode layout = ExcelWorksheetLayoutProjection.Read(buffer.Buffer, buffer.ContentLength, new OfficeXmlNamespaces.Table());
-                return Utilities.ExcelWorksheetGeometryIndex.Create(layout, digitWidth, unstatedRowHeight: rowHeight);
+                return Utilities.ExcelWorksheetGeometryIndex.Create(layout, digitWidth);
             } finally {
                 buffer.Release();
             }

@@ -16,16 +16,11 @@ namespace OfficeIMO.Excel.Utilities {
             Math.Truncate(Math.Round(pixels, MidpointRounding.AwayFromZero) / maximumDigitWidth * 256D) / 256D;
 
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheetPart, out bool resolved, OfficeFontFaceCollection? fonts = null) {
-            return GetMaximumDigitWidth(ReadWorkbookStyles(worksheetPart), out resolved, fonts);
-        }
-
-        private static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef worksheetPart) =>
-            ExcelDocument.ReadWorkbookStyles(worksheetPart.Kind == ExcelPartKind.Worksheet
+            ExcelPartRef workbook = worksheetPart.Kind == ExcelPartKind.Worksheet
                 ? worksheetPart.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook)
-                : ExcelPartRef.None);
-
-        /// <summary>The font of the Normal style of the workbook a worksheet is in.</summary>
-        internal static OfficeFontInfo? ReadWorkbookFont(ExcelPartRef worksheetPart) => ExcelDocument.ReadDefaultFont(ReadWorkbookStyles(worksheetPart));
+                : ExcelPartRef.None;
+            return GetMaximumDigitWidth(ExcelDocument.ReadWorkbookStyles(workbook), out resolved, fonts);
+        }
 
         internal static double GetMaximumDigitWidth(OfficeXmlNode stylesheet, out bool resolved, OfficeFontFaceCollection? fonts = null) {
             resolved = false;

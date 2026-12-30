@@ -597,7 +597,7 @@ namespace OfficeIMO.Excel.Pdf {
                 Math.Max(Math.Max(1, firstColumn), lastColumn),
                 workbookSheet?.DefaultColumnWidth?.ToCharacters(workbookSheet) is double defaultColumnWidth && defaultColumnWidth > 0D ? defaultColumnWidth : (double?)null,
                 workbookSheet?.BaseColumnWidth ?? 8D,
-                workbookSheet?.DefaultRowHeight?.ToPoints() is double defaultRowHeight && defaultRowHeight > 0D ? defaultRowHeight : ExcelDefaultCellSizes.GetRowHeightPoints(workbookSheet?.Document.GetWorkbookDefaultFontInfo()),
+                workbookSheet?.DefaultRowHeight?.ToPoints() is double defaultRowHeight && defaultRowHeight > 0D ? defaultRowHeight : ExcelDefaultCellSizes.EmptyRowPoints,
                 workbookSheet?.GetColumnDefinitions(options.CancellationToken) ?? Array.Empty<ExcelColumnInfo>(),
                 workbookSheet?.GetRowDefinitions() ?? Array.Empty<ExcelRowInfo>(),
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),

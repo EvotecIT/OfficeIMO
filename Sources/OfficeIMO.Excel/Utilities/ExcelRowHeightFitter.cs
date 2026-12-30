@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel.Utilities {
         private readonly ExcelSheet _sheet;
         private readonly ExcelCellTextMeasurer _measurer;
         private readonly double _defaultHeight;
+        private readonly double _filledHeight;
         private readonly Func<int, double> _columnWidth;
         private readonly CultureInfo? _culture;
         private readonly Dictionary<int, double> _heights = new();
@@ -34,13 +35,15 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <param name="sheet">The worksheet.</param>
         /// <param name="measurer">Measures text with the fonts of the output.</param>
-        /// <param name="defaultHeight">The height in points of rows on the sheet that nothing makes taller.</param>
+        /// <param name="defaultHeight">The height in points of empty rows on the sheet.</param>
         /// <param name="columnWidth">The width of a column in points.</param>
         /// <param name="culture">The culture numbers and dates are shown in.</param>
         internal ExcelRowHeightFitter(ExcelSheet sheet, ExcelCellTextMeasurer measurer, double defaultHeight, Func<int, double> columnWidth, CultureInfo? culture) {
             _sheet = sheet;
             _measurer = measurer;
             _defaultHeight = defaultHeight;
+            // Without a default height on the sheet, Excel sizes rows with cells by the workbook font and leaves empty rows alone.
+            _filledHeight = sheet.DefaultRowHeight?.ToPoints() > 0D ? defaultHeight : measurer.WorkbookLineHeight;
             _columnWidth = columnWidth;
             _culture = culture;
             _workbook = ExcelPartRef.Workbook(sheet.Document);
@@ -57,30 +60,41 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>The height in points of a row that stores none, or zero when it has the default height.</summary>
         internal double GetHeight(int row) {
-            if (!_heights.TryGetValue(row, out double height)) _heights.Add(row, height = RoundUp(Measure(row), _defaultHeight, MaximumHeight));
+            if (!_heights.TryGetValue(row, out double height)) _heights.Add(row, height = Fit(row));
             return height;
+        }
+
+        private double Fit(int row) {
+            if (Measure(row) is not double text) return 0D;
+            double height = RoundUp(text, _filledHeight, MaximumHeight);
+            return height > 0D ? height : _filledHeight != _defaultHeight ? _filledHeight : 0D;
         }
 
         /// <summary>Excel keeps row heights on the grid of 0.75 points, one pixel. Zero stands for the default height.</summary>
         internal static double RoundUp(double height, double defaultHeight, double maximumHeight) =>
             height > defaultHeight + 0.01D ? Math.Min(maximumHeight, Math.Ceiling(height / 0.75D - 0.0001D) * 0.75D) : 0D;
 
-        private double Measure(int row) {
+        // The height of what is in the row, or null for a row without cells or a format of its own.
+        private double? Measure(int row) {
             _candidates.Clear();
             double plain = 0D;
             using (_sheet.EnterCellReadLock()) {
                 ExcelGridRow? cells = _sheet.GetOrCreateSheetData().FindRow(row);
-                if (cells == null) return 0D;
+                if (cells == null) return null;
+                bool filled = cells.CustomFormat == true;
                 if (cells.CustomFormat == true && cells.StyleIndex is uint rowStyle) plain = GetStyle(rowStyle).LineHeight;
                 for (int index = 0; index < cells.CompactCount; index++) {
+                    filled = true;
                     ref ExcelStoredCell cell = ref cells.CompactCellAt(index);
                     AddCandidate(cell.Column, cell.HasStyle ? cell.Style : 0U, cell.Type == ExcelStoredCellType.SharedString && _sharedStringsMayHaveRuns, plain);
                 }
                 foreach (ExcelGridCell cell in cells.MarkupCellsBesideStoredFormulas) {
                     if (!ExcelA1.TryParseCellReferenceFast(cell.Reference, out _, out int column)) continue;
+                    filled = true;
                     AddCandidate(column, cell.StyleIndex ?? 0U,
                         cell.InlineString.Exists || cell.ValueType == ExcelCellValueType.SharedString && _sharedStringsMayHaveRuns, plain);
                 }
+                if (!filled) return null;
             }
 
             double height = plain;
@@ -112,7 +126,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         private void AddCandidate(int column, uint styleIndex, bool mayHaveRuns, double plain) {
             StyleSize style = GetStyle(styleIndex);
-            if (style.NeedsText || mayHaveRuns || Insets != null || style.LineHeight > Math.Max(plain, _defaultHeight)) _candidates.Add((column, style, mayHaveRuns));
+            if (style.NeedsText || mayHaveRuns || Insets != null || style.LineHeight > Math.Max(plain, _filledHeight)) _candidates.Add((column, style, mayHaveRuns));
         }
 
         private StyleSize GetStyle(uint index) {

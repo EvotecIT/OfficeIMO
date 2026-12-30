@@ -8,7 +8,8 @@ namespace OfficeIMO.Excel.Utilities {
     /// screen metrics of the font, which its outlines alone do not give.
     /// </summary>
     internal static class ExcelDefaultCellSizes {
-        private const double FallbackRowPoints = 15D;
+        /// <summary>The height in points of an empty row on a sheet that states no default, whatever the workbook font.</summary>
+        internal const double EmptyRowPoints = 15D;
 
         private static readonly Dictionary<(string Family, double Size), (int RowPixels, int DigitPixels)> Measured = new() {
             [("calibri", 11D)] = (20, 7),
@@ -26,8 +27,12 @@ namespace OfficeIMO.Excel.Utilities {
                 && Measured.TryGetValue((known.FamilyName.Trim().ToLowerInvariant(), known.Size), out sizes);
         }
 
-        /// <summary>The height in points of a row with one line in the workbook font, or 15 points for a font that was not measured.</summary>
-        internal static double GetRowHeightPoints(OfficeFontInfo? font) => TryGet(font, out var sizes) ? sizes.RowPixels * 0.75D : FallbackRowPoints;
+        /// <summary>
+        /// The height in points of a row that holds one line in the workbook font. A font that was not measured gets the height
+        /// of Calibri 11 in proportion to its size.
+        /// </summary>
+        internal static double GetRowHeightPoints(OfficeFontInfo? font) => TryGet(font, out var sizes) ? sizes.RowPixels * 0.75D
+            : font is { Size: > 0D } known ? Math.Ceiling(known.Size * 20D / 11D) * 0.75D : EmptyRowPoints;
 
         /// <summary>The width in pixels of the widest digit of the workbook font, or null for a font that was not measured.</summary>
         internal static double? GetDigitWidthPixels(OfficeFontInfo? font) => TryGet(font, out var sizes) ? sizes.DigitPixels : null;

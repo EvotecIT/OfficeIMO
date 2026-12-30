@@ -67,7 +67,9 @@ public sealed class ExcelDefaultCellSizeTests {
 
         ExcelRangeVisualInfo image = document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions());
 
-        Assert.Equal((columnPixels, rowPixels), (image.Columns[0].Width, image.Rows[0].Height));
+        Assert.Equal(columnPixels, image.Columns[0].Width);
+        // Only rows with cells take the height of the font.
+        Assert.Equal(new[] { rowPixels, 20D }, image.Rows.Select(row => row.Height));
     }
 
     [Fact]
@@ -111,6 +113,14 @@ public sealed class ExcelDefaultCellSizeTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
         Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D, -1D, 1D);
+    }
+
+    // Excel gives rows with cells 47 pixels at 144 DPI, or 23.5 points, for this font.
+    [Fact]
+    public void AnUnmeasuredWorkbookFontIsNotCutOff() {
+        using ExcelDocument document = Workbook("Calibri", 18, null);
+
+        Assert.InRange(document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions()).Rows[0].Height, 31D, 34D);
     }
 
     [Fact]

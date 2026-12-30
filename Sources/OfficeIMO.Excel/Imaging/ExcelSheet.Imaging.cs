@@ -374,12 +374,11 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);
             double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, options.Fonts);
             OfficeFontInfo? font = ExcelDocument.ReadDefaultFont(stylesheet);
-            double unstatedRowHeight = ExcelDefaultCellSizes.GetRowHeightPoints(font);
             if (!_excelDocument.TryReadOwnedWorksheet(DeferredEntry,
-                worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true, unstatedRowHeight),
+                worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true),
                 out ExcelWorksheetGeometryIndex geometry)) {
                 ExcelWorksheetGrid grid = GetOrCreateSheetData();
-                geometry = ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true, unstatedRowHeight);
+                geometry = ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true);
             }
             geometry.UseExportSizes(options.ColumnWidthOverride, options.RowHeightOverride);
             // A height chosen for the export is the height of every row without one.
