@@ -61,6 +61,7 @@
     <Compile Include="..\OfficeIMO.TestAssets\PdfTestFontAssets.cs" Link="PdfTestFontAssets.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\PortableVisualFontAssets.cs" Link="PortableVisualFontAssets.cs" />
     <None Include="..\OfficeIMO.TestAssets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansArabic-Regular.ttf" Link="Fonts\NotoSansArabic-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\OfficeIMO.TestAssets\VisualBaselineTestSupport.cs" Link="VisualBaselineTestSupport.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\RasterColorTestSupport.cs" Link="RasterColorTestSupport.cs" />
     <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />

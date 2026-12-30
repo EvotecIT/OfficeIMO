@@ -113,9 +113,9 @@ namespace OfficeIMO.Excel {
                     contentHeight);
                 Action<StringBuilder>? beforeLayers = pageSetupCanvasApplied
                     ? null
-                    : builder => AppendHeaderFooterSvgText(builder, chrome, width, height, headerHeight, scale, fallbackCodec, options.Fonts, cancellationToken);
+                    : builder => AppendHeaderFooterSvgText(builder, chrome, width, height, headerHeight, scale, fallbackCodec, options, cancellationToken);
                 Action<StringBuilder>? afterLayers = pageSetupCanvasApplied
-                    ? builder => AppendHeaderFooterSvgText(builder, chrome, width, height, headerHeight, scale, fallbackCodec, options.Fonts, cancellationToken)
+                    ? builder => AppendHeaderFooterSvgText(builder, chrome, width, height, headerHeight, scale, fallbackCodec, options, cancellationToken)
                     : null;
                 byte[] bytes = maximumSvgUtf8Bytes.HasValue
                     ? OfficeImageComposer.ComposeSvgBytes(
@@ -437,7 +437,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void DrawHeaderFooterRasterLine(
+        private static string DrawHeaderFooterRasterLine(
             OfficeRasterCanvas canvas,
             HeaderFooterTextSection section,
             OfficeTextZone zone,
@@ -446,22 +446,24 @@ namespace OfficeIMO.Excel {
             string fontFamily,
             OfficeAlignment alignment) {
             if (!section.HasText) {
-                return;
+                return string.Empty;
             }
 
             using (canvas.PushClipRectangle(zone.X, 0D, zone.Width, canvas.Height)) {
                 if (section.HasFormatting) {
-                    DrawHeaderFooterRasterRichLine(canvas, section, zone, y, fontSize, fontFamily, alignment);
-                } else {
-                    string displayText = ResolveHeaderFooterZoneText(section.Text, fontSize, zone.Width, (text, size) => canvas.MeasureText(text, size, fontFamily), alignment);
-                    if (!string.IsNullOrWhiteSpace(displayText)) {
-                        canvas.DrawTextLine(displayText, zone.AnchorX, y, fontSize, HeaderFooterTextColor, alignment: alignment, fontFamily: fontFamily);
-                    }
+                    return DrawHeaderFooterRasterRichLine(canvas, section, zone, y, fontSize, fontFamily, alignment);
                 }
+
+                string displayText = ResolveHeaderFooterZoneText(section.Text, fontSize, zone.Width, (text, size) => canvas.MeasureText(text, size, fontFamily), alignment);
+                if (!string.IsNullOrWhiteSpace(displayText)) {
+                    canvas.DrawTextLine(displayText, zone.AnchorX, y, fontSize, HeaderFooterTextColor, alignment: alignment, fontFamily: fontFamily);
+                }
+
+                return displayText;
             }
         }
 
-        private static void DrawHeaderFooterRasterRichLine(
+        private static string DrawHeaderFooterRasterRichLine(
             OfficeRasterCanvas canvas,
             HeaderFooterTextSection section,
             OfficeTextZone zone,
@@ -484,6 +486,7 @@ namespace OfficeIMO.Excel {
                 zone.Width,
                 layout.Height,
                 alignment);
+            return OfficeTextLayoutEngine.GetVisibleText(layout, section.Text, zone.Width, new OfficeRichTextMeasurement(canvas.MeasureText));
         }
 
         private static void AppendHeaderFooterSvgText(
@@ -494,21 +497,22 @@ namespace OfficeIMO.Excel {
             int headerHeight,
             double scale,
             IOfficeRasterImageCodec imageCodec,
-            OfficeFontFaceCollection fonts,
+            ExcelImageExportOptions options,
             CancellationToken cancellationToken) {
             double fontSize = HeaderFooterFontSize * scale;
             double padding = HeaderFooterHorizontalPadding * scale;
             double lineHeight = fontSize * 1.2D;
             OfficeTextZoneLayout zones = OfficeTextZoneLayout.CreateThreeColumn(width, padding, HeaderFooterZoneGap * scale);
-            OfficeRasterCanvas textMeasurer = OfficeDrawingTextLayout.CreateMetrics(fonts);
+            OfficeRasterCanvas textMeasurer = OfficeDrawingTextLayout.CreateMetrics(options.Fonts);
             double MeasureText(string? text, double size, string? family, OfficeFontStyle style) =>
                 textMeasurer.MeasureText(text, size, string.IsNullOrWhiteSpace(family) ? chrome.FontFamily : family, style);
+            OfficeRasterCanvas? outlineCanvas = options.SvgTextAsPaths ? textMeasurer : null;
             if (chrome.HasHeader) {
                 double baseline = Math.Max(fontSize, (headerHeight + fontSize) / 2D);
                 AppendHeaderFooterSvgImages(builder, chrome, isHeader: true, 0D, headerHeight, zones, scale, imageCodec, cancellationToken);
-                AppendHeaderFooterSvgLine(builder, chrome.HeaderLeft, zones.Left, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Left, "header-left", MeasureText);
-                AppendHeaderFooterSvgLine(builder, chrome.HeaderCenter, zones.Center, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Center, "header-center", MeasureText);
-                AppendHeaderFooterSvgLine(builder, chrome.HeaderRight, zones.Right, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Right, "header-right", MeasureText);
+                AppendHeaderFooterSvgLine(builder, chrome.HeaderLeft, zones.Left, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Left, "header-left", MeasureText, outlineCanvas);
+                AppendHeaderFooterSvgLine(builder, chrome.HeaderCenter, zones.Center, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Center, "header-center", MeasureText, outlineCanvas);
+                AppendHeaderFooterSvgLine(builder, chrome.HeaderRight, zones.Right, 0D, headerHeight, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Right, "header-right", MeasureText, outlineCanvas);
             }
 
             if (chrome.HasFooter) {
@@ -516,9 +520,9 @@ namespace OfficeIMO.Excel {
                 double footerTop = height - footerHeight;
                 double baseline = footerTop + Math.Max(fontSize, (footerHeight + fontSize) / 2D);
                 AppendHeaderFooterSvgImages(builder, chrome, isHeader: false, footerTop, footerHeight, zones, scale, imageCodec, cancellationToken);
-                AppendHeaderFooterSvgLine(builder, chrome.FooterLeft, zones.Left, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Left, "footer-left", MeasureText);
-                AppendHeaderFooterSvgLine(builder, chrome.FooterCenter, zones.Center, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Center, "footer-center", MeasureText);
-                AppendHeaderFooterSvgLine(builder, chrome.FooterRight, zones.Right, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Right, "footer-right", MeasureText);
+                AppendHeaderFooterSvgLine(builder, chrome.FooterLeft, zones.Left, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Left, "footer-left", MeasureText, outlineCanvas);
+                AppendHeaderFooterSvgLine(builder, chrome.FooterCenter, zones.Center, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Center, "footer-center", MeasureText, outlineCanvas);
+                AppendHeaderFooterSvgLine(builder, chrome.FooterRight, zones.Right, footerTop, height - footerTop, baseline, lineHeight, fontSize, chrome.FontFamily, OfficeAlignment.Right, "footer-right", MeasureText, outlineCanvas);
             }
         }
 
@@ -534,12 +538,20 @@ namespace OfficeIMO.Excel {
             string fontFamily,
             OfficeAlignment alignment,
             string clipSuffix,
-            Func<string?, double, string?, OfficeFontStyle, double> measure) {
+            Func<string?, double, string?, OfficeFontStyle, double> measure,
+            OfficeRasterCanvas? outlineCanvas) {
             if (!section.HasText) {
                 return;
             }
 
             string clipId = "xl-header-footer-" + clipSuffix;
+            double rasterTop = bandTop + Math.Max(0D, (bandHeight - fontSize) / 2D);
+            if (outlineCanvas != null && OfficeDrawingSvgExporter.TryAppendTextOutlines(builder, outlineCanvas,
+                    canvas => DrawHeaderFooterRasterLine(canvas, section, zone, rasterTop, fontSize, fontFamily, alignment),
+                    (zone.X, bandTop, zone.Width, bandHeight), clipId)) {
+                return;
+            }
+
             builder.AppendRectClipPathDefinition(clipId, zone.X, bandTop, zone.Width, bandHeight, wrapInDefs: true);
             builder.Append("<g").AppendClipPathReference(clipId).Append(">");
             if (section.HasFormatting) {
