@@ -37,7 +37,7 @@ Describe 'Consolidated document reading' {
         @(Read-OfficeDocument $folder -Extension md).Count | Should -Be 1
         @(Read-OfficeDocument $folder -Recurse -Extension md -MaxFiles 0).Count | Should -Be 2
         $profile = New-OfficeDocumentReaderOptions -MaxTraversalEntries 100
-        $profile.FolderOptions.MaxFiles | Should -Be 500
+        $profile.FolderOptions.MaxFiles | Should -Be ([int]::MaxValue)
         $profile.FolderOptions.Extensions = [string[]] @('md')
         $configured = New-OfficeDocumentReader -Options $profile
         @(Read-OfficeDocument $folder -Reader $configured).Count | Should -Be 1
@@ -180,19 +180,21 @@ Describe 'Consolidated document reading' {
         { New-OfficeDocumentReaderOptions -Encoding 'not-a-real-encoding' -ErrorAction Stop } | Should -Throw '*encoding*'
     }
 
-    It 'keeps the 500-file limit when a folder policy names none' {
+    It 'reads every file of a large folder and reports a broken or oversized one without stopping' {
         $folder = Join-Path $TestDrive 'many-files'
         $null = New-Item -ItemType Directory -Path $folder
         foreach ($number in 1..501) { [System.IO.File]::WriteAllText((Join-Path $folder "$number.md"), 'Text') }
-        foreach ($options in (New-OfficeDocumentReaderOptions -NoDeterministicOrder), @{ FolderOptions = @{ Recurse = $false } }) {
-            @(Read-OfficeDocument $folder -Options $options -As Text -WarningAction SilentlyContinue).Count | Should -Be 500
+        [System.IO.File]::WriteAllText((Join-Path $folder '250-broken.docx'), 'not a Word file')
+        [System.IO.File]::WriteAllText((Join-Path $folder '251-large.md'), ('x' * 5000))
+        $failures = @(); $warnings = @()
+        @(Read-OfficeDocument $folder -MaxInputBytes 1000 -As Text -ErrorAction SilentlyContinue -ErrorVariable +failures -WarningVariable +warnings).Count | Should -Be 501
+        @($failures.TargetObject | Split-Path -Leaf | Sort-Object) | Should -Be '250-broken.docx', '251-large.md'
+        $warnings | Should -BeNullOrEmpty
+        foreach ($options in [ordered]@{ ResourceLimits = @{}; FolderOptions = @{ MaxFiles = 2 } }, [ordered]@{ folderoptions = @{ maxfiles = 2 }; ResourceLimits = @{} }) {
+            $warnings = @()
+            @(Read-OfficeDocument $folder -Options $options -Extension md -As Text -WarningAction SilentlyContinue -WarningVariable +warnings).Count | Should -Be 2
+            "$warnings" | Should -BeLike '*MaxFiles (2)*'
         }
-        foreach ($options in [ordered]@{ ResourceLimits = @{}; FolderOptions = @{ MaxFiles = 501 } }, [ordered]@{ folderoptions = @{ maxfiles = 501 }; ResourceLimits = @{} }) {
-            @(Read-OfficeDocument $folder -Options $options -As Text).Count | Should -Be 501
-        }
-        $policy = [OfficeIMO.Reader.ReaderFolderOptions]::new()
-        $policy.MaxFiles = 501
-        @(Read-OfficeDocument $folder -Options ([ordered]@{ ResourceLimits = @{}; FolderOptions = $policy }) -As Text).Count | Should -Be 501
     }
 
     It 'uses the configured folder traversal policy for both reading and searching' {

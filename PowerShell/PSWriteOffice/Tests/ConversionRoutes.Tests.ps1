@@ -40,6 +40,20 @@ Describe 'Conversion capability discovery' {
         @(Get-OfficeDocumentCapability -Conversion -Id notebook-pdf -From Json) | Should -HaveCount 0
     }
 
+    It 'converts JSON with comments and JSON5 to ordinary data and keeps the source' {
+        $comments = Join-Path $TestDrive 'settings.jsonc'
+        $json5 = Join-Path $TestDrive 'settings.json5'
+        Set-Content -LiteralPath $comments -Value "{ // comment`n`"port`": 8080,`n}"
+        Set-Content -LiteralPath $json5 -Value "{ // comment`nport: 0x1F90 }"
+        foreach ($source in $comments, $json5) {
+            $destination = "$source.yaml"
+            Convert-OfficeDocument -Path $source -OutputPath $destination -ErrorAction Stop | Out-Null
+            (Get-Content -LiteralPath $destination -Raw).Trim() | Should -Be 'port: 8080'
+            { Convert-OfficeDocument -Path $destination -OutputPath $source -ErrorAction Stop } | Should -Throw '*comments*'
+            Get-Content -LiteralPath $source -Raw | Should -Match 'comment'
+        }
+    }
+
     It 'converts an unsaved notebook passed as -Document' {
         $notebook = New-OfficeJupyter
         try {

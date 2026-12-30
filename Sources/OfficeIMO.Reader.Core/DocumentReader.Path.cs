@@ -110,7 +110,7 @@ internal static partial class DocumentReaderEngine {
         int chunksProduced = 0;
         foreach (ReaderSourceDocument document in ReadFolderDocumentsCore(
                      folderPath, folderOptions, options, includeSkippedWarningChunks: true,
-                     onProgress, cancellationToken, read)) {
+                     onProgress, cancellationToken, read, keepFinished: true)) {
             files.Add(new ReaderIngestFileResult {
                 Path = document.Path,
                 SourceId = document.SourceId,
@@ -158,7 +158,7 @@ internal static partial class DocumentReaderEngine {
         ArgumentNullException.ThrowIfNull(path);
         ReaderSourceDocument[] documents = Directory.Exists(path) && !IsRegisteredDirectoryBundle(path)
             ? ReadFolderDocumentsCore(path, folderOptions, options,
-                includeSkippedWarningChunks: true, onProgress, cancellationToken, read).ToArray()
+                includeSkippedWarningChunks: true, onProgress, cancellationToken, read, keepFinished: true).ToArray()
             : new[] { ReadSingleDocument(path, options, cancellationToken, read) };
 
         int remaining = Math.Max(0, maxReturnedChunks ?? int.MaxValue);
@@ -205,17 +205,21 @@ internal static partial class DocumentReaderEngine {
         bool includeSkippedWarningChunks,
         Action<ReaderProgress>? onProgress,
         CancellationToken cancellationToken,
-        Func<string, ReaderOptions?, CancellationToken, OfficeDocumentReadResult>? read = null) {
+        Func<string, ReaderOptions?, CancellationToken, OfficeDocumentReadResult>? read = null,
+        bool keepFinished = false) {
         ArgumentNullException.ThrowIfNull(folderPath);
         if (!Directory.Exists(folderPath)) throw new DirectoryNotFoundException($"Directory '{folderPath}' does not exist.");
         ReaderFolderOptions effectiveFolder = NormalizeFolderOptions(folderOptions);
         HashSet<string> allowedExtensions = NormalizeExtensions(effectiveFolder.Extensions);
         var state = new FolderIngestState();
         string? limitWarning = null;
-        using IEnumerator<string> files = EnumerateFilesSafeDeterministic(folderPath, effectiveFolder, cancellationToken)
-            .Where(file => allowedExtensions.Contains(GetRoutingExtension(file)) ||
-                string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)).GetEnumerator();
-        while (state.FilesScanned < effectiveFolder.MaxFiles && files.MoveNext()) {
+        using IEnumerator<string> files = CheckTraversalFirst(
+            EnumerateFilesSafeDeterministic(folderPath, effectiveFolder, cancellationToken)
+                .Where(file => allowedExtensions.Contains(GetRoutingExtension(file)) ||
+                    string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)),
+            effectiveFolder).GetEnumerator();
+        bool stopped = false;
+        while (!stopped && state.FilesScanned < effectiveFolder.MaxFiles && files.MoveNext()) {
             string file = files.Current;
             cancellationToken.ThrowIfCancellationRequested();
             state.FilesScanned++;
@@ -232,31 +236,38 @@ internal static partial class DocumentReaderEngine {
             } else {
                 ReaderOptions readOptions = effectiveFolder.MaxTotalBytes.HasValue
                     ? ApplyFolderInputBudget(options, remainingBytes) : NormalizeOptions(options);
-                document = remainingBytes == 0
-                    ? BuildSourceDocument(source, false, null, new[] { "Skipped before parsing because MaxTotalBytes is exhausted." })
-                    : ReadSingleDocument(file, readOptions, cancellationToken, read);
+                try {
+                    document = remainingBytes == 0
+                        ? BuildSourceDocument(source, false, null, new[] { "Skipped before parsing because MaxTotalBytes is exhausted." })
+                        : ReadSingleDocument(file, readOptions, cancellationToken, read);
+                } catch (OfficeLimitExceededException exception) when (keepFinished && state.FilesParsed > 0 && ReaderLimit.EndsOperation(exception)) {
+                    // The caller receives everything at the end, so what was read before the budget ran out is returned.
+                    stopped = true;
+                    document = BuildSourceDocument(source, false, null,
+                        new[] { "The folder read stopped at this file. It and any further files were not read. " + exception.Message });
+                    document.ErrorCode = ClassifyReadError(exception, file, options);
+                }
                 if (document.Parsed && effectiveFolder.MaxTotalBytes.HasValue &&
                     (document.SourceLength ?? 0) > remainingBytes) {
                     document = BuildSourceDocument(source, false, null,
                         new[] { "Skipped because MaxTotalBytes would be exceeded." });
                 }
             }
-            if (!document.Parsed && includeSkippedWarningChunks) {
+            if (!document.Parsed && includeSkippedWarningChunks && !stopped) {
                 string warning = document.Warnings?.FirstOrDefault() ?? "Skipped file because it could not be read.";
-                ReaderChunk warningChunk = source.Enrich(BuildFolderWarningChunk(file, 0, warning), computeHashes: false);
                 string? errorCode = document.ErrorCode;
-                document = BuildSourceDocument(source, false, new[] { warningChunk }, document.Warnings);
+                document = BuildSourceDocument(source, false, BuildWarning(warning), document.Warnings);
                 document.ErrorCode = errorCode;
             }
             // Only a file that exists beyond the limit makes the read incomplete. The last document read carries the
             // warning, so consumers of documents, of chunks and of the summary all receive it.
-            if (state.FilesScanned == effectiveFolder.MaxFiles) {
+            if (!stopped && state.FilesScanned == effectiveFolder.MaxFiles) {
                 limitWarning = FindFolderLimitWarning(files, effectiveFolder);
                 if (limitWarning != null) {
                     AddDocumentWarning(document, limitWarning);
                     if (includeSkippedWarningChunks && document.Chunks.Count == 0) {
-                        document.Chunks = new[] { source.Enrich(BuildFolderWarningChunk(file, 0, limitWarning), computeHashes: false) };
-                        document.ChunksProduced = 1;
+                        document.Chunks = BuildWarning(limitWarning);
+                        document.ChunksProduced = document.Chunks.Count;
                     }
                 }
             }
@@ -272,6 +283,15 @@ internal static partial class DocumentReaderEngine {
                     document.Warnings?.FirstOrDefault(), document.ChunksProduced);
             }
             yield return document;
+
+            // The warning also counts against a budget for the whole read. The file keeps it when no chunk fits any more.
+            ReaderChunk[] BuildWarning(string warning) {
+                try {
+                    return new[] { source.Enrich(BuildFolderWarningChunk(file, 0, warning), computeHashes: false) };
+                } catch (OfficeLimitExceededException exception) when (keepFinished && ReaderLimit.EndsOperation(exception)) {
+                    return Array.Empty<ReaderChunk>();
+                }
+            }
         }
         NotifyProgress(onProgress, ReaderProgressEventKind.Completed, state, null, limitWarning, null);
     }
@@ -306,15 +326,34 @@ internal static partial class DocumentReaderEngine {
             source.Length ??= result.Source.Length;
             source.LastWriteUtc ??= result.Source.LastWriteUtc;
             return BuildSourceDocument(source, true, result.Chunks, null);
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (OfficeLimitExceededException limitException) when (ReaderLimit.IsTerminal(limitException)) {
-            throw;
-        } catch (Exception exception) {
+        } catch (Exception exception) when (!ReaderLimit.EndsOperation(exception) &&
+            !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested)) {
             string warning = $"Skipped file due read error: {exception.GetType().Name}. {exception.Message}";
             ReaderSourceDocument skipped = BuildSourceDocument(source, false, null, new[] { warning });
             skipped.ErrorCode = ClassifyReadError(exception, path, options);
             return skipped;
+        }
+    }
+
+    /// <summary>Selects all files before the first is used when the caller limits the traversal, so exceeding that limit
+    /// never interrupts a read that is already running. The limit also bounds the list.</summary>
+    private static IEnumerable<T> CheckTraversalFirst<T>(IEnumerable<T> files, ReaderFolderOptions options) {
+        if (options.MaxTraversalEntries == int.MaxValue) return files;
+        var selected = new List<T>();
+        try {
+            foreach (T file in files) {
+                selected.Add(file);
+                if (selected.Count > options.MaxFiles) break;
+            }
+            return selected;
+        } catch (OfficeLimitExceededException exception) when (selected.Count >= options.MaxFiles) {
+            // Enough files were found. The caller decides what reaching the limit while looking for one more means.
+            return Continue(selected, exception);
+        }
+
+        static IEnumerable<T> Continue(List<T> selected, OfficeLimitExceededException exception) {
+            foreach (T file in selected) yield return file;
+            throw exception;
         }
     }
 
@@ -355,7 +394,7 @@ internal static partial class DocumentReaderEngine {
                 scanError = exception.Message;
             }
             string? limitMessage = traversalLimitReached
-                ? $"Folder traversal exceeds MaxTraversalEntries ({options.MaxTraversalEntries})."
+                ? $"Folder traversal exceeds MaxTraversalEntries ({options.MaxTraversalEntries}). Raise MaxTraversalEntries in the folder options to search the whole folder."
                 : null;
             if (!includeSkipped) {
                 if (limitMessage != null) throw ReaderLimit.Document("MaxTraversalEntries", options.MaxTraversalEntries, limitMessage);

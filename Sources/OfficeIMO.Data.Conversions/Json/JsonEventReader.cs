@@ -68,7 +68,7 @@ internal sealed class JsonEventReader : DataEventReader {
         _leaveOpen = leaveOpen;
         _jsonLines = jsonLines;
         _buffer = ArrayPool<byte>.Shared.Rent(InitialBufferSize);
-        _options = context.Options.JsonReader ?? new JsonReaderOptions { MaxDepth = 256 };
+        _options = context.Options.CreateJsonReader();
         _state = new JsonReaderState(_options);
         TrackDuplicateKeys = true;
     }

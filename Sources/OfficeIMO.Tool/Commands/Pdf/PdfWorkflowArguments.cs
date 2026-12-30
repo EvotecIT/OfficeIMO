@@ -52,7 +52,7 @@ internal sealed class PdfWorkflowArguments {
         double? marginLeft = null, marginTop = null, marginRight = null, marginBottom = null;
         bool behind = false;
         bool force = false, acknowledge = false;
-        int maxPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaxPages : 100;
+        int maxPages = 10_000;
         double dpi = 150;
         long maxPixels = 25_000_000, inputBytes = 256L * 1024 * 1024, outputBytes = 512L * 1024 * 1024;
         for (int index = 1; index < args.Length; index++) {

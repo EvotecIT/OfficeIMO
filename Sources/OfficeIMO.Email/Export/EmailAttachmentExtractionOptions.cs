@@ -18,7 +18,7 @@ public sealed class EmailAttachmentExtractionOptions : OfficeOutputOptions {
     }
 
     /// <summary>Maximum operation-wide attachment visits, including skipped entries and embedded-message serialization.</summary>
-    public int MaxAttachments { get; set; } = 1000;
+    public int MaxAttachments { get; set; } = 10_000;
     /// <summary>Maximum decoded or serialized bytes for one exported attachment.</summary>
     public long MaxAttachmentBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum embedded-message nesting depth, up to 32; direct attachments have depth zero.</summary>

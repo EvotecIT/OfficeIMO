@@ -1,5 +1,6 @@
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Json;
+using OfficeIMO.Reader.Markdown;
 using System.Text;
 using Xunit;
 
@@ -153,6 +154,78 @@ public sealed class ReaderJsonModularTests {
 
         Assert.Empty(result.Diagnostics);
         Assert.NotEmpty(result.Tables);
+    }
+
+    [Theory]
+    [InlineData("settings.jsonc", "// comment\n{\"agent\": {\"port\": 8080,}}")]
+    [InlineData("settings.json5", "// comment\n{agent: {port: 0x1F90}}")]
+    public void JsonWithCommentsAndJson5AreReadByExtension(string name, string text) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJsonHandler().Build();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+
+        ReaderChunk chunk = Assert.Single(reader.Enumerate(stream, name));
+
+        Assert.Equal(ReaderInputKind.Json, chunk.Kind);
+        Assert.Contains("$.agent.port", chunk.Text, StringComparison.Ordinal);
+        Assert.Contains("8080", chunk.Text, StringComparison.Ordinal);
+        Assert.Null(chunk.Warnings);
+    }
+
+    [Fact]
+    public void Json5ShowsNumbersAndRepeatedNamesLikeJson() {
+        static string Read(string name, string text) {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+            return Assert.Single(JsonReaderAdapter.Read(stream, name)).Text;
+        }
+
+        string json = Read("a.json", "{\"rate\": 1.50, \"rate\": 3.0, \"max\": 1E5}");
+        Assert.Contains("$.rate | number | 1.50", json, StringComparison.Ordinal);
+        Assert.Equal(json, Read("a.json5", "{rate: 1.50, rate: 3.0, max: 1E5}"));
+    }
+
+    // What follows the limit is not JSON, so reading it at all would give a warning instead of the limit.
+    [Theory]
+    [InlineData("MaxDepth", 1, "[[], NaN]")]
+    [InlineData("MaxNodes", 3, "[1, 2, 3, NaN]")]
+    [InlineData("MaxScalarLength", 4, "['abcde', NaN]")]
+    [InlineData("MaxScalarLength", 4, "{abcde: NaN}")]
+    [InlineData("MaxScalarLength", 4, "[1.250, NaN]")]
+    public void Json5StopsAtTheLimitLikeJson(string limit, int value, string json5) {
+        var options = new ReaderJsonOptions();
+        typeof(ReaderJsonOptions).GetProperty(limit)!.SetValue(options, value);
+        foreach ((string name, string text) in new[] {
+            ("a.json5", json5), ("a.json", json5.Replace("'", "\"").Replace("{abcde", "{\"abcde\""))
+        }) {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(stream, name, jsonOptions: options).ToList());
+            Assert.Equal((limit, (long?)value), (error.LimitName, error.Limit));
+        }
+    }
+
+    [Fact]
+    public void Json5NumbersCountAsWritten() {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("0xFFFFFFFFFF"));
+        ReaderChunk chunk = Assert.Single(JsonReaderAdapter.Read(stream, "a.json5", jsonOptions: new ReaderJsonOptions { MaxScalarLength = 12 }));
+        Assert.Contains("1099511627775", chunk.Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("settings.json5", "{\n/*\n# Settings\n*/\nport: 8080\n}", ReaderInputKind.Json)]
+    [InlineData("settings.jsonc", "{\n/*\n# Settings\n*/\n\"port\": 8080,\n}", ReaderInputKind.Json)]
+    [InlineData("notes.json5", "# Notes\n\nport: 8080\n", ReaderInputKind.Markdown)]
+    public void PreferContentKeepsJsonWhoseCommentsLookLikeMarkdown(string name, string text, ReaderInputKind expected) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJsonHandler().AddMarkdownHandler().Build();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+
+        List<ReaderChunk> chunks = reader.Enumerate(stream, name, new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }).ToList();
+        Assert.NotEmpty(chunks);
+        Assert.All(chunks, chunk => Assert.Equal(expected, chunk.Kind));
+    }
+
+    [Fact]
+    public void Json5WarnsAboutMistakes() {
+        using var invalid = new MemoryStream(Encoding.UTF8.GetBytes("{a: NaN}"));
+        Assert.Contains(JsonReaderAdapter.Read(invalid, "invalid.json5"), chunk => chunk.Warnings is { Count: > 0 });
     }
 
     [Fact]

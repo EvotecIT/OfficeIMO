@@ -39,7 +39,8 @@ Reader consumes supported attachment text before closing the session and returns
 with `new ReaderEmailStoreOptions { StreamAttachmentContent = false }` and keep the item's explicit streaming
 preference disabled. `StoreOptions.RetainAttachmentContent = false` omits payloads in either mode.
 Registered store safety limits, including `MaxDirectoryEntries`, survive option cloning; `MaxItems` bounds
-the projected selection independently of the store's catalog limits.
+the projected selection independently of the store's catalog limits. One result holds up to 25,000 items by default and
+adds a limit diagnostic when more were left out; enumerating a store's items one at a time has no default limit.
 
 Store-item citation paths identify the source store, the logical folder and the escaped native item ID. Whole-store reads,
 filtered enumeration and direct reads of the same item use the same path for a given source name. Reader chunk IDs remain

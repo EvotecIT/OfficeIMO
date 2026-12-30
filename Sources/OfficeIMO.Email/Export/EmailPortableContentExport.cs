@@ -21,8 +21,8 @@ public sealed class EmailPortableContentOptions : OfficeOutputOptions {
     /// <summary>Maximum imported semantic attachment bytes read. Defaults to 16 MiB and goes up to 256 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024 * 1024;
 
-    /// <summary>Maximum items one calendar or contact collection takes. Defaults to 1,000 and goes up to 10,000. An export of one item ignores it.</summary>
-    public int MaxItems { get; set; } = 1000;
+    /// <summary>Maximum items one calendar or contact collection takes. Defaults to 100,000. An export of one item ignores it.</summary>
+    public int MaxItems { get; set; } = 100_000;
 
     /// <summary>Creates an independent copy.</summary>
     public EmailPortableContentOptions Clone() => (EmailPortableContentOptions)CloneCore();
@@ -40,7 +40,7 @@ public sealed class EmailPortableContentOptions : OfficeOutputOptions {
         if (FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("This export writes no file, so FileConflict must stay Replace.", nameof(FileConflict));
         if (MaxInputBytes <= 0 || MaxInputBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
-        if (MaxItems <= 0 || MaxItems > 10_000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
+        if (MaxItems <= 0) throw new ArgumentOutOfRangeException(nameof(MaxItems));
         if (MaxOutputBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
     }
 

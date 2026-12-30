@@ -428,7 +428,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WriteLegend() {
             OfficeXmlNode legend = _chart.Child(C, "legend");
             if (legend.IsNone) return;
-            if (legend.Children(C, "legendEntry").ToList().Any(entry => _groups[0].Kind != "surfaceChart" || !IsOn(entry.Child(C, "delete")))) Lose("hidden legend entries");
+            if (legend.Children(C, "legendEntry").ToList().Any(entry => !IsOn(entry.Child(C, "delete")))) Lose("own text of legend entries");
             string position = legend.ChildVal(C, "legendPos") ?? "r";
             (int x, int y, int spanX, int spanY) = EstimateLegend(position);
             TextStyle style = ReadTextStyle(legend.Child(C, "txPr"), TextKind.Label);

@@ -136,8 +136,8 @@ Temporary files are created with private permissions and removed when enumeratio
 | Limit | Default | At the limit |
 | --- | --- | --- |
 | `ReaderArchiveOptions.MaxInputBytes` | 512 MiB | Top level: `IOException` before anything is read. `ReaderOptions.MaxInputBytes`, when set, lowers it. |
-| `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
-| `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk; later members are not read |
+| `ReaderArchiveOptions.MaxEntryCount` | 200,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
+| `ArchiveTraversalOptions.MaxSelectedEntryCount` | 200,000 | Selection stops with a warning chunk; later members are not read |
 | `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Counts only the members that pass selection. ZIP: selection stops with a warning chunk and later members are not read. Other formats: a top-level archive ends the read with `OfficeLimitExceededException`, and a nested one is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | ZIP only: that member is skipped with a warning chunk and the rest are read. Other formats do not check it; the decompression work budget bounds them. |

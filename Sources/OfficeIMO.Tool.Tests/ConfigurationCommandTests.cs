@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Tool.Commands.Configuration;
+using OfficeIMO.Yaml;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -32,6 +33,64 @@ public sealed class ConfigurationCommandTests : IDisposable {
         Assert.Equal("/spec/replicas", finding.GetProperty("instancePath").GetString());
         Assert.Equal(6, finding.GetProperty("line").GetInt32());
         Assert.Equal(13, finding.GetProperty("column").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("settings.json", "{\n  \"port\": \"wrong\"}")]
+    [InlineData("settings.jsonc", "{ // comment\n  \"port\": \"wrong\",\n}")]
+    [InlineData("settings.json5", "{ // comment\n  port:   'wrong'}")]
+    public async Task ValidateReadsJsonWithTheSyntaxOfItsExtension(string name, string content) {
+        string input = Write(name, content);
+        string schema = Write("schema" + Path.GetExtension(name), name.EndsWith(".json", StringComparison.Ordinal)
+            ? "{\"properties\":{\"port\":{\"type\":\"integer\"}}}"
+            : "{ /* ports */ \"properties\":{\"port\":{\"type\":\"integer\"},},}");
+
+        (int exitCode, string output, _) = await RunAsync("config", "validate", input, "--schema", schema);
+        Assert.Equal((int)OfficeImoToolExitCode.ValidationFailed, exitCode);
+        Assert.Contains(input + ":2:11: document 1 /port", output, StringComparison.Ordinal);
+
+        Write(name, content.Replace("\"wrong\"", "8080").Replace("'wrong'", "8080"));
+        (exitCode, _, _) = await RunAsync("config", "validate", input, "--schema", schema);
+        Assert.Equal(0, exitCode);
+
+        (exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", schema, "--merge", "--write");
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exitCode);
+        Assert.Contains(".yaml, .yml or .toml", error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(".json", "{\"ratio\": 3.0}", "{\"ratio\": 4, \"ratio\": 5}")]
+    [InlineData(".jsonc", "{\"ratio\": 3.0,} // float", "{\"ratio\": 4, \"ratio\": 5,}")]
+    [InlineData(".json5", "{ratio: +3.0}", "{ratio: 4, 'ratio': 5}")]
+    public async Task PatchesKeepNumberTextAndRefuseRepeatedNames(string extension, string patch, string repeated) {
+        string patchFile = Write("number" + extension, patch), repeatedFile = Write("repeated" + extension, repeated);
+        foreach ((string name, string before, string after) in new[] {
+            ("app.yaml", "ratio: 1.5\n", "ratio: 3.0\n"),
+            ("app.toml", "ratio = 1.5\n", "ratio = 3.0\n")
+        }) {
+            string input = Write(name, before);
+            (int exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", repeatedFile, "--merge", "--write");
+            Assert.NotEqual(0, exitCode);
+            Assert.NotEmpty(error);
+            Assert.Equal(before, File.ReadAllText(input));
+
+            (exitCode, _, _) = await RunAsync("config", "patch", input, "--patch", patchFile, "--merge", "--write");
+            Assert.Equal(0, exitCode);
+            Assert.Equal(after, File.ReadAllText(input));
+        }
+    }
+
+    [Fact]
+    public async Task PatchFilesCanHaveComments() {
+        string input = Write("app.yaml", "port: 1\n");
+        string patch = Write("ports.json5", "// new port\n{port: 0x2, end: '\\x7F',}");
+
+        (int exitCode, _, string error) = await RunAsync("config", "patch", input, "--patch", patch, "--merge", "--write");
+
+        Assert.Equal(string.Empty, error);
+        Assert.Equal(0, exitCode);
+        using YamlDocument saved = YamlDocument.Load(input);
+        Assert.Equal("{\"port\":2,\"end\":\"\u007F\"}", saved.ToJsonData().ToString());
     }
 
     [Fact]

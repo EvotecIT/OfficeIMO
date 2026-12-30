@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Data;
 using System.Data.Common;
+using OfficeIMO.Json;
 #if NET5_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
@@ -88,15 +89,15 @@ public sealed partial class StructuredDataReader : DbDataReader {
         Allocate();
     }
 
-    /// <summary>Opens a JSON, JSON Lines (<c>.jsonl</c>, <c>.ndjson</c>), YAML, TOML or XML file by its extension.</summary>
+    /// <summary>Opens a JSON (<c>.json</c>, <c>.jsonc</c>, <c>.json5</c>), JSON Lines (<c>.jsonl</c>, <c>.ndjson</c>), YAML, TOML or XML file by its extension.</summary>
     public static StructuredDataReader Open(string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A path is required.", nameof(path));
         DataFormat format = DataFormats.FromExtension(path) is { } known && !DataFormats.IsTable(known) ? known
-            : throw new NotSupportedException("Open reads .json, .jsonl, .ndjson, .yaml, .yml, .toml and .xml files.");
+            : throw new NotSupportedException("Open reads .json, .jsonc, .json5, .jsonl, .ndjson, .yaml, .yml, .toml and .xml files.");
         cancellationToken.ThrowIfCancellationRequested();
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
         try {
-            return Create(stream, format, options, owned: stream, text: false, cancellationToken);
+            return Create(stream, format, DataConversionOptions.ForInput(options, path), owned: stream, text: false, cancellationToken);
         } catch {
             stream.Dispose();
             throw;
@@ -125,14 +126,17 @@ public sealed partial class StructuredDataReader : DbDataReader {
             documents = DataConversionEngine.CountDocuments(stream, format, context);
         }
 
+        // The rows are read more than once, a JSON5 file only the first time.
+        JsonData? json5 = null;
         DataEventReader Open(DataConversionContext c) {
+            if (format == DataFormat.Json && effective.InputSyntax == JsonSyntax.Json5) return new Json5EventReader(json5 ??= Json5EventReader.Load(stream, c), c);
             stream.Position = start;
             return DataConversionEngine.OpenReader(stream, format, c);
         }
 
         var reader = new StructuredDataReader(Open, documents, context, text, owned);
 #if NET8_0_OR_GREATER
-        if (format == DataFormat.Json) {
+        if (format == DataFormat.Json && json5 == null) {
             reader._jsonInput = stream;
             reader._jsonInputStart = start;
         }

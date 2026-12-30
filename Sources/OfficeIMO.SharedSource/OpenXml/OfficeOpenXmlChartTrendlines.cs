@@ -158,33 +158,6 @@ internal static class OfficeOpenXmlChartTrendlines {
     /// <summary>True when the trendline's outline has no fill, so only its labels show.</summary>
     internal static bool HidesLine(OfficeXmlNode outline) => outline.Child(NsA, "noFill").Exists;
 
-    // Office lists each trendline in the legend after every series, unless that entry is deleted. Only the chart
-    // groups and their series are visited, never the cached points.
-    private static bool HasLegendEntry(OfficeXmlNode series) {
-        OfficeXmlNode chart = series.Ancestor(NsC, "chart");
-        OfficeXmlNode legend = chart.Child(NsC, "legend");
-        OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
-        if (legend.IsNone || plotArea.IsNone) return false;
-        int seriesCount = 0, ordinal = 0;
-        bool found = false;
-        foreach (OfficeXmlNode layer in plotArea.Children()) {
-            if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
-            foreach (OfficeXmlNode item in layer.Children()) {
-                if (item.LocalName != "ser") continue;
-                seriesCount++;
-                if (item == series) found = true;
-                else if (!found && item.Child(NsC, "trendline").Exists) ordinal++;
-            }
-        }
-        uint entry = (uint)(seriesCount + ordinal);
-        foreach (OfficeXmlNode item in legend.Children(NsC, "legendEntry")) {
-            if (item.Child(NsC, "idx").UIntVal() != entry) continue;
-            OfficeXmlNode deleted = item.Child(NsC, "delete");
-            if (deleted.Exists && deleted.BoolVal() != false) return false;
-        }
-        return true;
-    }
-
     /// <summary>Reads the trendline dash, reporting a preset the renderer cannot draw.</summary>
     internal static OfficeStrokeDashStyle? ReadDashOrApproximate(OfficeXmlNode outline) {
         OfficeStrokeDashStyle? dash = ReadDash(outline);
@@ -198,7 +171,8 @@ internal static class OfficeOpenXmlChartTrendlines {
     // unless that legend entry is deleted.
     internal static string? ReadLegendName(OfficeXmlNode series, OfficeXmlNode trendline, OfficeChartTrendlineType type,
         int? order, int? period, string seriesName) {
-        if (!HasLegendEntry(series)) return null;
+        OfficeXmlNode chart = series.Ancestor(NsC, "chart");
+        if (chart.Child(NsC, "legend").IsNone || OfficeOpenXmlChartLegendEntries.Read(chart).HidesTrendline(series)) return null;
         string? own = trendline.ChildText(NsC, "name");
         return string.IsNullOrWhiteSpace(own)
             ? OfficeChartDrawingRenderer.GetTrendlineLegendName(new OfficeChartTrendline(type, order, period), seriesName)

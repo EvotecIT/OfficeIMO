@@ -7,14 +7,13 @@ namespace OfficeIMO.Studio.Features.Workflows;
 /// <summary>One selected source and its most recent OCR session attempt.</summary>
 public sealed partial class OcrSessionItem : ObservableObject {
     private readonly IStudioLocalizer _localizer;
-    internal OcrSessionItem(string source, string name, IStudioLocalizer localizer, IEnumerable<string>? reservedOutputNames = null) {
+    internal OcrSessionItem(string source, string name, IStudioLocalizer localizer, IReadOnlySet<string>? reservedOutputNames = null) {
         InputPath = source; Name = name; _localizer = localizer;
         IsPdf = string.Equals(Path.GetExtension(name), ".pdf", StringComparison.OrdinalIgnoreCase);
         OutputName = IsPdf ? Path.GetFileNameWithoutExtension(name) + "-searchable.pdf" : name + ".txt";
-        var reserved = new HashSet<string>(reservedOutputNames ?? [], StringComparer.OrdinalIgnoreCase);
         string stem = Path.GetFileNameWithoutExtension(OutputName);
         string extension = Path.GetExtension(OutputName);
-        for (int suffix = 2; reserved.Contains(OutputName); suffix++) OutputName = $"{stem} ({suffix}){extension}";
+        for (int suffix = 2; reservedOutputNames?.Contains(OutputName) == true; suffix++) OutputName = $"{stem} ({suffix}){extension}";
     }
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public string InputPath { get; }

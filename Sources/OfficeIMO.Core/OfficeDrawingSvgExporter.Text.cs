@@ -9,29 +9,30 @@ internal static partial class OfficeDrawingSvgExporter {
         OfficeRasterCanvas textMetrics,
         string idPrefix,
         ref int clipPathId,
-        bool textAsPaths, SvgFontUsage fontUsage) {
+        bool textAsPaths, SvgFontUsage fontUsage, OfficeDrawingRasterRenderOptions rasterOptions) {
+        if (textAsPaths && TryAppendTextOutlines(sb, text, textMetrics, rasterOptions, idPrefix, ref clipPathId)) return;
         int start = sb.Length;
         // Viewers imitate missing bold and italic faces unless the text says otherwise.
         OfficeFontStyle fixedStyles = text.UnsynthesizedStyles & text.Font.Style;
         if (fixedStyles != OfficeFontStyle.Regular) sb.Append("<g style=\"font-synthesis:").Append(
             fixedStyles == OfficeFontStyle.Bold ? "style" : fixedStyles == OfficeFontStyle.Italic ? "weight" : "none").Append("\">");
-        AppendTextCore(sb, text, textMetrics, idPrefix, ref clipPathId, textAsPaths);
+        AppendTextCore(sb, text, textMetrics, idPrefix, ref clipPathId);
         if (fixedStyles != OfficeFontStyle.Regular) sb.Append("</g>");
         CollectSvgTextFonts(sb, start, fontUsage, textMetrics.CancellationToken);
     }
 
     private static void AppendTextCore(StringBuilder sb, OfficeDrawingText text, OfficeRasterCanvas textMetrics,
-        string idPrefix, ref int clipPathId, bool textAsPaths) {
+        string idPrefix, ref int clipPathId) {
         using var metricScope = textMetrics.PushFontMetricScale(text.FontMetricScale);
         using var faceScope = textMetrics.PushTextFace(text.Font.Face);
         if (text.CharacterPlacements == null) {
-            if (TryAppendGlyphPaths(sb, text, textMetrics, textAsPaths || text.GlyphTransform.HasValue)) return;
-        } else if (textAsPaths || text.PreservesPaintedGlyphs || text.GlyphTransform.HasValue && text.OutlineStrokeColor.HasValue ||
+            if (TryAppendGlyphPaths(sb, text, textMetrics)) return;
+        } else if (text.PreservesPaintedGlyphs || text.GlyphTransform.HasValue && text.OutlineStrokeColor.HasValue ||
             textMetrics.Fonts is { } placedFonts && HasSelectedVariableFont(text, placedFonts)) {
             // Contours and variable-font runs are written per glyph. Ordinary text stays one run fitted to its declared width,
             // because the viewer chooses the font.
             foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters())
-                AppendTextCore(sb, character, textMetrics, idPrefix, ref clipPathId, textAsPaths);
+                AppendTextCore(sb, character, textMetrics, idPrefix, ref clipPathId);
             return;
         }
         if (text.GlyphTransform is { } glyphTransform) {
@@ -48,7 +49,7 @@ internal static partial class OfficeDrawingSvgExporter {
                 glyphTransform = frame.Invert().Then(glyphTransform).Then(frame);
             }
             sb.Append("<g").Append(BuildMatrixTransformAttribute(glyphTransform, 0D, 0D)).Append('>');
-            AppendTextCore(sb, local, textMetrics, idPrefix, ref clipPathId, textAsPaths);
+            AppendTextCore(sb, local, textMetrics, idPrefix, ref clipPathId);
             sb.Append("</g>");
             return;
         }
@@ -219,7 +220,8 @@ internal static partial class OfficeDrawingSvgExporter {
     }
 
     private static void AppendRichText(StringBuilder sb, OfficeDrawingRichText text, OfficeRasterCanvas textMetrics,
-        SvgFontUsage fontUsage) {
+        bool textAsPaths, SvgFontUsage fontUsage, OfficeDrawingRasterRenderOptions rasterOptions) {
+        if (textAsPaths && TryAppendTextOutlines(sb, text, textMetrics, rasterOptions)) return;
         int start = sb.Length;
         AppendRichTextCore(sb, text, textMetrics);
         CollectSvgTextFonts(sb, start, fontUsage, textMetrics.CancellationToken);

@@ -33,7 +33,9 @@ internal static partial class DocumentReaderEngine {
 
             bool explicitBundle = IsRegisteredDirectoryBundle(path);
             int filesEnumerated = 0;
-            foreach (ReaderDocumentPathOutcome entry in EnumerateFolderEntries(path, effectiveFolder, includeSkipped, cancellationToken)) {
+            IEnumerable<ReaderDocumentPathOutcome> entries = EnumerateFolderEntries(path, effectiveFolder, includeSkipped, cancellationToken);
+            if (!includeSkipped) entries = CheckTraversalFirst(entries.Where(entry => IsSelected(entry.Path)), effectiveFolder);
+            foreach (ReaderDocumentPathOutcome entry in entries) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (entry.Status != ReaderDocumentPathOutcome.Ready) {
                     if (includeSkipped) yield return entry;
@@ -43,10 +45,7 @@ internal static partial class DocumentReaderEngine {
                 string file = entry.Path;
                 if (!includeSkipped && filesEnumerated >= effectiveFolder.MaxFiles) break;
 
-                string extension = GetRoutingExtension(file);
-                if (!allowedExtensions.Contains(extension) &&
-                    !explicitBundle &&
-                    !string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)) {
+                if (!IsSelected(file)) {
                     if (includeSkipped) yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.UnsupportedFormat);
                     continue;
                 }
@@ -86,6 +85,9 @@ internal static partial class DocumentReaderEngine {
                 filesEnumerated++;
                 yield return new ReaderDocumentPathOutcome(file, ReaderDocumentPathOutcome.Ready, length);
             }
+
+            bool IsSelected(string file) => explicitBundle || allowedExtensions.Contains(GetRoutingExtension(file)) ||
+                string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -101,7 +103,7 @@ internal static partial class DocumentReaderEngine {
                 length = measuredLength;
                 return true;
             } catch (Exception exception) when (exception is not OperationCanceledException
-                && exception is not OutOfMemoryException && !ReaderLimit.IsTerminal(exception)) {
+                && exception is not OutOfMemoryException && !ReaderLimit.EndsOperation(exception)) {
                 return false;
             }
         }

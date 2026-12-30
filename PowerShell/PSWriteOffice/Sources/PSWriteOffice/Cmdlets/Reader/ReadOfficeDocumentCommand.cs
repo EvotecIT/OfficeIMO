@@ -39,7 +39,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     private OfficeOcrOptions? _ocrOptions;
     private bool _recurseBound, _extensionBound, _maximumFilesBound;
     private long? TotalByteAllowance => MaxTotalBytes ?? _configuration.Common.FolderOptions?.MaxTotalBytes;
-    private int FileCeiling => _maximumFilesBound ? MaxFiles : Math.Max(1, _configuration.Common.FolderOptions?.MaxFiles ?? MaxFiles);
+    private int FileCeiling => _maximumFilesBound ? MaxFiles : _configuration.Common.FolderOptions is { } policy ? Math.Max(1, policy.MaxFiles) : 0;
 
     /// <summary>Already read document; its source is never reopened.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "InputObject")]
@@ -121,10 +121,10 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     [ValidateRange(1, long.MaxValue)]
     public long? MaxXmlCharactersInPart { get; set; }
 
-    /// <summary>Maximum items per mail store; zero means all.</summary>
+    /// <summary>Maximum items per mail store; zero means all. One result holds them all in memory, and a warning names the store when items were left out.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(0, int.MaxValue)]
-    public int MaxStoreItems { get; set; } = 1000;
+    public int MaxStoreItems { get; set; } = 25000;
 
     /// <summary>Recognize text in source images and scanned pages using an optional OCR engine.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
@@ -156,10 +156,10 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public string[]? Extension { get; set; }
 
-    /// <summary>Maximum selected files; zero means no limit.</summary>
+    /// <summary>Maximum selected files. Zero, the default, reads every file.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(0, int.MaxValue)]
-    public int MaxFiles { get; set; } = 500;
+    public int MaxFiles { get; set; }
 
     /// <summary>Maximum combined source bytes accepted in this read batch.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
@@ -212,7 +212,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
         ReaderCommandUtilities.ValidateBatchConcurrency(_reader, batch);
         var folder = OfficeReadConfiguration.CreateFolder(_configuration.Common, _recurseBound ? (bool)Recurse : (bool?)null, Extension, _extensionBound);
         var selected = ReaderCommandUtilities.CollectDocumentPaths(_reader.EnumerateDocumentPaths(_paths, folder, CancelToken), batch.MaxDocuments, folder.Extensions, out bool limited);
-        if (limited) WriteWarning($"Document selection reached MaxFiles ({FileCeiling}). Use zero for no limit.");
+        if (limited) WriteWarning(ReaderCommandUtilities.DescribeFileLimit(FileCeiling));
         var paths = As == OfficeReadView.Ocr ? SelectWithinByteBudget(selected) : selected;
         if (As == OfficeReadView.Ocr) {
             var reviewEngine = new Lazy<Task<IOcrEngine>>(() => OfficeReadOcr.CreateEngineAsync(_ocrOptions!, CancelToken));

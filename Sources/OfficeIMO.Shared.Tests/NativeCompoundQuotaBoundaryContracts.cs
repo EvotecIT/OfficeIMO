@@ -84,8 +84,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
     [InlineData("excel", "stream")]
     [InlineData("excel", "batch")]
     [InlineData("excel", "probe")]
-    [InlineData("excel", "folder")]
-    public async Task LegacyReaderQuotaRemainsTerminalAcrossImportProbeAndAggregate(string format, string route) {
+    public async Task LegacyReaderQuotaIsReportedAcrossImportProbeAndBatch(string format, string route) {
         // A recognized foreign Office root makes PreferContent exercise the legacy extension validator.
         byte[] bytes = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream(format == "word" ? "Workbook" : "WordDocument", new byte[] { 1 }) });
         var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
@@ -101,8 +100,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
             Directory.CreateDirectory(directory); string path = Path.Combine(directory, "source" + extension);
             try {
                 File.WriteAllBytes(path, bytes);
-                if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
-                else reader.EnumerateFolder(directory, options: options).ToArray();
+                await reader.ReadAndThrowAsync(path, options);
             } finally { File.Delete(path); Directory.Delete(directory); }
         });
         Assert.EndsWith(".MaxCompoundStreams", error.LimitName, StringComparison.Ordinal); Assert.Equal(3, error.Limit);

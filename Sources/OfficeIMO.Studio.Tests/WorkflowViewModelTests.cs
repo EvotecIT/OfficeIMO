@@ -348,7 +348,7 @@ public sealed class WorkflowViewModelTests {
 
         Assert.Equal(OfficeWorkflowRunner.MaxBatchRequestCount, viewModel.Jobs.Count);
         Assert.Contains("limited", viewModel.Status, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString(), viewModel.Status, StringComparison.Ordinal);
+        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString("N0"), viewModel.Status, StringComparison.Ordinal);
     }
 
     [Fact]

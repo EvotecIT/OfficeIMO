@@ -13,14 +13,18 @@ Usage:
                                 [--max-input-bytes <bytes>] [--force]
   officeimo reader folder <path> --output-directory <directory> [--target markdown|json] [--assets <directory>] [--concurrency <1-64>]
                           [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive]
-                          [--continue-on-error] [--force]
+                          [--continue-on-error] [--skip-existing|--force]
   officeimo reader capabilities [--format text|json]
 
 'officeimo read' is a shortcut for 'officeimo reader read'.
 Existing output files and assets are refused unless --force is given.
-Folder --continue-on-error publishes readable files individually and reports per-file outcomes as JSON on stdout.
-Unsafe output roots or collisions between planned destinations stop the batch before per-file export.
-These batch-wide refusals return exit code 6 and report the error on stderr only.
+Folder reads every supported file unless --max-files or --max-total-bytes is given, and writes each document as soon
+as it is read. A file that cannot be read is reported on stderr, the others are still exported, and the exit code is 5.
+To finish an interrupted run, repeat the command with --skip-existing: it reads only the files without output.
+Folder --continue-on-error reads with tight ingestion limits, also lists files the reader does not support, and reports
+every outcome as JSON on stdout.
+Unsafe output roots, collisions between planned destinations and, without --continue-on-error, existing outputs stop the
+folder before the first file is read, with exit code 6 and an error on stderr.
 The dependency-bounded tool does not configure OCR or hosted providers.
 """;
 
@@ -168,39 +172,8 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             : Path.GetFullPath(options.AssetsPath!);
         ReaderToolPathSafety.EnsureOutsideInput(inputPath, outputPath, assetsPath);
 
-        if (options.ContinueOnError) {
-            return await ReaderToolFolderExport.RunAsync(options, reader, inputPath, outputPath, assetsPath,
-                standardOutput, cancellationToken).ConfigureAwait(false);
-        }
-
-        IReadOnlyList<string> paths = ReaderToolFileDiscovery.FindSupportedFiles(
-            inputPath,
-            reader,
-            options.Recurse,
-            options.MaxFiles,
-            options.MaxTotalBytes,
-            cancellationToken);
-        IReadOnlyList<OfficeDocumentReadResult> documents = await reader.ReadDocumentsAsync(
-            paths,
-            options: new ReaderOptions { MaxInputBytes = options.MaxInputBytes },
-            batchOptions: new ReaderBatchOptions {
-                MaxDegreeOfParallelism = options.Concurrency,
-                MaxDocuments = options.MaxFiles,
-                MaxTotalBytes = options.MaxTotalBytes
-            },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        await ReaderToolOutput.WriteFolderAsync(
-            inputPath,
-            outputPath,
-            assetsPath,
-            paths,
-            documents,
-            options.Format,
-            options.Force,
-            cancellationToken).ConfigureAwait(false);
-        await standardError.WriteLineAsync("Converted " + paths.Count + " document(s).").ConfigureAwait(false);
-        return (int)OfficeImoToolExitCode.Success;
+        return await ReaderToolFolderExport.RunAsync(options, reader, inputPath, outputPath, assetsPath,
+            standardOutput, standardError, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The extensions the bundled reader handlers accept, as listed by <c>reader capabilities</c>.</summary>

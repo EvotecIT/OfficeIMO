@@ -303,7 +303,7 @@ public static partial class OfficeConverter {
         ".rtf" => OfficeDocumentFormat.Rtf, ".xps" or ".oxps" => OfficeDocumentFormat.Xps,
         ".pub" => OfficeDocumentFormat.Publisher, ".odg" or ".fodg" or ".odt" or ".ods" or ".odp" or ".fodt" or ".fods" or ".fodp" => OfficeDocumentFormat.OpenDocument,
         ".pages" or ".numbers" or ".key" => OfficeDocumentFormat.IWork,
-        ".csv" or ".tsv" => OfficeDocumentFormat.Csv, ".json" or ".jsonl" or ".ndjson" => OfficeDocumentFormat.Json, ".xml" => OfficeDocumentFormat.Xml,
+        ".csv" or ".tsv" => OfficeDocumentFormat.Csv, ".json" or ".jsonc" or ".json5" or ".jsonl" or ".ndjson" => OfficeDocumentFormat.Json, ".xml" => OfficeDocumentFormat.Xml,
         ".yaml" or ".yml" => OfficeDocumentFormat.Yaml, ".toml" => OfficeDocumentFormat.Toml,
         ".epub" => OfficeDocumentFormat.Epub, ".vsdx" or ".vdx" or ".vtx" => OfficeDocumentFormat.Visio,
         ".adoc" or ".asciidoc" => OfficeDocumentFormat.AsciiDoc, ".tex" or ".latex" => OfficeDocumentFormat.Latex,

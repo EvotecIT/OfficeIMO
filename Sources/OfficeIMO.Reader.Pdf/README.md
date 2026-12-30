@@ -157,7 +157,7 @@ IReadOnlyList<OfficeDocumentMetadataEntry> continuations = document.Metadata
     .ToArray();
 ```
 
-The semantic reader processes at most 1,000 selected pages by default. Set the
+The semantic reader processes at most 10,000 selected pages by default. Set the
 semantic pipeline limit explicitly when a larger document is expected:
 
 ```csharp
@@ -257,8 +257,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 
 var chunks = reader.EnumerateFolder("KnowledgeBase", new ReaderFolderOptions {
     Recurse = true,
-    DeterministicOrder = true,
-    MaxFiles = 500
+    DeterministicOrder = true
 }).ToList();
 ```
 

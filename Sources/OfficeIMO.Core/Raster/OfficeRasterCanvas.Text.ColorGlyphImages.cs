@@ -28,7 +28,8 @@ internal sealed partial class OfficeRasterCanvas {
         }
         IReadOnlyList<List<OfficePoint>> painted = TransformPositionedGlyphContours(layer.Contours);
         if (_textInkObserver != null) {
-            _textInkObserver(painted);
+            // A picture has a box but no outline, so it cannot be part of outlined paint.
+            ReportTextInk(_capturesTextPaint ? null : painted, layer.Color);
             return;
         }
         if (painted.Count == 0 || painted[0].Count < 4) return;

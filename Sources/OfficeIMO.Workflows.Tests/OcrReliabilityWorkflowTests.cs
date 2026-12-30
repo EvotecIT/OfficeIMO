@@ -21,6 +21,30 @@ public sealed class OcrReliabilityWorkflowTests {
         Assert.Equal(0, opened);
     }
 
+    [Fact]
+    public async Task OneUnreadablePageStillPublishesTheOthersAndIsNamed() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-ocr-partial-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string source = Path.Combine(root, "source.pdf"), output = Path.Combine(root, "output.pdf");
+            PdfDocument.Create(document => {
+                for (int index = 0; index < 3; index++)
+                    document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)));
+            }).Save(source);
+            var engine = new DelegateOcrEngine("partial", (request, _) => request.PageNumber == 2
+                ? throw new InvalidOperationException("Unreadable")
+                : Task.FromResult(new OcrResult { Spans = [Word("Page" + request.PageNumber)] }));
+
+            var result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new() { InputPath = source, OutputPath = output }, engine);
+
+            Assert.Equal(OfficeWorkflowStatus.Completed, result.Status);
+            Assert.Equal("2", Assert.Single(result.Diagnostics, item => item.Code == "OcrPageFailed").Details["page"]);
+            string text = PdfDocument.Load(output).Read().Text;
+            Assert.Contains("Page1", text);
+            Assert.Contains("Page3", text);
+        } finally { Directory.Delete(root, true); }
+    }
+
     [Theory]
     [InlineData("terminal")]
     [InlineData("exception")]

@@ -591,11 +591,11 @@ public sealed class DrawingCffFontTests {
         int operationsForOneGlyph = 1_000_000 - measuringBudget.RemainingOperations;
         int glyphsPerRun = 1_000_000 / operationsForOneGlyph / 3 + 1;
 
-        var drawing = new OfficeDrawing(100D, 20D) { SvgTextAsPaths = true };
+        var drawing = new OfficeDrawing(glyphsPerRun * 6D, 20D) { SvgTextAsPaths = true };
         drawing.Fonts.Add("Source Sans", data);
         for (int index = 0; index < 4; index++)
-            drawing.AddText(new string('A', glyphsPerRun), 0D, 0D, 100D, 20D,
-                new OfficeFontInfo("Source Sans", 1D), wrapText: false);
+            drawing.AddText(new string('A', glyphsPerRun), 0D, 0D, glyphsPerRun * 6D, 20D,
+                new OfficeFontInfo("Source Sans", 6D), wrapText: false);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => OfficeDrawingSvgExporter.ToSvg(drawing));
         Assert.Contains("operation budget", exception.Message, StringComparison.Ordinal);

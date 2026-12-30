@@ -29,10 +29,12 @@ internal static partial class PdfOcr {
             semanticOptions,
             out IReadOnlyList<PdfUnderstandingPageResult> pageAnalyses,
             cancellationToken);
-        IReadOnlyList<PdfOcrPageMergeResult> mergedPages = await RecognizePagesAsync(
+        RecognizedPages recognized = await RecognizePagesAsync(
             readDocument, overlapReadDocument, logical, selectedPages,
             engineExecution, effectiveOptions, cancellationToken).ConfigureAwait(false);
-        return BuildMergedResult(readDocument, logical, pageAnalyses, mergedPages, effectiveOptions, cancellationToken);
+        PdfOcrMergeResult result = BuildMergedResult(readDocument, logical, pageAnalyses, recognized.Pages, effectiveOptions, cancellationToken);
+        return recognized.FirstFailure == null ? result
+            : throw new PdfOcrIncompleteException(result, recognized.Failures, recognized.FirstFailure);
     }
 
     private static PdfOcrMergeResult BuildMergedResult(

@@ -124,7 +124,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxFiles
-Maximum selected files; zero means no limit.
+Maximum selected files. Zero, the default, searches every file.
 
 ```yaml
 Type: Int32
@@ -156,7 +156,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxStoreItems
-Maximum items projected from each mail store; zero means all.
+Maximum items searched in each mail store; zero means all. A warning names the store when items were left out.
 
 ```yaml
 Type: Int32

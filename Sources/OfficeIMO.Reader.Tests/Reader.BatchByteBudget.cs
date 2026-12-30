@@ -17,7 +17,8 @@ public sealed class ReaderBatchByteBudgetTests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().MaxConcurrentReads(4).Build();
             var batch = new ReaderBatchOptions { MaxTotalBytes = 5, MaxDegreeOfParallelism = 4 };
             if (route == "ordered") {
-                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));
+                var failure = await Assert.ThrowsAsync<ReaderBatchReadException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));
+                Assert.Equal(new[] { false, true, true }, failure.Outcomes.Select(outcome => outcome.Succeeded));
             } else {
                 var outcomes = new List<ReaderDocumentReadOutcome>();
                 if (route == "detailed") outcomes.AddRange(await reader.ReadOutcomesAsync(paths, batchOptions: batch));
@@ -33,7 +34,6 @@ public sealed class ReaderBatchByteBudgetTests {
     }
 
     [Theory]
-    [InlineData("ordered")]
     [InlineData("detailed")]
     [InlineData("completed")]
     public async Task WholeReadResourceBudgetsStillSpanByteBoundedSources(string route) {
@@ -45,8 +45,7 @@ public sealed class ReaderBatchByteBudgetTests {
             var options = new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 } };
             var batch = new ReaderBatchOptions { MaxTotalBytes = 100 };
             await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
-                if (route == "ordered") await reader.ReadDocumentsAsync(paths, options, batch);
-                else if (route == "detailed") await reader.ReadOutcomesAsync(paths, options, batch);
+                if (route == "detailed") await reader.ReadOutcomesAsync(paths, options, batch);
                 else await reader.ReadDocumentsAsCompletedAsync(paths, _ => { }, options, batch);
             });
         } finally { Directory.Delete(directory, true); }

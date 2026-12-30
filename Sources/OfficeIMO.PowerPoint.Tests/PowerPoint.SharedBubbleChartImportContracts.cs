@@ -75,7 +75,7 @@ public class PowerPointSharedBubbleChartImportContractTests {
     }
 
     [Fact]
-    public void BubbleChart_HidesLegendEntriesByPlottedOrder() {
+    public void BubbleChart_HidesLegendEntriesByTheirPlaceInTheFile() {
         using PowerPointDocument presentation =
             PowerPointDocument.Create(new MemoryStream());
         var data = new OfficeChartData(new[] { "1" }, new[] {
@@ -102,8 +102,8 @@ public class PowerPointSharedBubbleChartImportContractTests {
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Second", snapshot.Data.Series[0].Name);
-        Assert.False(snapshot.Data.Series[0].ShowInLegend);
-        Assert.True(snapshot.Data.Series[1].ShowInLegend);
+        Assert.True(snapshot.Data.Series[0].ShowInLegend);
+        Assert.False(snapshot.Data.Series[1].ShowInLegend);
     }
 
     [Fact]

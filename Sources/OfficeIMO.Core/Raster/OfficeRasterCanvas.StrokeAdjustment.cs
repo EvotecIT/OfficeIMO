@@ -50,6 +50,10 @@ internal sealed partial class OfficeRasterCanvas {
         }
         if (!stroke.FillSuppressed) FillTextContours(contours, fill, emboldenOffset);
         var painted = TransformPositionedGlyphContours(contours);
+        if (_capturesTextPaint) {
+            ReportTextStroke(painted, stroke.Color);
+            return;
+        }
         var outlines = new List<OfficeFlattenedPathContour>(painted.Count);
         foreach (List<OfficePoint> contour in painted) if (contour.Count >= 2) outlines.Add(new OfficeFlattenedPathContour(contour, true));
         if (outlines.Count == 0) return;

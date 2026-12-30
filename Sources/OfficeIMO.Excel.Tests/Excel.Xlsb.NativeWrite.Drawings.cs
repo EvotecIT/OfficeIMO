@@ -194,17 +194,6 @@ public sealed class ExcelXlsbDrawingTests {
         }
     }
 
-    [Fact]
-    public void ChartEx_charts_are_refused_by_the_native_xlsb_writer() {
-        using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Funnel").AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Deals" },
-            new[] { new OfficeSeries("Count", new[] { 100D, 10D }) }),
-            new ExcelChartOptions { Row = 2, Column = 2 });
-
-        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("chartEx", exception.Message, StringComparison.Ordinal);
-    }
-
     private static void WriteSales(ExcelSheet sheet) {
         sheet.Cell(1, 1).Value("Region");
         sheet.Cell(1, 2).Value("Q1");

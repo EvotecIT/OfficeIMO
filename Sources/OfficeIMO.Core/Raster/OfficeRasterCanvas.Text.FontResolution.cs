@@ -24,7 +24,7 @@ internal sealed partial class OfficeRasterCanvas {
             }
         }
 
-        if (_scopedFontResolutionOnly) return null;
+        if (_scopedFontResolutionOnly || _capturesTextPaint) return null;
 
         if (!string.IsNullOrWhiteSpace(fontFamily)) {
             OfficeTrueTypeFont? installed = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(fontFamily, RequestedTextFace(style), text, out resolvedStyle);

@@ -8,6 +8,11 @@ internal static partial class OfficeDrawingRasterRenderer {
         using var cffScope = canvas.PushCffExecutionScope();
         OfficeImageFrameTransform frame = new OfficeImageFrameTransform(text.RotationDegrees, text.RotationCenterX * scale,
             text.RotationCenterY * scale, text.FlipHorizontal, text.FlipVertical);
+        if (canvas.CapturesTextOutlines) {
+            canvas.CapturePlacedTextOutlines(frame.CreateDestinationTransform(), () => RenderPositionedTextLines(canvas, text, scale,
+                text.X * scale, text.Y * scale, text.Width * scale, text.Height * scale));
+            return;
+        }
         (double axisX, double axisY) = GetTextLayerAxisScales(frame, canvas);
         double left = 0D, top = 0D, right = text.Width * scale, bottom = text.Height * scale;
         double sourceSize = Math.Max(.1D, text.Font.Size * scale);
@@ -114,6 +119,14 @@ internal static partial class OfficeDrawingRasterRenderer {
         long maximumRasterPixels) {
         OfficeImageFrameTransform frame = new OfficeImageFrameTransform(text.RotationDegrees,
             text.RotationCenterX * scale, text.RotationCenterY * scale, text.FlipHorizontal, text.FlipVertical);
+        if (canvas.CapturesTextOutlines) {
+            bool captured = false;
+            canvas.CapturePlacedTextOutlines(CreateVerticalTextPlacement(text, scale, contentX, contentY), () => captured =
+                canvas.TryDrawVerticalText(text.RasterText, 0D, 0D, contentWidth, contentHeight, text.Color ?? OfficeColor.Black,
+                    text.Font.Size * scale, text.Font.Style, text.Font.FamilyName, text.FeatureSettings, text.FontPalette,
+                    text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor));
+            return captured;
+        }
         (double axisX, double axisY) = GetTextLayerAxisScales(frame, canvas);
         double pixelWidth = Math.Max(1D, Math.Ceiling(contentWidth * axisX));
         double pixelHeight = Math.Max(1D, Math.Ceiling(contentHeight * axisY));
@@ -259,7 +272,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             text.UnderlineStyle == OfficeTextDecorationStyle.None &&
             text.StrikethroughStyle == OfficeTextDecorationStyle.None;
         bool supportsPositionedPath = !text.WrapText && !text.ShrinkToFit && !text.StackedText && !text.HasFrameTransform && text.VerticalAlignment == OfficeTextVerticalAlignment.Top && !text.HasPadding;
-        if ((text.TextAdvanceWidth.HasValue ||
+        if ((text.TextAdvanceWidth.HasValue || text.OutlineStrokeColor.HasValue ||
              text.OverflowBehavior == OfficeTextOverflowBehavior.Clip ||
              text.BaselineScale != 1D || text.BaselineOffset != 0D ||
              !text.FeatureSettings.IsDefault ||

@@ -29,7 +29,7 @@ internal static class RootReadmeFormatMapProjection {
         ("Bibliography", ["bibliography"], []),
         ("Markup and text", ["markup"], []),
         ("Web and wiki", ["web"], []),
-        ("Data", [], ["JSON", "JSON Lines", "XML", "YAML", "TOML"]),
+        ("Data", [], ["JSON", "JSON5", "JSON Lines", "XML", "YAML", "TOML"]),
         ("Other", ["other"], [])
     ];
 

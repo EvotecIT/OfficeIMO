@@ -19,7 +19,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal bool IsChartSheet { get; set; }
 
-        internal string? ChartCodeName { get; set; }
+        /// <summary>The settings of a chart sheet that could be read, as its SpreadsheetML root element.</summary>
+        internal OfficeXmlNode ChartSheet { get; set; }
 
         internal string? DrawingRelationshipId { get; set; }
 
@@ -35,7 +36,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The threaded comment parts, with their worksheet relationship ids.</summary>
         internal List<(string Id, string PartName)> ThreadedCommentParts { get; } = new();
 
-        /// <summary>The printer-settings part BrtPageSetup refers to.</summary>
+        /// <summary>The printer-settings part the page setup refers to.</summary>
         internal string? PrinterSettingsPartName { get; set; }
 
         /// <summary>The relationship id BrtLegacyDrawingHF stores for the header and footer pictures.</summary>
@@ -44,7 +45,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The VML drawing part that holds the header and footer pictures.</summary>
         internal string? HeaderPicturesPartName { get; set; }
 
-        /// <summary>The package path of the drawing part a worksheet's BrtDrawing links, once its relationship is resolved.</summary>
+        /// <summary>The package path of the drawing part a sheet's BrtDrawing links, once its relationship is resolved.</summary>
         internal string? DrawingPartName { get; set; }
 
         internal string Name { get; }

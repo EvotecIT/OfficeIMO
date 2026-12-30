@@ -238,13 +238,13 @@ namespace OfficeIMO.Excel {
 
         private static void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendline? trendline) {
             if (trendline == null) {
-                series.RemoveChildren(C, "trendline");
+                OfficeOpenXmlChartLegendEntries.Keep(series.Ancestor(C, "chart"), () => series.RemoveChildren(C, "trendline"));
                 return;
             }
             if (!IsTrendlineSupportedSeries(series)) {
                 throw new InvalidOperationException("Trendlines are only supported for line, bar/column, area, scatter, and bubble series.");
             }
-            OfficeOpenXmlChartTrendlines.Write(series, trendline);
+            OfficeOpenXmlChartLegendEntries.Keep(series.Ancestor(C, "chart"), () => OfficeOpenXmlChartTrendlines.Write(series, trendline));
         }
 
         private static void ApplyPointFill(OfficeXmlNode series, int pointIndex, OfficeColor color) {

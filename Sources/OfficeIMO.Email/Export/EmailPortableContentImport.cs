@@ -54,12 +54,12 @@ internal static class EmailPortableContentImport {
     /// values that could not be read as written, those the item has no field for, and components that are not items.
     /// </remarks>
     /// <param name="calendar">The calendar to read.</param>
-    /// <param name="maxItems">The most items to create, up to 10,000.</param>
+    /// <param name="maxItems">The most items to create.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
-    public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromCalendar(IcsDocument calendar, int maxItems = 1000,
+    public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromCalendar(IcsDocument calendar, int maxItems = 100_000,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(calendar);
-        if (maxItems <= 0 || maxItems > 10000) throw new ArgumentOutOfRangeException(nameof(maxItems));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
         var timer = Stopwatch.StartNew();
         var documents = new List<EmailDocument>();
         var diagnostics = new List<EmailDiagnostic>();
@@ -111,10 +111,10 @@ internal static class EmailPortableContentImport {
     /// unchanged as EML or exporting it with <see cref="EmailPortableContentCollection.ToVCards"/> writes the whole card again. The report names the card
     /// properties that have no contact field and that an Outlook format cannot hold.
     /// </summary>
-    public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromVCards(VCardDocument cards, int maxItems = 1000,
+    public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromVCards(VCardDocument cards, int maxItems = 100_000,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(cards);
-        if (maxItems <= 0 || maxItems > 10000) throw new ArgumentOutOfRangeException(nameof(maxItems));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
         if (cards.Cards.Count > maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), cards.Cards.Count, maxItems);
         var timer = Stopwatch.StartNew();
         var contacts = new List<EmailDocument>(cards.Cards.Count);

@@ -130,13 +130,12 @@ public sealed class DrawingSvgEmbeddedFontFaceTests {
         OfficeDrawing drawing = CreateDrawing(FourFaces);
         drawing.SvgTextAsPaths = true;
         drawing.AddText("Outlined", 2, 2, 200, 30, new OfficeFontInfo("Body", 12, OfficeFontStyle.Italic));
-        // Decorated text stays a text element, so it still needs its face.
         drawing.AddText("Underlined", 2, 40, 200, 30, new OfficeFontInfo("Body", 12, OfficeFontStyle.Bold | OfficeFontStyle.Underline));
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
 
-        Assert.Single(XElement.Parse(svg).Descendants(), element => element.Name.LocalName == "text");
-        Assert.Equal(new[] { "Body 700 normal" }, EmbeddedFaces(svg));
+        Assert.DoesNotContain("<text", svg);
+        Assert.Empty(EmbeddedFaces(svg));
     }
 
     [Fact]
