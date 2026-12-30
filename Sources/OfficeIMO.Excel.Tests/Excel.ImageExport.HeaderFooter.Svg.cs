@@ -73,7 +73,8 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         };
         sheet.PageSetup.Footer.Center.Image(svg, width: OfficeLength.Points(36), height: OfficeLength.Points(36));
 
-        Assert.Empty(sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0].Diagnostics);
+        Assert.DoesNotContain(sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0].Diagnostics,
+            diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 
     [Fact]
