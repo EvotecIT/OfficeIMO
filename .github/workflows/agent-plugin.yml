@@ -82,7 +82,7 @@ jobs:
         continue-on-error: true
         with:
           repository: EvotecIT/PSPublishModule
-          ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+          ref: 7e0e2a51aada4a869758aee6af6df2056baa53f7
           # Keep the two repositories as siblings so OfficeIMO build targets
           # cannot change the shared packer's locked dependency graph.
           path: .powerforge-agent-plugin-build
@@ -93,7 +93,7 @@ jobs:
         timeout-minutes: 5
         with:
           repository: EvotecIT/PSPublishModule
-          ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+          ref: 7e0e2a51aada4a869758aee6af6df2056baa53f7
           path: .powerforge-agent-plugin-build
           persist-credentials: false
       - uses: actions/setup-dotnet@v6

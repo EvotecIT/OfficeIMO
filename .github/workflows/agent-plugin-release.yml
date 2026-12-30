@@ -26,7 +26,7 @@ concurrency:
 
 env:
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-  POWERFORGE_REF: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+  POWERFORGE_REF: 7e0e2a51aada4a869758aee6af6df2056baa53f7
   MCP_PUBLISHER_VERSION: 1.8.41
   MCP_PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
   # A stalled download ends after a minute.
