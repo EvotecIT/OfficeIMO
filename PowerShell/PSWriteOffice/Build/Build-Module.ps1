@@ -26,9 +26,8 @@ if ($RunMode -eq 'Publish' -and (-not $IncludePackages -or -not $SignModule)) {
 if ($RunMode -eq 'Publish' -and [Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Publish requires Windows so the module includes both PowerShell 7 and Windows PowerShell 5.1 payloads.'
 }
-# PSPublishModule 3.0.208 generates the module loader that matches PowerForge.ModuleLoader 3.0.208 and packs
-# OfficeIMO.Tool's per-platform ReadyToRun packages.
-Import-Module PSPublishModule -MinimumVersion 3.0.208 -Force -ErrorAction Stop
+# Keep the generated loader in sync with the PowerForge.ModuleLoader package.
+Import-Module PSPublishModule -MinimumVersion 3.0.214 -Force -ErrorAction Stop
 
 Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $RunMode {
     # Usual defaults as per standard module
