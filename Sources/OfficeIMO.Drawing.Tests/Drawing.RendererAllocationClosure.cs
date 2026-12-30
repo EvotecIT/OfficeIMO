@@ -364,10 +364,10 @@ namespace OfficeIMO.Tests {
         [InlineData(123L, true)]
         [InlineData(124L, true)]
         public void OptionalTextPaddingUsesRemainingIntermediateBudget(long maximumPixels, bool succeeds) {
-            var drawing = PositionedFrame();
-            drawing = new OfficeDrawing(8D, 8D).AddImage(OfficePngWriter.Encode(new OfficeRasterImage(8, 8, OfficeColor.White)),
-                "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D))).AddDrawing(drawing, 0D, 0D);
-            var options = new OfficeDrawingRasterRenderOptions { MaxRasterPixels = maximumPixels };
+            var drawing = new OfficeDrawing(8D, 8D).AddDrawing(PositionedFrame(), 0D, 0D);
+            var budget = new OfficeRasterTransformedTextBudget();
+            budget.ChargeIntermediateSurfacePixels(64L, maximumPixels);
+            var options = new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White, MaxRasterPixels = maximumPixels, TransformedTextBudget = budget };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(7, 0));
             else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
@@ -395,10 +395,10 @@ namespace OfficeIMO.Tests {
         [InlineData(111L, false)]
         [InlineData(112L, true)]
         public void OptionalTextPaddingUsesRoundedAnisotropicLayerPixels(long maximumPixels, bool succeeds) {
-            var drawing = new OfficeDrawing(8D, 8D).AddImage(OfficePngWriter.Encode(new OfficeRasterImage(8, 8, OfficeColor.White)),
-                "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D)));
-            drawing.AddEffectDrawing(PositionedFrame(), OfficeTransform.Scale(.7D, 1D));
-            var options = new OfficeDrawingRasterRenderOptions { MaxRasterPixels = maximumPixels };
+            var drawing = new OfficeDrawing(8D, 8D).AddEffectDrawing(PositionedFrame(), OfficeTransform.Scale(.7D, 1D));
+            var budget = new OfficeRasterTransformedTextBudget();
+            budget.ChargeIntermediateSurfacePixels(64L, maximumPixels);
+            var options = new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White, MaxRasterPixels = maximumPixels, TransformedTextBudget = budget };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(5, 0));
             else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
