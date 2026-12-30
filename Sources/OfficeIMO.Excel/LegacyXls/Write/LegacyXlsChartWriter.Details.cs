@@ -188,6 +188,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int unit = named != null ? Unit(named) : dates == null ? 0 : (int)(OfficeChartDrawingRenderer.DateSlots.Create(new OfficeChartDateAxis(null, null, null, null),
                 dates.Cache.Children(C, "pt").ToList().Select(point => point.ChildText(C, "v") ?? string.Empty).ToArray(), uses1904)?.BaseUnit ?? OfficeChartDateUnit.Days);
             double? minimum = Limit(scaling.Child(C, "min").DoubleVal()), maximum = Limit(scaling.Child(C, "max").DoubleVal()), crossing = Limit(valueAxis.Child(C, "crossesAt").DoubleVal());
+            if (minimum != null && minimum == maximum) {
+                Lose("limits of a date axis within one of its units");
+                minimum = maximum = null;
+            }
             int major = Interval("majorUnit"), minor = Interval("minorUnit");
             int majorUnit = major == 0 || axis.Child(C, "majorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "majorTimeUnit")), minorUnit = minor == 0 || axis.Child(C, "minorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "minorTimeUnit"));
             int flags = 0x10 | (minimum == null ? 1 : 0) | (maximum == null ? 2 : 0)

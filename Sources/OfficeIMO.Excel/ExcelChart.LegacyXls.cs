@@ -83,8 +83,8 @@ public sealed partial class ExcelChart {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
-            if (type > 1) continue;
-            OfficeXmlNode axis = FindLegacyAxis(plot, group, type), crossed = FindLegacyAxis(plot, group, (ushort)(1 - type));
+            if (type > 2) continue;
+            OfficeXmlNode axis = type == 2 ? ResolveAxis(plot, group, AxisKind.Series) : FindLegacyAxis(plot, group, type), crossed = type == 2 ? default : FindLegacyAxis(plot, group, (ushort)(1 - type));
             if (axis.IsNone) continue;
             var look = entry.Value;
             look.Lines.TryGetValue(0, out LegacyXlsChartLineFormat? line);
@@ -99,6 +99,16 @@ public sealed partial class ExcelChart {
                 axis.Child(C, "majorTickMark").SetVal(TickMark(tick.MajorTickLocation));
                 axis.Child(C, "minorTickMark").SetVal(TickMark(tick.MinorTickLocation));
                 axis.Child(C, "tickLblPos").SetVal(tick.LabelLocation switch { 0 => "none", 1 => "low", 2 => "high", _ => "nextTo" });
+            }
+            if (type == 2 && look.Categories is { Reversed: true }) axis.Child(C, "scaling").Child(C, "orientation").SetVal("maxMin");
+            if (plot.Parent.Child(C, "view3D").Exists && type < 2 && look.Lines.TryGetValue(3, out LegacyXlsChartLineFormat? edge)) {
+                foreach (string name in type == 0 ? new[] { "sideWall", "backWall" } : new[] { "floor" }) {
+                    OfficeXmlNode wall = plot.Parent.New(C, name);
+                    OfficeXmlNode properties = CreateLegacyArea(wall, look.Wall, edge, look.ExactWidths.TryGetValue(3, out OfficeLength width) ? width : null);
+                    if (properties.IsNone) continue;
+                    wall.Append(properties);
+                    OfficeChartXml.SetOrdered(plot.Parent, wall, CChartView.Order);
+                }
             }
             if (crossed.IsNone) continue;
             // Each axis says where the other one crosses it.
@@ -140,16 +150,16 @@ public sealed partial class ExcelChart {
         if (Font(legend) is { } legendFont) SetLegendTextStyle(Size(legendFont), legendFont.Bold, legendFont.Italic, Color(legend!), legendFont.Name);
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
-            if (type > 1) continue;
+            if (type > 2) continue;
             if (Font(entry.Value.Labels) is { } labels) {
                 OfficeColor color = Color(entry.Value.Labels!);
                 if (type == 0) SetCategoryAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
-                else SetValueAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
+                else SetAxisLabelTextStyle(group, type == 2 ? AxisKind.Series : AxisKind.Value, Size(labels), labels.Bold, labels.Italic, color, labels.Name);
             }
             if (Font(entry.Value.Title) is { } caption) {
                 OfficeColor color = Color(entry.Value.Title!);
                 if (type == 0) SetCategoryAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
-                else SetValueAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
+                else SetAxisTitleTextStyle(group, type == 2 ? AxisKind.Series : AxisKind.Value, Size(caption), caption.Bold, caption.Italic, color, caption.Name);
             }
         }
         Save();

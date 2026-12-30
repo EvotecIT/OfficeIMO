@@ -39,6 +39,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal OfficeChartAxisGroup Axis;
         internal LegacyXlsChartRecord? Kind;
         internal LegacyXlsChart3DOptions? ThreeD;
+        internal LegacyXlsChartBopPopCustomSplit? Split;
         internal readonly Series Defaults = new();
         internal readonly Dictionary<ushort, Stroke> Lines = new();
         internal readonly List<Look> Bars = new();
@@ -66,6 +67,8 @@ internal sealed partial class LegacyXlsEditableChart {
         internal readonly SortedDictionary<int, string> PointColors = new();
         internal readonly SortedDictionary<int, short> PointExplosions = new();
         internal readonly SortedDictionary<int, PointLabel> PointLabels = new();
+        internal readonly SortedSet<ushort> HiddenEntries = new();
+        internal bool HasLegendEntryLook;
     }
 
     /// <summary>The label of one point where it differs from the ones of its series.</summary>
@@ -90,6 +93,8 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartAxisExtension? Dates;
         internal double? LogarithmBase;
         internal ushort? NumberFormat;
+        /// <summary>The fill of the walls with a category axis, or of the floor with a value axis.</summary>
+        internal readonly Look Wall = new();
     }
 
     /// <summary>The most points a chart series of an .xls workbook reads its own point looks for.</summary>
@@ -212,6 +217,7 @@ internal sealed partial class LegacyXlsEditableChart {
                     group.Kind = record;
                 }
                 group.ThreeD ??= record.ThreeDimensionalOptions;
+                group.Split ??= record.BopPopCustomSplit;
                 if (depth <= barDepth) bar = null;
                 if (record.UpDownBarGap is short gap && group.Bars.Count < 2) {
                     if (group.Bars.Count == 0) group.BarGap = gap;
@@ -283,7 +289,7 @@ internal sealed partial class LegacyXlsEditableChart {
                         labeled = (_all[link.SeriesIndex], link.DataPointIndex);
                         ReadLabel(labeled.Value.Series, labeled.Value.Point, text, label);
                         break;
-                    case 7 when label != null: Lose("the title of its series axis"); break;
+                    case 7 when label != null: SetAxisTitle(2); break;
                 }
             }
         }
@@ -311,6 +317,7 @@ internal sealed partial class LegacyXlsEditableChart {
             if (IsWidthOf(exact.Width, rounded)) look.ExactWidths[exact.Context] = exact.Width;
             look.Lines[exact.Context] = rounded.WithExactColor(exact);
         }
+        if (record.LineFormat == null) look.Wall.Read(record);
         if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
     }
 
@@ -365,9 +372,10 @@ internal sealed partial class LegacyXlsEditableChart {
         }
 
         List<Series> kept = _all.Where(item => item.Parent == null && item.Group?.Type != null && HasValues(item)).ToList();
-        if (_all.Any(item => item.Group is { Type: null })) Lose("the part of it drawn as a surface");
-        if (_all.Any(item => item.Parent == null && item.Group == null)) Lose("a series that no part of the chart draws");
+        if (_all.Any(item => item.Parent == null && item.Group?.Type == null)) Lose("a series that no part of the chart draws");
         if (kept.Count == 0) return false;
+        if (kept.Any(item => item.HasLegendEntryLook)) Lose("the own text of its legend entries");
+        if (kept.Any(item => item.HiddenEntries.Any(entry => entry == 0xffff || !IsSurface(item.Group!.Type!.Value)))) Lose("the choice of its legend entries");
         if (kept.Any(item => item.HasMorePoints)) Lose($"the own labels and looks of points after number {MaximumPoints}");
 
         Group first = kept.Select(item => item.Group!).OrderBy(group => group.Order).First();
@@ -383,7 +391,10 @@ internal sealed partial class LegacyXlsEditableChart {
         bool flat = groups.Count > 1 || first.Axis == OfficeChartAxisGroup.Secondary || first.Type == OfficeChartType.Pie && kept.Count > 1;
         foreach (Group group in groups) {
             if (group.ThreeD == null) continue;
-            if (!flat && ThreeDimensional(group.Type!.Value) is { } solid) group.Type = solid;
+            if (IsSurface(group.Type!.Value)) {
+                // A surface seen from above is a map of its bands.
+                if (group.ThreeD.ElevationDegrees == 90) group.Type = group.Type == OfficeChartType.Surface ? OfficeChartType.SurfaceContour : OfficeChartType.SurfaceContourWireframe;
+            } else if (!flat && ThreeDimensional(group.Type!.Value) is { } solid) group.Type = solid;
             else {
                 Lose("its depth: the chart is flat");
                 group.ThreeD = null;
@@ -398,6 +409,9 @@ internal sealed partial class LegacyXlsEditableChart {
         return true;
     }
 
+    private static bool IsSurface(OfficeChartType type) => type is OfficeChartType.Surface or OfficeChartType.SurfaceWireframe
+        or OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe;
+
     private bool IsXY => _type is OfficeChartType.Scatter or OfficeChartType.Bubble;
 
     private static bool IsCombined(OfficeChartType type) => type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.ColumnStacked100
@@ -410,6 +424,7 @@ internal sealed partial class LegacyXlsEditableChart {
         OfficeChartType.Pie => "pie",
         OfficeChartType.PieOfPie or OfficeChartType.BarOfPie => "split pie",
         OfficeChartType.Doughnut => "doughnut",
+        OfficeChartType.Surface or OfficeChartType.SurfaceWireframe => "surface",
         OfficeChartType.Scatter => "scatter",
         OfficeChartType.Bubble => "bubble",
         OfficeChartType.Radar => "radar",
@@ -468,6 +483,10 @@ internal sealed partial class LegacyXlsEditableChart {
         series.Parent ??= record.ParentSeries;
         series.Trendline ??= record.Trendline;
         series.ErrorBars ??= record.ErrorBarOptions;
+        if (record.LegendEntry is ushort entry) {
+            if (record.HidesLegendEntry) series.HiddenEntries.Add(entry);
+            else series.HasLegendEntryLook = true;
+        }
         if (record.DataFormatPointIndex.HasValue) {
             wholeSeriesFormat = record.DataFormatPointIndex.Value == 0xFFFF;
             series.Point = wholeSeriesFormat ? null : record.DataFormatPointIndex.Value;
@@ -531,6 +550,7 @@ internal sealed partial class LegacyXlsEditableChart {
             0x1019 => record.PieDonutPercentage is > 0 ? OfficeChartType.Doughnut : OfficeChartType.Pie,
             0x101b => record.ScatterOptions is { IsBubbleChart: true } ? OfficeChartType.Bubble : OfficeChartType.Scatter,
             0x103e or 0x1040 => OfficeChartType.Radar,
+            0x103f => record.FillsSurface == false ? OfficeChartType.SurfaceWireframe : OfficeChartType.Surface,
             0x1061 => record.BopPopOptions is { Subtype: 2 } ? OfficeChartType.BarOfPie : OfficeChartType.PieOfPie,
             _ => null
         };

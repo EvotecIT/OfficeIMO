@@ -27,10 +27,12 @@ internal sealed partial class LegacyXlsEditableChart {
 
         foreach (var entry in _axisTitles) {
             if (entry.Key.Item2 == 0) chart.SetCategoryAxisTitle(entry.Value, entry.Key.Item1);
-            else chart.SetValueAxisTitle(entry.Value, entry.Key.Item1);
+            else if (entry.Key.Item2 == 1) chart.SetValueAxisTitle(entry.Value, entry.Key.Item1);
+            else chart.SetLegacySeriesAxisTitle(entry.Value);
         }
         foreach (var entry in _axes) WriteAxis(chart, workbook, entry.Key.Item1, entry.Key.Item2, entry.Value);
-        if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view);
+        if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view, IsSurface(_type));
+        if (IsSurface(_type)) chart.HideLegacyLegendEntries(_series.SelectMany(series => series.HiddenEntries).Where(entry => entry != 0xffff).Distinct().OrderBy(entry => entry).ToArray());
         if (_dataTable != null && !chart.SetLegacyDataTable(_dataTable, _tableLook.Border)) Lose("its data table, which this kind of chart cannot show");
         chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendText, _axes);
         chart.ApplyLegacyAxes(_axes);
@@ -45,7 +47,7 @@ internal sealed partial class LegacyXlsEditableChart {
         return chart;
     }
 
-    private static bool HasLines(OfficeChartType type) => type is OfficeChartType.Scatter or OfficeChartType.Radar or OfficeChartType.Stock or OfficeChartType.Line3D
+    private static bool HasLines(OfficeChartType type) => type is OfficeChartType.Scatter or OfficeChartType.Radar or OfficeChartType.Stock
         or OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100;
 
     private void WriteSeries(ExcelChart chart, int index, Series series) {
@@ -56,15 +58,13 @@ internal sealed partial class LegacyXlsEditableChart {
             if (series.Line.Line is { Style: 5 }) chart.SetSeriesNoFill(index);
             else if (series.Line.Line is { Automatic: false } stroke && OfficeColor.TryParse(stroke.RgbHex, out OfficeColor lineColor))
                 chart.SetSeriesLineColor(index, lineColor, series.Line.Width).SetLegacySeriesDash(index, stroke.Style);
-            if (type != OfficeChartType.Line3D) {
-                if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
-                // A stock chart in .xlsx shows no marker without a shape.
-                else if (type == OfficeChartType.Stock && series.Marker is not { Automatic: false })
-                    chart.SetSeriesMarker(index, OfficeOpenXmlChartAutomaticColors.ResolveMarker((uint)index));
-                if (series.Marker is { MarkerType: not 0 } marker) chart.SetLegacyMarker(index, marker, MarkerShape(marker.MarkerType), series.MarkerBorderWidth);
-            }
-            if (series.Smooth && type is not (OfficeChartType.Radar or OfficeChartType.Line3D)) chart.SetSeriesSmooth(index);
-        } else if (OfficeColor.TryParse(series.Color, out OfficeColor color)) {
+            if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
+            // A stock chart in .xlsx shows no marker without a shape.
+            else if (type == OfficeChartType.Stock && series.Marker is not { Automatic: false })
+                chart.SetSeriesMarker(index, OfficeOpenXmlChartAutomaticColors.ResolveMarker((uint)index));
+            if (series.Marker is { MarkerType: not 0 } marker) chart.SetLegacyMarker(index, marker, MarkerShape(marker.MarkerType), series.MarkerBorderWidth);
+            if (series.Smooth && type != OfficeChartType.Radar) chart.SetSeriesSmooth(index);
+        } else if (!IsSurface(type) && OfficeColor.TryParse(series.Color, out OfficeColor color)) {
             chart.SetSeriesFillColor(index, color);
         }
         if (IsRound(type) || type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.BarStacked100 or OfficeChartType.Bubble
@@ -83,7 +83,7 @@ internal sealed partial class LegacyXlsEditableChart {
     private void WriteGroup(ExcelChart chart, Group group) {
         int index = Array.FindIndex(_series, series => series.Group == group);
         chart.ApplyLegacyGroup(index, group, _series.Where(series => series.Group == group).ToArray());
-        if (group.Kind?.BopPopOptions is { AutomaticSplit: false, Split: 3 }) Lose("which slices of it stand in the second plot");
+        if (group.Kind?.BopPopOptions is { AutomaticSplit: false, Split: 3 } && group.Split == null) Lose("which slices of it stand in the second plot");
     }
 
     private void WriteLabels(ExcelChart chart, int index, Series series) {
