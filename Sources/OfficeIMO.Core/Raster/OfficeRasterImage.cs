@@ -58,6 +58,9 @@ public sealed partial class OfficeRasterImage {
     /// <remarks>Copies made with <see cref="Clone"/> and the results of processing methods do not carry it.</remarks>
     public OfficeRasterDecodeInfo? DecodeInfo { get; internal set; }
 
+    /// <summary>Bits per channel of the file this picture, or the one it was made from, was read from; zero when unknown.</summary>
+    internal int SourceBits { get; set; }
+
     /// <summary>EXIF, XMP, IPTC and ICC profiles and resolution read from the loaded file, or null.</summary>
     /// <remarks>
     /// Loading fills this when the source carries readable metadata that fits the remaining memory budget. When loading applied the EXIF orientation to the pixels,

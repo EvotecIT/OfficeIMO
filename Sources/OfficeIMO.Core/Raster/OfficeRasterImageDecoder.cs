@@ -154,9 +154,31 @@ internal static partial class OfficeRasterImageDecoder {
         out OfficeRasterImage? image,
         out OfficeRasterDecodeInfo info) {
         var effective = options ?? new OfficeRasterDecodeOptions();
-        if (!TryDecodeStoredColors(bytes, effective, out image, out info)) return false;
-        if (image != null && !info.UsedCallerCodec) info.ColorNote ??= ApplyEmbeddedColorProfile(bytes!, info.Format, effective, ref image);
-        return true;
+        if (effective.DeepSamples == null) {
+            effective = effective.WithAdditionalRetainedManagedBytes(0L);
+            effective.DeepSamples = new OfficeDeepSamples();
+        }
+        OfficeDeepSamples deep = effective.DeepSamples!;
+        // Colors that a profile converts are rounded to eight bits once, afterwards, when the full samples fit into memory.
+        bool convertsDeepColors = !deep.Keep && !effective.KeepSourceColors && HasDeepColorProfile(bytes, effective);
+        if (convertsDeepColors) deep.Keep = true;
+        try {
+            if (!TryDecodeStoredColors(bytes, effective, out image, out info)) return false;
+            if (image == null) return true;
+            if (info.Format == OfficeImageFormat.Png) deep.SourceBits = bytes![24];
+            else if (info.Format == OfficeImageFormat.Jpeg &&
+                OfficeImageReader.TryIdentifyByContent(bytes, null, effective.CancellationToken, out OfficeImageInfo jpeg)) deep.SourceBits = jpeg.JpegSampleBits;
+            if (convertsDeepColors && deep.Rgba != null && OfficeIccPixelConverter.GetMaximumProfileBytes(effective.RetainedManagedBytes +
+                bytes!.LongLength + image.PixelBuffer.LongLength + deep.Rgba.LongLength * sizeof(ushort)) < OfficeIccPixelConverter.MaximumProfileBytes) deep.Rgba = null;
+            if (!info.UsedCallerCodec) info.ColorNote ??= ApplyEmbeddedColorProfile(bytes!, info.Format, effective, ref image);
+            image.SourceBits = deep.SourceBits;
+            return true;
+        } finally {
+            if (convertsDeepColors) {
+                deep.Keep = false;
+                deep.Rgba = null;
+            }
+        }
     }
 
     // AVIF and HEIC pictures leave their decoders in sRGB; the other formats still have the colors they were stored with.
@@ -284,7 +306,7 @@ internal static partial class OfficeRasterImageDecoder {
         } else {
             success = format switch {
                 OfficeImageFormat.Png => OfficePngReader.TryDecode(
-                    bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image, pngValidation),
+                    bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image, pngValidation, effective.DeepSamples),
                 OfficeImageFormat.Jpeg => OfficeJpegCodec.TryDecode(
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image,
                     new OfficeJpegDecodeOptions(highQualityChroma: effective.JpegHighQualityChroma,

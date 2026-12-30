@@ -255,8 +255,9 @@ public sealed partial class OfficeRasterImage {
         CancellationToken cancellationToken = default) =>
         OfficeRasterText.Measure(text, options ?? new OfficeRasterTextOptions(), wrapWidth, cancellationToken);
 
-    /// <summary>Gives a processed copy of this image its own copy of the metadata.</summary>
+    /// <summary>Gives a processed copy of this image its own copy of the metadata, and the depth of the source.</summary>
     internal OfficeRasterImage WithMetadata(OfficeRasterImage result) {
+        result.SourceBits = SourceBits;
         if (Metadata != null && !ReferenceEquals(result, this)) result.Metadata = Metadata.Clone();
         return result;
     }

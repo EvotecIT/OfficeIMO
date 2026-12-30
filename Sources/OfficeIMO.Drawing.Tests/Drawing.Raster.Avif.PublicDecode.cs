@@ -77,6 +77,7 @@ public sealed class DrawingAvifPublicDecodeTests {
         var accepting = new AcceptingCodec();
         Assert.True(OfficeRasterImageDecoder.TryDecode(unsupported, new OfficeRasterDecodeOptions { ImageCodec = accepting }, out image, out _));
         Assert.Equal(1, accepting.Calls); Assert.Equal(49, image!.Width); Assert.Equal(33, image.Height);
+        Assert.Equal(name.Contains("main10") ? 10 : 8, image.SourceBits);
         Assert.Equal(original,File.ReadAllBytes(Asset(name+".avif")));
     }
 

@@ -33,6 +33,8 @@ internal static partial class OfficeAvifColorConverter {
         long storage = frame.StorageBytes + (alpha?.StorageBytes ?? 0) + (long)pixels * 4;
         if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - storage)
             throw new FormatException("AVIF composition exceeds retained memory.");
+        // A caller codec that takes over below reduces the same samples.
+        if (options.DeepSamples != null) options.DeepSamples.SourceBits = frame.BitDepth;
         if (frame.PlaneCount == 3 && chromaSamplePosition != 0)
             throw new NotSupportedException("AVIF vertical and colocated chroma positions require a caller codec.");
         double kr = 0, kb = 0;
@@ -50,7 +52,6 @@ internal static partial class OfficeAvifColorConverter {
         double kg = 1 - kr - kb, yRange = color.FullRange ? maximumSample : 219*rangeScale, uvRange = color.FullRange ? maximumSample : 224*rangeScale;
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
-        if (options.DeepSamples != null) options.DeepSamples.SourceBits = frame.BitDepth;
         ushort[]? deep = OfficeDeepSamples.Allocate(options.DeepSamples, presentation.Width, presentation.Height,
             options.RetainedManagedBytes + rgba.LongLength, storage - rgba.LongLength);
         // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.

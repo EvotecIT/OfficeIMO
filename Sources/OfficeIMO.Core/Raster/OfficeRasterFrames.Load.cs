@@ -103,6 +103,7 @@ public sealed partial class OfficeRasterFrames {
         var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeImageExportFormat format = OfficeRasterImage.GetFormatFromPath(path);
         OfficeImageFileWriter.WriteAllBytes(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToPath(path, Count);
     }
 
@@ -119,6 +120,7 @@ public sealed partial class OfficeRasterFrames {
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         stream.Write(bytes, 0, bytes.Length);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToStream(OfficeRasterImage.ReportTarget(format), Count);
     }
 
@@ -143,6 +145,7 @@ public sealed partial class OfficeRasterFrames {
         var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeImageExportFormat format = OfficeRasterImage.GetFormatFromPath(path);
         await OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToPath(path, Count);
     }
 
@@ -158,8 +161,11 @@ public sealed partial class OfficeRasterFrames {
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToStream(OfficeRasterImage.ReportTarget(format), Count);
     }
+
+    private int SourceBits => _frames.Max(static frame => frame.Image.SourceBits);
 
     private static OfficeRasterFrames LoadCore(byte[] bytes, OfficeRasterDecodeOptions options) {
         if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, options.WithSourceColors(), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) {
