@@ -15,10 +15,14 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<string> sheetNames = GetSheetNames(document, options);
             ExcelDocument? pivotCopy = CreatePivotRenderedCopy(document, options);
             if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.HeaderFooterFilePath, sheetNames);
-            using (pivotCopy) {
-                // The copy is gone when the PDF is written, and a page composed that late still reads its page setup.
-                options.SavesModelOnce = false;
-                return ConvertToPdfDocument(pivotCopy, options, document.HeaderFooterFilePath, sheetNames);
+            PdfCore.PdfDocument? pdf = null;
+            try {
+                pdf = ConvertToPdfDocument(pivotCopy, options, document.HeaderFooterFilePath, sheetNames);
+                // Pages composed while the PDF is written still read the copy, which then lives as long as the model.
+                if (options.SavesModelOnce) pdf.RetainConversionInput(pivotCopy);
+                return pdf;
+            } finally {
+                if (pdf?.ConversionInput == null) pivotCopy.Dispose();
             }
         }
 
