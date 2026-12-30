@@ -80,11 +80,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Writes the theme and the VBA project when they were edited, added or removed.</summary>
-        internal void RewriteThemeAndMacros(ExcelDocument document, string workbookPart) {
+        internal void RewriteThemeAndMacros(ExcelDocument document, string workbookPart, byte[]? vbaProject) {
             RewriteSingle(document, workbookPart, ExcelPartKind.Theme, _source.ThemePartName, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme",
                 static parts => new XlsbPartGraphCopier(parts, ThemeChildTypes, new HashSet<string>(), "theme", string.Empty));
             RewriteSingle(document, workbookPart, ExcelPartKind.VbaProject, _source.VbaProjectPartName, XlsbWorkbookRelatedPartWriter.VbaProjectRelationshipType,
-                static parts => new XlsbPartGraphCopier(parts, XlsbWorkbookRelatedPartWriter.ChildTypes, new HashSet<string>(), "VBA project", string.Empty, asStored: true));
+                parts => new XlsbPartGraphCopier(parts, XlsbWorkbookRelatedPartWriter.ChildTypes, new HashSet<string>(), "VBA project", string.Empty, asStored: true) { RootContent = vbaProject });
         }
 
         private void RewriteSingle(ExcelDocument document, string workbookPart, ExcelPartKind kind, string? sourceName, string relationshipType,

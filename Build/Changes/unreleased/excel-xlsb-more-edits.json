@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Workbooks loaded from XLSB can be saved after more edits: new named cell styles, sheets imported from other workbooks, a changed or reset theme, dynamic array formulas, and macros that were added, replaced or removed. The password to modify and the ranges that stay editable on a protected sheet are read from XLSB files, can be changed, and are kept when an XLSX workbook is saved as XLSB. Copying a sheet twice in a workbook with macros now gives each copy its own code name instead of failing."
+  "description": "Workbooks loaded from XLSB can be saved after more edits: new named cell styles, sheets imported from other workbooks, a changed or reset theme, dynamic array formulas, and macros that were added, replaced or removed, where each copy of a sheet gets its own code name. The password to modify and the ranges that stay editable on a protected sheet are read from XLSB files, can be changed, and are kept when an XLSX workbook is saved as XLSB."
 }

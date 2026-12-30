@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     string stylesName = stylesheetPlan.PartName!;
                     replacements[stylesName] = extensionFormats.Apply(replacements.TryGetValue(stylesName, out byte[]? styles) ? styles : sourceStylesPart!, maximumBytes);
                 }
-                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => relatedParts.RewriteThemeAndMacros(document, workbookPart));
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => relatedParts.RewriteThemeAndMacros(document, workbookPart, structure.ReplacedVbaProject));
                 // A change to retained chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
                 XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes, MaxPackageBytes = sourceWorkbook.MaxPackageBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,

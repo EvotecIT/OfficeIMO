@@ -1,5 +1,7 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Write;
 using System.Text;
 using System.Xml.Linq;
 using Xunit;
@@ -70,6 +72,57 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         plain.SetVbaProjectBytes(project);
         using ExcelDocument added = Load(Save(plain));
         Assert.Equal(project, added.GetVbaProjectBytes());
+    }
+
+    [Fact]
+    public void Sheets_copied_beside_a_replaced_macro_project_get_modules_unless_it_has_them() {
+        byte[] source = Asset("ExcelPreservationCorpus", "excel-populated-macro.xlsb");
+        using ExcelDocument document = Load(source);
+        OfficeVbaProject project = OfficeVbaProject.Load(document.GetVbaProjectBytes()!);
+        project.AddModule("Added", "Attribute VB_Name = \"Added\"\r\n");
+        document.SetVbaProjectBytes(project.Write().ToBytes());
+        document.DuplicateSheet(document.Sheets[0], "Copy");
+        using ExcelDocument copied = Load(Save(document));
+        string[] names = CodeNames(copied);
+        Assert.Equal(names.Length, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        byte[] complete = copied.GetVbaProjectBytes()!;
+        string[] modules = OfficeVbaProject.Load(complete).Modules.Select(static module => module.Name).ToArray();
+        Assert.Contains("Added", modules);
+        Assert.All(names, name => Assert.Contains(name, modules));
+
+        // The complete project already has a module for the code name of the copy.
+        using ExcelDocument again = Load(source);
+        ExcelSheet copy = again.DuplicateSheet(again.Sheets[0], "Copy");
+        copy.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetPr").SetAttribute("codeName", names.Except(CodeNames(again)).Single());
+        again.SetVbaProjectBytes(complete);
+        using ExcelDocument saved = Load(Save(again));
+        Assert.Equal(complete, saved.GetVbaProjectBytes());
+        Assert.Equal(names, CodeNames(saved));
+
+        static string[] CodeNames(ExcelDocument document) => document.Sheets.Select(static sheet => sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetPr").Attribute("codeName"))
+            .Where(static name => !string.IsNullOrEmpty(name)).Select(static name => name!).ToArray();
+    }
+
+    [Fact]
+    public void A_missing_collection_of_formats_is_added_between_the_others() {
+        byte[] source = Asset("XlsbCorpus", "excel-generated", "styles-dates-formulas.xlsb");
+        bool isFormat = false;
+        // No stored workbook lacks its differential formats, which are optional.
+        source = Rewrite(source, "xl/styles.bin", (record, write) => {
+            isFormat |= record.Type == 505;
+            if (!isFormat) write(record.Type, record.Data);
+            isFormat &= record.Type != 506;
+        });
+        // The format of an Excel 2010 rule is the only change to the styles then.
+        XlsbRecord[] records = Records(source, "xl/styles.bin").ToArray();
+        using var part = new MemoryStream();
+        foreach (XlsbRecord record in records) XlsbRecordWriter.Write(part, record.Type, record.Data);
+        byte[] edited = XlsbStylesheetRewritePlan.AppendDifferentialFormats(part.ToArray(), 0, new[] { new XlsbGeneratedRecord(507, new byte[4]) }, int.MaxValue);
+        int[] types = XlsbRecordReader.ReadAll(new MemoryStream(edited)).Select(static record => record.Type).ToArray();
+        int[] expected = records.Select(static record => record.Type).ToArray();
+        int start = Array.IndexOf(types, 505), end = Array.IndexOf(types, 506);
+        Assert.Equal(expected, types.Take(start).Concat(types.Skip(end + 1)));
+        Assert.Equal(620, types[start - 1]);
     }
 
     [Fact]

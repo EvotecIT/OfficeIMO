@@ -69,12 +69,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>The last record of a collection that stays as it is.</summary>
         private static int SkipUnedited(IReadOnlyList<XlsbRecord> records, int index) {
-            int end = records[index].Type switch {
-                BrtBeginFmts => BrtEndFmts, BrtBeginStyles => BrtEndStyles, BrtBeginDxfs => BrtEndDxfs,
-                Styles.XlsbStyleExtrasCodec.BrtBeginTableStyles => Styles.XlsbStyleExtrasCodec.BrtEndTableStyles,
-                Styles.XlsbStyleExtrasCodec.BrtBeginColorPalette => Styles.XlsbStyleExtrasCodec.BrtEndColorPalette, _ => -1
-            };
-            if (end < 0) return index;
+            if (Array.IndexOf(GrammarOrder, records[index].Type) < 0) return index;
+            int end = records[index].Type + 1; // Each of these collections is closed by the next record number.
             for (int item = index; item < records.Count; item++) if (records[item].Type == end) return item;
             throw new InvalidDataException("The XLSB formatting collection has invalid framing.");
         }
