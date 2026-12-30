@@ -272,6 +272,11 @@ public sealed class PdfPageBuilder {
     public PdfPageBuilder Canvas(System.Action<PdfPageCanvas> build) { _doc.Canvas(build); return this; }
     /// <inheritdoc cref="PdfDocument.DeferredCanvas"/>
     internal PdfPageBuilder DeferredCanvas(System.Action<PdfPageCanvas> build) { _doc.DeferredCanvas(build); return this; }
+    /// <inheritdoc cref="PdfDocument.RepeatableCanvas"/>
+    internal PdfPageBuilder RepeatableCanvas(System.Action<PdfPageCanvas> build, System.Func<bool> isRepeatable, System.Action releaseSource, System.Threading.CancellationToken cancellationToken) {
+        _doc.RepeatableCanvas(build, isRepeatable, releaseSource, cancellationToken);
+        return this;
+    }
     /// <summary>Defines the header layout and content.</summary>
     public PdfPageBuilder Header(System.Action<PdfHeaderBuilder> build) { Guard.NotNull(build, nameof(build)); var h = new PdfHeaderBuilder(_doc, Options); build(h); return this; }
     /// <summary>Defines the footer layout and content.</summary>

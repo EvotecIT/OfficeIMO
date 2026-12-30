@@ -74,8 +74,12 @@ namespace OfficeIMO.Word {
             return reference.IsNone ? null : reference.Attribute(NsR, "id");
         }
 
-        /// <summary>The drawing's wp:inline or wp:anchor frame, looking through <c>mc:AlternateContent</c>; or none.</summary>
-        private static OfficeXmlNode DrawingFrame(OfficeXmlNode drawing) => WordDrawingLayoutReader.Frame(drawing);
+        /// <summary>The drawing's wp:inline or wp:anchor frame, looking through <c>mc:AlternateContent</c>; a frame in a shape group itself; or none.</summary>
+        private static OfficeXmlNode DrawingFrame(OfficeXmlNode drawing) =>
+            drawing.LocalName == "graphicFrame" ? drawing : WordDrawingLayoutReader.Frame(drawing);
+
+        /// <summary>Whether a graphic frame in a shape group shows a chart that is drawn. The chart is then read through the frame.</summary>
+        internal static bool IsChartFrame(OfficeXmlNode frame) => ChartReferenceId(frame) != null || IsDrawnChartEx(frame);
 
         /// <summary>The first child with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
         private static OfficeXmlNode SelectedChild(OfficeXmlNode parent, int namespaceId, string localName) =>

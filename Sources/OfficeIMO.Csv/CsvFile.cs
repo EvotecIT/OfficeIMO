@@ -83,14 +83,8 @@ internal static partial class CsvFile
             throw SizeLimit(nameof(CsvLoadOptions.MaxInputBytes), limit);
         }
 
-        Stream boundedSource = new CsvBoundedReadStream(source, limit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen);
-        Stream input = WrapReadStream(boundedSource, compressionType, leaveOpen: false, options.CancellationToken);
-        if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
-        {
-            input = new CsvBoundedReadStream(input, maxBytesLimit, nameof(CsvLoadOptions.MaxDecompressedBytes), leaveOpen: false);
-        }
-
-        return input;
+        var boundedSource = new CsvBoundedReadStream(source, limit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen);
+        return OpenDecompressed(boundedSource, compressionType, options);
     }
 
     /// <summary>
@@ -296,14 +290,17 @@ internal static partial class CsvFile
         }
 
         var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, fileOptions);
-        Stream stream = WrapReadStream(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen: false),
-            compressionType, leaveOpen: false, options.CancellationToken);
-        if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
-        {
-            stream = new CsvBoundedReadStream(stream, maxBytesLimit, nameof(CsvLoadOptions.MaxDecompressedBytes), leaveOpen: false);
-        }
+        return OpenDecompressed(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen: false),
+            compressionType, options);
+    }
 
-        return stream;
+    private static Stream OpenDecompressed(CsvBoundedReadStream source, CsvCompressionType compressionType, CsvParsingSettings options)
+    {
+        Stream input = WrapReadStream(source, compressionType, leaveOpen: false, options.CancellationToken);
+        return compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit
+            ? new CsvBoundedReadStream(input, maxBytesLimit, nameof(CsvLoadOptions.MaxDecompressedBytes), leaveOpen: false,
+                options.DecompressedLimitGrows ? source : null)
+            : input;
     }
 
     internal const string LimitOwner = "csv";
@@ -439,14 +436,18 @@ internal static partial class CsvFile
         private readonly long _maxBytes;
         private readonly string _limitName;
         private readonly bool _leaveOpen;
+        // The compressed bytes behind this stream, when its limit grows with them. CSV data rarely packs more than 50 times.
+        private readonly CsvBoundedReadStream? _compressed;
+        private const long OrdinaryExpansion = 200;
         private long _bytesRead;
 
-        public CsvBoundedReadStream(Stream inner, long maxBytes, string limitName, bool leaveOpen)
+        public CsvBoundedReadStream(Stream inner, long maxBytes, string limitName, bool leaveOpen, CsvBoundedReadStream? compressed = null)
         {
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _maxBytes = maxBytes;
             _limitName = limitName;
             _leaveOpen = leaveOpen;
+            _compressed = compressed;
         }
 
         public override bool CanRead => _inner.CanRead;
@@ -491,9 +492,9 @@ internal static partial class CsvFile
         private void RecordBytesRead(int count)
         {
             _bytesRead += count;
-            if (_bytesRead > _maxBytes)
+            if (_bytesRead > _maxBytes && (_compressed is null || _bytesRead > _compressed._bytesRead * OrdinaryExpansion))
             {
-                throw SizeLimit(_limitName, _maxBytes);
+                throw SizeLimit(_limitName, _compressed is null ? _maxBytes : Math.Max(_maxBytes, _compressed._bytesRead * OrdinaryExpansion));
             }
         }
 

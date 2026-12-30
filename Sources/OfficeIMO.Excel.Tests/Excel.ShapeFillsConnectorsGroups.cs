@@ -630,4 +630,125 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         Assert.Single(pdf.GetPage(1).GetImages());
     }
+
+    // Excel can keep an anchor in mc:AlternateContent. It has the same place in the drawing order as any other anchor.
+    [Theory]
+    [InlineData("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")]
+    [InlineData("http://schemas.microsoft.com/office/drawing/2015/9/8/chartex")]
+    public void ChartInAlternateContent_KeepsItsPlaceBetweenPictures(string required) {
+        byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(4, 4, Gold));
+        using var source = new MemoryStream();
+        using (var created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.AddImage(1, 1, picture);
+            sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) }), new ExcelChartOptions());
+            sheet.AddImage(3, 3, picture);
+            created.Save(source);
+        }
+        using (var package = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = package.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+            XElement root;
+            using (Stream input = entry.Open()) root = XElement.Load(input);
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XElement anchor = root.Elements().Single(item => item.Elements().Any(child => child.Name.LocalName == "graphicFrame"));
+            anchor.ReplaceWith(new XElement(mc + "AlternateContent", new XElement(mc + "Choice", new XAttribute("Requires", "v"), new XAttribute(XNamespace.Xmlns + "v", required), anchor),
+                new XElement(mc + "Fallback", new XElement(root.Elements().First()))));
+            string part = entry.FullName;
+            entry.Delete();
+            using Stream output = package.CreateEntry(part).Open();
+            root.Save(output);
+        }
+
+        source.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(source);
+        ExcelSheet loaded = document.Sheets[0];
+        Assert.Equal(1, Assert.Single(loaded.Charts).DrawingOrder);
+        Assert.Equal((0, 2), (loaded.Images.First().DrawingOrder, loaded.Images.Last().DrawingOrder));
+    }
+
+    // The outer group doubles its members and the inner one keeps them, so the chart of 200 by 100 pixels at (40, 20) in the
+    // inner group, which stands at (100, 50) in the outer one, shows as 400 by 200 pixels at (280, 140).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChartInANestedGroup_IsDrawnWhereTheGroupShowsItAndInDrawingOrder(bool absolute) {
+        const long pixel = 9525;
+        using var source = new MemoryStream();
+        using (var created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
+            sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(9));
+            // Heights between whole pixels do not move a drawing that is not anchored to cells.
+            for (int row = 1; absolute && row <= 25; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(15.3));
+            sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) { Color = Gold } }),
+                new ExcelChartOptions { Title = "NESTED" });
+            created.Save(source);
+        }
+        using (var package = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = package.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+            XElement root;
+            using (Stream input = entry.Open()) root = XElement.Load(input);
+            XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing", a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            XElement Box(XName name, string prefix, long x, long y, long width, long height) => new(name,
+                new XElement(a + (prefix + (prefix == "" ? "off" : "Off")), new XAttribute("x", x * pixel), new XAttribute("y", y * pixel)),
+                new XElement(a + (prefix + (prefix == "" ? "ext" : "Ext")), new XAttribute("cx", width * pixel), new XAttribute("cy", height * pixel)));
+            XElement Shape(string name, string color, long x, long y, long width, long height) => new(xdr + "sp",
+                new XElement(xdr + "nvSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", x + 50), new XAttribute("name", name)), new XElement(xdr + "cNvSpPr")),
+                new XElement(xdr + "spPr", Box(a + "xfrm", "", x, y, width, height), new XElement(a + "prstGeom", new XAttribute("prst", "rect"), new XElement(a + "avLst")),
+                    new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", color)))));
+            XElement Group(string name, XElement transform, XElement children, params object[] members) {
+                transform.Add(children.Elements());
+                return new XElement(xdr + "grpSp", new XElement(xdr + "nvGrpSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", name.Length + 20), new XAttribute("name", name)),
+                    new XElement(xdr + "cNvGrpSpPr")), new XElement(xdr + "grpSpPr", transform), members);
+            }
+            XElement anchor = root.Elements().Single(), frame = anchor.Element(xdr + "graphicFrame")!;
+            frame.Element(xdr + "xfrm")!.ReplaceWith(Box(xdr + "xfrm", "", 40, 20, 200, 100));
+            XElement inner = Group("Inner", Box(a + "xfrm", "", 100, 50, 300, 150), Box(a + "xfrm", "ch", 0, 0, 300, 150),
+                Shape("Panel", "1F3864", 0, 0, 300, 150), frame, Shape("Note", "00B050", 260, 0, 20, 20));
+            XElement outer = Group("Outer Group", Box(a + "xfrm", "", 0, 0, 800, 400), Box(a + "xfrm", "ch", 0, 0, 400, 200), inner);
+            XElement extent = new(xdr + "ext", new XAttribute("cx", 800 * pixel), new XAttribute("cy", 400 * pixel));
+            anchor.ReplaceWith(absolute
+                ? new XElement(xdr + "absoluteAnchor", new XElement(xdr + "pos", new XAttribute("x", 0), new XAttribute("y", 0)), extent, outer, new XElement(xdr + "clientData"))
+                : new XElement(xdr + "oneCellAnchor", new XElement(xdr + "from", new XElement(xdr + "col", 0), new XElement(xdr + "colOff", 0), new XElement(xdr + "row", 0), new XElement(xdr + "rowOff", 0)),
+                    extent, outer, new XElement(xdr + "clientData")));
+            string part = entry.FullName;
+            entry.Delete();
+            using Stream output = package.CreateEntry(part).Open();
+            root.Save(output);
+        }
+
+        source.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(source);
+        ExcelRangeVisualInfo image = document.Sheets[0].Range("A1:P25").CreateVisualSnapshot(new ExcelImageExportOptions());
+        Assert.Equal(new[] { ExcelVisualDrawingLayerKind.DrawingObject, ExcelVisualDrawingLayerKind.Chart, ExcelVisualDrawingLayerKind.DrawingObject },
+            image.DrawingLayers.Select(layer => layer.Kind));
+        ExcelVisualChart chart = Assert.Single(image.Charts);
+        Assert.InRange(chart.X, 279D, 281D);
+        Assert.InRange(chart.Y, 139D, 141D);
+        Assert.InRange(chart.Width, 399D, 401D);
+        Assert.InRange(chart.Height, 199D, 201D);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Message.Contains("group"));
+
+        using var saved = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(saved, new ExcelPdfExportOptions());
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Message.Contains("group"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(saved.ToArray());
+        var page = pdf.GetPage(1);
+        // The panel, the bars and the note, in the order they are painted. The chart is no longer under the panel.
+        string[] painted = page.Paths.Where(path => path.IsFilled && path.FillColor != null)
+            .Select(path => (int)Math.Round((double)path.FillColor!.ToRGBValues().g * 255D)).Where(green => green is 0x38 or 0xC0 or 0xB0).Distinct()
+            .Select(green => green switch { 0x38 => "panel", 0xC0 => "bars", _ => "note" }).ToArray();
+        Assert.Equal(new[] { "panel", "bars", "note" }, painted);
+        // The chart has a white background of two thirds of the panel's height and starts 40 of the panel's 300 pixels down.
+        var boxes = page.Paths.Where(path => path.IsFilled && path.FillColor != null).Select(path => (Green: (int)Math.Round((double)path.FillColor!.ToRGBValues().g * 255D), Box: path.GetBoundingRectangle()!.Value)).ToArray();
+        var panel = boxes.First(box => box.Green == 0x38).Box;
+        var background = boxes.First(box => box.Green == 0xFF && Math.Abs(box.Box.Height / panel.Height - 2D / 3D) < 0.02D).Box;
+        Assert.Equal(40D / 300D, (panel.Top - background.Top) / panel.Height, 2);
+
+        if (!absolute) return;
+        // The chart starts at the end of row 7, which counts as row 8 when rows are rounded to whole pixels.
+        document.Sheets[0].PageSetup.PrintArea = "A7:P7";
+        using var area = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        Assert.Contains("NESTED", string.Concat(area.GetPages().SelectMany(shown => shown.Letters).Select(letter => letter.Value)));
+    }
 }

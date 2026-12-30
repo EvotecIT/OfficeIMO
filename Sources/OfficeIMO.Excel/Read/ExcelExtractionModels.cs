@@ -96,7 +96,7 @@ internal sealed class ExcelExtractTable {
 internal sealed class ExcelExtractChunkingOptions {
     /// <summary>
     /// Maximum dense cell positions projected across all sheets in one Reader result.
-    /// Sparse source cells still expand to rectangular rows during extraction.
+    /// Source cells expand to rectangular rows during extraction; only long stretches of blank rows are left out.
     /// </summary>
     public long MaxProjectedCells { get; set; } = 1_000_000;
 

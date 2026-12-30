@@ -37,6 +37,9 @@ public static partial class OfficeChartDrawingRenderer {
 
         internal int Count { get; }
 
+        /// <summary>The time between two slots, chosen from the dates when the axis names none.</summary>
+        internal OfficeChartDateUnit BaseUnit => _unit;
+
         /// <summary>The slot of the first calendar day, where Office crosses an axis whose dates start before it; zero on other axes.</summary>
         internal int CalendarSlot => _first.ToOADate() < 0D ? Math.Min(Count, GetSlot(_first, DateTime.FromOADate(0D), _unit)) : 0;
 

@@ -112,7 +112,9 @@ public sealed partial class PdfReadPage {
     internal PdfReadPage WithOptionalContentVisibility(PdfPageOptionalContentVisibility.DocumentState state) =>
         new PdfReadPage(ObjectNumber, Volatile.Read(ref _pageDict), _pageObject, _objects, _limits, _fontResourceCache,
             _demandTextExtraction, _demandContentExtraction, _includeArtifactText,
-            _outputIntentColorTransform, state, _preferToUnicode, _useWinAnsiFallback, _adjustKerningFromTJ, _annotationStreams);
+            _outputIntentColorTransform, state, _preferToUnicode, _useWinAnsiFallback, _adjustKerningFromTJ, _annotationStreams) {
+            IsMissingFromSource = IsMissingFromSource
+        };
 
     private PdfOutputIntentColorTransform? EffectiveOutputIntentColorTransform =>
         _outputIntentColorTransform != null && !GetOutputIntentCompositionInteraction(CancellationToken.None)
@@ -124,6 +126,9 @@ public sealed partial class PdfReadPage {
 
     /// <summary>Underlying object number for the page.</summary>
     public int ObjectNumber { get; }
+
+    /// <summary>True for the empty page that stands in for one whose object is damaged or missing.</summary>
+    internal bool IsMissingFromSource { get; set; }
 
     /// <summary>Extracts plain text from this page without column reordering.</summary>
     public string ExtractText() => ExtractText(System.Threading.CancellationToken.None);

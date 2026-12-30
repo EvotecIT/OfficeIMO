@@ -28,6 +28,12 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(reader);
 
         options = CreateRawRecordOptions(options);
+        if (options.RecoverStrayQuotes)
+        {
+            var source = ResolveLeadingRecords(reader, options);
+            return ReadRecordsIterator(() => source, options, disposeReader: false);
+        }
+
         if (options.DetectDelimiter)
         {
             var text = reader.ReadToEnd();

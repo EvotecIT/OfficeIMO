@@ -26,15 +26,34 @@ public sealed class ReaderProjectTests {
         internal long Consumed => base.Position;
     }
 
-    [Fact]
-    public void IdentifiedNamelessProjectStopsBufferingAtTheRegisteredCeiling() {
-        var input = new byte[17 * 1024 * 1024];
+    [Theory]
+    [InlineData(null, false, 64)]
+    [InlineData(null, true, 16)]
+    [InlineData("plan.mpp", true, 16)]
+    public void ProjectStreamStopsBufferingAtItsLimit(string? name, bool safe, int mebibytes) {
+        var input = new byte[(mebibytes + 1) * 1024 * 1024];
         File.ReadAllBytes(Fixture("delivery.mpp")).CopyTo(input, 0);
         using var stream = new ForwardOnly(input);
-        Assert.ThrowsAny<IOException>(() => Reader().ReadDocument(stream, null, new ReaderOptions {
-            DetectionMode = ReaderDetectionMode.PreferContent, DetectionMaxProbeBytes = 256 * 1024
-        }));
-        Assert.InRange(stream.Consumed, 16L * 1024 * 1024, 16L * 1024 * 1024 + 1);
+        ReaderOptions options = safe ? ReaderOptions.CreateSafeIngestion() : new ReaderOptions();
+        options.DetectionMode = ReaderDetectionMode.PreferContent;
+        options.DetectionMaxProbeBytes = 256 * 1024;
+
+        Assert.ThrowsAny<IOException>(() => Reader().ReadDocument(stream, name, options));
+
+        long limit = mebibytes * 1024L * 1024;
+        Assert.InRange(stream.Consumed, limit, limit + 1);
+    }
+
+    [Fact]
+    public void RaisedInputLimitAlsoAdmitsTheTextOfALargerMpxSchedule() {
+        byte[] header = System.Text.Encoding.ASCII.GetBytes("MPX,Fixture,4.0,ANSI\r\n61,90,1\r\n70,1,Only task\r\n");
+        byte[] input = Enumerable.Repeat((byte)' ', 65 * 1024 * 1024).ToArray();
+        header.CopyTo(input, 0);
+        input[input.Length - 1] = (byte)'\n';
+
+        var chunks = Reader().ReadDocument(new MemoryStream(input), "plan.mpx", new ReaderOptions { MaxInputBytes = 128L * 1024 * 1024 }).Chunks;
+
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("Only task", StringComparison.Ordinal));
     }
 
     private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project", file);

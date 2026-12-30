@@ -12,6 +12,24 @@ internal static class ExcelDrawingMarkup {
     internal static IEnumerable<OfficeXmlNode> Children(OfficeXmlNode parent) =>
         Walk(parent, descend: false, includeIgnoredMarkup: false);
 
+    /// <summary>
+    /// The place of an anchor among the anchors that readers draw, or zero without an anchor. One in the version of
+    /// mc:AlternateContent that is not selected, such as a newer chart with a fallback, has the place of the selected one.
+    /// </summary>
+    internal static int AnchorOrder(OfficeXmlNode worksheetDrawing, OfficeXmlNode anchor) {
+        if (worksheetDrawing.IsNone || anchor.IsNone) return 0;
+        OfficeXmlNode outer = anchor;
+        while (outer.Parent.Exists && outer.Parent != worksheetDrawing) outer = outer.Parent;
+        int index = 0;
+        for (OfficeXmlNode child = worksheetDrawing.FirstChild; child.Exists; child = child.NextSibling) {
+            bool alternate = child.Is(Mc, "AlternateContent");
+            List<OfficeXmlNode> versions = alternate ? Children(SelectedBranch(child)).ToList() : new List<OfficeXmlNode> { child };
+            if (child == outer) return index + Math.Max(0, versions.IndexOf(anchor));
+            index += versions.Count;
+        }
+        return 0;
+    }
+
     internal static bool IsWorksheetPicture(OfficeXmlNode node) =>
         node.Is(OfficeXmlNamespaces.SpreadsheetML, "picture");
 

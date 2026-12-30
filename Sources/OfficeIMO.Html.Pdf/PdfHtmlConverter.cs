@@ -666,7 +666,7 @@ public static partial class PdfHtmlConverterExtensions {
             for (int i = 0; i < page.FormWidgets.Count; i++) {
                 PdfCore.PdfLogicalFormWidget widget = page.FormWidgets[i];
                 string name = widget.FieldName ?? widget.FieldType ?? "Field";
-                string value = widget.Value ?? string.Empty;
+                string value = widget.Field.IsPassword ? string.Empty : widget.Value ?? string.Empty;
                 string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
                     builder.Append("<p class=\"pdf-form-widget\"><strong>");
                     AppendHtmlText(builder, name);

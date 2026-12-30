@@ -86,13 +86,13 @@ public sealed class PdfReviewComparisonOptions {
     /// <summary>Detailed visual settings. Scale and Background must match PageAlignment settings. A pixel ignore region suppresses semantic text or image evidence only when it fully contains that element's bounds.</summary>
     public PdfVisualComparisonOptions Visual { get; set; } = new PdfVisualComparisonOptions();
     /// <summary>Maximum changed page pairs analyzed semantically and visually.</summary>
-    public int MaxChangedPagePairs { get; set; } = 50;
+    public int MaxChangedPagePairs { get; set; } = 10_000;
     /// <summary>Maximum aligned page pairs inspected for semantic differences, including exact rendered matches.</summary>
-    public int MaxAlignedPagePairs { get; set; } = 100;
+    public int MaxAlignedPagePairs { get; set; } = 10_000;
     /// <summary>Maximum text blocks inspected on either page of a pair.</summary>
-    public int MaxTextBlocksPerPage { get; set; } = 300;
+    public int MaxTextBlocksPerPage { get; set; } = 5_000;
     /// <summary>Maximum image placements inspected on either page of a pair.</summary>
-    public int MaxImagePlacementsPerPage { get; set; } = 100;
+    public int MaxImagePlacementsPerPage { get; set; } = 2_000;
 
     internal void Validate() {
         Guard.NotNull(PageAlignment, nameof(PageAlignment));

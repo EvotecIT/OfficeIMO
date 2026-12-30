@@ -81,7 +81,7 @@ Parsed paragraphs retain the RTF stream's active line-spacing and tab-stop state
 ## Read untrusted RTF
 
 
-The default OfficeIMO profile is bounded, does not materialize embedded objects or file-table references, and accepts only web and mail hyperlinks. Uploaded files can state that policy explicitly and provide a cancellation token:
+The default OfficeIMO profile has limits sized for large ordinary documents (256 MiB of input, 64 MiB per picture), does not materialize embedded objects or file-table references, and accepts only web and mail hyperlinks. Read uploaded files with the tighter `UntrustedDefaults` and a cancellation token:
 
 ```csharp
 RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
@@ -93,7 +93,7 @@ RtfDocument read = await RtfDocument.LoadAsync(
     cancellationToken: cancellationToken);
 ```
 
-The profile caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `OfficeLimitExceededException` with a stable `Code`, `LimitName`, `Limit`, `Actual` and `Position`.
+The untrusted profile accepts 16 MiB of input, 4 MiB per picture and 8 MiB of pictures in total. It caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `OfficeLimitExceededException` with a stable `Code`, `LimitName`, `Limit`, `Actual` and `Position`.
 
 The core never fetches external resources. `RtfLoadOptions.CreateCompatibilityProfile()` restores the former unbounded, object-materializing, all-schemes behavior for trusted legacy inputs only.
 

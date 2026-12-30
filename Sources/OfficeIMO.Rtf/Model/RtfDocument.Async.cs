@@ -7,7 +7,7 @@ namespace OfficeIMO.Rtf;
 public sealed partial class RtfDocument {
     /// <summary>Asynchronously loads RTF from a file, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
     /// <param name="path">Source path.</param>
-    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static Task<RtfDocument> LoadAsync(string path, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
@@ -21,7 +21,7 @@ public sealed partial class RtfDocument {
 
     /// <summary>Asynchronously loads RTF from a stream, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
     /// <param name="stream">Readable source stream.</param>
-    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static Task<RtfDocument> LoadAsync(Stream stream, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.LoadAsync(options?.OnReport, () => {

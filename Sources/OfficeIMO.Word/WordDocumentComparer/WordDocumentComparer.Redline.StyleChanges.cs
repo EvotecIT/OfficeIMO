@@ -226,7 +226,7 @@ namespace OfficeIMO.Word {
                         if (name == "pPr" && !paragraph) continue;
                         OfficeXmlNode properties = match.Child(W, name).Exists ? ImportWordDiffElement(style, match.Child(W, name)) : style.CreateElement(W, name);
                         properties.RemoveChildren(W, name + "Change");
-                        if (name == "pPr" && properties.Child(W, "numPr").Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(target, numId)) properties.Child(W, "numPr").Remove();
+                        if (name == "pPr") CarryNumberingReference(NumberingCarriedInto(target), properties);
                         previous[name] = properties;
                     }
                     KeepLook(name => previous[name], rejectedBase, originalLook, paragraph);
@@ -291,7 +291,8 @@ namespace OfficeIMO.Word {
         private static bool HaveSameStyleSettings(StyleSheetLooks original, OfficeXmlNode originalStyle, StyleSheetLooks edited, OfficeXmlNode editedStyle) {
             OfficeXmlNode originalParent = original.Parent(originalStyle), editedParent = edited.Parent(editedStyle);
             return string.Equals(originalParent.Exists ? StyleNameKey(originalParent) : null, editedParent.Exists ? StyleNameKey(editedParent) : null, StringComparison.Ordinal) &&
-                HaveSameSettings(originalStyle.Child(W, "pPr"), editedStyle.Child(W, "pPr")) && HaveSameSettings(originalStyle.Child(W, "rPr"), editedStyle.Child(W, "rPr"));
+                HaveSameSettings(originalStyle.Child(W, "pPr"), editedStyle.Child(W, "pPr")) && HaveSameSettings(originalStyle.Child(W, "rPr"), editedStyle.Child(W, "rPr")) &&
+                !NamesAnotherList(originalStyle.Child(W, "pPr"), editedStyle.Child(W, "pPr"));
         }
 
         /// <summary>Adds to a style's properties what they need over <paramref name="inherited"/> to give <paramref name="wanted"/>.</summary>

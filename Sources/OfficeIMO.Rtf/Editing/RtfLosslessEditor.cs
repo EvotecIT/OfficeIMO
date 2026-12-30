@@ -155,7 +155,7 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Reads the edited syntax tree into a fresh semantic document.
     /// </summary>
-    /// <param name="options">Reader settings and limits, or null for the untrusted-input defaults.</param>
+    /// <param name="options">Reader settings and limits, or null for the defaults. Use <see cref="RtfLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
     public RtfDocument ToDocument(RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         RtfDocument.Parse(ToRtf(), options, cancellationToken);

@@ -180,9 +180,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, report.DrawingObjectSubRecordsByDeclaredLength["DeclaredBytes:22"]);
             Assert.Equal(1, report.DrawingObjectSubRecordsByDeclaredLength["DeclaredBytes:0"]);
             Assert.Equal(3, report.DrawingObjectSubRecordsByCompleteness["Complete"]);
-            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["ShapePropsStream|0x08A3"]);
-            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["TextPropsStream|0x08A4"]);
-            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["RichTextStream|0x08A5"]);
+            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["ShapePropsStream|0x08A4"]);
+            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["TextPropsStream|0x08A5"]);
+            Assert.Equal(1, report.DrawingFutureRecordWrappedTypes["RichTextStream|0x08A6"]);
             Assert.Equal(1, report.DrawingFutureRecordFlags["ShapePropsStream|Flags:0x0000"]);
             Assert.Equal(1, report.DrawingFutureRecordFlags["TextPropsStream|Flags:0x0001"]);
             Assert.Equal(1, report.DrawingFutureRecordFlags["RichTextStream|Flags:0x0000"]);
@@ -428,14 +428,14 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyXlsDrawingRecordKind.ShapePropertiesStream, shapeStream.Kind);
             Assert.True(shapeStream.HasFutureRecordHeader);
             Assert.True(shapeStream.HasSupportedFutureDrawingStreamMetadata);
-            Assert.Equal((ushort)0x08a3, shapeStream.FutureRecordHeader?.WrappedRecordType);
+            Assert.Equal((ushort)0x08a4, shapeStream.FutureRecordHeader?.WrappedRecordType);
             Assert.False(shapeStream.FutureRecordHeader?.HasRange);
             Assert.Equal(5, shapeStream.FutureRecordHeader?.StreamByteCount);
             LegacyXlsDrawingRecord textStream = Assert.Single(workbook.DrawingRecords, record => record.RecordName == "TextPropsStream");
             Assert.Equal(LegacyXlsDrawingRecordKind.TextPropertiesStream, textStream.Kind);
             Assert.True(textStream.HasFutureRecordHeader);
             Assert.True(textStream.HasSupportedFutureDrawingStreamMetadata);
-            Assert.Equal((ushort)0x08a4, textStream.FutureRecordHeader?.WrappedRecordType);
+            Assert.Equal((ushort)0x08a5, textStream.FutureRecordHeader?.WrappedRecordType);
             Assert.True(textStream.FutureRecordHeader?.HasRange);
             Assert.True(textStream.FutureRecordHeader?.HasCompleteRangeReference);
             Assert.Equal((ushort)1, textStream.FutureRecordHeader?.FirstRow);
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyXlsDrawingRecordKind.RichTextStream, richStream.Kind);
             Assert.True(richStream.HasFutureRecordHeader);
             Assert.True(richStream.HasSupportedFutureDrawingStreamMetadata);
-            Assert.Equal((ushort)0x08a5, richStream.FutureRecordHeader?.WrappedRecordType);
+            Assert.Equal((ushort)0x08a6, richStream.FutureRecordHeader?.WrappedRecordType);
             Assert.False(richStream.FutureRecordHeader?.HasRange);
             Assert.Equal(4, richStream.FutureRecordHeader?.StreamByteCount);
             Assert.DoesNotContain(workbook.PreservedFeatureRecords, record => record.DetailCode == "Chart:Chart" && record.RecordType == 0x1002);
@@ -466,7 +466,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Drawing Object Subrecords By Name", markdown);
             Assert.Contains("FtCmo", markdown);
             Assert.Contains("Drawing Future Record Wrapped Types", markdown);
-            Assert.Contains("ShapePropsStream\\|0x08A3", markdown);
+            Assert.Contains("ShapePropsStream\\|0x08A4", markdown);
             Assert.Contains("Drawing Future Record Ranges", markdown);
             Assert.Contains("TextPropsStream\\|A2:B3", markdown);
             Assert.Contains("Drawing Future Record Stream Byte Counts", markdown);

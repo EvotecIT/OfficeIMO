@@ -40,6 +40,10 @@ internal static partial class OfficeDocumentModelTraversal {
         }
     }
 
+    /// <summary>The chunks of a result in the order in which its text is read.</summary>
+    internal static IReadOnlyList<ReaderChunk> OrderChunks(OfficeDocumentReadResult document) =>
+        OrderSourceItems(document.Chunks, static chunk => chunk.Location, document.Pages);
+
     internal static IReadOnlyList<OfficeDocumentBlock> OrderBlocks(
         IEnumerable<OfficeDocumentBlock> candidates) =>
         OrderBlocks(candidates, static block => block.Location);

@@ -57,30 +57,5 @@ public static class OfficeDocumentReaderBuilderEpubExtensions {
         };
     }
 
-    internal static EpubLoadOptions? Clone(EpubLoadOptions? options) {
-        if (options == null) return null;
-        return new EpubLoadOptions {
-            OnReport = options.OnReport,
-            MaxInputBytes = options.MaxInputBytes,
-            MaxArchiveEntries = options.MaxArchiveEntries,
-            MaxTotalUncompressedBytes = options.MaxTotalUncompressedBytes,
-            MaxPackageMetadataBytes = options.MaxPackageMetadataBytes,
-            MaxMetadataItems = options.MaxMetadataItems,
-            MaxNavigationItems = options.MaxNavigationItems,
-            MaxNavigationDepth = options.MaxNavigationDepth,
-            MaxChapters = options.MaxChapters,
-            MaxChapterBytes = options.MaxChapterBytes,
-            MaxTotalTextCharacters = options.MaxTotalTextCharacters,
-            MaxTotalRawHtmlBytes = options.MaxTotalRawHtmlBytes,
-            IncludeRawHtml = options.IncludeRawHtml,
-            IncludeResourceData = options.IncludeResourceData,
-            MaxResources = options.MaxResources,
-            MaxResourceBytes = options.MaxResourceBytes,
-            MaxTotalResourceBytes = options.MaxTotalResourceBytes,
-            DeterministicOrder = options.DeterministicOrder,
-            PreferSpineOrder = options.PreferSpineOrder,
-            IncludeNonLinearSpineItems = options.IncludeNonLinearSpineItems,
-            FallbackToHtmlScan = options.FallbackToHtmlScan
-        };
-    }
+    internal static EpubLoadOptions? Clone(EpubLoadOptions? options) => options?.Copy();
 }

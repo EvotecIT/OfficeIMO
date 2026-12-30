@@ -54,13 +54,13 @@ public sealed class PdfVisualComparisonOptions {
     /// <summary>Optional ordered, document-relative actual-page selection. Null selects every actual page.</summary>
     public OfficePageSelector? ActualPages { get; set; }
     /// <summary>Maximum selected pages on either side, including repeated pages.</summary>
-    public int MaxPages { get; set; } = 100;
+    public int MaxPages { get; set; } = 10_000;
     /// <summary>Maximum raster pixels allocated for one expected, actual, or diff page image.</summary>
     public long MaxPixelsPerImage { get; set; } = 20_000_000L;
     /// <summary>Maximum aggregate raster pixels allocated across the comparison.</summary>
-    public long MaxTotalPixels { get; set; } = 100_000_000L;
+    public long MaxTotalPixels { get; set; } = 30_000_000_000L;
     /// <summary>Maximum aggregate PNG bytes retained in the comparison report.</summary>
-    public long MaxTotalOutputBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxTotalOutputBytes { get; set; } = 1024L * 1024L * 1024L;
     /// <summary>
     /// When true, a pixel above <see cref="ChannelTolerance"/> does not count as changed if it looks like an edge that moved
     /// by less than a pixel: each image's colour lies, within the tolerance, inside the colour range of the other image's 3x3

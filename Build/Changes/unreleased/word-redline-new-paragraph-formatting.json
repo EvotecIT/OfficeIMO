@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines no longer track a formatting change on paragraphs that are entirely new, which made Word show some empty lines in the wrong size.",
+  "pr": 5174
+}

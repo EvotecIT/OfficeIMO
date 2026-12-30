@@ -2,6 +2,14 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        /// <summary>Counts the random numbers and clock times formulas read on this thread, so a caller can tell a result that holds for one calculation only.</summary>
+        [ThreadStatic]
+        private static int s_changingValuesRead;
+
+        /// <summary>Counts the formula cells without a saved result that formulas read on this thread. Such a cell reads as blank, which is not its value.</summary>
+        [ThreadStatic]
+        private static int s_missingResultsRead;
+
         // Keep all bounds and results inside the consecutive exact integer range of double.
         // Rejection sampling avoids modulo bias without floating-point range scaling.
         private bool TryEvaluateRandomBetweenValue(string args, out FormulaArgumentValue result) {
@@ -25,6 +33,7 @@ namespace OfficeIMO.Excel {
             if (first > last) return false;
             double number = first;
             if (first != last) {
+                s_changingValuesRead++;
                 using var generator = RandomNumberGenerator.Create();
                 number = NextFormulaRandomInteger(generator, new byte[8], first, last);
             }
@@ -35,6 +44,7 @@ namespace OfficeIMO.Excel {
         private static bool TryEvaluateRandomFraction(string args, out FormulaArgumentValue result) {
             result = default;
             if (!string.IsNullOrWhiteSpace(args)) return false;
+            s_changingValuesRead++;
             using var generator = RandomNumberGenerator.Create();
             result = FormulaArgumentValue.FromNumber(NextFormulaRandomFraction(generator, new byte[8]));
             return true;
@@ -83,6 +93,7 @@ namespace OfficeIMO.Excel {
             if (firstIndex == lastIndex) {
                 for (int index = 0; index < values.Length; index++) values[index] = FormulaArgumentValue.FromNumber(firstIndex * step);
             } else {
+                s_changingValuesRead++;
                 using var generator = RandomNumberGenerator.Create();
                 byte[] sample = new byte[8];
                 for (int index = 0; index < values.Length; index++) {

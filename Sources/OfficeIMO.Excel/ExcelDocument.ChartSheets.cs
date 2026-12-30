@@ -79,6 +79,25 @@ namespace OfficeIMO.Excel {
             return new ExcelChart(chartSheet);
         }
 
+        /// <summary>Puts a newly built worksheet chart in the place of the chart of a chart sheet.</summary>
+        internal void MoveChartToExistingChartSheet(ExcelChart chart, ExcelChart target) {
+            ExcelSheet worksheet = chart.HostWorksheet ?? throw new InvalidOperationException("The chart is already on a chart sheet.");
+            (OfficeXmlNode frame, ExcelPartRef drawing) = chart.DrawingLocation;
+            ExcelPartRef source = chart.ChartPart;
+            target.ChartPart.Feed(source.Root.OuterXml());
+            RemoveWorksheetChartAnchor(worksheet, frame, drawing, source);
+        }
+
+        /// <summary>Puts a chart into a frame of the same drawing, which has none yet, and removes the frame and anchor it was added with.</summary>
+        internal static void MoveChartToFrame(ExcelChart chart, OfficeXmlNode target) {
+            (OfficeXmlNode frame, ExcelPartRef drawing) = chart.DrawingLocation;
+            OfficeXmlNode graphic = frame.Child(A, "graphic");
+            graphic.Remove();
+            target.Append(graphic);
+            frame.Parent.Remove();
+            drawing.SaveRoot();
+        }
+
         // Removes a moved chart's anchor and relationship from its worksheet drawing, and the drawing once it is empty.
         private static void RemoveWorksheetChartAnchor(ExcelSheet worksheet, OfficeXmlNode frame, ExcelPartRef drawing, ExcelPartRef chartPart) {
             OfficeXmlNode anchor = frame.Parent;

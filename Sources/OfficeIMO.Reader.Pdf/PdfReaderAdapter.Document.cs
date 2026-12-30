@@ -149,7 +149,7 @@ internal static partial class PdfReaderAdapter {
         ReaderChunk[] ownChunks = chunks.Where(chunk => !IsAttachmentChunk(chunk, source)).ToArray();
         ReaderTable[] tables = DocumentReaderEngine.ExtractTables(ownChunks, cancellationToken).ToArray();
         OfficeDocumentBlock[] blocks = BuildDocumentBlocks(pages, source).ToArray();
-        OfficeDocumentAsset[] assets = BuildDocumentAssets(pages, source).ToArray();
+        List<OfficeDocumentAsset> assets = BuildDocumentAssets(pages, source).ToList();
         OfficeDocumentLink[] links = BuildDocumentLinks(pages, source).ToArray();
         OfficeDocumentFormField[] forms = BuildDocumentForms(pages, source).ToArray();
         OfficeDocumentOcrCandidate[] ocrCandidates = BuildDocumentOcrCandidates(pages, source, assets, pdfOptions, cancellationToken).ToArray();
@@ -182,7 +182,7 @@ internal static partial class PdfReaderAdapter {
                 .Where(chunk => chunk.Visuals != null)
                 .SelectMany(chunk => chunk.Visuals!)
                 .ToArray(),
-            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight)
+            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight, pages, source, inspection is not null)
         };
         return AddInspectionEvidence(result, pages, inspection, readerOptions, source, cancellationToken);
     }
@@ -239,11 +239,18 @@ internal static partial class PdfReaderAdapter {
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             PdfLogicalPage page = pages[pageIndex];
             int selectionIndex = GetPageSelectionIndex(source, pageIndex);
-            PdfLogicalListItem[] projectedLists = PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent)
+            IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder = PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent);
+            Dictionary<int, List<OfficeDocumentBlock>>? formBlocks = BuildFormValueBlocks(page, readingOrder, source, selectionIndex);
+            PdfLogicalListItem[] projectedLists = readingOrder
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.ListItem)
                 .Select(item => page.ListItems[item.SourceIndex]).ToArray();
             int tableIndex = 0;
-            for (int elementIndex = 0; elementIndex < page.Elements.Count; elementIndex++) {
+            for (int elementIndex = 0; elementIndex <= page.Elements.Count; elementIndex++) {
+                // Filled form values follow the element they come after in reading order.
+                if (formBlocks is not null && formBlocks.TryGetValue(elementIndex - 1, out List<OfficeDocumentBlock>? values)) {
+                    foreach (OfficeDocumentBlock value in values) yield return value;
+                }
+                if (elementIndex == page.Elements.Count) break;
                 IPdfLogicalElement element = page.Elements[elementIndex];
                 if (element is PdfLogicalTextBlock textBlock) {
                     if (textBlock.IsTableContent) continue;
@@ -297,6 +304,47 @@ internal static partial class PdfReaderAdapter {
                 }
             }
         }
+    }
+
+    /// <summary>Builds a block for every filled form value, keyed by the index of the page element it follows: its label, or else the element before it (-1 for the page start).</summary>
+    private static Dictionary<int, List<OfficeDocumentBlock>>? BuildFormValueBlocks(PdfLogicalPage page,
+        IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder, SourceMetadata source, int selectionIndex) {
+        if (page.FormWidgets.Count == 0) return null;
+        string?[] values = PdfLogicalFormText.GetVisibleValues(page);
+        if (Array.TrueForAll(values, static value => value is null)) return null;
+        var elementIndexes = new Dictionary<IPdfLogicalElement, int>(page.Elements.Count);
+        for (int index = 0; index < page.Elements.Count; index++) elementIndexes[page.Elements[index]] = index;
+        var blocks = new Dictionary<int, List<OfficeDocumentBlock>>();
+        int previous = -1;
+        foreach (PdfLogicalReadingOrderItem item in readingOrder) {
+            if (item.Kind != PdfLogicalReadingOrderKind.FormWidget) {
+                IPdfLogicalElement? element = item.Kind switch {
+                    PdfLogicalReadingOrderKind.TextBlock => page.TextBlocks[item.SourceIndex],
+                    PdfLogicalReadingOrderKind.Heading => page.Headings[item.SourceIndex].Lines.LastOrDefault(),
+                    PdfLogicalReadingOrderKind.Paragraph => page.Paragraphs[item.SourceIndex].Lines.LastOrDefault(),
+                    PdfLogicalReadingOrderKind.ListItem => page.ListItems[item.SourceIndex].Lines.LastOrDefault(),
+                    PdfLogicalReadingOrderKind.Table => page.Tables[item.SourceIndex],
+                    _ => null
+                };
+                if (element is not null && elementIndexes.TryGetValue(element, out int position)) previous = position;
+                continue;
+            }
+            if (values[item.SourceIndex] is not string value) continue;
+            PdfLogicalFormWidget widget = page.FormWidgets[item.SourceIndex];
+            string id = "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-form-value-" + item.SourceIndex.ToString("D4", CultureInfo.InvariantCulture);
+            int anchor = PdfLogicalFormText.FindLabel(page, widget) is PdfLogicalTextBlock label && elementIndexes.TryGetValue(label, out int labelIndex)
+                ? labelIndex : previous;
+            if (!blocks.TryGetValue(anchor, out List<OfficeDocumentBlock>? following)) blocks.Add(anchor, following = new());
+            following.Add(new OfficeDocumentBlock {
+                Id = "pdf-page-" + page.PageNumber.ToString("D4", CultureInfo.InvariantCulture) + id,
+                Kind = "form-field",
+                Text = value,
+                Marker = widget.FieldName,
+                Location = BuildLocation(source, page.PageNumber, selectionIndex, "form-field", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + id),
+                Region = new OfficeDocumentRegion { X = widget.X1, Y = widget.Y1, Width = widget.Width, Height = widget.Height }
+            });
+        }
+        return blocks;
     }
 
     private static IEnumerable<OfficeDocumentAsset> BuildDocumentAssets(IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source) {
@@ -391,7 +439,7 @@ internal static partial class PdfReaderAdapter {
                     Id = "pdf-page-" + page.PageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-form-" + formIndex.ToString("D4", CultureInfo.InvariantCulture),
                     Name = widget.FieldName,
                     Kind = widget.Field.Kind.ToString(),
-                    Value = widget.Value,
+                    Value = widget.Field.IsPassword ? null : widget.Value,
                     IsReadOnly = widget.Field.IsReadOnly || widget.IsReadOnly,
                     IsRequired = widget.Field.IsRequired,
                     Location = BuildLocation(source, page.PageNumber, selectionIndex, "form-widget", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-form-" + formIndex.ToString(CultureInfo.InvariantCulture)),

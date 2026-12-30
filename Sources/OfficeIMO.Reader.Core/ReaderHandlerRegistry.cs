@@ -188,6 +188,7 @@ internal sealed class ReaderHandlerDescriptor {
         long? defaultMaxInputBytes,
         IReadOnlyDictionary<string, long> defaultMaxInputBytesByExtension,
         long? maxInputBytesCeiling,
+        long? safeIngestionMaxInputBytes,
         int inputLimitProbeBytes,
         Func<ReadOnlyMemory<byte>, long?>? resolveMaxInputBytesFromPrefix,
         ReaderSourceHashBehavior sourceHashBehavior,
@@ -214,6 +215,7 @@ internal sealed class ReaderHandlerDescriptor {
         DefaultMaxInputBytes = defaultMaxInputBytes;
         DefaultMaxInputBytesByExtension = defaultMaxInputBytesByExtension;
         MaxInputBytesCeiling = maxInputBytesCeiling;
+        SafeIngestionMaxInputBytes = safeIngestionMaxInputBytes;
         InputLimitProbeBytes = inputLimitProbeBytes;
         ResolveMaxInputBytesFromPrefix = resolveMaxInputBytesFromPrefix;
         SourceHashBehavior = sourceHashBehavior;
@@ -251,6 +253,7 @@ internal sealed class ReaderHandlerDescriptor {
     public long? DefaultMaxInputBytes { get; }
     public IReadOnlyDictionary<string, long> DefaultMaxInputBytesByExtension { get; }
     public long? MaxInputBytesCeiling { get; }
+    private long? SafeIngestionMaxInputBytes { get; }
     public int InputLimitProbeBytes { get; }
     public Func<ReadOnlyMemory<byte>, long?>? ResolveMaxInputBytesFromPrefix { get; }
     public ReaderSourceHashBehavior SourceHashBehavior { get; }
@@ -325,6 +328,7 @@ internal sealed class ReaderHandlerDescriptor {
             registration.DefaultMaxInputBytes,
             defaultMaxInputBytesByExtension,
             registration.MaxInputBytesCeiling,
+            registration.SafeIngestionMaxInputBytes,
             registration.InputLimitProbeBytes,
             registration.ResolveMaxInputBytesFromPrefix,
             registration.SourceHashBehavior,
@@ -400,12 +404,16 @@ internal sealed class ReaderHandlerDescriptor {
             : DefaultMaxInputBytes;
     }
 
+    public long? ResolveInputCeiling(ReaderOptions options) =>
+        options.StrictFormatLimits && SafeIngestionMaxInputBytes is long safe
+            ? Math.Min(safe, MaxInputBytesCeiling ?? safe) : MaxInputBytesCeiling;
+
     private ReaderOptions WithNativeInputBudget(string? sourceName, ReaderOptions options) {
         if (!options.InputByteBudget.HasValue) return options;
         long maximum = options.InputByteBudget.Value;
         long? configured = options.MaxInputBytes ?? ResolveDefaultMaxInputBytes(sourceName);
         if (configured.HasValue) maximum = Math.Min(maximum, configured.Value);
-        if (MaxInputBytesCeiling.HasValue) maximum = Math.Min(maximum, MaxInputBytesCeiling.Value);
+        if (ResolveInputCeiling(options) is long ceiling) maximum = Math.Min(maximum, ceiling);
         ReaderOptions bounded = DocumentReaderEngine.NormalizeOptions(options);
         bounded.MaxInputBytes = maximum;
         return bounded;

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5155,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "A chart label with a font or number format of its own keeps the fill, border, font and number format of the series labels. Box plots draw the median, whiskers and average in a dark line that stands out from the box, and contour charts no longer stack the numbers of the value axis in a corner."
+}

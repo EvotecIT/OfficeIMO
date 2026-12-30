@@ -486,6 +486,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart(data);
                     chart.DataLabelCallouts(enabled: true, lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75));
+                    chart.SetSeriesDataLabelForPoint(0, 1, showValue: true); // Takes the shape of the labels around it.
                     presentation.Save();
                 }
 
@@ -511,12 +512,180 @@ namespace OfficeIMO.Tests {
                         .GetFirstChild<A.Outline>();
                     Assert.Equal("C00000", leaderLineOutline?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
                     Assert.Equal((int)Math.Round(0.75d * 12700d), leaderLineOutline?.Width?.Value);
+                    Assert.Contains("prst=\"wedgeRectCallout\"", labels.GetFirstChild<C.DLblsExtensionList>()!.OuterXml);
                 }
+
+                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
+                    presentation.Slides[0].Charts.Single().DataLabelCallouts(enabled: false);
+                    presentation.Save();
+                }
+
+                using (PresentationDocument document = PresentationDocument.Open(filePath, false))
+                    Assert.DoesNotContain("wedgeRectCallout", document.PresentationPart!.SlideParts.First().ChartParts.First().ChartSpace.OuterXml);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
                 }
             }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ALabelForOnePointLeavesTheOtherPointsWithoutLabels(bool leaderLines) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointChart chart = presentation.AddSlide().AddPieChart(new PowerPointChartData(
+                new[] { "North", "South", "West" }, new[] { new PowerPointChartSeries("Sales", new[] { 42d, 31d, 27d }) }));
+            if (leaderLines) chart.SetSeriesDataLabelTemplateForPoint(0, 1, new OfficeChartDataLabelTemplate { ShowValue = true, ShowLeaderLines = true });
+            else chart.SetSeriesDataLabelForPoint(0, 1, showValue: true);
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(document));
+            C.DataLabels labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!.Descendants<C.DataLabels>().Single(item => item.Parent is C.PieChartSeries);
+            // Office shows the content whose flag is left out.
+            Assert.All(ContentFlags(labels), flag => Assert.False(flag!.Val!.Value));
+            C.DataLabel label = labels.Elements<C.DataLabel>().Single();
+            Assert.All(ContentFlags(label), flag => Assert.Equal(flag is C.ShowValue, flag!.Val!.Value));
+
+            static C.BooleanType?[] ContentFlags(DocumentFormat.OpenXml.OpenXmlElement owner) => new C.BooleanType?[] {
+                owner.GetFirstChild<C.ShowLegendKey>(), owner.GetFirstChild<C.ShowValue>(), owner.GetFirstChild<C.ShowCategoryName>(),
+                owner.GetFirstChild<C.ShowSeriesName>(), owner.GetFirstChild<C.ShowPercent>(), owner.GetFirstChild<C.ShowBubbleSize>() };
+        }
+
+        // North has a label for one point and follows the chart. South shows its name, whatever the chart shows.
+        [Theory]
+        [InlineData("point,values", "showVal")]
+        [InlineData("values,point", "showVal")]
+        [InlineData("point,values,categories", "showCatName")]
+        [InlineData("values,point,categories", "showCatName")]
+        [InlineData("point,values,off", "")]
+        [InlineData("point,values,off,categories", "showCatName")]
+        [InlineData("point,values,clear", "")]
+        [InlineData("values,point,clear,values", "showVal")]
+        [InlineData("point,bars,dashes", "showCatName")]
+        [InlineData("point,callouts", "showVal", true)]
+        [InlineData("callouts,point", "showVal", true)]
+        [InlineData("point,callouts,no callouts", "")]
+        public void LabelsForTheWholeChartReachTheSeriesThatFollowIt(string calls, string shown, bool callouts = false) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointChart chart = presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+                    new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
+                .SetSeriesDataLabels(1, showValue: false, showSeriesName: true);
+            foreach (string call in calls.Split(',')) {
+                _ = call switch {
+                    "point" => chart.SetSeriesDataLabelForPoint(0, 1, showValue: false, showLegendKey: true),
+                    "values" => chart.DataLabels(showValue: true),
+                    "categories" => chart.DataLabels(showValue: false, showCategoryName: true),
+                    "off" => chart.DataLabels(showValue: false),
+                    "clear" => chart.ClearDataLabels(),
+                    "bars" => chart.DataLabelTemplate(new OfficeChartDataLabelTemplate { Separator = " | ", Position = OfficeChartDataLabelPosition.Center }),
+                    "dashes" => chart.DataLabelTemplate(new OfficeChartDataLabelTemplate { ShowCategoryName = true, Separator = " - ", Position = OfficeChartDataLabelPosition.InsideEnd }),
+                    _ => chart.DataLabelCallouts(call == "callouts")
+                };
+            }
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(document));
+            C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
+            static string Shown(DocumentFormat.OpenXml.OpenXmlElement owner) => string.Join(",", owner.ChildElements
+                .Where(child => child.LocalName is "showLegendKey" or "showVal" or "showCatName" or "showSerName" or "showPercent" && child.GetAttribute("val", "").Value is "1" or "true")
+                .Select(child => child.LocalName));
+            C.DataLabel point = Assert.Single(labels[0].Elements<C.DataLabel>());
+            Assert.Equal(shown, Shown(labels[0]));
+            Assert.Equal("showLegendKey", Shown(point));
+            Assert.False(point.GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.Equal("showSerName", Shown(labels[1]));
+            C.DataLabels? group = labels[0].Ancestors<C.BarChart>().Single().GetFirstChild<C.DataLabels>();
+            Assert.Equal(group?.GetFirstChild<C.Separator>()?.Text, labels[0].GetFirstChild<C.Separator>()?.Text);
+            Assert.Equal(group?.GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText, labels[0].GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText);
+            Assert.All(new DocumentFormat.OpenXml.OpenXmlElement[] { point, labels[0] }, owner =>
+                Assert.Equal(callouts, owner.ChildElements.Where(child => child.LocalName == "extLst").Any(list => list.InnerXml.Contains("wedgeRectCallout"))));
+        }
+
+        [Fact]
+        public void ClearingTheLabelsOfTheChartRemovesItsSettingsFromTheSeries() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] { new PowerPointChartSeries("North", new[] { 4d, 6d }) }))
+                .SetSeriesDataLabelForPoint(0, 1, showValue: false, showLegendKey: true)
+                .DataLabelNumberFormat("0.0").ClearDataLabels()
+                .DataLabelNumberFormat("0.00").DataLabels(showValue: true);
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            C.DataLabels labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Single().GetFirstChild<C.DataLabels>()!;
+            Assert.Equal("0.00", labels.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
+            Assert.True(labels.GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.Single(labels.Elements<C.DataLabel>());
+        }
+
+        [Fact]
+        public void ClearingTheLabelsOfTheChartKeepsTheNumberFormatOfASeries() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+                    new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
+                .DataLabels(showValue: true)
+                .SetSeriesDataLabelTemplate(0, new OfficeChartDataLabelTemplate { ShowValue = true, NumberFormat = "0.00" })
+                .SetSeriesDataLabelTemplate(1, new OfficeChartDataLabelTemplate { ShowValue = true })
+                .ClearDataLabels();
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            C.DataLabels?[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()).ToArray();
+            Assert.Equal("0.00", labels[0]!.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
+            Assert.False(labels[0]!.GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.Null(labels[1]);
+        }
+
+        // North follows the chart, with a blue outline for its first point. South shows names, Total shows values like the chart
+        // will, both with their own look, and neither followed the chart before the call.
+        [Fact]
+        public void CalloutsForTheWholeChartReachOnlyWhatFollowedItBefore() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] { new PowerPointChartSeries("North", new[] { 4d, 6d }),
+                    new PowerPointChartSeries("South", new[] { 5d, 3d }), new PowerPointChartSeries("Total", new[] { 9d, 9d }) }))
+                .DataLabels(showValue: false, showCategoryName: true)
+                .SetSeriesDataLabelTemplateForPoint(0, 0, new OfficeChartDataLabelTemplate { ShowValue = true, LineColor = OfficeColor.Parse("0000FF") })
+                .SetSeriesDataLabelForPoint(0, 1, showValue: true)
+                .SetSeriesDataLabelTemplate(1, new OfficeChartDataLabelTemplate { ShowSeriesName = true, ShowCategoryName = false, Position = OfficeChartDataLabelPosition.Center })
+                .SetSeriesDataLabelTemplate(2, new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = false, Position = OfficeChartDataLabelPosition.Center })
+                .DataLabelCallouts(lineColor: OfficeColor.Parse("C00000"));
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(document));
+            C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
+            static string? Line(DocumentFormat.OpenXml.OpenXmlElement owner) => owner.GetFirstChild<C.ChartShapeProperties>()?
+                .GetFirstChild<A.Outline>()?.Descendants<A.RgbColorModelHex>().Single().Val!.Value;
+            Assert.Equal("C00000", Line(labels[0]));
+            Assert.Equal(C.DataLabelPositionValues.OutsideEnd, labels[0].GetFirstChild<C.DataLabelPosition>()!.Val!.Value);
+            Assert.Equal(new[] { "0000FF", "C00000" }, labels[0].Elements<C.DataLabel>().Select(Line));
+            Assert.All(labels[0].Elements<C.DataLabel>(), point => Assert.Contains("wedgeRectCallout", point.OuterXml));
+            Assert.All(labels.Skip(1), own => {
+                Assert.DoesNotContain("wedgeRectCallout", own.OuterXml);
+                Assert.Null(Line(own));
+                Assert.Equal(C.DataLabelPositionValues.Center, own.GetFirstChild<C.DataLabelPosition>()!.Val!.Value);
+            });
+        }
+
+        [Fact]
+        public void CalloutsForTheWholeChartKeepTheOutlineOfASeries() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+                    new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
+                .DataLabels(showValue: true)
+                .SetSeriesDataLabels(0, showValue: true)
+                .SetSeriesDataLabelTemplate(1, new OfficeChartDataLabelTemplate { ShowValue = true, LineColor = OfficeColor.Parse("0000FF") })
+                .DataLabelCallouts(lineColor: OfficeColor.Parse("C00000"))
+                .SetSeriesDataLabels(0, showValue: true)
+                .DataLabelCallouts(lineColor: OfficeColor.Parse("00B050"));
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
+            Assert.All(labels, label => Assert.Contains("wedgeRectCallout", label.OuterXml));
+            Assert.Equal(new[] { "00B050", "0000FF" }, labels.Select(label => label.GetFirstChild<C.ChartShapeProperties>()!
+                .GetFirstChild<A.Outline>()!.Descendants<A.RgbColorModelHex>().Single().Val!.Value));
         }
 
         [Fact]

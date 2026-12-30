@@ -457,7 +457,7 @@ public static partial class WordPdfConverterExtensions {
                 }
                 // A body picture that does not wrap text and has fixed geometry floats beside the boxes, as does
                 // any anchored picture a header or footer places.
-                if (view.Image is { } picture && view.Shape == null && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
+                if (view.Image is { } picture && view.Shape == null && GetNativeChart(view) == null && !view.GetGroupTextBoxes().Any() &&
                     (running ? picture.DrawingNode().Child(WordXml.Wp, "anchor").Exists &&
                             IsNativeRunningPictureDrawing(picture.DrawingNode(), section, options, GetNativeMargins(section, options, (0D, 0D)))
                         : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize))) {
@@ -467,14 +467,14 @@ public static partial class WordPdfConverterExtensions {
                     continue;
                 }
                 // So does a body shape without text that leaves the text alone.
-                if (view.Shape is { } sibling && !view.IsImage && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
+                if (view.Shape is { } sibling && !view.IsImage && GetNativeChart(view) == null && !view.GetGroupTextBoxes().Any() &&
                     (running || IsNativePlainBodyParagraph(paragraph)) && !HasNativeParagraphShapeGroups(new[] { view }) &&
                     TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, out PdfCore.PdfImageTextExclusion? exclusion, out _, storedMargins: running) && exclusion == null) {
                     shapes?.Add(sibling);
                     continue;
                 }
                 // Other drawables keep their established routes.
-                if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || view.Chart != null ||
+                if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || GetNativeChart(view) != null ||
                     HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) return false;
                 own.Add(view);
             }

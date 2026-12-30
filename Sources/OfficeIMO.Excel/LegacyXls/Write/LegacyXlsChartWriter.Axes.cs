@@ -7,22 +7,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsChartWriter {
         private void WriteAxes(Group group, bool isSecondary) {
             OfficeXmlNode categories = group.CategoryAxis, values = group.ValueAxis;
-            bool hasTwoValueAxes = group.Kind == "scatterChart";
+            bool hasTwoValueAxes = group.IsXY;
             WriteAxisStart(0);
+            byte[]? automaticUnits = null;
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
+            else if (categories.LocalName == "dateAx") automaticUnits = WriteDateRange(group);
             else WriteCategoryRange(categories, values);
-            WriteAxisAppearance(categories);
+            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0, automaticUnits);
             End();
             WriteAxisStart(1);
             WriteValueRange(values, crossingAxis: categories);
-            WriteAxisAppearance(values);
+            WriteAxisAppearance(values, 1);
             End();
 
             WriteAxisTitle(values, linkedObject: 2);
             WriteAxisTitle(categories, linkedObject: 3);
             if (isSecondary) return;
             WriteRecord(0x1035);
-            WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null);
+            WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null, number: 1);
         }
 
         private void WriteAxisStart(int kind) {
@@ -33,15 +35,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool IsReversed(OfficeXmlNode axis) => axis.Child(C, "scaling").ChildVal(C, "orientation") == "maxMin";
 
         private void WriteCategoryRange(OfficeXmlNode axis, OfficeXmlNode valueAxis) {
-            if (axis.LocalName == "dateAx") Lose("time scale of its date axis, which becomes a category axis");
-            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
-            // Where the value axis crosses the categories is a property of this axis, and the other way round.
-            string? crosses = valueAxis.ChildVal(C, "crosses");
-            double crossing = Math.Round(valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
-            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (crosses == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
-            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(crossing, 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
+            WriteCategoryCrossing(axis, valueAxis, valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
             bool detectsDates = axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false;
             WriteRecord(0x1062, 0, 0, 1, 0, 1, 0, 0, 0, detectsDates ? 0x00ef : 0x006f);
+        }
+
+        // Where the value axis crosses the categories is a property of this axis, and the other way round.
+        private void WriteCategoryCrossing(OfficeXmlNode axis, OfficeXmlNode valueAxis, double crossing) {
+            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
+            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (valueAxis.ChildVal(C, "crosses") == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
+            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(Math.Round(crossing), 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
 
             int Interval(string name) => Math.Max(1, Math.Min(axis.Child(C, name).Int32Val() ?? 1, 31999));
         }
@@ -52,10 +55,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             double? crossing = crossingAxis.Child(C, "crossesAt").DoubleVal();
             string? crosses = crossingAxis.ChildVal(C, "crosses");
             if (crosses == "min") Lose("axis that crosses at the smallest value");
-            int flags = 0x0100, bit = 1;
+            // A logarithmic axis stores the power of ten of each of its numbers.
+            double? logarithm = scaling.Child(C, "logBase").DoubleVal();
+            if (logarithm is not (null or 10d)) Lose("base of a logarithmic axis, which becomes 10");
+            int flags = 0x0100 | (logarithm != null ? 0x20 : 0), bit = 1;
             using var range = new MemoryStream();
-            foreach (double? value in new[] { scaling.Child(C, "min").DoubleVal(), scaling.Child(C, "max").DoubleVal(),
+            foreach (double? stated in new[] { scaling.Child(C, "min").DoubleVal(), scaling.Child(C, "max").DoubleVal(),
                          axis.Child(C, "majorUnit").DoubleVal(), axis.Child(C, "minorUnit").DoubleVal(), crossing }) {
+                double? value = logarithm == null || stated == null ? stated : stated > 0d ? Math.Log10(stated.Value) : null;
                 if (value == null) flags |= bit;
                 byte[] bytes = BitConverter.GetBytes(value ?? 0d);
                 range.Write(bytes, 0, bytes.Length);
@@ -67,7 +74,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x101f, range.ToArray());
         }
 
-        private void WriteAxisAppearance(OfficeXmlNode axis) {
+        private void WriteAxisAppearance(OfficeXmlNode axis, int number, byte[]? automaticUnits = null) {
             bool isDeleted = axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false;
             OfficeXmlNode format = axis.Child(C, "numFmt");
             if (format.Exists && format.BooleanAttribute("sourceLinked") != true) WriteRecord(0x104e, FindNumberFormat(format));
@@ -87,15 +94,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(0x1026, style.Font);
             WriteRecord(0x1021, 0);
-            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), Gray);
+            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), AutomaticLine);
             // Without this flag Excel removes the axis, not just its line.
-            WriteLine(line, flags: isDeleted ? 0 : 4);
+            var lines = new List<(int Kind, Line Line, byte[] Record)> { (0, line, WriteLine(line, flags: isDeleted ? 0 : 4)) };
             for (int kind = 1; !isDeleted && kind <= 2; kind++) {
                 OfficeXmlNode gridlines = axis.Child(C, kind == 1 ? "majorGridlines" : "minorGridlines");
                 if (gridlines.IsNone) continue;
                 WriteRecord(0x1021, kind);
-                WriteLine(ReadLine(gridlines.Child(C, "spPr"), Gray));
+                line = ReadLine(gridlines.Child(C, "spPr"), AutomaticLine);
+                lines.Add((kind, line, WriteLine(line)));
             }
+            EnterBlock(AxisBlock, 0, number);
+            foreach ((int kind, Line exact, byte[] record) in lines) WriteExactLine(kind, exact, record);
+            if (automaticUnits != null) {
+                OpenBlocks();
+                WriteRecord(0x089e, automaticUnits);
+            }
+            LeaveBlock();
         }
 
         private static byte TickMark(OfficeXmlNode mark) => mark.IsNone ? (byte)0 : mark.Val() switch { "none" => (byte)0, "in" => (byte)1, "out" => (byte)2, _ => (byte)3 };

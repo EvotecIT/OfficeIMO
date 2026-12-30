@@ -15,7 +15,7 @@ public partial class WordChart {
         OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
         OfficeXmlNode plot = PlotAreaOf(RequireClassicChart());
         foreach (OfficeXmlNode group in ChartGroups(plot).ToList()) {
-            OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(group), template, LabelTheme);
+            OfficeOpenXmlChartDataLabels.ApplyToGroup(group, labels => OfficeOpenXmlChartDataLabels.Apply(labels, template, LabelTheme));
         }
         SaveChartSpace();
         return this;

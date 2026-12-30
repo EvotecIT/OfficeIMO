@@ -25,7 +25,7 @@ Pivot table records: 3
 Chart records: 148
 Chart sheet metadata records: 0
 Chart sheet future metadata records: 0
-Drawing records: 35
+Drawing records: 34
 Theme records: 1
 Drawing OfficeArt records: 59
 Drawing group blocks: 1
@@ -2044,10 +2044,9 @@ Warnings: 0
 | Drawing | 11 |
 | DrawingGroup | 1 |
 | Object | 7 |
-| RichTextStream | 6 |
-| ShapePropertiesStream | 1 |
+| ShapePropertiesStream | 8 |
 | TextObject | 1 |
-| TextPropertiesStream | 8 |
+| TextPropertiesStream | 6 |
 
 ## Drawing Records By Name
 
@@ -2056,9 +2055,8 @@ Warnings: 0
 | MsoDrawing | 11 |
 | MsoDrawingGroup | 1 |
 | Obj | 7 |
-| RichTextStream | 6 |
-| ShapePropsStream | 1 |
-| TextPropsStream | 8 |
+| ShapePropsStream | 8 |
+| TextPropsStream | 6 |
 | TxO | 1 |
 
 ## Drawing Records By Object Type
@@ -2131,33 +2129,29 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|0x08A5 | 6 |
-| ShapePropsStream\|0x08A3 | 1 |
-| TextPropsStream\|0x08A4 | 8 |
+| ShapePropsStream\|0x08A4 | 8 |
+| TextPropsStream\|0x08A5 | 6 |
 
 ## Drawing Future Record Flags
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|Flags:0x0000 | 6 |
-| ShapePropsStream\|Flags:0x0000 | 1 |
-| TextPropsStream\|Flags:0x0000 | 8 |
+| ShapePropsStream\|Flags:0x0000 | 8 |
+| TextPropsStream\|Flags:0x0000 | 6 |
 
 ## Drawing Future Record Reference States
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|NoRange | 6 |
-| ShapePropsStream\|NoRange | 1 |
-| TextPropsStream\|NoRange | 8 |
+| ShapePropsStream\|NoRange | 8 |
+| TextPropsStream\|NoRange | 6 |
 
 ## Drawing Future Record Stream Byte Counts
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|StreamBytes:16 | 6 |
-| ShapePropsStream\|StreamBytes:12 | 1 |
-| TextPropsStream\|StreamBytes:20 | 8 |
+| ShapePropsStream\|StreamBytes:20 | 8 |
+| TextPropsStream\|StreamBytes:16 | 6 |
 
 ## Drawing Text Object Alignments
 
@@ -2560,7 +2554,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| (workbook) | 2 |
+| (workbook) | 1 |
 | Data | 33 |
 
 ## Calculation Settings By Kind

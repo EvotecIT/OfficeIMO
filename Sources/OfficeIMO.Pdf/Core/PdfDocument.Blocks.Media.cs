@@ -27,6 +27,39 @@ public sealed partial class PdfDocument {
         return this;
     }
 
+    /// <summary>
+    /// Adds page content that is composed and checked now, for a document that is written once and dropped. Plain content
+    /// without findings is composed again when the page is laid out, so a long document does not hold the content of all its pages.
+    /// </summary>
+    /// <param name="build">Composes the content, with the same result on every call.</param>
+    /// <param name="isRepeatable">Read after the first call: whether another call adds nothing but the content.</param>
+    /// <param name="releaseSource">Releases what the content is composed from, once the page is laid out.</param>
+    /// <param name="cancellationToken">Token checked while the text is checked.</param>
+    internal PdfDocument RepeatableCanvas(System.Action<PdfPageCanvas> build, System.Func<bool> isRepeatable, System.Action releaseSource, System.Threading.CancellationToken cancellationToken) {
+        Guard.NotNull(build, nameof(build));
+        Guard.NotNull(isRepeatable, nameof(isRepeatable));
+        IReadOnlyList<PdfCanvasItem> Compose() {
+            var canvas = new PdfPageCanvas();
+            build(canvas);
+            return canvas.Items;
+        }
+        IReadOnlyList<PdfCanvasItem> items = Compose();
+        AddBlock(isRepeatable() && IsPlainContent(items) && !HasTextFindings(items, CompositionOptions, cancellationToken)
+            ? new PdfCanvasBlock(Compose) { HasCheckedText = true, ReleaseSource = releaseSource }
+            : new PdfCanvasBlock(items) { ReleaseSource = releaseSource });
+        return this;
+    }
+
+    // Pictures, form fields and placed glyphs hold resources that are prepared once, so such pages keep their content.
+    private static bool IsPlainContent(IReadOnlyList<PdfCanvasItem> items) => items.All(static item => item switch {
+        PdfCanvasTextItem or PdfCanvasDrawingItem or PdfCanvasOutlineItem or PdfCanvasNamedDestinationItem or PdfCanvasNamedDestinationLinkItem => true,
+        PdfCanvasStructureItem structure => IsPlainContent(structure.Items),
+        PdfCanvasArtifactItem artifact => IsPlainContent(artifact.Items),
+        PdfCanvasClipItem clip => IsPlainContent(clip.Items),
+        PdfCanvasEffectItem effect => IsPlainContent(effect.Items),
+        _ => false
+    });
+
     /// <summary>Adds a shared OfficeIMO.Drawing shape at the current flow position.</summary>
     internal PdfDocument Shape(OfficeShape shape, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         AddBlock(CreateShapeBlock(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));

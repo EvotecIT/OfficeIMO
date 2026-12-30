@@ -66,7 +66,18 @@ public sealed class PdfVisualComparisonReport {
         string? title = null,
         long maxOutputBytes = long.MaxValue,
         CancellationToken cancellationToken = default) {
-        var html = new BoundedUtf8HtmlBuilder(maxOutputBytes);
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        WriteHtmlGallery(new BoundedUtf8HtmlBuilder(writer, maxOutputBytes), title, cancellationToken);
+        return writer.ToString();
+    }
+
+    /// <summary>Writes the gallery as UTF-8 one image at a time, so a long report never has to fit in one string.</summary>
+    internal void WriteHtmlGallery(Stream destination, string? title, long maxOutputBytes, CancellationToken cancellationToken) {
+        using var writer = new StreamWriter(destination, new UTF8Encoding(false), 65536, leaveOpen: true);
+        WriteHtmlGallery(new BoundedUtf8HtmlBuilder(writer, maxOutputBytes), title, cancellationToken);
+    }
+
+    private void WriteHtmlGallery(BoundedUtf8HtmlBuilder html, string? title, CancellationToken cancellationToken) {
         string heading = title ?? "PDF visual comparison";
         html.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>");
         html.AppendHtmlEncoded(heading);
@@ -155,7 +166,7 @@ public sealed class PdfVisualComparisonReport {
             html.Append("</div></section>");
         }
 
-        return html.Append("</main></body></html>").ToString();
+        html.Append("</main></body></html>");
     }
 
     // Self-contained styles: readable on phones, light or dark with the viewer's preference, no external assets.
@@ -193,22 +204,22 @@ public sealed class PdfVisualComparisonReport {
     }
 
     private sealed class BoundedUtf8HtmlBuilder {
-        private readonly StringBuilder _builder;
+        private readonly TextWriter _writer;
         private readonly long _maximumOutputBytes;
         private long _outputBytes;
 
-        internal BoundedUtf8HtmlBuilder(long maximumOutputBytes) {
+        internal BoundedUtf8HtmlBuilder(TextWriter writer, long maximumOutputBytes) {
 #pragma warning disable CA1512 // ThrowIfLessThanOrEqual is unavailable on netstandard2.0 and net472.
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumOutputBytes, 0L);
 #pragma warning restore CA1512
             _maximumOutputBytes = maximumOutputBytes;
-            _builder = new StringBuilder((int)Math.Min(maximumOutputBytes, 4096L));
+            _writer = writer;
         }
 
         internal BoundedUtf8HtmlBuilder Append(string value) {
             if (string.IsNullOrEmpty(value)) return this;
             Charge(Encoding.UTF8.GetByteCount(value));
-            _builder.Append(value);
+            _writer.Write(value);
             return this;
         }
 
@@ -236,11 +247,9 @@ public sealed class PdfVisualComparisonReport {
         internal BoundedUtf8HtmlBuilder AppendBase64(byte[] bytes) {
             long encodedLength = checked(4L * ((bytes.LongLength + 2L) / 3L));
             Charge(encodedLength);
-            _builder.Append(Convert.ToBase64String(bytes));
+            _writer.Write(Convert.ToBase64String(bytes));
             return this;
         }
-
-        public override string ToString() => _builder.ToString();
 
         private void Append(string value, int startIndex, int count) {
             if (count == 0) return;
@@ -256,10 +265,10 @@ public sealed class PdfVisualComparisonReport {
                 }
                 value.CopyTo(sourceIndex, buffer, 0, chunkLength);
                 Charge(Encoding.UTF8.GetByteCount(buffer, 0, chunkLength));
+                _writer.Write(buffer, 0, chunkLength);
                 sourceIndex += chunkLength;
                 remaining -= chunkLength;
             }
-            _builder.Append(value, startIndex, count);
         }
 
         private void Charge(long byteCount) {

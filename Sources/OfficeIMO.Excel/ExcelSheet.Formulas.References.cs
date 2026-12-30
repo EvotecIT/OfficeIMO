@@ -881,6 +881,7 @@ namespace OfficeIMO.Excel {
                 && TryResolveFixedArrayChild(row, column, out FormulaArgumentValue arrayValue)) return arrayValue.AsReferencedValue();
             if (withoutFormula && TryResolvePlainNumberCell(row, column, out FormulaArgumentValue plainNumber)) return plainNumber;
             var value = GetFormulaValueSnapshot(row, column);
+            if (value.HasFormula && value.CachedText == null) s_missingResultsRead++;
             if (unresolvedFormula && value.Value == null && string.IsNullOrEmpty(value.CachedText)) {
                 return FormulaArgumentValue.UnresolvedFormula();
             }

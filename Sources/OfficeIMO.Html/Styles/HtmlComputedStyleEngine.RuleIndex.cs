@@ -101,7 +101,7 @@ public static partial class HtmlComputedStyleEngine {
             AddMatches(_tags, tag, candidates);
             if (!string.IsNullOrEmpty(id)) AddMatches(_ids, SelectorIdentityKey(id!, _quirksMode), candidates);
             HashSet<string>? matchedClasses = _quirksMode ? new HashSet<string>(StringComparer.Ordinal) : null;
-            foreach (string className in element.ClassList) {
+            foreach (string className in GetClasses(element)) {
                 string key = SelectorIdentityKey(className, _quirksMode);
                 if (matchedClasses == null || matchedClasses.Add(key)) AddMatches(_classes, key, candidates);
             }

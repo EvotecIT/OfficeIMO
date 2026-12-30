@@ -82,6 +82,9 @@ foreach (ReaderSourceDocument source in reader.EnumerateFolderDocuments(
 }
 ```
 
+`MaxFiles` is 10,000 by default. When a folder holds more supported files, the last document and chunk carry a warning
+that names the limit.
+
 All composes every in-repository local managed adapter. OCR engines, external processes, network clients, hosted
 providers, and native tools remain explicit host choices and are not pulled into All.
 
@@ -392,7 +395,8 @@ extension lookup that does not open a file.
 
 
 `ReaderOptions.CreateSafeIngestion()` sets a 64 MiB input limit and finite aggregate budgets for chunks,
-characters, blocks, assets and nested content. Its values are a starting policy that applications can tighten:
+characters, blocks, assets and nested content. It also keeps the tight limits for uploaded files in the RTF, HTML,
+Project, OpenDocument and Open XML readers, unless the handler's own options set them. Its values are a starting policy that applications can tighten:
 
 ```csharp
 using OfficeIMO.Reader;

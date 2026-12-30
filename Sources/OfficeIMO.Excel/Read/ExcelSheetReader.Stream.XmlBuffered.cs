@@ -6,7 +6,10 @@ namespace OfficeIMO.Excel {
     /// </summary>
     internal sealed partial class ExcelSheetReader {
         private IEnumerable<RangeChunk> ReadRangeStreamXmlFast(int r1, int c1, int r2, int c2, int chunkRows, CancellationToken ct, bool preserveDateSerial = false,
-            bool trackStoredValues = false) {
+            bool trackStoredValues = false, IReadOnlyList<ExcelContentRows.Run>? runs = null) {
+            // Rows between two runs are passed over, and chunks start again with each run.
+            int currentRun = 0;
+            int runStart = runs == null ? r1 : runs[0].FirstRow, runEnd = runs == null ? r2 : runs[0].LastRow;
             using var stream = OpenReaderWorksheetStream(default);
             RewindWorksheetStream(stream);
             using var reader = OpenWorksheetXmlReader(stream);
@@ -45,7 +48,21 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                int window = (rowIndex - r1) / chunkRows;
+                if (rowIndex > runEnd) {
+                    if (currentRows != null) {
+                        yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows) { CellPresence = currentPresence };
+                        currentRows = null;
+                    }
+                    while (rowIndex > runs![currentRun].LastRow) currentRun++;
+                    runStart = runs[currentRun].FirstRow;
+                    runEnd = runs[currentRun].LastRow;
+                }
+                if (rowIndex < runStart) {
+                    SkipXmlElement(reader, "row");
+                    continue;
+                }
+
+                int window = (rowIndex - runStart) / chunkRows;
                 if (currentRows != null && window != currentWindow) {
                     yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows) { CellPresence = currentPresence };
                     currentRows = null;
@@ -53,8 +70,8 @@ namespace OfficeIMO.Excel {
 
                 if (currentRows == null) {
                     currentWindow = window;
-                    currentStartRow = r1 + (window * chunkRows);
-                    int rowCount = Math.Min(chunkRows, r2 - currentStartRow + 1);
+                    currentStartRow = runStart + (window * chunkRows);
+                    int rowCount = Math.Min(chunkRows, runEnd - currentStartRow + 1);
                     currentRows = new object?[rowCount][];
                     if (trackStoredValues) currentPresence = new bool[rowCount][];
                     for (int i = 0; i < rowCount; i++) {

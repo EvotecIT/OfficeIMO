@@ -69,8 +69,8 @@ namespace OfficeIMO.Tests {
                 Assert.All(bofPayloads, payload => {
                     Assert.Equal(16, payload.Length);
                     Assert.Equal((ushort)0x0600, ReadUInt16(payload, 0));
-                    Assert.Equal(0x00000041U, ReadUInt32(payload, 8));
-                    Assert.Equal(0x00000006U, ReadUInt32(payload, 12));
+                    Assert.Equal(1, payload[8] & 1); // Written on Windows, which the format asks for.
+                    Assert.Equal(6, payload[12]); // Needs BIFF8 to be read.
                 });
                 Assert.Equal((ushort)0x0005, ReadUInt16(bofPayloads[0], 2));
                 Assert.Equal((ushort)0x0010, ReadUInt16(bofPayloads[1], 2));

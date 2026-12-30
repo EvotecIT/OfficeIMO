@@ -106,7 +106,7 @@ namespace OfficeIMO.Word {
         // and deletions. Unchanged pairs have no finding of their own.
         private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
             int sourceCount, int targetCount) =>
-            RedlinePairs(result.Findings.Where(item => item.Scope == scope), sourceCount, targetCount);
+            RedlinePairs(result.Placements.Where(item => item.Scope == scope), sourceCount, targetCount);
 
         private static IEnumerable<MatchedIndexPair> RedlinePairs(IEnumerable<WordComparisonFinding> findings, int sourceCount, int targetCount) {
             var deleted = new HashSet<int>();
@@ -281,6 +281,8 @@ namespace OfficeIMO.Word {
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);
+            // Read before any row or cell is added.
+            var tablePlaces = new TablePlaces(targetTables, result);
             // Cell copies need to know which pictures will disappear with inserted rows.
             // Deleted rows must still wait until cells have used the original target indices.
             var trackedRows = new HashSet<OfficeXmlNode>();
@@ -331,7 +333,7 @@ namespace OfficeIMO.Word {
                 SeparateRemovedTables(container, options);
                 ReleaseLooseMerges(container);
                 TrackAddedPictureParagraphs(container, options);
-                KeepEditedStoryEnd(container, mergedParagraphs, options);
+                KeepEditedStoryEnd(container, mergedParagraphs, targetParagraphs, options);
                 JoinNewTextWithRemovedParagraphs(container, mergedParagraphs, addedBlanks, options);
                 TrackAddedParagraphMarks(container, placedParagraphs, options);
                 string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
@@ -341,8 +343,21 @@ namespace OfficeIMO.Word {
             }
             // Once it is settled which marks stay.
             foreach (RedlineParagraphEntry entry in sourceParagraphs) {
-                if (TargetForSourceParagraph(entry.Paragraph) is { Exists: true, IsAttached: true } kept) TrackKeptMarkFormatting(entry.Paragraph, kept, options);
+                if (TargetForSourceParagraph(entry.Paragraph) is not { Exists: true, IsAttached: true } kept) continue;
+                TrackKeptMarkFormatting(entry.Paragraph, kept, options);
+                TrackKeptList(entry.Paragraph, kept, options);
             }
+            // Rejecting a new paragraph's mark takes its formatting away with it, so there is no earlier formatting to give back.
+            // Word reads such a change as formatting of the mark and shows an empty line in the wrong size.
+            foreach (RedlineParagraphEntry entry in targetParagraphs) {
+                OfficeXmlNode properties = entry.Paragraph.Child(W, "pPr"), mark = properties.Child(W, "rPr");
+                if (!mark.Child(W, "ins").Exists) continue;
+                foreach (OfficeXmlNode change in new[] { properties.Child(W, "pPrChange"), mark.Child(W, "rPrChange") }) {
+                    if (change.Exists && change.Attribute(W, "author") == options.RevisionAuthor) change.Remove();
+                }
+            }
+            foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) FormatTrackedEquationFrames(container.Container);
+            TrackTableFormatting(sourceTables, targetTables, result, options, stories.Boxes, tablePlaces);
             var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);
             KeepSourceBaseFormatting(source, target, editedStyleIds, options);
@@ -936,6 +951,16 @@ namespace OfficeIMO.Word {
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
                 .Where(run => !AncestorW(run, "r").IsInside(cell))
                 .Select(run => (run, TrackedObjectRevision(run, cell))).ToList();
+            if (sourceText == null && objectRuns.Count == 0) {
+                // An added cell shows its own paragraphs, with their formatting. Its last mark ends the cell, so it isn't tracked.
+                foreach (OfficeXmlNode paragraph in CellParagraphs(cell).ToList()) {
+                    TrackInsertedParagraphContent(paragraph, options);
+                    if (HasFollowingParagraph(paragraph)) TrackParagraphMark(paragraph, "ins", options);
+                }
+                EnsureCellHasParagraph(cell);
+                RemoveEmptyWordColorAttributes(cell);
+                return;
+            }
             // The target's own comment and bookmark markers stay with the cell: starts at the start of its text, ends after
             // it, or first when nothing came before them in their paragraph. A deleted cell is a source copy, whose markers
             // name the source's comments and bookmarks: its comment markers are kept when the comment is carried into
@@ -1011,6 +1036,9 @@ namespace OfficeIMO.Word {
             RemoveEmptyWordColorAttributes(cell);
         }
 
+        private static bool HoldsObjects(OfficeXmlNode cell) =>
+            HasDescendant(cell, W, "drawing") || HasDescendant(cell, W, "pict") || HasDescendant(cell, W, "object");
+
         // The removal or insertion inside the cell that holds an object run, or none.
         private static OfficeXmlNode TrackedObjectRevision(OfficeXmlNode run, OfficeXmlNode cell) {
             for (OfficeXmlNode ancestor = run.Parent; ancestor.Exists && ancestor != cell; ancestor = ancestor.Parent) {
@@ -1057,6 +1085,11 @@ namespace OfficeIMO.Word {
                 foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) cellProperties.RemoveChildren(W, name);
                 var deletion = cellProperties.Append(placed.CreateElement(W, "cellDel"));
                 SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
+            } else if (RedlineStories.Active is { } stories && sourceCell.Exists && sourceCell.Child(W, "p").Exists && !HoldsObjects(sourceCell) &&
+                sourceCell.Children().ToList().All(child => child.Is(W, "tcPr") || child.Is(W, "p") || IsParagraphNeighbor(child))) {
+                // The removed cell shows the original's paragraphs, with their formatting. Its last mark ends the cell.
+                foreach (OfficeXmlNode paragraph in ChildrenW(sourceCell, "p")) stories.RestoreCellParagraph(placed, paragraph);
+                placed.Children(W, "p").Last().Child(W, "pPr").Child(W, "rPr").RemoveChildren(W, "del");
             } else {
                 AppendCellTrackedParagraphs(placed, sourceText, null, options);
                 EnsureCellHasParagraph(placed);

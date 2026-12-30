@@ -14,6 +14,12 @@ public sealed partial class PdfDocument {
     /// </summary>
     internal static void CheckDeferredText(PdfCanvasBlock canvas, IReadOnlyList<PdfCanvasItem> items, PdfCreateOptions options,
         System.Threading.CancellationToken cancellationToken) {
+        if (HasTextFindings(items, options, cancellationToken)) throw new DeferredTextCheckException();
+        canvas.AwaitsTextCheck = false;
+    }
+
+    /// <summary>Whether checking the text finds anything, including text that still needs fonts chosen for the whole document.</summary>
+    private static bool HasTextFindings(IReadOnlyList<PdfCanvasItem> items, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
         var check = new DeferredTextCheck();
         var diagnostics = new List<PdfTextEncodingDiagnostic>();
         var unresolved = new Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>();
@@ -25,8 +31,7 @@ public sealed partial class PdfDocument {
         } finally {
             (t_deferredTextCheck, t_unresolvedScriptText) = previous;
         }
-        if (check.HasFindings || diagnostics.Count > 0 || unresolved.Count > 0) throw new DeferredTextCheckException();
-        canvas.AwaitsTextCheck = false;
+        return check.HasFindings || diagnostics.Count > 0 || unresolved.Count > 0;
     }
 
     /// <summary>Runs the whole text check with the deferred canvases in it, after layout found text that needs it.</summary>

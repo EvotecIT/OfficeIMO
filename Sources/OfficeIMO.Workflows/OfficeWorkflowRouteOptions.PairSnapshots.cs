@@ -52,19 +52,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private static OfficeIMO.Rtf.RtfSaveOptions? Snapshot(OfficeIMO.Rtf.RtfSaveOptions? value) => value?.Clone();
 
-    private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfLoadOptions {
-            DeferBinaryPayloads = value.DeferBinaryPayloads,
-            Password = value.Password,
-            MaxInputBytes = value.MaxInputBytes,
-            MaxEntries = value.MaxEntries,
-            MaxEntryUncompressedBytes = value.MaxEntryUncompressedBytes,
-            MaxTotalUncompressedBytes = value.MaxTotalUncompressedBytes,
-            MaxTotalKdfIterations = value.MaxTotalKdfIterations,
-            MaxCompressionRatio = value.MaxCompressionRatio,
-            MaxDepth = value.MaxDepth,
-            MaxXmlCharacters = value.MaxXmlCharacters,
-            MaxXmlDepth = value.MaxXmlDepth
-    };
+    private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value?.Normalize();
 
     private static OfficeIMO.OpenDocument.OdfSaveOptions? Snapshot(OfficeIMO.OpenDocument.OdfSaveOptions? value) => value?.Clone();
 

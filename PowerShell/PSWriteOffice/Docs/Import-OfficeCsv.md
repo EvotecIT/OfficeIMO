@@ -377,7 +377,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxDecompressedBytes
-Maximum decompressed bytes to read from compressed CSV files.
+Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.
 
 ```yaml
 Type: Int64

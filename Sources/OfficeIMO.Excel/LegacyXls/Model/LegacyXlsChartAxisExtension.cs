@@ -1,4 +1,7 @@
 namespace OfficeIMO.Excel.LegacyXls.Model {
+    /// <summary>The units of a date axis that Excel chooses, as AxcExt flags, and whether its labels have the format of the cells.</summary>
+    internal sealed record LegacyXlsChartAutomaticDateUnits(byte Units, bool FollowsCells);
+
     /// <summary>
     /// Describes preserve-only AxcExt date-axis extension metadata from a BIFF chart stream.
     /// </summary>
@@ -28,6 +31,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             Flags = flags;
             Reserved = reserved;
         }
+
+        /// <summary>Returns the same axis with more automatic units.</summary>
+        internal LegacyXlsChartAxisExtension WithAutomatic(byte units) => new(MinimumDate, MaximumDate, MajorInterval, MajorUnit, MinorInterval, MinorUnit, BaseUnit, CrossingDate, (byte)(Flags | units), Reserved);
 
         /// <summary>Gets the raw minimum date value.</summary>
         public ushort MinimumDate { get; }

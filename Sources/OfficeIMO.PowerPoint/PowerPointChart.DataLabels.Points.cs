@@ -261,6 +261,7 @@ namespace OfficeIMO.PowerPoint {
                     showSeriesName: false, showPercent: false, position: resolvedPosition, numberFormat: null,
                     sourceLinked: false);
                 ApplyDataLabelLeaderLines(EnsureDataLabels(series), enabled, lineColor: null, lineWidth: null);
+                OfficeOpenXmlChartDataLabels.ApplyCallout(label, enabled, lineColor: null, lineWidth: null);
             });
 
             if (!applied) {
@@ -289,6 +290,7 @@ namespace OfficeIMO.PowerPoint {
                     showSeriesName: false, showPercent: false, position: resolvedPosition, numberFormat: null,
                     sourceLinked: false);
                 ApplyDataLabelLeaderLines(EnsureDataLabels(series), enabled, lineColor: null, lineWidth: null);
+                OfficeOpenXmlChartDataLabels.ApplyCallout(label, enabled, lineColor: null, lineWidth: null);
             });
 
             if (!applied) {

@@ -181,12 +181,11 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
         Assert.True(chart.TryGetSnapshot(out var atLimit));
         Assert.Equal(10, atLimit.Data.Series.Count);
         WordChartXml.Edit(document, chart, space => {
-            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
-            var layer = (DocumentFormat.OpenXml.OpenXmlCompositeElement)plot.ChildElements.First(element => element.LocalName.EndsWith("Chart"));
-            var original = (DocumentFormat.OpenXml.OpenXmlCompositeElement)layer.ChildElements.First(element => element.LocalName == "ser");
-            var excess = (DocumentFormat.OpenXml.OpenXmlCompositeElement)original.CloneNode(true);
-            excess.GetFirstChild<C.Index>()!.Val = 10; excess.GetFirstChild<C.Order>()!.Val = 10;
-            layer.InsertAfter(excess, original);
+            // Every series is within its own limit; one more makes the chart as a whole mostly empty.
+            var last = space.Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Last(element => element.LocalName == "ser");
+            var extra = (DocumentFormat.OpenXml.OpenXmlCompositeElement)last.CloneNode(true);
+            extra.GetFirstChild<C.Index>()!.Val = 10U; extra.GetFirstChild<C.Order>()!.Val = 10U;
+            last.InsertAfterSelf(extra);
         });
         Assert.False(chart.TryGetSnapshot(out _));
         Assert.Empty(document.ValidateDocument());

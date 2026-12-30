@@ -18,6 +18,7 @@ internal static partial class OpenDocumentReaderAdapter {
         ReaderInputLimits.EnforceFileSize(path, effective.MaxInputBytes);
         ReaderOpenDocumentOptions formatOptions = (openDocumentOptions ?? new ReaderOpenDocumentOptions()).Clone();
         OdfDocument document = LoadSource(path, effective, formatOptions, cancellationToken);
+        formatOptions = formatOptions.For(document, effective.StrictFormatLimits);
         foreach (ReaderChunk chunk in ReadDocument(document, Path.GetFullPath(path), effective, formatOptions, cancellationToken)) yield return chunk;
     }
 
@@ -35,6 +36,7 @@ internal static partial class OpenDocumentReaderAdapter {
             ReaderOpenDocumentOptions formatOptions = (openDocumentOptions ?? new ReaderOpenDocumentOptions()).Clone();
             string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.odf" : sourceName!.Trim();
             OdfDocument document = LoadSource(parseStream, logicalName, effective, formatOptions, cancellationToken);
+            formatOptions = formatOptions.For(document, effective.StrictFormatLimits);
             foreach (ReaderChunk chunk in ReadDocument(document, logicalName, effective, formatOptions, cancellationToken)) yield return chunk;
         } finally {
             if (ownsStream) parseStream.Dispose();
@@ -86,7 +88,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static IEnumerable<ReaderChunk> ReadDocument(OdfDocument document, string sourceName, ReaderOptions options, ReaderOpenDocumentOptions formatOptions,
         CancellationToken cancellationToken, ProjectionBudget? budget = null) {
-        budget ??= new ProjectionBudget(formatOptions.MaxExtractedCharacters);
+        budget ??= new ProjectionBudget(formatOptions);
         foreach (ReaderChunk source in ReadUnboundedDocument(document, sourceName, options, formatOptions, budget, cancellationToken)) {
             int limit = options.MaxChars > 0 ? options.MaxChars : 8000;
             if (Math.Max(source.Text?.Length ?? 0, source.Markdown?.Length ?? 0) <= limit) {
@@ -114,8 +116,11 @@ internal static partial class OpenDocumentReaderAdapter {
         private const int MaximumTableCells = 1_000_000;
         private int _remainingCells = MaximumTableCells;
 
-        // A small file can repeat one filled row a million times, so a sheet's grid is cut rather than rejected.
-        private int _remainingSheetCells = 4_000_000;
+        private int _remainingSheetCells;
+
+        internal int RemainingSheetCells => _remainingSheetCells;
+
+        internal void TakeWideSheetHeader(int columns) => _remainingSheetCells = Math.Max(0, _remainingSheetCells - columns);
 
         internal bool TryTakeSheetRow(int columns) {
             if (_remainingSheetCells < columns) return false;
@@ -132,6 +137,8 @@ internal static partial class OpenDocumentReaderAdapter {
             _remainingCells -= count;
         }
 
+        internal ProjectionBudget(ReaderOpenDocumentOptions options) : this(options.MaxExtractedCharacters) => _remainingSheetCells = options.SheetCells;
+
         internal ProjectionBudget(long maximum) {
             if (maximum < 1) throw new ArgumentOutOfRangeException(nameof(ReaderOpenDocumentOptions.MaxExtractedCharacters));
             _remaining = _maximum = maximum;
@@ -143,7 +150,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
         internal string ReadParagraph(OdtParagraph paragraph, ref int remainingInCell) {
             // The native ceiling counts source characters, including collapsible whitespace.
-            return Read(OdfTextCodec.Read(paragraph.Element, ref remainingInCell));
+            return Read(OdfTextCodec.ReadDisplayed(paragraph.Element, ref remainingInCell));
         }
 
         internal string Read(string text) {
@@ -176,7 +183,14 @@ internal static partial class OpenDocumentReaderAdapter {
         var result = new OdfLoadOptions { Password = options.OpenPassword,
             DeferBinaryPayloads = options.Projection == ReaderProjection.TextAndMetadata };
         if (options.MaxInputBytes.HasValue) result.MaxInputBytes = options.MaxInputBytes.Value;
-        if (formatOptions.MaxXmlCharacters.HasValue) result.MaxXmlCharacters = formatOptions.MaxXmlCharacters.Value;
+        if (formatOptions.MaxXmlCharacters is long characters) {
+            result.MaxXmlCharacters = options.StrictFormatLimits && !formatOptions.HasExplicitXmlLimit
+                ? ReaderOptions.SafeXmlCharacters : characters;
+        }
+        if (options.StrictFormatLimits) {
+            result.MaxEntryUncompressedBytes = 128L * 1024 * 1024;
+            result.MaxTotalUncompressedBytes = 512L * 1024 * 1024;
+        }
         return result;
     }
 

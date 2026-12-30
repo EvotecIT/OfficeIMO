@@ -249,6 +249,7 @@ public sealed partial class PdfDocument {
                 AnalyzeDrawing(drawing, options, defaultFont, diagnostics, location, cancellationToken);
                 break;
             case PdfCanvasBlock { AwaitsTextCheck: true }:
+            case PdfCanvasBlock { HasCheckedText: true }:
                 break;
             case PdfCanvasBlock canvas:
                 AnalyzeCanvasItems(canvas.Items, options, defaultFont, diagnostics, location, cancellationToken);

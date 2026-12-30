@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines no longer mark the document's last paragraph mark as removed, and show the edited formatting there after an added table, a comment or a bookmark as well.",
+  "pr": 5178
+}

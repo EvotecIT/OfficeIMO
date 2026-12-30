@@ -11,6 +11,21 @@ using OfficeIMO.TestSupport.OpenXml;
 namespace OfficeIMO.Tests;
 
 public sealed class WordSharedChartPdfTests {
+    [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    public void ChartWithThousandsOfPointsIsDrawnInPdf(OfficeChartType kind) {
+        const int points = 6_000;
+        using var document = WordDocument.Create();
+        document.AddChart(kind, new OfficeChartData(Enumerable.Range(1, points).Select(day => "Day " + day).ToArray(),
+            new[] { new OfficeSeries("Readings", Enumerable.Range(1, points).Select(day => (double)(day % 97)).ToArray()) }));
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.NotEmpty(conversion.Value.ToBytes());
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
+    }
+
     [Fact]
     public void NativeThreeDimensionalPointStyleIsFlattenedForPdf() {
         using var document = WordDocument.Create();
@@ -91,6 +106,46 @@ public sealed class WordSharedChartPdfTests {
         Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         using var pdf = PdfPigDocument.Open(new MemoryStream(pdfBytes));
         Assert.Single(pdf.GetPages());
+    }
+
+    [Fact]
+    public void LineChartWithThousandsOfLabelsStaysInThePdf() {
+        const int points = 6_000;
+        using var document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(
+            Enumerable.Range(0, points).Select(index => "P" + index).ToArray(),
+            new[] { new OfficeSeries("Dense", Enumerable.Range(0, points).Select(index => (double)(index % 7)).ToArray()) }));
+        WordChartXml.Edit(document, chart, space => {
+            foreach (C.DataLabels old in space.Descendants<C.DataLabels>().ToList()) old.Remove();
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.AddChild(new C.DataLabels(
+                new C.ShowLegendKey { Val = false }, new C.ShowValue { Val = true }, new C.ShowCategoryName { Val = false },
+                new C.ShowSeriesName { Val = false }, new C.ShowPercent { Val = false }, new C.ShowBubbleSize { Val = false }), true);
+        });
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
+        Assert.Contains(conversion.Report.Warnings, warning => warning.Code == "chart-quality" && warning.Message.Contains("too many overlapping labels"));
+    }
+
+    [Fact]
+    public void LongLineChartWithAFixedAxisStaysInThePdf() {
+        const int points = 2_000;
+        using var document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(
+            Enumerable.Range(0, points).Select(index => "P" + index).ToArray(),
+            new[] { new OfficeSeries("Long", Enumerable.Range(0, points).Select(index => (double)(index % 7)).ToArray()) }));
+        WordChartXml.Edit(document, chart, space => {
+            // The file declares a longer cache than a new chart may have.
+            foreach (C.PointCount count in space.Descendants<C.LineChartSeries>().Single().Descendants<C.PointCount>().Where(item => item.Val! == points)) count.Val = 200_000;
+            C.Scaling scaling = space.Descendants<C.ValueAxis>().First().GetFirstChild<C.Scaling>()!;
+            scaling.AddChild(new C.MaxAxisValue { Val = 10D }, true);
+        });
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
     }
 
     [Fact]

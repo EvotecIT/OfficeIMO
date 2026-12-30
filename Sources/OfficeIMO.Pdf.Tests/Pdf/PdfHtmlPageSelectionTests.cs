@@ -10,6 +10,26 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfHtmlPageSelectionTests {
     [Fact]
+    public void PasswordFieldValuesStayOutOfHtmlAndWord() {
+        byte[] pdf = PdfDocument.Create()
+            .TextField("Login", width: global::OfficeIMO.OfficeLength.Points(120), value: "Ann")
+            .TextField("Secret", width: global::OfficeIMO.OfficeLength.Points(120), value: "hunter2", style: new PdfFormFieldStyle { IsPassword = true })
+            .ToBytes();
+        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
+
+        string positioned = logical.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile()).Value;
+        string semantic = logical.ToHtmlResult(new PdfHtmlExportOptions { IncludeFormWidgets = true }).Value;
+        using MemoryStream word = new(logical.ConvertToWordWithEvidence().Value.ToBytes());
+        using var package = new System.IO.Compression.ZipArchive(word);
+        using var body = new StreamReader(package.GetEntry("word/document.xml")!.Open());
+
+        foreach (string output in new[] { positioned, semantic, body.ReadToEnd() }) {
+            Assert.Contains("Ann", output);
+            Assert.DoesNotContain("hunter2", output);
+        }
+    }
+
+    [Fact]
     public void DocumentHtmlExport_AppliesPageRangesBeforeSemanticReading() {
         PdfDocument source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Page 1"));

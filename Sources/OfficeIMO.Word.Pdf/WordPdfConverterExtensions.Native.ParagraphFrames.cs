@@ -168,7 +168,7 @@ public static partial class WordPdfConverterExtensions {
         if (source.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak))
             return false;
         if (!IsNativeFrameContextSupported(paragraph)) return false;
-        if (HasNativePageBreakBefore(paragraph) || GetNativeRuns(paragraph).Any(run => run.Chart != null) ||
+        if (HasNativePageBreakBefore(paragraph) || GetNativeRuns(paragraph).Any(run => GetNativeChart(run) != null) ||
             HasNativeFrameUnsupportedContent(source, inBody)) return false;
         // A framed heading keeps the heading route, which also owns its outline entry, unless its frame has a place of its own.
         if (inBody && GetHeadingLevel(paragraph) > 0 && !IsNativePagePlacedFrame(ResolveNativeParagraphFrame(paragraph))) return false;

@@ -48,8 +48,9 @@ internal static class HtmlDocumentParser {
         cancellationToken.ThrowIfCancellationRequested();
         var parserOptions = new HtmlParserOptions { IsKeepingSourceReferences = true };
         MathMlSourceCapture? sourceCapture = MathMlSourceCapture.Configure(ref parserOptions, html, cancellationToken);
+        HtmlParseDepthGuard? depthGuard = null;
         if (maximumDepth is int maximum) {
-            HtmlParseDepthGuard.Configure(ref parserOptions, maximum,
+            depthGuard = HtmlParseDepthGuard.Configure(ref parserOptions, maximum,
                 depth => Dom.HtmlParseLimit.Exceeded(nameof(Dom.HtmlParseOptions.MaxDepth), depth, maximum));
         }
         HtmlParser parser = CreateParser(parserOptions);
@@ -63,6 +64,7 @@ internal static class HtmlDocumentParser {
         // The document keeps its finished tree builder, whose pooled text buffer is as long as the source.
         // The tree holds its own strings, so the buffer can go back to the pool now.
         ((AngleSharp.Html.Construction.IConstructableDocument)document).Builder?.Dispose();
+        depthGuard?.Release();
         RemoveControlCharacters(html, document, cancellationToken);
         return document;
     }

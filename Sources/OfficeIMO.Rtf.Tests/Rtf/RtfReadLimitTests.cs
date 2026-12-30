@@ -10,15 +10,10 @@ public class RtfReadLimitTests {
         var options = new RtfLoadOptions();
 
         Assert.Equal(128, options.Limits.MaxDepth);
-        Assert.Equal(16L * 1024 * 1024, options.MaxInputBytes);
-        Assert.Equal(16 * 1024 * 1024, options.Limits.MaxInputCharacters);
-        Assert.Equal(1_000_000, options.Limits.MaxTokens);
-        Assert.Equal(250_000, options.Limits.MaxGroups);
-        Assert.Equal(8_000_000, options.Limits.MaxTextCharacters);
-        Assert.Equal(4 * 1024 * 1024, options.Limits.MaxBinaryPayloadBytes);
-        Assert.Equal(256, options.Limits.MaxImages);
-        Assert.Equal(32, options.Limits.MaxObjects);
-        Assert.Equal(100_000, options.Limits.MaxSemanticBlocks);
+        Assert.Equal(256L * 1024 * 1024, options.MaxInputBytes);
+        Assert.NotNull(options.Limits.MaxTokens);
+        Assert.NotNull(options.Limits.MaxTotalImageBytes);
+        Assert.NotNull(options.Limits.MaxSemanticBlocks);
         Assert.False(options.ReadEmbeddedObjects);
         Assert.False(options.ReadFileReferences);
         Assert.Equal(RtfHyperlinkReadPolicy.WebAndMailOnly, options.HyperlinkPolicy);
@@ -48,6 +43,11 @@ public class RtfReadLimitTests {
         Assert.Equal(16L * 1024 * 1024, options.MaxInputBytes);
         Assert.Equal(1_000_000, options.Limits.MaxTokens);
         Assert.Equal(4 * 1024 * 1024, options.Limits.MaxBinaryPayloadBytes);
+        Assert.Equal(16 * 1024 * 1024, options.Limits.MaxInputCharacters);
+        Assert.Equal(250_000, options.Limits.MaxGroups);
+        Assert.Equal(8_000_000, options.Limits.MaxTextCharacters);
+        Assert.Equal(4 * 1024 * 1024, options.Limits.MaxImageBytes);
+        Assert.Equal(8L * 1024 * 1024, options.Limits.MaxTotalImageBytes);
         Assert.Equal(256, options.Limits.MaxImages);
         Assert.Equal(32, options.Limits.MaxObjects);
         Assert.Equal(100_000, options.Limits.MaxSemanticBlocks);

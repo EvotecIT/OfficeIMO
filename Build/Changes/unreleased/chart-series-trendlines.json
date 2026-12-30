@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5172,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "A `Trendline` set on an `OfficeSeries` is saved with the chart in Word, PowerPoint and Excel files. Trend lines show their equation and R squared only when asked to; Office showed both before."
+}

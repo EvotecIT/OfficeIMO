@@ -21,7 +21,34 @@ public sealed class ReaderRtfOptions {
     /// <summary>
     /// Options passed to the shared RTF parser and semantic binder.
     /// </summary>
-    public RtfLoadOptions? LoadOptions { get; set; } = OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
+    public RtfLoadOptions? LoadOptions {
+        get {
+            if (_loadOptions == null) {
+                _loadOptions = new RtfLoadOptions();
+                _createdByReading = true;
+            }
+            return _loadOptions;
+        }
+        set {
+            _loadOptions = value;
+            _createdByReading = false;
+        }
+    }
+
+    private RtfLoadOptions? _loadOptions;
+    // Reading the property only creates the defaults, so safe ingestion still tightens the limits the caller did not assign.
+    private bool _createdByReading;
+
+    /// <summary>The options to read with: a copy of the caller's, or the defaults for ordinary or safe ingestion.</summary>
+    internal RtfLoadOptions ResolveLoadOptions(bool strict) {
+        if (_loadOptions == null) return strict ? RtfLoadOptions.UntrustedDefaults : new RtfLoadOptions();
+        RtfLoadOptions result = CloneReadOptions(_loadOptions)!;
+        if (strict && _createdByReading) {
+            if (!result.HasAssignedMaxInputBytes) result.MaxInputBytes = RtfLoadOptions.UntrustedDefaults.MaxInputBytes;
+            result.Limits.TightenUnassigned();
+        }
+        return result;
+    }
 
     /// <summary>
     /// When true, emits one or more chunks per top-level RTF block. Default: true.
@@ -60,7 +87,8 @@ public sealed class ReaderRtfOptions {
     /// Creates a defensive copy for handler registration reuse.
     /// </summary>
     public ReaderRtfOptions Clone() => new ReaderRtfOptions {
-        LoadOptions = CloneReadOptions(LoadOptions),
+        LoadOptions = CloneReadOptions(_loadOptions),
+        _createdByReading = _createdByReading,
         ChunkByBlock = ChunkByBlock,
         IncludeHeadersAndFooters = IncludeHeadersAndFooters,
         IncludeNotes = IncludeNotes,
@@ -70,12 +98,13 @@ public sealed class ReaderRtfOptions {
     };
 
     internal static RtfLoadOptions? CloneReadOptions(RtfLoadOptions? options) {
-        if (options is null) return OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
+        if (options is null) return null;
 
         return new RtfLoadOptions {
             DeferBinaryPayloads = options.DeferBinaryPayloads,
             Limits = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).Clone(),
             MaxInputBytes = options.MaxInputBytes,
+            HasAssignedMaxInputBytes = options.HasAssignedMaxInputBytes,
             ReadEmbeddedObjects = options.ReadEmbeddedObjects,
             ReadFileReferences = options.ReadFileReferences,
             HyperlinkPolicy = options.HyperlinkPolicy,

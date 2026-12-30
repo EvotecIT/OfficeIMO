@@ -1353,11 +1353,11 @@ such as [EPUBCheck](https://github.com/w3c/epubcheck).
 
 | Boundary | Default |
 | --- | ---: |
-| Compressed input / output | 128 MiB each |
-| Expanded retained / output bytes | 256 MiB each |
+| Compressed input / output | 512 MiB each |
+| Expanded retained / output bytes | 1 GiB each |
 | Individual retained entry | 64 MiB |
-| Package/container XML at load | 4 MiB |
-| Archive entries | 10,000 |
+| Package/container XML at load | 32 MiB |
+| Archive entries | 100,000 |
 | Authored navigation depth | 64 nested levels |
 
 Use `EpubPublicationLoadOptions` for retained input and creation resource limits;

@@ -42,6 +42,7 @@ namespace OfficeIMO.Word {
             deletedCopies = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
+            targetParagraphs.KeepEndProperties();
             var rewrittenParagraphs = new HashSet<int>();
             var trackedTextBoxNodes = new HashSet<OfficeXmlNode>();
             var gaps = new ParagraphGapSimilarity(result, sourceDocument, targetDocument, sourceParagraphs, targetParagraphs);
@@ -110,9 +111,10 @@ namespace OfficeIMO.Word {
                     if (part[index].Paragraph == last) lastEntry = part[index];
                 }
                 if (lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry)) return true;
-                // When a removed block ends with an empty paragraph, its final mark can survive.
-                // Keep the new text ahead of the block instead of pairing it with a paragraph inside it.
-                return (replacedBlock || replacedTail) && IsBodySibling(sourceEntry.Paragraph) && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
+                if (bodyEnd == null || !IsBodySibling(bodyEnd.Paragraph) || !IsBodySibling(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(bodyEnd) >= 0) return false;
+                // The removed text's last mark can end the story, so several new paragraphs go ahead of the removed ones.
+                // A single new paragraph shares the first removed one, as in Word's compare.
+                return replacedBlock || replacedTail || lastEntry.LocalIndex > 0 && !deletedParagraphPlaces.IsMatched(part[lastEntry.LocalIndex - 1]);
             }
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
@@ -1340,7 +1342,7 @@ namespace OfficeIMO.Word {
         private static bool SameParagraphProperties(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode source = sourceParagraph.Child(W, "pPr"), target = targetParagraph.Child(W, "pPr");
             if (options.CompareEffectiveFormatting) {
-                return SameProperties(Without(source, "rPr", "sectPr", "pPrChange"), Without(target, "rPr", "sectPr", "pPrChange"));
+                return SameProperties(Without(source, "rPr", "sectPr", "pPrChange"), Without(target, "rPr", "sectPr", "pPrChange")) && !NamesAnotherList(source, target);
             }
             return !options.CompareParagraphStyleIds ||
                    string.Equals(source.Child(W, "pStyle").Attribute(W, "val"), target.Child(W, "pStyle").Attribute(W, "val"), StringComparison.Ordinal);
@@ -1395,12 +1397,8 @@ namespace OfficeIMO.Word {
                    string.Equals(finding.Message, "Paragraph effective formatting changed.", StringComparison.Ordinal);
         }
 
-        private static void CarryDeletedParagraphNumbering(WordPackageView targetDocument, OfficeXmlNode properties) {
-            OfficeXmlNode numbering = properties.Child(W, "numPr");
-            if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(targetDocument, numId)) {
-                numbering.Remove();
-            }
-        }
+        private static void CarryDeletedParagraphNumbering(WordPackageView targetDocument, OfficeXmlNode properties) =>
+            CarryNumberingReference(NumberingCarriedInto(targetDocument), properties);
 
         private static void ApplyParagraphFormattingFinding(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
@@ -1537,7 +1535,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static OfficeXmlNode CreatePropertiesChange(OfficeXmlNode properties, string changeName, OfficeXmlNode sourceProperties, WordComparisonOptions options) {
             OfficeXmlNode change = properties.CreateElement(W, changeName);
-            string previousName = changeName == "rPrChange" ? "rPr" : "pPr";
+            string previousName = changeName.Substring(0, changeName.Length - "Change".Length);
             OfficeXmlNode previousProperties = change.CreateElement(W, previousName);
             if (!sourceProperties.IsNone) {
                 OfficeXmlNode clonedProperties = sourceProperties.Clone();
@@ -1551,6 +1549,8 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode child in clonedProperties.Children().ToList()) {
                     previousProperties.Append(child.Clone());
                 }
+                if (previousProperties.Child(W, "numPr").Exists &&
+                    NumberingCarriedInto(WordPackageView.OwnedPartContaining(properties)?.Package) is { } carried) CarryNumberingReference(carried, previousProperties);
             }
 
             change.Append(previousProperties);
@@ -1675,11 +1675,6 @@ namespace OfficeIMO.Word {
                 return;
             }
             foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
-        }
-
-        private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
-            OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
-            return root.Exists && root.Children().ToList().Any(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);
         }
 
         private static OfficeXmlNode InsertDeletedParagraph(WordPackageView targetDocument, RedlineParagraphList targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options, string? moveName = null, OfficeXmlNode beforeTable = default) {
@@ -2220,6 +2215,18 @@ namespace OfficeIMO.Word {
         /// <summary>The paragraphs of a document's stories in order, with each story's own paragraphs listed once.</summary>
         private sealed class RedlineParagraphList : List<RedlineParagraphEntry> {
             private Dictionary<string, List<RedlineParagraphEntry>>? _stories;
+
+            /// <summary>The formatting of each story's last paragraph, by the story's container, as it was before any change was tracked.</summary>
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> EndProperties { get; } = new();
+
+            /// <summary>Keeps <see cref="EndProperties"/>. A story that doesn't end with a paragraph has none.</summary>
+            internal void KeepEndProperties() {
+                foreach (OfficeXmlNode container in this.Select(entry => entry.Container).Distinct()) {
+                    OfficeXmlNode last = container.LastChild;
+                    while (last.Exists && (last.Is(W, "sectPr") || IsParagraphNeighbor(last))) last = last.PreviousSibling;
+                    if (last.Is(W, "p")) EndProperties[container] = last.Child(W, "pPr").Exists ? last.Child(W, "pPr").Clone() : default;
+                }
+            }
 
             /// <summary>The paragraphs of one story. Call it only when the list is complete.</summary>
             internal IReadOnlyList<RedlineParagraphEntry> Story(string partKey) {

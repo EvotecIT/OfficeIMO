@@ -148,6 +148,9 @@ public sealed class ReaderHandlerRegistration {
     /// </summary>
     public long? MaxInputBytesCeiling { get; set; }
 
+    /// <summary>Ceiling applied before buffering when the read uses <see cref="ReaderOptions.CreateSafeIngestion"/>.</summary>
+    internal long? SafeIngestionMaxInputBytes { get; set; }
+
     /// <summary>
     /// Optional number of leading bytes required by <see cref="ResolveMaxInputBytesFromPrefix"/>.
     /// Core reads this bounded prefix before completing a stream snapshot so a shared extension can

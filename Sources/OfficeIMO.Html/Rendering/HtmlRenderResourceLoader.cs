@@ -116,7 +116,7 @@ public sealed partial class HtmlResourceSession {
             manifest,
             options,
             diagnostics ?? new HtmlDiagnosticReport(),
-            HtmlConversionLimits.UntrustedDefaults,
+            HtmlConversionLimits.Default,
             cancellationToken);
 
     /// <summary>Resolves a manifest asynchronously using one operation-scoped session.</summary>
@@ -129,7 +129,7 @@ public sealed partial class HtmlResourceSession {
             manifest,
             options,
             diagnostics ?? new HtmlDiagnosticReport(),
-            HtmlConversionLimits.UntrustedDefaults,
+            HtmlConversionLimits.Default,
             cancellationToken);
 
     internal void MarkAttempted(HtmlResourceReference reference) {

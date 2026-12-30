@@ -568,6 +568,16 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        // A chart is laid out for the size the group gives it, and one outside the sizes of the chart renderer is scaled evenly.
+        private static void AddNativeGroupChart(OfficeDrawing scene, OfficeXmlNode frame, WordParagraph run,
+            double x, double y, double width, double height, WordPdfExportOptions? options) {
+            double scale = Math.Max(1D, Math.Max(MinNativeWordChartWidthPoints / width, MinNativeWordChartHeightPoints / height));
+            scale = Math.Min(scale, MaxNativeWordChartWidthPoints / Math.Max(width, height));
+            var size = (width * scale, height * scale);
+            if (PrepareNativeChart(new WordChart(run._document, run, frame), options, "shape group chart", size) is not { Width: > 0D, Height: > 0D } drawing) return;
+            scene.AddEffectDrawing(drawing, OfficeTransform.Scale(width / drawing.Width, height / drawing.Height).Then(OfficeTransform.Translate(x, y)));
+        }
+
         private const double MaximumNativeGroupOverhang = 0.5D;
 
         private static bool TryAddNativeGroupChildren(NativeGroupScene scene, OfficeXmlNode group,
@@ -587,19 +597,20 @@ namespace OfficeIMO.Word.Pdf {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 bool nested = child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "grpSp";
                 bool picture = child.Is(WordXml.Pic, "pic");
-                if (!nested && !picture && !child.Is(Wps, "wsp")) {
+                bool chart = child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "graphicFrame" && WordChart.IsChartFrame(child);
+                if (!nested && !picture && !chart && !child.Is(Wps, "wsp")) {
                     if (child.LocalName is "cNvPr" or "cNvGrpSpPr" or "grpSpPr" or "extLst") continue;
                     return false;
                 }
                 OfficeXmlNode properties = child.Elements().FirstOrDefault(item => item.LocalName == (nested ? "grpSpPr" : "spPr"));
-                OfficeXmlNode childTransform = properties.IsNone ? default : properties.Elements().FirstOrDefault(item => item.LocalName == "xfrm");
+                OfficeXmlNode childTransform = chart ? child.Elements().FirstOrDefault(item => item.LocalName == "xfrm") : properties.IsNone ? default : properties.Elements().FirstOrDefault(item => item.LocalName == "xfrm");
                 OfficeXmlNode offset = childTransform.IsNone ? default : childTransform.Child(A, "off");
                 OfficeXmlNode extent = childTransform.IsNone ? default : childTransform.Child(A, "ext");
                 if (extent.Int64Attr("cx") is not long ew || extent.Int64Attr("cy") is not long eh || ew < 0 || eh < 0 || ew == 0 && eh == 0) return false;
                 double x = left + ((offset.Int64Attr("x") ?? 0L) - cx) * width / cw;
                 double y = top + ((offset.Int64Attr("y") ?? 0L) - cy) * height / ch;
                 double w = Math.Max(0.01D, ew * width / cw), h = Math.Max(0.01D, eh * height / ch);
-                double rotation = nested ? 0D : (childTransform.Int32Attr("rot") ?? 0) / 60000D;
+                double rotation = nested || chart ? 0D : (childTransform.Int32Attr("rot") ?? 0) / 60000D;
                 OfficeTransform turn = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);
                 // Rounded child coordinates, or a hairline drawn a little thicker than its group, can pass the frame by a fraction of a point.
                 // Word shows all of a child that passes it further.
@@ -614,6 +625,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (nested) {
                     if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, depth + 1, ref imageCount)) return false;
+                } else if (chart) {
+                    AddNativeGroupChart(scene.Drawing, child, run, x, y, w, h, options);
                 } else {
                     bool flipH = ParseBoolean(childTransform.Attr("flipH")) == true, flipV = ParseBoolean(childTransform.Attr("flipV")) == true;
                     if (picture) {

@@ -151,6 +151,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 }
 
                 if (nestedSubstreamDepth > 0) {
+                    BiffChartMetadataReader.NoteCachedValue(type, offset, workbookStream, chartRecords);
                     ReadNestedChartRecord(new BiffRecord(type, offset, payload), sheet.Name, chartMetadataState,
                         externSheets, externalReferences, sheetNames, definedNames, chartRecords, drawingRecords,
                         formulaTokenRecords, unsupportedFeatures, preservedFeatureRecords, diagnostics, options, decodedImageBudget);

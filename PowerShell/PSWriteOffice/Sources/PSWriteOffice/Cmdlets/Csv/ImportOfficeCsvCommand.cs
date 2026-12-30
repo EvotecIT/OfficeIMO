@@ -246,7 +246,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public CsvCompressionType CompressionType { get; set; } = CsvCompressionType.Auto;
 
-    /// <summary>Maximum decompressed bytes to read from compressed CSV files.</summary>
+    /// <summary>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
@@ -469,7 +469,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                     continue;
                 }
 
-                document = CsvDocument.Load(resolved, CreateReaderInputOptions(), _cancellation.Token);
+                document = CsvDocument.Load(resolved, CreateMaterializedInputOptions(resolved), _cancellation.Token);
                 _rowWriter.Reset();
                 WriteDocumentRows(document, System.IO.Path.GetFileNameWithoutExtension(resolved));
                 WriteSkippedRecords(resolved, document.ParseErrors);
@@ -583,6 +583,18 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                 yield return resolvedPath;
             }
         }
+    }
+
+    // Streamed reads scale the decompressed limit themselves; loads into memory get the same limit from the file size.
+    private CsvLoadOptions CreateMaterializedInputOptions(string path)
+    {
+        var options = CreateReaderInputOptions();
+        if (!MaxDecompressedBytes.HasValue)
+        {
+            options.MaxDecompressedBytes = Math.Max(CsvLoadOptions.DefaultMaxInputBytes, new FileInfo(path).Length * 200);
+        }
+
+        return options;
     }
 
     private CsvLoadOptions CreateReaderInputOptions()

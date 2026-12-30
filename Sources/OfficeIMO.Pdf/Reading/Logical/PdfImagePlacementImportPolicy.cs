@@ -116,7 +116,7 @@ internal sealed class PdfImagePlacementCrop {
 /// Keeps reverse-conversion adapters from embedding raw pixels that the source PDF
 /// made invisible through placement clipping or an unsupported graphics state.
 /// </summary>
-internal static class PdfImagePlacementImportPolicy {
+internal static partial class PdfImagePlacementImportPolicy {
     private const double GeometryTolerance = 0.001D;
 
     internal static bool HasVisiblePlacement(PdfLogicalPage page, PdfLogicalImage image) {
@@ -259,24 +259,27 @@ internal static class PdfImagePlacementImportPolicy {
         bytes = Array.Empty<byte>();
         mimeType = "image/png";
         fileExtension = ".png";
-        if (!source.IsImageFile) return false;
-        // The placement matrix positions PDF image samples; EXIF orientation would move pixels the crop fractions select.
-        if (!OfficeRasterImageDecoder.TryDecode(
-                source.EncodedBytes,
-                options: new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
-                out OfficeRasterImage? raster,
-                out _) || raster == null) return false;
+        return DecodeForCrop(image, CancellationToken.None) is OfficeRasterImage raster && TryCrop(raster, crop, out bytes, out _, out _);
+    }
 
+    /// <summary>Decodes an image for <see cref="TryCrop"/>, or returns null when it cannot be decoded within the raster limits.</summary>
+    internal static OfficeRasterImage? DecodeForCrop(PdfLogicalImage image, CancellationToken cancellationToken) {
+        if (!image.SourceImage.IsImageFile) return null;
+        // The placement matrix positions PDF image samples; EXIF orientation would move pixels the crop fractions select.
+        return OfficeRasterImageDecoder.TryDecode(image.SourceImage.EncodedBytes, out OfficeRasterImage? raster,
+            new OfficeRasterDecodeOptions { ApplyExifOrientation = false }, cancellationToken) ? raster : null;
+    }
+
+    /// <summary>Cuts the visible part out of a decoded image and writes it as PNG.</summary>
+    internal static bool TryCrop(OfficeRasterImage raster, PdfImagePlacementCrop crop, out byte[] bytes, out int width, out int height) {
+        bytes = Array.Empty<byte>();
         int left = ToPixels(crop.SourceLeft, raster.Width);
-        int right = ToPixels(crop.SourceRight, raster.Width);
         int top = ToPixels(crop.SourceTop, raster.Height);
-        int bottom = ToPixels(crop.SourceBottom, raster.Height);
-        int width = raster.Width - left - right;
-        int height = raster.Height - top - bottom;
+        width = raster.Width - left - ToPixels(crop.SourceRight, raster.Width);
+        height = raster.Height - top - ToPixels(crop.SourceBottom, raster.Height);
         if (width <= 0 || height <= 0) return false;
 
-        OfficeRasterImage visible = OfficeRasterTransforms.Crop(raster, left, top, width, height);
-        bytes = OfficePngWriter.Encode(visible);
+        bytes = OfficePngWriter.Encode(OfficeRasterTransforms.Crop(raster, left, top, width, height));
         return bytes.Length > 0;
     }
 

@@ -87,6 +87,7 @@ internal static partial class HtmlReaderAdapter {
         HtmlConversionDocument conversionDocument = ParseConversionDocument(
             html,
             effectiveHtmlOptions,
+            effective.StrictFormatLimits,
             effectiveHtmlOptions.HtmlToMarkdownOptions?.BaseUri,
             cancellationToken);
         string markdown = conversionDocument.ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions, cancellationToken).ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions?.Output);
@@ -138,9 +139,9 @@ internal static partial class HtmlReaderAdapter {
         }
     }
 
-    private static HtmlLoadOptions CreateConversionOptions(ReaderHtmlOptions options, Uri? projectionBaseUri) {
+    private static HtmlLoadOptions CreateConversionOptions(ReaderHtmlOptions options, bool strict, Uri? projectionBaseUri) {
         HtmlLoadOptions conversionOptions = options.LoadOptions?.Clone()
-            ?? HtmlLoadOptions.UntrustedDefaults;
+            ?? (strict ? HtmlLoadOptions.UntrustedDefaults : new HtmlLoadOptions());
         conversionOptions.BodyContentsOnly = false;
         conversionOptions.IncludeNormalizedHtml = false;
         if (projectionBaseUri != null) conversionOptions.BaseUri = projectionBaseUri;
@@ -154,9 +155,9 @@ internal static partial class HtmlReaderAdapter {
         return conversionOptions;
     }
 
-    private static HtmlConversionDocument ParseConversionDocument(string html, ReaderHtmlOptions options, Uri? projectionBaseUri, CancellationToken cancellationToken) {
+    private static HtmlConversionDocument ParseConversionDocument(string html, ReaderHtmlOptions options, bool strict, Uri? projectionBaseUri, CancellationToken cancellationToken) {
         try {
-            return HtmlConversionDocument.Parse(html, CreateConversionOptions(options, projectionBaseUri), cancellationToken);
+            return HtmlConversionDocument.Parse(html, CreateConversionOptions(options, strict, projectionBaseUri), cancellationToken);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html &&
             exception.Code == HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded
             && options.HtmlToMarkdownOptions?.MaxInputCharacters.HasValue == true) {

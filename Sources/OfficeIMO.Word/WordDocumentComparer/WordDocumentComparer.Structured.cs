@@ -184,6 +184,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
+            result.KeepPlacements();
             result.RemoveWhere(finding =>
                 (hasIncludedScopes && !options.IncludedScopes!.Contains(finding.Scope)) ||
                 (hasExcludedScopes && options.ExcludedScopes!.Contains(finding.Scope)));

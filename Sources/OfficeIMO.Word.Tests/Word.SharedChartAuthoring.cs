@@ -32,6 +32,103 @@ public sealed class WordSharedChartAuthoringTests {
         }
     }
 
+    [Fact]
+    public void ThePercentAxisFollowsTheChartType() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.ColumnStacked100, Data(OfficeChartType.ColumnStacked100, 0));
+        Assert.Equal("0%", ValueFormat());
+
+        // A format of the caller stays while the chart keeps its type.
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "General");
+        chart.UpdateData(Data(OfficeChartType.ColumnStacked100, 5));
+        Assert.Equal("General", ValueFormat());
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "0%");
+
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Results", new[] { 1d, 2d }) { ChartType = OfficeChartType.ColumnClustered } }));
+        Assert.Equal("General", ValueFormat());
+
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "0%");
+        chart.UpdateData(Data(OfficeChartType.ColumnClustered, 5));
+        Assert.Equal("0%", ValueFormat());
+
+        // An axis that no series used says nothing about the type before.
+        WordChartXml.Edit(document, chart, space => {
+            C.ValueAxis unused = (C.ValueAxis)space.Descendants<C.ValueAxis>().Single().CloneNode(true);
+            unused.AxisId!.Val = 987654U;
+            unused.AxisPosition!.Val = C.AxisPositionValues.Right;
+            unused.NumberingFormat!.FormatCode = "General";
+            space.Descendants<C.PlotArea>().Single().InsertAfter(unused, space.Descendants<C.ValueAxis>().Single());
+        });
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Results", new[] { 1d, 2d }) { ChartType = OfficeChartType.ColumnClustered },
+            new OfficeSeries("Share", new[] { 3d, 4d }) { ChartType = OfficeChartType.ColumnStacked100, AxisGroup = OfficeChartAxisGroup.Secondary }
+        }));
+        Assert.Equal("0%", WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).NumberingFormat!.FormatCode!.Value);
+
+        string? ValueFormat() => WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode!.Value;
+    }
+
+    [Fact]
+    public void ATrendlineInTheChartDataIsSavedAndFollowsUpdates() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Scatter, Trend(new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 3, displayEquation: true, color: OfficeColor.Parse("C00000")) { Forward = 2 }));
+        C.Trendline saved = WordChartXml.Read(chart).Descendants<C.Trendline>().Single();
+        Assert.Equal(C.TrendlineValues.Polynomial, saved.TrendlineType!.Val!.Value);
+        Assert.Equal(3, (int)saved.PolynomialOrder!.Val!.Value);
+        Assert.Equal(2D, saved.Forward!.Val!.Value);
+        Assert.True(saved.DisplayEquation!.Val!.Value);
+        Assert.False(saved.DisplayRSquaredValue!.Val!.Value); // Word shows R squared when this is left out.
+        Assert.Contains("C00000", saved.OuterXml);
+
+        chart.UpdateData(Trend(null));
+        Assert.Single(WordChartXml.Read(chart).Descendants<C.Trendline>());
+        chart.UpdateData(Trend(new OfficeChartTrendline(OfficeChartTrendlineType.Linear)));
+        Assert.Equal(C.TrendlineValues.Linear, WordChartXml.Read(chart).Descendants<C.Trendline>().Single().TrendlineType!.Val!.Value);
+        Assert.Empty(document.ValidateDocument());
+
+        OfficeChartData Trend(OfficeChartTrendline? line) => new(new[] { "1", "2", "3", "4" }, new[] {
+            new OfficeSeries("Rope", new[] { 2d, 4, 5, 9 }) { XValues = new[] { 1d, 2, 3, 4 }, Trendline = line } });
+    }
+
+    [Fact]
+    public void AnUnchangedTrendlineKeepsItsOwnLabelInADataUpdate() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Scatter, Data(OfficeColor.Accent1));
+        WordChartXml.Edit(document, chart, space => {
+            C.Trendline first = space.Descendants<C.Trendline>().Single();
+            first.InsertAfterSelf(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Exponential }));
+            first.Append(new C.TrendlineLabel(new C.Layout(new C.ManualLayout(new C.Left { Val = 0.1 }, new C.Top { Val = 0.2 }))));
+        });
+
+        // The color by its name, and as it is read from the theme of the document.
+        foreach (OfficeColor color in new[] { OfficeColor.Accent1, document.Theme.GetColor(OfficeColorRole.Accent1)!.Value }) {
+            chart.UpdateData(Data(color));
+            C.ChartSpace saved = WordChartXml.Read(chart);
+            Assert.Equal(2, saved.Descendants<C.Trendline>().Count());
+            Assert.Equal(0.1, saved.Descendants<C.Left>().Single().Val!.Value);
+        }
+        Assert.Empty(document.ValidateDocument());
+
+        chart.UpdateData(Data(OfficeColor.Parse("C00000")));
+        Assert.Contains("C00000", WordChartXml.Read(chart).Descendants<C.Trendline>().Single().OuterXml);
+
+        static OfficeChartData Data(OfficeColor color) => new(new[] { "1", "2", "3" }, new[] {
+            new OfficeSeries("Rope", new[] { 2d, 4, 5 }) { XValues = new[] { 1d, 2, 3 },
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, color: color) } });
+    }
+
+    [Fact]
+    public void ContourAndSplitPieChartsAreDrawnLikeOffice() {
+        using WordDocument document = WordDocument.Create();
+        WordChart contour = document.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "1", "2" }, new[] {
+            new OfficeSeries("A", new[] { 1d, 2d }), new OfficeSeries("B", new[] { 3d, 4d }) }));
+        WordChart pie = document.AddChart(OfficeChartType.PieOfPie, Data(OfficeChartType.Pie, 0));
+
+        Assert.Equal(C.TickLabelPositionValues.None, WordChartXml.Read(contour).Descendants<C.ValueAxis>().Single().GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
+        Assert.Single(WordChartXml.Read(pie).Descendants<C.SeriesLines>());
+        Assert.Empty(document.ValidateDocument());
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

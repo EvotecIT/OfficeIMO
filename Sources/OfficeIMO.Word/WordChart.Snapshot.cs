@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordChart {
-        private const uint MaxCachedChartPoints = 10000U;
+        private const uint MaxCachedChartPoints = 1_000_000U;
 
         /// <summary>
         /// Tries to create a dependency-free chart snapshot from cached Word chart data.
