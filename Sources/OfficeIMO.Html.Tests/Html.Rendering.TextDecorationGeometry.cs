@@ -77,23 +77,155 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("Pattern", string.Concat(pdf.Pages.Select(p => p.ExtractText())).Trim());
     }
 
+    [Theory]
+    [InlineData(12D, 1D, 1D)]
+    [InlineData(20D, 2D, 1D)]
+    [InlineData(24D, 2D, 2D)]
+    [InlineData(32D, 3D, 2D)]
+    [InlineData(48D, 4D, 3D)]
+    public void AutomaticUnderlineIsAsThickAndAsFarFromTheTextAsInBrowsers(double size, double thickness, double offset) {
+        var scene = RenderUnderlineFixture("<p style='font-size:" + size + "px'><a href='https://example.test'>nnn</a></p>");
+        HtmlRenderText text = Assert.Single(EnumerateCorpusVisuals(scene.Pages[0].Scene).OfType<HtmlRenderText>());
+        HtmlRenderShape line = Assert.Single(DecorationLines(scene));
+        Assert.Equal(thickness, line.Height, 6);
+        Assert.Equal(text.Y + size + offset, line.Y, 6);
+        Assert.Equal(5, line.Shape.PathCommands.Count);
+        Assert.False(scene.HasLoss);
+    }
+
+    [Theory]
+    [InlineData("", 10)]
+    [InlineData("text-decoration-skip-ink:none", 5)]
+    public void UnderlineLeavesRoomAroundDescenders(string declarations, int commands) {
+        var scene = RenderUnderlineFixture("<p style='font-size:40px'><u style='" + declarations + "'>npn</u></p>");
+        HtmlRenderText text = Assert.Single(EnumerateCorpusVisuals(scene.Pages[0].Scene).OfType<HtmlRenderText>());
+        HtmlRenderShape line = Assert.Single(DecorationLines(scene));
+        Assert.Equal(commands, line.Shape.PathCommands.Count);
+        if (commands == 5) return;
+        double gapStart = line.Shape.PathCommands[1].Point.X, gapEnd = line.Shape.PathCommands[5].Point.X;
+        // The gap lies within the middle letter apart from the thickness kept free on both sides.
+        double letter = text.TextAdvanceWidth!.Value / 3D;
+        Assert.InRange(gapStart, letter - 4D, letter * 1.5D);
+        Assert.InRange(gapEnd, letter + 8D, letter * 2D + 4D);
+    }
+
     [Fact]
-    public void TextDecorationBidiControlsRetainAutomaticPaintAndReportTheSpecialization() {
-        var scene = HtmlRenderTestDriver.Render("<span style='text-decoration:underline 3px solid red;text-underline-offset:8px'>\u202Eabc\u202C</span>", new HtmlRenderOptions());
-        Assert.Contains(scene.NativeDiagnostics, d => d.Code == "HtmlRenderTextDecorationThicknessApproximated"
-            && d.Detail?.Contains("bidi", StringComparison.Ordinal) == true);
-        Assert.DoesNotContain(scene.Pages.SelectMany(p => EnumerateCorpusVisuals(p.Scene)).OfType<HtmlRenderShape>(),
-            s => s.Source?.Contains(":decoration:", StringComparison.Ordinal) == true);
+    public void LinkUnderlineStaysOnTheBaselineOfTheLinkUnderASuperscript() {
+        HtmlRenderDocument inside = RenderUnderlineFixture("<p><a href='https://example.test'>note<sup>1</sup></a></p>");
+        HtmlRenderText superscript = Assert.Single(inside.Pages[0].Visuals.OfType<HtmlRenderText>(), item => item.Text == "1");
+        HtmlRenderShape underline = Assert.Single(DecorationLines(inside));
+        Assert.Equal(superscript.X + superscript.TextAdvanceWidth!.Value, underline.X + underline.Width, 3);
+        var raised = DecorationLines(RenderUnderlineFixture("<p><u>note</u><sup><a href='https://example.test'>1</a></sup></p>"));
+        Assert.True(raised[1].Y < raised[0].Y - 2D);
+    }
+
+    [Fact]
+    public void DeletedLinkKeepsItsOwnUnderlineAndTheLineThroughAroundIt() {
+        var lines = DecorationLines(RenderUnderlineFixture("<p><del style='color:red'>a <a href='https://example.test'>nn</a></del></p>"));
+        HtmlRenderShape[] link = lines.Skip(lines.Length - 2).ToArray();
+        Assert.EndsWith(":underline", link[0].Source);
+        Assert.Equal(OfficeColor.FromRgb(0, 0, 238), link[0].Shape.FillColor);
+        Assert.EndsWith(":line-through", link[1].Source);
+        Assert.Equal(OfficeColor.Red, link[1].Shape.FillColor);
+    }
+
+    [Theory]
+    [InlineData("\u202Eabc\u202C")]
+    [InlineData("\u05E7\u05D9\u05E9\u05D5\u05E8")]
+    public void TextDecorationPaintsUnderRightToLeftText(string value) {
+        var scene = HtmlRenderTestDriver.Render("<span style='text-decoration:underline 3px solid red;text-underline-offset:8px'>" + value + "</span>", new HtmlRenderOptions());
+        Assert.NotEmpty(DecorationLines(scene));
+        Assert.All(DecorationLines(scene), line => Assert.Equal(3D, line.Height, 6));
+        Assert.DoesNotContain(scene.NativeDiagnostics, d => d.Code == "HtmlRenderTextDecorationThicknessApproximated");
     }
 
     [Theory]
     [InlineData("text-decoration:underline from-font", "from-font")]
     [InlineData("text-decoration-line:underline;text-decoration-thickness:FROM-FONT", "from-font")]
     [InlineData("text-decoration:overline 3px;writing-mode:vertical-rl", "vertical")]
-    [InlineData("text-decoration:underline 3px;text-decoration-skip-ink:all", "skipping")]
     public void SpecializedDecorationGeometryRetainsActionableLoss(string declarations, string detail) {
         var scene = HtmlRenderTestDriver.Render("<span style='" + declarations + "'>Boundary</span>", new HtmlRenderOptions());
         Assert.Contains(scene.NativeDiagnostics, d => d.Code == "HtmlRenderTextDecorationThicknessApproximated" && d.Detail?.Contains(detail, StringComparison.Ordinal) == true);
         Assert.True(scene.HasLoss);
+    }
+
+    [Fact]
+    public void OneLineRunsUnderAllWordsOfAJustifiedLink() {
+        HtmlRenderDocument scene = RenderUnderlineFixture("<p style='width:300px;text-align:justify'>"
+            + "<a href='https://example.test'>one two <b>three four</b> <s>five six</s> seven eight nine ten eleven twelve thirteen</a></p>");
+        HtmlRenderText[] words = scene.Pages[0].Visuals.OfType<HtmlRenderText>().ToArray();
+        double firstLine = words[0].LayoutY;
+
+        HtmlRenderShape underline = Assert.Single(DecorationLines(scene), line => line.LayoutY == firstLine && line.Source!.EndsWith(":underline", StringComparison.Ordinal));
+        Assert.Equal(words[0].X, underline.X, 3);
+        Assert.Equal(300D, underline.Width, 1);
+        // Browsers draw a line through text above the text, and an underline below it.
+        HtmlRenderVisual[] order = scene.Pages[0].Visuals.ToArray();
+        HtmlRenderShape through = Assert.Single(DecorationLines(scene), line => line.Source!.EndsWith(":line-through", StringComparison.Ordinal));
+        Assert.True(Array.IndexOf(order, underline) < Array.IndexOf(order, words[0]));
+        Assert.True(Array.IndexOf(order, through) > Array.IndexOf(order, words.Last(word => word.Text.Contains("six", StringComparison.Ordinal))));
+    }
+
+    [Fact]
+    public void UnderlineOfALinkIsPaintedOverTheBackgroundOfItsGeneratedText() {
+        HtmlRenderDocument scene = RenderUnderlineFixture(
+            "<style>a::after{content:'nn';background:yellow;padding-bottom:8px}</style><p><a href='https://example.test'>nn</a></p>");
+        HtmlRenderVisual[] order = scene.Pages[0].Visuals.ToArray();
+        HtmlRenderShape background = Assert.Single(order.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.Yellow);
+
+        HtmlRenderShape underline = Assert.Single(DecorationLines(scene), line => line.X + line.Width > background.X + 1D);
+        Assert.Equal(background.X + background.Width, underline.X + underline.Width, 3);
+        Assert.True(Array.IndexOf(order, underline) > Array.IndexOf(order, background));
+    }
+
+    [Fact]
+    public void WavyUnderlineGoesOnThroughPartsWithAPdfTag() {
+        HtmlRenderDocument scene = RenderUnderlineFixture("<p><a href='https://example.test'"
+            + " style='text-decoration-style:wavy;-officeimo-pdf-tag-type:section'>nn <span>nn</span></a></p>");
+
+        Assert.Single(DecorationLines(scene));
+    }
+
+    [Fact]
+    public void VeryLongDottedUnderlineIsKeptInSeveralShapes() {
+        // Each half fits the limit of one shape, about 131,000 pixels; the whole line doesn't.
+        string half = new string('n', 1000);
+        HtmlRenderShape[] line = DecorationLines(RenderUnderlineFixture("<p style='white-space:nowrap;letter-spacing:100px;overflow:hidden'>"
+            + "<a href='https://example.test' style='text-decoration:underline dotted 1px'>" + half + "<span>" + half + "</span></a></p>"))
+            .OrderBy(shape => shape.X).ToArray();
+
+        Assert.Equal(2, line.Length);
+        Assert.Equal(line[0].X + line[0].Width, line[1].X, 3);
+        Assert.True(line[0].Width + line[1].Width > 200000D);
+        // The first shape ends after a whole dot and space.
+        Assert.Equal(0D, Math.IEEERemainder(line[0].Width, 2D), 6);
+    }
+
+    [Theory]
+    [InlineData("auto", 5)]
+    [InlineData("all", 10)]
+    public void UnderlineLeavesRoomAroundIdeographsOnlyWhenAskedForAllGaps(string skipInk, int commands) {
+        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+        // The ideograph gets the outline of the letter p, glyph 107, which reaches below the line.
+        byte[] characters = CreateHtmlRenderFormat12Cmap(0x7530);
+        characters[39] = 107;
+        int record = 12;
+        while (System.Text.Encoding.ASCII.GetString(font, record, 4) != "cmap") record += 16;
+        characters.CopyTo(font, (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(record + 8)));
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
+        options.Fonts.Add("Ideographs", font);
+
+        HtmlRenderDocument scene = HtmlRenderTestDriver.Render(
+            "<p style='font:40px Ideographs'><u style='text-decoration-skip-ink:" + skipInk + "'>\u7530\u7530</u></p>", options);
+
+        Assert.Equal(commands, Assert.Single(DecorationLines(scene)).Shape.PathCommands.Count);
+    }
+
+    private static HtmlRenderDocument RenderUnderlineFixture(string html) {
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
+        options.Fonts.Add("Fixture", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+        return HtmlRenderTestDriver.Render("<style>body{font:16px Fixture}</style>" + html, options);
     }
 }

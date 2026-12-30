@@ -28,8 +28,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.Equal(href, run.LinkUri);
             Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
         });
-        Assert.Equal(2, bands.Length);
-        Assert.Equal(20D, bands.Sum(band => band.Width), 6);
+        Assert.Equal(20D, Assert.Single(bands).Width, 6);
         Assert.All(bands, band => Assert.Equal(OfficeColor.FromRgb(0, 0, 238), band.Shape.FillColor));
         Assert.Empty(DecorationLines(plain));
         OfficeDrawing drawing = Assert.Single(linked.Pages).CreateDrawing();

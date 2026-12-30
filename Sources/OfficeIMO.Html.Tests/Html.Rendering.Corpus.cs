@@ -25,42 +25,46 @@ public sealed partial class HtmlRenderingTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1600D });
         HtmlRenderText[] text = rendered.Pages.SelectMany(page => EnumerateCorpusVisuals(page.Scene))
             .OfType<HtmlRenderText>().ToArray();
+        IEnumerable<HtmlRenderShape> Underlines(HtmlRenderText item) => DecorationLines(rendered).Where(line =>
+            line.Source!.EndsWith(":underline", StringComparison.Ordinal) && line.LayoutY == item.LayoutY
+            && line.X <= item.X + 0.01D && line.X + line.Width > item.X + 1D);
+        bool Underlined(HtmlRenderText item, OfficeColor color) => Underlines(item).Any(line => line.Shape.FillColor == color);
+        bool Plain(HtmlRenderText item) => !Underlines(item).Any();
 
         HtmlRenderText defaultLink = Assert.Single(text, item => item.Text == "Default link");
         Assert.Equal(OfficeColor.FromRgb(0, 0, 238), defaultLink.Color);
-        Assert.Equal(OfficeTextDecorationStyle.Single, defaultLink.UnderlineStyle);
+        Assert.True(Underlined(defaultLink, OfficeColor.FromRgb(0, 0, 238)));
 
         HtmlRenderText plainLink = Assert.Single(text, item => item.Text == "Plain link");
         Assert.Equal(OfficeColor.FromRgb(0x44, 0x44, 0x44), plainLink.Color);
-        Assert.Equal(OfficeTextDecorationStyle.None, plainLink.UnderlineStyle);
+        Assert.True(Plain(plainLink));
 
-        Assert.Equal(OfficeTextDecorationStyle.Single,
-            Assert.Single(text, item => item.Text == "Restored underline").UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.None,
-            Assert.Single(text, item => item.Text == "Removed underline").UnderlineStyle);
+        Assert.True(Underlined(Assert.Single(text, item => item.Text == "Restored underline"), OfficeColor.FromRgb(0, 0, 238)));
+        Assert.True(Plain(Assert.Single(text, item => item.Text == "Removed underline")));
 
         HtmlRenderText decoratedLink = Assert.Single(text, item => item.Text == "Decorated link");
-        Assert.Equal(OfficeTextDecorationStyle.Dotted, decoratedLink.UnderlineStyle);
-        Assert.Equal(OfficeColor.Red, decoratedLink.DecorationColor);
+        Assert.True(Underlined(decoratedLink, OfficeColor.Red));
+        // Every dot is a square of its own.
+        Assert.All(Underlines(decoratedLink), line => Assert.Equal(line.Height, line.Shape.PathCommands[1].Point.X - line.Shape.PathCommands[0].Point.X, 6));
 
         HtmlRenderText nestedLink = Assert.Single(text, item => item.Text == "Nested link");
         Assert.Equal(OfficeColor.FromRgb(0, 0, 238), nestedLink.Color);
-        Assert.Equal(OfficeTextDecorationStyle.Single, nestedLink.UnderlineStyle);
+        Assert.True(Underlined(nestedLink, OfficeColor.FromRgb(0, 0, 238)));
         HtmlRenderText redLink = Assert.Single(text, item => item.Text == "Nested red link");
         Assert.Equal(OfficeColor.Red, redLink.Color);
-        Assert.Equal(OfficeTextDecorationStyle.Single, redLink.UnderlineStyle);
+        Assert.True(Underlined(redLink, OfficeColor.FromRgb(0, 0, 238)));
         HtmlRenderText atomicLink = Assert.Single(text, item => item.Text == "Atomic link");
         Assert.Equal(OfficeColor.FromRgb(0, 0, 238), atomicLink.Color);
-        Assert.Equal(OfficeTextDecorationStyle.None, atomicLink.UnderlineStyle);
+        Assert.True(Plain(atomicLink));
         foreach (string label in new[] { "Reverted link", "Layer reverted link" }) {
             HtmlRenderText revertedLink = Assert.Single(text, item => item.Text == label);
             Assert.Equal(OfficeColor.FromRgb(0, 0, 238), revertedLink.Color);
-            Assert.Equal(OfficeTextDecorationStyle.Single, revertedLink.UnderlineStyle);
+            Assert.True(Underlined(revertedLink, OfficeColor.FromRgb(0, 0, 238)));
         }
 
         HtmlRenderText anchor = Assert.Single(text, item => item.Text == "Anchor without href");
         Assert.Equal(OfficeColor.FromRgb(0x44, 0x44, 0x44), anchor.Color);
-        Assert.Equal(OfficeTextDecorationStyle.None, anchor.UnderlineStyle);
+        Assert.True(Plain(anchor));
     }
 
     [Theory]
