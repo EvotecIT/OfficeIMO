@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 0,
+  "pr": 5213,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "PDF files and page images of Word documents draw a drawing canvas as a whole: charts, shapes, text boxes, pictures and groups keep their place, size and order in it. Parts of a canvas or shape group that cannot be drawn are left out with a warning, and the rest is kept."
 }
