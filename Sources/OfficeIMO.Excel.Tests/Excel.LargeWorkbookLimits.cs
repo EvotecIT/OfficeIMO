@@ -153,6 +153,20 @@ public sealed class ExcelLargeWorkbookLimitTests {
     }
 
     [Theory]
+    [InlineData(ExcelPdfWorksheetLayoutMode.WorksheetCanvas, 60_001, 200)]
+    [InlineData(ExcelPdfWorksheetLayoutMode.FlowTable, 50_001, 40)]
+    public void PdfExportRefusesHugeAlmostEmptyRangesByDefault(ExcelPdfWorksheetLayoutMode layout, int lastRow, int lastColumn) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("First");
+        sheet.Cell(lastRow, lastColumn).Value("Last");
+
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = layout }));
+
+        Assert.Contains("used or empty", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("$1")]
     [InlineData("$1 r=\"1\"")]
     public void PdfExportCountsCellsWithoutAReference(string cell) {

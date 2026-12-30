@@ -21,6 +21,8 @@ internal sealed class PdfUnderstandingWorkBudget {
 
     internal long Maximum => _maximum;
     internal long Consumed => _consumed;
+    /// <summary>True once a charge was refused, until the budget is restarted.</summary>
+    internal bool IsExhausted { get; private set; }
     internal CancellationToken CancellationToken => Volatile.Read(ref _operationCompleted) == 0
         ? _cancellationToken
         : CancellationToken.None;
@@ -35,9 +37,11 @@ internal sealed class PdfUnderstandingWorkBudget {
         try {
             next = checked(_consumed + units);
         } catch (OverflowException) {
+            IsExhausted = true;
             throw PdfReadLimit.Exceeded(_limitName, _maximum, long.MaxValue);
         }
         if (next > _maximum) {
+            IsExhausted = true;
             throw PdfReadLimit.Exceeded(_limitName, _maximum, next);
         }
         _consumed = next;
@@ -45,6 +49,11 @@ internal sealed class PdfUnderstandingWorkBudget {
 
     /// <summary>Returns to an earlier count, for work that is discarded and done again.</summary>
     internal void Rewind(long consumed) => _consumed = Math.Min(_consumed, Math.Max(0L, consumed));
+
+    internal void Restart() {
+        _consumed = 0;
+        IsExhausted = false;
+    }
 
     internal void ThrowIfCancellationRequested() {
         if (Volatile.Read(ref _operationCompleted) == 0) {
