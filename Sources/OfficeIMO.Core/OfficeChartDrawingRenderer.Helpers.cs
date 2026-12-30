@@ -621,16 +621,21 @@ public static partial class OfficeChartDrawingRenderer {
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;
         if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType) || IsHierarchyChart(snapshot.ChartType))
             return false;
+        bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
+        // Beside a deleted axis the ranges of both groups are put together as they are plotted.
+        bool shared = hasSecondary && GetOnlyValueAxis(snapshot.Layout).HasValue;
+        if (shared) snapshot = ApplyValueAxisScales(snapshot);
         OfficeChartLayout layout = snapshot.Layout;
         bool barChart = IsBarChart(snapshot.ChartType);
-        bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
         ValueRange primary = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondary);
-        if (ExceedsAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart), 32) ||
+        // The marks of a plotted logarithmic axis follow its powers, not its units.
+        if (!(shared && primary.PowerTicks) && (ExceedsAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart), 32) ||
             ExceedsMinorAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart),
                 GetValueAxisMinorUnit(layout, barChart), barChart
                     ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None
-                    : layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None)) return true;
-        if (hasSecondary && layout.SecondaryValueAxis is OfficeChartValueAxisLayout secondary) {
+                    : layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None))) return true;
+        // Then both also have the same length and units.
+        if (hasSecondary && !shared && layout.SecondaryValueAxis is OfficeChartValueAxisLayout secondary) {
             var secondaryLayout = new OfficeChartLayout() {
                 HorizontalAxisMinimum = secondary.Minimum,
                 HorizontalAxisMaximum = secondary.Maximum,

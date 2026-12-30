@@ -297,6 +297,9 @@ public static partial class OfficeChartDrawingRenderer {
         // A display-unit label ("Thousands") sits above the top tick label and needs a little more room.
         double displayUnitBand = !barChart && (showVerticalAxisLabels && layout.ShowValueAxis &&
             !string.IsNullOrWhiteSpace(layout.VerticalAxisDisplayUnitLabel) || showSecondaryLabels && layout.SecondaryValueAxis?.DisplayUnitLabel != null) ? 4D : 0D;
+        if (displayUnitBand > 0D) displayUnitBand += Math.Max(
+            showVerticalAxisLabels && layout.ShowValueAxis && !string.IsNullOrWhiteSpace(layout.VerticalAxisDisplayUnitLabel) ? GetExtraUnitLabelHeight(WithValueAxisText(layout, horizontal: false)) : 0D,
+            showSecondaryLabels && layout.SecondaryValueAxis?.DisplayUnitLabel != null ? GetExtraUnitLabelHeight(secondaryAxis.Layout) : 0D);
         double plotTop = 18D + displayUnitBand + contentTop + topLegendHeight +
             secondaryHorizontalTitleHeight + horizontalAxisTopLabelHeight;
         double legendWidth = GetSeriesLegendWidth(legendSeries, width, layout);
