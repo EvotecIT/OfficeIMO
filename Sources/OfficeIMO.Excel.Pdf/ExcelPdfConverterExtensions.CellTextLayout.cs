@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel.Pdf {
                 plan.TextMeasurer = measurer;
                 if (FitsRowsToText(options)) {
                     plan.Geometry.AutomaticRowHeight = plan.Sheet != null
-                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column), measurer, options).GetHeight
+                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column), measurer, options, plan.FormulaValues).GetHeight
                         : CalculateAutomaticRowHeights(plan, measurer, options, document.DateSystem);
                 }
             }
@@ -48,20 +48,23 @@ namespace OfficeIMO.Excel.Pdf {
         /// The cell sizes that pictures, charts, shapes and groups are read with. The fonts of the PDF are chosen from what
         /// the sheets show, drawings included, so rows are fitted here to the fonts installed.
         /// </summary>
-        private static ExcelWorksheetGeometryIndex CreateDrawingGeometry(ExcelSheet sheet, ExcelPdfExportOptions options) {
+        private static ExcelWorksheetGeometryIndex CreateDrawingGeometry(ExcelSheet sheet, ExcelPdfExportOptions options,
+            IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) {
             ExcelWorksheetGeometryIndex geometry = ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
             if (!FitsRowsToText(options)) return geometry;
             OfficeFontInfo? font = sheet.Document.GetWorkbookDefaultFontInfo();
             var canvas = OfficeDrawingTextLayout.CreateMetrics(null);
             var measurer = new ExcelCellTextMeasurer(canvas.MeasureText, font?.FamilyName, GetDefaultTableFontSize(options), sheet.GetWorkbookFontRowHeight(),
                 font?.Size ?? 11D, PdfCore.PdfWriter.EffectiveRichFontSize);
-            geometry.AutomaticRowHeight = CreateRowHeightFitter(sheet, geometry.DefaultRowHeightPoints, column => geometry.GetColumnLength(column).ToPoints(), measurer, options).GetHeight;
+            geometry.AutomaticRowHeight = CreateRowHeightFitter(sheet, geometry.DefaultRowHeightPoints, column => geometry.GetColumnLength(column).ToPoints(), measurer, options, formulaValues).GetHeight;
             return geometry;
         }
 
         private static ExcelRowHeightFitter CreateRowHeightFitter(ExcelSheet sheet, double defaultRowHeight, Func<int, double> columnWidth, ExcelCellTextMeasurer measurer,
-            ExcelPdfExportOptions options) => new(sheet, measurer, defaultRowHeight, columnWidth, options.Culture) {
+            ExcelPdfExportOptions options, IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) => new(sheet, measurer, defaultRowHeight, columnWidth, options.Culture) {
                 Insets = options.WorksheetCellInsets is { } lookup ? (row, column) => lookup(sheet.Name, row, column) : null,
+                CalculatedText = formulaValues is { Count: > 0 } ? (row, column, style) => formulaValues.TryGetValue((row, column), out object? value)
+                    ? FormatCellValue(value, style, string.Empty, sheet.Document.DateSystem, options.Culture) : null : null,
                 // A PDF keeps text that is longer than the tallest row of Excel.
                 MaximumHeight = double.MaxValue
             };

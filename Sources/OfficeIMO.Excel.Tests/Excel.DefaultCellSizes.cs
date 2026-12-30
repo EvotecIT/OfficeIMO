@@ -97,6 +97,25 @@ public sealed class ExcelDefaultCellSizeTests {
     }
 
     [Fact]
+    public void RowsFitCalculatedTextInPdfFilesAndHiddenColumnsShownInImages() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 4).Value("one\ntwo\nthree");
+        sheet.Cell(2, 1).Formula("D1").WrapText();
+        sheet.Cell(3, 1).Value("Z");
+        sheet.Cell(4, 5).Value("A remark that needs several lines in this narrow column").WrapText();
+        sheet.SetColumnHidden(5, true);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        double middle = letters.Where(letter => letter.Value == "w").Min(letter => letter.StartBaseLine.Y);
+        Assert.InRange((middle - letters.Single(letter => letter.Value == "Z").StartBaseLine.Y) * 96D / 72D, 36D, 44D);
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:E4").CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns });
+        Assert.True(image.Rows[3].Height >= 80D);
+    }
+
+    [Fact]
     public void DrawingsCoverTheRowsFittedToTheirText() {
         using ExcelDocument document = Workbook("Calibri", 11, 15);
         ExcelSheet sheet = document.Sheets[0];

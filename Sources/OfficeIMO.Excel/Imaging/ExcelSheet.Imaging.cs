@@ -397,7 +397,9 @@ namespace OfficeIMO.Excel {
                 (text, size, family, style) => canvas.MeasureText(text, size * 96D / 72D, ExcelRangeImageRenderer.ResolveFontFamily(family), style) * 72D / 96D,
                 null, 11D, GetWorkbookFontRowHeight(), font?.Size ?? 11D, (size, _) => size * 0.65D);
             return new ExcelRowHeightFitter(this, measurer, geometry.DefaultRowHeightPoints,
-                column => geometry.GetColumnLength(column).ToPoints(), options.Culture ?? System.Globalization.CultureInfo.InvariantCulture) {
+                // Text wraps in the width a hidden column is shown with, when the image shows it.
+                column => (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) ? geometry.GetShownLength(column, horizontal: true) : geometry.GetColumnLength(column)).ToPoints(),
+                options.Culture ?? System.Globalization.CultureInfo.InvariantCulture) {
                 IndentWidth = style => ExcelRangeImageRenderer.GetIndentWidth(style, measurer.GetFontSize(style))
             };
         }

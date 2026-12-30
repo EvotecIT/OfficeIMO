@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// For XML Spreadsheet 2003 output, the measured maximum digit width of the workbook's default font at 96 DPI, which
         /// turns column widths from character units into points. When null (the default), installed font metrics are used,
-        /// with a reported seven-pixel approximation when they are unavailable.
+        /// with a reported approximation when they are unavailable.
         /// </summary>
         public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
 

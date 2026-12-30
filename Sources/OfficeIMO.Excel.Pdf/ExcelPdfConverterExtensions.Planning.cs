@@ -394,10 +394,6 @@ namespace OfficeIMO.Excel.Pdf {
                 // Finding the used cells loads the sheet's rows, after which its settings are read without parsing every cell again.
                 IReadOnlyList<string> exportRanges = GetExportRanges(sheet, workbookSheet, options);
                 ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) || options.Uses(ExcelPdfWorksheetFeatures.HeaderFooterImages)) ? metadataSheet?.GetHeaderFooter() : null;
-                var drawingGeometry = metadataSheet == null ? null : new Lazy<ExcelWorksheetGeometryIndex>(() => CreateDrawingGeometry(metadataSheet, options));
-                IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
-                    ? Array.Empty<WorksheetChartExportData>()
-                    : ReadWorksheetCharts(workbookSheet, options, sheetName, drawingGeometry);
                 // Cell-anchored omissions are reported only for the cells the export covers.
                 var omissionCells = new HashSet<string>(StringComparer.Ordinal);
                 bool wholeSheetExported = false;
@@ -413,11 +409,16 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 AddRepeatedTitleRanges(metadataSheet, admittedRanges, options);
                 cellBudget.Admit(metadataSheet, admittedRanges);
+                IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues = CalculateFormulaValues(metadataSheet, admittedRanges);
+                var drawingGeometry = metadataSheet == null ? null : new Lazy<ExcelWorksheetGeometryIndex>(() => CreateDrawingGeometry(metadataSheet, options, formulaValues));
+                IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
+                    ? Array.Empty<WorksheetChartExportData>()
+                    : ReadWorksheetCharts(workbookSheet, options, sheetName, drawingGeometry);
                 for (int rangeIndex = 0; rangeIndex < exportRanges.Count; rangeIndex++) {
                     string normalizedExportRange = NormalizeA1Range(exportRanges[rangeIndex]);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);
                     string materializedRange = materializedRanges[rangeIndex];
-                    SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
+                    SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily, formulaValues);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()
@@ -490,6 +491,7 @@ namespace OfficeIMO.Excel.Pdf {
                             PrintOptions = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.ReadPrintOptions() : null,
                             RightToLeft = rightToLeft,
                             Sheet = metadataSheet,
+                            FormulaValues = formulaValues,
                             LeavesOutBlankPages = workbookSheet?.Document.SourceLayout != null,
                             DrawingObjects = drawings
                         });

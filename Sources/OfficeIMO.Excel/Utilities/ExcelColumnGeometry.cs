@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelColumnGeometry {
         /// <summary>
         /// Uses the workbook's font-zero digit advances from supplied export faces, or an installed face when no collection is supplied.
-        /// Grid dimensions use whole-pixel digit widths; missing faces retain the seven-pixel fallback.
+        /// Grid dimensions use whole-pixel digit widths; missing faces have the width read from Excel, or seven pixels.
         /// </summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheetPart, OfficeFontFaceCollection? fonts = null) => GetMaximumDigitWidth(worksheetPart, out _, fonts);
 

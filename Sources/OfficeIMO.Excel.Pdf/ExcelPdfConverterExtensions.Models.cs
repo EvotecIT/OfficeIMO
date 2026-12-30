@@ -54,6 +54,8 @@ namespace OfficeIMO.Excel.Pdf {
             public bool LeavesOutBlankPages { get; set; }
             /// <summary>The worksheet, or null when it was read within limits.</summary>
             public ExcelSheet? Sheet { get; set; }
+            /// <summary>The calculated values of formulas that store no result, by row and column.</summary>
+            public IReadOnlyDictionary<(int Row, int Column), object?>? FormulaValues { get; set; }
             public ExcelCellTextMeasurer? TextMeasurer { get; set; }
             public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();

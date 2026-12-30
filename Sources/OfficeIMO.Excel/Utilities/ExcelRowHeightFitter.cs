@@ -53,6 +53,8 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>The space inside cells that have their own, by row and column.</summary>
         internal Func<int, int, (double Left, double Top, double Right, double Bottom)?>? Insets { get; set; }
+        /// <summary>The text of formulas that store no result, for output that calculates them, or null for other cells.</summary>
+        internal Func<int, int, ExcelCellStyleInfo, string?>? CalculatedText { get; set; }
         /// <summary>The width that the indent of a cell takes from its text, in points.</summary>
         internal Func<ExcelCellStyleInfo, double>? IndentWidth { get; set; }
         /// <summary>The tallest height given to a row.</summary>
@@ -111,7 +113,7 @@ namespace OfficeIMO.Excel.Utilities {
                     ? _sheet.GetDisplayRichText(row, column, style.Style, _sharedStringsMayHaveRuns, _runs) : Array.Empty<ExcelRichTextRun>();
                 IReadOnlyList<ExcelCellTextPart>? parts = null;
                 if (style.NeedsText || runs.Count > 0) {
-                    string text = _sheet.GetCellFormattedText(row, column, _culture);
+                    string text = CalculatedText?.Invoke(row, column, style.Style) ?? _sheet.GetCellFormattedText(row, column, _culture);
                     parts = runs.Count > 0 ? ExcelCellTextPart.FromRuns(runs, text, style.Style) : null;
                     parts ??= new[] { new ExcelCellTextPart(text, style.Style) };
                 }
