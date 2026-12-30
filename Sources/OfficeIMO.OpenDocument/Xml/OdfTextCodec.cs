@@ -67,8 +67,13 @@ internal static partial class OdfTextCodec {
     }
 
     internal static string ReadDisplayed(XElement paragraph, ref int remainingCharacters) {
-        if (!paragraph.Descendants().Any(OdfTextTraversal.IsParagraph)) return Read(paragraph, ref remainingCharacters);
-        TextSnapshot snapshot = DecodeNodes(paragraph.Nodes(), remainingCharacters);
+        bool hasParagraph = false, hasFormField = false;
+        foreach (XElement element in paragraph.Descendants()) {
+            hasParagraph |= OdfTextTraversal.IsParagraph(element);
+            hasFormField |= element.Name == FieldMark;
+        }
+        if (!hasParagraph && !hasFormField) return Read(paragraph, ref remainingCharacters);
+        TextSnapshot snapshot = DecodeNodes(paragraph.Nodes(), remainingCharacters, projectField: hasFormField ? ReadFieldMark : null);
         remainingCharacters -= snapshot.SourceCharacters;
         var builder = new StringBuilder();
         XElement? line = paragraph;
@@ -83,6 +88,23 @@ internal static partial class OdfTextCodec {
         }
         return builder.ToString();
     }
+
+    /// <summary>A check box or drop-down form field of Word, whose state LibreOffice keeps beside the text.</summary>
+    private static readonly XName FieldMark = OdfNamespaces.Field + "fieldmark";
+
+    private static string? ReadFieldMark(XElement field, string cached) {
+        if (field.Name != FieldMark) return null;
+        List<(string? Name, string? Value)> settings = field.Elements(OdfNamespaces.Field + "param")
+            .Select(static item => ((string?)item.Attribute(OdfNamespaces.Field + "name"), (string?)item.Attribute(OdfNamespaces.Field + "value"))).ToList();
+        string? Setting(string name) => settings.FirstOrDefault(item => item.Name == name).Value;
+        string type = (string?)field.Attribute(OdfNamespaces.Field + "type") ?? string.Empty;
+        if (type.EndsWith(".FORMCHECKBOX", StringComparison.Ordinal)) return CheckBoxText(OdfBoolean.ReadCompatible(Setting("Checkbox_Checked"), false));
+        return type.EndsWith(".FORMDROPDOWN", StringComparison.Ordinal) &&
+            int.TryParse(Setting("Dropdown_Selected"), NumberStyles.None, CultureInfo.InvariantCulture, out int index)
+            ? settings.Where(static item => item.Name == "Dropdown_ListEntry").ElementAtOrDefault(index).Value : null;
+    }
+
+    internal static string CheckBoxText(bool ticked) => ticked ? "\u2612" : "\u2610";
 
     internal static string ReadJoined(IEnumerable<XElement> elements) {
         int remaining = MaximumDecodedCharacters;

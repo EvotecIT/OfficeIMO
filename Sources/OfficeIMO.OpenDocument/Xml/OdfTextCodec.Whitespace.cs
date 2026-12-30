@@ -76,13 +76,13 @@ internal static partial class OdfTextCodec {
         XElement? paragraph = ParagraphOf(selected[0]);
         if (paragraph != ParagraphOf(selected[selected.Count - 1])) paragraph = null;
         var whitespace = new WhitespaceDecoder(snapshot, paragraph, selected[0], selected[selected.Count - 1]);
-        foreach (XNode node in VisibleNodes(selected, onVisit, projectField == null ? null : IsScalarField)) {
+        foreach (XNode node in VisibleNodes(selected, onVisit, projectField == null ? null : IsProjected)) {
             if (node is XText text) {
                 snapshot.Register(node, text.Value.Length);
                 if (IsCollapsibleText(text, paragraph)) whitespace.Literal(text);
                 else whitespace.Explicit(node, text.Value);
             } else if (node is XElement element) {
-                if (projectField != null && IsScalarField(element)) {
+                if (projectField != null && IsProjected(element)) {
                     var cache = new StringBuilder();
                     foreach (XText part in element.Nodes().OfType<XText>()) {
                         EnsureCapacity(cache, part.Value.Length, maximumCharacters - snapshot.SourceCharacters);
@@ -112,6 +112,8 @@ internal static partial class OdfTextCodec {
         Func<XElement, string, string?>? projectField = null) => DecodeNodes(paragraph.Nodes(), maximumCharacters, onVisit, projectField);
 
     private static bool IsScalarField(XElement element) => OdfTextField.IsField(element.Name) && !element.HasElements;
+
+    private static bool IsProjected(XElement element) => IsScalarField(element) || element.Name == FieldMark;
 
     /// <summary>A bounded, immutable text contribution map shared by native views and styled projection.</summary>
     internal sealed class TextSnapshot {

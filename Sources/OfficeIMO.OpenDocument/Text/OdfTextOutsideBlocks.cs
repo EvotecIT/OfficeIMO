@@ -148,7 +148,8 @@ internal static class OdfTextOutsideBlocks {
                 }
 
                 if (!string.IsNullOrWhiteSpace(text)) yield return new OdfOutsideText(element, next.Label, text!.Trim(), next.Kind, next.Row, next.Column);
-                if (element.HasElements) pending.Push((element.Elements().GetEnumerator(), next));
+                // The paragraphs of a text area are its value, which was read above.
+                if (element.HasElements && element.Name != OdfNamespaces.Form + "textarea") pending.Push((element.Elements().GetEnumerator(), next));
             }
         } finally {
             while (pending.Count > 0) pending.Pop().Children.Dispose();
@@ -212,10 +213,17 @@ internal static class OdfTextOutsideBlocks {
         return state.With(Region.Outside, state.Label ?? (cell == null ? null : "Cell " + cell), state.Kind);
     }
 
+    /// <summary>
+    /// What a form control shows: its value or label, with the state of a check box or radio button. The chosen entries of a
+    /// list are its option elements.
+    /// </summary>
     internal static string? ReadFormField(XElement field) {
         XNamespace form = OdfNamespaces.Form;
         string? Attribute(string name) => (string?)field.Attribute(form + name);
+        bool IsSelected() => OdfBoolean.ReadCompatible(Attribute("current-selected") ?? Attribute("selected"), false);
         switch (field.Name.LocalName) {
+            case "textarea":
+                return Attribute("current-value") ?? Attribute("value") ?? OdfTextCodec.ReadJoined(field.Elements(OdfNamespaces.Text + "p"));
             case "text":
             case "formatted-text":
             case "number":
@@ -226,12 +234,14 @@ internal static class OdfTextOutsideBlocks {
                 return Attribute("current-value") ?? Attribute("value");
             case "button":
             case "fixed-text":
-            case "checkbox":
-            case "radio":
             case "frame":
                 return Attribute("label");
+            case "checkbox":
+                return OdfTextCodec.CheckBoxText((Attribute("current-state") ?? Attribute("state")) == "checked") + " " + Attribute("label");
+            case "radio":
+                return (IsSelected() ? "\u25C9 " : "\u25CB ") + Attribute("label");
             case "option":
-                return OdfBoolean.ReadCompatible(Attribute("current-selected") ?? Attribute("selected"), false) ? Attribute("label") ?? Attribute("value") : null;
+                return IsSelected() ? Attribute("label") ?? Attribute("value") : null;
             default:
                 return null;
         }
