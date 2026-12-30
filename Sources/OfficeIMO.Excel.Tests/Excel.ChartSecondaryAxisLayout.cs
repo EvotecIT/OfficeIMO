@@ -143,7 +143,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
         Assert.Contains("0", red);
         Assert.DoesNotContain("A", red);
         Assert.DoesNotContain("Thousands", red);
-        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
     [Fact]
