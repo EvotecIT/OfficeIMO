@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Trendlines, error bars, data tables, labels of single points and date axes of charts are saved to .xls files instead of being left out."
+}

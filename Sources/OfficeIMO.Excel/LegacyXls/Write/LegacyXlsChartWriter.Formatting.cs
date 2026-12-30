@@ -12,6 +12,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly IOfficeChartPart _chartPart;
         private readonly OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext _automaticColors;
 
+        private OfficeColor Dark => OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_scheme, "dk1") ?? Black;
+
         private enum TextKind { Label, AxisTitle, ChartTitle }
 
         /// <summary>A color as chart records hold it: its red, green and blue, and its place in the workbook palette.</summary>
@@ -178,7 +180,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 markerRecord = WriteMarker(series, group, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic);
             }
             if (series.Node.Child(C, "bubble3D").BoolVal() == true) WriteRecord(0x105d, 2);
-            if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
+            if (point == null && ReadLabelFlags(series, LabelsOf(series.Node)) is int labels && labels != 0) WriteRecord(0x100c, labels);
             EnterBlock(DataFormatBlock, index, point ?? 0xffff);
             WriteExactLine(0, line, lineRecord, areaRecord);
             if (markerRecord != null && markerRecord[8] != 0) WriteExactMarker(marker, markerRecord);
@@ -241,9 +243,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // 1 value, 2 percent, 4 category and percent, 16 category, 32 bubble size, 64 series name.
-        private int ReadLabelFlags(Series series) {
-            OfficeXmlNode labels = LabelsOf(series.Node);
-            if (labels.Child(C, "dLbl").Exists) Lose("labels of single points");
+        private int ReadLabelFlags(Series series, OfficeXmlNode labels) {
             if (labels.IsNone || labels.Child(C, "delete").BoolVal() == true) return 0;
             bool Shows(string name) => labels.Child(C, name) is var show && show.Exists && show.BoolVal() != false;
             bool isPie = _groups[series.Group].IsRound, category = Shows("showCatName"), percent = isPie && Shows("showPercent");
@@ -253,17 +253,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         // The font, place and number format of a series' labels are a text linked to all its points.
         private void WriteLabelText(Series series, int index) {
-            int flags = ReadLabelFlags(series);
-            if (flags == 0) return;
-            OfficeXmlNode labels = LabelsOf(series.Node), format = labels.Child(C, "numFmt");
-            if (labels.Child(C, "separator").Exists) Lose("separator of label parts");
-            int textFlags = 0x10 | (labels.Child(C, "showLegendKey").BoolVal() == true ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
-                | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x20) != 0 ? 0x2000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
-            int place = labels.ChildVal(C, "dLblPos") switch {
-                "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0
-            };
+            WritePointLabels(series, index);
+            OfficeXmlNode labels = LabelsOf(series.Node);
+            if (ReadLabelFlags(series, labels) != 0) WriteLabel(series, labels, labels, index, 0xffff);
+        }
+
+        private void WriteLabel(Series series, OfficeXmlNode labels, OfficeXmlNode all, int index, int point) {
+            int flags = ReadLabelFlags(series, labels), place = 0;
+            string? text = null;
+            // A point without a label has a hidden text.
+            int textFlags = 0x40;
+            if (flags != 0) {
+                if (labels.Child(C, "separator").Exists) Lose("separator of label parts");
+                text = ReadTitleText(labels);
+                textFlags = (text == null ? 0x10 : 0) | (labels.Child(C, "showLegendKey").BoolVal() == true ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
+                    | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x20) != 0 ? 0x2000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
+                place = (labels.ChildVal(C, "dLblPos") ?? all.ChildVal(C, "dLblPos")) switch {
+                    "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0
+                };
+            }
+            OfficeXmlNode format = Own("numFmt"), look = Own("txPr");
             int? numberFormat = format.Exists && format.BooleanAttribute("sourceLinked") != true ? FindNumberFormat(format) : null;
-            WriteText(ReadTextStyle(labels.Child(C, "txPr"), TextKind.Label), (4, index, 0xffff), null, labels.Child(C, "spPr"), textFlags, place, numberFormat);
+            WriteText(ReadTextStyle(labels.Child(C, "tx").Child(C, "rich").Exists ? labels : look, TextKind.Label), (4, index, point), text, labels.Child(C, "spPr"), textFlags, place, numberFormat);
+
+            OfficeXmlNode Own(string name) => labels.Child(C, name) is var own && own.Exists ? own : all.Child(C, name);
         }
 
         private void WriteChartTitle() {

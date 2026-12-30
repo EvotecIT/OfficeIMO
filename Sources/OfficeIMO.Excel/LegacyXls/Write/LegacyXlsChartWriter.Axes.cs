@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool hasTwoValueAxes = group.IsXY;
             WriteAxisStart(0);
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
+            else if (categories.LocalName == "dateAx") WriteDateRange(categories, values);
             else WriteCategoryRange(categories, values);
             WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0);
             End();
@@ -33,15 +34,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool IsReversed(OfficeXmlNode axis) => axis.Child(C, "scaling").ChildVal(C, "orientation") == "maxMin";
 
         private void WriteCategoryRange(OfficeXmlNode axis, OfficeXmlNode valueAxis) {
-            if (axis.LocalName == "dateAx") Lose("time scale of its date axis, which becomes a category axis");
-            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
-            // Where the value axis crosses the categories is a property of this axis, and the other way round.
-            string? crosses = valueAxis.ChildVal(C, "crosses");
-            double crossing = Math.Round(valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
-            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (crosses == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
-            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(crossing, 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
+            WriteCategoryCrossing(axis, valueAxis, valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
             bool detectsDates = axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false;
             WriteRecord(0x1062, 0, 0, 1, 0, 1, 0, 0, 0, detectsDates ? 0x00ef : 0x006f);
+        }
+
+        // Where the value axis crosses the categories is a property of this axis, and the other way round.
+        private void WriteCategoryCrossing(OfficeXmlNode axis, OfficeXmlNode valueAxis, double crossing) {
+            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
+            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (valueAxis.ChildVal(C, "crosses") == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
+            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(Math.Round(crossing), 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
 
             int Interval(string name) => Math.Max(1, Math.Min(axis.Child(C, name).Int32Val() ?? 1, 31999));
         }

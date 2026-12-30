@@ -111,6 +111,7 @@ internal sealed partial class LegacyXlsEditableChart {
     private OfficeChartLegendPosition? _legend;
     private LegacyXlsChartSheetProperties? _properties;
     private LegacyXlsChartDataTableOptions? _dataTable;
+    private readonly Look _tableLook = new();
     private TextLook? _textLook, _titleLook, _legendText;
     private string? _title;
 
@@ -155,8 +156,11 @@ internal sealed partial class LegacyXlsEditableChart {
             int depth = record.ContainerDepthBefore ?? 0;
             if (record.RecordType == 0x1033) continue; // Begin belongs to the record before it.
             if (tableDepth >= 0) {
-                // The data table has a legend and texts of its own.
-                if (depth > tableDepth) continue;
+                // The data table has a legend and texts of its own. Of these only the frame has lines.
+                if (depth > tableDepth) {
+                    _tableLook.Read(record);
+                    continue;
+                }
                 tableDepth = -1;
             }
             // The exact lines of a chart group follow everything else in it, numbered in an order of their own.

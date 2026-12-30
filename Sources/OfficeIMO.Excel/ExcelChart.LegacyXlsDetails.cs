@@ -187,7 +187,7 @@ public sealed partial class ExcelChart {
     }
 
     /// <summary>Lists the numbers under the chart, or returns false for a chart without a category axis.</summary>
-    internal bool SetLegacyDataTable(LegacyXlsChartDataTableOptions options) {
+    internal bool SetLegacyDataTable(LegacyXlsChartDataTableOptions options, LegacyXlsEditableChart.Stroke lines) {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         if (plot.Child(C, "catAx").IsNone || plot.Child(C, "radarChart").Exists) return false;
         OfficeXmlNode table = plot.New(C, "dTable");
@@ -195,6 +195,8 @@ public sealed partial class ExcelChart {
         table.Append(table.NewVal(C, "showVertBorder", options.HasVerticalBorders));
         table.Append(table.NewVal(C, "showOutline", options.HasOutlineBorder));
         table.Append(table.NewVal(C, "showKeys", options.ShowSeriesKeys));
+        OfficeXmlNode properties = CreateLegacyLine(table, lines.Line, lines.Width);
+        if (properties.Exists) table.Append(properties);
         OfficeChartXml.SetOrdered(plot, table, CPlotAreaView.Order);
         Save();
         return true;
@@ -295,6 +297,20 @@ public sealed partial class ExcelChart {
         });
         if (added) Save();
         return added;
+    }
+
+    /// <summary>Gives error bars the line of the workbook's records, with its dashes.</summary>
+    internal void SetLegacyErrorBarLook(int seriesIndex, bool horizontal, LegacyXlsEditableChart.Stroke stroke) {
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
+            foreach (OfficeXmlNode bars in series.Children(C, "errBars").ToList()) {
+                if ((bars.ChildVal(C, "errDir") == "x") != horizontal) continue;
+                OfficeXmlNode properties = CreateLegacyLine(bars, stroke.Line, stroke.Width);
+                if (properties.IsNone) continue;
+                bars.RemoveChildren(C, "spPr");
+                bars.Append(properties);
+            }
+        });
+        Save();
     }
 
     /// <summary>Gives an axis a number format of its own.</summary>

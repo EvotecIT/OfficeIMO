@@ -30,7 +30,7 @@ internal sealed partial class LegacyXlsEditableChart {
         }
         foreach (var entry in _axes) WriteAxis(chart, workbook, entry.Key.Item1, entry.Key.Item2, entry.Value);
         if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view);
-        if (_dataTable != null && !chart.SetLegacyDataTable(_dataTable)) Lose("its data table, which this kind of chart cannot show");
+        if (_dataTable != null && !chart.SetLegacyDataTable(_dataTable, _tableLook.Border)) Lose("its data table, which this kind of chart cannot show");
         chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendText, _axes);
         chart.ApplyLegacyAxes(_axes);
         if (_type == OfficeChartType.Radar && _series[0].Group!.Kind?.RadarLabels == false) chart.SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
@@ -181,6 +181,7 @@ internal sealed partial class LegacyXlsEditableChart {
                         plus != null && minus != null ? OfficeChartErrorBarType.Both : plus != null ? OfficeChartErrorBarType.Plus : OfficeChartErrorBarType.Minus,
                         options.HasTeeTop, horizontal, custom && plus != null ? CachedNumbers(1, plus.Index) : null, custom && minus != null ? CachedNumbers(1, minus.Index) : null,
                         color, color == null ? null : main.Line.Width?.ToPoints(), plusReference: linked ? plus?.Values : null, minusReference: linked ? minus?.Values : null));
+                    chart.SetLegacyErrorBarLook(index, horizontal, main.Line);
                     written = true;
                     break;
                 } catch (ArgumentException) {
