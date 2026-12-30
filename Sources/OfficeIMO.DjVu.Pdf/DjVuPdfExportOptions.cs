@@ -50,11 +50,11 @@ public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
     }
     /// <summary>Maximum encoded PNG bytes retained for one page, at most 128 MiB. Defaults to <see cref="DefaultMaxImageBytesPerPage"/>.</summary>
     public long MaxImageBytesPerPage { get; set; } = DefaultMaxImageBytesPerPage;
-    /// <summary>Maximum aggregate encoded PNG bytes retained for the PDF model. Unless set, <see cref="DefaultMaxTotalImageBytes"/> or 4 MiB for each selected page, whichever is more, up to 1 GiB.</summary>
+    /// <summary>Maximum aggregate encoded PNG bytes retained for the PDF model. Unless it is set, the limit is <see cref="DefaultMaxTotalImageBytes"/> or 4 MiB for each selected page, whichever is larger, up to 1 GiB.</summary>
     public long MaxTotalImageBytes { get => _maxTotalImageBytes ?? ScaledDefault(DefaultMaxTotalImageBytes, 4L * 1024 * 1024, 1024L * 1024 * 1024); set => _maxTotalImageBytes = value; }
-    /// <summary>Maximum searchable spans across selected pages. Unless set, <see cref="DefaultMaxTextSpans"/> or 5,000 for each selected page, whichever is more, up to 5,000,000.</summary>
+    /// <summary>Maximum searchable spans across selected pages. Unless it is set, the limit is <see cref="DefaultMaxTextSpans"/> or 5,000 for each selected page, whichever is larger, up to 5,000,000.</summary>
     public int MaxTextSpans { get => _maxTextSpans ?? (int)ScaledDefault(DefaultMaxTextSpans, 5_000, 5_000_000); set => _maxTextSpans = value; }
-    /// <summary>Maximum searchable UTF-16 text characters across selected pages. Unless set, <see cref="DefaultMaxTextCharacters"/> or 32 Ki for each selected page, whichever is more, up to 64 Mi.</summary>
+    /// <summary>Maximum searchable UTF-16 text characters across selected pages. Unless it is set, the limit is <see cref="DefaultMaxTextCharacters"/> or 32 Ki for each selected page, whichever is larger, up to 64 Mi.</summary>
     public long MaxTextCharacters { get => _maxTextCharacters ?? ScaledDefault(DefaultMaxTextCharacters, 32L * 1024, 64L * 1024 * 1024); set => _maxTextCharacters = value; }
 
     private long? _maxTotalImageBytes;

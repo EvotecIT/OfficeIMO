@@ -1033,7 +1033,7 @@ PdfDocumentReadResult selected = pdf.Read(new PdfLoadOptions {
 });
 ```
 
-Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `OfficeLimitExceededException`, whose `LimitName` is `MaxWorkUnitsPerPage` or `MaxDocumentWorkUnits`, instead of continuing unbounded work.
+Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `OfficeLimitExceededException`, whose `LimitName` is `MaxWorkUnitsPerPage` or `MaxDocumentWorkUnits`, instead of continuing unbounded work. Reading painted table borders is counted apart, up to the same value: a page that needs more keeps the tables read from its text and reports the skipped borders.
 
 Structured reads associate tagged list bodies with their nearest `LI`, including text inside paragraph and link descendants. A `Lbl` supplies the marker; item text excludes it. Nested items keep separate bodies and nesting levels, and an item spanning pages has one fragment per page. Paragraph, heading, and table classifications remain available. Text exports preserve headings, tables, and unrelated content on shared lines instead of repeating them inside a flattened list item.
 

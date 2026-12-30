@@ -113,8 +113,8 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     public long? MaxEmbeddedImageBytes { get; set; } = 10L * 1024L * 1024L;
 
     /// <summary>
-    /// Maximum UTF-16 characters retained by generated HTML. Unless set, 32 million, raised to one million per converted page
-    /// for longer documents, up to 512 million. Set to null to disable this guard for trusted input.
+    /// Maximum UTF-16 characters retained by generated HTML. Unless it is set, the limit is 32 million or one million
+    /// for each converted page, whichever is larger, up to 512 million. Set to null to disable this guard for trusted input.
     /// </summary>
     public int? MaxOutputCharacters {
         get => _maxOutputCharacters;

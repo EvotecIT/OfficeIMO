@@ -59,8 +59,15 @@ namespace OfficeIMO.Excel.Pdf {
             if (IsFitToHeight(plan.PageSetup)) {
                 scale = Math.Min(scale, availableHeight * plan.PageSetup!.FitToHeight!.Value / Math.Max(1D, (Math.Max(heights.Sum(), objects.Bottom) - objects.Top)));
                 var rows = Enumerable.Range(0, plan.ExportedRows).ToArray();
-                scale = FindWorksheetFitScale(scale, candidate => SplitWorksheetRows(plan, rows,
-                    plan.ExportData.HeaderRowCount, availableHeight / candidate, repeatedTitles.GetMaxProjectedCells(plan, columns)).Count, plan.PageSetup!.FitToHeight!.Value);
+                long maximumProjectedCells = repeatedTitles.GetMaxProjectedCells(plan, columns);
+                scale = FindWorksheetFitScale(scale, candidate => {
+                    try {
+                        return SplitWorksheetRows(plan, rows, plan.ExportData.HeaderRowCount, availableHeight / candidate, maximumProjectedCells).Count;
+                    } catch (OfficeLimitExceededException) {
+                        // Titles that leave little room repeat on many pages. A smaller scale can still fit.
+                        return int.MaxValue;
+                    }
+                }, plan.PageSetup!.FitToHeight!.Value);
             }
             return scale;
         }
