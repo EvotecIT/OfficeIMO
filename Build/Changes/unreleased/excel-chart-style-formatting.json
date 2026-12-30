@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5194,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Excel charts with a style preset store all formatting of the style, with the text sizes and colors of Excel's own charts. Excel now opens them in that style, and resetting them to match the style keeps their look."
+}

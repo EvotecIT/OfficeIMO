@@ -435,10 +435,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool GetImageExportFillRadarSeries(OfficeXmlNode plotArea) {
-            string? radarStyle = plotArea.Child(C, "radarChart").Child(C, "radarStyle").Val();
-            return radarStyle == null || radarStyle != "standard";
-        }
+        private static bool GetImageExportFillRadarSeries(OfficeXmlNode plotArea) =>
+            plotArea.Child(C, "radarChart").Child(C, "radarStyle").Val() == "filled";
 
         // The first trendline of a series; the renderer draws one fitted line per series.
         private static OfficeChartTrendline? ReadImageExportTrendline(OfficeXmlNode series, ExcelPartRef workbookPart, string seriesName) {

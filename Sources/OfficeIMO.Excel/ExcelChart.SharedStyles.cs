@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     public sealed partial class ExcelChart {
         internal void ApplyAuthoredSeriesStyles(IReadOnlyList<ExcelChartSeries> seriesStyles,
             IReadOnlyList<bool>? seriesLegendVisibility = null, IReadOnlyList<OfficeSeries>? authoredSeries = null) {
-            bool changed = false;
+            bool changed = false, styled = ExcelChartStyleWriter.HasStyle(ChartPartRef());
             for (int seriesIndex = 0; seriesIndex < seriesStyles.Count; seriesIndex++) {
                 ExcelChartSeries style = seriesStyles[seriesIndex];
                 OfficeSeries? authored = authoredSeries?[seriesIndex];
@@ -32,10 +32,14 @@ namespace OfficeIMO.Excel {
                     style.ShowMarkers ? MapMarkerStyle(style.MarkerShape) : OfficeChartMarkerShape.None,
                     style.MarkerSize.HasValue ? OfficeChartStyleBounds.ClampNativeMarkerSize(style.MarkerSize.Value) : (OfficeLength?)null,
                     style.ShowMarkers && style.SeriesColorArgb != null ? GetAuthoredColor(authored?.Color, style.SeriesColorArgb) : (OfficeColor?)null,
-                    style.ShowMarkers && style.MarkerOutlineColorArgb != null ? GetAuthoredColor(authored?.MarkerOutlineColor, style.MarkerOutlineColorArgb) : (OfficeColor?)null,
+                    !style.ShowMarkers ? (OfficeColor?)null
+                        : style.MarkerOutlineColorArgb != null ? GetAuthoredColor(authored?.MarkerOutlineColor, style.MarkerOutlineColorArgb)
+                        // The outline of a chart style has the color of the series, so it changes with it.
+                        : style.SeriesColorArgb != null && styled ? GetAuthoredColor(authored?.Color, style.SeriesColorArgb) : (OfficeColor?)null,
                     style.ShowMarkers ? style.MarkerOutlineWidth : null));
             }
 
+            if (changed && styled) ExcelChartStyleWriter.FormatSeries(ChartPartRef());
             if (seriesLegendVisibility != null) {
                 changed |= ApplySeriesLegendVisibility(seriesLegendVisibility, seriesStyles);
             }
