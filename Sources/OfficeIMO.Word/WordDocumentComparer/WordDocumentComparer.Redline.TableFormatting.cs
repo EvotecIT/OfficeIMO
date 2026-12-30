@@ -36,8 +36,8 @@ namespace OfficeIMO.Word {
                     TrackRowFormatting(paired ? sourceRows[sourceRow] : targetRow, targetRow, tableChanged, rows, cells, places,
                         index => paired && places.IsRemovedCell(pair.TargetIndex, sourceRow, index), options);
                 }
-                if (tables && rows && !HaveSameTableKind(source, target)) SplitRemovedRows(source, target);
-                if (tables && rows && cells) AlignTableGrid(target, options);
+                List<OfficeXmlNode> pieces = tables && rows && !HaveSameTableKind(source, target) ? SplitRemovedRows(source, target) : new() { target };
+                if (tables && rows && cells) AlignTableGrid(pieces, options);
             }
 
             static bool IsAddedOrRemovedRow(OfficeXmlNode row) => row.Child(W, "trPr") is var properties && (properties.Child(W, "ins").Exists || properties.Child(W, "del").Exists);
@@ -63,17 +63,21 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Puts the removed rows of a kept table in tables of their own beside it, as Word's compare does where the original table is
-        /// of another kind: they keep the style, position and column widths they had.
+        /// of another kind: they keep the style, position and column widths they had. Returns the tables with the other rows.
         /// </summary>
-        private static void SplitRemovedRows(OfficeXmlNode source, OfficeXmlNode target) {
+        private static List<OfficeXmlNode> SplitRemovedRows(OfficeXmlNode source, OfficeXmlNode target) {
             List<OfficeXmlNode> rows = target.Children(W, "tr").ToList();
-            if (rows.Count != TableRows(target).Count || rows.All(IsRemoved) || !rows.Any(IsRemoved)) return;
+            var pieces = new List<OfficeXmlNode> { target };
+            if (rows.Count != TableRows(target).Count || rows.All(IsRemoved) || !rows.Any(IsRemoved)) return pieces;
             // A vertical merge can't go across tables.
             for (int index = 1; index < rows.Count; index++) {
                 if (IsRemoved(rows[index]) != IsRemoved(rows[index - 1]) && RowCells(rows[index]).Any(cell =>
-                    cell.Child(W, "tcPr").Child(W, "vMerge") is { Exists: true } merge && WVal(merge) != "restart")) return;
+                    cell.Child(W, "tcPr").Child(W, "vMerge") is { Exists: true } merge && WVal(merge) != "restart")) return pieces;
             }
 
+            // Accepting or rejecting joins the tables whose rows carry the same mark.
+            string mark = WordDocument.CreateSplitTableMark();
+            foreach (OfficeXmlNode row in rows) row.SetAttribute(W, "rsidTr", mark);
             OfficeXmlNode last = target;
             bool lastRemoved = IsRemoved(rows[0]);
             // The table itself keeps the edited document's first rows.
@@ -87,9 +91,11 @@ namespace OfficeIMO.Word {
                 if (IsRemoved(row) != lastRemoved) {
                     lastRemoved = !lastRemoved;
                     last = last.Parent.InsertBefore(CreateTable(lastRemoved ? source : target, target), last.NextSibling);
+                    if (!lastRemoved) pieces.Add(last);
                 }
                 if (last != target) last.Tree!.MoveWithLeadingMarkup(row.Node, last.Node);
             }
+            return pieces;
 
             static bool IsRemoved(OfficeXmlNode row) => row.Child(W, "trPr").Child(W, "del").Exists;
 

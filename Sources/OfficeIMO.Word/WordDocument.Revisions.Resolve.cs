@@ -297,33 +297,43 @@ namespace OfficeIMO.Word {
             if (table.Is(W, "tbl") && table.Child(W, "tr").IsNone && !table.Descendants(W, "tr").Any()) RemoveTable(table);
         }
 
-        /// <summary>The tables whose rows or properties a change is about, in document order, and those of them with other settings before.</summary>
-        private static List<OfficeXmlNode> ChangedTables(List<RevisionCandidate> matches, out HashSet<OfficeXmlNode> reformatted) {
-            var seen = new HashSet<OfficeXmlNode>();
-            reformatted = new HashSet<OfficeXmlNode>();
+        // Rows of a split table share a revision save id that starts like this. Word's own ids start with zeros.
+        private const string SplitTableMark = "7FD";
+
+        /// <summary>A new mark for the rows of one table that a compare splits.</summary>
+        internal static string CreateSplitTableMark() => SplitTableMark + WordHeadersAndFooters.GenerateRsid().Substring(SplitTableMark.Length);
+
+        private static string? SplitMarkOf(OfficeXmlNode table, bool last) {
+            List<OfficeXmlNode> rows = table.Children(W, "tr").ToList();
+            string? mark = rows.Count == 0 ? null : rows[last ? rows.Count - 1 : 0].Attribute(W, "rsidTr");
+            return mark?.StartsWith(SplitTableMark, StringComparison.Ordinal) == true ? mark : null;
+        }
+
+        /// <summary>The pieces of split tables that a change is about, with the pieces beside them, in document order.</summary>
+        private static List<OfficeXmlNode> SplitTablesAround(List<RevisionCandidate> matches) {
+            HashSet<OfficeXmlNode> visited = new(), seen = new();
             var tables = new List<OfficeXmlNode>();
             foreach (RevisionCandidate match in matches) {
                 OfficeXmlNode parent = match.Element.Parent;
                 OfficeXmlNode table = parent.Is(W, "tblPr") || parent.Is(W, "tblGrid") ? parent.Parent : parent.Is(W, "trPr") ? parent.Parent.Parent : default;
-                if (!table.Is(W, "tbl")) continue;
-                if (seen.Add(table)) tables.Add(table);
-                if (match.Element.Is(W, "tblPrChange")) reformatted.Add(table);
+                if (!table.Is(W, "tbl") || !visited.Add(table) || SplitMarkOf(table, false) == null) continue;
+                foreach (OfficeXmlNode piece in new[] { table.PreviousSibling, table, table.NextSibling }) {
+                    if (piece.Is(W, "tbl") && SplitMarkOf(piece, false) != null && seen.Add(piece)) tables.Add(piece);
+                }
             }
             return tables;
         }
 
         /// <summary>
         /// Joins the pieces of a table that a compare split: it writes removed rows as a table of their own beside the kept rows
-        /// when the table's settings changed. Accepting leaves pieces of kept rows, and rejecting gives both kinds the same
-        /// settings. Other tables that follow each other stay apart.
+        /// when the table's settings changed. Pieces that follow each other with the same settings are one table again. Other tables
+        /// that follow each other stay apart.
         /// </summary>
-        private static void JoinSplitTables(List<OfficeXmlNode> tables, HashSet<OfficeXmlNode> reformatted, bool accept) {
-            var changed = new HashSet<OfficeXmlNode>(tables);
-            for (int index = tables.Count - 1; index > 0; index--) {
+        private static void JoinSplitTables(List<OfficeXmlNode> tables) {
+            for (int index = tables.Count - 1; index >= 0; index--) {
                 OfficeXmlNode table = tables[index], previous = table.PreviousSibling;
-                if (!table.Parent.Exists || !changed.Contains(previous) ||
-                    !(accept ? reformatted.Contains(previous) && reformatted.Contains(table) : reformatted.Contains(previous) || reformatted.Contains(table)) || !HasSameMarkup(previous.Child(W, "tblPr"), table.Child(W, "tblPr")) ||
-                    !HasSameMarkup(previous.Child(W, "tblGrid"), table.Child(W, "tblGrid"))) continue;
+                if (!table.Parent.Exists || !previous.Is(W, "tbl") || SplitMarkOf(table, false) is not { } mark || SplitMarkOf(previous, true) != mark ||
+                    !HasSameMarkup(previous.Child(W, "tblPr"), table.Child(W, "tblPr")) || !HasSameMarkup(previous.Child(W, "tblGrid"), table.Child(W, "tblGrid"))) continue;
                 foreach (OfficeXmlNode child in table.Children().ToList()) {
                     if (!child.Is(W, "tblPr") && !child.Is(W, "tblGrid")) previous.Tree!.MoveWithLeadingMarkup(child.Node, previous.Node);
                 }

@@ -134,7 +134,7 @@ namespace OfficeIMO.Word {
         private static void ResolveCandidates(WordRevisionOperationKind operation, List<RevisionCandidate> matches,
             WordRevisionFilter filter, OfficeXmlNode scope = default) {
             var paragraphJoins = new List<OfficeXmlNode>();
-            List<OfficeXmlNode> tables = ChangedTables(matches, out HashSet<OfficeXmlNode> reformatted);
+            List<OfficeXmlNode> tables = SplitTablesAround(matches);
             foreach (RevisionCandidate match in matches) {
                 if (match.Element.Parent.Exists && match.Element.IsInside(match.Story)) {
                     ApplyRevisionOperation(operation, match, filter, paragraphJoins);
@@ -143,7 +143,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode paragraph in paragraphJoins) {
                 if (scope.Exists ? paragraph.IsInside(scope) : paragraph.IsAttached) RemoveParagraphMark(paragraph);
             }
-            JoinSplitTables(tables, reformatted, operation == WordRevisionOperationKind.Accept);
+            JoinSplitTables(tables);
         }
 
         /// <summary>Whether any part that can hold a tracked change holds one.</summary>

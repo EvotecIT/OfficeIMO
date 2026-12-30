@@ -1168,6 +1168,18 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(output);
             Assert.Equal(Tables(source), Tables(ResolveRedline(output, prefix, false)));
             Assert.Equal(Tables(target), Tables(ResolveRedline(output, prefix, true)));
+            // The formatting can be settled before the rows.
+            foreach (bool accept in new[] { true, false }) {
+                string staged = prefix + $"_staged_{accept}.docx";
+                File.Copy(output, staged, true);
+                foreach (WordRevisionFilter filter in new[] { new WordRevisionFilter { RevisionType = WordReviewRevisionType.TableFormatting }, WordRevisionFilter.All() }) {
+                    using WordDocument document = WordDocument.Load(staged);
+                    if (accept) document.AcceptRevisions(filter);
+                    else document.RejectRevisions(filter);
+                    document.Save();
+                }
+                Assert.Equal(Tables(accept ? target : source), Tables(staged));
+            }
 
             static string[] Tables(string path) {
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
@@ -1175,6 +1187,96 @@ namespace OfficeIMO.Tests {
                     string.Join(",", table.GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => column.Width!.Value)) + ": " +
                     string.Join("|", table.Elements<TableRow>().Select(row => row.InnerText))).ToArray();
             }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ResolvingFormattingKeepsNeighbouringTablesApart(bool accept) {
+            string path = Path.Combine(_directoryWithFiles, $"resolve_neighbouring_tables_{accept}.docx");
+            using (WordDocument document = WordDocument.Create(path)) {
+                document.AddParagraph("Equipment");
+                document.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(path, true)) {
+                Paragraph first = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+                foreach (string name in new[] { "Ladder", "Generator" }) {
+                    var change = new TablePropertiesChange(new PreviousTableProperties(new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto })) { Id = "9" + name.Length, Author = "Editor" };
+                    first.InsertAfterSelf(new Table(
+                        new TableProperties(new TableWidth { Width = "3000", Type = TableWidthUnitValues.Dxa }, change),
+                        new TableGrid(new GridColumn { Width = "3000" }),
+                        new TableRow(new TableCell(new Paragraph(new Run(new Text(name))))) { RsidTableRowAddition = "00A12B3C" }));
+                }
+            }
+
+            using (WordDocument document = WordDocument.Load(path)) {
+                if (accept) document.AcceptRevisions();
+                else document.RejectRevisions();
+                document.Save();
+            }
+
+            using WordprocessingDocument resolved = WordprocessingDocument.Open(path, false);
+            Assert.Equal(new[] { "Generator", "Ladder" }, resolved.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlineGivesThePiecesOfASplitTableOneGrid() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_split_table_grid");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Write(source, 4, "Ladder", "Portable pump", "Generator");
+            Write(target, 2, "Ladder", "Generator");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            AssertValidRedline(output);
+            Assert.Equal(new[] { "Ladder|Portable pump|Generator" }, Tables(ResolveRedline(output, prefix, false)));
+            Assert.Equal(new[] { "Ladder|Generator" }, Tables(ResolveRedline(output, prefix, true)));
+
+            static void Write(string path, int cells, params string[] names) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Equipment");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                var properties = new TableProperties(new TableWidth { Width = "4000", Type = TableWidthUnitValues.Dxa });
+                if (cells == 4) properties.Append(new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed });
+                var table = new Table(properties, new TableGrid(Enumerable.Range(0, cells).Select(_ => new GridColumn { Width = (4000 / cells).ToString() })));
+                foreach (string name in names) {
+                    table.Append(new TableRow(new[] { name, name + " store", name + " shelf", name + " count" }.Take(cells).Select(text =>
+                        new TableCell(new Paragraph(new Run(new Text(text)))))));
+                }
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+            }
+
+            static string[] Tables(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table =>
+                    string.Join("|", table.Elements<TableRow>().Select(row => row.Elements<TableCell>().First().InnerText))).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheCommentOnABlankLineAfterAnOpeningTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_blank_comment");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string[] lines) in new[] {
+                (source, new[] { "", "Quarterly revenue statement", "Prepared by accounting" }),
+                (target, new[] { "", "Visitor parking guide", "Gates open at seven" }) }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    WordTable table = document.AddTable(1, 1);
+                    table.Rows[0].Cells[0].Paragraphs[0].Text = "Head office";
+                    foreach (string line in lines) {
+                        WordParagraph paragraph = document.AddParagraph(line);
+                        if (line.Length == 0 && path == source) paragraph.AddComment("Editor", "ED", "Leave room here");
+                    }
+                    document.Save();
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<CommentReference>());
         }
 
         [Fact]

@@ -14,14 +14,15 @@ namespace OfficeIMO.Word {
         /// Gives a table that shows rows or cells of both documents one grid with the column edges of both, and lets each cell span
         /// the columns between its own edges. Rows of the original that count their columns in another grid would otherwise
         /// squeeze every column. The grid and the spans there were before are recorded, so rejecting brings them back.
+        /// The pieces of a split table get the same grid.
         /// </summary>
-        private static void AlignTableGrid(OfficeXmlNode table, WordComparisonOptions options) {
-            OfficeXmlNode grid = table.Child(W, "tblGrid"), previousGrid = grid.Child(W, "tblGridChange").Child(W, "tblGrid");
+        private static void AlignTableGrid(List<OfficeXmlNode> pieces, WordComparisonOptions options) {
+            OfficeXmlNode grid = pieces[0].Child(W, "tblGrid"), previousGrid = grid.Child(W, "tblGridChange").Child(W, "tblGrid");
             List<int> columns = GridColumns(grid), previousColumns = previousGrid.Exists ? GridColumns(previousGrid) : columns;
             if (!IsUsable(columns) || !IsUsable(previousColumns)) return;
             int total = columns.Sum();
 
-            List<OfficeXmlNode> rows = TableRows(table);
+            List<OfficeXmlNode> rows = pieces.SelectMany(TableRows).ToList();
             var places = new List<(OfficeXmlNode Row, bool Removed, List<int> Edges)>();
             bool differs = false;
             foreach (OfficeXmlNode row in rows) {
@@ -29,6 +30,8 @@ namespace OfficeIMO.Word {
                 List<int> spans = GridSpans(row), own = removed ? previousColumns : columns;
                 int needed = spans.Sum();
                 bool fits = needed <= own.Count;
+                // Accepting takes these cells away and leaves the others, which then need the edited table's own columns.
+                if (!fits && RowCells(row).Any(cell => cell.Child(W, "tcPr").Child(W, "cellDel").Exists)) return;
                 differs |= !fits || removed && own.Count != columns.Count;
                 // A row with cells of both documents follows the original's columns, so such rows keep lining up with each other.
                 places.Add((row, removed, fits ? EdgesInGrid(spans, own)
@@ -56,15 +59,18 @@ namespace OfficeIMO.Word {
             // The cells of a vertical merge have to stay under each other.
             if (AlignedMerges(rows, rows.Select(GridSpans).ToList()).Except(AlignedMerges(rows, spansOf)).Any()) return;
 
-            OfficeXmlNode tableBefore = Holding(table, "tblGrid");
-            grid.RemoveChildren(W, "gridCol");
-            OfficeXmlNode change = grid.Child(W, "tblGridChange");
-            for (int index = 1; index < edges.Count; index++) {
-                OfficeXmlNode column = grid.CreateElement(W, "gridCol");
-                column.SetAttribute(W, "w", (edges[index] - edges[index - 1]).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                grid.InsertBefore(column, change);
+            foreach (OfficeXmlNode table in pieces) {
+                OfficeXmlNode tableBefore = Holding(table, "tblGrid");
+                grid = table.Child(W, "tblGrid");
+                grid.RemoveChildren(W, "gridCol");
+                OfficeXmlNode change = grid.Child(W, "tblGridChange");
+                for (int index = 1; index < edges.Count; index++) {
+                    OfficeXmlNode column = grid.CreateElement(W, "gridCol");
+                    column.SetAttribute(W, "w", (edges[index] - edges[index - 1]).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    grid.InsertBefore(column, change);
+                }
+                TrackTableProperties(tableBefore, table, "tblGrid", options);
             }
-            TrackTableProperties(tableBefore, table, "tblGrid", options);
             for (int index = 0; index < rows.Count; index++) ApplySpans(rows[index], spansOf[index], options);
 
             static bool IsUsable(List<int> widths) => widths.Count is > 0 and <= MaximumGridColumns && widths.All(width => width is > 0 and <= MaximumColumnWidth);
