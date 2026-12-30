@@ -269,8 +269,11 @@ claim conformance without passing external validator evidence.
             : (int)OfficeImoToolExitCode.Success;
     }
 
-    private static MhtmlLoadOptions CreateMhtmlOptions(HtmlArguments arguments) =>
-        new() { MimeOptions = new() { MaxInputBytes = arguments.MaxInputBytes } };
+    private static MhtmlLoadOptions CreateMhtmlOptions(HtmlArguments arguments) {
+        var options = new MhtmlLoadOptions { MimeOptions = new() { MaxInputBytes = arguments.MaxInputBytes } };
+        options.HtmlOptions.Limits.MaxInputCharacters = (int)Math.Min(arguments.MaxInputBytes, int.MaxValue);
+        return options;
+    }
 
     private static async Task<HtmlSiteBundle> LoadBundleInputAsync(Stream source, HtmlArguments arguments,
         CancellationToken cancellationToken) {

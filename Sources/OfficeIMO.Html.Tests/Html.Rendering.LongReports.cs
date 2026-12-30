@@ -27,11 +27,11 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlRender_LargeTableInAFrameNeedsNoRaisedLimit() {
+    public void HtmlRender_LargeTableInANestedFrameNeedsNoRaisedLimit() {
         string rows = string.Concat(Enumerable.Range(0, 900).Select(row => "<tr>" + string.Concat(Enumerable.Repeat("<td>x</td>", 70)) + "</tr>"));
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
-            "<iframe width='400' height='200' srcdoc='<style>table{border-collapse:collapse}td{border:1px solid;padding:0;font:2px/2px Arial}</style><p>Framed report</p><table>" + rows + "</table>'></iframe>",
+            "<iframe width='420' height='220' srcdoc='" + System.Net.WebUtility.HtmlEncode("<iframe width='400' height='200' srcdoc='<style>table{border-collapse:collapse}td{border:1px solid;padding:0;font:2px/2px Arial}</style><p>Framed report</p><table>" + rows + "</table>'></iframe>") + "'></iframe>",
             new HtmlRenderOptions());
 
         Assert.Contains("Framed report", rendered.Text, StringComparison.Ordinal);

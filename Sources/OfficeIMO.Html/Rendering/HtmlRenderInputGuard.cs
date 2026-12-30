@@ -24,23 +24,37 @@ internal static class HtmlRenderInputGuard {
             options.MaxInputCharacters);
     }
 
-    /// <summary>Checks the node limit and returns the size the work limits scale with: the nodes, plus the tags inside frames.</summary>
-    internal static int ValidateDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) {
-        var limits = new HtmlDomLimitTracker(options.MaxHtmlNodes, null);
+    /// <summary>Checks the node limit and returns the nodes of the page with all its frames, which the work limits scale with.</summary>
+    internal static int MeasureDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) {
+        var frames = new Stack<(string Content, int Depth)>();
+        long nodes = CountNodes(document, new HtmlDomLimitTracker(options.MaxHtmlNodes, null), options.FrameDepth, frames, cancellationToken);
+        while (frames.Count > 0) {
+            (string content, int depth) = frames.Pop();
+            if (depth > options.MaxFrameDepth) continue;
+            // A frame checks its own node limit when it is drawn, so a hidden one never stops the page here.
+            nodes += CountNodes(HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + content, cancellationToken), null, depth, frames, cancellationToken);
+        }
+        return (int)Math.Min(int.MaxValue, nodes);
+    }
+
+    internal static void ValidateDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) =>
+        CountNodes(document, new HtmlDomLimitTracker(options.MaxHtmlNodes, null), 0, null, cancellationToken);
+
+    private static long CountNodes(IHtmlDocument document, HtmlDomLimitTracker? limits, int depth,
+        Stack<(string Content, int Depth)>? frames, CancellationToken cancellationToken) {
         var pending = new Stack<INode>();
         PushChildren(document, pending);
-        int size = 0;
+        long nodes = 0;
         while (pending.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             INode node = pending.Pop();
-            limits.RecordNode();
-            size++;
-            if (node is IHtmlInlineFrameElement frame && frame.GetAttribute("srcdoc") is string content) {
-                foreach (char character in content) if (character == '<') size++;
-            }
+            limits?.RecordNode();
+            nodes++;
+            if (frames != null && node is IHtmlInlineFrameElement frame && frame.GetAttribute("srcdoc") is { Length: > 0 } content)
+                frames.Push((content, depth + 1));
             PushChildren(node, pending);
         }
-        return size;
+        return nodes;
     }
 
     private static void PushChildren(INode node, Stack<INode> pending) {

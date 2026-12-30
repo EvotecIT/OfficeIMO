@@ -34,7 +34,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     Gap: bars.Child(NsC, "gapWidth").UShortVal() ?? 150,
                     Overlap: bars.ChildVal(NsC, "grouping") is null or "clustered" ? bars.Child(NsC, "overlap").SByteVal() ?? 0 : 0))
                 .Distinct().GroupBy(bars => bars.Axis).Any(group => group.Skip(1).Any())) return null;
-            var projectionBudget = new ProjectionBudget();
+            var projectionBudget = new ProjectionBudget(maximumPoints);
             var series = new List<Series>();
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;

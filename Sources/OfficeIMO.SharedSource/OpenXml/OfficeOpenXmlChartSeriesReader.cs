@@ -41,7 +41,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null, int plotLength = 0) {
             List<OfficeXmlNode> elements = OrderSeries(OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(source, maximumPoints));
             if (validatePlot) ValidateSeriesPlotBudget(elements.FirstOrDefault(), maximumPoints);
-            projectionBudget ??= new ProjectionBudget();
+            projectionBudget ??= new ProjectionBudget(maximumPoints);
             // Office leaves an empty cell out of the cache; a renderer needs to know it is missing, not zero.
             double missing = keepMissingValues ? double.NaN : 0D;
             IReadOnlyList<string> categories = Array.Empty<string>();
@@ -106,7 +106,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var series = new List<Series>();
             IReadOnlyList<string>? categories = null;
             int sourcePosition = -1;
-            projectionBudget ??= new ProjectionBudget();
+            projectionBudget ??= new ProjectionBudget(maximumPoints);
             var elements = OrderSeries(OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(source, maximumPoints));
             if (validatePlot) ValidateSeriesPlotBudget(elements.FirstOrDefault(), maximumPoints);
             foreach (OfficeXmlNode element in elements) {
@@ -135,16 +135,19 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>Bounds normalized positions retained by one complete chart projection.</summary>
         internal sealed class ProjectionBudget {
+            private readonly int _maximumPoints;
             private long _positions;
+            internal ProjectionBudget(int maximumPoints = OfficeOpenXmlChartWriter.MaximumSharedChartPoints) => _maximumPoints = maximumPoints;
             internal OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext AutomaticColors { get; } = new();
             internal void Reserve(int positions) {
                 _positions += positions;
-                ValidateTotalPoints(_positions);
+                ValidateTotalPoints(_positions, _maximumPoints);
             }
         }
 
-        private static void ValidateTotalPoints(long total) {
-            if (total > OfficeOpenXmlChartWriter.MaximumSharedChartPoints)
+        // A caller that reads longer series than the shared limit gets four times its own limit for the whole chart.
+        private static void ValidateTotalPoints(long total, int maximumPoints) {
+            if (total > (maximumPoints > OfficeOpenXmlChartWriter.MaximumSharedChartPoints ? 4L * maximumPoints : OfficeOpenXmlChartWriter.MaximumSharedChartPoints))
                 throw new InvalidDataException("The chart series exceed the supported aggregate point limit.");
         }
 
@@ -168,7 +171,7 @@ namespace OfficeIMO.OpenXml.Internal {
                         length = Math.Max(length, OfficeOpenXmlChartCacheReader.GetCachedPointLength(cache, strings, point => point.UIntAttr("idx"), maximumPoints));
                     }
                     total += length;
-                    ValidateTotalPoints(total);
+                    ValidateTotalPoints(total, maximumPoints);
                 }
             }
         }

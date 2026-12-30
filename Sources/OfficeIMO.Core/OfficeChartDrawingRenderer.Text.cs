@@ -1135,9 +1135,13 @@ public static partial class OfficeChartDrawingRenderer {
     // preferred position when it is free; otherwise move the label by whole label heights,
     // first away from the mark (up), then below, and keep the original position only when
     // no free slot exists inside the chart.
+    private const int MaximumPlacedDataLabels = 5_000;
+
     private static double AvoidDataLabelCollision(OfficeDrawing drawing, double x, double y, double width, double height,
         double? minimumY = null, double? maximumY = null) {
         List<ChartLabelBounds> placed = _renderPassLabels ?? PlacedDataLabels.GetValue(drawing, _ => new List<ChartLabelBounds>());
+        // Every label is compared with all earlier ones. This many leave no free space, so the rest keep their place.
+        if (placed.Count >= MaximumPlacedDataLabels) return y;
         double step = height + 1D;
         double top = minimumY ?? 0D;
         double bottom = maximumY ?? drawing.Height;

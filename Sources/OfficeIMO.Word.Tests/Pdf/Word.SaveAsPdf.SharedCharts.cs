@@ -130,6 +130,23 @@ public sealed class WordSharedChartPdfTests {
     }
 
     [Fact]
+    public void LongLineChartWithAFixedAxisStaysInThePdf() {
+        const int points = 200_000;
+        using var document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(
+            Enumerable.Range(0, points).Select(index => "P" + index).ToArray(),
+            new[] { new OfficeSeries("Long", Enumerable.Range(0, points).Select(index => (double)(index % 7)).ToArray()) }));
+        WordChartXml.Edit(document, chart, space => {
+            C.Scaling scaling = space.Descendants<C.ValueAxis>().First().GetFirstChild<C.Scaling>()!;
+            scaling.AddChild(new C.MaxAxisValue { Val = 10D }, true);
+        });
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
+    }
+
+    [Fact]
     public void ImportedPieLegendFrameUsesQualifiedSharedStyleInPdf() {
         OfficeIMO.Pdf.PdfConversionReport conversionReport;
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "status-pie.docx");
