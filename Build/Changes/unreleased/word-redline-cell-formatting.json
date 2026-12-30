@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
   "description": "Redlines keep the paragraph and text formatting of table cells added to or removed from a kept row.",
-  "pr": 5177
+  "pr": 5178
 }
