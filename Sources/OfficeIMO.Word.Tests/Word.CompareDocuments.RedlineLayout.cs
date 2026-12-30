@@ -430,5 +430,74 @@ namespace OfficeIMO.Tests {
             }
             AssertValidRedline(output);
         }
+
+        [Theory]
+        [InlineData("table then blank", "Walking on imported air,Birds rest in winter,Rivers freeze early", "Quarterly budget,|Signed copies|,")]
+        [InlineData("blanks around text", ",First,", "Added")]
+        [InlineData("removed table", "|Cell|,First,Second", "Added,Another")]
+        [InlineData("middle mark", "Hills turn white,Rivers freeze early,Birds rest in winter", "Quarterly budget,Printed twice,")]
+        public void CompareRedlineKeepsTheMarkOfTheLastParagraphAndTheEditedFormatting(string name, string original, string edited) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_last_mark_" + name.Replace(' ', '_'));
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string blocks, OfficeAlignment alignment) in new[] { (source, original, OfficeAlignment.Right), (target, edited, OfficeAlignment.Center) }) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string block in blocks.Split(',')) {
+                    if (block.StartsWith("|", StringComparison.Ordinal)) document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = block.Trim('|');
+                    else document.AddParagraph(block).Alignment = alignment;
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                ParagraphProperties end = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Last().ParagraphProperties!;
+                Assert.Null(end.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                Assert.Equal(JustificationValues.Center, end.Justification!.Val!.Value);
+                Assert.Equal(JustificationValues.Right, end.ParagraphPropertiesChange!.ParagraphPropertiesExtended!.Justification!.Val!.Value);
+            }
+            Assert.Equal(Text(target), Text(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(Text(source), Text(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static string[] Text(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).Where(text => text.Length > 0).ToArray();
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsTheFormattingOfAddedAndRemovedCells(bool added) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_cell_formatting_" + (added ? "added" : "removed"));
+            string narrow = prefix + "_narrow.docx", wide = prefix + "_wide.docx", output = prefix + "_output.docx";
+            foreach ((string path, int columns) in new[] { (narrow, 1), (wide, 2) }) {
+                using WordDocument document = WordDocument.Create(path);
+                WordTable table = document.AddTable(3, columns);
+                for (int row = 0; row < 3; row++) {
+                    table.Rows[row].Cells[0].Paragraphs[0].Text = "Kept " + row;
+                    if (columns == 1) continue;
+                    WordParagraph extra = table.Rows[row].Cells[1].Paragraphs[0];
+                    extra.Text = "Extra " + row;
+                    extra.Bold = true;
+                    extra.Alignment = OfficeAlignment.Center;
+                }
+                document.AddParagraph("End");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(added ? narrow : wide, added ? wide : narrow, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                List<Paragraph> cells = redline.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Where(paragraph => paragraph.InnerText.StartsWith("Extra", StringComparison.Ordinal)).ToList();
+                Assert.Equal(3, cells.Count);
+                Assert.All(cells, paragraph => {
+                    Assert.Equal(JustificationValues.Center, paragraph.ParagraphProperties?.Justification?.Val?.Value);
+                    Assert.All(paragraph.Descendants<Run>(), run => Assert.NotNull(run.RunProperties?.Bold));
+                });
+            }
+            AssertValidRedline(output);
+        }
     }
 }
