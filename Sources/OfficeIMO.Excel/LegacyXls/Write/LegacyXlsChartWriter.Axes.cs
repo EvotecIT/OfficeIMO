@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsChartWriter {
         private void WriteAxes(Group group, bool isSecondary) {
             OfficeXmlNode categories = group.CategoryAxis, values = group.ValueAxis;
-            bool hasTwoValueAxes = group.Kind == "scatterChart";
+            bool hasTwoValueAxes = group.IsXY;
             WriteAxisStart(0);
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
             else WriteCategoryRange(categories, values);
@@ -52,10 +52,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             double? crossing = crossingAxis.Child(C, "crossesAt").DoubleVal();
             string? crosses = crossingAxis.ChildVal(C, "crosses");
             if (crosses == "min") Lose("axis that crosses at the smallest value");
-            int flags = 0x0100, bit = 1;
+            // A logarithmic axis stores the power of ten of each of its numbers.
+            double? logarithm = scaling.Child(C, "logBase").DoubleVal();
+            if (logarithm is not (null or 10d)) Lose("base of a logarithmic axis, which becomes 10");
+            int flags = 0x0100 | (logarithm != null ? 0x20 : 0), bit = 1;
             using var range = new MemoryStream();
-            foreach (double? value in new[] { scaling.Child(C, "min").DoubleVal(), scaling.Child(C, "max").DoubleVal(),
+            foreach (double? stated in new[] { scaling.Child(C, "min").DoubleVal(), scaling.Child(C, "max").DoubleVal(),
                          axis.Child(C, "majorUnit").DoubleVal(), axis.Child(C, "minorUnit").DoubleVal(), crossing }) {
+                double? value = logarithm == null || stated == null ? stated : stated > 0d ? Math.Log10(stated.Value) : null;
                 if (value == null) flags |= bit;
                 byte[] bytes = BitConverter.GetBytes(value ?? 0d);
                 range.Write(bytes, 0, bytes.Length);

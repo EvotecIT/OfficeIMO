@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     // checksum agrees with the records, and older programs skip it.
     internal sealed partial class LegacyXlsChartWriter {
         private const ushort SheetBlock = 0x0d, AxisGroupBlock = 0x00, AxisBlock = 0x04, ChartGroupBlock = 0x05, FrameBlock = 0x07,
-            LegendBlock = 0x09, SeriesBlock = 0x0c, DataFormatBlock = 0x0e;
+            LegendBlock = 0x09, SeriesBlock = 0x0c, DataFormatBlock = 0x0e, DropBarBlock = 0x0f;
         private static readonly uint[] ChecksumTable = BuildChecksumTable();
         private readonly List<Block> _blocks = new();
 

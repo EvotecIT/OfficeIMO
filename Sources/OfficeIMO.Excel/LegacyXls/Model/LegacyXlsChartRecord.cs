@@ -333,13 +333,50 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets decoded OfficeArt fill-property metadata from GelFrame records, when present.</summary>
         public LegacyXlsChartGelFrame? GelFrame { get; }
 
-        /// <summary>Gets the exact line widths from the newer shape records that follow this one, and which line of the part each is.</summary>
-        public IReadOnlyList<(ushort Context, OfficeLength Width)> ExactLines =>
-            (IReadOnlyList<(ushort Context, OfficeLength Width)>?)_exactLines ?? Array.Empty<(ushort Context, OfficeLength Width)>();
+        /// <summary>Gets the exact lines from the newer shape records that follow this one, and which line of the part each is.</summary>
+        public IReadOnlyList<LegacyXlsChartExactLine> ExactLines => (IReadOnlyList<LegacyXlsChartExactLine>?)_exactLines ?? Array.Empty<LegacyXlsChartExactLine>();
 
-        private List<(ushort Context, OfficeLength Width)>? _exactLines;
+        private List<LegacyXlsChartExactLine>? _exactLines;
 
-        internal void AddExactLine((ushort Context, OfficeLength Width) line) => (_exactLines ??= new()).Add(line);
+        /// <summary>Gets the values a chart showed last, by series and point, that follow this SIIndex record.</summary>
+        public IReadOnlyDictionary<(ushort Series, ushort Point), object>? CachedValues =>
+            _cachedValues ??= _cacheStream == null ? null : Biff.BiffChartMetadataReader.ReadCachedValues(_cacheStream, _cacheOffset);
+
+        private IReadOnlyDictionary<(ushort Series, ushort Point), object>? _cachedValues;
+        private byte[]? _cacheStream;
+        private int _cacheOffset;
+
+        internal void NoteCachedValues(byte[] stream, int offset) {
+            if (_cacheStream != null) return;
+            _cacheStream = stream;
+            _cacheOffset = offset;
+        }
+
+        /// <summary>Gets the angle the first slice of a Pie record starts at.</summary>
+        public ushort? PieFirstAngle { get; init; }
+
+        /// <summary>Gets whether a Pie record joins labels that were moved to their slices with lines.</summary>
+        public bool? PieLeaderLines { get; init; }
+
+        /// <summary>Gets the one-based series that a trendline or error bars (SerParent record) belong to.</summary>
+        public ushort? ParentSeries { get; init; }
+
+        /// <summary>Gets which line of a chart group a CrtLine record announces: drop (0), high-low (1), series (2) or leader lines (3).</summary>
+        public ushort? GroupLine { get; init; }
+
+        /// <summary>Gets the gap of the up or down bars that a DropBar record starts.</summary>
+        public short? UpDownBarGap { get; init; }
+
+        /// <summary>Gets whether a Radar or RadarArea record shows the category labels.</summary>
+        public bool? RadarLabels { get; init; }
+
+        /// <summary>Gets the trendline of a SerAuxTrend record.</summary>
+        public LegacyXlsChartTrendline? Trendline { get; init; }
+
+        /// <summary>Gets the base of a logarithmic axis when a CrtMlFrt record names one other than 10.</summary>
+        public double? LogarithmBase { get; init; }
+
+        internal void AddExactLine(LegacyXlsChartExactLine line) => (_exactLines ??= new()).Add(line);
 
         /// <summary>Gets decoded data-label display metadata from AttachedLabel records, when present.</summary>
         public LegacyXlsChartAttachedLabel? AttachedLabel { get; }

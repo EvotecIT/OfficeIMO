@@ -13,14 +13,32 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
     private static readonly XNamespace Xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
 
     [Fact]
-    public void BubbleAndLogarithmicChartsAreReportedAsUnprojected() {
+    public void BubbleAndLogarithmicChartsMadeByExcelAreRead() {
         string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopChartLimits.xls");
         using var import = ExcelDocument.LoadLegacyXlsWithReport(source, new LegacyXlsImportOptions {
             ReportUnsupportedContent = true
         });
-        Assert.Equal(new[] { "Bubble", "Logarithmic" }, import.Workbook.UnsupportedFeatures
-            .Where(feature => feature.Code == "xls-biff-feature-embedded-chart-unprojected")
-            .Select(feature => feature.SheetName));
+        Assert.DoesNotContain(import.Workbook.UnsupportedFeatures, feature => feature.Code == "xls-biff-feature-embedded-chart-unprojected");
+        using var package = SpreadsheetDocument.Open(new MemoryStream(import.Document.ToBytes()), false);
+        XElement[] charts = ReadCharts(package).Values.ToArray();
+        Assert.Equal("'Bubble'!$C$1:$C$5", Assert.Single(charts[0].Descendants(C + "bubbleSize")).Value);
+        Assert.Equal("10", (string?)Assert.Single(charts[1].Descendants(C + "logBase")).Attribute("val"));
+    }
+
+    [Fact]
+    public void ChartDetailsSavedByExcelAreRead() {
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopChartDetails.xls"));
+        Assert.DoesNotContain(import.Workbook.Diagnostics, item => item.Code.StartsWith("xls-chart-", StringComparison.Ordinal));
+        using var package = SpreadsheetDocument.Open(new MemoryStream(import.Document.ToBytes()), false);
+        var charts = ReadCharts(package);
+        Assert.Equal(8, charts.Count);
+        foreach ((string sheet, string element) in new[] { ("Trendline", "trendline"), ("ErrorBars", "errBars"), ("DataTable", "dTable"), ("PointLabel", "dLbl"),
+            ("Dates", "dateAx"), ("Column3D", "bar3DChart"), ("Pie3D", "pie3DChart"), ("PieOfPie", "ofPieChart") })
+            Assert.Single(charts[sheet].Descendants(C + element));
+
+        // The older records hold the closest of 56 colors and the newer ones the color itself.
+        Assert.Equal("E6EAF0", (string?)Assert.Single(charts["Trendline"].Descendants(C + "majorGridlines").Descendants(A + "srgbClr")).Attribute("val"));
+        Assert.Equal(new string?[] { "7", "7" }, charts["ErrorBars"].Descendants(C + "marker").Elements(C + "size").Select(size => (string?)size.Attribute("val")));
     }
 
     [Fact]

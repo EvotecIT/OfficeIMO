@@ -94,6 +94,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return;
                 }
 
+                if (type is 0x0201 or 0x0203 or 0x0204 or 0x0205) {
+                    BiffChartMetadataReader.NoteCachedValue(type, offset, workbookStream, chartRecords);
+                    offset = payloadOffset + length;
+                    continue;
+                }
+
                 if (TryReadChartSheetMetadata(workbookStream, sheet, diagnostics, type, offset, payloadOffset, length, drawingRecords, decodedImageBudget)) {
                     offset = payloadOffset + length;
                     continue;

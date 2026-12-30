@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         // The builders below make detached elements with the element they will go under as the creation context, so
         // each one gets the class that parent expects.
 
-        private static OfficeXmlNode CreateStringReference(OfficeXmlNode parent, string formula, IReadOnlyList<string>? values) {
+        internal static OfficeXmlNode CreateStringReference(OfficeXmlNode parent, string formula, IReadOnlyList<string>? values) {
             OfficeXmlNode reference = parent.New(C, "strRef");
             reference.Append(reference.NewText(C, "f", formula));
             if (values == null) return reference;
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
             return cache;
         }
 
-        private static OfficeXmlNode CreateStringPoint(OfficeXmlNode parent, uint index, string text) {
+        internal static OfficeXmlNode CreateStringPoint(OfficeXmlNode parent, uint index, string text) {
             OfficeXmlNode point = parent.New(C, "pt").Attr("idx", index);
             point.Append(point.NewText(C, "v", Utilities.ExcelSanitizer.EncodeXString(text)));
             return point;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
             return reference;
         }
 
-        private static OfficeXmlNode CreateStringLiteral(OfficeXmlNode parent, IReadOnlyList<string> values) {
+        internal static OfficeXmlNode CreateStringLiteral(OfficeXmlNode parent, IReadOnlyList<string> values) {
             OfficeXmlNode literal = parent.New(C, "strLit");
             literal.Append(literal.NewVal(C, "ptCount", (uint)values.Count));
             for (int i = 0; i < values.Count; i++) {

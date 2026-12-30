@@ -25,7 +25,7 @@ Pivot table records: 60
 Chart records: 296
 Chart sheet metadata records: 2
 Chart sheet future metadata records: 1
-Drawing records: 61
+Drawing records: 60
 Theme records: 1
 Drawing OfficeArt records: 83
 Drawing group blocks: 2
@@ -2371,10 +2371,9 @@ Warnings: 0
 | DrawingGroup | 1 |
 | HeaderFooterPicture | 1 |
 | Object | 10 |
-| RichTextStream | 12 |
-| ShapePropertiesStream | 1 |
+| ShapePropertiesStream | 16 |
 | TextObject | 4 |
-| TextPropertiesStream | 16 |
+| TextPropertiesStream | 12 |
 
 ## Drawing Records By Name
 
@@ -2384,9 +2383,8 @@ Warnings: 0
 | MsoDrawing | 16 |
 | MsoDrawingGroup | 1 |
 | Obj | 10 |
-| RichTextStream | 12 |
-| ShapePropsStream | 1 |
-| TextPropsStream | 16 |
+| ShapePropsStream | 16 |
+| TextPropsStream | 12 |
 | TxO | 4 |
 
 ## Drawing Records By Object Type
@@ -2480,33 +2478,29 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|0x08A5 | 12 |
-| ShapePropsStream\|0x08A3 | 1 |
-| TextPropsStream\|0x08A4 | 16 |
+| ShapePropsStream\|0x08A4 | 16 |
+| TextPropsStream\|0x08A5 | 12 |
 
 ## Drawing Future Record Flags
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|Flags:0x0000 | 12 |
-| ShapePropsStream\|Flags:0x0000 | 1 |
-| TextPropsStream\|Flags:0x0000 | 16 |
+| ShapePropsStream\|Flags:0x0000 | 16 |
+| TextPropsStream\|Flags:0x0000 | 12 |
 
 ## Drawing Future Record Reference States
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|NoRange | 12 |
-| ShapePropsStream\|NoRange | 1 |
-| TextPropsStream\|NoRange | 16 |
+| ShapePropsStream\|NoRange | 16 |
+| TextPropsStream\|NoRange | 12 |
 
 ## Drawing Future Record Stream Byte Counts
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|StreamBytes:16 | 12 |
-| ShapePropsStream\|StreamBytes:12 | 1 |
-| TextPropsStream\|StreamBytes:20 | 16 |
+| ShapePropsStream\|StreamBytes:20 | 16 |
+| TextPropsStream\|StreamBytes:16 | 12 |
 
 ## Drawing Header Footer Picture Header States
 
@@ -3081,7 +3075,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| (workbook) | 3 |
+| (workbook) | 2 |
 | ChartOnly | 15 |
 | Objects | 43 |
 
