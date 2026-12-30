@@ -257,6 +257,10 @@ namespace OfficeIMO.Excel {
             var textMeasurer = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), null,
                 options.Fonts, options.TextShapingProvider, options.TextShapingLanguage,
                 cancellationToken: cancellationToken);
+            // The letters of a sheet repeat, so its SVG has each shape once. A printed page joins several ranges, whose ids start with their first cell.
+            OfficeSvgOutlineShapes? outlineShapes = options.SvgTextAsPaths && snapshot.Cells.Count > 0
+                ? new OfficeSvgOutlineShapes(options.SvgResourceIdPrefix + "xl-glyph-" + Key(snapshot.Cells[0].Row, snapshot.Cells[0].Column).Replace(':', '-') + "-")
+                : null;
             Dictionary<string, ExcelVisualConditionalDataBar> dataBars = BuildDataBarMap(snapshot.ConditionalDataBars);
             Dictionary<string, ExcelVisualConditionalIcon> conditionalIcons = BuildConditionalIconMap(snapshot.ConditionalIcons);
             Dictionary<string, ExcelVisualCell> cellsByAddress = BuildCellMap(snapshot.Cells);
@@ -297,7 +301,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 AppendSvgFragment(builder, budget, fragment =>
-                    AppendSvgCellText(fragment, cell, snapshot, options, textMeasurer, cellsByAddress, dataBars, conditionalIcons, diagnostics));
+                    AppendSvgCellText(fragment, cell, snapshot, options, textMeasurer, outlineShapes, cellsByAddress, dataBars, conditionalIcons, diagnostics));
             }
 
             AppendSvgConditionalIcons(builder, snapshot, options, cancellationToken, budget);
@@ -305,7 +309,10 @@ namespace OfficeIMO.Excel {
             AppendSvgCommentIndicators(builder, snapshot, options, cancellationToken, budget);
             AppendSvgDrawingLayers(builder, snapshot, options, diagnostics, textMeasurer, cancellationToken, budget);
 
-            AppendSvgFragment(builder, budget, fragment => fragment.Append("</svg>"));
+            AppendSvgFragment(builder, budget, fragment => {
+                outlineShapes?.AppendDefinitions(fragment);
+                fragment.Append("</svg>");
+            });
             cancellationToken.ThrowIfCancellationRequested();
             return builder.ToString();
         }
@@ -439,8 +446,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, options.Culture, out OfficeDrawing drawing)) return;
-            drawing.Fonts.AddRange(options.Fonts);
-            drawing.SvgTextAsPaths = options.SvgTextAsPaths;
+            if (options.SvgTextAsPaths) drawing.ApplyImageExportOptions(options);
+            else drawing.Fonts.AddRange(options.Fonts);
             drawing.AppendFontDiagnostics(
                 diagnostics ?? new List<OfficeDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);

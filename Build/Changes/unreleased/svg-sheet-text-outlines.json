@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`SvgTextAsPaths` now also outlines the text of cells, page headers and footers, comments and shapes in Excel sheets, with the wrapping, rotation and clipping of the PNG output. Each letter shape is defined once, so large sheets stay small.",
+  "pr": 5209
+}

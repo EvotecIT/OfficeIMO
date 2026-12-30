@@ -51,7 +51,21 @@ internal static class OfficeCalloutRenderer {
         OfficeCalloutStyle style,
         Func<string?, double, string?, double> measureText,
         double scale = 1D,
-        string idPrefix = "office-callout") {
+        string idPrefix = "office-callout") =>
+        AppendSvg(builder, callout, style, measureText, scale, idPrefix, outlineCanvas: null);
+
+    /// <summary>
+    /// Appends SVG elements for a callout. With <paramref name="outlineCanvas"/> the text is laid out as in raster output
+    /// and drawn as outlines of the fonts of that canvas, where they have them.
+    /// </summary>
+    public static StringBuilder AppendSvg(
+        StringBuilder builder,
+        OfficeCallout callout,
+        OfficeCalloutStyle style,
+        Func<string?, double, string?, double> measureText,
+        double scale,
+        string idPrefix,
+        OfficeRasterCanvas? outlineCanvas) {
         ArgumentNullException.ThrowIfNull(builder);
 
         ArgumentNullException.ThrowIfNull(callout);
@@ -75,7 +89,10 @@ internal static class OfficeCalloutRenderer {
         AppendSvgPointer(builder, callout, style, scale, shadow: false);
         builder.AppendNestedSvgStart(x, y, width, height);
         AppendSvgBody(builder, style, scale, width, height, safePrefix);
-        AppendSvgText(builder, callout, style, scale, width, height, measureText, safePrefix);
+        if (outlineCanvas == null || !OfficeDrawingSvgExporter.TryAppendTextOutlines(builder,
+                outlineCanvas,
+                canvas => DrawRasterText(canvas, callout, style, scale, 0D, 0D, width, height), (0D, 0D, width, height), safePrefix + "-text"))
+            AppendSvgText(builder, callout, style, scale, width, height, measureText, safePrefix);
         builder.AppendNestedSvgEnd();
         return builder;
     }
@@ -155,7 +172,8 @@ internal static class OfficeCalloutRenderer {
         };
     }
 
-    private static void DrawRasterText(OfficeRasterCanvas canvas, OfficeCallout callout, OfficeCalloutStyle style, double scale, double x, double y, double width, double height) {
+    /// <returns>The text that was drawn.</returns>
+    private static string DrawRasterText(OfficeRasterCanvas canvas, OfficeCallout callout, OfficeCalloutStyle style, double scale, double x, double y, double width, double height) {
         double padding = style.Padding * scale;
         double titleHeight = style.HeaderHeight * scale;
         double titleFontSize = style.TitleFontSize * scale;
@@ -178,13 +196,14 @@ internal static class OfficeCalloutRenderer {
         double bodyHeight = Math.Max(1D, height - titleHeight - (padding * 1.4D));
         if (callout.RichTextRuns.Count > 0) {
             IReadOnlyList<OfficeRichTextRun> scaledRuns = ScaleRichTextRuns(callout.RichTextRuns, scale);
+            var measurement = new OfficeRichTextMeasurement((text, size, family, _) => canvas.MeasureText(text, size, family),
+                canvas.MeasureTextWithFeatures);
             OfficeRichTextBlockLayout richLayout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(
                 scaledRuns,
                 textWidth,
                 bodyHeight,
                 style.LineHeightFactor,
-                new OfficeRichTextMeasurement((text, size, family, _) => canvas.MeasureText(text, size, family),
-                    canvas.MeasureTextWithFeatures),
+                measurement,
                 wrap: true,
                 shrinkToFit: false,
                 minimumFontSize: Math.Max(1D, scale),
@@ -199,7 +218,8 @@ internal static class OfficeCalloutRenderer {
                 OfficeAlignment.Left,
                 OfficeTextVerticalAlignment.Top,
                 centerLineInLineHeight: false);
-            return;
+            return JoinText(callout.Title, OfficeTextLayoutEngine.GetVisibleText(richLayout,
+                string.Concat(callout.RichTextRuns.Select(run => run.Text)), textWidth, measurement));
         }
 
         OfficeTextBlockLayout layout = OfficeTextLayoutEngine.LayoutTextBlock(
@@ -225,8 +245,13 @@ internal static class OfficeCalloutRenderer {
                 OfficeTextVerticalAlignment.Top,
                 centerLineInLineHeight: false,
                 fontFamily: style.FontFamily);
+            return JoinText(callout.Title, OfficeTextLayoutEngine.GetVisibleText(layout, callout.Text, textWidth,
+                (text, size) => canvas.MeasureText(text, size, style.FontFamily)));
         }
     }
+
+    private static string JoinText(string? title, string body) =>
+        string.IsNullOrEmpty(title) ? body : body.Length == 0 ? title! : title + "\n" + body;
 
     private static void AppendSvgBody(StringBuilder builder, OfficeCalloutStyle style, double scale, double width, double height, string idPrefix) {
         double radius = ResolveCornerRadius(width, height, scale);
