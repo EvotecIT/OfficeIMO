@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
@@ -31,9 +33,16 @@ public sealed partial class OfficeWorkflowRunner {
 
         var packages = selectedSources.Where(item => item.Package is not null)
             .GroupBy(item => item.Location, StringComparer.Ordinal).Select(group => group.First()).ToArray();
-        var sources = selectedSources.Where(item => !packages.Any(package => package.Location == item.Location)).GroupBy(item => item.Location, StringComparer.Ordinal)
+        var packageLocations = packages.Select(package => package.Location).ToHashSet(StringComparer.Ordinal);
+        var sources = selectedSources.Where(item => !packageLocations.Contains(item.Location)).GroupBy(item => item.Location, StringComparer.Ordinal)
             .Select(group => group.FirstOrDefault(item => item.Stream is not null) is { Stream: not null } scoped ? scoped : group.First()).ToArray();
-        string[] protectedSources = sources.Select(item => item.Location!).Distinct(StringComparer.Ordinal).ToArray();
+        string[] scopedSources = sources.Where(item => item.Stream is not null).Select(item => item.Location).ToArray();
+        var scopedLocations = scopedSources.ToHashSet(StringComparer.Ordinal);
+        var localSources = new WorkflowFileIndex();
+        foreach (var source in sources.Where(item => item.Stream is null)) {
+            if (cancellationToken.IsCancellationRequested) return Array.Empty<OfficeWorkflowResult>();
+            localSources.Add(source.Location);
+        }
         WorkflowSourceAccess[] accesses = sources.Where(item => item.Stream is not null)
             .Select(item => new WorkflowSourceAccess(item.Location!, item.Stream!)).ToArray();
         var results = new List<OfficeWorkflowResult>(batch.Count);
@@ -59,8 +68,13 @@ public sealed partial class OfficeWorkflowRunner {
                     IOfficePublicationGuard? guard = validated.PublicationGuard;
                     foreach (var package in packages) guard = new ProviderPackagePublicationGuard(
                         package.Package!.SourcePublicationGuard, guard, package.Location);
+                    guard = new SeparateFilePublicationGuard(localSources, guard);
+                    // The request's own files are also checked for being replaced while it runs.
+                    string[] ownSources = new[] { validated.InputPath, validated.ComparisonPath }.Where(path => !string.IsNullOrWhiteSpace(path))
+                        .Select(path => OfficeStorageIdentity.Normalize(path!)).Where(path => !packageLocations.Contains(path) && !scopedLocations.Contains(path))
+                        .Distinct(StringComparer.Ordinal).ToArray();
                     request = request with { Validated = validated with {
-                        PublicationGuard = new WorkflowScopedSourcePublicationGuard(guard, protectedSources, accesses,
+                        PublicationGuard = new WorkflowScopedSourcePublicationGuard(guard, scopedSources.Concat(ownSources).ToArray(), accesses,
                             validated.OutputStream, allowMissingLocalSources: true)
                     } };
                 } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {

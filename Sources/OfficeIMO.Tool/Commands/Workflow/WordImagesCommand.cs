@@ -43,7 +43,7 @@ internal static class WordImagesCommand {
             }
         }
         if (inputs.Count == 0 || inputs.Count > OfficeWorkflowRunner.MaxBatchRequestCount)
-            throw new WorkflowUsageException("Supply between 1 and 250 Word input files.");
+            throw new WorkflowUsageException($"Supply between 1 and {OfficeWorkflowRunner.MaxBatchRequestCount:N0} Word input files.");
         if (destination != null && (inputs.Count != 1 || directory != null))
             throw new WorkflowUsageException("--output requires one input and cannot be combined with --output-directory.");
         if (format is not null && format is not ("docx" or "doc" or "pdf"))
