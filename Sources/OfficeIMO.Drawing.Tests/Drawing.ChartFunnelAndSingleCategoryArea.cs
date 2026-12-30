@@ -28,13 +28,18 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Fact]
-    public void FunnelLeavesAZeroStageEmptyAndRejectsSeveralSeries() {
+    public void FunnelLeavesAZeroStageEmptyAndDrawsEverySeries() {
         var categories = new[] { "Leads", "Qualified", "Won" };
         OfficeDrawing drawing = Render(OfficeChartType.Funnel, categories, new OfficeSeries("Pipeline", new[] { 100d, 0d, 25d }));
 
         Assert.Equal(2, Stages(drawing).Length);
-        Assert.Throws<NotSupportedException>(() => Render(OfficeChartType.Funnel, categories,
-            new OfficeSeries("A", new[] { 1d, 2d, 3d }), new OfficeSeries("B", new[] { 1d, 2d, 3d })));
+        // Several series are bars over each other, each as wide as its own largest value.
+        OfficeChartPointPlacement[] bars = Place(OfficeChartType.Funnel, categories, new OfficeSeries("A", new[] { 1d, 2d, 4d }), new OfficeSeries("B", new[] { 40d, 20d, 10d }));
+        Assert.Equal(6, bars.Length);
+        OfficeChartPointPlacement Bar(string name, string stage) => bars.Single(bar => bar.Series == name && bar.Category == stage);
+        Assert.Equal(Bar("A", "Won").Width, Bar("B", "Leads").Width, 6);
+        Assert.Equal(Bar("A", "Leads").Y, Bar("B", "Leads").Y, 6);
+        Assert.True(Bar("A", "Leads").Y < Bar("A", "Won").Y);
     }
 
     [Theory]
@@ -130,11 +135,15 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [InlineData(OfficeChartType.Pareto)]
     [InlineData(OfficeChartType.Treemap)]
     [InlineData(OfficeChartType.Sunburst)]
-    public void SeriesThatAreNotDrawnAreReported(OfficeChartType kind) {
+    public void EverySeriesIsDrawn(OfficeChartType kind) {
+        OfficeColor red = OfficeColor.Parse("#C00000");
         var diagnostics = new List<OfficeDiagnostic>();
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) })), null, diagnostics);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) { Color = red } })) {
+            Layout = new OfficeChartLayout { ShowLegend = false }
+        }, null, diagnostics);
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.Empty(diagnostics);
+        Assert.Contains(drawing.Shapes, shape => shape.Shape.FillColor == red);
     }
 
     [Fact]
@@ -171,8 +180,24 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.Equal(expected, AllTexts(drawing).Any(text => double.TryParse(text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double value) && value >= 142D));
     }
 
+    // The median lies beyond the end of the axis and the lower numbers do not.
+    [Fact]
+    public void LabelsOfABoxAreLeftOutOneByOneBeyondTheAxis() {
+        OfficeDrawing drawing = Render(OfficeChartType.BoxWhisker, Enumerable.Repeat("A", 5).ToArray(), new OfficeChartLayout {
+            ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true, ShowValueAxisLabels = false, VerticalAxisMaximum = 15D, ShowDataLabelsOverMaximum = false
+        }, new OfficeSeries("Marks", new[] { 0D, 10D, 20D, 30D, 40D }));
+
+        Assert.Equal(new[] { "0", "5" }, AllTexts(drawing).Where(text => double.TryParse(text, out _)));
+    }
+
     private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
         drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
+
+    private static OfficeChartPointPlacement[] Place(OfficeChartType kind, string[] categories, params OfficeSeries[] series) {
+        var places = new List<OfficeChartPointPlacement>();
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, series)), null, null, places.Add);
+        return places.ToArray();
+    }
 
     private static OfficeDrawing Render(OfficeChartType kind, string[] categories, params OfficeSeries[] series) =>
         Render(kind, categories, new OfficeChartLayout() { ShowLegend = false }, series);

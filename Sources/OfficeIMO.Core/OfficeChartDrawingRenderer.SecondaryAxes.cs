@@ -2,7 +2,7 @@ namespace OfficeIMO.Drawing;
 
 public static partial class OfficeChartDrawingRenderer {
     private static void AddSecondaryAxisTitle(OfficeDrawing drawing, string title,
-        double plotLeft, double plotTop, double plotWidth, double plotHeight, double verticalBandLeft, bool barChart, double contentTop,
+        double plotLeft, double plotTop, double plotWidth, double plotHeight, double verticalBandLeft, bool barChart, double unitRow, double contentTop,
         OfficeChartStyle style, OfficeChartLayout layout) {
         double fontSize = GetAxisTitleFontSize(layout);
         OfficeColor color = style.AxisTitleColor ?? style.MutedTextColor;
@@ -13,7 +13,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        double height = Math.Max(10D, fontSize + 2D), labels = 17D + GetExtraSecondaryLabelHeight(layout) + GetSecondaryUnitHeight(layout);
+        double height = Math.Max(10D, fontSize + 2D), labels = 17D + GetExtraSecondaryLabelHeight(layout) + GetSecondaryUnitHeight(layout) + unitRow;
         string[] lines = GetAxisTitleLines(title);
         // The rows stay between the chart title and the axis labels.
         int rows = Math.Max(1, (int)Math.Floor((plotTop - height - labels - contentTop) / (AxisTitleLineHeight * fontSize)) + 1);

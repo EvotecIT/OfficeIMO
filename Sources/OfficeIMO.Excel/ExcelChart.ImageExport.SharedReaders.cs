@@ -21,7 +21,8 @@ namespace OfficeIMO.Excel {
         private static OfficeChartLayout ImageExportWithCategoryGeometry(OfficeChartLayout layout, OfficeXmlNode plotArea,
             OfficeXmlNode scheme, SourceFormatReader cells) =>
             layout.WithCategoryGeometry(plotArea, scheme, cells.Cells)
-                .WithValueAxisText(plotArea, scheme, tolerant: true).WithSecondaryAxisLook(plotArea, scheme, tolerant: true);
+                .WithValueAxisText(plotArea, scheme, tolerant: true).WithSecondaryAxisLook(plotArea, scheme, tolerant: true)
+                .WithUnits(plotArea, scheme);
 
         private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, SourceFormatReader cells) =>
             OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Cells, axis => HasUnresolvedSourceFormats(plotArea, axis, cells, withoutCache: true));

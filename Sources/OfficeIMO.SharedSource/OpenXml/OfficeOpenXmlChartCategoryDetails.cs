@@ -143,7 +143,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         _ => null
     };
 
-    private static OfficeChartCategoryLevels? ReadLevels(OfficeXmlNode axis, OfficeXmlNode categories) {
+    internal static OfficeChartCategoryLevels? ReadLevels(OfficeXmlNode axis, OfficeXmlNode categories) {
         List<OfficeXmlNode> levels = categories.Child(NsC, "multiLvlStrRef").Child(NsC, "multiLvlStrCache").Children(NsC, "lvl").ToList();
         if (levels.Count < 2) return null;
         var outer = levels.Skip(1).Select(level => (IReadOnlyList<OfficeChartCategoryGroup>)level.Children(NsC, "pt").ToList()

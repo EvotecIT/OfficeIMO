@@ -25,6 +25,8 @@ public static partial class OfficeChartDrawingRenderer {
         double margins = 18D + (bottomLegendHeight > 0D ? 28D : 40D);
         double plotHeight = Math.Max(1D, height - contentTop - topLegendHeight - bottomLegendHeight - margins -
             (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D) - GetExtraCategoryBand(snapshot, layout, plotWidth));
+        if (layout.ShowCategoryAxis && !IsBarChart(snapshot.ChartType) && CreateUnitBlock(layout.HorizontalUnit, false, width, height) is { } unit)
+            plotHeight = Math.Max(1D, plotHeight - unit.Height - UnitLabelGap);
         double bubblePlotWidth = Math.Max(1D, width - legendWidth - BubblePlotSideMargins -
             (HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetVerticalAxisTitle(snapshot.ChartType, layout)) : 0D));
         if (layout.PlotAreaLayout is OfficeChartManualLayout placed) {

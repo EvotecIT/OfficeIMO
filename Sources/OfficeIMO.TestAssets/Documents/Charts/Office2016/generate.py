@@ -76,6 +76,16 @@ def box(name, items=None, before='', method='exclusive', shown=(0, 1, 0, 1), gap
     add('Box: ' + name, ''.join(data(i, item, names) for i, item in enumerate(items)), plot, axes(gap), **other)
 
 
+def columns(name, items, layout, names=True, gap='0', line=False):
+    third = '<cx:axis id="2"><cx:valScaling max="1" min="0"/><cx:units unit="percentage"/><cx:tickLabels/></cx:axis>' if line else ''
+    plot = ''
+    for i in range(len(items)):
+        plot += series('clusteredColumn', i, w.labels('outEnd', '<cx:numFmt formatCode="0" sourceLinked="0"/>'), layout, axis='<cx:axisId val="1"/>' if line else '')
+        if line:
+            plot += ('<cx:series layoutId="paretoLine" ownerIdx="%d" uniqueId="{00000000-0000-4000-8000-00000000009%d}"><cx:axisId val="2"/></cx:series>' % (2 * i, i))
+    add(name, ''.join(data(i, item, names) for i, item in enumerate(items)), plot, axes(gap, third), legend='t')
+
+
 def charts():
     funnel('values')
     funnel('no labels, no title', before='', title=None)
@@ -165,6 +175,15 @@ def charts():
     histogram('left closed, overflow at the smallest value', [1, 2, 3], closed='l', before=w.labels('outEnd'), limits=' overflow="1"')
     histogram('left closed, underflow at the largest value', [1, 2, 3], closed='l', before=w.labels('outEnd'), limits=' underflow="3"')
     box('mean beyond the whiskers', [[('A', value) for value in (0, 0, 0, 0, 0, 0, 1000)]], shown=(0, 1, 0, 0))
+
+    box('two series, labels at the left', [groups(), groups(6)], before=w.labels('l', shown=(0, 1, 1)))
+    bins = '<cx:layoutPr><cx:binning intervalClosed="r"><cx:binSize val="10"/></cx:binning></cx:layoutPr>'
+    sums = '<cx:layoutPr><cx:aggregation/></cx:layoutPr>'
+    lower = [value - 30 for value in MARKS[:18]]
+    columns('Histogram: two series', [points(MARKS), points(lower)], bins, names=False)
+    columns('Histogram: more bins in the second series', [points(lower), points(MARKS)], bins, names=False)
+    columns('Histogram: names of three series, gap', [CAUSES, [(name, 70 - value) for name, value in CAUSES], CAUSES], sums, gap='0.5')
+    columns('Pareto: two series', [CAUSES, [(name, 70 - value) for name, value in CAUSES]], sums, line=True)
 
 
 def frame(position='<a:off x="914400" y="800100"/><a:ext cx="7315200" cy="4114800"/>', numbers=iter(range(1000))):
