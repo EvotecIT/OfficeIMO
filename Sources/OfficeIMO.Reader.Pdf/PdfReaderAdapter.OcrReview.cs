@@ -16,11 +16,19 @@ internal static partial class PdfReaderAdapter {
             int selectionIndex = GetPageSelectionIndex(source, pageIndex);
             int pageNumber = page.PageNumber;
             string idPrefix = "pdf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture);
-            IReadOnlyList<(int ImageIndex, PdfVisibleScan Visible)> tiles = FindScanTiles(page, cancellationToken);
-            string[] assetIds = tiles.Select(tile => idPrefix + "-image-" + tile.ImageIndex.ToString("D4", CultureInfo.InvariantCulture)).ToArray();
+            IReadOnlyList<ScanTile> tiles = Array.Empty<ScanTile>();
+            string[] assetIds = Array.Empty<string>();
+            OfficeDocumentAsset[]? parts = null;
             // The whole image could add text that the page does not show, so several images are left for a review of the page
             // when a part of one cannot be cut out. A single one keeps its candidate, whose missing payload is reported.
-            if (tiles.Count > 0 && TryBuildVisibleParts(page, tiles, assetIds, source, selectionIndex, cancellationToken) is { } parts) {
+            // Strips of one scan that cannot be joined are treated as separate images.
+            for (int attempt = 0; attempt < 2 && parts is null; attempt++) {
+                tiles = FindScanTiles(page, joinStrips: attempt == 0, cancellationToken);
+                if (attempt == 0 && !tiles.Any(static tile => tile.Strips is not null)) attempt++;
+                assetIds = tiles.Select(tile => idPrefix + "-image-" + tile.ImageIndex.ToString("D4", CultureInfo.InvariantCulture)).ToArray();
+                if (tiles.Count > 0) parts = TryBuildVisibleParts(page, tiles, assetIds, source, selectionIndex, cancellationToken);
+            }
+            if (parts is not null) {
                 assets.AddRange(parts);
                 for (int tile = 0; tile < tiles.Count; tile++) {
                     PdfVisibleScan visible = tiles[tile].Visible;
@@ -68,44 +76,57 @@ internal static partial class PdfReaderAdapter {
         }
     }
 
+    /// <summary>What is recognized as one picture: an image, a part of one, or a scan stored in strips that start with the image.</summary>
+    private readonly struct ScanTile(int imageIndex, PdfVisibleScan visible, PdfScanStrips? strips = null) {
+        internal int ImageIndex { get; } = imageIndex;
+        internal PdfVisibleScan Visible { get; } = visible;
+        internal PdfScanStrips? Strips { get; } = strips;
+    }
+
     /// <summary>
-    /// Finds the images of a page that was scanned as one or several of them, in reading order. Each is recognized on its
-    /// own, so a page made mostly of strips too thin for that is left to page recognition. Otherwise the thin remainder of
-    /// a scan is included, and only images too small to hold text are not.
+    /// Finds the images of a page that was scanned as one or several of them, in reading order. Strips too thin to be
+    /// recognized on their own are joined with their neighbours. A page made mostly of thin images that do not belong
+    /// together is left to page recognition. Otherwise the thin remainder of a scan is included, and only images too small
+    /// to hold text are not.
     /// </summary>
-    private static IReadOnlyList<(int ImageIndex, PdfVisibleScan Visible)> FindScanTiles(PdfLogicalPage page, CancellationToken cancellationToken) {
+    private static IReadOnlyList<ScanTile> FindScanTiles(PdfLogicalPage page, bool joinStrips, CancellationToken cancellationToken) {
         // In points; a page can use a larger unit.
         double minimumTileSide = 36D / (page.UserUnit ?? 1D), minimumTextHeight = 8D / (page.UserUnit ?? 1D);
         // Parts are cut out and kept in memory, and overlapping ones could hold the pixels of an image many times.
         const int maximumParts = 64;
         const double maximumCoverage = 2D;
         bool single = page.Images.Count == 1;
-        if (page.Images.Count == 0 || single && page.Images[0].Placements.Count == 0) return Array.Empty<(int, PdfVisibleScan)>();
-        IEnumerable<(int ImageIndex, PdfImagePlacement Placement)> placements = single
-            ? page.Images[0].Placements.Select(static placement => (0, placement))
+        if (page.Images.Count == 0 || single && page.Images[0].Placements.Count == 0) return Array.Empty<ScanTile>();
+        List<(int ImageIndex, PdfImagePlacement Placement)> placements = (single
+            ? page.Images[0].Placements.Select(static placement => (ImageIndex: 0, Placement: placement))
             : PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent)
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.Image && item.PlacementIndex >= 0)
-                .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]));
-        List<(int ImageIndex, PdfVisibleScan Visible)> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken);
+                .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]))).ToList();
+        List<ScanTile> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken)
+            .ConvertAll(static scan => new ScanTile(scan.ImageIndex, scan.Visible));
+        if (!single && joinStrips && scans.Exists(scan => Math.Min(scan.Visible.Width, scan.Visible.Height) < minimumTileSide)) {
+            scans = JoinStrips(scans, PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken), minimumTileSide);
+        }
         // The pieces of one image can be painted in any order.
         if (single) scans = OrderAsShown(page, scans);
         // The only image of a page is recognized at any size, unless the page shows it in pieces.
         bool anySize = single && scans.Count == 1;
         double visibleArea = 0D, tileArea = 0D;
-        var tiles = new List<(int ImageIndex, PdfVisibleScan Visible)>();
-        foreach ((int imageIndex, PdfVisibleScan visible) in scans) {
+        var tiles = new List<ScanTile>();
+        foreach (ScanTile scan in scans) {
+            PdfVisibleScan visible = scan.Visible;
             double area = visible.Width * visible.Height;
             visibleArea += area;
             double shortSide = Math.Min(visible.Width, visible.Height);
             if (!anySize && (Math.Max(visible.Width, visible.Height) < minimumTileSide || shortSide < minimumTextHeight)) continue;
             if (anySize || shortSide >= minimumTileSide) tileArea += area;
-            tiles.Add((imageIndex, visible));
+            tiles.Add(scan);
         }
         if (tiles.Count > 0 && tileArea * 2D >= visibleArea &&
             tiles.Count(static tile => !tile.Visible.CanPrepare || tile.Visible.Crop is not null) <= maximumParts &&
             tiles.GroupBy(static tile => tile.ImageIndex, static tile => tile.Visible.Crop).All(static crops => crops.Sum(static crop =>
                 crop is null ? 0D : (1D - crop.SourceLeft - crop.SourceRight) * (1D - crop.SourceTop - crop.SourceBottom)) <= maximumCoverage)) return tiles;
-        if (!single) return Array.Empty<(int, PdfVisibleScan)>();
+        if (!single) return Array.Empty<ScanTile>();
 
         // The candidate of a single image must not lead to text that the page hides, so it gets no part to recognize.
         double left = 0D, bottom = 0D, right = 0D, top = 0D;
@@ -115,11 +136,33 @@ internal static partial class PdfReaderAdapter {
             right = scans.Max(static scan => scan.Visible.X + scan.Visible.Width);
             top = scans.Max(static scan => scan.Visible.Y + scan.Visible.Height);
         }
-        return new[] { (0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
+        return new[] { new ScanTile(0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
+    }
+
+    /// <summary>
+    /// Puts scans that have a strip too thin to be recognized alone in place of their strips. Larger images that touch are
+    /// recognized one by one, which keeps less of them in memory.
+    /// </summary>
+    private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined, double minimumTileSide) {
+        Dictionary<int, PdfVisibleScan> visible = scans.GroupBy(static scan => scan.ImageIndex).ToDictionary(static scan => scan.Key, static scan => scan.First().Visible);
+        var owners = new Dictionary<int, PdfScanStrips>();
+        foreach (PdfScanStrips strips in joined) {
+            if (!strips.ImageIndexes.Any(index => visible.TryGetValue(index, out PdfVisibleScan strip) && Math.Min(strip.Width, strip.Height) < minimumTileSide)) continue;
+            foreach (int index in strips.ImageIndexes) {
+                if (!owners.ContainsKey(index)) owners.Add(index, strips);
+            }
+        }
+        var added = new HashSet<PdfScanStrips>();
+        var result = new List<ScanTile>();
+        foreach (ScanTile scan in scans) {
+            if (!owners.TryGetValue(scan.ImageIndex, out PdfScanStrips? strips)) result.Add(scan);
+            else if (added.Add(strips)) result.Add(new ScanTile(strips.ImageIndexes[0], strips.Visible, strips));
+        }
+        return result;
     }
 
     /// <summary>Orders parts from top to bottom and from left to right as the page is shown, with its rotation applied.</summary>
-    private static List<(int ImageIndex, PdfVisibleScan Visible)> OrderAsShown(PdfLogicalPage page, List<(int ImageIndex, PdfVisibleScan Visible)> scans) => scans
+    private static List<ScanTile> OrderAsShown(PdfLogicalPage page, List<ScanTile> scans) => scans
         .Select(scan => (Scan: scan, Bounds: page.TransformBoundsToVisual(scan.Visible.X, scan.Visible.Y,
             scan.Visible.X + scan.Visible.Width, scan.Visible.Y + scan.Visible.Height)))
         // Parts next to each other can start a fraction of a point apart.
@@ -127,10 +170,11 @@ internal static partial class PdfReaderAdapter {
         .Select(static part => part.Scan).ToList();
 
     /// <summary>
-    /// Cuts out the tiles that are only a part of their image and puts their ids into <paramref name="assetIds"/>. Each image
-    /// is decoded once. Returns null when a page of several images has a part that cannot be cut out.
+    /// Cuts out the tiles that are only a part of their image, joins those stored in strips, and puts their ids into
+    /// <paramref name="assetIds"/>. Each image is decoded once. Returns null when a page of several images has a part that
+    /// cannot be cut out or joined.
     /// </summary>
-    private static OfficeDocumentAsset[]? TryBuildVisibleParts(PdfLogicalPage page, IReadOnlyList<(int ImageIndex, PdfVisibleScan Visible)> tiles,
+    private static OfficeDocumentAsset[]? TryBuildVisibleParts(PdfLogicalPage page, IReadOnlyList<ScanTile> tiles,
         string[] assetIds, SourceMetadata source, int selectionIndex, CancellationToken cancellationToken) {
         var parts = new OfficeDocumentAsset?[tiles.Count];
         foreach (IGrouping<int, int> group in Enumerable.Range(0, tiles.Count)
@@ -150,24 +194,31 @@ internal static partial class PdfReaderAdapter {
                     PdfImagePlacementImportPolicy.TryCrop(raster, visible.Crop, out byte[] bytes, out width, out height)) payload = bytes;
                 if (payload is null && page.Images.Count > 1) return null;
                 string id = assetIds[index] += "-part-" + number++.ToString("D4", CultureInfo.InvariantCulture);
-                parts[index] = new OfficeDocumentAsset {
-                    Id = id,
-                    Kind = "image",
-                    MediaType = "image/png",
-                    Extension = ".png",
-                    FileName = OfficeDocumentAssetNaming.BuildFileName(id, ".png"),
-                    Width = payload is null ? null : width,
-                    Height = payload is null ? null : height,
-                    Length = payload?.LongLength,
-                    PayloadHash = payload is null ? null : ComputeSha256Hex(payload),
-                    PayloadBytes = payload,
-                    SourceObjectId = image.SourceImage.ObjectNumber > 0 ? image.SourceImage.ObjectNumber.ToString(CultureInfo.InvariantCulture) : image.ResourceName,
-                    Region = new OfficeDocumentRegion { X = visible.X, Y = visible.Y, Width = visible.Width, Height = visible.Height },
-                    Location = BuildLocation(source, page.PageNumber, selectionIndex, "image", id)
-                };
+                parts[index] = BuildPart(id, payload, width, height, image, visible);
             }
         }
+        for (int index = 0; index < tiles.Count; index++) {
+            if (tiles[index].Strips is not PdfScanStrips strips) continue;
+            if (PdfImagePlacementImportPolicy.TryJoinStrips(page, strips, cancellationToken) is not byte[] payload) return null;
+            parts[index] = BuildPart(assetIds[index] += "-joined", payload, strips.Width, strips.Height, page.Images[tiles[index].ImageIndex], strips.Visible);
+        }
         return parts.OfType<OfficeDocumentAsset>().ToArray();
+
+        OfficeDocumentAsset BuildPart(string id, byte[]? payload, int width, int height, PdfLogicalImage image, PdfVisibleScan visible) => new() {
+            Id = id,
+            Kind = "image",
+            MediaType = "image/png",
+            Extension = ".png",
+            FileName = OfficeDocumentAssetNaming.BuildFileName(id, ".png"),
+            Width = payload is null ? null : width,
+            Height = payload is null ? null : height,
+            Length = payload?.LongLength,
+            PayloadHash = payload is null ? null : ComputeSha256Hex(payload),
+            PayloadBytes = payload,
+            SourceObjectId = image.SourceImage.ObjectNumber > 0 ? image.SourceImage.ObjectNumber.ToString(CultureInfo.InvariantCulture) : image.ResourceName,
+            Region = new OfficeDocumentRegion { X = visible.X, Y = visible.Y, Width = visible.Width, Height = visible.Height },
+            Location = BuildLocation(source, page.PageNumber, selectionIndex, "image", id)
+        };
     }
 
     private static ReaderLocation OcrReviewLocation(SourceMetadata source, int pageNumber, int selectionIndex, int candidateIndex = 0) =>
