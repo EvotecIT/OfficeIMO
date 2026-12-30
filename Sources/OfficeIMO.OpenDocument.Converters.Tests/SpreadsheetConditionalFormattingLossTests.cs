@@ -109,13 +109,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
-            Source = ExcelConditionalFormattingSource.Office2010Extension,
-            Range = "A1:A3",
-            Type = ExcelConditionalFormatType.AboveAverage,
-            AboveAverageStdDev = 2,
-            DifferentialFillColor = OfficeColor.Parse("#C6EFCE")
-        });
+        sheet.Range("A1:A3").ConditionalFormat().Formula("[1]Other!A1>0", OfficeColor.Parse("#C6EFCE"));
         Assert.Equal(2, source.Inspect().Worksheets.Single().ConditionalFormattingRuleCount);
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();

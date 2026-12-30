@@ -134,47 +134,23 @@ namespace OfficeIMO.Excel {
             return new ExcelChartDataRange(sheetName, startRow, startColumn, categoryCount, seriesList.Count, hasHeaderRow);
         }
 
-        internal static bool HasCanonicalWorksheetReferences(ExcelPartRef chartPart, ExcelChartDataRange range) {
-            OfficeXmlNode plot = GetPlotArea(chartPart);
-            if (plot.IsNone) return false;
-            IReadOnlyList<OfficeXmlNode> series = GetChartSeries(plot, range.SeriesCount);
-            if (series.Count != range.SeriesCount) return false;
-            for (int index = 0; index < series.Count; index++) {
-                OfficeXmlNode item = series[index];
-                OfficeXmlNode categorySource = item.Child(C, IsScatterSeries(item) ? "xVal" : "cat");
-                string? categories = ReferenceFormula(categorySource, "strRef") ?? ReferenceFormula(categorySource, "numRef");
-                if (!MatchesWorksheetRange(categories, range.SheetName,
-                    range.CategoryStartRow, range.CategoryStartColumn,
-                    range.CategoryEndRow, range.CategoryEndColumn)) return false;
-                OfficeXmlNode values = GetSeriesValuesReference(item);
-                int valueFirstRow = range.Orientation == ExcelChartDataOrientation.Vertical
-                    ? range.SeriesStartRow : range.SeriesStartRow + index;
-                int valueFirstColumn = range.Orientation == ExcelChartDataOrientation.Vertical
-                    ? range.SeriesStartColumn + index : range.SeriesStartColumn;
-                int valueLastRow = range.Orientation == ExcelChartDataOrientation.Vertical
-                    ? range.SeriesEndRow : valueFirstRow;
-                int valueLastColumn = range.Orientation == ExcelChartDataOrientation.Vertical
-                    ? valueFirstColumn : range.SeriesEndColumn;
-                if (!MatchesWorksheetRange(values.ChildText(C, "f"), range.SheetName,
-                    valueFirstRow, valueFirstColumn, valueLastRow, valueLastColumn)) return false;
-                if (range.HasHeaderRow) {
-                    int labelRow = range.Orientation == ExcelChartDataOrientation.Vertical
-                        ? range.StartRow : valueFirstRow;
-                    int labelColumn = range.Orientation == ExcelChartDataOrientation.Vertical
-                        ? valueFirstColumn : range.StartColumn;
-                    if (!TryParseSeriesNameCell(item, range.SheetName, out int actualRow, out int actualColumn)
-                        || actualRow != labelRow || actualColumn != labelColumn) return false;
-                }
-            }
-            return true;
+        /// <summary>Reads the formulas of every series in the order that chart data has, or nothing when there are more than stated.</summary>
+        internal static IReadOnlyList<ExcelChartSeriesSource>? ReadSeriesSources(OfficeXmlNode plotArea, int maximumSeries) {
+            if (plotArea.IsNone) return null;
+            OfficeXmlNode bubble = plotArea.Child(C, "bubbleChart");
+            List<OfficeXmlNode> bubbles = bubble.Children(C, "ser").ToList();
+            if (bubbles.Count > maximumSeries) return null;
+            IReadOnlyList<OfficeXmlNode> series = bubble.Exists
+                ? bubbles.OrderBy(static item => item.Child(C, "order").UInt32Val() ?? uint.MaxValue).ToList() : GetChartSeries(plotArea, maximumSeries);
+            if (series.Count == 0) return null;
+            return series.Select(static item => {
+                bool xy = IsXySeries(item);
+                OfficeXmlNode name = item.Child(C, "tx"), categories = item.Child(C, xy ? "xVal" : "cat");
+                return new ExcelChartSeriesSource(name.IsNone ? string.Empty : ReferenceFormula(name, "strRef"),
+                    ReferenceFormula(categories, "numRef") ?? (item.Parent.Is(C, "bubbleChart") ? null : ReferenceFormula(categories, "strRef")),
+                    ReferenceFormula(item.Child(C, xy ? "yVal" : "val"), "numRef"), ReferenceFormula(item.Child(C, "bubbleSize"), "numRef"));
+            }).ToArray();
         }
-
-        private static bool MatchesWorksheetRange(string? formula, string sheetName,
-            int firstRow, int firstColumn, int lastRow, int lastColumn) =>
-            TryParseSheetQualifiedRange(formula, out string actualSheet, out string actualRange)
-            && string.Equals(sheetName, actualSheet, StringComparison.OrdinalIgnoreCase)
-            && TryParseRange(actualRange, out int row1, out int column1, out int row2, out int column2)
-            && row1 == firstRow && column1 == firstColumn && row2 == lastRow && column2 == lastColumn;
 
         private static bool HorizontalSeriesRangesAreContiguous(IReadOnlyList<OfficeXmlNode> seriesList, string sheetName, int firstSeriesRow, int firstCategoryColumn, int lastCategoryColumn) {
             for (int i = 0; i < seriesList.Count; i++) {
@@ -381,8 +357,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static ExcelChartData? TryReadChartData(ExcelPartRef chartPart, ExcelSheet contextSheet) =>
-            TryReadPartChartData(chartPart, contextSheet, new ChartDataPointBudget());
+        internal static ExcelChartData? TryReadChartData(ExcelPartRef chartPart, ExcelSheet contextSheet, long maximumPoints = MaxChartDataPoints) =>
+            TryReadPartChartData(chartPart, contextSheet, new ChartDataPointBudget(maximumPoints));
 
         private static ExcelChartData? TryReadPartChartData(
             ExcelPartRef chartPart,
@@ -577,6 +553,20 @@ namespace OfficeIMO.Excel {
 
             categories = numberValues.Select(InvariantNumberText.Get).ToArray();
             return categories.Count > 0;
+        }
+
+        /// <summary>Gives series read from a range the names the chart states, whose cells need not stand beside the numbers.</summary>
+        internal static ExcelChartData? ApplySeriesNames(ExcelPartRef chartPart, ExcelChartData? data, ExcelSheet contextSheet) {
+            if (data == null) return null;
+            IReadOnlyList<OfficeXmlNode> elements = GetChartSeries(GetPlotArea(chartPart));
+            if (elements.Count != data.Series.Count) return data;
+            var series = new ExcelChartSeries[elements.Count];
+            for (int i = 0; i < series.Length; i++) {
+                ExcelChartSeries current = data.Series[i];
+                string name = TryReadSeriesName(elements[i], contextSheet, out string? resolved) && !string.IsNullOrWhiteSpace(resolved) ? resolved! : $"Series {i + 1}";
+                series[i] = name == current.Name ? current : ExcelChartSeries.CreateOwned(name, current.Values, current.ChartType, current.AxisGroup);
+            }
+            return new ExcelChartData(data.Categories, series);
         }
 
         private static bool TryReadSeriesName(OfficeXmlNode seriesElement, ExcelSheet contextSheet, out string? name) {

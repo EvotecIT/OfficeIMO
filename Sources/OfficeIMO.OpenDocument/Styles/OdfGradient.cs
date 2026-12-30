@@ -82,13 +82,20 @@ public sealed class OdfGradient {
     private string? Read(string name) => (string?)_element.Attribute(OdfNamespaces.Draw + name);
     private string Required(string name) => Read(name) ?? throw new InvalidDataException("Gradient '" + Name + "' omits " + name + ".");
     private double ReadAngle() {
-        string text = (Read("angle") ?? "0").Trim(); double factor = 1;
+        if (!TryReadDegrees(Read("angle") ?? "0", out double degrees)) throw new InvalidDataException("Invalid gradient angle.");
+        return degrees;
+    }
+    /// <summary>Reads an ODF angle, which counts degrees unless it names another unit.</summary>
+    internal static bool TryReadDegrees(string? angle, out double degrees) {
+        degrees = 0;
+        if (angle == null) return false;
+        string text = angle.Trim(); double factor = 1;
         if (text.EndsWith("grad", StringComparison.Ordinal)) { text = text.Substring(0, text.Length - 4); factor = 0.9; }
         else if (text.EndsWith("deg", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 3);
         else if (text.EndsWith("rad", StringComparison.Ordinal)) { text = text.Substring(0, text.Length - 3); factor = 180 / Math.PI; }
-        if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || double.IsNaN(value) || double.IsInfinity(value * factor))
-            throw new InvalidDataException("Invalid gradient angle.");
-        return value * factor;
+        if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || double.IsNaN(value) || double.IsInfinity(value * factor)) return false;
+        degrees = value * factor;
+        return true;
     }
     private double ReadPercent(string name, double fallback) {
         string? value = Read(name); if (value == null) return fallback;

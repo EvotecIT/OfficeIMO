@@ -34,9 +34,6 @@ public sealed class ExcelChartLoadedDataRangeTests {
         ExcelSheet sheet = loaded.GetSheet("Report");
         ExcelChart chart = Assert.Single(sheet.Charts);
         Assert.Equal(expected, chart.DataRange?.DataRangeA1);
-        Assert.Equal(expected, chart.GetSourceDataRange(10, 1000)?.DataRangeA1);
-        // The X values stand in the chart, so its cells alone don't describe it.
-        Assert.False(chart.HasCanonicalWorksheetReferences());
 
         chart.Remove();
         Assert.Equal(expected, sheet.AddChart(OfficeChartType.Scatter, data, new ExcelChartOptions { Row = 1, Column = 1 }).DataRange?.DataRangeA1);
