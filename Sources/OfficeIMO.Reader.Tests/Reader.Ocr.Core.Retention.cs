@@ -99,6 +99,32 @@ public sealed partial class ReaderOcrCoreTests {
         Assert.Contains(execution.Diagnostics, item => item.Code == "ocr-provider-diagnostic-attribute-text-limit");
     }
 
+    /// <summary>Some engines return only the parts they found.</summary>
+    [Theory]
+    [InlineData(true, "First line\nSecond line")]
+    [InlineData(false, "First line\nSecond line")]
+    [InlineData(true, "First li", 8)]
+    public async Task ApplyOcrAsync_ReadsTheTextFromTheSpansWhenAnEngineReturnsNone(bool lines, string expected, int limit = 1000) {
+        OfficeDocumentReadResult source = CreateDocument(1);
+        OcrTextSpan[] words = new[] { "First", "line", "Second", "line" }.Select((text, index) => new OcrTextSpan {
+            Sequence = index, Level = OcrTextSpanLevel.Word, Text = text, LineId = index < 2 ? "1" : "2"
+        }).ToArray();
+        OcrTextSpan[] spans = !lines ? words : words.Concat(new[] {
+            // Out of order, as sorted by the sequence number.
+            new OcrTextSpan { Sequence = 5, Level = OcrTextSpanLevel.Line, Text = "Second line" },
+            new OcrTextSpan { Sequence = 4, Level = OcrTextSpanLevel.Line, Text = "First line" }
+        }).ToArray();
+
+        OfficeDocumentOcrExecutionResult execution = await source.ApplyOcrAsync(
+            new DelegateOcrEngine("spans-fixture", (_, _) => Task.FromResult(new OcrResult { Spans = spans })),
+            new OfficeDocumentOcrExecutionOptions { MaxRecognizedCharactersPerCandidate = limit });
+
+        Assert.Equal(expected, Assert.Single(execution.Recognitions).Result.Text);
+        Assert.Equal(1, execution.Report.RecognizedCandidateCount);
+        Assert.DoesNotContain(execution.Diagnostics, static item => item.Code == "ocr-empty-result");
+        Assert.Equal(limit < 1000, execution.Diagnostics.Any(static item => item.Code == "ocr-text-limit"));
+    }
+
     [Fact]
     public async Task ApplyOcrAsync_BoundsRawProviderStringsBeforeTrimmingThem() {
         OfficeDocumentReadResult source = CreateDocument(1);

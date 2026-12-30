@@ -164,9 +164,26 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         OfficeDocumentOcrCandidate candidate,
         List<OfficeDocumentDiagnostic> executionDiagnostics, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<OcrTextSpan> returnedSpans = result.Spans ?? Array.Empty<OcrTextSpan>();
+        int spanLimit = Math.Min(returnedSpans.Count, Math.Min(options.MaxSpansPerCandidate, budget.RemainingSpans));
+        var boundedSpans = new List<OcrTextSpan>(spanLimit);
+        for (int index = 0; index < spanLimit; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OcrTextSpan? span = returnedSpans[index];
+            if (span != null) boundedSpans.Add(span);
+        }
+        OcrTextSpan[] spans = boundedSpans
+            .OrderBy(static span => span.Sequence)
+            .ThenBy(static span => span.Level)
+            .ToArray();
         bool truncatedRecognizedText = false;
-        int remainingRecognizedCharacters = Math.Min(options.MaxRecognizedCharactersPerCandidate, budget.RemainingCharacters);
+        int maximumRecognizedCharacters = Math.Min(options.MaxRecognizedCharactersPerCandidate, budget.RemainingCharacters);
+        int remainingRecognizedCharacters = maximumRecognizedCharacters;
         result.Text = ConsumeRequiredText(result.Text, ref remainingRecognizedCharacters, ref truncatedRecognizedText);
+        if (result.Text.Length == 0) {
+            remainingRecognizedCharacters = maximumRecognizedCharacters;
+            result.Text = ConsumeRequiredText(ReadSpans(spans, maximumRecognizedCharacters), ref remainingRecognizedCharacters, ref truncatedRecognizedText);
+        }
         if (truncatedRecognizedText) {
             executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-text-limit", "OCR recognized text was truncated at a per-candidate or total character limit.", true));
@@ -189,18 +206,6 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         bool adjustedConfidence = false;
         bool discardedHierarchyId = false;
         result.Confidence = NormalizeConfidence(result.Confidence, ref adjustedConfidence);
-        IReadOnlyList<OcrTextSpan> returnedSpans = result.Spans ?? Array.Empty<OcrTextSpan>();
-        int spanLimit = Math.Min(returnedSpans.Count, Math.Min(options.MaxSpansPerCandidate, budget.RemainingSpans));
-        var boundedSpans = new List<OcrTextSpan>(spanLimit);
-        for (int index = 0; index < spanLimit; index++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            OcrTextSpan? span = returnedSpans[index];
-            if (span != null) boundedSpans.Add(span);
-        }
-        OcrTextSpan[] spans = boundedSpans
-            .OrderBy(static span => span.Sequence)
-            .ThenBy(static span => span.Level)
-            .ToArray();
         if (result.OmittedSpanCount > 0 || returnedSpans.Count > spanLimit) {
             executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-span-limit", "OCR detailed spans were truncated at a per-candidate or total span limit.", true));
@@ -284,6 +289,29 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-provider-diagnostic-attribute-text-limit", "OCR provider diagnostic attribute text was truncated at MaxProviderDiagnosticAttributeCharactersPerCandidate.", true));
         }
+    }
+
+    /// <summary>
+    /// Builds the text of an engine that returned only the parts it found: from the lines, or else from the words or characters
+    /// with a line break where the line changes. It stops once the text is longer than <paramref name="maximumCharacters"/>.
+    /// </summary>
+    private static string ReadSpans(OcrTextSpan[] spans, int maximumCharacters) {
+        OcrTextSpan[] texts = spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).ToArray();
+        if (texts.Length == 0) return string.Empty;
+        OcrTextSpanLevel level = texts.Min(static span => span.Level);
+        var builder = new System.Text.StringBuilder();
+        OcrTextSpan? previous = null;
+        foreach (OcrTextSpan span in texts) {
+            if (span.Level != level) continue;
+            if (builder.Length > maximumCharacters) break;
+            if (previous != null) {
+                if (level == OcrTextSpanLevel.Line || span.LineId != previous.LineId || span.ParagraphId != previous.ParagraphId || span.BlockId != previous.BlockId) builder.Append('\n');
+                else if (level == OcrTextSpanLevel.Word) builder.Append(' ');
+            }
+            builder.Append(span.Text);
+            previous = span;
+        }
+        return builder.ToString();
     }
 
     private static OcrDiagnostic SanitizeProviderDiagnostic(
