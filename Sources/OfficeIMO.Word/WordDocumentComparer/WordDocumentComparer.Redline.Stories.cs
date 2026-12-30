@@ -297,6 +297,10 @@ namespace OfficeIMO.Word {
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
                     if (sameSections) WriteRunningStories(kind);
                     else WriteSectionStories(kind, sections);
+                    if (!TracksStories) continue;
+                    KeepHiddenStories(kind, sections);
+                    AddEmptyDefaultStory(kind, sections);
+                    CloseTableStories(kind, sections);
                 }
                 if (TracksStories) TrackAddedSectionBreaks(sections, placed);
                 foreach (RedlineSection section in sections) {

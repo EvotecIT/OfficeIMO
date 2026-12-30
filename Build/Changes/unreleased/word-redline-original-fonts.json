@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparison redlines keep the original's theme when the edited document has none, and its font descriptions, so removed text shows in the fonts it had.",
+  "pr": 0
+}

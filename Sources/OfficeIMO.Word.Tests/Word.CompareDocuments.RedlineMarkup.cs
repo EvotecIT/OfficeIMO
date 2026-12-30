@@ -908,7 +908,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureRedlineKeepsTheEditedTextSizeWhenOnlyTheOriginalHasADefaultParagraphStyle() {
+        public void CompareStructureRedlineUsesTheOriginalsTextSizeWhenTheEditedDocumentHasNoDefaultParagraphStyle() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_carried_default_style_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.Settings.FontSize = OfficeIMO.OfficeLength.Points(10);
@@ -932,9 +932,9 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_carried_default_style_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            // The documents' default paragraph styles differed, so the style takes the edited document's size over the
-            // original's defaults.
-            Assert.Equal(("20", "28"), (DefaultStyleLook(outputPath).DefaultSize, DefaultStyleLook(outputPath).Size));
+            // The original's default style sets nothing of its own, so the missing one doesn't differ from it and the
+            // original's defaults show, as in Word.
+            Assert.Equal(("20", null), (DefaultStyleLook(outputPath).DefaultSize, DefaultStyleLook(outputPath).Size));
 
             AssertValidRedline(outputPath);
         }
@@ -1091,10 +1091,11 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void CompareStructureRedlineKeepsExplicitSizeWhenMatchingLocalizedStyles(bool complexScript) {
-            string prefix = Path.Combine(_directoryWithFiles, $"compare_localized_style_size_{complexScript}");
+        [InlineData("localized id")]
+        [InlineData("original language")]
+        [InlineData("no default style")]
+        public void CompareRedlineShowsTheOriginalsDefaultsInADefaultStyleBothDocumentsDefineAlike(string difference) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_default_style_alike_" + difference.Replace(' ', '_'));
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             foreach (string path in new[] { source, target }) {
                 using (var document = WordDocument.Create(path)) {
@@ -1105,20 +1106,47 @@ namespace OfficeIMO.Tests {
                 var styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
                 styles.RemoveAllChildren<DocDefaults>();
                 var defaults = new RunPropertiesBaseStyle(new RunFonts { Ascii = "Arial" });
-                if (path == target) {
-                    if (complexScript) defaults.Append(new FontSizeComplexScript { Val = "22" });
-                    else defaults.Append(new FontSize { Val = "22" });
-                }
-                styles.PrependChild(new DocDefaults(new RunPropertiesDefault(defaults)));
+                if (path == target) defaults.Append(new FontSize { Val = "22" });
+                styles.PrependChild(new DocDefaults(new RunPropertiesDefault(defaults), new ParagraphPropertiesDefault()));
+                Style normal = DefaultParagraphStyle(package);
+                normal.StyleParagraphProperties?.Remove();
+                normal.StyleRunProperties?.Remove();
+                if (difference == "original language" && path == source) normal.Append(new StyleRunProperties(new Languages { Val = "en-AU" }));
+                if (difference == "no default style" && path == target) styles.RemoveAllChildren<Style>();
             }
-            LocalizeDefaultStyleId(source);
+            if (difference == "localized id") LocalizeDefaultStyleId(source);
+
             WordDocumentComparer.Compare(source, target, output);
 
             using var redline = WordprocessingDocument.Open(output, false);
-            var properties = DefaultParagraphStyle(redline).StyleRunProperties;
-            Assert.Equal("22", complexScript
-                ? properties?.GetFirstChild<FontSizeComplexScript>()?.Val?.Value
-                : properties?.GetFirstChild<FontSize>()?.Val?.Value);
+            Style style = DefaultParagraphStyle(redline);
+            Assert.Empty(style.Descendants<FontSize>());
+            Assert.Empty(style.Descendants<RunPropertiesChange>());
+        }
+
+        [Fact]
+        public void CompareRedlineReadsAStyleNamedNormalAsTheDefaultStyle() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_unmarked_normal");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (var document = WordDocument.Create(path)) {
+                    document.AddParagraph(path == source ? "Original" : "Edited");
+                    document.Save();
+                }
+                if (path == source) continue;
+                using var package = WordprocessingDocument.Open(path, true);
+                Style normal = DefaultParagraphStyle(package);
+                normal.Default = null;
+                normal.StyleRunProperties?.Remove();
+                normal.Append(new StyleRunProperties(new RunFonts { Ascii = "Arial" }));
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            Style style = DefaultParagraphStyle(redline);
+            Assert.Equal("Arial", style.StyleRunProperties!.RunFonts!.Ascii!.Value);
+            Assert.Single(style.Descendants<RunPropertiesChange>());
         }
 
         private static void LocalizeDefaultStyleId(string path) {

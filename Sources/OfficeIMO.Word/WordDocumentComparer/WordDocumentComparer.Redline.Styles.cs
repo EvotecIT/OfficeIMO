@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
             if (sourceStyles.Exists && targetStyles.Exists) {
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
-                bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(sourceStyles, targetStyles);
+                bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(sourceStyles, targetStyles, editedStyleIds);
                 if (sameDefaultParagraphStyle) KeepInsertedListSpacing(sourceMain, targetMain, sourceDefaults, targetDefaults);
                 WordDocumentMerge.MergeOwnedNamespaces(sourceStyles, targetStyles);
                 TrackStyleChanges(target, sourceStyles, targetStyles, editedStyleIds, sameDefaultParagraphStyle, options);
@@ -54,16 +54,44 @@ namespace OfficeIMO.Word {
             }
 
             KeepSourceLayoutSettings(sourceSettings, targetSettings);
+            // The setting has no tracked change, and the redline shows even pages of their own when either document does.
+            if (targetSettings.Exists && IsOnOffEnabled(sourceSettings.Child(W, "evenAndOddHeaders")) && !IsOnOffEnabled(targetSettings.Child(W, "evenAndOddHeaders"))) {
+                WordSettingsXml.SetChild(targetSettings, targetSettings.CreateElement(W, "evenAndOddHeaders"), WordSettingsXml.SettingsOrder);
+            }
+
+            KeepSourceFonts(sourceMain, targetMain);
 
             // Only between parts written alike: a theme read from a strict document keeps its own namespaces.
             WordPartView? sourceTheme = sourceMain.FirstPart(WordPackageView.ThemeRelationshipType);
             WordPartView? targetTheme = targetMain.FirstPart(WordPackageView.ThemeRelationshipType);
+            // Without a theme part Word shows theme fonts in its own current ones.
+            if (targetTheme == null && sourceTheme != null && sourceTheme.Root.NamespaceUri == TransitionalDrawingNamespace) targetTheme = targetMain.AddThemePart();
             if (sourceTheme != null && targetTheme != null && sourceTheme.Root.Exists && targetTheme.Root.Exists &&
                 sourceTheme.Root.NamespaceUri == targetTheme.Root.NamespaceUri && sourceTheme.Root.LocalName == targetTheme.Root.LocalName) {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
                 if (sourceTheme.Relationships.Count > 0) {
                     RedlineStories.CopyStoryRelationships(targetTheme.Root, sourceTheme, targetTheme);
                 }
+            }
+        }
+
+        private const string TransitionalDrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+        /// <summary>
+        /// Adds the original's fonts the edited document doesn't list. Their description picks the font shown in place of a
+        /// missing one. Embedded font files stay behind.
+        /// </summary>
+        private static void KeepSourceFonts(WordPartView sourceMain, WordPartView targetMain) {
+            OfficeXmlNode source = sourceMain.FirstPart(WordPackageView.FontTableRelationshipType)?.RootNamed(W, "fonts") ?? default;
+            if (source.IsNone || source.Child(W, "font").IsNone) return;
+            OfficeXmlNode target = targetMain.EnsureFontTablePart().RootNamed(W, "fonts");
+            if (target.IsNone) return;
+            var listed = new HashSet<string>(target.Children(W, "font").ToList().Select(font => font.Attribute(W, "name")).OfType<string>(), StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode font in source.Children(W, "font").ToList()) {
+                if (font.Attribute(W, "name") is not { Length: > 0 } name || !listed.Add(name)) continue;
+                OfficeXmlNode copy = ImportWordDiffElement(target, font);
+                foreach (string embedded in new[] { "embedRegular", "embedBold", "embedItalic", "embedBoldItalic" }) copy.RemoveChildren(W, embedded);
+                target.Append(copy);
             }
         }
 
@@ -175,30 +203,30 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode StylesOf(WordPartView main) =>
             main.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
 
-        private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
-            var original = DefaultParagraphStyle(sourceStyles);
-            var edited = DefaultParagraphStyle(targetStyles);
-            if (!string.Equals(Markup(original), Markup(edited), StringComparison.Ordinal)) return false;
+        /// <summary>
+        /// Whether the default paragraph style keeps the original's look. It does when both documents give it the same settings of
+        /// its own, whatever their document defaults say; a document without that style counts as having one without settings.
+        /// </summary>
+        private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles, HashSet<string> editedStyleIds) {
+            OfficeXmlNode original = DefaultParagraphStyle(sourceStyles);
+            OfficeXmlNode edited = targetStyles.Children(W, "style").ToList()
+                .FirstOrDefault(style => IsDefaultParagraphStyle(style) && editedStyleIds.Contains(style.Attribute(W, "styleId") ?? string.Empty));
+            if (original.IsNone) return edited.IsNone;
+            // A language only the original names isn't a change of the edited document's style.
+            bool ignoreLanguage = edited.Child(W, "rPr").Child(W, "lang").IsNone;
+            return Settings(original) == Settings(edited);
 
-            // When matching across local IDs, don't replace a specified font size
-            // with an implicit one. Word can fail to paginate the resulting redline.
-            if (original.Attribute(W, "styleId") != edited.Attribute(W, "styleId")) {
-                var sourceRun = sourceStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
-                var targetRun = targetStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
-                if (sourceRun.Exists && (LosesSize("sz") || LosesSize("szCs"))) return false;
-
-                bool LosesSize(string name) => sourceRun.Child(W, name).IsNone && targetRun.Child(W, name).Exists;
+            string Settings(OfficeXmlNode style) {
+                string paragraph = Markup(style.Child(W, "pPr")), run = Markup(style.Child(W, "rPr"));
+                return paragraph + "|" + run;
             }
-            return true;
-
-            static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
-                .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
-            // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it and the
-            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text. Its
-            // name is read without case, as Word reads the names of its built-in styles.
-            static string Markup(OfficeXmlNode style) {
+            // The settings as names, attributes and text, without the revision-save ids Word stamps on them.
+            string Markup(OfficeXmlNode properties) {
                 var text = new System.Text.StringBuilder();
-                if (style.Exists) Append(style);
+                foreach (OfficeXmlNode child in properties.Elements()) {
+                    if (ignoreLanguage && child.Is(W, "lang") || child.Is(W, "pPrChange") || child.Is(W, "rPrChange")) continue;
+                    Append(child);
+                }
                 return text.ToString();
 
                 void Append(OfficeXmlNode element) {
@@ -206,26 +234,30 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()
                                  .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
                                  .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
-                        // A style ID is local to its styles part. Localized copies of the
-                        // same default style can use different IDs for identical formatting.
-                        if (element == style && attribute.NamespaceUri == style.NamespaceUri && attribute.LocalName == "styleId") continue;
-                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=')
-                            .Append(element.NamespaceId == W && element.LocalName == "name" ? attribute.Value.ToLowerInvariant() : attribute.Value);
+                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=').Append(attribute.Value);
                     }
                     text.Append('>');
-                    List<OfficeXmlNode> children = element.Children().ToList();
-                    if (children.Count == 0) text.Append(element.InnerText);
-                    foreach (OfficeXmlNode child in children) {
-                        if (!(child.NamespaceId == W && StyleListingElements.Contains(child.LocalName))) Append(child);
-                    }
+                    foreach (OfficeXmlNode child in element.Elements()) Append(child);
                     text.Append("</>");
                 }
             }
         }
 
-        private static readonly HashSet<string> StyleListingElements = new(StringComparer.Ordinal) {
-            "rsid", "qFormat", "uiPriority", "semiHidden", "unhideWhenUsed", "locked", "personal", "personalCompose", "personalReply", "autoRedefine", "hidden"
-        };
+        /// <summary>
+        /// The style of paragraphs that name none: the one marked as the default or, as Word reads a document without one, the
+        /// paragraph style named Normal.
+        /// </summary>
+        private static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) {
+            List<OfficeXmlNode> paragraphStyles = styles.Children(W, "style").ToList().Where(style => StyleType(style) == "paragraph").ToList();
+            OfficeXmlNode marked = paragraphStyles.FirstOrDefault(IsDefaultParagraphStyle);
+            return marked.Exists ? marked : paragraphStyles.FirstOrDefault(style => StyleNameKey(style) == "paragraph\nnormal");
+        }
+
+        /// <summary>Marks a paragraph style named Normal as the default when the document marks none.</summary>
+        private static void MarkDefaultParagraphStyle(OfficeXmlNode styles) {
+            OfficeXmlNode style = DefaultParagraphStyle(styles);
+            if (style.Exists && !IsDefaultParagraphStyle(style)) style.SetAttribute(W, "default", "1");
+        }
 
         /// <summary>
         /// Copies into the redline's styles the source definitions of styles its stories use and it doesn't define, with
@@ -236,6 +268,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceStyles = StylesOf(sourceMain);
             OfficeXmlNode targetStyles = StylesOf(targetMain);
             if (sourceStyles.IsNone || targetStyles.IsNone) return;
+            MarkDefaultParagraphStyle(targetStyles);
 
             var defined = new HashSet<string>(StyleIds(targetStyles), StringComparer.Ordinal);
             Dictionary<string, OfficeXmlNode> sourceById = sourceStyles.Children(W, "style").ToList()
