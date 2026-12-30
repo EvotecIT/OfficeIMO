@@ -55,7 +55,8 @@ internal static partial class OfficePngReader {
         CancellationToken cancellationToken,
         long retainedManagedBytes,
         out OfficeRasterImage? image,
-        OfficePngContainerValidation containerValidation = default) {
+        OfficePngContainerValidation containerValidation = default,
+        OfficeDeepSamples? deepSamples = null) {
         image = null;
         PngPayload? payload = null;
         try {
@@ -70,17 +71,21 @@ internal static partial class OfficePngReader {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            if (deepSamples != null) deepSamples.SourceBits = payload.BitDepth;
+            ushort[]? deep = OfficeDeepSamples.Allocate(deepSamples, payload.Width, payload.Height,
+                retainedManagedBytes + bytes.LongLength + payload.Width * (long)payload.Height * 4L, payload.ScanlineByteCount);
             OfficeRasterImage result;
             if (payload.InterlaceMethod == 0) {
                 OfficeRasterGuards.EnsureOutputPixels(payload.Width, payload.Height, "Image dimensions exceed the managed image limit.");
                 // Every sequential row writes all of its pixels, so the buffer needs no clearing.
                 result = OfficeRasterImage.FromOwnedRgba32(payload.Width, payload.Height,
                     OfficeRasterGuards.AllocateRgba32Uninitialized(payload.Width, payload.Height, "PNG dimensions exceed size limits."));
-                DecodeScanlines(payload, result, cancellationToken);
+                DecodeScanlines(payload, result, deep, cancellationToken);
             } else {
                 result = new OfficeRasterImage(payload.Width, payload.Height);
-                if (!DecodeAdam7Scanlines(payload, result, cancellationToken)) return false;
+                if (!DecodeAdam7Scanlines(payload, result, deep, cancellationToken)) return false;
             }
+            if (deepSamples != null) deepSamples.Rgba = deep;
 
             image = result;
             return true;
@@ -97,6 +102,7 @@ internal static partial class OfficePngReader {
     private static void DecodeScanlines(
         PngPayload payload,
         OfficeRasterImage result,
+        ushort[]? deep,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
 #if NET8_0_OR_GREATER
@@ -122,7 +128,7 @@ internal static partial class OfficePngReader {
             sourceOffset += payload.Stride;
             Unfilter(current, previous, payload.BytesPerPixel, filter, cancellationToken);
             ExpandScanline(current, payload.Width, y, payload.ColorType, payload.BitDepth,
-                payload.Palette, payload.Transparency, result, cancellationToken);
+                payload.Palette, payload.Transparency, result, cancellationToken, deep: deep);
 
             byte[] temp = previous;
             previous = current;
@@ -134,6 +140,7 @@ internal static partial class OfficePngReader {
     private static bool DecodeAdam7Scanlines(
         PngPayload payload,
         OfficeRasterImage result,
+        ushort[]? deep,
         CancellationToken cancellationToken) {
         int[] startX = { 0, 4, 0, 2, 0, 1, 0 };
         int[] startY = { 0, 0, 4, 0, 2, 0, 1 };
@@ -161,7 +168,7 @@ internal static partial class OfficePngReader {
                 Unfilter(current, previous, payload.BytesPerPixel, filter, cancellationToken);
                 ExpandScanline(current, passWidth, startY[pass] + passY * stepY[pass],
                     payload.ColorType, payload.BitDepth, payload.Palette, payload.Transparency,
-                    result, cancellationToken, startX[pass], stepX[pass]);
+                    result, cancellationToken, startX[pass], stepX[pass], deep);
 
                 byte[] temp = previous;
                 previous = current;

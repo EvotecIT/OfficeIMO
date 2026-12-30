@@ -36,6 +36,7 @@ public sealed partial class OfficeRasterImage {
 
     /// <summary>Gives a result made from this image's pixels the profile that describes them, and none of the other metadata.</summary>
     internal OfficeRasterImage WithColorProfile(OfficeRasterImage result) {
+        result.SourceBits = SourceBits;
         if (Metadata?.IccProfileData is { } profile) {
             result.Metadata = OfficeImageMetadata.FromColorProfile(profile);
             result.Metadata.IccProfileIsUnrelated = Metadata.IccProfileIsUnrelated;
