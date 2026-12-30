@@ -558,6 +558,9 @@ namespace OfficeIMO.Excel {
             if (overlay.HasValue) {
                 legend.RemoveChildren(C, "overlay");
                 legend.AddOrdered(legend.NewVal(C, "overlay", overlay.Value), CLegendView.Order);
+            } else if (legend.Child(C, "overlay").IsNone) {
+                // Without it Excel draws the legend over the plot.
+                legend.AddOrdered(legend.NewVal(C, "overlay", false), CLegendView.Order);
             }
 
             if (existingLegend.IsNone) {

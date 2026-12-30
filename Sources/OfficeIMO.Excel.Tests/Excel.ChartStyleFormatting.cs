@@ -23,10 +23,12 @@ public sealed class ExcelChartStyleFormattingTests {
     [InlineData(OfficeChartType.Line, true)]
     [InlineData(OfficeChartType.Area, false)]
     [InlineData(OfficeChartType.Scatter, true)]
+    [InlineData(OfficeChartType.Scatter, false)]
     [InlineData(OfficeChartType.Radar, false)]
     [InlineData(OfficeChartType.Pie, true)]
     [InlineData(OfficeChartType.Doughnut, false)]
     [InlineData(OfficeChartType.Column3DClustered, false)]
+    [InlineData(OfficeChartType.Line3D, false)]
     public void APresetWritesAllFormattingOfItsStyle(OfficeChartType type, bool appliedLater) {
         C.ChartSpace space = Save(chart => { if (appliedLater) chart.ApplyStylePreset(); }, type, preset: !appliedLater);
         C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
@@ -45,6 +47,19 @@ public sealed class ExcelChartStyleFormattingTests {
             Assert.Single(shape.Elements<A.Outline>());
         }
         Assert.Equal(new[] { "accent1", "accent2" }, drawn.Take(2).Select(element => element.Descendants<A.SchemeColor>().First().Val!.InnerText));
+        foreach (C.Marker marker in space.Descendants<C.Marker>().Where(marker => marker.Symbol?.Val?.Value != C.MarkerStyleValues.None && marker.Parent!.LocalName == "ser")) {
+            Assert.Equal((byte)5, marker.Size!.Val!.Value);
+            Assert.Single(marker.ChartShapeProperties!.Elements<A.SolidFill>());
+            Assert.Equal(9525, marker.ChartShapeProperties!.GetFirstChild<A.Outline>()!.Width!.Value);
+            Assert.Single(marker.ChartShapeProperties!.Elements<A.EffectList>());
+        }
+        if (type is OfficeChartType.Scatter) Assert.Equal(2, space.Descendants<C.Marker>().Count());
+        Assert.Equal(slices, plot.Descendants<C.ShowLeaderLines>().Any(item => item.Val!.Value && item.Parent!.Parent!.LocalName != "ser"));
+        if (type is OfficeChartType.Column3DClustered or OfficeChartType.Line3D) Assert.All(drawn, element => {
+            OpenXmlElement shape = element.ChildElements.Single(child => child.LocalName == "spPr");
+            Assert.Single(shape.Elements<A.SolidFill>());
+            Assert.Single(shape.Elements<A.Shape3DType>());
+        });
         // The text sizes of Excel; Word and PowerPoint have larger ones.
         Assert.Equal(1400, Assert.Single(title.Descendants<A.DefaultRunProperties>()).FontSize!.Value);
         Assert.All(axes.Append(legend), element => Assert.Equal(900, Assert.Single(element.Elements<C.TextProperties>()).Descendants<A.DefaultRunProperties>().Single().FontSize!.Value));
@@ -89,6 +104,7 @@ public sealed class ExcelChartStyleFormattingTests {
         Assert.Single(axis.MinorGridlines!.ChartShapeProperties!.Elements<A.EffectList>());
         C.Title title = space.GetFirstChild<C.Chart>()!.Title!;
         Assert.Equal(A.TextAnchoringTypeValues.Center, title.Descendants<A.BodyProperties>().Single().Anchor!.Value);
+        Assert.True(space.Descendants<C.BarChartSeries>().First().GetFirstChild<C.DataLabels>()!.Descendants<A.BodyProperties>().Single().AnchorCenter!.Value);
         Assert.Equal(900, space.Descendants<C.BarChartSeries>().First().GetFirstChild<C.DataLabels>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
     }
 
@@ -123,6 +139,17 @@ public sealed class ExcelChartStyleFormattingTests {
         C.BarChartSeries[] series = space.Descendants<C.BarChartSeries>().ToArray();
         Assert.Equal(A.SchemeColorValues.Accent5, series[0].ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.Value);
         Assert.Equal("C00000", series[1].ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALegendAddedAgainDoesNotCoverThePlot(bool preset) {
+        C.ChartSpace space = Save(chart => chart.HideLegend().Legend(OfficeChartLegendPosition.Right), OfficeChartType.ColumnClustered, preset);
+        Assert.False(space.Descendants<C.Legend>().Single().GetFirstChild<C.Overlay>()!.Val!.Value);
+
+        space = Save(chart => chart.Legend(OfficeChartLegendPosition.Right, overlay: true).Legend(OfficeChartLegendPosition.Top), OfficeChartType.ColumnClustered, preset);
+        Assert.True(space.Descendants<C.Legend>().Single().GetFirstChild<C.Overlay>()!.Val!.Value);
     }
 
     [Fact]

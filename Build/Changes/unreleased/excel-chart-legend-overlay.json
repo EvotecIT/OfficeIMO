@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "A legend that is added to an Excel chart after it was hidden stands beside the plot. Excel drew it over the last columns."
+}

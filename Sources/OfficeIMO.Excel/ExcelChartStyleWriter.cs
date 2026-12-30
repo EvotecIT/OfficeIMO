@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
     internal static class ExcelChartStyleWriter {
         private static readonly string[] TitleText = { "rot", "0", "spcFirstLastPara", "1", "vertOverflow", "ellipsis", "vert", "horz", "wrap", "square", "anchor", "ctr", "anchorCtr", "1" };
         private static readonly string[] LabelText = { "rot", "0", "spcFirstLastPara", "1", "vertOverflow", "ellipsis", "vert", "horz", "wrap", "square",
-            "lIns", "38100", "tIns", "19050", "rIns", "38100", "bIns", "19050", "anchor", "ctr" };
+            "lIns", "38100", "tIns", "19050", "rIns", "38100", "bIns", "19050", "anchor", "ctr", "anchorCtr", "1" };
         private static readonly string[] ShownLabelParts = { "showLegendKey", "showVal", "showCatName", "showSerName", "showPercent", "showBubbleSize" };
 
         /// <summary>Formats the whole chart after a style was attached to it.</summary>
@@ -71,7 +71,10 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
                 foreach (OfficeXmlNode series in element.Children(C, "ser").ToList()) FormatSeries(style, series);
-                FormatElement(style, element.Child(C, "dLbls"));
+                OfficeXmlNode labels = element.Child(C, "dLbls");
+                FormatElement(style, labels);
+                if (HasSlices(element) && labels.Exists && labels.Child(C, "showLeaderLines").IsNone)
+                    labels.AddOrdered(labels.NewVal(C, "showLeaderLines", true), CDLblsView.Order);
                 foreach (string part in new[] { "hiLowLines", "dropLines", "serLines" }) FormatElement(style, element.Child(C, part));
                 foreach (string part in new[] { "upBars", "downBars" }) FormatElement(style, element.Child(C, "upDownBars").Child(C, part));
             }
@@ -82,6 +85,15 @@ namespace OfficeIMO.Excel {
             if (!TryGetStyle(chartPart, out ChartStyleParts style)) return false;
             FormatElement(style, element);
             return true;
+        }
+
+        /// <summary>Whether a style is attached to the chart that its elements follow.</summary>
+        internal static bool HasStyle(ExcelPartRef chartPart) => TryGetStyle(chartPart, out _);
+
+        /// <summary>Completes the series of a styled chart after they got formatting of their own, such as markers.</summary>
+        internal static void FormatSeries(ExcelPartRef chartPart) {
+            if (!TryGetStyle(chartPart, out ChartStyleParts style)) return;
+            foreach (OfficeXmlNode series in chartPart.Root.Descendants(C, "ser").ToList()) FormatSeries(style, series);
         }
 
         /// <summary>The <c>c:idx</c> values of the chart's series, or none for a chart without a style.</summary>
@@ -110,7 +122,7 @@ namespace OfficeIMO.Excel {
                     foreach (string index in existing) {
                         if (entry == null || !int.TryParse(index, out int slot)) continue;
                         OfficeXmlNode styled = owner.New(C, "spPr");
-                        CompleteShape(style, styled, entry, slot);
+                        CompleteShape(style, styled, entry, slot, owner == series && IsSolid(series));
                         if (styled.OuterXmlText() != look.OuterXmlText()) continue;
                         look.Remove();
                         break;
@@ -167,11 +179,16 @@ namespace OfficeIMO.Excel {
 
         private static bool VariesByPoint(OfficeXmlNode series) => series.Parent.ChildBoolVal(C, "varyColors") == true;
 
+        private static bool HasSlices(OfficeXmlNode group) => group.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
+
+        // Excel also expects the empty depth formatting in the shapes of a 3-D chart.
+        private static bool IsSolid(OfficeXmlNode series) => series.Parent.LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
+
         // The style entry a series is drawn with. Surfaces color their bands, not their series.
         private static string? SeriesEntry(OfficeXmlNode series) => series.Parent.LocalName switch {
-            "lineChart" or "line3DChart" or "scatterChart" or "stockChart" => "dataPointLine",
+            "lineChart" or "scatterChart" or "stockChart" => "dataPointLine",
             "radarChart" => series.Parent.ChildVal(C, "radarStyle") == "filled" ? "dataPoint" : "dataPointLine",
-            "bar3DChart" or "area3DChart" or "pie3DChart" => "dataPoint3D",
+            "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" => "dataPoint3D",
             "surfaceChart" or "surface3DChart" => null,
             _ => "dataPoint"
         };
@@ -189,7 +206,7 @@ namespace OfficeIMO.Excel {
                 _ => CPieSerView.Order
             };
             if (VariesByPoint(series)) {
-                bool slices = series.Parent.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
+                bool slices = HasSlices(series.Parent);
                 int points = slices ? Math.Min(series.Child(C, "val").Descendants(C, "ptCount").FirstOrDefault().Int32Val() ?? 0, 255) : 0;
                 Dictionary<int, OfficeXmlNode> stored = series.Children(C, "dPt").ToList()
                     .GroupBy(point => point.Child(C, "idx").Int32Val() ?? -1).ToDictionary(group => group.Key, group => group.First());
@@ -200,10 +217,10 @@ namespace OfficeIMO.Excel {
                         OfficeXmlNode next = series.Children(C, "dPt").ToList().FirstOrDefault(other => other.Child(C, "idx").Int32Val() > point);
                         slice = next.Exists ? series.InsertBefore(slice, next) : series.AddOrdered(slice, CPieSerView.Order);
                     }
-                    FormatShape(style, slice, entry, CDPtView.Order, point);
+                    FormatShape(style, slice, entry, CDPtView.Order, point, IsSolid(series));
                 }
             } else {
-                FormatShape(style, series, entry, order, index);
+                FormatShape(style, series, entry, order, index, IsSolid(series));
             }
 
             OfficeXmlNode marker = series.Child(C, "marker");
@@ -219,20 +236,20 @@ namespace OfficeIMO.Excel {
 
         // ---- Shapes ---------------------------------------------------------------------------------------------
 
-        private static void FormatShape(ChartStyleParts style, OfficeXmlNode owner, string entry, OfficeXmlChildOrder order, int slot = 0) {
+        private static void FormatShape(ChartStyleParts style, OfficeXmlNode owner, string entry, OfficeXmlChildOrder order, int slot = 0, bool solid = false) {
             if (owner.IsNone || style.Entry(entry).IsNone) return;
             OfficeXmlNode properties = owner.Child(C, "spPr");
             if (properties.Exists) {
-                CompleteShape(style, properties, entry, slot);
+                CompleteShape(style, properties, entry, slot, solid);
                 return;
             }
             properties = owner.New(C, "spPr");
-            CompleteShape(style, properties, entry, slot);
+            CompleteShape(style, properties, entry, slot, solid);
             if (properties.FirstChild.Exists) owner.SetOrdered(properties, order);
         }
 
         // Adds the fill, the line and the effects of a style entry that the shape properties don't have.
-        private static void CompleteShape(ChartStyleParts style, OfficeXmlNode properties, string entryName, int slot) {
+        private static void CompleteShape(ChartStyleParts style, OfficeXmlNode properties, string entryName, int slot, bool solid) {
             OfficeXmlNode entry = style.Entry(entryName), look = Local(entry, "spPr");
             bool lineOnly = entryName is "dataPointLine" or "dataPointWireframe" or "gridlineMajor" or "gridlineMinor" or "hiLoLine" or "dropLine" or "seriesLine" or "trendline";
             if (!lineOnly && Fill(properties).IsNone) {
@@ -260,6 +277,7 @@ namespace OfficeIMO.Excel {
                 if (effects.Exists) style.AddColored(properties, effects, slot);
                 else if (IsNoReference(Local(entry, "effectRef"))) properties.AddOrdered(properties.New(A, "effectLst"), DmlShapePropertiesView.Order);
             }
+            if (solid && properties.Child(A, "sp3d").IsNone) properties.AddOrdered(properties.New(A, "sp3d"), DmlShapePropertiesView.Order);
         }
 
         private static bool IsNoReference(OfficeXmlNode reference) => reference.Attribute("idx") is null or "0";
