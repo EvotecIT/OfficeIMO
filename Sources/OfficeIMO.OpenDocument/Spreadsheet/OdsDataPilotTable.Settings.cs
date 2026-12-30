@@ -28,10 +28,51 @@ public sealed partial class OdsDataPilotTable {
                             new XAttribute(OdfNamespaces.Table + "display", "false"))))));
             }
             if (settings.Reference != null) element.Add(WriteReference(settings.Reference));
-            if (settings.Groups != null) element.Add(WriteGroups(settings.Groups));
+            if (settings.Groups != null) element.Add(WriteGroups(settings.Groups, sourceFieldName));
         }
         Element.Add(element);
         _document.MarkPartDirty("content.xml");
+    }
+
+    /// <summary>Shows only the records that meet every condition of at least one of the alternatives.</summary>
+    internal void SetRecordFilter(IReadOnlyList<IReadOnlyList<OdsDataPilotCondition>> alternatives) {
+        List<XElement> filters = alternatives.Select(conditions => conditions.Count == 1 ? WriteCondition(conditions[0])
+            : new XElement(OdfNamespaces.Table + "filter-and", conditions.Select(WriteCondition))).ToList();
+        Element.Element(OdfNamespaces.Table + "source-cell-range")!.Add(new XElement(OdfNamespaces.Table + "filter",
+            filters.Count == 1 ? filters[0] : new XElement(OdfNamespaces.Table + "filter-or", filters)));
+        _document.MarkPartDirty("content.xml");
+    }
+
+    private static XElement WriteCondition(OdsDataPilotCondition condition) {
+        var element = new XElement(OdfNamespaces.Table + "filter-condition",
+            new XAttribute(OdfNamespaces.Table + "field-number", condition.Column),
+            new XAttribute(OdfNamespaces.Table + "value", condition.Number.HasValue ? condition.Number.Value.ToString("R", CultureInfo.InvariantCulture) : condition.Text ?? string.Empty),
+            new XAttribute(OdfNamespaces.Table + "operator", condition.Number == null && condition.Text == null
+                ? condition.IsEqual ? "empty" : "!empty" : condition.IsEqual ? "=" : "!="));
+        if (condition.Number.HasValue) element.SetAttributeValue(OdfNamespaces.Table + "data-type", "number");
+        return element;
+    }
+
+    /// <summary>The conditions of a record filter that only leaves out single values; empty without a filter, null for any other filter.</summary>
+    internal IReadOnlyList<OdsDataPilotCondition>? ReadLeftOutRecords() {
+        var result = new List<OdsDataPilotCondition>();
+        XElement? source = Element.Element(OdfNamespaces.Table + "source-cell-range");
+        if (source == null || !source.HasElements) return result;
+        XElement filter = source.Elements().First();
+        if (filter.Name != OdfNamespaces.Table + "filter" || source.Elements().Count() != 1 || HasOtherAttributes(filter)
+            || filter.Elements().Count() != 1) return null;
+        XElement content = filter.Elements().Single();
+        foreach (XElement condition in content.Name == OdfNamespaces.Table + "filter-and" ? content.Elements() : filter.Elements()) {
+            string? test = (string?)condition.Attribute(OdfNamespaces.Table + "operator");
+            string? value = (string?)condition.Attribute(OdfNamespaces.Table + "value");
+            bool isNumber = (string?)condition.Attribute(OdfNamespaces.Table + "data-type") == "number";
+            double number = 0;
+            if (condition.Name != OdfNamespaces.Table + "filter-condition" || condition.HasElements || value == null
+                || !int.TryParse((string?)condition.Attribute(OdfNamespaces.Table + "field-number"), NumberStyles.None, CultureInfo.InvariantCulture, out int column)
+                || test != "!empty" && (test != "!=" || !isNumber || !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number))) return null;
+            result.Add(new OdsDataPilotCondition(column, null, test == "!=" ? number : null, false));
+        }
+        return result;
     }
 
     private static XElement WriteReference(OdsDataPilotFieldReference reference) {
@@ -44,9 +85,10 @@ public sealed partial class OdsDataPilotTable {
         return element;
     }
 
-    private static XElement WriteGroups(OdsDataPilotFieldGroups groups) {
+    private static XElement WriteGroups(OdsDataPilotFieldGroups groups, string fieldName) {
+        // A field that groups its own values names no other field: LibreOffice would look for named groups instead.
         var element = new XElement(OdfNamespaces.Table + "data-pilot-groups",
-            new XAttribute(OdfNamespaces.Table + "source-field-name", groups.SourceFieldName));
+            new XAttribute(OdfNamespaces.Table + "source-field-name", groups.SourceFieldName == fieldName ? string.Empty : groups.SourceFieldName));
         if (groups.HasBounds) {
             string prefix = groups.GroupedBy == null ? string.Empty : "date-";
             element.SetAttributeValue(OdfNamespaces.Table + (prefix + "start"), groups.Start ?? "auto");
@@ -68,7 +110,7 @@ public sealed partial class OdsDataPilotTable {
     internal bool HasUnreadSettings {
         get {
             XElement? source = Element.Element(OdfNamespaces.Table + "source-cell-range");
-            return source == null || source.HasElements
+            return source == null || source.HasElements && ReadLeftOutRecords() == null
                 || HasOtherAttributes(source, OdfNamespaces.Table + "cell-range-address")
                 || HasOtherAttributes(Element, OdfNamespaces.Table + "name", OdfNamespaces.Table + "target-range-address",
                     OdfNamespaces.Table + "show-filter-button", OdfNamespaces.Table + "buttons",
@@ -134,7 +176,7 @@ public sealed partial class OdsDataPilotField {
         XElement? groups = Element.Element(OdfNamespaces.Table + "data-pilot-groups");
         if (groups == null) return settings;
         string? groupSource = (string?)groups.Attribute(OdfNamespaces.Table + "source-field-name");
-        if (string.IsNullOrEmpty(groupSource)) return null;
+        if (string.IsNullOrEmpty(groupSource)) groupSource = SourceFieldName;
         string? groupedBy = (string?)groups.Attribute(OdfNamespaces.Table + "grouped-by");
         string prefix = groups.Attribute(OdfNamespaces.Table + "date-start") != null
             || groups.Attribute(OdfNamespaces.Table + "date-end") != null ? "date-" : string.Empty;
