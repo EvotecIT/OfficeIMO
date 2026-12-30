@@ -24,7 +24,8 @@ internal static partial class EmailReaderProjection {
             var document = attachment.EmbeddedDocument!;
             projection = new Projection(attachmentPath, document.Format) {
                 MessageOptions = parent.MessageOptions,
-                ConcealedTextPolicy = parent.ConcealedTextPolicy
+                ConcealedTextPolicy = parent.ConcealedTextPolicy,
+                Parts = parent.Parts
             };
             projection.Documents.Add(document);
             projection.MailboxEntries.Add(null);

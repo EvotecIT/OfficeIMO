@@ -214,7 +214,7 @@ public static class EmailStoreItemReader {
                     readerOptions,
                     cursor,
                     cancellationToken, out IReadOnlyList<EmailDiagnostic> projectedDiagnostics,
-                    messageOptions: messageOptions, concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                    messageOptions: messageOptions, concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts);
             return new ReaderEmailStoreItemResult(
                 reference, summary, logicalPath, chunks, projectedDiagnostics,
                 itemIndex == 0 ? openingDiagnostics : null);

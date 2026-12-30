@@ -112,6 +112,23 @@ internal sealed class PdfImagePlacementCrop {
     internal double SourceBottom { get; }
 }
 
+/// <summary>What the page shows of an image whose text is recognized, with its bounds in page user space.</summary>
+internal readonly struct PdfVisibleScan(double x, double y, double width, double height, bool canPrepare, PdfImagePlacementCrop? crop) {
+    internal double X { get; } = x;
+
+    internal double Y { get; } = y;
+
+    internal double Width { get; } = width;
+
+    internal double Height { get; } = height;
+
+    /// <summary>False when the page hides a part of the image that cannot be cut off.</summary>
+    internal bool CanPrepare { get; } = canPrepare;
+
+    /// <summary>The visible part of the image, or null when no hidden part could hold text.</summary>
+    internal PdfImagePlacementCrop? Crop { get; } = crop;
+}
+
 /// <summary>
 /// Keeps reverse-conversion adapters from embedding raw pixels that the source PDF
 /// made invisible through placement clipping or an unsupported graphics state.
@@ -225,6 +242,55 @@ internal static class PdfImagePlacementImportPolicy {
         }
 
         return (placement.X, placement.Y, placement.Width, placement.Height);
+    }
+
+    /// <summary>
+    /// Finds what the clip and the page box leave visible of an image whose text is recognized, or null when that is
+    /// nothing. Images that are mirrored or turned by a right angle can be cut; edges too thin to hold text stay.
+    /// </summary>
+    internal static PdfVisibleScan? ResolveVisibleScan(PdfLogicalPage page, PdfImagePlacement placement) {
+        Guard.NotNull(page, nameof(page));
+        Guard.NotNull(placement, nameof(placement));
+        const double thinEdge = 2D;
+        if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D) return null;
+
+        PdfPageBox? box = page.Geometry.EffectiveBox;
+        double left = Math.Max(placement.X, box?.Left ?? 0D);
+        double bottom = Math.Max(placement.Y, box?.Bottom ?? 0D);
+        double right = Math.Min(placement.X + placement.Width, box?.Right ?? page.Width);
+        double top = Math.Min(placement.Y + placement.Height, box?.Top ?? page.Height);
+        PdfImageClipInfo? clip = placement.Clip;
+        if (clip != null) {
+            double clipTop = page.Height - clip.Y;
+            left = Math.Max(left, clip.X);
+            bottom = Math.Max(bottom, clipTop - clip.Height);
+            right = Math.Min(right, clip.X + clip.Width);
+            top = Math.Min(top, clipTop);
+        }
+        if (!(right > left && top > bottom)) return null;
+        if (clip != null && (!clip.IsExact || !clip.IsRectangle || clip.ContainsTextClipping)) {
+            return new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null);
+        }
+        if (left - placement.X < thinEdge && placement.X + placement.Width - right < thinEdge &&
+            bottom - placement.Y < thinEdge && placement.Y + placement.Height - top < thinEdge) {
+            return new PdfVisibleScan(placement.X, placement.Y, placement.Width, placement.Height, canPrepare: true, crop: null);
+        }
+
+        // The image fills the unit square of its matrix, with its first row at the top.
+        double u1, u2, v1, v2;
+        if (placement.IsAxisAligned) {
+            (u1, u2) = ((left - placement.E) / placement.A, (right - placement.E) / placement.A);
+            (v1, v2) = ((bottom - placement.F) / placement.D, (top - placement.F) / placement.D);
+        } else if (Math.Abs(placement.A) <= GeometryTolerance && Math.Abs(placement.D) <= GeometryTolerance) {
+            (u1, u2) = ((bottom - placement.F) / placement.B, (top - placement.F) / placement.B);
+            (v1, v2) = ((left - placement.E) / placement.C, (right - placement.E) / placement.C);
+        } else {
+            return new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null);
+        }
+        return new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: true, new PdfImagePlacementCrop(
+            left, bottom, right - left, top - bottom,
+            sourceLeft: Math.Min(u1, u2), sourceTop: 1D - Math.Max(v1, v2),
+            sourceRight: 1D - Math.Max(u1, u2), sourceBottom: Math.Min(v1, v2)));
     }
 
     /// <summary>

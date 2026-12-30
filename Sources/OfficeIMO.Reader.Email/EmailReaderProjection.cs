@@ -1,4 +1,5 @@
 using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
 using OfficeIMO.Reader.Html;
 
 namespace OfficeIMO.Reader.Email;
@@ -11,8 +12,9 @@ internal static partial class EmailReaderProjection {
         EmailDocument document, string logicalPath, IReadOnlyList<EmailDiagnostic> diagnostics,
         string sourceName, ReaderOptions options, EmailDocumentProjectionCursor cursor,
         CancellationToken cancellationToken, out IReadOnlyList<EmailDiagnostic> projectedDiagnostics,
-        EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve) {
-        var projection = new Projection(sourceName, document.Format) { MessageOptions = messageOptions ?? EmailLoadOptions.Defaults, ConcealedTextPolicy = concealedTextPolicy };
+        EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
+        EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
+        var projection = new Projection(sourceName, document.Format) { MessageOptions = messageOptions ?? EmailLoadOptions.Defaults, ConcealedTextPolicy = concealedTextPolicy, Parts = parts };
         projection.Diagnostics.AddRange(diagnostics);
         AddDocument(document, null, logicalPath, projection, options, cursor, depth: 0, cancellationToken);
         ReaderReadScope.Current?.Budget?.AddDocument(new OfficeDocumentReadResult {
@@ -25,8 +27,9 @@ internal static partial class EmailReaderProjection {
     internal static IReadOnlyList<ReaderChunk> ProjectEmailDocumentsToChunks(
         IReadOnlyList<EmailDocument> documents, IReadOnlyList<string?> logicalPaths,
         IReadOnlyList<EmailDiagnostic> diagnostics, EmailFileFormat format, string sourceName,
-        ReaderOptions options, CancellationToken cancellationToken, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve) =>
-        CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy).Chunks;
+        ReaderOptions options, CancellationToken cancellationToken, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
+        EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) =>
+        CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy, parts).Chunks;
 
     internal static OfficeDocumentReadResult ProjectEmailDocumentsToPathResult(
         IReadOnlyList<EmailDocument> documents, IReadOnlyList<string?> logicalPaths,
@@ -34,8 +37,8 @@ internal static partial class EmailReaderProjection {
         string path, ReaderOptions options, CancellationToken cancellationToken,
         bool? computeSourceHash = null, EmailLoadOptions? messageOptions = null,
         EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
-        string? capturedSourceHash = null, long? capturedSourceLength = null) {
-        Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy);
+        string? capturedSourceHash = null, long? capturedSourceLength = null, EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
+        Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy, parts);
         var source = new OfficeDocumentSource {
             Path = path,
             SourceId = "src:" + Hash(NormalizeSourceKey(path)),
@@ -51,8 +54,9 @@ internal static partial class EmailReaderProjection {
         IReadOnlyList<EmailDocument> documents, IReadOnlyList<string?> logicalPaths,
         IReadOnlyList<EmailDiagnostic> diagnostics, EmailFileFormat format, string sourceName,
         Stream stream, ReaderOptions options, CancellationToken cancellationToken,
-        bool? computeSourceHash = null, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve) {
-        Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy);
+        bool? computeSourceHash = null, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
+        EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
+        Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy, parts);
         var source = new OfficeDocumentSource {
             Path = sourceName,
             SourceId = "src:" + Hash(sourceName),
@@ -91,9 +95,10 @@ internal static partial class EmailReaderProjection {
         IReadOnlyList<EmailDocument> documents, IReadOnlyList<EmailMailboxEntry>? mailboxEntries,
         IReadOnlyList<string?> logicalPaths, IReadOnlyList<EmailDiagnostic> diagnostics,
         EmailFileFormat format, string sourceName, ReaderOptions options,
-        CancellationToken cancellationToken, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve) {
+        CancellationToken cancellationToken, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
+        EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
         if (documents.Count != logicalPaths.Count) throw new ArgumentException("A logical path is required for every email document.", nameof(logicalPaths));
-        var projection = new Projection(sourceName, format) { MessageOptions = messageOptions ?? EmailLoadOptions.Defaults, ConcealedTextPolicy = concealedTextPolicy };
+        var projection = new Projection(sourceName, format) { MessageOptions = messageOptions ?? EmailLoadOptions.Defaults, ConcealedTextPolicy = concealedTextPolicy, Parts = parts };
         projection.Documents.AddRange(documents);
         projection.Diagnostics.AddRange(diagnostics);
         var cursor = new EmailDocumentProjectionCursor();
@@ -132,37 +137,42 @@ internal static partial class EmailReaderProjection {
 
         int firstMessageChunk = projection.Chunks.Count - 1;
         // The body and attachments of an opaque signed message are inside its signature.
-        EmailDocument? signedContent = document.Body is { Text: null or "", Html: null or "", Rtf: null or "" }
+        bool includeBody = projection.Includes(EmailStoreItemReadParts.Bodies);
+        bool includeAttachments = projection.Includes(EmailStoreItemReadParts.AttachmentMetadata);
+        EmailDocument? signedContent = (includeBody || includeAttachments) && document.Body is { Text: null or "", Html: null or "", Rtf: null or "" }
             ? ReadSignedContent(document, logicalPath, projection, cancellationToken) : null;
-        EmailBodyProjectionResult bodyProjection = (signedContent ?? document).ProjectBody(
-            new EmailBodyProjectionOptions {
-                IncludeResources = false,
-                SelectionPolicy = EmailBodySelectionPolicy.Richest,
-                RemoteResourcePolicy = EmailRemoteResourcePolicy.Block,
-                InspectContentSafety = true,
-                ConcealedTextPolicy = projection.ConcealedTextPolicy
-            });
-        projection.Diagnostics.AddRange(bodyProjection.Diagnostics);
-        if (messageIndex == 0 || (projection.Documents.Count == 1 && ReferenceEquals(projection.Documents[0], document)))
-            projection.PrimaryHtml = bodyProjection.Html;
-        string? body = bodyProjection.SourceKind == EmailBodySourceKind.PlainText
-            ? bodyProjection.Text
-            : bodyProjection.Html;
-        string bodyKind = bodyProjection.SourceKind == EmailBodySourceKind.PlainText
-            ? "plain"
-            : "html";
-        if (!string.IsNullOrEmpty(body) &&
-            !TryAddSemanticBody(body!, bodyKind, logicalPath, subject, messageIndex,
-                projection, options, cursor, cancellationToken)) {
-            AddBody(body!, bodyKind, logicalPath, subject, messageIndex, projection, options, cursor);
-        }
-        IReadOnlyList<string>? bodyWarnings = DiagnosticsToWarnings(bodyProjection.Diagnostics);
-        if (bodyWarnings != null) {
-            for (int index = firstMessageChunk; index < projection.Chunks.Count; index++) {
-                ReaderChunk chunk = projection.Chunks[index];
-                chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(bodyWarnings).Distinct(StringComparer.Ordinal).ToArray();
+        if (includeBody) {
+            EmailBodyProjectionResult bodyProjection = (signedContent ?? document).ProjectBody(
+                new EmailBodyProjectionOptions {
+                    IncludeResources = false,
+                    SelectionPolicy = EmailBodySelectionPolicy.Richest,
+                    RemoteResourcePolicy = EmailRemoteResourcePolicy.Block,
+                    InspectContentSafety = true,
+                    ConcealedTextPolicy = projection.ConcealedTextPolicy
+                });
+            projection.Diagnostics.AddRange(bodyProjection.Diagnostics);
+            if (messageIndex == 0 || (projection.Documents.Count == 1 && ReferenceEquals(projection.Documents[0], document)))
+                projection.PrimaryHtml = bodyProjection.Html;
+            string? body = bodyProjection.SourceKind == EmailBodySourceKind.PlainText
+                ? bodyProjection.Text
+                : bodyProjection.Html;
+            string bodyKind = bodyProjection.SourceKind == EmailBodySourceKind.PlainText
+                ? "plain"
+                : "html";
+            if (!string.IsNullOrEmpty(body) &&
+                !TryAddSemanticBody(body!, bodyKind, logicalPath, subject, messageIndex,
+                    projection, options, cursor, cancellationToken)) {
+                AddBody(body!, bodyKind, logicalPath, subject, messageIndex, projection, options, cursor);
+            }
+            IReadOnlyList<string>? bodyWarnings = DiagnosticsToWarnings(bodyProjection.Diagnostics);
+            if (bodyWarnings != null) {
+                for (int index = firstMessageChunk; index < projection.Chunks.Count; index++) {
+                    ReaderChunk chunk = projection.Chunks[index];
+                    chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(bodyWarnings).Distinct(StringComparer.Ordinal).ToArray();
+                }
             }
         }
+        if (!includeAttachments) return;
 
         IReadOnlyList<EmailAttachment> attachments = signedContent == null
             ? document.Attachments
@@ -177,9 +187,8 @@ internal static partial class EmailReaderProjection {
             var location = new ReaderLocation { Path = attachmentPath, BlockIndex = blockIndex, LogicalOrder = blockIndex, SourceBlockIndex = attachmentIndex, HeadingPath = subject + " > Attachment: " + name, SourceBlockKind = "email-attachment", BlockAnchor = $"email-attachment-m{messageIndex}-d{depth}-{attachmentIndex}" };
             var attachmentChunk = new ReaderChunk { Id = $"email:attachment:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}:{attachmentIndex.ToString("D4", CultureInfo.InvariantCulture)}", Kind = ReaderInputKind.Email, Location = location, Text = attachmentSummary, Markdown = attachmentSummary, Warnings = warnings.Count == 0 ? null : warnings };
             projection.Chunks.Add(attachmentChunk);
-            // A caller that asked for streamed attachments gets no payloads in memory from a signed message either.
-            byte[]? payload = signedContent != null && attachmentIndex >= document.Attachments.Count &&
-                projection.MessageOptions.ContentStorage != EmailReadContentStorage.Memory ? null : attachment.Content;
+            // Signed content is read in memory at any depth, but a caller that asked for streamed attachments gets no payloads.
+            byte[]? payload = projection.MessageOptions.ContentStorage == EmailReadContentStorage.Memory ? attachment.Content : null;
             projection.Assets.Add(new OfficeDocumentAsset {
                 Id = "email-asset-" + (cursor.NextAssetIndex++).ToString("D6", CultureInfo.InvariantCulture),
                 Kind = attachment.EmbeddedDocument != null ? "embedded-message" : attachment.IsInline ? "inline-attachment" : "attachment",
@@ -528,6 +537,9 @@ internal static partial class EmailReaderProjection {
     private sealed class Projection {
         /// <summary>The options the messages were read with. They also govern messages found inside a signature.</summary>
         internal EmailLoadOptions MessageOptions { get; set; } = EmailLoadOptions.Defaults;
+        /// <summary>The parts to return. Some stores load a whole message for any of them, and a signature holds them all.</summary>
+        internal EmailStoreItemReadParts Parts { get; set; } = EmailStoreItemReadParts.All;
+        internal bool Includes(EmailStoreItemReadParts part) => (Parts & part) == part;
         internal bool IncludeEmbeddedMessageContent => MessageOptions.IncludeEmbeddedMessages;
         internal EmailConcealedTextPolicy ConcealedTextPolicy { get; set; }
         internal Projection(string sourceName, EmailFileFormat format) { SourceName = sourceName; Format = format; }

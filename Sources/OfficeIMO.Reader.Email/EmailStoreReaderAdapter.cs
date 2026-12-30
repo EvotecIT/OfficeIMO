@@ -30,7 +30,7 @@ internal static class EmailStoreReaderAdapter {
                 projection.EmailFormat,
                 path,
                 readerOptions,
-                cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts);
         }
     }
 
@@ -56,7 +56,7 @@ internal static class EmailStoreReaderAdapter {
                     projection.EmailFormat,
                     logicalSourceName,
                     readerOptions,
-                    cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy).ToArray();
+                    cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts).ToArray();
             }
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -88,7 +88,7 @@ internal static class EmailStoreReaderAdapter {
                 cancellationToken,
                 computeSourceHash: adapterOptions.ComputeSourceHash && !isDbx,
                 messageOptions: CreateMessageOptions(adapterOptions, effective),
-                concealedTextPolicy: adapterOptions.ConcealedTextPolicy,
+                concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts,
                 capturedSourceHash: dbxSourceHash,
                 capturedSourceLength: isDbx ? session.SourceLength : null);
             if (dbxSourceHash != null && !string.Equals(dbxSourceHash,
@@ -123,7 +123,7 @@ internal static class EmailStoreReaderAdapter {
                     parseStream,
                     readerOptions,
                     cancellationToken,
-                    computeSourceHash: adapterOptions.ComputeSourceHash, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                    computeSourceHash: adapterOptions.ComputeSourceHash, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts);
                 return EmailStoreReaderProjection.EnrichResult(result, projection);
             }
         } finally {

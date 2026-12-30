@@ -79,6 +79,10 @@ public sealed class ReaderEmailContentLossTests {
             Assert.Contains("Signed body", result.GetText());
             OfficeDocumentAsset orders = Assert.Single(result.Assets, item => item.FileName == "orders.csv");
             Assert.Equal(retain, orders.PayloadBytes != null);
+            // The signed content holds a message with its own attachment.
+            OfficeDocumentAsset nested = Assert.Single(result.Assets, item => item.FileName == "nested.csv");
+            Assert.Equal(retain, nested.PayloadBytes != null);
+            Assert.Equal(retain || name == "message.emlx", result.GetText().Contains("Eve"));
         }
     }
 
@@ -100,7 +104,7 @@ public sealed class ReaderEmailContentLossTests {
     [InlineData("archive.mbox")]
     [InlineData("message.emlx")]
     public void SignedContentStaysWithinTheLimitsOfTheRead(string name) {
-        // The files have one attachment or two, the message inside the signature has three.
+        // The files have one attachment or two, the message inside the signature has more.
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers(new ReaderEmailHandlersOptions {
             Artifacts = new ReaderEmailOptions {
                 MessageOptions = new EmailLoadOptions { MaxAttachments = 2 },
@@ -115,14 +119,62 @@ public sealed class ReaderEmailContentLossTests {
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SMIME_CONTENT_PARSE_FAILED" && item.Message.Contains("MaxAttachments"));
     }
 
+    [Theory]
+    [InlineData("message.emlx", EmailStoreItemReadParts.All, "Signed body, orders.csv, Ann, Inner body, Eve")]
+    [InlineData("message.emlx", EmailStoreItemReadParts.AttachmentContent | EmailStoreItemReadParts.EmbeddedItems, "orders.csv, Ann, Eve")]
+    [InlineData("message.emlx", EmailStoreItemReadParts.Bodies, "")]
+    [InlineData("message.emlx", EmailStoreItemReadParts.Metadata, "")]
+    [InlineData("plain.emlx", EmailStoreItemReadParts.AttachmentContent, "orders.csv, Ann")]
+    [InlineData("archive.pst", EmailStoreItemReadParts.All, "Signed body, orders.csv, Ann, Inner body, Eve")]
+    [InlineData("archive.pst", EmailStoreItemReadParts.AttachmentContent | EmailStoreItemReadParts.EmbeddedItems, "orders.csv, Ann, Eve")]
+    [InlineData("archive.pst", EmailStoreItemReadParts.Metadata, "")]
+    public void StoreItemsHoldOnlyTheSelectedPartsOfASignedMessage(string name, EmailStoreItemReadParts parts, string expected) {
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-signed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string path = Path.Combine(folder, name);
+            if (name == "archive.pst") {
+                using EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+                EmailDocument signed = EmailDocument.Load(new MemoryStream(SignedSource("message.eml")));
+                signed.MessageClass = "IPM.Note.SMIME";
+                writer.AddItem(writer.RootFolderId, signed);
+                writer.Complete();
+            } else {
+                File.WriteAllBytes(path, SignedSource(name));
+            }
+            var options = new ReaderEmailStoreOptions { ItemReadOptions = new EmailStoreItemReadOptions { Parts = parts } };
+            OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailStoreHandler(options).AddCsvHandler().Build();
+
+            ReaderEmailStoreItemResult item = Assert.Single(reader.ReadEmailStoreItems(path, emailStoreOptions: options));
+            ReaderEmailStoreItemResult byId = reader.ReadEmailStoreItem(path, item.Reference.Id.Value, emailStoreOptions: options);
+            OfficeDocumentReadResult whole = reader.ReadDocument(path);
+
+            foreach (IEnumerable<ReaderChunk> chunks in new[] { item.Chunks, byId.Chunks, whole.Chunks }) {
+                string text = string.Join("\n", chunks.Select(static chunk => chunk.Text));
+                Assert.Contains("Orders", text);
+                Assert.Equal(expected, string.Join(", ", new[] { "Signed body", "orders.csv", "Ann", "Inner body", "Eve" }.Where(text.Contains)));
+            }
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     private static byte[] SignedSource(string name) {
         using X509Certificate2 certificate = CreateCertificate();
         byte[] content = Encoding.ASCII.GetBytes("Content-Type: multipart/mixed; boundary=Y\r\n\r\n" +
             "--Y\r\nContent-Type: text/plain\r\n\r\nSigned body\r\n" +
             Attachment("Y", "text/csv", "orders.csv", Encoding.ASCII.GetBytes("name,amount\r\nAnn,42\r\n")) +
             Attachment("Y", "application/octet-stream", "first.dat", new byte[] { 1, 2, 3 }) +
-            Attachment("Y", "application/octet-stream", "second.dat", new byte[] { 4, 5, 6 }) + "--Y--\r\n");
+            Attachment("Y", "application/octet-stream", "second.dat", new byte[] { 4, 5, 6 }) +
+            "--Y\r\nContent-Type: message/rfc822\r\n\r\nSubject: Inner\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=Z\r\n\r\n" +
+            "--Z\r\nContent-Type: text/plain\r\n\r\nInner body\r\n" +
+            Attachment("Z", "text/csv", "nested.csv", Encoding.ASCII.GetBytes("name,amount\r\nEve,7\r\n")) + "--Z--\r\n--Y--\r\n");
         byte[] message = Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate)));
+        if (name == "plain.emlx") {
+            // The same content without a signature.
+            message = Encoding.ASCII.GetBytes("Subject: Orders\r\nMIME-Version: 1.0\r\n" + Encoding.ASCII.GetString(content));
+            name = "message.emlx";
+        }
         return name switch {
             "twice.eml" => Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(message, certificate))),
             "forwarded.eml" => Message("multipart/mixed; boundary=X", "7bit", "--X\r\nContent-Type: text/plain\r\n\r\nSee below\r\n" +
