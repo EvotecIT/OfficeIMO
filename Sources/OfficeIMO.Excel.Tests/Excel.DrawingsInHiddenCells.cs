@@ -348,6 +348,42 @@ public class ExcelDrawingsInHiddenCellsTests {
         Assert.Contains(report.Diagnostics, item => item.Code == "header-image");
     }
 
+    [Fact]
+    public void LongHeaderAndFooterTextWrapsBetweenTheMarginsLikeExcel() {
+        string text = string.Join(" ", Enumerable.Range(1, 50).Select(number => $"w{number:000}"));
+        var shortText = Lines("w001");
+        var longText = Lines(text);
+
+        // Excel keeps the first header line and the last footer line where a single line stands.
+        Assert.Equal(shortText.Header[0].Y, longText.Header[0].Y, 1);
+        Assert.Equal(shortText.Footer[0].Y, longText.Footer[^1].Y, 1);
+        foreach (var lines in new[] { longText.Header, longText.Footer }) {
+            Assert.Equal(3, lines.Length);
+            Assert.Equal(text, string.Join(" ", lines.Select(line => line.Text)));
+            Assert.All(lines, line => {
+                Assert.InRange(line.Left, longText.Left - 1D, longText.Right);
+                Assert.InRange(line.Right, longText.Left, longText.Right + 1D);
+            });
+        }
+
+        static ((string Text, double Y, double Left, double Right)[] Header, (string Text, double Y, double Left, double Right)[] Footer, double Left, double Right) Lines(string text) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 1).Value("Cell");
+            sheet.PageSetup.Header.Left.Text = text;
+            sheet.PageSetup.Footer.Center.Text = text;
+            using var output = new MemoryStream();
+            document.SaveAsPdf(output, new ExcelPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail });
+            using PdfPigDocument pages = PdfPigDocument.Open(output.ToArray());
+            UglyToad.PdfPig.Content.Page page = pages.GetPage(1);
+            var lines = page.GetWords().Where(word => word.Text.StartsWith("w", StringComparison.Ordinal))
+                .GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
+                .Select(line => (string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text)), line.Key,
+                    line.Min(word => word.BoundingBox.Left), line.Max(word => word.BoundingBox.Right))).ToArray();
+            return (lines.Where(line => line.Key > page.Height / 2D).ToArray(), lines.Where(line => line.Key < page.Height / 2D).ToArray(), sheet.PageSetup.Margins.Left.ToPoints(), page.Width - sheet.PageSetup.Margins.Right.ToPoints());
+        }
+    }
+
     private static ExcelDocument WithDrawingMarkup(ExcelDocument document, Func<string, string> change) {
         using var stream = new MemoryStream();
         document.Save(stream);

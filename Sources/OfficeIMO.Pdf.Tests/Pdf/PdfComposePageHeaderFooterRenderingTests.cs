@@ -508,6 +508,32 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Theory]
+        [InlineData(false, OfficeAlignment.Left)]
+        [InlineData(false, OfficeAlignment.Center)]
+        [InlineData(true, OfficeAlignment.Right)]
+        public void HeaderFooterTextWiderThanThePageWrapsAwayFromTheBody(bool useZones, OfficeAlignment alignment) {
+            string text = string.Join(" ", Enumerable.Range(1, 40).Select(number => $"word{number}")) + " " + new string('x', 200);
+            PdfDocument document = PdfDocument.Create();
+            document = useZones
+                ? document.Header(header => header.Zones(null, null, text)).Footer(footer => footer.Zones(null, null, text))
+                : document.Header(header => header.Alignment(alignment).Text(text)).Footer(footer => footer.Alignment(alignment).Text(text));
+            byte[] bytes = document.Paragraph(p => p.AddText("Body")).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
+
+            using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
+            var page = pdf.GetPage(1);
+            var letters = page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+            double body = letters.First(letter => letter.Value == "B").StartBaseLine.Y;
+            string expected = text.Replace(" ", string.Empty);
+            Assert.Equal(expected, string.Concat(letters.Where(letter => letter.StartBaseLine.Y > body + 1D).Select(letter => letter.Value)));
+            Assert.Equal(expected, string.Concat(letters.Where(letter => letter.StartBaseLine.Y < body - 1D).Select(letter => letter.Value)));
+            Assert.All(letters, letter => {
+                Assert.InRange(letter.StartBaseLine.X, 0D, page.Width);
+                Assert.InRange(letter.EndBaseLine.X, 0D, page.Width);
+                Assert.InRange(letter.StartBaseLine.Y, 0D, page.Height);
+            });
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void HeaderFooterTextBeyondPhysicalPageReportsVerticalClipping(bool useZones) {
