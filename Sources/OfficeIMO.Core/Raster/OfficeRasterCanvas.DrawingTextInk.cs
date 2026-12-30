@@ -105,7 +105,7 @@ internal sealed partial class OfficeRasterCanvas {
                 foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters()) InspectText(character, canvas, placement);
                 return;
             }
-            using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping);
+            using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping, text.UnsynthesizedStyles);
             if (text.RasterText.Length == 0 || (text.Color ?? OfficeColor.Black).A == 0) return;
             if (text.TextDirection == OfficeTextDirection.TopToBottom) {
                 ChargeLayout(text.RasterText.Length);

@@ -242,6 +242,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         TabSizeIsLength = parentStyle.TabSizeIsLength,
         TextFeatureSettings = parentStyle.TextFeatureSettings,
         FontPalette = parentStyle.FontPalette,
+        UnsynthesizedStyles = parentStyle.UnsynthesizedStyles,
         Direction = parentStyle.Direction,
         WritingMode = parentStyle.WritingMode,
         TextOrientation = parentStyle.TextOrientation,

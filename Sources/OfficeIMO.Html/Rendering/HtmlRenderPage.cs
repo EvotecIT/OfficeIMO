@@ -226,6 +226,7 @@ public sealed partial class HtmlRenderPage {
             } else {
                 drawing.AddText(drawingText, text.X, text.Y, text.Width, text.Height, text.Font, text.Color, text.Alignment, text.PaintLineHeight);
             }
+            drawing.SetLastTextUnsynthesizedStyles(text.UnsynthesizedStyles);
             if (text.PreparedShaping is OfficePreparedTextShaping prepared)
                 drawing.MarkLastTextWithPreparedShaping(prepared);
             else if (text.PreservesPaintedGlyphs) drawing.MarkLastTextAsPaintedGlyphs();

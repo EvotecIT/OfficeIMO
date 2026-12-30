@@ -341,6 +341,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 && segment.Run.Style.BaselineScale == 1D && segment.Run.Style.BaselineOffset == 0D)
                             { SemanticSourceOrder = segment.Run.SemanticSourceOrder }
                             .SetOutline(segment.Run.Style.TextOutline)
+                            .SetUnsynthesizedStyles(segment.Run.Style.UnsynthesizedStyles)
                             .WithPreparedShaping(paintSegment.PreparedShaping));
                     }
                     HtmlRenderVisual textVisual = paintSegments.Count > 1 || segment.BidiResolved ||
