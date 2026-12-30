@@ -25,7 +25,7 @@ internal static partial class PdfImagePlacementImportPolicy {
     /// that together show a rectangle of it are joined, so a scan painted in strips is one scan again. Pixels that no part
     /// shows are never included.
     /// </summary>
-    internal static List<(int ImageIndex, PdfVisibleScan Visible)> ResolveVisibleScans(PdfLogicalPage page,
+    internal static List<(int Order, int ImageIndex, PdfVisibleScan Visible)> ResolveVisibleScans(PdfLogicalPage page,
         IEnumerable<(int ImageIndex, PdfImagePlacement Placement)> placements, CancellationToken cancellationToken) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(placements, nameof(placements));
@@ -88,7 +88,7 @@ internal static partial class PdfImagePlacementImportPolicy {
         }
         scans.RemoveAll(scan => whole.Contains(scan.ImageIndex) && !(scan.Visible.CanPrepare && scan.Visible.Crop is null));
         scans.Sort(static (first, second) => first.Order.CompareTo(second.Order));
-        return scans.ConvertAll(static scan => (scan.ImageIndex, scan.Visible));
+        return scans;
     }
 
     /// <summary>

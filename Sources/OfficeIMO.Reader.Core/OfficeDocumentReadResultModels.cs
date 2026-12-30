@@ -675,6 +675,9 @@ public sealed class OfficeDocumentOcrCandidate {
     /// </summary>
     public string Kind { get; set; } = string.Empty;
 
+    /// <summary>The place among the candidates of the document before any of them was recognized, when that is known.</summary>
+    internal int? Order { get; set; }
+
     /// <summary>
     /// Human-readable reason why OCR should be considered.
     /// </summary>

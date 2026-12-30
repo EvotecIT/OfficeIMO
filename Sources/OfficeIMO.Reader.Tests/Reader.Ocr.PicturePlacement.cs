@@ -65,6 +65,26 @@ public sealed class ReaderOcrPicturePlacementTests {
         AssertOrder(Encoding.UTF8.GetBytes("<html><body><p><code>" + new string('`', length) + "</code></p><p>Before " + Picture + " After</p></body></html>"),
             "html", false, "Before Seen1 After", new ReaderOptions { MaxChars = 256 });
 
+    /// <summary>A line that starts with code can be longer than a chunk, so its second mark stands in the next one.</summary>
+    [Fact]
+    public Task RecognizedTextStandsWhereThePictureIsBehindALongLineThatStartsWithCode() =>
+        AssertOrder(Encoding.UTF8.GetBytes("<html><body><p><code>" + new string('a', 300) + "``x</code></p><p>Before " + Picture + " After</p></body></html>"),
+            "html", false, "Before Seen1 After", new ReaderOptions { MaxChars = 256 });
+
+    /// <summary>Fenced code ends the first chunk at its opening line, and its text can hold backticks.</summary>
+    [Fact]
+    public Task RecognizedTextStandsWhereThePictureIsBehindCodeThatIsCutAtItsFirstLine() =>
+        AssertOrder(Encoding.UTF8.GetBytes("<html><body><pre><code>" + new string('a', 254) + "\n`![](data:image/png;base64,AAAA)</code></pre><p>Before " + Picture + " After</p></body></html>"),
+            "html", false, "Before Seen1 After", new ReaderOptions { MaxChars = 256 });
+
+    /// <summary>The address of the first picture leads out of the book.</summary>
+    [Fact]
+    public Task APictureOutsideTheBookDoesNotStopReading() =>
+        AssertOrder(OfficeIMO.OpenDocument.Testing.OdfTestPackageRewriter.Rewrite(CreateFile("epub"), static (name, content) => name == "OEBPS/a.xhtml"
+            ? Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(content).Replace("<p>First</p>", "<p>First <img src=\"../../../missing.png\"/></p>").Replace("p1.png", "data:image/png;base64," + Convert.ToBase64String(Png)))
+            : name == "OEBPS/content.opf" ? Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(content).Replace("<item id=\"p1\" href=\"p1.png\" media-type=\"image/png\"/>", string.Empty)) : content),
+            "epub", false, "First Before Seen2 After Seen1 Next");
+
     /// <summary>The Markdown leaves out a picture in preformatted text, so there it follows the chunk.</summary>
     [Fact]
     public async Task RecognizedTextDoesNotTakeThePlaceOfAnotherEmbeddedPicture() {
@@ -97,9 +117,23 @@ public sealed class ReaderOcrPicturePlacementTests {
     [InlineData("html", "1 0 2")]
     [InlineData("rtf", "0 1 2")]
     [InlineData("rtf", "2 0 1")]
-    public void RecognizedTextAppliedInSeparateCallsStandsWhereItDoesInOne(string format, string order) {
-        byte[] file = format == "html" ? Encoding.UTF8.GetBytes("<html><body><p>Before " + Picture + " Middle " + Picture + " Later1 " + Picture + "</p><p>Next</p></body></html>")
-            : Encoding.ASCII.GetBytes(@"{\rtf1\ansi Before " + RtfPicture + " Middle " + RtfPicture + " Later1 " + RtfPicture + @"\par Next\par}");
+    // Pictures next to each other have the same place in the text.
+    [InlineData("html", "0 1 2", "Before {0}{0}{0} After")]
+    [InlineData("html", "2 1 0", "Before {0}{0}{0} After")]
+    [InlineData("rtf", "0 1 2", "Before {0}{0}{0} After")]
+    [InlineData("rtf", "2 1 0", "Before {0}{0}{0} After")]
+    [InlineData("rtf", "1 0 2", "Before {0}{0}{0} After")]
+    [InlineData("rtf", "1 2 0", "{0}{0} Middle {0} After")]
+    [InlineData("rtf", "0 2 1", "{0}{0}{0} After")]
+    [InlineData("rtf", "2 1 0", "{0}{0}{0} After")]
+    [InlineData("rtf", "0 1 2", "Before {0}{0}{0}")]
+    [InlineData("rtf", "2 0 1", "Before {0}{0}{0}")]
+    [InlineData("html", "0 1 2", "<b>Before {0} {0} {0} After</b>")]
+    [InlineData("html", "2 0 1", "<b>Before {0} {0} {0} After</b>")]
+    public void RecognizedTextAppliedInSeparateCallsStandsWhereItDoesInOne(string format, string order, string text = "Before {0} Middle {0} Later1 {0}") {
+        text = text.Replace("{0}", format == "html" ? Picture : RtfPicture);
+        byte[] file = format == "html" ? Encoding.UTF8.GetBytes("<html><body><p>" + text + "</p><p>Next</p></body></html>")
+            : Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + text + @"\par Next\par}");
         OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document." + format);
         OfficeDocumentOcrTextResult[] results = source.OcrCandidates.Select(static (candidate, index) => new OfficeDocumentOcrTextResult { CandidateId = candidate.Id, Text = "Seen" + index }).ToArray();
         Assert.Equal(3, results.Length);
@@ -111,6 +145,7 @@ public sealed class ReaderOcrPicturePlacementTests {
         Assert.Equal(expected.Chunks.Select(static chunk => chunk.Text), actual.Chunks.Select(static chunk => chunk.Text));
         Assert.Equal(expected.Blocks.Select(static block => block.Text), actual.Blocks.Select(static block => block.Text));
         Assert.Equal(expected.Markdown, actual.Markdown);
+        Assert.Equal(expected.GetText(), actual.GetText());
         Assert.Equal(actual.Chunks.Count, actual.Chunks.Select(static chunk => chunk.Id).Distinct().Count());
         Assert.Equal(actual.Blocks.Count, actual.Blocks.Select(static block => block.Id).Distinct().Count());
         // The source keeps the places of its own text.

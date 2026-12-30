@@ -377,19 +377,21 @@ public sealed class ReaderPdfContentLossTests {
         Assert.Empty(Read(pdf, ReaderProjection.TextAndMetadata).Assets);
     }
 
-    /// <summary>Strips on a page of 900 points, each named by its image and bottom edge, and the images of the scans found.</summary>
+    /// <summary>Strips on a page of 1200 points, each named by its image and bottom edge, and the images of the scans found.</summary>
     [Theory]
     [InlineData("A400 B200 C0 A400 B200", "ABC")]
     // Two scans can start with the same image.
     [InlineData("A650 B450 A200 C0", "AB AC")]
     // They can also share all images in another order.
     [InlineData("A650 B450 B200 A0", "AB BA")]
+    // A scan between two that share an image keeps its place.
+    [InlineData("A1000 B800 D550 A250 C50", "AB D AC")]
     public void EveryJoinedScanIsOfferedOnceWithItsOwnImages(string strips, string expected) {
         string content = string.Concat(strips.Split(' ').Select(static strip => "q 600 0 0 200 0 " + strip.Substring(1) + " cm /" + strip[0] + " Do Q "));
 
         OfficeDocumentReadResult result = Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 900] /Contents 4 0 R /Resources << /XObject << /A 5 0 R /B 6 0 R /C 7 0 R >> >> >>",
-            Stream(content), Image('A'), Image('B'), Image('C')), ReaderProjection.Full);
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 1200] /Contents 4 0 R /Resources << /XObject << /A 5 0 R /B 6 0 R /C 7 0 R /D 8 0 R >> >> >>",
+            Stream(content), Image('A'), Image('B'), Image('C'), Image('D').Replace("/Width 20", "/Width 21").Replace("/Length 260", "/Length 273").Replace(new string('D', 260), new string('D', 273))), ReaderProjection.Full);
 
         Assert.Equal(expected.Split(' '), result.OcrCandidates.Select(candidate => {
             OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Assets.First(asset => asset.Id == candidate.AssetId).PayloadBytes!);

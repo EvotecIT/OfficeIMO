@@ -42,10 +42,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 copy = CloneLocation(candidate.Location);
                 copy.PicturePlace = outer;
             }
-            return new OfficeDocumentOcrCandidate {
-                Id = candidate.Id, Kind = candidate.Kind, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId,
-                ImageCount = candidate.ImageCount, TextBlockCount = candidate.TextBlockCount, Region = candidate.Region, Location = copy
-            };
+            return CopyCandidate(candidate, candidate.Order, copy);
         }
 
         bool MoveInChunk(ReaderLocation location, ReaderPicturePlace place, ReaderPicturePlace moved) {
@@ -77,6 +74,19 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             return true;
         }
     }
+
+    /// <summary>
+    /// Numbers the candidates when none of them is recognized yet, so that text applied later can be put before or after the text
+    /// of the other pictures. The candidates of the source document stay as they are.
+    /// </summary>
+    private static IReadOnlyList<OfficeDocumentOcrCandidate> NumberCandidates(IReadOnlyList<OfficeDocumentOcrCandidate> candidates) =>
+        candidates.Any(static candidate => candidate.Order != null) ? candidates
+            : candidates.Select(static (candidate, index) => CopyCandidate(candidate, index, candidate.Location)).ToArray();
+
+    private static OfficeDocumentOcrCandidate CopyCandidate(OfficeDocumentOcrCandidate candidate, int? order, ReaderLocation location) => new() {
+        Id = candidate.Id, Kind = candidate.Kind, Order = order, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId,
+        ImageCount = candidate.ImageCount, TextBlockCount = candidate.TextBlockCount, Region = candidate.Region, Location = location
+    };
 
     /// <summary>Counts an offset from the start of a part, whose surrounding spaces were removed.</summary>
     private static int MoveOffset(string text, int offset, int start, int length) {

@@ -127,8 +127,8 @@ public sealed partial class ReaderOcrCoreTests {
 
     [Fact]
     public async Task ApplyOcrAsync_KeepsOnlyCharactersThatDocumentTextCanHold() {
-        const string Raw = "A\0B\u0001\tC\fD\vE\r\nF\uD800G\uDC00\uD83D\uDE00";
-        const string Clean = "AB\tC\nD\nE\r\nFG\uD83D\uDE00";
+        const string Raw = "A\0B\u0001\tC\fD\vE\r\nF\uD800G\uDC00\u007FH\u0080I\u0085J\u00A0\uD83D\uDE00";
+        const string Clean = "AB\tC\nD\nE\r\nFGHI\nJ\u00A0\uD83D\uDE00";
         OfficeDocumentReadResult source = CreateDocument(1);
 
         OfficeDocumentOcrExecutionResult execution = await source.ApplyOcrAsync(new DelegateOcrEngine("characters-fixture",

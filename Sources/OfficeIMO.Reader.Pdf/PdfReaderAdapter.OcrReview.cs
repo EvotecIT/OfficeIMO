@@ -79,7 +79,8 @@ internal static partial class PdfReaderAdapter {
     }
 
     /// <summary>What is recognized as one picture: an image, a part of one, or a scan stored in strips that start with the image.</summary>
-    private readonly struct ScanTile(int imageIndex, PdfVisibleScan visible, PdfScanStrips? strips = null) {
+    private readonly struct ScanTile(int order, int imageIndex, PdfVisibleScan visible, PdfScanStrips? strips = null) {
+        internal int Order { get; } = order;
         internal int ImageIndex { get; } = imageIndex;
         internal PdfVisibleScan Visible { get; } = visible;
         internal PdfScanStrips? Strips { get; } = strips;
@@ -110,7 +111,7 @@ internal static partial class PdfReaderAdapter {
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.Image && item.PlacementIndex >= 0)
                 .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]))).ToList();
         List<ScanTile> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken)
-            .ConvertAll(static scan => new ScanTile(scan.ImageIndex, scan.Visible));
+            .ConvertAll(static scan => new ScanTile(scan.Order, scan.ImageIndex, scan.Visible));
         if (scans.Count > 1 && !single && join) {
             List<PdfScanStrips> joined = PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken);
             joinStrips = joined.Count > 0;
@@ -146,28 +147,20 @@ internal static partial class PdfReaderAdapter {
             right = scans.Max(static scan => scan.Visible.X + scan.Visible.Width);
             top = scans.Max(static scan => scan.Visible.Y + scan.Visible.Height);
         }
-        return new[] { new ScanTile(0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
+        return new[] { new ScanTile(0, 0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
     }
 
     /// <summary>Puts scans in place of the strips that they are stored in. An image can be a strip of several scans.</summary>
     private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined) {
-        var owners = new Dictionary<int, List<PdfScanStrips>>();
+        var owned = new HashSet<int>();
         var found = new HashSet<string>(StringComparer.Ordinal);
+        var tiles = new List<ScanTile>();
         foreach (PdfScanStrips strips in joined) {
+            owned.UnionWith(strips.ImageIndexes);
             // The page can show the same scan again.
-            if (!found.Add(string.Join(",", strips.ImageIndexes))) continue;
-            foreach (int index in strips.ImageIndexes.Distinct()) {
-                if (!owners.TryGetValue(index, out List<PdfScanStrips>? owned)) owners.Add(index, owned = new List<PdfScanStrips>());
-                owned.Add(strips);
-            }
+            if (found.Add(string.Join(",", strips.ImageIndexes))) tiles.Add(new ScanTile(strips.Order, strips.ImageIndexes[0], strips.Visible, strips));
         }
-        var added = new HashSet<PdfScanStrips>();
-        var result = new List<ScanTile>();
-        foreach (ScanTile scan in scans) {
-            if (!owners.TryGetValue(scan.ImageIndex, out List<PdfScanStrips>? owned)) result.Add(scan);
-            else result.AddRange(owned.Where(added.Add).Select(static strips => new ScanTile(strips.ImageIndexes[0], strips.Visible, strips)));
-        }
-        return result;
+        return scans.Where(scan => !owned.Contains(scan.ImageIndex)).Concat(tiles).OrderBy(static tile => tile.Order).ToList();
     }
 
     /// <summary>Orders parts from top to bottom and from left to right as the page is shown, with its rotation applied.</summary>

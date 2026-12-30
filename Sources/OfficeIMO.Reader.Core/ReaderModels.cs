@@ -560,8 +560,15 @@ public sealed class ReaderLocation {
         set { if (value != null || _section != null) EnsureSection().PicturePlace = value; }
     }
 
+    /// <summary>The place of the picture among those of its document, for the location of text recognized in it.</summary>
+    internal int? PictureOrder {
+        get => _section?.PictureOrder;
+        set { if (value != null || _section != null) EnsureSection().PictureOrder = value; }
+    }
+
     private sealed class SectionDetails {
         internal ReaderPicturePlace? PicturePlace;
+        internal int? PictureOrder;
         internal int? StartLine;
         internal int? EndLine;
         internal int? NormalizedStartLine;

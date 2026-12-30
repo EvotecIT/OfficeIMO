@@ -136,7 +136,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         Dictionary<string, OfficeDocumentOcrTextResult> suppliedByCandidate = suppliedResults
             .GroupBy(static item => item.CandidateId, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.Last(), StringComparer.Ordinal);
-        IReadOnlyList<OfficeDocumentOcrCandidate> candidates = OfficeDocumentOcrCandidates.Collect(result);
+        IReadOnlyList<OfficeDocumentOcrCandidate> candidates = NumberCandidates(OfficeDocumentOcrCandidates.Collect(result));
         var applied = new List<AppliedOcrText>();
         var unresolved = new List<OfficeDocumentOcrCandidate>();
 
@@ -219,7 +219,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     /// <summary>
-    /// Keeps the characters that document text can hold. A form feed or vertical tab becomes a line break; other control
+    /// Keeps the characters that document text can hold. A form feed, vertical tab or next line character becomes a line break; other control
     /// characters except tab and line breaks, unpaired surrogates and U+FFFE and U+FFFF are removed. Clean text is returned as it is.
     /// </summary>
     internal static string KeepTextCharacters(string? text) {
@@ -228,10 +228,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         for (int index = 0; index < text!.Length; index++) {
             char character = text[index];
             int length = char.IsHighSurrogate(character) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1;
-            bool kept = length == 2 || character is >= ' ' and < '\uFFFE' and not (>= '\uD800' and <= '\uDFFF') or '\t' or '\r' or '\n';
+            bool kept = length == 2 || character is >= ' ' and < '\uFFFE' and not (>= '\u007F' and <= '\u009F' or >= '\uD800' and <= '\uDFFF') or '\t' or '\r' or '\n';
             if (!kept) builder ??= new System.Text.StringBuilder(text.Length).Append(text, 0, index);
             if (kept) builder?.Append(text, index, length);
-            else if (character is '\f' or '\v') builder!.Append('\n');
+            else if (character is '\f' or '\v' or '\u0085') builder!.Append('\n');
             index += length - 1;
         }
         return builder?.ToString() ?? text;
@@ -271,6 +271,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             location.Path = source.Path;
         }
 
+        location.PictureOrder = applied.Candidate.Order;
         location.SourceBlockKind = sourceBlockKind;
         location.BlockAnchor = BuildOcrObjectId(applied.Candidate.Id, "text");
         return location;
@@ -469,6 +470,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             BlockIndex = location.BlockIndex,
             LogicalOrder = location.LogicalOrder,
             PicturePlace = location.PicturePlace,
+            PictureOrder = location.PictureOrder,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,
