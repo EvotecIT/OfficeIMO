@@ -343,10 +343,9 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 if (geometry.UseWorksheetColumnWidths &&
-                    definition.CustomWidth &&
-                    definition.StoredWidth is double customWidth &&
-                    customWidth > 0D) {
-                    width = customWidth;
+                    definition.StoredWidth is double storedWidth &&
+                    storedWidth > 0D) {
+                    width = storedWidth;
                     hasExplicitWidth = true;
                 }
                 break;
@@ -364,6 +363,10 @@ namespace OfficeIMO.Excel.Pdf {
                 // pixel grid. Printer-specific hinting remains a separate limit.
                 return Math.Max(0.75D, width * maximumDigitWidth);
             }
+
+            // The width Excel gives the column, which drawings are placed by as well.
+            if (geometry.WorkbookDigitWidthPixels != null)
+                return Utilities.ExcelColumnGeometry.GetWidthPixels(hasExplicitWidth ? width : null, null, (uint)geometry.BaseColumnWidth, geometry.WorkbookDigitWidthPixels.Value) * 72D / 96D;
 
             // Preserve the established estimate when the workbook default font
             // program is unavailable; a substituted text font does not establish

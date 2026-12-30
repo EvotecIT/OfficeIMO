@@ -67,14 +67,29 @@ namespace OfficeIMO.Excel {
         public DateTime? HeaderFooterDateTime { get; set; }
 
         /// <summary>
-        /// Fallback physical column width used by image layout when no explicit width is stored.
+        /// Width of the columns when neither they nor the worksheet store one: a default or base column width of the worksheet comes
+        /// first. Until it is set, the image uses the width Excel gives such columns with the default font of the workbook, which is
+        /// 64 pixels for Calibri 11, Aptos Narrow 11 and Arial 10. Columns are whole pixels wide, as in Excel, so a value is rounded.
         /// </summary>
-        public OfficeLength DefaultColumnWidth { get; set; } = OfficeLength.Pixels(64);
+        public OfficeLength DefaultColumnWidth {
+            get => ColumnWidthOverride ?? OfficeLength.Pixels(64);
+            set => ColumnWidthOverride = value;
+        }
 
         /// <summary>
-        /// Fallback physical row height used by image layout when no explicit height is stored.
+        /// Height of the rows without a stored height, in place of the default row height of the worksheet. Until it is set, the image
+        /// uses that default, or 20 pixels when the worksheet has none.
         /// </summary>
-        public OfficeLength DefaultRowHeight { get; set; } = OfficeLength.Pixels(20);
+        public OfficeLength DefaultRowHeight {
+            get => RowHeightOverride ?? OfficeLength.Pixels(20);
+            set => RowHeightOverride = value;
+        }
+
+        /// <summary>The value set as <see cref="DefaultColumnWidth"/>, if any.</summary>
+        internal OfficeLength? ColumnWidthOverride { get; private set; }
+
+        /// <summary>The value set as <see cref="DefaultRowHeight"/>, if any.</summary>
+        internal OfficeLength? RowHeightOverride { get; private set; }
 
         /// <summary>
         /// Maximum number of worksheet cells materialized for one visual snapshot.
@@ -111,8 +126,8 @@ namespace OfficeIMO.Excel {
             target.PageBreaks = PageBreaks;
             target.ConditionalFormattingDate = ConditionalFormattingDate;
             target.HeaderFooterDateTime = HeaderFooterDateTime;
-            target.DefaultColumnWidth = DefaultColumnWidth;
-            target.DefaultRowHeight = DefaultRowHeight;
+            target.ColumnWidthOverride = ColumnWidthOverride;
+            target.RowHeightOverride = RowHeightOverride;
             target.MaxRenderedCells = MaxRenderedCells;
             target.MaxTotalSourceImageBytes = MaxTotalSourceImageBytes;
             target.MaxPageBreakImages = MaxPageBreakImages;
