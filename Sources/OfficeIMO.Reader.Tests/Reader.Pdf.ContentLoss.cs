@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Drawing;
 using OfficeIMO.Email;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
@@ -159,6 +160,155 @@ public sealed class ReaderPdfContentLossTests {
 
         Assert.Equal(new[] { 475D, 158D, 24D }, result.OcrCandidates.Select(static candidate => candidate.Region!.Height));
         Assert.Single(result.Diagnostics, item => item.Code == "ocr-needed");
+    }
+
+    [Theory]
+    // Half of each image is clipped away; its left half is light and its right half dark.
+    [InlineData("q 0 396 306 396 re W n 612 0 0 396 0 396 cm /A Do Q q 0 0 306 396 re W n 612 0 0 396 0 0 cm /B Do Q", 2)]
+    [InlineData("q 0 0 306 792 re W n 612 0 0 792 0 0 cm /A Do Q", 1)]
+    // Mirrored, and turned by 90 degrees.
+    [InlineData("q 306 0 306 792 re W n -612 0 0 792 612 0 cm /A Do Q", 1)]
+    [InlineData("q 0 0 612 396 re W n 0 792 -612 0 612 0 cm /A Do Q", 1)]
+    // Half of the image lies outside the page.
+    [InlineData("q 612 0 0 792 306 0 cm /A Do Q", 1)]
+    // One image that is painted in two parts, with something hidden between them and without.
+    [InlineData("q 0 500 306 292 re W n 612 0 0 792 0 0 cm /A Do Q q 0 0 306 292 re W n 612 0 0 792 0 0 cm /A Do Q", 2)]
+    [InlineData("q 0 396 306 396 re W n 612 0 0 792 0 0 cm /A Do Q q 0 0 306 396 re W n 612 0 0 792 0 0 cm /A Do Q", 1)]
+    public async Task OnlyTheVisiblePartOfAClippedScanIsRecognized(string content, int expectedCalls) {
+        OfficeDocumentReadResult source = ReadScans(content);
+        var payloads = new List<byte[]>();
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            lock (payloads) payloads.Add(request.Payload);
+            return Task.FromResult(new OcrResult { Text = "Visible part" });
+        });
+
+        OfficeDocumentReadResult result = (await source.ApplyOcrAsync(engine)).Document;
+
+        Assert.Equal(expectedCalls, payloads.Count);
+        Assert.Contains("Visible part", result.GetText());
+        Assert.All(payloads, static payload => {
+            Assert.True(OfficeRasterImageDecoder.TryDecode(payload, out OfficeRasterImage? decoded));
+            OfficeRasterImage image = decoded!;
+            Assert.Equal(10, image.Width);
+            for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) Assert.Equal((byte)'z', image.GetPixel(x, y).R);
+        });
+        Assert.All(source.OcrCandidates, static candidate => {
+            Assert.InRange(candidate.Region!.X, 0D, 306D);
+            Assert.InRange(candidate.Region.X + candidate.Region.Width, 306D, 612D);
+        });
+    }
+
+    [Theory]
+    [InlineData("q 0 396 m 612 792 l 612 396 l h W n 612 0 0 396 0 396 cm /A Do Q q 612 0 0 396 0 0 cm /B Do Q")]
+    [InlineData("q 0 0 m 612 792 l 612 0 l h W n 612 0 0 792 0 0 cm /A Do Q")]
+    // Slightly turned, so its visible part is not a rectangle of the image.
+    [InlineData("q 0 0 306 792 re W n 600 50 -50 780 20 0 cm /A Do Q")]
+    public async Task AClippedScanThatCannotBeCutIsLeftForReview(string content) {
+        OfficeDocumentReadResult source = ReadScans(content);
+        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Concealed" }));
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(engine);
+
+        Assert.Single(source.OcrCandidates);
+        Assert.Single(source.Diagnostics, item => item.Code == "ocr-needed");
+        Assert.DoesNotContain("Concealed", result.Document.GetText());
+        Assert.Single(result.Document.OcrCandidates);
+    }
+
+    [Theory]
+    [InlineData("q 0 0 612 792 re W n 612 0 0 792 0 0 cm /A Do Q")]
+    [InlineData("q 614 0 0 794 -1 -1 cm /A Do Q")]
+    [InlineData("q 1 1 610 790 re W n 612 0 0 792 0 0 cm /A Do Q")]
+    public void AScanWithoutHiddenTextKeepsItsOwnImage(string content) {
+        OfficeDocumentReadResult source = ReadScans(content);
+
+        Assert.Equal(Assert.Single(source.Assets).Id, Assert.Single(source.OcrCandidates).AssetId);
+    }
+
+    [Theory]
+    // In strips, in columns, and in a grid.
+    [InlineData(1, 200, 1D)]
+    [InlineData(200, 1, 1D)]
+    [InlineData(20, 30, 1D)]
+    // Each piece overlaps the next one.
+    [InlineData(1, 200, 1.5D)]
+    public void AScanPaintedInPiecesIsRecognizedAsAWhole(int columns, int rows, double overlap) {
+        OfficeDocumentReadResult source = ReadScans(Pieces(columns, rows, overlap), fine: true);
+
+        Assert.Equal(Assert.Single(source.Assets).Id, Assert.Single(source.OcrCandidates).AssetId);
+    }
+
+    [Fact]
+    public void PiecesAroundAHiddenAreaAreNotJoinedAcrossIt() {
+        // The page shows everything but a square in the middle.
+        OfficeDocumentReadResult source = ReadScans(string.Concat(new[] { "0 0 612 304", "0 488 612 304", "0 304 214 184", "398 304 214 184" }
+            .Select(static clip => "q " + clip + " re W n 612 0 0 792 0 0 cm /A Do Q ")));
+
+        Assert.Equal(4, source.OcrCandidates.Count);
+        Assert.DoesNotContain(source.OcrCandidates, static candidate => candidate.Region is { } region &&
+            region.X < 306D && region.X + region.Width > 306D && region.Y < 396D && region.Y + region.Height > 396D);
+        Assert.DoesNotContain(source.OcrCandidates, candidate => candidate.AssetId == source.Assets[0].Id);
+    }
+
+    [Theory]
+    // Strips with hidden rows between them cut through lines of text.
+    [InlineData(1, 200, 0.5D)]
+    // Hairlines with gaps thinner than a pixel.
+    [InlineData(1, 4000, 0.5D)]
+    // More separate parts than one page can reasonably have.
+    [InlineData(8, 9, 0.5D)]
+    // Parts that overlap without forming a rectangle would repeat most of the image.
+    [InlineData(0, 6, 0D)]
+    public async Task ManySeparatePartsOfAScanAreLeftForReview(int columns, int rows, double shown) {
+        OfficeDocumentReadResult source = ReadScans(columns > 0 ? Pieces(columns, rows, shown) : string.Concat(Enumerable.Range(0, rows)
+            .Select(static index => "q " + index * 10 + " " + index * 10 + " 500 650 re W n 612 0 0 792 0 0 cm /A Do Q ")), fine: true);
+        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Concealed" }));
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(engine);
+
+        Assert.Single(source.OcrCandidates);
+        Assert.Null(Assert.Single(source.Assets, static asset => asset.Id.Contains("-part-")).PayloadBytes);
+        Assert.DoesNotContain("Concealed", result.Document.GetText());
+    }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full, false, 0)]
+    [InlineData(ReaderProjection.Full, true, 1)]
+    [InlineData(ReaderProjection.TextAndMetadata, true, 0)]
+    public void VisiblePartsAreCutOutOnlyForRecognition(ReaderProjection projection, bool mixedPages, int expectedParts) {
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> /XObject << /A 6 0 R >> >> >>",
+            Helvetica, Stream(Line("Footer", 20) + "q 0 100 306 692 re W n 612 0 0 692 0 100 cm /A Do Q"), Image('A'));
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder()
+            .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = mixedPages }).Build()
+            .ReadDocument(pdf, "document.pdf", new ReaderOptions { Projection = projection });
+
+        Assert.Equal(expectedParts, result.OcrCandidates.Count);
+        Assert.Equal(expectedParts, result.Assets.Count(static asset => asset.Id.Contains("-part-")));
+    }
+
+    /// <summary>Paints one page-size scan in clipped pieces, each showing the given share of its cell in both directions.</summary>
+    private static string Pieces(int columns, int rows, double shown) {
+        double width = 612D / columns, height = 792D / rows;
+        return string.Concat(Enumerable.Range(0, columns * rows).Select(index => string.Format(CultureInfo.InvariantCulture,
+            "q {0:0.###} {1:0.###} {2:0.###} {3:0.###} re W n 612 0 0 792 0 0 cm /A Do Q ",
+            index % columns * width, index / columns * height, columns == 1 ? 612D : width * shown, rows == 1 ? 792D : height * shown)));
+    }
+
+    private static OfficeDocumentReadResult ReadScans(string content, bool fine = false) {
+        string samples = string.Concat(Enumerable.Repeat(new string('z', 10) + new string('A', 10), 13));
+        string image = Image('A').Replace(new string('A', 260), samples);
+        if (fine) {
+            // Enough pixels to tell the pieces of the page apart.
+            samples = string.Concat(Enumerable.Repeat(new string('z', 306) + new string('A', 306), 792));
+            image = Image('A').Replace("/Width 20 /Height 13", "/Width 612 /Height 792").Replace("/Length 260", "/Length " + samples.Length)
+                .Replace(new string('A', 260), samples);
+        }
+        return Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << " +
+            (content.Contains("/B Do") ? "/A 5 0 R /B 6 0 R" : "/A 5 0 R") + " >> >> >>",
+            Stream(content), image, image.Replace("/Length", "/Intent /Perceptual /Length")), ReaderProjection.Full);
     }
 
     private static string MixedPage(int contents) =>

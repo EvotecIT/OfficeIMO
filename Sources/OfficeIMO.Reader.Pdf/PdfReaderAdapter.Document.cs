@@ -149,7 +149,7 @@ internal static partial class PdfReaderAdapter {
         ReaderChunk[] ownChunks = chunks.Where(chunk => !IsAttachmentChunk(chunk, source)).ToArray();
         ReaderTable[] tables = DocumentReaderEngine.ExtractTables(ownChunks, cancellationToken).ToArray();
         OfficeDocumentBlock[] blocks = BuildDocumentBlocks(pages, source).ToArray();
-        OfficeDocumentAsset[] assets = BuildDocumentAssets(pages, source).ToArray();
+        List<OfficeDocumentAsset> assets = BuildDocumentAssets(pages, source).ToList();
         OfficeDocumentLink[] links = BuildDocumentLinks(pages, source).ToArray();
         OfficeDocumentFormField[] forms = BuildDocumentForms(pages, source).ToArray();
         OfficeDocumentOcrCandidate[] ocrCandidates = BuildDocumentOcrCandidates(pages, source, assets, pdfOptions, cancellationToken).ToArray();
