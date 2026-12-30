@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
@@ -49,7 +50,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 numbers = data.Child(C, "numRef").Child(C, "numCache");
                 Lose("reference of error bar amounts, which keep the current numbers");
             }
-            int count = (int)Math.Min(numbers.Child(C, "ptCount").UInt32Val() ?? 0U, MaximumPoints);
+            // The number of points may be left out.
+            uint points = numbers.Child(C, "ptCount").UInt32Val()
+                ?? numbers.Children(C, "pt").ToList().Select(point => OfficeXmlViewValues.ParseUInt32(point.Attribute("idx")) is uint place && place < MaximumPoints ? place + 1U : 0U).DefaultIfEmpty(0U).Max();
+            int count = (int)Math.Min(points, MaximumPoints);
             return count == 0 ? null : new Reference(Array.Empty<byte>(), count, numbers, IsText: false);
         }
 
@@ -179,13 +183,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private byte[]? WriteDateRange(Group group) {
             OfficeXmlNode axis = group.CategoryAxis, valueAxis = group.ValueAxis, scaling = axis.Child(C, "scaling");
             string? named = axis.ChildVal(C, "baseTimeUnit");
-            bool uses1904 = _chartSpace.Child(C, "date1904") is var system && system.Exists && system.BoolVal() != false;
+            bool uses1904 = _document.DateSystem == ExcelDateSystem.NineteenFour;
             Reference? dates = _series.FirstOrDefault(series => _groups[series.Group].IsSecondary == group.IsSecondary && series.Categories != null)?.Categories;
             int unit = named != null ? Unit(named) : dates == null ? 0 : (int)(OfficeChartDrawingRenderer.DateSlots.Create(new OfficeChartDateAxis(null, null, null, null),
                 dates.Cache.Children(C, "pt").ToList().Select(point => point.ChildText(C, "v") ?? string.Empty).ToArray(), uses1904)?.BaseUnit ?? OfficeChartDateUnit.Days);
             double? minimum = Limit(scaling.Child(C, "min").DoubleVal()), maximum = Limit(scaling.Child(C, "max").DoubleVal()), crossing = Limit(valueAxis.Child(C, "crossesAt").DoubleVal());
             int major = Interval("majorUnit"), minor = Interval("minorUnit");
-            int majorUnit = major == 0 ? unit : Unit(axis.ChildVal(C, "majorTimeUnit")), minorUnit = minor == 0 ? unit : Unit(axis.ChildVal(C, "minorTimeUnit"));
+            int majorUnit = major == 0 || axis.Child(C, "majorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "majorTimeUnit")), minorUnit = minor == 0 || axis.Child(C, "minorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "minorTimeUnit"));
             int flags = 0x10 | (minimum == null ? 1 : 0) | (maximum == null ? 2 : 0)
                 | (crossing == null ? 0x40 : 0) | (axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false ? 0x80 : 0);
             WriteCategoryCrossing(axis, valueAxis, crossing == null ? 1d : crossing.Value - (minimum ?? crossing.Value) + 1d);
@@ -236,7 +240,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 if (unit == 0 && date is >= 0d and <= ushort.MaxValue) return Math.Floor(date.Value);
                 double serial = date.Value + (uses1904 ? 1462d : 0d);
                 if (unit == 1 && serial is >= 61d and <= 2958465d && DateTime.FromOADate(serial) is var day
-                    && (day.Year - (uses1904 ? 1904 : 1900)) * 12 + day.Month - 1 is var months and <= ushort.MaxValue) return months;
+                    && (day.Year - (uses1904 ? 1904 : 1900)) * 12 + day.Month - 1 is var months and >= 0 and <= ushort.MaxValue) return months;
                 Lose(unit == 2 ? "limits of a date axis that counts years" : "limits of a date axis beyond the dates that the format can count");
                 return null;
             }

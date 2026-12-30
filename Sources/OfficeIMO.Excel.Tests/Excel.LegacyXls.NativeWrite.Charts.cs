@@ -530,10 +530,13 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         + "<minus><numLit><ptCount val='2'/><pt idx='0'><v>1</v></pt><pt idx='1'><v>2.5</v></pt></numLit></minus>LINE")]
     [InlineData(OfficeChartType.ColumnClustered, "plotArea", "dTable", "<showHorzBorder val='1'/><showVertBorder val='0'/><showOutline val='1'/><showKeys val='0'/>LINE")]
     [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/><delete val='1'/></dLbl><dLbl><idx val='2'/><tx><rich><bodyPr/><p><r><t>Best</t></r></p></rich></tx><dLblPos val='t'/>SHOWN</dLbl><dLbl><idx val='3'/><dLblPos val='t'/>SHOWN<separator> | </separator></dLbl><dLblPos val='b'/>SHOWN")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/>KEY</dLbl>SHOWN")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "KEY")]
     public void PartsOfAChartAreKept(OfficeChartType type, string owner, string part, string content) {
         const string Shown = "<showLegendKey val='0'/><showVal val='1'/><showCatName val='1'/><showSerName val='0'/><showPercent val='0'/><showBubbleSize val='0'/>";
+        const string Key = "<showLegendKey val='1'/><showVal val='0'/><showCatName val='0'/><showSerName val='0'/><showPercent val='0'/><showBubbleSize val='0'/>";
         const string Line = "<spPr><ln w='28575'><solidFill><srgbClr val='C00000'/></solidFill><prstDash val='dash'/></ln></spPr>";
-        XElement added = XElement.Parse($"<{part}>{content.Replace("LINE", Line).Replace("SHOWN", Shown)}</{part}>");
+        XElement added = XElement.Parse($"<{part}>{content.Replace("LINE", Line).Replace("SHOWN", Shown).Replace("KEY", Key)}</{part}>");
         foreach (XElement element in added.DescendantsAndSelf())
             element.Name = (element.AncestorsAndSelf().Any(item => item.Name.LocalName is "ln" or "bodyPr" or "p") ? A : C) + element.Name.LocalName;
         string expected = Describe(added);
@@ -541,6 +544,8 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using ExcelDocument document = EditPart(created, "charts/chart", chart => {
             XElement parent = chart.Descendants(C + owner).First();
             parent.Elements(C + part).Remove();
+            // The number of amounts may be left out.
+            added.Descendants(C + "numLit").Elements(C + "ptCount").Remove();
             if (owner == "plotArea") parent.Elements(C + "valAx").Last().AddAfterSelf(added);
             else (parent.Element(C + "cat") ?? parent.Element(C + "xVal"))!.AddBeforeSelf(added);
         });
@@ -621,18 +626,18 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
         created.DateSystem = system;
         using ExcelDocument document = EditPart(created, "charts/chart", chart => {
-            chart.Elements(C + "date1904").Remove();
-            chart.AddFirst(new XElement(C + "date1904", new XAttribute("val", system == ExcelDateSystem.NineteenFour ? 1 : 0)));
             XElement axis = chart.Descendants(C + "catAx").Single();
             axis.Name = C + "dateAx";
             axis.Element(C + "scaling")!.Add(new XElement(C + "min", new XAttribute("val", serial)));
             axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
-            axis.Add(new XElement(C + "baseTimeUnit", new XAttribute("val", "months")));
+            axis.Add(new XElement(C + "baseTimeUnit", new XAttribute("val", "months")), new XElement(C + "majorUnit", new XAttribute("val", 2)));
         });
 
         using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         Assert.Equal(months, Assert.Single(import.Workbook.ChartRecords, record => record.AxisExtension != null).AxisExtension!.MinimumDate);
-        Assert.Equal(new[] { serial.ToString() }, Values(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single(), "min"));
+        // A step without a unit counts in that of the axis.
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single();
+        Assert.Equal(new[] { serial.ToString(), "2", "months" }, new[] { "min", "majorUnit", "majorTimeUnit" }.Select(name => Values(kept, name).Single()));
     }
 
     [Fact]

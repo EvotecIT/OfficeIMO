@@ -88,9 +88,9 @@ internal sealed partial class LegacyXlsEditableChart {
 
     private void WriteLabels(ExcelChart chart, int index, Series series) {
         series.Group!.Lines.TryGetValue(3, out Stroke? leader);
-        bool shown = series.Labels is { } labels && ShowsLabels(labels);
+        bool shown = series.LabelKey || series.Labels is { } labels && ShowsLabels(labels);
         if (shown) {
-            OfficeChartDataLabelTemplate template = Labels(series.Labels!, series.LabelPosition, series);
+            OfficeChartDataLabelTemplate template = Labels(series.Labels ?? new LegacyXlsChartAttachedLabel(0), series.LabelPosition, series.LabelKey, series);
             if (series.Group.Type is OfficeChartType.Pie or OfficeChartType.Pie3D && (leader != null || series.Group.Kind?.PieLeaderLines == true)) {
                 template.ShowLeaderLines = true;
                 if (leader is { Line: { Automatic: false, Style: not 5 } } && OfficeColor.TryParse(leader.Line.RgbHex, out OfficeColor color)) {
@@ -102,23 +102,24 @@ internal sealed partial class LegacyXlsEditableChart {
         }
         foreach (var point in series.PointLabels) {
             PointLabel own = point.Value;
-            bool visible = !own.Deleted && (own.Text != null || (own.Shows is { } shows ? ShowsLabels(shows) : shown));
+            bool visible = !own.Deleted && (own.Text != null || own.Key || (own.Shows is { } shows ? ShowsLabels(shows) : shown));
             if (!visible) {
                 if (shown) chart.DeleteLegacyLabel(index, point.Key);
                 continue;
             }
-            if (own.Shows == null && own.Position == 0 && own.Text == null) continue;
+            if (own.Shows == null && own.Position == 0 && own.Text == null && !own.Key) continue;
             // A label with its own words needs a part to stand for, which the words replace.
+            bool isKeyOnly = own.Key && own.Shows == null && own.Text == null;
             LegacyXlsChartAttachedLabel? parts = own.Shows ?? series.Labels;
-            if (parts == null || !ShowsLabels(parts)) parts = new LegacyXlsChartAttachedLabel(1);
-            chart.SetSeriesDataLabels(index, point.Key, Labels(parts, own.Position, series));
+            if (isKeyOnly || parts == null || !ShowsLabels(parts)) parts = new LegacyXlsChartAttachedLabel((ushort)(isKeyOnly ? 0 : 1));
+            chart.SetSeriesDataLabels(index, point.Key, Labels(parts, own.Position, own.Key, series));
             if (own.Text != null) chart.SetLegacyLabelText(index, point.Key, own.Text);
         }
     }
 
-    private static OfficeChartDataLabelTemplate Labels(LegacyXlsChartAttachedLabel labels, byte position, Series series) {
+    private static OfficeChartDataLabelTemplate Labels(LegacyXlsChartAttachedLabel labels, byte position, bool key, Series series) {
         OfficeChartDataLabelTemplate template = ExcelChart.ExplicitLabels(showValue: labels.ShowValue,
-            showCategoryName: labels.ShowLabel || labels.ShowLabelAndPercent, showSeriesName: labels.ShowSeriesName,
+            showCategoryName: labels.ShowLabel || labels.ShowLabelAndPercent, showSeriesName: labels.ShowSeriesName, showLegendKey: key,
             showPercent: labels.ShowPercent || labels.ShowLabelAndPercent);
         template.ShowBubbleSize = labels.ShowBubbleSizes;
         template.Separator = labels.Separator;

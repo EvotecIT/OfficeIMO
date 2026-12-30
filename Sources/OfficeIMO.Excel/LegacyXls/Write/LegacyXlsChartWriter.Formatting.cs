@@ -262,24 +262,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WriteLabelText(Series series, int index) {
             WritePointLabels(series, index);
             OfficeXmlNode labels = LabelsOf(series.Node);
-            if (ReadLabelFlags(series, labels) != 0) WriteLabel(series, labels, labels, index, 0xffff);
+            if (ReadLabelFlags(series, labels) != 0 || !IsOn(labels.Child(C, "delete")) && IsOn(labels.Child(C, "showLegendKey"))) WriteLabel(series, labels, labels, index, 0xffff);
         }
 
         private void WriteLabel(Series series, OfficeXmlNode labels, OfficeXmlNode all, int index, int point) {
             int flags = ReadLabelFlags(series, labels, all), place = 0;
-            string? text = IsOn(labels.Child(C, "delete")) ? null : ReadTitleText(labels);
+            bool isDeleted = IsOn(labels.Child(C, "delete")), key = !isDeleted && IsOn(Own("showLegendKey"));
+            string? text = isDeleted ? null : ReadTitleText(labels);
             // Own words show without any other part, and stand for the value then.
             if (flags == 0 && text != null) flags = 1;
             byte[]? contents = null;
             // A point without a label has a hidden text.
             int textFlags = 0x40;
-            if (flags != 0) {
+            if (flags != 0 || key) {
                 // The text itself names one part, or the category and percentage. A record of its own holds any other parts and what stands between them.
                 string? separator = Own("separator") is var between && between.Exists ? between.InnerText : null;
-                bool isListed = flags is not (1 or 2 or 0x16 or 0x10 or 0x20) || flags == 0x16 && separator != null;
+                bool isListed = flags is not (0 or 1 or 2 or 0x16 or 0x10 or 0x20) || flags == 0x16 && separator != null;
+                // Excel stores its usual sign as an empty text.
+                if (isListed && separator?.Length == 0) Lose("parts of data labels with nothing between them");
                 if (isListed) contents = BuildLabelContents(flags, separator ?? string.Empty);
                 bool value = (flags & 1) != 0, percent = (flags & 2) != 0, category = (flags & 0x10) != 0;
-                textFlags = (text == null ? 0x10 : 0) | (IsOn(Own("showLegendKey")) ? 2 : 0) | (value ? 4 : 0) | (flags == 0x16 ? 0x0800 : 0)
+                textFlags = (text == null ? 0x10 : 0) | (key ? 2 : 0) | (value ? 4 : 0) | (flags == 0x16 ? 0x0800 : 0)
                     | (percent ? 0x1000 : 0) | ((flags & 0x20) != 0 && !value && !percent && !category ? 0x2000 : 0) | (category && !value && (!percent || flags == 0x16) ? 0x4000 : 0);
                 place = (labels.ChildVal(C, "dLblPos") ?? all.ChildVal(C, "dLblPos")) switch {
                     "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0

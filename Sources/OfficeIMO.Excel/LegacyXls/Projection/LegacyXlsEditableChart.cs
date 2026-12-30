@@ -55,6 +55,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal byte LabelPosition;
+        internal bool LabelKey;
         internal LegacyXlsChartTrendline? Trendline;
         internal LegacyXlsChartErrorBarOptions? ErrorBars;
         internal LegacyXlsChart3DBarShapeOptions? Shape;
@@ -72,7 +73,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartAttachedLabel? Shows;
         internal byte Position;
         internal string? Text;
-        internal bool Deleted;
+        internal bool Deleted, Key;
     }
 
     /// <summary>The font of a chart text and its color, which is null when it is automatic.</summary>
@@ -321,6 +322,7 @@ internal sealed partial class LegacyXlsEditableChart {
         if (point == 0xFFFF) {
             series.Labels ??= shows;
             series.LabelPosition = text.DataLabelPosition;
+            series.LabelKey = (text.Flags & 0x0002) != 0;
             return;
         }
         if (point >= MaximumPoints) {
@@ -330,6 +332,7 @@ internal sealed partial class LegacyXlsEditableChart {
         PointLabel own = LabelOf(series, point);
         own.Shows ??= shows;
         own.Position = text.DataLabelPosition;
+        own.Key = (text.Flags & 0x0002) != 0;
         own.Deleted = (text.Flags & 0x0040) != 0;
         if ((text.Flags & 0x0010) == 0) own.Text = words;
     }

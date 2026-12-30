@@ -389,8 +389,7 @@ public sealed partial class ExcelChart {
         // Limits are counted in the units of the axis, and months from the first one of the workbook's date system.
         double? Limit(ushort value) => dates.BaseUnit switch {
             0 => value,
-            1 when ChartSpaceNode().Child(C, "date1904") is var system && system.Exists && system.BoolVal() != false => new DateTime(1904 + value / 12, value % 12 + 1, 1).ToOADate() - 1462d,
-            1 => new DateTime(1900 + value / 12, value % 12 + 1, 1).ToOADate(),
+            1 => ExcelDateSystemConverter.ToSerial(new DateTime((_document.DateSystem == ExcelDateSystem.NineteenFour ? 1904 : 1900) + value / 12, value % 12 + 1, 1), _document.DateSystem),
             _ => null
         };
 
