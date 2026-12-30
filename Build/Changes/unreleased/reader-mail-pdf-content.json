@@ -12,6 +12,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Reading documents keeps more of their content: signed mail stored in one block is read (its signature isn't verified), an oversized archive costs only that attachment, and mailbox text stays under its own message. PDF text includes filled form values but never password fields, damaged pages keep their numbers, text that can't be decoded is reported, and scans stored as several large images are recognized with the text placed at its page. Converting a PDF to HTML, Markdown or Word leaves out password field values.",
+  "description": "Mail signed as one block is read without verifying its signature, an oversized archive costs only that attachment, and mailbox text stays under its own message. PDF reads include filled form values, keep the numbers of damaged pages, report undecodable text, offer scans stored as several large images for text recognition and place recognised text at its page, and password field values stay out of the Reader's results and of HTML, Markdown and Word made from PDFs.",
   "pr": 5171
 }
