@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     // The image export's reads through the shared chart readers, with the workbook theme's colour scheme as a node.

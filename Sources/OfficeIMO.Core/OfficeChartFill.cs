@@ -43,9 +43,10 @@ internal sealed class OfficeChartPatternFill : OfficeChartFill {
     internal byte[] Tile {
         get {
             if (_tile != null) return _tile;
+            OfficeGradientStop[] mix = { new(0D, Background), new(1D, Foreground) };
             var image = new OfficeRasterImage(TileSize, TileSize);
             for (int y = 0; y < TileSize; y++)
-                for (int x = 0; x < TileSize; x++) image.SetPixel(x, y, OfficePresetPatterns.IsForeground(Pattern, x, y) ? Foreground : Background);
+                for (int x = 0; x < TileSize; x++) image.SetPixel(x, y, OfficeRectangularGradient.ColorAt(mix, OfficePresetPatterns.GetCoverage(Pattern, x, y)));
             return _tile = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png);
         }
     }
@@ -61,13 +62,16 @@ internal sealed class OfficeChartPatternFill : OfficeChartFill {
     };
 
     /// <summary>The public hatch with the look of the pattern, or null.</summary>
-    internal OfficeChartHatchPattern? Hatch {
-        get {
-            foreach (OfficeChartHatchPattern hatch in (OfficeChartHatchPattern[])Enum.GetValues(typeof(OfficeChartHatchPattern)))
-                if (ToPreset(hatch) == Pattern) return hatch;
-            return null;
-        }
-    }
+    internal OfficeChartHatchPattern? Hatch => Pattern switch {
+        OfficePresetPatternType.Horizontal => OfficeChartHatchPattern.Horizontal,
+        OfficePresetPatternType.Vertical => OfficeChartHatchPattern.Vertical,
+        OfficePresetPatternType.UpwardDiagonal => OfficeChartHatchPattern.ForwardDiagonal,
+        OfficePresetPatternType.DownwardDiagonal => OfficeChartHatchPattern.BackwardDiagonal,
+        OfficePresetPatternType.Cross => OfficeChartHatchPattern.Cross,
+        OfficePresetPatternType.DiagonalCross => OfficeChartHatchPattern.DiagonalCross,
+        OfficePresetPatternType.WideUpwardDiagonal => OfficeChartHatchPattern.WideForwardDiagonal,
+        _ => null
+    };
 }
 
 /// <summary>How a gradient spreads from its focus.</summary>

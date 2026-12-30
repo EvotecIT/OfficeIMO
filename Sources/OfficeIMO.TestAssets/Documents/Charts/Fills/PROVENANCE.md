@@ -18,7 +18,8 @@ picture of its own.
 
 `microsoft-word-16.118-fills.pdf` is the export of Microsoft Word 16.118 on macOS 27.2. It shows that:
 
-- One pixel of a pattern is one point. Patterns are aligned to the page and not to the shape.
+- One pixel of a pattern is one point. Patterns are aligned to the page and not to the shape. The lines of `dnDiag`, `upDiag`
+  and `diagCross` have soft edges; all other patterns consist of whole pixels.
 - Circles stay round in any shape. The last one goes around the box of the gradient, which is twice as large as the shape
   when the focus is in a corner and the file has its tile rectangle. Rectangles always end at the edges of the shape.
 - A gradient that follows the shape consists of rectangles in a rectangle, of smaller slices in a pie slice, and of circles

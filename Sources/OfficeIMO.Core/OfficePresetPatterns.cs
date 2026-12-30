@@ -7,6 +7,17 @@ internal static class OfficePresetPatterns {
     /// <summary>Whether a pixel shows the foreground color. The tile repeats in both directions.</summary>
     internal static bool IsForeground(P pattern, int x, int y) => (Tile(pattern) >> (63 - (y & 7) * 8 - (x & 7)) & 1UL) != 0UL;
 
+    // Office draws the lines of these three patterns with soft edges: how much of a pixel is covered by its distance from the line.
+    private static readonly double[] SoftEdge = { 0.76D, 0.57D, 0.18D, 0D, 0D, 0D, 0.18D, 0.57D };
+
+    /// <summary>How much of a pixel of a pattern has the foreground color, from 0 to 1.</summary>
+    internal static double GetCoverage(P pattern, int x, int y) => pattern switch {
+        P.DownwardDiagonal => SoftEdge[(x - y) & 7],
+        P.UpwardDiagonal => SoftEdge[(x + y + 1) & 7],
+        P.DiagonalCross => Math.Max(SoftEdge[(x - y) & 7], SoftEdge[(x + y + 1) & 7]),
+        _ => IsForeground(pattern, x, y) ? 1D : 0D
+    };
+
     // The DrawingML names, in the order of the enumeration.
     private static readonly string[] Tokens = {
         "pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90",
