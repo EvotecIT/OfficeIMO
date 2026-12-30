@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel {
             int widthPixels,
             int? toColumnIndex,
             int toOffsetPixels) {
-            if (toColumnIndex.HasValue) {
+            if (toColumnIndex.HasValue && ExcelImageExportLimits.IsValidMarkerSpan(anchorColumn - 1, toColumnIndex.Value - 1, ExcelA1.MaxColumns)) {
                 double from = ResolveRelativeColumnOffset(geometry, firstColumn, anchorColumn, offsetPixels, columnDefinitions, options);
                 double to = ResolveRelativeColumnOffset(geometry, firstColumn, toColumnIndex.Value, toOffsetPixels, columnDefinitions, options);
                 if (to > from) {
@@ -180,7 +180,7 @@ namespace OfficeIMO.Excel {
             int heightPixels,
             int? toRowIndex,
             int toOffsetPixels) {
-            if (toRowIndex.HasValue) {
+            if (toRowIndex.HasValue && ExcelImageExportLimits.IsValidMarkerSpan(anchorRow - 1, toRowIndex.Value - 1, ExcelA1.MaxRows)) {
                 double from = ResolveRelativeRowOffset(geometry, firstRow, anchorRow, offsetPixels, rowDefinitions, defaultRowsHidden, options);
                 double to = ResolveRelativeRowOffset(geometry, firstRow, toRowIndex.Value, toOffsetPixels, rowDefinitions, defaultRowsHidden, options);
                 if (to > from) {

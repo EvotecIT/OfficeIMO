@@ -101,6 +101,50 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.True(image.Columns.Count >= 5 && image.Rows.Count >= 6);
     }
 
+    // Turned by 40 degrees, the picture of 450 by 40 pixels reaches 160 pixels above and below its centre at 200 pixels.
+    [Fact]
+    public void ATurnedPictureStaysInTheImage() {
+        using ExcelDocument document = ExcelDocument.Load(TurnedPicture());
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions { DefaultColumnWidth = OfficeLength.Pixels(150) });
+
+        ExcelVisualImage picture = Assert.Single(image.Images);
+        Assert.Equal((450D, 40D), (picture.Width, picture.Height));
+        Assert.True(image.Rows[image.Rows.Count - 1].Y + image.Rows[image.Rows.Count - 1].Height >= 359D);
+    }
+
+    [Theory]
+    [InlineData("3", "2147483646")]
+    [InlineData("2147483646", "11")]
+    public void ATurnedPictureThatEndsOutsideTheSheetIsMeasuredByItsStoredSize(string endColumn, string endRow) {
+        MemoryStream stream = TurnedPicture();
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            Xdr.ToMarker end = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!.Descendants<Xdr.ToMarker>().Single();
+            end.ColumnId = new Xdr.ColumnId(endColumn);
+            end.RowId = new Xdr.RowId(endRow);
+        }
+        stream.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(stream);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        Assert.InRange(image.Rows.Count, 11, 100);
+        Assert.InRange(image.Columns.Count, 1, 100);
+    }
+
+    private static MemoryStream TurnedPicture() {
+        var stream = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.CellValue(1, 1, "L");
+            sheet.AddImage("A10:C11", Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="),
+                new ExcelImageOptions { Rotation = 40, Placement = ExcelDrawingPlacement.MoveAndSize });
+            created.Save(stream);
+        }
+        stream.Position = 0;
+        return stream;
+    }
+
     private static ExcelDocument Workbook(string font, double size, double rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
         var stream = new MemoryStream();
         using (ExcelDocument created = ExcelDocument.Create()) {
