@@ -29,8 +29,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         };
 
         // The blocks before each list of the workbook: extended names, OLAP slicer caches, the lists themselves, workbook
-        // options, decoupled caches, other pivot tables and OLAP timeline caches.
-        private static readonly int[] WorkbookOrder = { 1036, 1113, 1070, 1117, 2048, 2051, 2080, 2083, 2075 };
+        // options, decoupled caches, other pivot tables and OLAP timeline caches. After the lists come newer workbook options,
+        // the data model, calculation features, external links and code services.
+        private static readonly int[] WorkbookOrder = { 1036, 1113, 1070, 1117, 2048, 2051, 2080, 2083, 2075, 2091, BrtBeginDataModel, 5095, 5099, 5117 };
+        private const int BrtEndBook = 132, BrtBeginDataModel = 2121, BrtEndDataModel = 2122;
 
         private readonly string _uri, _list, _item;
         private readonly ushort _version;
@@ -125,22 +127,22 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         /// <summary>Replaces the lists of a workbook part.</summary>
         internal static byte[] RewriteWorkbook(byte[] workbook, IReadOnlyList<(XlsbFilterControlKind Kind, string RelationshipId)> references, long maximumBytes) {
-            const int BrtEndBook = 132;
             using var input = new MemoryStream(workbook, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
+            int section = FindFutureSection(records);
             var pending = new Queue<XlsbFilterControlKind>(Workbook);
             using var output = new ExcelMemoryLimitStream(maximumBytes);
             for (int index = 0; index < records.Count; index++) {
                 bool block = records[index].Type == XlsbFutureRecord.BrtFRTBegin && index + 1 < records.Count;
-                int next = block ? records[index + 1].Type : 0;
-                if (block || records[index].Type == BrtEndBook) {
+                int next = records[block ? index + 1 : index].Type;
+                if (index >= section && (block || next is BrtBeginDataModel or BrtEndBook)) {
                     int place = Array.IndexOf(WorkbookOrder, next);
                     while (pending.Count != 0 && (place < 0 || Array.IndexOf(WorkbookOrder, pending.Peek().BeginList) <= place)) {
                         XlsbFilterControlKind kind = pending.Dequeue();
                         foreach (XlsbGeneratedRecord record in kind.Records(Ids(kind))) XlsbRecordWriter.Write(output, record.Type, record.Payload);
                     }
                 }
-                int end = block ? FindEnd(records, index) : index;
+                int end = FindEnd(records, index);
                 if (!block || !Workbook.Any(kind => kind.BeginList == next)) {
                     for (int item = index; item <= end; item++) XlsbRecordWriter.Write(output, records[item].Type, records[item].Data);
                 }
@@ -151,7 +153,32 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             string[] Ids(XlsbFilterControlKind kind) => references.Where(reference => reference.Kind == kind).Select(static reference => reference.RelationshipId).ToArray();
         }
 
+        /// <summary>
+        /// The first record of FRTWORKBOOK, which ends the workbook. Views have future-record blocks of their own, and those of a
+        /// custom view can stand right before it.
+        /// </summary>
+        private static int FindFutureSection(IReadOnlyList<XlsbRecord> records) {
+            const int BrtUserBookView = 397;
+            int section = 0;
+            bool isView = false;
+            for (int index = 0; index < records.Count && records[index].Type != BrtEndBook; index = FindEnd(records, index) + 1) {
+                bool block = records[index].Type == XlsbFutureRecord.BrtFRTBegin && index + 1 < records.Count;
+                if (block ? !isView || Array.IndexOf(WorkbookOrder, records[index + 1].Type) >= 0 : records[index].Type == BrtBeginDataModel) {
+                    isView = false;
+                    continue;
+                }
+                isView = block || records[index].Type == BrtUserBookView;
+                section = FindEnd(records, index) + 1;
+            }
+            return section;
+        }
+
+        // The last record of the block or data model that starts here. Other records stand alone.
         private static int FindEnd(IReadOnlyList<XlsbRecord> records, int begin) {
+            if (records[begin].Type == BrtBeginDataModel) {
+                for (int index = begin; index < records.Count; index++) if (records[index].Type == BrtEndDataModel) return index;
+            }
+            if (records[begin].Type != XlsbFutureRecord.BrtFRTBegin) return begin;
             int depth = 0;
             for (int index = begin; index < records.Count; index++) {
                 if (records[index].Type == XlsbFutureRecord.BrtFRTBegin) depth++;
@@ -190,7 +217,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         /// <summary>Whether an extension holds one of these lists, which <see cref="XlsbFilterControlTable"/> writes or reports.</summary>
         internal static bool IsList(OfficeXmlNode extension, XlsbFilterControlKind[] kinds) => extension.FirstChild.Exists
             && kinds.Any(kind => string.Equals(extension.Attribute("uri"), kind._uri, StringComparison.OrdinalIgnoreCase)
-                && extension.Children().ToList().All(child => Resolve(kind._list) is var (space, name) && child.Is(space, name)));
+                && extension.Children().ToList().All(kind.HoldsOnlyReferences));
+
+        private bool HoldsOnlyReferences(OfficeXmlNode list) {
+            (string listNamespace, string listName) = Resolve(_list);
+            (string itemNamespace, string itemName) = Resolve(_item);
+            return list.Is(listNamespace, listName) && list.Attributes().All(XlsbEditorMarkup.IsIgnorable)
+                && list.Children().ToList().All(item => item.Is(itemNamespace, itemName) && item.FirstChild.IsNone
+                    && item.Attribute(OfficeXmlNamespaces.Relationships, "id") != null && item.Attributes().Count(static attribute => !XlsbEditorMarkup.IsIgnorable(attribute)) == 1);
+        }
 
         private static OfficeXmlNode Append(OfficeXmlNode parent, string name) {
             (string space, string local) = Resolve(name);

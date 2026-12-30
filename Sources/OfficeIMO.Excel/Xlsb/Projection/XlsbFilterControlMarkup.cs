@@ -42,11 +42,11 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         /// <param name="drawing">The drawing part.</param>
         /// <param name="keeps">Whether a timeline (true) or slicer (false) with this name exists.</param>
         internal static byte[]? RemoveFrames(byte[] drawing, Func<bool, string, bool> keeps) {
-            // Most drawings have none, so look for the namespaces before parsing.
-            if (IndexOf(drawing, ExcelDocument.SlicerGraphicDataUri) < 0 && IndexOf(drawing, ExcelDocument.TimelineGraphicDataUri) < 0) return null;
+            // Most drawings have none, so look for the namespaces before parsing. The search only finds UTF-8 text.
+            if (IsUtf8(drawing) && IndexOf(drawing, ExcelDocument.SlicerGraphicDataUri) < 0 && IndexOf(drawing, ExcelDocument.TimelineGraphicDataUri) < 0) return null;
             OfficeXmlTree tree = OfficeXmlTree.Parse(drawing, drawing.Length, new OfficeXmlNamespaces.Table());
             var root = new OfficeXmlNode(tree, tree.Root);
-            bool removed = false;
+            var items = new HashSet<OfficeXmlNode>();
             foreach (OfficeXmlNode frame in Descendants(root, Drawing, "graphicFrame")) {
                 OfficeXmlNode data = frame.Child(Graphics, "graphic").Child(Graphics, "graphicData");
                 OfficeXmlNode timeline = data.Child(ExcelDocument.TimelineGraphicDataUri, "timeslicer"), control = timeline.Exists ? timeline : data.Child(ExcelDocument.SlicerGraphicDataUri, "slicer");
@@ -54,10 +54,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 // The object with its position, or its place in a group together with the picture for older versions.
                 OfficeXmlNode item = frame;
                 while (item.Parent != root && item.Parent.LocalName != "grpSp") item = item.Parent;
-                item.Remove();
-                removed = true;
+                items.Add(item); // One object can hold more than one frame.
             }
-            return removed ? CreatePart(root) : null;
+            foreach (OfficeXmlNode item in items) item.Remove();
+            return items.Count != 0 ? CreatePart(root) : null;
         }
 
         internal static byte[] CreatePart(OfficeXmlNode root) {
@@ -83,6 +83,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         private static IEnumerable<OfficeXmlNode> Children(OfficeXmlNode parent, string name) =>
             parent.Children().ToList().Where(child => child.LocalName == name && child.NamespaceUri == parent.NamespaceUri);
+
+        // UTF-16 and UTF-32 start with a byte order mark or have a zero among the first two bytes.
+        private static bool IsUtf8(byte[] data) => data.Length < 2 || data[0] is not (0 or 0xFE or 0xFF) && data[1] != 0;
 
         private static int IndexOf(byte[] data, string text) => data.AsSpan().IndexOf(Encoding.UTF8.GetBytes(text));
     }

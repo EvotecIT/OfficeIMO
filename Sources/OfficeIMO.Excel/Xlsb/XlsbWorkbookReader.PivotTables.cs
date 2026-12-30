@@ -57,7 +57,7 @@ internal static partial class XlsbWorkbookReader {
                 OfficeXmlNode root = XlsbWorksheetMarkup.Parse(definition);
                 if (root.UInt32Attribute("cacheId") != cache.Id) throw new InvalidDataException("it names another pivot cache than its relationship.");
                 AddRelatedPart(parts, workbook, partName, native, related, options);
-                sheet.PivotTables.Add(new XlsbPivotTable(relationship.Id, partName, root.Attribute("name") ?? string.Empty, definition, cache, link.Id));
+                sheet.PivotTables.Add(new XlsbPivotTable(relationship.Id, partName, XlsbFilterControlMarkup.Text(root, "name") ?? string.Empty, definition, cache, link.Id));
                 ReportSkippedPivotContent(workbook, partName, skipped);
             });
         }

@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Write;
 using Xunit;
 
@@ -80,16 +81,15 @@ public class ExcelXlsbFilterControlTests {
         AssertSame(Describe(without), loaded);
     }
 
-    [Fact]
-    public void Slicers_that_cannot_be_read_stay_in_the_file_and_are_left_out_of_other_formats() {
-        byte[] xlsb = Create().ToBytes(ExcelFileFormat.Xlsb);
-        // A second pivot table number that no sheet has.
-        using var part = new MemoryStream();
-        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, RegionCache)))) {
-            if (record.Type == 1085) record.Data[4] = 99;
-            XlsbRecordWriter.Write(part, record.Type, record.Data);
-        }
-        byte[] damaged = PackageEntries.Replace(xlsb, RegionCache, part.ToArray());
+    [Theory]
+    [InlineData(RegionCache, true)] // a pivot table number that no sheet has
+    [InlineData(RegionCache, false)] // a record after the last one
+    [InlineData("xl/slicers/slicer1.bin", false)]
+    public void Slicers_that_cannot_be_read_stay_in_the_file_and_are_left_out_of_other_formats(string part, bool changesNumber) {
+        byte[] damaged = Rewrite(Create().ToBytes(ExcelFileFormat.Xlsb), part, record => {
+            if (changesNumber && record.Type == 1085) record.Data[4] = 99;
+            return null;
+        }, changesNumber ? -1 : 1171);
         using ExcelDocument document = Load(damaged);
         Assert.Contains(document.XlsbImportDiagnostics, static item => item.Code == "xlsb-filter-controls-preserved");
         Assert.Empty(document.GetPivotInteractions());
@@ -103,21 +103,7 @@ public class ExcelXlsbFilterControlTests {
 
     [Fact]
     public void Custom_slicer_and_timeline_styles_stay_with_their_slicers_and_timelines() {
-        const string fill = "<dxf><font><b/><color rgb=\"FF112233\"/></font><fill><patternFill patternType=\"solid\"><fgColor theme=\"4\"/><bgColor theme=\"4\"/></patternFill></fill></dxf>";
-        byte[] xlsx = Create().ToBytes(ExcelFileFormat.Xlsx);
-        xlsx = PackageEntries.RewriteXml(xlsx, "xl/styles.xml", static root => {
-            root.Elements().Where(static node => node.Name.LocalName == "tableStyles").Remove();
-            root.Add(XElement.Parse($"<styles xmlns=\"{root.Name.NamespaceName}\"><tableStyles count=\"2\"><tableStyle name=\"Mine\" pivot=\"0\" table=\"0\" count=\"3\"/><tableStyle name=\"Months\" pivot=\"0\" table=\"0\" count=\"1\"/></tableStyles>"
-                + "<extLst><ext uri=\"{46F421CA-312F-682f-3DD2-61675219B42D}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:dxfs count=\"2\"><dxf><font><i/></font><fill><gradientFill degree=\"90\"><stop position=\"0\"><color rgb=\"FFF8E162\"/></stop><stop position=\"1\"><color theme=\"5\"/></stop></gradientFill></fill></dxf>" + fill + "</x14:dxfs></ext>"
-                + "<ext uri=\"{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:slicerStyles defaultSlicerStyle=\"SlicerStyleLight1\"><x14:slicerStyle name=\"Mine\"><x14:slicerStyleElements>"
-                + "<x14:slicerStyleElement type=\"selectedItemWithData\" dxfId=\"1\"/><x14:slicerStyleElement type=\"hoveredSelectedItemWithNoData\" dxfId=\"0\"/></x14:slicerStyleElements></x14:slicerStyle></x14:slicerStyles></ext>"
-                + "<ext uri=\"{A0A4C193-F2C1-4fcb-8827-314CF55A85BB}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:dxfs count=\"1\">" + fill + "</x15:dxfs></ext>"
-                + "<ext uri=\"{9260A510-F301-46a8-8635-F512D64BE5F5}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:timelineStyles defaultTimelineStyle=\"TimeSlicerStyleLight1\"><x15:timelineStyle name=\"Months\"><x15:timelineStyleElements>"
-                + "<x15:timelineStyleElement type=\"timeLevel\" dxfId=\"0\"/></x15:timelineStyleElements></x15:timelineStyle></x15:timelineStyles></ext></extLst></styles>").Elements());
-        });
-        foreach (string part in PackageEntries.Names(xlsx).Where(static name => name.StartsWith("xl/slicers/", StringComparison.Ordinal) || name.StartsWith("xl/timelines/", StringComparison.Ordinal))) {
-            xlsx = PackageEntries.RewriteXml(xlsx, part, static root => root.Elements().First().SetAttributeValue("style", root.Name.LocalName == "timelines" ? "Months" : "Mine"));
-        }
+        byte[] xlsx = CreateWithStyles();
         using ExcelDocument document = Load(xlsx);
         string[] expected = Describe(document);
         Assert.Equal(13, expected.Length); // with two style lists and their formats
@@ -127,6 +113,99 @@ public class ExcelXlsbFilterControlTests {
         // Changed cell formatting keeps the native styles.
         loaded["First"].Cell(1, 1).SetBold();
         AssertSame(expected, Load(loaded.ToBytes(ExcelFileFormat.Xlsb)));
+    }
+
+    [Fact]
+    public void A_slicer_style_that_cannot_be_read_stays_in_the_file() {
+        byte[] xlsb = Rewrite(Load(CreateWithStyles()).ToBytes(ExcelFileFormat.Xlsb), "xl/styles.bin", static record => record.Type == 1171 ? new byte[2] : null);
+        using ExcelDocument document = Load(xlsb);
+        document["First"].Cell(1, 1).Value(2);
+        Assert.Equal(PackageEntries.ReadBytes(xlsb, "xl/styles.bin"), PackageEntries.ReadBytes(document.ToBytes(ExcelFileFormat.Xlsb), "xl/styles.bin"));
+    }
+
+    [Fact]
+    public void Another_default_style_is_kept_without_custom_styles() {
+        byte[] xlsx = PackageEntries.RewriteXml(CreateWithStyles(), "xl/styles.xml", static root => {
+            foreach (XElement extension in root.Descendants().Where(static node => node.Name.LocalName == "ext").ToList()) {
+                XElement styles = extension.Elements().Single();
+                if (styles.Name.LocalName == "dxfs") extension.Remove();
+                styles.Elements().Remove();
+                if (styles.Name.LocalName == "slicerStyles") styles.SetAttributeValue("defaultSlicerStyle", "SlicerStyleDark3");
+                if (styles.Name.LocalName == "timelineStyles") styles.SetAttributeValue("defaultTimelineStyle", "TimeSlicerStyleDark2");
+            }
+        });
+        string[] lines = Describe(Load(Load(xlsx).ToBytes(ExcelFileFormat.Xlsb)));
+        Assert.Contains("slicerStyles(defaultSlicerStyle=SlicerStyleDark3)", lines);
+        Assert.Contains("timelineStyles(defaultTimelineStyle=TimeSlicerStyleDark2)", lines);
+    }
+
+    [Fact]
+    public void A_custom_style_is_not_named_when_the_file_is_written_without_the_formatting() {
+        byte[] xlsx = PackageEntries.RewriteXml(CreateWithStyles(), "xl/styles.xml", static root => {
+            XNamespace main = root.Name.Namespace;
+            root.Elements(main + "dxfs").Remove();
+            root.Element(main + "cellStyles")!.AddAfterSelf(new XElement(main + "dxfs", new XAttribute("other", 1)));
+        });
+        using ExcelDocument document = Load(xlsx);
+        Assert.Contains(Describe(document), static line => line.Contains("style=Mine"));
+        string[] written = Describe(Load(document.ToBytes(ExcelFileFormat.Xlsb, Report)));
+        Assert.Equal(4, written.Count(static line => line.StartsWith("slicer(", StringComparison.Ordinal) || line.StartsWith("timeline(", StringComparison.Ordinal)));
+        Assert.DoesNotContain(written, static line => line.Contains("style=Mine") || line.Contains("style=Months"));
+    }
+
+    [Fact]
+    public void Former_timeline_styles_and_escaped_pivot_table_names_are_understood() {
+        byte[] xlsx = Create().ToBytes(ExcelFileFormat.Xlsx);
+        foreach (string part in PackageEntries.Names(xlsx).Where(static name => name.EndsWith(".xml", StringComparison.Ordinal) && !name.Contains("_rels"))) {
+            if (!part.StartsWith("xl/slicerCaches/", StringComparison.Ordinal) && !part.StartsWith("xl/timeline", StringComparison.Ordinal) && !part.StartsWith("xl/pivotTables/", StringComparison.Ordinal)) continue;
+            xlsx = PackageEntries.RewriteXml(xlsx, part, static root => {
+                foreach (XElement node in root.DescendantsAndSelf()) {
+                    if (node.Name.LocalName is "pivotTable" or "pivotTableDefinition") node.SetAttributeValue("name", "P_x005F_x0041_");
+                    if (node.Name.LocalName == "timeline") node.SetAttributeValue("style", "TimelineStyleLight2");
+                }
+            });
+        }
+        string[] expected = Describe(Load(xlsx)).Select(static line => line.Replace("=TimelineStyle", "=TimeSlicerStyle")).ToArray();
+        Assert.Contains(expected, static line => line.Contains("TimeSlicerStyleLight2"));
+        byte[] xlsb = Load(xlsx).ToBytes(ExcelFileFormat.Xlsb);
+        using ExcelDocument loaded = Load(xlsb);
+        Assert.DoesNotContain(loaded.XlsbImportDiagnostics, static item => item.Code == "xlsb-filter-controls-preserved");
+        AssertSame(expected, loaded);
+    }
+
+    [Fact]
+    public void Unknown_content_in_the_lists_of_slicers_is_reported() {
+        byte[] created = Create().ToBytes(ExcelFileFormat.Xlsx);
+        foreach (string part in new[] { "xl/workbook.xml", "xl/worksheets/sheet3.xml" }) {
+            byte[] xlsx = PackageEntries.RewriteXml(created, part, static root => root.Descendants().First(static node => node.Name.LocalName is "slicerCaches" or "slicerList").Add(new XElement(XName.Get("other", "urn:other"))));
+            using ExcelDocument document = Load(xlsx);
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_drawing_object_with_two_slicers_is_removed_as_a_whole(bool isUtf16) {
+        const string drawing = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        XDocument document = PackageEntries.ReadXml(Create().ToBytes(ExcelFileFormat.Xlsx), "xl/drawings/drawing1.xml");
+        XElement frame = document.Descendants(XName.Get("graphicFrame", drawing)).First();
+        frame.AddAfterSelf(new XElement(frame));
+        System.Text.Encoding encoding = isUtf16 ? System.Text.Encoding.Unicode : System.Text.Encoding.UTF8;
+        byte[]? without = XlsbFilterControlMarkup.RemoveFrames(encoding.GetPreamble().Concat(encoding.GetBytes(document.Root!.ToString())).ToArray(), static (_, _) => false);
+        Assert.Empty(XDocument.Load(new MemoryStream(without!)).Root!.Elements());
+    }
+
+    [Fact]
+    public void The_lists_of_caches_follow_the_blocks_of_views() {
+        // Views have blocks of their own, and the data model stands among the last blocks without one around it.
+        int[] types = { 131, 135, 158, 35, 9999, 36, 136, 143, 144, 397, 35, 9998, 36, 35, 1036, 36, 2121, 35, 9997, 36, 2122, 35, 9996, 36, 132 };
+        using var workbook = new MemoryStream();
+        foreach (int type in types) XlsbRecordWriter.Write(workbook, type, Array.Empty<byte>());
+        byte[] rewritten = XlsbFilterControlKind.RewriteWorkbook(workbook.ToArray(), new[] { (XlsbFilterControlKind.Workbook[0], "rId9") }, 10_000);
+        List<int> expected = types.ToList();
+        expected.InsertRange(expected.IndexOf(2121), new[] { 35, 1070, 1072, 1073, 1071, 36 });
+        Assert.Equal(expected, XlsbRecordReader.ReadAll(new MemoryStream(rewritten)).Select(static record => record.Type));
     }
 
     [Fact]
@@ -183,6 +262,32 @@ public class ExcelXlsbFilterControlTests {
         document.AddSlicer("Sales", "Product", "Views", new ExcelSlicerViewOptions { Name = "TableProducts", Row = 2, Column = 6 });
         document.AddPivotTimeline("P", "Date", "Views", new ExcelTimelineViewOptions { Name = "Dates", Row = 16, Column = 2 });
         return document;
+    }
+
+    private static byte[] CreateWithStyles() {
+        const string fill = "<dxf><font><b/><color rgb=\"FF112233\"/></font><fill><patternFill patternType=\"solid\"><fgColor theme=\"4\"/><bgColor theme=\"4\"/></patternFill></fill></dxf>";
+        byte[] xlsx = Create().ToBytes(ExcelFileFormat.Xlsx);
+        xlsx = PackageEntries.RewriteXml(xlsx, "xl/styles.xml", static root => {
+            root.Elements().Where(static node => node.Name.LocalName == "tableStyles").Remove();
+            root.Add(XElement.Parse($"<styles xmlns=\"{root.Name.NamespaceName}\"><tableStyles count=\"2\"><tableStyle name=\"Mine\" pivot=\"0\" table=\"0\" count=\"3\"/><tableStyle name=\"Months\" pivot=\"0\" table=\"0\" count=\"1\"/></tableStyles>"
+                + "<extLst><ext uri=\"{46F421CA-312F-682f-3DD2-61675219B42D}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:dxfs count=\"2\"><dxf><font><i/></font><fill><gradientFill degree=\"90\"><stop position=\"0\"><color rgb=\"FFF8E162\"/></stop><stop position=\"1\"><color theme=\"5\"/></stop></gradientFill></fill></dxf>" + fill + "</x14:dxfs></ext>"
+                + "<ext uri=\"{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:slicerStyles defaultSlicerStyle=\"SlicerStyleLight1\"><x14:slicerStyle name=\"Mine\"><x14:slicerStyleElements>"
+                + "<x14:slicerStyleElement type=\"selectedItemWithData\" dxfId=\"1\"/><x14:slicerStyleElement type=\"hoveredSelectedItemWithNoData\" dxfId=\"0\"/></x14:slicerStyleElements></x14:slicerStyle></x14:slicerStyles></ext>"
+                + "<ext uri=\"{A0A4C193-F2C1-4fcb-8827-314CF55A85BB}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:dxfs count=\"1\">" + fill + "</x15:dxfs></ext>"
+                + "<ext uri=\"{9260A510-F301-46a8-8635-F512D64BE5F5}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:timelineStyles defaultTimelineStyle=\"TimeSlicerStyleLight1\"><x15:timelineStyle name=\"Months\"><x15:timelineStyleElements>"
+                + "<x15:timelineStyleElement type=\"timeLevel\" dxfId=\"0\"/></x15:timelineStyleElements></x15:timelineStyle></x15:timelineStyles></ext></extLst></styles>").Elements());
+        });
+        foreach (string part in PackageEntries.Names(xlsx).Where(static name => name.StartsWith("xl/slicers/", StringComparison.Ordinal) || name.StartsWith("xl/timelines/", StringComparison.Ordinal))) {
+            xlsx = PackageEntries.RewriteXml(xlsx, part, static root => root.Elements().First().SetAttributeValue("style", root.Name.LocalName == "timelines" ? "Months" : "Mine"));
+        }
+        return xlsx;
+    }
+
+    private static byte[] Rewrite(byte[] package, string part, Func<XlsbRecord, byte[]?> change, int appended = -1) {
+        using var output = new MemoryStream();
+        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(package, part)))) XlsbRecordWriter.Write(output, record.Type, change(record) ?? record.Data);
+        if (appended >= 0) XlsbRecordWriter.Write(output, appended, Array.Empty<byte>());
+        return PackageEntries.Replace(package, part, output.ToArray());
     }
 
     private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook));

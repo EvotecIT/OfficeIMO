@@ -46,6 +46,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             internal XlsbPivotCacheTable PivotCaches { get; init; } = null!;
 
+            /// <summary>The style sheet that a new file is written with.</summary>
+            internal OfficeXmlNode Stylesheet { get; init; }
+
             /// <summary>The loaded worksheet that a worksheet of the document came from, or null for a new one.</summary>
             internal Func<ExcelSheet, XlsbSheet?> SourceSheet { get; init; } = static _ => null;
 
@@ -67,7 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return table;
             }
 
-            if (package == null) table._customStyles = Styles.XlsbFilterStyleCodec.WritableNames(ExcelDocument.ReadWorkbookStyles(workbook));
+            if (package == null) table._customStyles = Styles.XlsbFilterStyleCodec.WritableNames(targets.Stylesheet);
             foreach (XlsbFilterControlPart part in table._source?.Worksheets.SelectMany(static item => item.FilterControls) ?? Array.Empty<XlsbFilterControlPart>()) {
                 foreach (OfficeXmlNode control in XlsbWorksheetMarkup.Parse(part.Definition).Children()) if (control.Attribute("style") is { } style) table._customStyles.Add(style);
             }
@@ -127,7 +130,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         bool known = caches.TryGetValue(cacheName, out XlsbFilterControlKind? cache);
                         if (known && cache!.IsTableList == kind.IsTableList && cache.IsTimeline == kind.IsTimeline) {
                             if (control.Attribute("style") is { } style && !IsBuiltInStyle(style, kind.IsTimeline) && !_customStyles.Contains(style)) {
-                                control.RemoveAttribute("style");
+                                // Files of earlier versions can have a name that Excel doesn't know for its own style.
+                                string renamed = kind.IsTimeline ? ExcelDocument.NormalizeTimelineStyle(style) : style;
+                                control.SetAttribute("style", IsBuiltInStyle(renamed, kind.IsTimeline) ? renamed : null);
                                 complete = false;
                             }
                             controls.Add(control);

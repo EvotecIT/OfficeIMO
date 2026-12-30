@@ -245,7 +245,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>The name of the pivot table a part defines.</summary>
-        internal static string ReadName(ExcelPartRef part) => XlsbWorksheetMarkup.Parse(ReadMarkup(part)).Attribute("name") ?? string.Empty;
+        internal static string ReadName(ExcelPartRef part) => XlsbFilterControlMarkup.Text(XlsbWorksheetMarkup.Parse(ReadMarkup(part)), "name") ?? string.Empty;
 
         #endregion
     }

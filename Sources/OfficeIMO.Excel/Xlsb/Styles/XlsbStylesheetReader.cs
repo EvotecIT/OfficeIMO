@@ -587,6 +587,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
             /// <summary>Decodes a BrtDXF14, which has the layout of a BrtDXF behind its header.</summary>
             internal OfficeXmlNode DecodeExtension(XlsbRecord record, out bool partial) {
+                if (record.Data.Length < 4) throw new InvalidDataException("A differential format of a slicer or timeline style is too short.");
                 var payload = new byte[record.Data.Length - 4];
                 Buffer.BlockCopy(record.Data, 4, payload, 0, payload.Length);
                 return Decode(new XlsbRecord(record.Offset, record.HeaderSize, record.Type, payload), out partial);

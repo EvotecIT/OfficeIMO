@@ -327,7 +327,7 @@ namespace OfficeIMO.Excel {
         }
 
         // Earlier versions used names that Excel doesn't know.
-        private static string NormalizeTimelineStyle(string style) =>
+        internal static string NormalizeTimelineStyle(string style) =>
             style != null && style.Trim().StartsWith("TimelineStyle", StringComparison.Ordinal) ? "TimeSlicerStyle" + style.Trim().Substring("TimelineStyle".Length) : style!;
 
         private static string ValidateBuiltInInteractionStyle(string style, string prefix, int maximum) {

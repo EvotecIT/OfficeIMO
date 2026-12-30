@@ -49,6 +49,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 Expect(tree, BrtEndSlicer);
             }
             Expect(tree, BrtEndSlicers);
+            ExpectEnd(tree);
             skipped = tree.SkippedExtensions;
             return slicers;
         }
@@ -116,6 +117,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             tree.Extensions(cache, XlsbWriteLoss.Codes.Slicer, null, CacheExtensions, Excel2010);
             Expect(tree, BrtEndSlicerCacheDef);
             Expect(tree, BrtEndSlicerCache);
+            ExpectEnd(tree);
             skipped = tree.SkippedExtensions;
             return cache;
         }
@@ -243,6 +245,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         private static void Expect(XlsbRecordTree tree, int type) {
             if (tree.Take().Type != type) throw new InvalidDataException($"A slicer part has another record in place of {type}.");
+        }
+
+        private static void ExpectEnd(XlsbRecordTree tree) {
+            if (tree.NextType != -1) throw new InvalidDataException("A slicer part has records after its end.");
         }
 
         private static NotSupportedException Unsupported(OfficeXmlNode child, OfficeXmlNode parent) =>

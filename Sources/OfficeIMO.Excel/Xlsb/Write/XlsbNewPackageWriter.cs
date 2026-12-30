@@ -59,6 +59,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var filterControls = XlsbFilterControlTable.Create(document, new XlsbFilterControlTable.Targets {
                 Tabs = sheets.Select((sheet, index) => (ExcelPartRef.WorksheetForMetadata(sheet).Name, Tab: (uint)tabs.Position(index) + 1U)).ToDictionary(static item => item.Name, static item => item.Tab, StringComparer.Ordinal),
                 PivotCaches = pivotCaches,
+                Stylesheet = stylesheet,
                 LeavesOutTables = formulas.LeavesOutTables
             }, partNames, Math.Max(1, remainingBytes));
             remainingBytes -= filterControls.Size;

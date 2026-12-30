@@ -41,9 +41,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         internal static void Write(Stream output, OfficeXmlNode stylesheet) {
             foreach (Family family in Families) {
                 OfficeXmlNode styles = Find(stylesheet, family, family.Styles);
-                // The formats have no other use.
-                if (styles.IsNone || styles.FirstChild.IsNone) continue;
-                OfficeXmlNode[] formats = Find(stylesheet, family, "dxfs") is { Exists: true } collection ? collection.Children().ToList().ToArray() : Array.Empty<OfficeXmlNode>();
+                if (styles.IsNone || styles.FirstChild.IsNone && (styles.Attribute(family.DefaultAttribute) ?? DefaultStyle(family)) == DefaultStyle(family)) continue;
+                // The formats have no other use than the custom styles.
+                OfficeXmlNode[] formats = styles.FirstChild.Exists && Find(stylesheet, family, "dxfs") is { Exists: true } collection ? collection.Children().ToList().ToArray() : Array.Empty<OfficeXmlNode>();
                 if (formats.Length != 0) {
                     Begin(output, family);
                     WriteRecord(output, family.BeginFormats, stream => XlsbPayloadWriter.WriteUInt32(stream, (uint)formats.Length));
@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
         /// <summary>
         /// Reads the blocks for <see cref="IsBlock"/> into the extensions of a style sheet. Returns None when there is no custom style
-        /// or a block holds anything else.
+        /// and no other default style than Excel's, or a block holds anything else.
         /// </summary>
         internal static OfficeXmlNode Read(IReadOnlyList<List<XlsbRecord>> blocks, Func<XlsbRecord, OfficeXmlNode> decodeFormat, XlsbImportOptions options) {
             OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "extLst");
@@ -154,7 +154,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             int used = 0;
             foreach (Family family in Families) {
                 List<XlsbRecord>? styles = blocks.SingleOrDefault(block => block[1].Type == family.BeginSheet), formats = blocks.SingleOrDefault(block => block[1].Type == family.BeginFormats);
-                if (styles?.Exists(record => record.Type == family.BeginStyle) != true) continue;
+                if (styles == null) continue;
+                if (!styles.Exists(record => record.Type == family.BeginStyle)
+                    && new Reader(styles, options).Take(family.BeginSheet).Take(family.BeginStyles).ReadName() == DefaultStyle(family)) continue;
                 int count = 0;
                 if (formats != null) {
                     OfficeXmlNode collection = Extension(list, family, family.FormatsUri, "dxfs");
