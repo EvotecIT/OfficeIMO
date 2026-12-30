@@ -826,8 +826,11 @@ addition to the existing decompressed-part and package budgets.
 
 New native XLSB workbooks retain their standalone DrawingML theme, including its
 color and font schemes. Themes with related payloads are rejected rather than
-discarded. Imported theme graphs are retained during supported native edits;
-changing those graphs requires Open XML output.
+discarded. In a workbook loaded from XLSB the theme can be changed or reset, and
+the VBA project can be added, replaced or removed. Named cell styles, dynamic
+arrays, the password to modify and the ranges that stay editable on a protected
+sheet can be added and changed as well. An editable range for named Windows users
+is kept, and saving is refused when the ranges of its sheet were changed.
 
 A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
 links to other workbooks, sparklines, threaded comments, pictures in cells,
