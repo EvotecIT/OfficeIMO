@@ -62,7 +62,8 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
-        ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -72,7 +73,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, path);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -87,7 +88,8 @@ internal static partial class ExcelReaderAdapter {
         options = ResolveSheet(options, reader);
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
-        ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken).ToArray();
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -97,7 +99,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, logicalName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -112,8 +114,9 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
-            warnings, cancellationToken).ToArray();
+            warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -123,7 +126,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, sourceName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -232,6 +235,7 @@ internal static partial class ExcelReaderAdapter {
         ReaderOptions readerOptions,
         ReaderExcelOptions options,
         IReadOnlyList<string>? legacyWarnings,
+        ISet<string>? unreadSheets,
         CancellationToken cancellationToken) {
         IReadOnlyList<string> sheets = string.IsNullOrWhiteSpace(options.SheetName)
             ? reader.GetSheetNames()
@@ -267,6 +271,7 @@ internal static partial class ExcelReaderAdapter {
                 anyRead = true;
             } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ExcelExtractChunkingOptions.MaxProjectedCells)) {
                 unread ??= exception;
+                unreadSheets?.Add(sheet);
                 sheetWarnings = Combine(sheetWarnings, new[] {
                     "The cells of worksheet '" + sheet + "' were not read. They need more cell positions than excel.MaxProjectedCells (" +
                     options.MaxProjectedCells.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +

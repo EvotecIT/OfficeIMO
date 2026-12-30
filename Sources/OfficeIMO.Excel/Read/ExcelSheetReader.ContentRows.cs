@@ -4,9 +4,6 @@ using System.Xml;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
-        // Rows that are out of order, or not read from the package, are read once per run, so their number stays small.
-        private const int MaxSeparateRowRuns = 64;
-
         /// <summary>
         /// Finds the rows that hold values or formulas, in one pass that also replaces the scan for the used range.
         /// </summary>
@@ -42,31 +39,69 @@ namespace OfficeIMO.Excel {
         /// <param name="chunkRows">The most rows per chunk.</param>
         /// <param name="ct">Cancellation token observed while reading.</param>
         internal IEnumerable<RangeChunk> ReadRowRuns(IReadOnlyList<ExcelContentRows.Run> runs, bool storedInOrder, int firstColumn, int lastColumn, int chunkRows, CancellationToken ct) {
-            string Range(ExcelContentRows.Run run) => ExcelA1.CellReference(run.FirstRow, firstColumn) + ":" + ExcelA1.CellReference(run.LastRow, lastColumn);
-
-            // Reading a range stops at the first row past it, which can come before the rows of the range in a sheet out of order.
-            if (!storedInOrder) return runs.SelectMany(run => SplitIntoChunks(ReadRange(Range(run), mode: null, ct, stopAfterRange: false), run.FirstRow, firstColumn, chunkRows));
-            if (runs.Count > 1 && CanUseRangeStreamXmlReader()) {
+            if (storedInOrder && runs.Count == 1) {
+                return ReadRangeStream(ExcelA1.CellReference(runs[0].FirstRow, firstColumn) + ":" + ExcelA1.CellReference(runs[0].LastRow, lastColumn), chunkRows, ct: ct);
+            }
+            if (storedInOrder && CanUseRangeStreamXmlReader()) {
                 return ExcelReadCancellation.ObservePerItem(
                     ReadRangeStreamXmlFast(runs[0].FirstRow, firstColumn, runs[runs.Count - 1].LastRow, lastColumn, chunkRows, ct, runs: runs), ct);
             }
-            return runs.SelectMany(run => ReadRangeStream(Range(run), chunkRows, ct: ct));
+            // Reading a range stops at the first row past it, which can come before the rows of the range in a sheet out of order.
+            return ReadRowRunsInAnyOrder(runs, firstColumn, lastColumn, chunkRows, ct);
         }
 
-        /// <summary>Joins the runs when reading them one by one would pass over the sheet too often.</summary>
-        internal IReadOnlyList<ExcelContentRows.Run> LimitRowRuns(IReadOnlyList<ExcelContentRows.Run> runs, bool storedInOrder) =>
-            runs.Count <= MaxSeparateRowRuns || storedInOrder && CanUseRangeStreamXmlReader()
-                ? runs : new[] { new ExcelContentRows.Run(runs[0].FirstRow, runs[runs.Count - 1].LastRow) };
-
-        private static IEnumerable<RangeChunk> SplitIntoChunks(object?[,] values, int firstRow, int firstColumn, int chunkRows) {
-            int height = values.GetLength(0), width = values.GetLength(1);
-            for (int offset = 0; offset < height; offset += chunkRows) {
-                var rows = new object?[Math.Min(chunkRows, height - offset)][];
-                for (int row = 0; row < rows.Length; row++) {
-                    rows[row] = new object?[width];
-                    for (int column = 0; column < width; column++) rows[row][column] = values[offset + row, column];
+        /// <summary>
+        /// Reads the runs in one pass over rows stored in any order. The chunks are kept until the last row is known; blank
+        /// rows between the runs, and chunks without a stored row, take no memory.
+        /// </summary>
+        private IEnumerable<RangeChunk> ReadRowRunsInAnyOrder(IReadOnlyList<ExcelContentRows.Run> runs, int firstColumn, int lastColumn, int chunkRows, CancellationToken ct) {
+            int width = lastColumn - firstColumn + 1;
+            var chunks = new SortedDictionary<int, RangeChunk>();
+            if (CanUseRangeStreamXmlReader()) {
+                using Stream stream = OpenReaderWorksheetStream(ct);
+                RewindWorksheetStream(stream);
+                using XmlReader reader = OpenWorksheetXmlReader(stream);
+                var worksheetRows = new WorksheetXmlRowSelector();
+                int nextRowIndex = 1;
+                while (reader.Read()) {
+                    ct.ThrowIfCancellationRequested();
+                    if (!worksheetRows.IsRowElement(reader)) continue;
+                    int rowIndex = ParsePositiveIntAttribute(ReadXmlReferenceAttribute(reader).Text);
+                    if (rowIndex <= 0) rowIndex = ResolveImplicitXmlRowIndex(reader, nextRowIndex, ct);
+                    nextRowIndex = rowIndex + 1;
+                    if (FindChunk(rowIndex) is RangeChunk chunk) ReadXmlRowIntoChunk(reader, chunk.Rows, rowIndex, chunk.StartRow, firstColumn, lastColumn, ct);
+                    else SkipXmlElement(reader, "row");
                 }
-                yield return new RangeChunk(firstRow + offset, rows.Length, firstColumn, width, rows);
+            } else {
+                foreach (ReaderRow row in EnumerateWorksheetRows(ct)) {
+                    ct.ThrowIfCancellationRequested();
+                    if (FindChunk(row.Index) is not RangeChunk chunk) continue;
+                    object?[] values = chunk.Rows[row.Index - chunk.StartRow];
+                    int nextColumn = 1;
+                    foreach (var cell in row.Cells()) {
+                        int column = cell.GetColumnIndex(ref nextColumn);
+                        if (column >= firstColumn && column <= lastColumn && TryConvertCell(cell, out object? value) && value != null) values[column - firstColumn] = value;
+                    }
+                }
+            }
+            foreach (RangeChunk chunk in chunks.Values) yield return chunk;
+
+            RangeChunk? FindChunk(int rowIndex) {
+                int low = 0, high = runs.Count - 1;
+                while (low < high) {
+                    int middle = low + (high - low) / 2;
+                    if (rowIndex > runs[middle].LastRow) low = middle + 1;
+                    else high = middle;
+                }
+                ExcelContentRows.Run run = runs[low];
+                if (rowIndex < run.FirstRow || rowIndex > run.LastRow) return null;
+                int startRow = rowIndex - (rowIndex - run.FirstRow) % chunkRows;
+                if (!chunks.TryGetValue(startRow, out RangeChunk? chunk)) {
+                    var rows = new object?[Math.Min(chunkRows, run.LastRow - startRow + 1)][];
+                    for (int row = 0; row < rows.Length; row++) rows[row] = new object?[width];
+                    chunks.Add(startRow, chunk = new RangeChunk(startRow, rows.Length, firstColumn, width, rows));
+                }
+                return chunk;
             }
         }
 

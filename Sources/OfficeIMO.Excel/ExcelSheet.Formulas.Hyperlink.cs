@@ -2,7 +2,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// Reads the link of a cell whose formula is a HYPERLINK call. The target can be put together from other cells;
-        /// their saved values are used and nothing is recalculated. Null when there is no such call or no known target.
+        /// their saved values are used and nothing is recalculated. Null when there is no such call, or no known target
+        /// because it needs a calculation, takes a random number or depends on the time of reading.
         /// </summary>
         internal ExcelHyperlinkInfo? ReadHyperlinkFormula(int row, int column, string? formula) {
             if (formula == null || formula.IndexOf("HYPERLINK", StringComparison.OrdinalIgnoreCase) < 0
@@ -14,9 +15,10 @@ namespace OfficeIMO.Excel {
             string? target = Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 string? previousReference = _formulaEvaluationCellReference;
                 _formulaEvaluationCellReference = ExcelA1.CellReference(row, column);
+                int changingValuesRead = s_changingValuesRead;
                 try {
                     return TryResolveFormulaArgument(arguments[0], out FormulaArgumentValue value) && value.HasValue && !value.IsError
-                        && !value.IsUnresolvedFormula ? FormulaValueToText(value).Trim() : null;
+                        && !value.IsUnresolvedFormula && s_changingValuesRead == changingValuesRead ? FormulaValueToText(value).Trim() : null;
                 } finally {
                     _formulaEvaluationCellReference = previousReference;
                 }
