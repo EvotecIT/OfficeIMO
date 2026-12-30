@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
         private bool ApplySeriesByIndex(int seriesIndex, Action<OfficeXmlNode> apply) {
             OfficeXmlNode series = FindSeriesByPlotOrder(seriesIndex);
             if (series.IsNone) return false;
-            apply(series);
+            ExcelChartStyleWriter.EditSeries(ChartPartRef(), series, apply);
             return true;
         }
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         private bool ApplySeriesByChartIndex(int seriesIndex, Action<OfficeXmlNode> apply) {
             OfficeXmlNode series = FindSeriesByChartIndex(seriesIndex);
             if (series.IsNone) return false;
-            apply(series);
+            ExcelChartStyleWriter.EditSeries(ChartPartRef(), series, apply);
             return true;
         }
 
@@ -84,16 +84,20 @@ namespace OfficeIMO.Excel {
         }
 
         private bool ApplySeriesByName(string seriesName, bool ignoreCase, Action<OfficeXmlNode> apply) {
+            OfficeXmlNode series = FindSeriesByName(seriesName, ignoreCase);
+            if (series.IsNone) return false;
+            ExcelChartStyleWriter.EditSeries(ChartPartRef(), series, apply);
+            return true;
+        }
+
+        private OfficeXmlNode FindSeriesByName(string seriesName, bool ignoreCase) {
+            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
-            if (plotArea.IsNone) {
-                return false;
-            }
-
-            foreach (string chartName in SeriesChartNames) {
-                if (ApplySeriesByName(plotArea.Children(C, chartName), seriesName, ignoreCase, apply)) return true;
-            }
-
-            return false;
+            foreach (string chartName in plotArea.IsNone ? Array.Empty<string>() : SeriesChartNames)
+                foreach (OfficeXmlNode chart in plotArea.Children(C, chartName))
+                    foreach (OfficeXmlNode series in chart.Children())
+                        if (IsSeriesElement(series) && string.Equals(GetSeriesName(series), seriesName, comparison)) return series;
+            return OfficeXmlNode.None;
         }
 
         /// <summary>The plot-order index of the first series with this name, or -1.</summary>
@@ -135,24 +139,7 @@ namespace OfficeIMO.Excel {
             return series;
         }
 
-        private static bool ApplySeriesByName(OfficeXmlNode.ChildList charts, string seriesName, bool ignoreCase,
-            Action<OfficeXmlNode> apply) {
-            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            foreach (OfficeXmlNode chart in charts) {
-                foreach (OfficeXmlNode series in chart.Children()) {
-                    if (!IsSeriesElement(series)) continue;
-                    string? name = GetSeriesName(series);
-                    if (name != null && string.Equals(name, seriesName, comparison)) {
-                        apply(series);
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        private static bool ApplySeriesMarkerByName(OfficeXmlNode.ChildList charts, string seriesName, bool ignoreCase, Action<OfficeXmlNode> apply) {
+        private bool ApplySeriesMarkerByName(OfficeXmlNode.ChildList charts, string seriesName, bool ignoreCase, Action<OfficeXmlNode> apply) {
             StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             foreach (OfficeXmlNode chart in charts) {
                 foreach (OfficeXmlNode series in chart.Children()) {
@@ -169,13 +156,13 @@ namespace OfficeIMO.Excel {
         }
 
         // Applies the marker settings and puts c:marker before the series children that follow it, data points aside.
-        private static void ApplySeriesMarker(OfficeXmlNode series, Action<OfficeXmlNode> apply) {
+        private void ApplySeriesMarker(OfficeXmlNode owner, Action<OfficeXmlNode> apply) => ExcelChartStyleWriter.EditSeries(ChartPartRef(), owner, (OfficeXmlNode series) => {
             OfficeXmlNode marker = series.Child(C, "marker");
             if (marker.IsNone) marker = series.New(C, "marker");
             apply(marker);
             OfficeXmlNode insertBefore = FirstExistingChild(series, SeriesChildrenAfterDataPoint);
             EnsureSeriesChildPosition(series, marker, insertBefore);
-        }
+        });
 
         /// <summary>Whether the element is a <c>c:ser</c> of one of the chart groups.</summary>
         private static bool IsSeriesElement(OfficeXmlNode element) {

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5194,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Images and PDF draw Excel radar charts with markers as lines. They were filled like the filled radar chart."
+}
