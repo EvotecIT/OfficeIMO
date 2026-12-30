@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel {
                         view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name
                             ?? throw new InvalidOperationException("A shared pivot view has no name."),
                         effective, remainingInputVisits, remainingOutputCells, dateFilterFields,
-                        pivotReferenceDate, cancellationToken);
+                        pivotReferenceDate, cancellationToken)!;
                     prepared.Add((view.Sheet, current));
                     remainingInputVisits -= (int)current.MeasureInputVisits;
                     remainingOutputCells -= (current.AffectedBottom - current.Top + 1)
@@ -197,9 +197,9 @@ namespace OfficeIMO.Excel {
             ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).FirstOrDefault(part =>
                 string.Equals(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, name, StringComparison.OrdinalIgnoreCase));
 
-        private PivotMaterializationPlan PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
+        private PivotMaterializationPlan? PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
             int remainingInputVisits, int remainingOutputCells, IReadOnlyList<int> dateFilterFields,
-            DateTime referenceDate, CancellationToken token) {
+            DateTime referenceDate, CancellationToken token, ExcelPivotFilterRows? filterRows = null) {
             ExcelPartRef part = FindPivotForMaterialization(name);
             if (part.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
             var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>() ?? throw new InvalidOperationException("The pivot definition is missing.");
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
             if (fields.Length < fieldCount || fields.Length > 256 || pivotFields.Length != fields.Length || measures.Length == 0 || measures.Length > 256
                 || fields.Any(f => f.Formula != null || f.DatabaseField == false && !IsDerivedDateGroup(f) && !IsDerivedManualGroup(f))
                 || pages.Length > 256 || pages.Length != (definition.PageFields?.ChildElements.Count ?? 0)
-                || measures.Any(m => m.ShowDataAs is string mode && mode != PivotXml.ShowDataAsValues.Normal))
+                || filterRows == null && measures.Any(m => m.ShowDataAs is string mode && mode != PivotXml.ShowDataAsValues.Normal))
                 throw new NotSupportedException("Materialization requires ordinary measures and no calculated fields.");
             if (!sourceSheet.BuildPivotHeaders(r1, c1, c2).SequenceEqual(fields.Take(fieldCount).Select(f => f.Name ?? ""), StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The source headers no longer match the pivot cache fields.");
@@ -281,7 +281,7 @@ namespace OfficeIMO.Excel {
                 * MaterializedInputLevels(columnAxis, pivotFields);
             if (visits > remainingInputVisits)
                 throw PivotMaterializationLimit(limit, "The combined pivot measure input visits, including intermediate subtotals, exceed the materialization budget.");
-            if (_excelDocument.GetWorkbookSlicerCaches().Concat(_excelDocument.GetWorkbookTimelineCaches())
+            if (filterRows == null && _excelDocument.GetWorkbookSlicerCaches().Concat(_excelDocument.GetWorkbookTimelineCaches())
                 .Any(c => string.IsNullOrEmpty(c.PivotTableName) || string.Equals(c.PivotTableName, definition.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("Materialization of pivot interaction caches requires coordinated cache updates.");
             if (!ExcelA1.TryParseRange(definition.Location?.Reference ?? "", out int top, out int left, out int oldBottom, out int oldRight))
@@ -340,6 +340,7 @@ namespace OfficeIMO.Excel {
                 groupings, dateGroupings, manualGroupings);
             var visibility = BuildPivotMaterializationVisibility(sourceSheet, fields, pivotFields, pages,
                 displayMaps, realFields, groupings, dateGroupings, manualGroupings, r1, r2, c1, limit, token);
+            if (filterRows != null) filterRows.WithoutFilters = (bool[])visibility.IncludedRows.Clone();
             ApplyMaterializedPivotFilters(sourceSheet, definition, fields, displayMaps, captions, measures,
                 realFields, rowAxis.RealFields, columnAxis.RealFields,
                 (columnAxis.Fields.Length == 2 && (columnAxis.Fields[0] == -2 || columnAxis.Fields[1] == -2))
@@ -347,6 +348,11 @@ namespace OfficeIMO.Excel {
                 rowAxis.Fields.Length == 3 && (rowAxis.Fields[0] == -2 || rowAxis.Fields[1] == -2),
                 groupings, dateGroupings, manualGroupings, visibility, r1, r2, c1, limit,
                 referenceDate, token);
+            if (filterRows != null) {
+                // Rows that count for one value only have no common answer.
+                if (visibility.MeasureIncludedRows == null) filterRows.WithFilters = visibility.IncludedRows;
+                return null;
+            }
             // Lookup indexes both the saved field items and their shared keys. Keep every
             // possible criterion combination usable, rather than accepting an unreadable view.
             foreach (var axis in new[] { rowAxis, columnAxis }) {

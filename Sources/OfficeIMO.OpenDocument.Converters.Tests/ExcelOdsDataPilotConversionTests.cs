@@ -1025,15 +1025,68 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Equal(1.4, group.EndNumber);
     }
 
+    // The expected settings give the totals that Excel saved with each workbook when LibreOffice calculates the converted pivot.
     [Theory]
-    [InlineData("pivot-filter-label")]
-    [InlineData("manual-group")]
-    public void PivotFiltersAndHandPickedGroupsAreReported(string name) {
-        using ExcelDocument source = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ExcelPivotCorpus", name + "-conformance.xlsx"));
+    [InlineData("pivot-filter-label", "North,West", "")]
+    [InlineData("pivot-label-number-grouped-two-decimal", "2000", "0!=2000")]
+    [InlineData("pivot-value-multifield-inner-top1", "", "1=B&0=East|1=A&0=West|1=B&0=South")]
+    public void PivotFiltersHideItemsOrLeaveOutTheirRecords(string name, string hidden, string records) {
+        using ExcelDocument source = LoadPivotCorpusFile(name);
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(conversion.Report.ForFeature("pivot-tables"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Contains(conversion.Report.ForFeature("pivot-filters"), mapping => mapping.Status == OdfConversionMappingStatus.Approximated);
+
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
+        XElement pivot = reopened.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "data-pilot-table").Single();
+        Assert.Equal(hidden, string.Join(",", pivot.Descendants(OdfNamespaces.Table + "data-pilot-member")
+            .Where(member => (string?)member.Attribute(OdfNamespaces.Table + "display") == "false").Select(member => (string?)member.Attribute(OdfNamespaces.Table + "name"))));
+        Assert.Equal(records, string.Join("|", pivot.Descendants(OdfNamespaces.Table + "filter-condition").GroupBy(condition => condition.Parent)
+            .Select(group => string.Join("&", group.Select(condition => (string?)condition.Attribute(OdfNamespaces.Table + "field-number")
+                + (string?)condition.Attribute(OdfNamespaces.Table + "operator") + (string?)condition.Attribute(OdfNamespaces.Table + "value"))))));
+    }
+
+    [Fact]
+    public void HandPickedPivotGroupsKeepTheirNamesAndMembers() {
+        using ExcelDocument source = LoadPivotCorpusFile("manual-group-filter");
+        OdsDataPilotFieldSettings[] settings = Assert.Single(source.ToOds().DataPilotTables).Fields
+            .Select(field => field.ReadSettings()).OfType<OdsDataPilotFieldSettings>().ToArray();
+        Assert.Equal(new[] { "Carrot", "Apple" }, settings.SelectMany(item => item.HiddenMembers));
+        OdsDataPilotFieldGroups groups = Assert.Single(settings.Select(item => item.Groups).OfType<OdsDataPilotFieldGroups>());
+        Assert.Equal("Product", groups.SourceFieldName);
+        Assert.Equal("Fruit:Apple,Pear", string.Join("|", groups.Members.Select(group => group.Key + ":" + string.Join(",", group.Value))));
+    }
+
+    [Fact]
+    public void HiddenNumbersOfAPivotComeBackFromOds() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Rate");
+        sheet.Cell(1, 2).Value("Sales");
+        for (int row = 2; row < 5; row++) {
+            sheet.Cell(row, 1).Value(row / 4d);
+            sheet.Cell(row, 1).NumberFormat("0.0%");
+            sheet.Cell(row, 2).Value(row * 10d);
+        }
+        sheet.AddPivotTable("A1:B4", "D1", options: new ExcelPivotTableOptions {
+            Name = "Rates", RowFields = new[] { "Rate" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) },
+            FieldOptions = new[] { new ExcelPivotFieldOptions("Rate", hiddenItems: new[] { "0.75" }) }
+        });
+
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes())).ToExcel();
+        Assert.Equal(new[] { "0.75" }, Assert.Single(back["Data"].GetPivotTables()).Fields.Single(field => field.FieldName == "Rate").HiddenItems);
+    }
+
+    [Fact]
+    public void PivotFiltersThatCannotBeCalculatedAreReported() {
+        using ExcelDocument source = LoadPivotCorpusFile("pivot-value-top-sum-tie");
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Message != null);
     }
+
+    private static ExcelDocument LoadPivotCorpusFile(string name) =>
+        ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ExcelPivotCorpus", name + "-conformance.xlsx"));
 
     [Fact]
     public void RealHeaderNamedLikeValuesSentinelStillConverts() {

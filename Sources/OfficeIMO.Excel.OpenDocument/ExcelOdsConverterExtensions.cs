@@ -334,7 +334,7 @@ public static partial class ExcelOdsConverterExtensions {
             ref materializedCells, ref truncated, out int sourceChartFrames,
             omittedCharts, ref replacedTexts, ref changedBarShapes, ref changedBubbleSizes);
         var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
-        int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots);
+        int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots, out int filteredPivots);
         // The conditional formats follow the rows of their sheet, which are complete now.
         foreach ((OdsSheet sheet, XElement formats) in conditionalFormats) sheet.Element.Add(formats);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
@@ -410,7 +410,9 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts - omittedCharts.Values.Sum()),
             "Excel 2016 charts, charts that no worksheet shows, and charts beyond the configured limits are not translated.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
-            "Pivots become ODF data pilots with their fields, values, page filters, hidden items, and number and date groups. Excel cache, style, layout, sorting, subtotal, value caption and interaction details are not transferred.");
+            "Pivots become ODF data pilots with their fields, values, page filters, hidden items, and number, date and hand-picked groups. Excel cache, style, layout, sorting, subtotal, value caption and interaction details are not transferred.");
+        if (filteredPivots > 0) report.Add("pivot-filters", OdfConversionMappingStatus.Approximated, filteredPivots,
+            "Label, value and date filters of pivots become the items that they hide or the source records that they show. Both stay as they are when the source data changes.");
         foreach (KeyValuePair<string, int> omission in omittedPivots) AddUnsupported(report, "pivot-tables", omission.Value, omission.Key);
         AddUnsupported(report, "pivot-tables", Math.Max(0, snapshot.PivotTablePartCount - convertedPivots - omittedPivots.Values.Sum()),
             "Pivots that belong to no worksheet or whose definition cannot be read are not translated.");
