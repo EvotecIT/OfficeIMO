@@ -6,5 +6,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "JPEG photos taken with a turned camera are turned upright before their text is recognized."
+  "description": "JPEG photos taken with a turned camera are turned upright before their text is recognized.",
+  "pr": 5183
 }

@@ -6,5 +6,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "When text recognition of one image exceeds its time limit, the other images of the document are still recognized. They are skipped only when the engine keeps running after it was told to stop."
+  "description": "When text recognition of one image exceeds its time limit, the other images of the document are still recognized. They are skipped only when the engine keeps running after it was told to stop.",
+  "pr": 5183
 }

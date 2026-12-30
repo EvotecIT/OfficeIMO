@@ -11,5 +11,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Text recognized in a picture is read where the picture stands in Word, HTML, RTF, OpenDocument text and EPUB files, between the text before and after it, instead of at the end of the document. In a table, list item or quotation it follows the whole block, and in a workbook the rows that hold the picture."
+  "description": "Text recognized in a picture is read where the picture stands in Word, HTML, RTF, OpenDocument text and EPUB files, between the text before and after it, instead of at the end of the document. In a table, list item or quotation it follows the whole block, and in a workbook the rows that hold the picture.",
+  "pr": 5183
 }

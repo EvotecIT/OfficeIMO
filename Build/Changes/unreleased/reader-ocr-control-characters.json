@@ -5,5 +5,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Recognized text no longer brings control characters and broken surrogate pairs into documents. A form feed or vertical tab becomes a line break; the others are left out."
+  "description": "Recognized text no longer brings control characters and broken surrogate pairs into documents. A form feed or vertical tab becomes a line break; the others are left out.",
+  "pr": 5183
 }
