@@ -14,10 +14,10 @@ namespace OfficeIMO.Xps;
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class XpsPdfExportOptions : OfficeOutputOptions {
-    /// <summary>Default for <see cref="MaxSvgCharacters"/>: 32 Mi characters.</summary>
-    public static long DefaultMaxSvgCharacters => 32L * 1024 * 1024;
-    /// <summary>Default for <see cref="MaxPathCommands"/>: 200,000.</summary>
-    public static long DefaultMaxPathCommands => 200_000;
+    /// <summary>Default for <see cref="MaxSvgCharacters"/>: 256 Mi characters.</summary>
+    public static long DefaultMaxSvgCharacters => 256L * 1024 * 1024;
+    /// <summary>Default for <see cref="MaxPathCommands"/>: 5,000,000.</summary>
+    public static long DefaultMaxPathCommands => 5_000_000;
 
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
 

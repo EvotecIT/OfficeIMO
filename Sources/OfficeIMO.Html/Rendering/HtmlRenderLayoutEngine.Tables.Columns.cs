@@ -58,7 +58,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // a copy with them applied; any other cell is measured with its unchanged shared style.
                 HtmlRenderBoxStyle cellStyle = ReadFormattingCellStyle(cell, contentWidth);
                 HtmlRenderBorderInsets collapsedInsets = default;
-                bool hasCollapsedInsets = collapsedBorders != null && collapsedBorders.CellInsets.TryGetValue(cell, out collapsedInsets);
+                bool hasCollapsedInsets = collapsedBorders != null && collapsedBorders.Cells.TryGetInsets(cell, out collapsedInsets);
                 if (hasCollapsedInsets || !cellStyle.HasBorderLayout && !cellStyle.BorderDeclared) {
                     cellStyle = usedStyles.Get(cellStyle, hasCollapsedInsets ? collapsedInsets : null);
                 }

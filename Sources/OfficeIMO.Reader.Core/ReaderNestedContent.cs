@@ -86,11 +86,17 @@ public static class ReaderNestedContent {
     internal static void MarkReservedPayload(byte[] bytes) => ReaderReadScope.Current?.Budget?.MarkReservedPayload(bytes);
 
     internal static bool IsDescendantPath(string? path, string? containerPath) {
-        if (string.IsNullOrEmpty(containerPath) || path is null || !path.StartsWith(containerPath, StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(containerPath) || path is null || !StartsWithPath(path, containerPath!))
             return false;
         int suffix = containerPath!.Length;
         return path.Length - suffix >= 2 &&
             ((path[suffix] == '!' && path[suffix + 1] == '/') ||
              (path[suffix] == ':' && path[suffix + 1] == ':'));
     }
+
+    // Containers report their entries with forward slashes, also when Windows gave the container's path with backslashes.
+    private static bool StartsWithPath(string path, string prefix) =>
+        path.StartsWith(prefix, StringComparison.Ordinal) ||
+        Path.DirectorySeparatorChar == '\\' && path.Length >= prefix.Length &&
+        string.Equals(path.Substring(0, prefix.Length).Replace('\\', '/'), prefix.Replace('\\', '/'), StringComparison.Ordinal);
 }

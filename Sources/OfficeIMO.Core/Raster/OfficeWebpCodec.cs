@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <remarks>
 /// Lossless encoding deterministically chooses predictor, subtract-green and cross-color transforms, a cost-based
 /// LZ77 parse, a color cache and clustered Huffman groups, and falls back to a literal VP8L stream when that is
-/// smaller or the working memory does not fit. Explicit lossy encoding uses VP8 YUV 4:2:0 and exact alpha.
+/// smaller. Large images, or little working memory, are coded in bands of rows. Explicit lossy encoding uses VP8 YUV 4:2:0 and exact alpha.
 /// Decoding supports bounded VP8 keyframes with optional raw or lossless-compressed alpha and lossless VP8L.
 /// Animations are composed frame by frame and written as changed rectangles.
 /// </remarks>

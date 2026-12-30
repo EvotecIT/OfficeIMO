@@ -125,36 +125,140 @@ public sealed class ExcelOdsChartKindTests {
         Assert.Equal(OfficeChartBlankDisplay.Gap, converted.BlankDisplay);
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Scatter)]
+    public void SeriesApartFromEachOtherKeepTheirCells(OfficeChartType type) {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data"), other = source.AddSheet("More");
+        Fill(sheet, new object?[,] { { "Day", "Note", "Sales" }, { 1d, "a", 10d }, { 2d, "b", 20d }, { 4d, "c", 30d } });
+        Fill(other, new object?[,] { { "Cost", 5d, 6d, 7d }, { "At", 3d, 5d, 9d } });
+        ExcelChart chart = sheet.AddChart(type, "A1:B4");
+        sheet.Cell(2, 2).Value(1d);
+        bool scatter = type == OfficeChartType.Scatter;
+        byte[] package = Rewrite(source.ToBytes(), "xl/drawings/charts/", xml => {
+            XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+            XElement first = xml.Descendants(c + "ser").Single(), second = new XElement(first);
+            void Refer(XElement series, string part, string cells) {
+                XElement reference = series.Element(c + part)!.Elements().Single();
+                reference.Element(c + "f")!.Value = cells;
+                reference.Elements().Where(static item => item.Name.LocalName.EndsWith("Cache", StringComparison.Ordinal)).Remove();
+            }
+            Refer(first, "tx", "Data!$C$1");
+            Refer(first, scatter ? "yVal" : "val", "Data!$C$2:$C$4");
+            Refer(second, "tx", "More!$A$1");
+            Refer(second, scatter ? "yVal" : "val", "More!$B$1:$D$1");
+            if (scatter) Refer(second, "xVal", "More!$B$2:$D$2");
+            second.Element(c + "idx")!.SetAttributeValue("val", 1);
+            second.Element(c + "order")!.SetAttributeValue("val", 1);
+            first.AddAfterSelf(second);
+        });
+
+        using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(package));
+        OdsDocument ods = ConvertToOds(edited);
+        using ExcelDocument back = ods.ToExcel();
+        Assert.True(Assert.Single(back["Data"].Charts).TryGetSnapshot(out ExcelChartInfo snapshot));
+        IReadOnlyList<ExcelChartSeries> series = snapshot.SourceData.Series;
+        Assert.Equal(new[] { "Sales", "Cost" }, series.Select(static item => item.Name));
+        Assert.Equal(new[] { 10d, 20d, 30d }, series[0].Values);
+        Assert.Equal(new[] { 5d, 6d, 7d }, series[1].Values);
+        if (scatter) {
+            Assert.Equal(new[] { 1d, 2d, 4d }, series[0].XValues!);
+            Assert.Equal(new[] { 3d, 5d, 9d }, series[1].XValues!);
+        } else {
+            Assert.Equal(new[] { "1", "2", "4" }, snapshot.SourceData.Categories);
+        }
+    }
+
+    [Fact]
+    public void AutomaticTitlesUseTheNameOfTheSeriesWhereverItStands() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "Day", "Wrong", null, "Sales" }, { "Mon", 1d, null, null }, { "Tue", 2d, null, null } });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3");
+        XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        byte[] package = Rewrite(source.ToBytes(), "xl/drawings/charts/", xml => {
+            XElement chart = xml.Root!.Element(c + "chart")!, name = xml.Descendants(c + "tx").Last();
+            name.Descendants(c + "f").Single().Value = "Data!$D$1";
+            chart.Elements(c + "title").Remove();
+            chart.AddFirst(new XElement(c + "title", new XElement(c + "overlay", new XAttribute("val", 0))));
+            chart.Element(c + "autoTitleDeleted")!.SetAttributeValue("val", 0);
+        });
+
+        using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(package));
+        Assert.Equal("Sales", ConvertToOds(edited).Sheets.Single(static item => item.Name == "Data").Charts.Single().Title);
+    }
+
+    [Fact]
+    public void SeriesShareTheirCategoriesWithoutSheetCaching() {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.SheetCachingEnabled = false;
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "Day", "Sales", "Cost" }, { "Mon", 1d, 3d }, { "Tue", 2d, 4d } });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3");
+        Assert.Equal(2, ConvertToOds(source).Sheets.Single(static item => item.Name == "Data").Charts.Single().Series.Count);
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Pie, 90, "0")]
+    [InlineData(OfficeChartType.Pie, 0, null)]
+    [InlineData(OfficeChartType.Pie3D, 120, "330")]
+    [InlineData(OfficeChartType.Doughnut, 45, "45")]
+    public void SlicesKeepTheirRotationAndHole(OfficeChartType type, int angle, string? offset) {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "Part", "Size" }, { "One", 10d }, { "Two", 20d } });
+        ExcelChart chart = sheet.AddChart(type, "A1:B3");
+        if (type == OfficeChartType.Doughnut) chart.SetRadialLayout(new OfficeChartRadialLayout(angle, 72));
+        else chart.SliceAngle = angle;
+
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(ConvertToOds(source).ToBytes()));
+        XElement style = Plot(ods).Style;
+        // ODF counts against the clock from the right, Excel with it from the top.
+        Assert.Equal(offset, (string?)style.Attribute(Chart + "angle-offset"));
+        Assert.Equal(type == OfficeChartType.Doughnut ? "72%" : null, (string?)style.Attribute(Chart + "hole-size"));
+        using ExcelDocument back = ExcelDocument.Load(new MemoryStream(ods.ToExcel().ToBytes()));
+        ExcelChart converted = Assert.Single(back["Data"].Charts);
+        Assert.Equal(angle, converted.SliceAngle);
+        if (type == OfficeChartType.Doughnut) Assert.Equal(72, converted.RadialLayout.DoughnutHolePercent);
+    }
+
     [Fact]
     public void ColumnsAndRowsWithoutSizeAreHiddenInOds() {
-        using var file = new MemoryStream();
-        using (ExcelDocument document = ExcelDocument.Create()) {
-            ExcelSheet sheet = document.AddSheet("Data");
-            Fill(sheet, new object?[,] { { "A", "B" }, { 1d, 2d } });
-            document.Save(file);
-        }
-        using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.Entries.Single(static item => item.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal));
-            XDocument xml;
-            using (Stream part = entry.Open()) xml = XDocument.Load(part);
+        using ExcelDocument document = ExcelDocument.Create();
+        Fill(document.AddSheet("Data"), new object?[,] { { "A", "B" }, { 1d, 2d } });
+        byte[] package = Rewrite(document.ToBytes(), "xl/worksheets/sheet", static xml => {
             XNamespace main = xml.Root!.Name.Namespace;
             XElement data = xml.Root.Element(main + "sheetData")!;
             xml.Root.Elements(main + "cols").Remove();
             data.AddBeforeSelf(new XElement(main + "cols", new XElement(main + "col",
                 new XAttribute("min", 2), new XAttribute("max", 2), new XAttribute("width", 0), new XAttribute("customWidth", 1))));
             data.Elements(main + "row").Last().Add(new XAttribute("ht", 0), new XAttribute("customHeight", 1));
-            using Stream target = entry.Open();
-            target.SetLength(0);
-            xml.Save(target);
-        }
-        file.Position = 0;
-        using ExcelDocument source = ExcelDocument.Load(file);
+        });
+        using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
 
         OdsSheet converted = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes())).Sheets[0];
         Assert.True(converted.Column(1).Hidden);
         Assert.Null(converted.Column(1).Width);
         Assert.True(converted.Row(1).Hidden);
         Assert.Null(converted.Row(1).Height);
+    }
+
+    /// <summary>Changes the one part of a package whose name starts as stated.</summary>
+    private static byte[] Rewrite(byte[] package, string part, Action<XDocument> change) {
+        using var file = new MemoryStream();
+        file.Write(package, 0, package.Length);
+        using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith(part, StringComparison.Ordinal) && item.FullName.EndsWith(".xml", StringComparison.Ordinal)
+                && item.FullName.IndexOf('/', part.TrimEnd('/').Length + 1) < 0);
+            XDocument xml;
+            using (Stream source = entry.Open()) xml = XDocument.Load(source);
+            change(xml);
+            using Stream target = entry.Open();
+            target.SetLength(0);
+            xml.Save(target);
+        }
+        return file.ToArray();
     }
 
     private static OdsDocument ConvertToOds(ExcelDocument source) {

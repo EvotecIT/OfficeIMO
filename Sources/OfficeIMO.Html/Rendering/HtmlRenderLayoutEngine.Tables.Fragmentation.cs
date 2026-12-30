@@ -45,6 +45,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             TableRowLayout row = rows[rowIndex];
             active.RemoveAll(span => span.LastRow <= rowIndex);
+            if (needsCellCutSafety) row.ReadyVisuals();
             foreach (TableCellLayout cell in row.Cells) {
                 ChargeLayoutOperation("table rowspan break ownership");
                 if (!needsCellCutSafety) continue;
@@ -85,6 +86,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                 }
             }
+            if (needsCellCutSafety) row.ReleaseVisuals();
             contentOwners += contentOwnersDelta[rowIndex];
             spanOwners += spanOwnersDelta[rowIndex];
             // Empty rows retain their existing discrete boundary. Splitting a
@@ -182,7 +184,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool supported = ordinaryBody && !cell.Style.AvoidBreakInside && !IsTransformedTableBox(cell.Style) && !IsVerticalWritingMode(cell.Style.WritingMode);
         if (!supported) return new TableCellCutSafety(lastRow, contentY, cell.Inline.PagedPaintExtent,
             cell.Inline.BreakOffsets, Array.Empty<HtmlRenderAvoidBreakRange>(), false);
-        foreach (HtmlRenderVisual visual in cell.Inline.Visuals) Collect(visual);
+        foreach (HtmlRenderVisual visual in cell.Visuals) Collect(visual);
         if (cell.Style.OverflowY != "visible") {
             // Source text and links remain retained under the cell's paint clip.
             // Their hidden carriers must not reserve pages beyond that same edge.

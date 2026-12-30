@@ -477,8 +477,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 box.MarkAbsolutePrintOverflow();
                 return true;
             }
+            var packed = visual as HtmlRenderSemanticGroup;
+            if (packed?.HoldsPackedVisuals == true) packed.HoldVisuals(true);
+            else packed = null;
             IReadOnlyList<HtmlRenderVisual>? children = GetGroupChildren(visual);
-            if (children != null && MarkAbsolutePrintOverflow(children, source)) return true;
+            if (children != null && MarkAbsolutePrintOverflow(children, source)) {
+                packed?.KeepVisuals();
+                return true;
+            }
+            packed?.HoldVisuals(false);
         }
         return false;
     }

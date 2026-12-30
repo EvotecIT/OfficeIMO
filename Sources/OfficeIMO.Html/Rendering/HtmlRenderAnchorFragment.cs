@@ -24,4 +24,16 @@ public sealed class HtmlRenderAnchorFragment : HtmlRenderVisual {
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderAnchorFragment(AnchorNodeId, LinkUri!, LinkContents, X + offsetX, Y + offsetY,
             Width, Height, paintOrder, Source, LayoutY);
+
+    internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        PackCommon(writer);
+        writer.Id(AnchorNodeId);
+        writer.Object(LinkContents);
+        return true;
+    }
+
+    internal HtmlRenderAnchorFragment(HtmlRenderPackedVisuals.Reader reader) : base(HtmlRenderVisualKind.AnchorFragment, reader) {
+        AnchorNodeId = reader.Id();
+        LinkContents = (string?)reader.Object();
+    }
 }

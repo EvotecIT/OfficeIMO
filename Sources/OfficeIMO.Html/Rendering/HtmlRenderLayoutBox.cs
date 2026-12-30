@@ -12,6 +12,15 @@ internal sealed class HtmlRenderLayoutBox : HtmlRenderVisual {
         IsAbsolutePrintOverflow = isAbsolutePrintOverflow;
     }
 
+    internal HtmlRenderLayoutBox(HtmlRenderPackedVisuals.Reader reader) : base(HtmlRenderVisualKind.Shape, reader) =>
+        IsAbsolutePrintOverflow = reader.Structure() != 0;
+
+    internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        PackCommon(writer, LayoutBoxKind);
+        writer.Structure(IsAbsolutePrintOverflow ? 1 : 0);
+        return true;
+    }
+
     internal bool IsAbsolutePrintOverflow { get; private set; }
 
     internal void MarkAbsolutePrintOverflow() => IsAbsolutePrintOverflow = true;

@@ -41,8 +41,14 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
         string source, double? horizontalBoundaryY = null, CollapsedBorderStrokeShapes? shapes = null) {
         OfficeShape shape = shapes?.Get(horizontal, length, color, width, dashStyle, lineCap)
             ?? CreateCollapsedBorderLine(horizontal, length, color, width, dashStyle, lineCap);
+        return CreateCollapsedBorderStroke(horizontal, x, y, shape, paintOrder, source, horizontalBoundaryY);
+    }
+
+    /// <summary>Creates one resolved collapsed-border stroke from a line that no caller changes.</summary>
+    internal static HtmlRenderShape CreateCollapsedBorderStroke(bool horizontal, double x, double y, OfficeShape shape,
+        int paintOrder, string source, double? horizontalBoundaryY) {
         // Retain the horizontal stroke's extent when pagination slices between rows.
-        double layoutHeight = horizontal ? Math.Max(0.01D, width) : shape.Height;
+        double layoutHeight = horizontal ? Math.Max(0.01D, shape.StrokeWidth) : shape.Height;
         double layoutY = horizontal ? y - layoutHeight / 2D : y;
         return new HtmlRenderShape(shape, x, y, paintOrder, source, layoutY, layoutHeight,
             horizontal ? horizontalBoundaryY ?? y : null);
@@ -68,7 +74,7 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
     /// One table's distinct collapsed-border lines. Most grid segments repeat a column width or row height,
     /// so equal strokes share one immutable line, as position-only copies already do.
     /// </summary>
-    internal sealed class CollapsedBorderStrokeShapes {
+    internal sealed class CollapsedBorderStrokeShapes(int maximumCount = int.MaxValue) {
         private readonly Dictionary<(bool Horizontal, double Length, OfficeColor Color, double Width, OfficeStrokeDashStyle Dash, OfficeStrokeLineCap Cap), OfficeShape> _shapes = new();
 
         internal OfficeShape Get(bool horizontal, double length, OfficeColor color, double width,
@@ -76,6 +82,7 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
             var key = (horizontal, length, color, width, dashStyle, lineCap);
             if (!_shapes.TryGetValue(key, out OfficeShape? shape)) {
                 shape = CreateCollapsedBorderLine(horizontal, length, color, width, dashStyle, lineCap);
+                if (_shapes.Count >= maximumCount) _shapes.Clear();
                 _shapes.Add(key, shape);
             }
             return shape;
@@ -154,5 +161,26 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
             boundaryY += offset.Y;
         }
         return CopyStackingContextTo(new HtmlRenderShape(this, x, y, paintOrder, layoutY, boundaryY));
+    }
+
+    internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        PackCommon(writer);
+        writer.Structure((IsAtomicReplacedPlaceholder ? 1 : 0) | (CanExtendFragmentBackground ? 2 : 0) | (CanExtendFragmentColumnRule ? 4 : 0)
+            | (IsCollapsedTableBorder ? 8 : 0) | NullableFlag(CollapsedBorderBoundaryY, 16));
+        if (CollapsedBorderBoundaryY is double boundary) writer.Number(boundary);
+        writer.Object(_shape);
+        writer.Object(_fragmentSideBorders);
+        return true;
+    }
+
+    internal HtmlRenderShape(HtmlRenderPackedVisuals.Reader reader) : base(HtmlRenderVisualKind.Shape, reader) {
+        int state = reader.Structure();
+        IsAtomicReplacedPlaceholder = (state & 1) != 0;
+        CanExtendFragmentBackground = (state & 2) != 0;
+        CanExtendFragmentColumnRule = (state & 4) != 0;
+        IsCollapsedTableBorder = (state & 8) != 0;
+        if ((state & 16) != 0) CollapsedBorderBoundaryY = reader.Number();
+        _shape = (OfficeShape)reader.Object()!;
+        _fragmentSideBorders = reader.Object();
     }
 }

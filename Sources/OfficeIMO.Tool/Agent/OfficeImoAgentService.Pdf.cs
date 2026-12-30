@@ -126,7 +126,7 @@ internal sealed partial class OfficeImoAgentService {
     internal async Task<AgentPdfWorkflowResult> SplitPdfAsync(string path, string outputDirectory, int pagesPerDocument,
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) {
         settings.Validate(); maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
-        if (pagesPerDocument is < 1 or > 10_000) throw new AgentUsageException("pagesPerDocument must be from 1 through 10000.");
+        if (pagesPerDocument is < 1 or > PdfWorkflowSettings.MaximumPages) throw new AgentUsageException("pagesPerDocument must be from 1 through 100000.");
         string input = ResolvePdfInput(path);
         string destination = PreparePdfOutput(outputDirectory, [input], true, settings.Overwrite, "split", maxOutputCharacters);
         PdfSplitWorkflowResult result = await new OfficeWorkflowRunner().SplitPdfAsync(new PdfSplitWorkflowRequest {

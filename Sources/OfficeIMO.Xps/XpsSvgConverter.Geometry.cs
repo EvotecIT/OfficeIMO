@@ -99,7 +99,7 @@ internal sealed partial class XpsSvgConverter {
     }
 
     private static bool HasDegenerateStrokeFigure(string path) {
-        if (!OfficeSvgPathDataParser.TryParse(path, 100000, out var commands, out _, allowEmptyGeometry: true))
+        if (!OfficeSvgPathDataParser.TryParse(path, MaximumPathCommands, out var commands, out _, allowEmptyGeometry: true))
             throw new InvalidDataException("Invalid XPS path geometry.");
         OfficePoint start = default; bool degenerate = true, hasSegment = false;
         foreach (var command in commands) {

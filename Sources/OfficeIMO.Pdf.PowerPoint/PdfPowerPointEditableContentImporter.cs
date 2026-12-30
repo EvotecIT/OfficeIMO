@@ -128,6 +128,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 tableImport.Omitted,
                 omittedVectors,
                 imageImport.Omitted));
+            PdfPowerPointConversionReport.AddSkippedBorderWarnings(warnings, new[] { page });
             if (page.OmittedArtifactTextSpanCount > 0) {
                 warnings.Add(new PdfCore.PdfConversionWarning(
                     "OfficeIMO.Pdf.PowerPoint",
