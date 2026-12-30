@@ -317,18 +317,30 @@ namespace OfficeIMO.Word {
             // A removal the caller left out of the comparison stays out.
             private bool KeepsRemovedStory(RunningStoryKind kind, WordPartView story) {
                 OfficeXmlNode root = story.RootNamed(W, kind.RootName);
-                return root.Exists && (!_keys[kind].Source.KeyOf.TryGetValue(story, out string? key) || _trackedDeletedParts.Contains(key) || !HasStoryContent(root));
+                return root.Exists && (!_keys[kind].Source.KeyOf.TryGetValue(story, out string? key) || _trackedDeletedParts.Contains(key) ||
+                    InnerText(root).Trim().Length == 0 && !HasPicture(root));
             }
 
-            private static bool HasStoryContent(OfficeXmlNode root) => InnerText(root).Trim().Length != 0 || HasPicture(root);
+            // Whether a story shows anything: an empty table can have borders, and a field gets its text later.
+            private static bool HasStoryContent(OfficeXmlNode root) =>
+                InnerText(root).Trim().Length != 0 || HasPicture(root) ||
+                new[] { "tbl", "pBdr", "shd", "instrText", "fldSimple", "sym", "object" }.Any(name => root.DescendantElements(W, name).Any());
 
-            /// <summary>The default story each section of the edited document shows, its own or an earlier section's.</summary>
-            private List<WordPartView?> ShownDefaultStories(RunningStoryKind kind, List<RedlineSection> sections) {
-                var stories = new List<WordPartView?>();
+            /// <summary>
+            /// What each section of the edited document shows on even pages before the redline changes it: its default story, own
+            /// or an earlier section's. Also whether it holds an even-page story of its own that it doesn't show.
+            /// </summary>
+            private List<(WordPartView? Default, bool HidesEven)> ReadEvenPageStories(RunningStoryKind kind, List<RedlineSection> sections) {
+                var stories = new List<(WordPartView?, bool)>();
                 WordPartView? shown = null;
                 foreach (RedlineSection section in sections) {
-                    if (section.Target.Exists) shown = OwnPart(_target.Main!, section.Target, kind, "default", out _) ?? shown;
-                    stories.Add(shown);
+                    bool hidesEven = false;
+                    if (section.Target.Exists) {
+                        shown = OwnPart(_target.Main!, section.Target, kind, "default", out _) ?? shown;
+                        OfficeXmlNode even = OwnPart(_target.Main!, section.Target, kind, "even", out _)?.RootNamed(W, kind.RootName) ?? default;
+                        hidesEven = even.Exists && HasStoryContent(even);
+                    }
+                    stories.Add((shown, hidesEven));
                 }
                 return stories;
             }
@@ -337,18 +349,23 @@ namespace OfficeIMO.Word {
             /// Writes the even-page stories of a redline that takes separate even pages over from the original. The edited
             /// document shows its default story on those pages, so that one is added there, and accepting the changes keeps it.
             /// </summary>
-            private void WriteSeparateEvenStories(RunningStoryKind kind, List<RedlineSection> sections, List<WordPartView?> defaults) {
+            private void WriteSeparateEvenStories(RunningStoryKind kind, List<RedlineSection> sections, List<(WordPartView? Default, bool HidesEven)> edited) {
                 WordPartView? shown = null, writtenSource = null, writtenTarget = null;
                 for (int index = 0; index < sections.Count; index++) {
                     RedlineSection section = sections[index];
                     // An even-page story the edited document holds but doesn't show stays, unless it is empty.
-                    if (OwnPart(_target.Main!, section.Properties, kind, "even", out _)?.RootNamed(W, kind.RootName) is { Exists: true } own && HasStoryContent(own)) break;
+                    if (edited[index].HidesEven) break;
                     if (section.Source.Exists) shown = OwnPart(_source.Main!, section.Source, kind, "even", out _) ?? shown;
                     WordPartView? source = shown != null && KeepsRemovedStory(kind, shown) ? shown : null;
                     OfficeXmlNode original = default;
-                    WordPartView? target = defaults[index] is { } story && _targetOriginals.TryGetValue(story, out original) && HasStoryContent(original) ? story : null;
+                    WordPartView? target = edited[index].Default is { } story && _targetOriginals.TryGetValue(story, out original) && HasStoryContent(original) ? story : null;
+                    // The section takes over what an earlier one was given, or shows nothing yet.
+                    foreach (OfficeXmlNode reference in section.Properties.Children(W, kind.ReferenceName).ToList()) {
+                        if (reference.Attribute(W, "type") == "even") reference.Remove();
+                    }
                     if (ReferenceEquals(source, writtenSource) && ReferenceEquals(target, writtenTarget)) continue;
-                    if (source != null && target != null && HaveSameStory(source, source.RootNamed(W, kind.RootName), target, original)) {
+                    if (source != null && target != null && source.RootNamed(W, kind.RootName) is var sourceRoot &&
+                        HaveSameStory(source, sourceRoot, target, original) && HaveSameContent(sourceRoot, original)) {
                         ShowPlainStory(kind, section.Properties, "even", target, original);
                     } else {
                         AddRunningStory(kind, section.Properties, "even", source, target);

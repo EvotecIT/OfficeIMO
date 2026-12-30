@@ -216,7 +216,7 @@ namespace OfficeIMO.Word {
             static string? BaseName(OfficeXmlNode styles, OfficeXmlNode style) {
                 if (style.Child(W, "basedOn").Attribute(W, "val") is not { Length: > 0 } id) return null;
                 OfficeXmlNode parent = styles.Children(W, "style").ToList().FirstOrDefault(candidate => candidate.Attribute(W, "styleId") == id);
-                return parent.Exists && StyleType(parent) == "paragraph" ? StyleNameKey(parent) : null;
+                return parent.Exists && StyleType(parent) == "paragraph" ? StyleNameKey(parent) ?? "id\n" + id : null;
             }
 
             string Settings(OfficeXmlNode style) {

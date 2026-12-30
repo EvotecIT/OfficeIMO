@@ -297,12 +297,12 @@ namespace OfficeIMO.Word {
                     !IsHeaderFooterTypeVisible(_target.Main!, "even", default);
                 // Headers and footers go first: a note reference they copy reserves its note for the note pass.
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
-                    List<WordPartView?>? defaults = separatesEvenPages ? ShownDefaultStories(kind, sections) : null;
+                    List<(WordPartView? Default, bool HidesEven)>? edited = separatesEvenPages ? ReadEvenPageStories(kind, sections) : null;
                     if (sameSections) WriteRunningStories(kind);
                     else WriteSectionStories(kind, sections);
                     if (!TracksStories) continue;
                     KeepHiddenStories(kind, "first", sections);
-                    if (defaults != null) WriteSeparateEvenStories(kind, sections, defaults);
+                    if (edited != null) WriteSeparateEvenStories(kind, sections, edited);
                     else KeepHiddenStories(kind, "even", sections);
                     AddEmptyDefaultStory(kind, sections);
                     CloseTableStories(kind, sections);
