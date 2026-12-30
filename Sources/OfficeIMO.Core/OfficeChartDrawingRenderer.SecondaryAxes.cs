@@ -103,9 +103,26 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
+        if (axis?.Look is { } look) showLabels = !look.Deleted && look.Labels != OfficeChartAxisTickLabelPosition.None;
+        OfficeChartLayout axisLayout = GetSecondaryAxisLayout(layout, barChart);
+        ValueRange range = GetSecondaryValueAxisRange(snapshot, layout, axisLayout, barChart);
+        // A shared secondary scale may include ordinary and percent-stacked
+        // layers. Only use percent labels when every contributing layer is percent.
+        bool usesPercentDefaults = snapshot.Data.Series
+            .Where(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)
+            .All(series => IsPercentKind(GetEffectiveSeriesKind(snapshot, series)));
+        IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, axis?.MajorUnit);
+        double labelBandWidth = showLabels
+            ? MeasureValueAxisLabelBandWidth(range, majorTicks, axisLayout, usesPercentDefaults,
+                horizontalValueAxis: barChart)
+            : 0D;
+        return new SecondaryAxisRenderContext(true, range, majorTicks, usesPercentDefaults, labelBandWidth, axisLayout, barChart);
+    }
+
+    private static OfficeChartLayout GetSecondaryAxisLayout(OfficeChartLayout layout, bool barChart) {
+        OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
         OfficeChartSecondaryAxisLook? look = axis?.Look;
-        if (look != null) showLabels = !look.Deleted && look.Labels != OfficeChartAxisTickLabelPosition.None;
-        var axisLayout = new OfficeChartLayout() {
+        return new OfficeChartLayout() {
             PlotDetails = layout.PlotDetails is { MaximumSecondaryIntervals: int intervals } details
                 ? details with { MaximumHorizontalIntervals = intervals, MaximumVerticalIntervals = intervals } : layout.PlotDetails,
             AxisLabelFontSize = look != null ? OfficeLength.Points(look.FontSize) : layout.AxisLabelFontSize,
@@ -133,26 +150,17 @@ public static partial class OfficeChartDrawingRenderer {
             ReverseHorizontalValueAxis = barChart && axis?.IsReversed == true,
             ReverseVerticalValueAxis = !barChart && axis?.IsReversed == true
         };
-        ValueRange range = GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary
+    }
+
+    private static ValueRange GetSecondaryValueAxisRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartLayout axisLayout, bool barChart) =>
+        GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary
             ? MirrorRange(GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis: true), layout, barChart)
             : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary, barChart), axisLayout, horizontal: barChart);
-        // A shared secondary scale may include ordinary and percent-stacked
-        // layers. Only use percent labels when every contributing layer is percent.
-        bool usesPercentDefaults = snapshot.Data.Series
-            .Where(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)
-            .All(series => IsPercentKind(GetEffectiveSeriesKind(snapshot, series)));
-        IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, axis?.MajorUnit);
-        double labelBandWidth = showLabels
-            ? MeasureValueAxisLabelBandWidth(range, majorTicks, axisLayout, usesPercentDefaults,
-                horizontalValueAxis: barChart)
-            : 0D;
-        return new SecondaryAxisRenderContext(true, range, majorTicks, usesPercentDefaults, labelBandWidth, axisLayout, barChart);
-    }
 
     private static ValueRange GetPrimaryValueAxisRange(OfficeChartSnapshot snapshot,
         OfficeChartLayout layout, bool barChart, bool hasSecondaryAxis) =>
         !hasSecondaryAxis ? GetCartesianValueRange(snapshot, layout, horizontalValueAxis: barChart)
-        : GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Secondary ? MirrorRange(CreateSecondaryAxisRenderContext(snapshot, layout, barChart, showLabels: false).Range, layout, barChart)
+        : GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Secondary ? MirrorRange(GetSecondaryValueAxisRange(snapshot, layout, GetSecondaryAxisLayout(layout, barChart), barChart), layout, barChart)
         : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary, barChart), layout, horizontal: barChart);
 
     private static bool IsPercentKind(OfficeChartType kind) =>

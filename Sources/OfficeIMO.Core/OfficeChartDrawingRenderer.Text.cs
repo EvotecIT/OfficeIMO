@@ -513,9 +513,8 @@ public static partial class OfficeChartDrawingRenderer {
         double unitWidth = Math.Max(labelWidth + 34D, GetUnitLabelWidth(layout.VerticalAxisDisplayUnitLabel, layout));
         if (alignment == OfficeAlignment.Left && layout.VerticalAxisDisplayUnitLabel is { } units)
             labelLeft = Math.Max(0D, Math.Min(labelLeft, drawing.Width - GetUnitLabelWidth(units, layout)));
-        double unitHeight = Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D) + 3D);
         AddAxisDisplayUnitLabel(drawing, layout.VerticalAxisDisplayUnitLabel, labelLeft,
-            Math.Max(0D, plotTop - GetAxisLabelBoxHeight(layout) / 2D - unitHeight - 1D), unitWidth, style, layout, alignment);
+            Math.Max(0D, plotTop - GetUnitLabelRise(layout)), unitWidth, style, layout, alignment);
     }
 
     private static void AddHorizontalValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotLeft, double labelY, double plotWidth, double labelWidth, bool labelsAbovePlot, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
@@ -541,6 +540,12 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // The row of a display unit beyond the labels of a horizontal axis, and the room its name needs, bold or not.
+    // How far the units label of a vertical axis reaches above the plot, and what that is beyond the room of 10-point labels.
+    private static double GetUnitLabelRise(OfficeChartLayout layout) =>
+        GetAxisLabelBoxHeight(layout) / 2D + Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D) + 3D) + 1D;
+
+    private static double GetExtraUnitLabelHeight(OfficeChartLayout layout) => Math.Max(0D, GetUnitLabelRise(layout) - 20.3D);
+
     private static double GetUnitRowHeight(double fontSize) => Math.Max(11D, 1.25D * fontSize);
 
     private static double GetUnitLabelWidth(string? unit, OfficeChartLayout layout) => unit == null ? 0D : 1.15D * MeasureAxisLabelWidth(unit, layout) + 4D;

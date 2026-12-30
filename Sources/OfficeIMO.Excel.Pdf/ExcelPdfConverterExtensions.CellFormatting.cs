@@ -41,6 +41,11 @@ namespace OfficeIMO.Excel.Pdf {
                 // Styled reads keep numeric serials. A DateTime here is an explicit
                 // ISO date cell, so retain its ticks instead of round-tripping through OA.
                 number = ExcelDateSystemConverter.ToSerialForDisplay(date, dateSystem);
+                // A time without a date is read as that time on the base date, and shown like the fraction it stands for.
+                if (date.Date == new DateTime(1899, 12, 30)) {
+                    number = date.TimeOfDay.TotalDays;
+                    date = ExcelDateSystemConverter.FromSerialForDisplay(number, dateSystem);
+                }
                 string section = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.SelectNumberFormatSection(
                     formatCode, number < 0 ? 1 : number == 0 ? 2 : 0, number, out _);
                 if (ExcelNumberFormatDisplay.IsDateNumberFormat(style.NumberFormatId, section)

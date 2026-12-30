@@ -166,6 +166,27 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     }
 
     [Fact]
+    public void DeletedSecondaryValueAxis_InTheOtherDirectionLeavesTheUnitOfTheOtherAxisUsable() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Results");
+        sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Count", new[] { 1d, 100d }),
+                new OfficeSeries("Volume", new[] { 1d, 100d }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = EditChart(document, native => {
+            C.ValueAxis[] axes = native.Descendants<C.ValueAxis>().ToArray();
+            C.ValueAxis secondary = axes.Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            axes.Single(axis => axis != secondary).AddChild(new C.MajorUnit { Val = 7D }, true);
+            secondary.Scaling!.Orientation!.Val = C.OrientationValues.MaxMin;
+            secondary.GetFirstChild<C.Delete>()!.Val = true;
+        });
+
+        OfficeImageExportResult image = edited["Results"].Range("A1:J20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported);
+        Assert.Contains(">98<", System.Text.Encoding.UTF8.GetString(image.Bytes));
+    }
+
+    [Fact]
     public void ValueAxisText_OfARadarDoesNotReachTheCategories() {
         using var document = ExcelDocument.Create();
         var chart = document.AddSheet("Results").AddChart(OfficeChartType.Radar, new OfficeChartData(new[] { "Alpha", "Beta", "Gamma" },
