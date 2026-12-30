@@ -773,6 +773,8 @@ internal static partial class PdfReaderAdapter {
                 ColumnProfiles = BuildColumnProfiles(data),
                 Diagnostics = BuildTableDiagnostics(data.Diagnostics),
                 Rows = data.Rows,
+                MergedCells = ReaderTableMergedCells.Create(data.CellSpans.Select(static span =>
+                    (span.Row + 1, span.Column, span.RowSpan, span.ColumnSpan)), 1, data.Columns, data.Rows),
                 TotalRowCount = data.TotalRowCount,
                 Truncated = data.Truncated
             });

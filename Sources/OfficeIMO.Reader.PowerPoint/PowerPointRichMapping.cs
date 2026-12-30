@@ -293,10 +293,15 @@ internal static partial class PowerPointRichMapping {
         graphic != null && graphic.Lines.Any() ? string.Join(Environment.NewLine, graphic.Lines) : null;
 
     private static ReaderTable MapPowerPointTable(PowerPointSlide slide, PowerPointTable table, ReaderLocation location, int tableIndex, int maxRows) {
-        IReadOnlyList<IReadOnlyList<string>> cellTexts = PowerPointSlideContentProjection.ProjectTable(table, slide.PartRef).Rows
+        IReadOnlyList<PowerPointTableRowContent> sourceRows = PowerPointSlideContentProjection.ProjectTable(table, slide.PartRef).Rows;
+        IReadOnlyList<IReadOnlyList<string>> cellTexts = sourceRows
             .Select(row => (IReadOnlyList<string>)row.Cells.Select(static cell => cell.Text).ToArray())
             .ToArray();
-        return MapPowerPointTable(table.Name, table.ColumnCount, table.FirstRow, cellTexts, location, tableIndex, maxRows);
+        ReaderTable mapped = MapPowerPointTable(table.Name, table.ColumnCount, table.FirstRow, cellTexts, location, tableIndex, maxRows);
+        mapped.MergedCells = ReaderTableMergedCells.Create(
+            sourceRows.SelectMany(static (row, rowIndex) => row.Cells.Select((cell, column) => (rowIndex, column, cell.RowSpan, cell.ColumnSpan))),
+            table.FirstRow && sourceRows.Count > 0 ? 1 : 0, mapped.Columns, mapped.Rows);
+        return mapped;
     }
 
     private static ReaderTable MapPowerPointTable(string? name, int gridColumnCount, bool headerRow,

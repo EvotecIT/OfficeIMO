@@ -69,6 +69,8 @@ internal sealed partial class IWorkReadProjection {
             ColumnProfiles = profiles,
             Diagnostics = TableDiagnostics(source),
             Rows = rows,
+            MergedCells = ReaderTableMergedCells.Create(source.MergedRanges.Select(static range => (range.FirstRow - 1, range.FirstColumn - 1,
+                range.LastRow - range.FirstRow + 1, range.LastColumn - range.FirstColumn + 1)), headerRows, columns, rows),
             TotalRowCount = totalDataRows,
             Truncated = truncated
         };
@@ -88,11 +90,11 @@ internal sealed partial class IWorkReadProjection {
                 Location = location
             });
         }
-        if (source.MergedRanges.Count > 0) {
+        if (source.MergedRanges.Count > table.MergedCells.Count) {
             _diagnostics.Add(new OfficeDocumentDiagnostic {
                 Category = OfficeDocumentDiagnosticCategory.Content,
                 Code = "IWORK_READER_TABLE_MERGES_UNSUPPORTED",
-                Message = $"Table '{source.Name}' is projected as a flat Reader grid; merged ranges remain on the iWork source model.",
+                Message = $"Table '{source.Name}' has merged cells that ReaderTable.MergedCells does not list, because they are in joined header rows or outside the read rows and columns.",
                 Source = "OfficeIMO.Reader.IWork",
                 Location = location
             });

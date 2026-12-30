@@ -39,7 +39,10 @@ internal static class PowerPointSlideContentProjection {
         foreach (OfficeXmlNode row in element.Children(Drawing, "tr")) {
             var cells = new List<PowerPointTableCellContent>();
             foreach (OfficeXmlNode cell in row.Children(Drawing, "tc")) {
-                cells.Add(new PowerPointTableCellContent(ProjectParagraphs(cell.Child(Drawing, "txBody"), slidePart)));
+                cells.Add(new PowerPointTableCellContent(ProjectParagraphs(cell.Child(Drawing, "txBody"), slidePart)) {
+                    RowSpan = cell.Int32Attribute("rowSpan") ?? 1,
+                    ColumnSpan = cell.Int32Attribute("gridSpan") ?? 1
+                });
             }
             rows.Add(new PowerPointTableRowContent(cells));
         }

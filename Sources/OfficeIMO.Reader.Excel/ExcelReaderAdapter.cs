@@ -220,6 +220,30 @@ internal static partial class ExcelReaderAdapter {
         }
     }
 
+    /// <summary>The merged ranges that begin in the rows of a table, or in its header, which every table of the sheet repeats.</summary>
+    private static IReadOnlyList<ReaderTableMergedCell> MapMergedCells(ExcelMergedRangeInfo[] merges, ExcelExtractTable table) {
+        if (merges.Length == 0) return Array.Empty<ReaderTableMergedCell>();
+        int headerRows = table.HeaderRow > 0 ? 1 : 0;
+        var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
+        if (headerRows > 0) AddSpans(table.HeaderRow, table.HeaderRow + 1, 0, joined: table.FirstRow == table.HeaderRow + 1);
+        AddSpans(table.FirstRow, table.FirstRow + table.Rows.Count, headerRows, joined: true);
+        return ReaderTableMergedCells.Create(spans, headerRows, table.Columns, table.Rows);
+
+        void AddSpans(int firstRow, int endRow, int tableRow, bool joined) {
+            int low = 0, high = merges.Length;
+            while (low < high) {
+                int middle = low + (high - low) / 2;
+                if (merges[middle].StartRow < firstRow) low = middle + 1;
+                else high = middle;
+            }
+            for (; low < merges.Length && merges[low].StartRow < endRow; low++) {
+                ExcelMergedRangeInfo merge = merges[low];
+                spans.Add((merge.StartRow - firstRow + tableRow, merge.StartColumn - table.FirstColumn,
+                    joined ? merge.EndRow - merge.StartRow + 1 : 1, merge.EndColumn - merge.StartColumn + 1));
+            }
+        }
+    }
+
     private static ExcelDocument LoadSnapshotOrStream(Stream stream, ExcelLoadOptions options, CancellationToken cancellationToken) {
         if (ReaderInputLimits.TryGetOwnedSnapshotMemory(stream, out ReadOnlyMemory<byte> snapshot)
             && MemoryMarshal.TryGetArray(snapshot, out ArraySegment<byte> segment)
@@ -255,6 +279,8 @@ internal static partial class ExcelReaderAdapter {
         foreach (string sheet in sheets) {
             ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
             IReadOnlyList<string>? sheetWarnings = worksheet == null ? null : BuildSheetWarnings(worksheet);
+            ExcelMergedRangeInfo[] merges = worksheet == null || readerOptions.Projection == ReaderProjection.Text ? Array.Empty<ExcelMergedRangeInfo>()
+                : worksheet.GetViewMergedRanges().OrderBy(static merge => merge.StartRow).ToArray();
             using IEnumerator<ExcelExtractChunk> rows = reader.ExtractChunks(
                          sheet,
                          options.A1Range,
@@ -286,6 +312,7 @@ internal static partial class ExcelReaderAdapter {
                     Title = table.Title,
                     Columns = table.Columns,
                     Rows = table.Rows,
+                    MergedCells = MapMergedCells(merges, table),
                     TotalRowCount = table.TotalRowCount,
                     Truncated = table.Truncated,
                     ColumnProfiles = ReaderTableProfiler.CreateProfiles(table.Columns, table.Rows),

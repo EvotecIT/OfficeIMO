@@ -69,6 +69,31 @@ public sealed partial class OdsSheet {
         }
     }
 
+    /// <summary>Lists the merged cells that begin in a range, with the zero-based position of each.</summary>
+    internal IEnumerable<(long Row, long Column, long RowSpan, long ColumnSpan)> ReadMergedCells(OdsUsedRange range) {
+        long rowStart = 0;
+        foreach (XElement row in RowElements()) {
+            if (rowStart > range.LastRow) yield break;
+            long rowEnd = checked(rowStart + OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated"));
+            long columnStart = 0;
+            foreach (XElement cell in rowEnd > range.FirstRow ? CellElements(row) : Enumerable.Empty<XElement>()) {
+                if (columnStart > range.LastColumn) break;
+                long columnEnd = checked(columnStart + OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated"));
+                // A repeated cell cannot be merged with the ones next to it, so only its first position counts.
+                if (columnStart >= range.FirstColumn && rowStart >= range.FirstRow && cell.HasAttributes) {
+                    long rowSpan = ReadSpan(cell, "number-rows-spanned"), columnSpan = ReadSpan(cell, "number-columns-spanned");
+                    if (rowSpan > 1 || columnSpan > 1) yield return (rowStart, columnStart, rowSpan, columnSpan);
+                }
+                columnStart = columnEnd;
+            }
+            rowStart = rowEnd;
+        }
+
+        static long ReadSpan(XElement cell, string name) =>
+            long.TryParse((string?)cell.Attribute(OdfNamespaces.Table + name), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long span) && span > 0 ? span : 1;
+    }
+
     /// <summary>
     /// Counts the rows from <paramref name="rowIndex"/> that are blank, or the repeats of its row when it has a value.
     /// Rows after the last stored one are blank without end.
