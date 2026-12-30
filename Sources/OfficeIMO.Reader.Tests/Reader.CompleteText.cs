@@ -241,6 +241,18 @@ public sealed class ReaderCompleteTextTests {
         Assert.Equal(csv.Contains("3,25", StringComparison.Ordinal) || csv.Contains("bolt", StringComparison.Ordinal) || csv.Contains("w;4", StringComparison.Ordinal) ? 2 : 1, table.Rows.Count);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"c")]
+    public void Csv_LongRowOfStrayQuotes_IsReadInOnePassUpToTheColumnLimit(string end) {
+        // Looking for a closing quote again from every field would take billions of steps before the columns are counted.
+        string row = string.Concat(Enumerable.Repeat("\"a\"b, ", 200_000)) + end;
+
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => Read("first,second\n" + row + "\n", "stray.csv"));
+
+        Assert.Contains("columns", exception.Message);
+    }
+
     [Fact]
     public void Csv_QuotedFieldLongerThanTheDetectionSample_DoesNotDecideTheDelimiter() {
         string description = "Description,a,b,c\n" + new string('x', 70_000);

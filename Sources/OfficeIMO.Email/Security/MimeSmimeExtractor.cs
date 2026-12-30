@@ -17,7 +17,7 @@ internal static class MimeSmimeExtractor {
 
     private static OpaqueCmsContentKind ClassifyCmsContentInfo(byte[] encodedCms) {
         int offset = 0;
-        if (!TryReadAsn1Element(encodedCms, ref offset, 0x30, out int sequenceLength)) {
+        if (!TryReadAsn1Element(encodedCms, ref offset, encodedCms.Length, 0x30, out int sequenceLength)) {
             return OpaqueCmsContentKind.Unknown;
         }
         if (sequenceLength >= 0 && sequenceLength > encodedCms.Length - offset) {
@@ -27,7 +27,7 @@ internal static class MimeSmimeExtractor {
             ? encodedCms.Length
             : offset + sequenceLength;
         if (
-            !TryReadAsn1Element(encodedCms, ref offset, 0x06, out int oidLength) ||
+            !TryReadAsn1Element(encodedCms, ref offset, encodedCms.Length, 0x06, out int oidLength) ||
             oidLength != 9 || offset + oidLength > sequenceEnd) {
             return OpaqueCmsContentKind.Unknown;
         }
@@ -77,85 +77,93 @@ internal static class MimeSmimeExtractor {
     /// <summary>Returns the data a CMS SignedData structure carries, or null when it carries none or is malformed.</summary>
     internal static byte[]? TryReadEncapsulatedContent(byte[] encodedCms) {
         if (ClassifyCmsContentInfo(encodedCms) != OpaqueCmsContentKind.SignedData) return null;
-        int offset = 0;
-        if (!TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||
-            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // signedData content type
-            !TryReadAsn1Element(encodedCms, ref offset, 0xA0, out _) ||
-            !TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||
-            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // version
-            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // digest algorithms
-            !TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||           // encapsulated content
-            !TryReadAsn1Element(encodedCms, ref offset, 0x06, out int typeLength) || typeLength != 9 ||
+        // Every element has to end inside the ones around it.
+        int offset = 0, limit = encodedCms.Length;
+        if (!TryEnterAsn1Element(encodedCms, ref offset, ref limit, 0x30) ||
+            !TrySkipAsn1Element(encodedCms, ref offset, limit, 0) ||                  // signedData content type
+            !TryEnterAsn1Element(encodedCms, ref offset, ref limit, 0xA0) ||
+            !TryEnterAsn1Element(encodedCms, ref offset, ref limit, 0x30) ||
+            !TrySkipAsn1Element(encodedCms, ref offset, limit, 0) ||                  // version
+            !TrySkipAsn1Element(encodedCms, ref offset, limit, 0) ||                  // digest algorithms
+            !TryEnterAsn1Element(encodedCms, ref offset, ref limit, 0x30) ||              // encapsulated content
+            !TryReadAsn1Element(encodedCms, ref offset, limit, 0x06, out int typeLength) || typeLength != 9 ||
             encodedCms[offset + 7] != 0x07 || encodedCms[offset + 8] != 0x01) return null;
         offset += typeLength;
-        if (!TryReadAsn1Element(encodedCms, ref offset, 0xA0, out int contentLength) || contentLength == 0) return null;
+        if (!TryEnterAsn1Element(encodedCms, ref offset, ref limit, 0xA0) || offset == limit) return null;
         using var content = new MemoryStream();
-        return TryAppendOctets(encodedCms, ref offset, content, 0) ? content.ToArray() : null;
+        return TryAppendOctets(encodedCms, ref offset, limit, content, 0) ? content.ToArray() : null;
     }
 
     /// <summary>Appends one octet string, which signing software may split into nested chunks.</summary>
-    private static bool TryAppendOctets(byte[] source, ref int offset, MemoryStream output, int depth) {
-        if (offset >= source.Length || depth > MaximumOctetStringDepth) return false;
+    private static bool TryAppendOctets(byte[] source, ref int offset, int limit, MemoryStream output, int depth) {
+        if (offset >= limit || depth > MaximumOctetStringDepth) return false;
         if (source[offset] == 0x04) {
-            if (!TryReadAsn1Element(source, ref offset, 0x04, out int primitiveLength) || primitiveLength < 0) return false;
+            if (!TryReadAsn1Element(source, ref offset, limit, 0x04, out int primitiveLength) || primitiveLength < 0) return false;
             output.Write(source, offset, primitiveLength);
             offset += primitiveLength;
             return true;
         }
-        if (!TryReadAsn1Element(source, ref offset, 0x24, out int length)) return false;
-        int end = length < 0 ? source.Length : offset + length;
+        if (!TryReadAsn1Element(source, ref offset, limit, 0x24, out int length)) return false;
+        int end = length < 0 ? limit : offset + length;
         while (offset < end) {
-            if (length < 0 && TryReadEndOfContents(source, ref offset)) return true;
-            if (!TryAppendOctets(source, ref offset, output, depth + 1)) return false;
+            if (length < 0 && TryReadEndOfContents(source, ref offset, end)) return true;
+            if (!TryAppendOctets(source, ref offset, end, output, depth + 1)) return false;
         }
         return length >= 0 && offset == end;
     }
 
-    private static bool TrySkipAsn1Element(byte[] source, ref int offset, int depth) {
-        if (offset >= source.Length || depth > MaximumOctetStringDepth ||
-            !TryReadAsn1Element(source, ref offset, source[offset], out int length)) return false;
+    private static bool TrySkipAsn1Element(byte[] source, ref int offset, int limit, int depth) {
+        if (offset >= limit || depth > MaximumOctetStringDepth ||
+            !TryReadAsn1Element(source, ref offset, limit, source[offset], out int length)) return false;
         if (length >= 0) {
             offset += length;
             return true;
         }
-        while (!TryReadEndOfContents(source, ref offset)) {
-            if (!TrySkipAsn1Element(source, ref offset, depth + 1)) return false;
+        while (!TryReadEndOfContents(source, ref offset, limit)) {
+            if (!TrySkipAsn1Element(source, ref offset, limit, depth + 1)) return false;
         }
         return true;
     }
 
-    private static bool TryReadEndOfContents(byte[] source, ref int offset) {
-        if (offset + 2 > source.Length || source[offset] != 0 || source[offset + 1] != 0) return false;
+    private static bool TryReadEndOfContents(byte[] source, ref int offset, int limit) {
+        if (offset + 2 > limit || source[offset] != 0 || source[offset + 1] != 0) return false;
         offset += 2;
         return true;
     }
 
     private const int MaximumOctetStringDepth = 16;
 
-    private static bool TryReadAsn1Element(byte[] source, ref int offset, byte expectedTag,
+    /// <summary>Reads the start of an element and lowers the limit to its end when it states a length.</summary>
+    private static bool TryEnterAsn1Element(byte[] source, ref int offset, ref int limit, byte expectedTag) {
+        if (!TryReadAsn1Element(source, ref offset, limit, expectedTag, out int length)) return false;
+        if (length >= 0) limit = offset + length;
+        return true;
+    }
+
+    private static bool TryReadAsn1Element(byte[] source, ref int offset, int limit, byte expectedTag,
         out int length) {
         length = 0;
-        if (offset >= source.Length || source[offset++] != expectedTag || offset >= source.Length) {
+        if (offset >= limit || source[offset++] != expectedTag || offset >= limit) {
             return false;
         }
         byte first = source[offset++];
         if ((first & 0x80) == 0) {
             length = first;
-            return length <= source.Length - offset;
+            return length <= limit - offset;
         }
         int lengthBytes = first & 0x7F;
         if (lengthBytes == 0) {
             length = -1;
             return true;
         }
-        if (lengthBytes > 4 || lengthBytes > source.Length - offset) return false;
+        if (lengthBytes > 4 || lengthBytes > limit - offset) return false;
         int value = 0;
         for (int index = 0; index < lengthBytes; index++) {
             if (value > (int.MaxValue >> 8)) return false;
             value = (value << 8) | source[offset++];
         }
         length = value;
-        return length <= source.Length - offset;
+        return length <= limit - offset;
     }
 
     internal static bool TryExtract(

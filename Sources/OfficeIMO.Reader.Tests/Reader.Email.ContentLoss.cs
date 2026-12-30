@@ -207,6 +207,25 @@ public sealed class ReaderEmailContentLossTests {
     }
 
     [Fact]
+    public void AttachedFileKeepsTheReadingOrderOfItsHandler() {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddHandler(new ReaderHandlerRegistration {
+            Id = "test.reversed",
+            Kind = ReaderInputKind.Unknown,
+            Extensions = new[] { ".reversed" },
+            ReadStream = static (_, name, _, _) => new[] { "Second", "First" }.Select((text, index) => new ReaderChunk {
+                Id = text, Kind = ReaderInputKind.Unknown, Text = text,
+                Location = new ReaderLocation { Path = name, LogicalOrder = 1 - index, SourceBlockIndex = 1 - index }
+            })
+        }).Build();
+        byte[] message = Message("multipart/mixed; boundary=X", "7bit",
+            Attachment("X", "application/octet-stream", "part.reversed", new byte[] { 1 }) + "--X--\r\n");
+
+        foreach (string text in new[] { reader.ReadDocument(new byte[] { 1 }, "part.reversed").GetText(), reader.ReadDocument(message, "message.eml").GetText() }) {
+            Assert.InRange(text.IndexOf("First", StringComparison.Ordinal), 0, text.IndexOf("Second", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void MailboxTextKeepsEveryBodyAfterItsOwnHeading() {
         string mailbox = string.Concat(new[] { "One", "Two", "Three" }.Select(name =>
             "From sender@example.test Mon Jan  1 00:00:00 2024\nSubject: Heading " + name + "\n\nBody " + name + "\n\n"));

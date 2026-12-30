@@ -151,6 +151,12 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     private static double Tolerance(double extent) => Math.Min(JoinTolerance, extent * MaximumGapShare);
 
+    /// <summary>
+    /// Whether a matrix value that is close to zero still moves the far edge of the image noticeably. Its size alone does
+    /// not tell, because a page can use a large unit.
+    /// </summary>
+    private static bool IsSlanted(double slant, double extent) => Math.Abs(slant) > Math.Abs(extent) * 0.001D;
+
     private static bool IsNearlyWhole(PdfLogicalPage page, PdfImagePlacement placement, double left, double bottom, double right, double top) {
         double thinEdge = 2D / (page.UserUnit ?? 1D);
         return left - placement.X < thinEdge && placement.X + placement.Width - right < thinEdge &&
@@ -190,10 +196,11 @@ internal static partial class PdfImagePlacementImportPolicy {
 
         // The image fills the unit square of its matrix, with its first row at the top.
         double u1, u2, v1, v2;
-        if (placement.IsAxisAligned) {
+        if (placement.IsAxisAligned && !IsSlanted(placement.B, placement.D) && !IsSlanted(placement.C, placement.A)) {
             (u1, u2) = ((left - placement.E) / placement.A, (right - placement.E) / placement.A);
             (v1, v2) = ((bottom - placement.F) / placement.D, (top - placement.F) / placement.D);
-        } else if (Math.Abs(placement.A) <= GeometryTolerance && Math.Abs(placement.D) <= GeometryTolerance) {
+        } else if (Math.Abs(placement.A) <= GeometryTolerance && Math.Abs(placement.D) <= GeometryTolerance &&
+            !IsSlanted(placement.A, placement.C) && !IsSlanted(placement.D, placement.B)) {
             (u1, u2) = ((bottom - placement.F) / placement.B, (top - placement.F) / placement.B);
             (v1, v2) = ((left - placement.E) / placement.C, (right - placement.E) / placement.C);
         } else {

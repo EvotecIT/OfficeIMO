@@ -143,7 +143,9 @@ internal static partial class EmailReaderProjection {
                 : attachment.OpenContentStream();
             IReadOnlyList<ReaderChunk> nested;
             if (hasHandler) {
-                nested = ReaderNestedContent.ReadDocumentInContainer(stream, readName, attachmentPath, CloneWithoutHashes(options), cancellationToken).Chunks;
+                // The chunks get a position in the message, so they have to be in reading order.
+                nested = OfficeDocumentModelTraversal.OrderChunks(
+                    ReaderNestedContent.ReadDocumentInContainer(stream, readName, attachmentPath, CloneWithoutHashes(options), cancellationToken));
             } else {
                 using (ReaderReadScope.Enter(options, nested: true)) {
                     ReaderNestedContent.ReserveDecodedInput(Encoding.UTF8.GetByteCount(decodedText!));

@@ -253,6 +253,23 @@ public sealed class ReaderPdfContentLossTests {
         Assert.DoesNotContain(source.OcrCandidates, candidate => candidate.AssetId == source.Assets[0].Id);
     }
 
+    [Theory]
+    // Rounding noise in the matrix does not matter, but on a page with a large unit a small value can be a real slant.
+    [InlineData("0.000001", true)]
+    [InlineData("0.0009", false)]
+    public void ASlantedScanIsNotCutAsIfItWereStraight(string slant, bool cut) {
+        foreach (string matrix in new[] { "0.1 " + slant + " 0 0.1 0 0", "0 0.1 -0.1 " + slant + " 0.1 0" }) {
+            byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 0.1 0.1] /UserUnit 6000 /Contents 4 0 R /Resources << /XObject << /A 5 0 R >> >> >>",
+                Stream("q 0 0 0.05 0.1 re W n " + matrix + " cm /A Do Q"), Image('A'));
+
+            OfficeDocumentReadResult result = Read(pdf, ReaderProjection.Full);
+
+            string? id = Assert.Single(result.OcrCandidates).AssetId;
+            Assert.Equal(cut, Assert.Single(result.Assets, asset => asset.Id == id).PayloadBytes != null);
+        }
+    }
+
     [Fact]
     public void ScanTilesAreMeasuredInPointsOnPagesWithALargerUnit() {
         byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
