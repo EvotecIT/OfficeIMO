@@ -475,29 +475,65 @@ internal static partial class PdfWriter {
 
     private sealed class PageStructElement {
         // Source admission order survives deferred serialization and clipping.
-        public PageStructElement? NextNavigationSource { get; set; }
+        public PageStructElement? NextNavigationSource {
+            get => _rare?.NextNavigationSource;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).NextNavigationSource = value; }
+        }
         public bool NavigationSourceRemoved { get; set; }
-        public PdfListNumbering? ListNumbering { get; set; }
+        public PdfListNumbering? ListNumbering {
+            get => _rare?.ListNumbering;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).ListNumbering = value; }
+        }
         public string? StructureElementKey { get; set; }
-        public string? Language { get; set; }
+        public string? Language {
+            get => _rare?.Language;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).Language = value; }
+        }
         public long? LogicalOrder { get; set; }
         public int? MarkedContentId { get; set; }
-        public System.Collections.Generic.List<int>? AdditionalMarkedContentIds { get; set; }
-        public PdfInlineEquation? EquationSource { get; set; }
+        public System.Collections.Generic.List<int>? AdditionalMarkedContentIds {
+            get => _rare?.AdditionalMarkedContentIds;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).AdditionalMarkedContentIds = value; }
+        }
+        public PdfInlineEquation? EquationSource {
+            get => _rare?.EquationSource;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).EquationSource = value; }
+        }
         public string StructureType { get; set; } = "P";
-        public string AlternativeText { get; set; } = string.Empty;
+        public string AlternativeText {
+            get => _rare?.AlternativeText ?? string.Empty;
+            set { if (_rare != null || value.Length != 0) (_rare ??= new RareValues()).AlternativeText = value; }
+        }
         /// <summary>The text in reading order, for content whose glyphs are painted in another order.</summary>
-        public string? ActualText { get; set; }
-        public string TableHeaderScope { get; set; } = string.Empty;
+        public string? ActualText {
+            get => _rare?.ActualText;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).ActualText = value; }
+        }
+        public string TableHeaderScope {
+            get => _rare?.TableHeaderScope ?? string.Empty;
+            set { if (_rare != null || value.Length != 0) (_rare ??= new RareValues()).TableHeaderScope = value; }
+        }
         public int TableColumnSpan { get; set; } = 1;
         public int TableRowSpan { get; set; } = 1;
         public int? ParentElementIndex { get; set; }
         public PageStructElement? ParentElement { get; set; }
         public bool IsLinkLeadingWhitespace { get; set; }
-        public int? AnnotationObjectId { get; set; }
-        public System.Collections.Generic.List<int>? AdditionalAnnotationObjectIds { get; set; }
-        public int? AnnotationStructParentIndex { get; set; }
-        public System.Collections.Generic.List<int>? AdditionalAnnotationStructParentIndexes { get; set; }
+        public int? AnnotationObjectId {
+            get => _rare?.AnnotationObjectId;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).AnnotationObjectId = value; }
+        }
+        public System.Collections.Generic.List<int>? AdditionalAnnotationObjectIds {
+            get => _rare?.AdditionalAnnotationObjectIds;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).AdditionalAnnotationObjectIds = value; }
+        }
+        public int? AnnotationStructParentIndex {
+            get => _rare?.AnnotationStructParentIndex;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).AnnotationStructParentIndex = value; }
+        }
+        public System.Collections.Generic.List<int>? AdditionalAnnotationStructParentIndexes {
+            get => _rare?.AdditionalAnnotationStructParentIndexes;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).AdditionalAnnotationStructParentIndexes = value; }
+        }
         public bool SpansPages { get; set; }
         // A canvas text Span carries no attributes of its own; as the only child of a text
         // container its content can belong to that container directly.
@@ -505,8 +541,14 @@ internal static partial class PdfWriter {
         // A paragraph the source adapter generated for loose text in a table cell, not an authored paragraph.
         public bool IsAnonymousBlock { get; set; }
         public int ObjectId { get; set; }
-        public IReadOnlyList<PdfEmbeddedFile> AssociatedFiles { get; set; } = Array.Empty<PdfEmbeddedFile>();
-        public IReadOnlyList<int> AssociatedFileIds { get; set; } = Array.Empty<int>();
+        public IReadOnlyList<PdfEmbeddedFile> AssociatedFiles {
+            get => _rare?.AssociatedFiles ?? Array.Empty<PdfEmbeddedFile>();
+            set { if (_rare != null || value.Count != 0) (_rare ??= new RareValues()).AssociatedFiles = value; }
+        }
+        public IReadOnlyList<int> AssociatedFileIds {
+            get => _rare?.AssociatedFileIds ?? Array.Empty<int>();
+            set { if (_rare != null || value.Count != 0) (_rare ??= new RareValues()).AssociatedFileIds = value; }
+        }
 
         // Set by LinkStructureTree while the tree is written.
         public LayoutResult.Page? TreePage { get; set; }
@@ -514,15 +556,43 @@ internal static partial class PdfWriter {
         public PageStructElement? TreeParent { get; set; }
         public int TreeChildCount { get; set; }
         /// <summary>Elements that name this one as their parent object, in page and source order.</summary>
-        public System.Collections.Generic.List<PageStructElement>? ReferencedChildren { get; set; }
+        public System.Collections.Generic.List<PageStructElement>? ReferencedChildren {
+            get => _rare?.ReferencedChildren;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).ReferencedChildren = value; }
+        }
         /// <summary>The rows, row groups and cells of a table part, in reading order.</summary>
         public System.Collections.Generic.List<PageStructElement>? TableChildren { get; set; }
         /// <summary>The identifiers of the header cells that apply to this table cell.</summary>
-        public string[]? TableHeaderIds { get; set; }
+        public string[]? TableHeaderIds {
+            get => _rare?.TableHeaderIds;
+            set { if (_rare != null || value != null) (_rare ??= new RareValues()).TableHeaderIds = value; }
+        }
         /// <summary>The parent that writes this merged leaf's marked content; null when the element writes its own object.</summary>
         public PageStructElement? MergedInto { get; set; }
         /// <summary>The merged leaf whose marked content this element writes.</summary>
         public PageStructElement? MergedContent { get; set; }
+
+        // Few elements have any of these, and a tagged table has several elements for each cell.
+        private RareValues? _rare;
+
+        private sealed class RareValues {
+            public PageStructElement? NextNavigationSource;
+            public PdfListNumbering? ListNumbering;
+            public string? Language;
+            public System.Collections.Generic.List<int>? AdditionalMarkedContentIds;
+            public PdfInlineEquation? EquationSource;
+            public string? ActualText;
+            public string AlternativeText = string.Empty;
+            public string TableHeaderScope = string.Empty;
+            public int? AnnotationObjectId;
+            public System.Collections.Generic.List<int>? AdditionalAnnotationObjectIds;
+            public int? AnnotationStructParentIndex;
+            public System.Collections.Generic.List<int>? AdditionalAnnotationStructParentIndexes;
+            public IReadOnlyList<PdfEmbeddedFile> AssociatedFiles = Array.Empty<PdfEmbeddedFile>();
+            public IReadOnlyList<int> AssociatedFileIds = Array.Empty<int>();
+            public System.Collections.Generic.List<PageStructElement>? ReferencedChildren;
+            public string[]? TableHeaderIds;
+        }
     }
 
     private sealed class PageNumberInfo {

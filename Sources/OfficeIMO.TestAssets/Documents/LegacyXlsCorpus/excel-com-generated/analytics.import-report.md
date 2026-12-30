@@ -2635,9 +2635,9 @@ Warnings: 0
 | Drawing | 9 |
 | DrawingGroup | 1 |
 | Object | 8 |
-| RichTextStream | 5 |
-| ShapePropertiesStream | 1 |
-| TextPropertiesStream | 8 |
+| RichTextStream | 1 |
+| ShapePropertiesStream | 8 |
+| TextPropertiesStream | 5 |
 
 ## Drawing Records By Name
 
@@ -2646,9 +2646,9 @@ Warnings: 0
 | MsoDrawing | 9 |
 | MsoDrawingGroup | 1 |
 | Obj | 8 |
-| RichTextStream | 5 |
-| ShapePropsStream | 1 |
-| TextPropsStream | 8 |
+| RichTextStream | 1 |
+| ShapePropsStream | 8 |
+| TextPropsStream | 5 |
 
 ## Drawing Records By Object Type
 
@@ -2710,33 +2710,33 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|0x08A5 | 5 |
-| ShapePropsStream\|0x08A3 | 1 |
-| TextPropsStream\|0x08A4 | 8 |
+| RichTextStream\|0x08A6 | 1 |
+| ShapePropsStream\|0x08A4 | 8 |
+| TextPropsStream\|0x08A5 | 5 |
 
 ## Drawing Future Record Flags
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|Flags:0x0000 | 5 |
-| ShapePropsStream\|Flags:0x0000 | 1 |
-| TextPropsStream\|Flags:0x0000 | 8 |
+| RichTextStream\|Flags:0x0000 | 1 |
+| ShapePropsStream\|Flags:0x0000 | 8 |
+| TextPropsStream\|Flags:0x0000 | 5 |
 
 ## Drawing Future Record Reference States
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|NoRange | 5 |
-| ShapePropsStream\|NoRange | 1 |
-| TextPropsStream\|NoRange | 8 |
+| RichTextStream\|NoRange | 1 |
+| ShapePropsStream\|NoRange | 8 |
+| TextPropsStream\|NoRange | 5 |
 
 ## Drawing Future Record Stream Byte Counts
 
 | Key | Count |
 | --- | --- |
-| RichTextStream\|StreamBytes:16 | 5 |
-| ShapePropsStream\|StreamBytes:12 | 1 |
-| TextPropsStream\|StreamBytes:20 | 8 |
+| RichTextStream\|StreamBytes:283 | 1 |
+| ShapePropsStream\|StreamBytes:20 | 8 |
+| TextPropsStream\|StreamBytes:16 | 5 |
 
 ## Drawing Records By Escher Record Type
 
@@ -3015,9 +3015,9 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| (workbook) | 2 |
+| (workbook) | 1 |
 | PivotSummary | 2 |
-| RevenueChart | 14 |
+| RevenueChart | 15 |
 | SalesData | 14 |
 
 ## Calculation Settings By Kind

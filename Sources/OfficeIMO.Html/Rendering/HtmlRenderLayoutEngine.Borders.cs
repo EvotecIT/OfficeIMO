@@ -179,7 +179,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// Paints a uniform CSS border on an inset centerline while preserving the
     /// original rounded outer contour, including when the border exceeds a radius.
     /// </summary>
-    private static void AddBoxBorderStrokeVisual(
+    private void AddBoxBorderStrokeVisual(
         ICollection<HtmlRenderVisual> visuals,
         double x,
         double y,
@@ -194,6 +194,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double innerWidth = width - inset * 2D;
         double innerHeight = height - inset * 2D;
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
+        var key = new BoxShapeKey(BoxShapeKind.Border, width, height, color, strokeWidth, style, inset);
+        if (SharesBoxShape(radii) && _boxShapes.TryGetValue(key, out OfficeShape? shared)) {
+            visuals.Add(HtmlRenderShape.CreateShared(shared, x, y, visuals.Count, source));
+            return;
+        }
         if (StrokesShapedContour(radii, style, strokeWidth, inset)) {
             inset = 0D;
             innerWidth = width;
@@ -217,7 +222,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.ClipPath = CreateBoxClipPath(width, height, radii);
-        visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
+        if (SharesBoxShape(radii)) KeepBoxShape(key, shape);
+        visuals.Add(HtmlRenderShape.CreateShared(shape, x, y, visuals.Count, source));
     }
 
     private static void AddExpandedStrokeVisual(
@@ -244,7 +250,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         visuals.Add(new HtmlRenderShape(shape, x - expansion, y - expansion, visuals.Count, source: source));
     }
 
-    private static void AddBorderSidePaint(
+    private void AddBorderSidePaint(
         ICollection<HtmlRenderVisual> visuals,
         HtmlBorderEdge edge,
         HtmlRenderBorderSide border,
@@ -280,7 +286,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddBorderSideStroke(visuals, edge, border.Color, strokeWidth, "solid", x + inset, y + inset, innerWidth, innerHeight, innerRadii, edgeSource + "-inner");
     }
 
-    private static void AddThreeDimensionalBorderSidePaint(
+    private void AddThreeDimensionalBorderSidePaint(
         ICollection<HtmlRenderVisual> visuals,
         HtmlBorderEdge edge,
         HtmlRenderBorderSide border,
@@ -336,7 +342,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool IsThreeDimensionalStroke(string style) =>
         style == "groove" || style == "ridge" || style == "inset" || style == "outset";
 
-    private static void AddBorderSideStroke(
+    private void AddBorderSideStroke(
         ICollection<HtmlRenderVisual> visuals,
         HtmlBorderEdge edge,
         OfficeColor color,
@@ -350,7 +356,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string source,
         HtmlRenderBorderInsets? boxBorderInsets = null,
         double insetFraction = 0D) {
-        OfficeShape shape;
+        OfficeShape? shape;
+        bool shares = SharesBoxShape(radii);
+        HtmlRenderBorderInsets keyInsets = boxBorderInsets.GetValueOrDefault();
+        var key = new BoxShapeKey(boxBorderInsets.HasValue ? BoxShapeKind.BoxSide : BoxShapeKind.Side, width, height, color, strokeWidth, style,
+            insetFraction, edge, keyInsets.Left, keyInsets.Top, keyInsets.Right, keyInsets.Bottom);
+        if (shares && _boxShapes.TryGetValue(key, out shape)) {
+            visuals.Add(HtmlRenderShape.CreateShared(shape, x, y, visuals.Count, source));
+            return;
+        }
         if (boxBorderInsets.HasValue) {
             if (StrokesShapedContour(radii, style, strokeWidth, strokeWidth * insetFraction)) {
                 insetFraction = 0D;
@@ -379,7 +393,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
         ApplyStrokeDashStyle(shape, style);
-        visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
+        if (shares) KeepBoxShape(key, shape);
+        visuals.Add(HtmlRenderShape.CreateShared(shape, x, y, visuals.Count, source));
     }
 
     private static IReadOnlyList<OfficePathCommand> CreateBorderSidePath(

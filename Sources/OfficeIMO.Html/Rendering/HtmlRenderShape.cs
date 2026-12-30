@@ -21,6 +21,19 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
         CanExtendFragmentColumnRule = canExtendFragmentColumnRule;
     }
 
+    /// <summary>Creates a visual that keeps <paramref name="shape"/> itself. The caller no longer changes the shape, so equal boxes can share it.</summary>
+    internal static HtmlRenderShape CreateShared(OfficeShape shape, double x, double y, int paintOrder, string? source,
+        bool canExtendFragmentBackground = false, HtmlRenderBorderEdges? fragmentSideBorders = null) =>
+        new(shape, x, y, paintOrder, source, canExtendFragmentBackground, fragmentSideBorders);
+
+    private HtmlRenderShape(OfficeShape shape, double x, double y, int paintOrder, string? source,
+        bool canExtendFragmentBackground, HtmlRenderBorderEdges? fragmentSideBorders)
+        : base(HtmlRenderVisualKind.Shape, x, y, shape.Width, shape.Height, paintOrder, null, source) {
+        _shape = shape;
+        CanExtendFragmentBackground = canExtendFragmentBackground;
+        _fragmentSideBorders = fragmentSideBorders;
+    }
+
     /// <summary>Creates and retains a private line for one resolved collapsed-border stroke.</summary>
     internal static HtmlRenderShape CreateCollapsedBorderStroke(
         bool horizontal, double x, double y, double length, OfficeColor color, double width,

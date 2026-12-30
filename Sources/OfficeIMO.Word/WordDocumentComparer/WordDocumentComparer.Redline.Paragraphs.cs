@@ -42,6 +42,7 @@ namespace OfficeIMO.Word {
             deletedCopies = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
+            targetParagraphs.KeepEndProperties();
             var rewrittenParagraphs = new HashSet<int>();
             var trackedTextBoxNodes = new HashSet<OfficeXmlNode>();
             var gaps = new ParagraphGapSimilarity(result, sourceDocument, targetDocument, sourceParagraphs, targetParagraphs);
@@ -110,9 +111,10 @@ namespace OfficeIMO.Word {
                     if (part[index].Paragraph == last) lastEntry = part[index];
                 }
                 if (lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry)) return true;
-                // When a removed block ends with an empty paragraph, its final mark can survive.
-                // Keep the new text ahead of the block instead of pairing it with a paragraph inside it.
-                return (replacedBlock || replacedTail) && IsBodySibling(sourceEntry.Paragraph) && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
+                if (bodyEnd == null || !IsBodySibling(bodyEnd.Paragraph) || !IsBodySibling(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(bodyEnd) >= 0) return false;
+                // The removed text's last mark can end the story, so several new paragraphs go ahead of the removed ones.
+                // A single new paragraph shares the first removed one, as in Word's compare.
+                return replacedBlock || replacedTail || lastEntry.LocalIndex > 0 && !deletedParagraphPlaces.IsMatched(part[lastEntry.LocalIndex - 1]);
             }
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
@@ -2213,6 +2215,18 @@ namespace OfficeIMO.Word {
         /// <summary>The paragraphs of a document's stories in order, with each story's own paragraphs listed once.</summary>
         private sealed class RedlineParagraphList : List<RedlineParagraphEntry> {
             private Dictionary<string, List<RedlineParagraphEntry>>? _stories;
+
+            /// <summary>The formatting of each story's last paragraph, by the story's container, as it was before any change was tracked.</summary>
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> EndProperties { get; } = new();
+
+            /// <summary>Keeps <see cref="EndProperties"/>. A story that doesn't end with a paragraph has none.</summary>
+            internal void KeepEndProperties() {
+                foreach (OfficeXmlNode container in this.Select(entry => entry.Container).Distinct()) {
+                    OfficeXmlNode last = container.LastChild;
+                    while (last.Exists && (last.Is(W, "sectPr") || IsParagraphNeighbor(last))) last = last.PreviousSibling;
+                    if (last.Is(W, "p")) EndProperties[container] = last.Child(W, "pPr").Exists ? last.Child(W, "pPr").Clone() : default;
+                }
+            }
 
             /// <summary>The paragraphs of one story. Call it only when the list is complete.</summary>
             internal IReadOnlyList<RedlineParagraphEntry> Story(string partKey) {
