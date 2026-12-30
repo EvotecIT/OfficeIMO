@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         private const double WorksheetHeadingHeight = 22D;
         private const double WorksheetEdgeBorderRoom = 1.5D;
+        private const int MaximumKeptChartRenderings = 32;
 
         private static void AddWorksheetCanvasPages(
             PdfCore.PdfDocument pdf,
@@ -51,22 +52,31 @@ namespace OfficeIMO.Excel.Pdf {
                         WorksheetScenePage scenePage = pages[pageIndex];
                         WorksheetSceneTile tile = scenePage.Tile;
                         bool firstPageForSheet = areaIndex == 0 && pageIndex == 0;
-                        Action<PdfCore.PdfPageCanvas> compose = canvas => RenderWorksheetScene(
+                        void Compose(PdfCore.PdfPageCanvas canvas, bool chartsOnly) => RenderWorksheetScene(
                             canvas, plan, scenePage.Chunk, options, sheetDestinations, cellDestinations,
                             defaultFontFamily, margins, availableWidth, availableHeight, worksheetScale,
                             headingHeight, firstPageForSheet, dateSystem,
-                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height);
-                        if (composeWhileSaving && !tile.HasChartsOrDrawings) page.DeferredCanvas(compose);
-                        else page.Canvas(compose);
+                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height, chartsOnly: chartsOnly);
+                        if (!composeWhileSaving) {
+                            page.Canvas(canvas => Compose(canvas, chartsOnly: false));
+                            continue;
+                        }
+                        // Drawing a chart can report findings, which belong to the conversion. New charts are drawn now for those
+                        // and dropped, then drawn again with the rest of their page when the writer reaches it.
+                        if (tile.HasCharts && plan.ReportedCharts.Count < plan.Charts.Count) {
+                            options.CancellationToken.ThrowIfCancellationRequested();
+                            Compose(new PdfCore.PdfPageCanvas(), chartsOnly: true);
+                        }
+                        page.DeferredCanvas(canvas => Compose(canvas, chartsOnly: false));
                     }
                 }
             });
         }
 
         /// <summary>
-        /// Whether the pages of cells and pictures are composed when the PDF writer reaches them and then dropped, instead of
-        /// before the first is written. Composing a chart, a drawing or custom insets can report findings, which belong to the
-        /// conversion, so pages with a chart or drawing and all pages of a sheet with custom insets are composed up front.
+        /// Whether pages are composed when the PDF writer reaches them and then dropped, instead of before the first is written.
+        /// Fitting numbers to custom insets reports findings, which belong to the conversion, so a workbook with custom insets
+        /// is composed up front.
         /// </summary>
         private static bool ComposesPagesWhileSaving(ExcelPdfExportOptions options) =>
             options.SavesModelOnce && options.WorksheetCellInsets == null;
@@ -88,7 +98,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelDateSystem dateSystem,
             double tileOffsetX = 0D,
             double tileOffsetY = 0D, double tileWidth = double.PositiveInfinity, double tileHeight = double.PositiveInfinity,
-            PositionedWorksheetGrid? positioned = null) {
+            PositionedWorksheetGrid? positioned = null, bool chartsOnly = false) {
             double sceneX = margins.Left.ToPoints() + (positioned?.Left ?? 0D);
             double sceneY = margins.Top.ToPoints() + headingHeight + (positioned?.Top ?? 0D);
             if (firstPageForSheet) {
@@ -171,7 +181,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             void PaintScene(PdfCore.PdfPageCanvas target) {
-                if (pageData != null && cellsVisible) {
+                if (pageData != null && cellsVisible && !chartsOnly) {
                     SheetExportData data = pageData;
                     int[] pageRows = Enumerable.Range(0, chunk.RowIndexes.Count).ToArray();
                     PdfCore.PdfTableStyle tableStyle = CreateWorksheetSceneTableStyle(plan, data, chunk, options, paintColumnWidths, rowHeights, scale);
@@ -229,11 +239,11 @@ namespace OfficeIMO.Excel.Pdf {
                             x < windowRight && x + width > objectClipX && y < windowBottom && y + height > objectClipY;
                         // Pictures, charts and shapes share one drawing layer, so a panel behind a chart is painted first.
                         var layer = new List<(int Order, int Member, Action Add)>();
-                        foreach (WorksheetImageExportData image in plan.Images)
+                        if (!chartsOnly) foreach (WorksheetImageExportData image in plan.Images)
                             layer.Add((image.Order, 0, () => AddWorksheetSceneImage(objects, plan, image, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
                         foreach (WorksheetChartExportData chart in plan.Charts)
                             layer.Add((chart.Order, chart.GroupMember, () => AddWorksheetSceneChart(objects, plan, chart, chunk, options, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
-                        foreach (var drawing in plan.DrawingObjects)
+                        if (!chartsOnly) foreach (var drawing in plan.DrawingObjects)
                             layer.Add((drawing.Order, drawing.GroupMember, () => AddWorksheetSceneDrawingObject(objects, plan, drawing, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
                         foreach (var item in layer.OrderBy(item => item.Order).ThenBy(item => item.Member)) item.Add();
                     });
@@ -592,10 +602,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return;
             }
 
-            // A chart that continues across pages is rendered and reported once.
+            // A chart that continues across pages is reported once, and rendered once while its pages follow each other.
             if (!plan.ChartRenderings.TryGetValue(chart, out OfficeDrawing? rendering)) {
                 rendering = RenderChart(options, plan.SheetName, snapshot,
-                    CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true));
+                    CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true), report: plan.ReportedCharts.Add(chart));
+                if (plan.ChartRenderings.Count >= MaximumKeptChartRenderings) plan.ChartRenderings.Clear();
                 plan.ChartRenderings[chart] = rendering;
             }
 

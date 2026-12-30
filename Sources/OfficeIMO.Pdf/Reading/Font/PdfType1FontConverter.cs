@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
@@ -340,7 +341,7 @@ internal static partial class PdfType1FontConverter {
             foreach (var segment in _segments) {
                 double[] points = segment.Points;
                 if (segment.Kind == 0) {
-                    if (!widthWritten) { PdfType2CharStringNumber.Write(output, width); widthWritten = true; }
+                    if (!widthWritten) { OfficeType2CharStringNumber.Write(output, width); widthWritten = true; }
                     WriteDelta(output, points[0], points[1], ref currentX, ref currentY);
                     output.WriteByte(21);
                 } else if (segment.Kind == 1) {
@@ -353,15 +354,15 @@ internal static partial class PdfType1FontConverter {
                     output.WriteByte(8);
                 }
             }
-            if (!widthWritten) PdfType2CharStringNumber.Write(output, width);
+            if (!widthWritten) OfficeType2CharStringNumber.Write(output, width);
             output.WriteByte(14);
             return output.ToArray();
         }
 
         private static void WriteDelta(MemoryStream output, double x, double y, ref double currentX, ref double currentY) {
             double qx = Quantize(x), qy = Quantize(y);
-            PdfType2CharStringNumber.Write(output, qx - currentX);
-            PdfType2CharStringNumber.Write(output, qy - currentY);
+            OfficeType2CharStringNumber.Write(output, qx - currentX);
+            OfficeType2CharStringNumber.Write(output, qy - currentY);
             currentX = qx;
             currentY = qy;
         }

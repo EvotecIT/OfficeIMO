@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5203,
+  "packages": [
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Saving a large workbook as PDF needs less memory when shapes or charts appear on many pages, or when pivot tables are calculated for the PDF. In our tests the peak was about 25% to 45% lower, with identical files and warnings."
+}

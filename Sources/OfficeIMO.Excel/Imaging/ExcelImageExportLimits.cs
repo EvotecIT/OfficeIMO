@@ -7,6 +7,13 @@ namespace OfficeIMO.Excel {
         internal const int MaximumAnchorExtentPixels = 16_384;
         internal const double MaximumStrokeWidth = 64D;
 
+        /// <summary>Whether a stored offset or size, in EMUs, is beyond the 32-bit range that Office keeps for drawings.</summary>
+        internal static bool IsOutOfRange(long emus) => emus is > int.MaxValue or < -int.MaxValue;
+
+        /// <summary>The same for the stored text, whose number can be longer than any integer. Text that is no number is in range.</summary>
+        internal static bool IsOutOfRange(string? emus) =>
+            double.TryParse(emus, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out double value) && Math.Abs(value) > int.MaxValue;
+
         internal static int ExtentPixels(OfficeLength value) {
             if (value <= OfficeLength.Zero) return 0;
             double pixels = Math.Max(1D, Math.Round(value.ToPixels()));

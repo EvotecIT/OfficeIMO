@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel {
         public OfficeLength Height { get; }
         /// <summary>Whether the drawing crops the picture or changes its colors. The bytes hold the picture without that.</summary>
         internal bool HasPictureEffects { get; set; }
+        /// <summary>Whether the stored size is larger than any drawing can have, so that outputs leave the picture out.</summary>
+        internal bool IsOutOfRange => ExcelImageExportLimits.IsOutOfRange(Width.ToEmus()) || ExcelImageExportLimits.IsOutOfRange(Height.ToEmus());
         internal long SourceByteCount => _bytes.LongLength;
     }
 }

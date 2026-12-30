@@ -42,6 +42,29 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
     }
 
     [Fact]
+    public void AChartThatStartsBesideTheSheetIsLeftOutAlone() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        sheet.CellValue(1, 1, "Name");
+        sheet.CellValue(1, 2, "Value");
+        sheet.CellValue(2, 1, "One");
+        sheet.CellValue(2, 2, 1);
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 4, Column = 2 });
+        using var saved = new MemoryStream();
+        source.Save(saved, ExcelFileFormat.Xls);
+        byte[] bytes = saved.ToArray();
+        // The start column follows the header of the client anchor record and its flags.
+        int anchor = bytes.AsSpan().IndexOf(new byte[] { 0x00, 0x00, 0x10, 0xF0, 0x12, 0x00, 0x00, 0x00 });
+        Assert.True(anchor > 0);
+        bytes[anchor + 10] = bytes[anchor + 11] = 0xFF;
+
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(bytes), new LegacyXlsImportOptions { ReportUnsupportedContent = true });
+        Assert.Equal("One", import.Document.Sheets[0].Cell(2, 1).GetValue<string>());
+        Assert.Empty(import.Document.Sheets[0].Charts);
+        Assert.Contains(import.Workbook.UnsupportedFeatures, feature => feature.Code == "xls-biff-feature-embedded-chart-unprojected");
+    }
+
+    [Fact]
     public void StrictConversionPreservesTheWorksheetChartMeaningObservedByExcel() {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts");
         using var oracle = SpreadsheetDocument.Open(Path.Combine(fixtures, "WorkshopCharts.xlsx"), false);

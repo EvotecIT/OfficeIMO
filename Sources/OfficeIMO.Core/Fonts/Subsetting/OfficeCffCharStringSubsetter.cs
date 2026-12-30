@@ -1,4 +1,6 @@
-namespace OfficeIMO.Pdf;
+using System.Text;
+
+namespace OfficeIMO.Drawing;
 
 /// <summary>
 /// Rewrites a CFF1 CharStrings INDEX while preserving glyph identifiers.
@@ -9,37 +11,37 @@ namespace OfficeIMO.Pdf;
 /// retained, and unused programs become the minimal Type 2 <c>endchar</c> program. Local and global
 /// subroutines remain intact because retained programs may reference them.
 /// </remarks>
-internal static class PdfCffCharStringSubsetter {
+internal static class OfficeCffCharStringSubsetter {
     private const byte Type2EndChar = 14;
 
-    internal static PdfCffCharStringSubset Create(byte[] cffData, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount) {
-        Guard.NotNull(cffData, nameof(cffData));
-        Guard.NotNull(usedGlyphIds, nameof(usedGlyphIds));
+    internal static OfficeCffCharStringSubset Create(byte[] cffData, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount) {
+        ArgumentNullException.ThrowIfNull(cffData);
+        ArgumentNullException.ThrowIfNull(usedGlyphIds);
 
         try {
             if (cffData.Length < 4 || cffData[0] != 1) {
-                return PdfCffCharStringSubset.Unsupported(cffData, "Only CFF1 data can be subset through the OpenType CFF path.");
+                return OfficeCffCharStringSubset.Unsupported(cffData, "Only CFF1 data can be subset through the OpenType CFF path.");
             }
 
             int headerSize = cffData[2];
             if (headerSize < 4 || headerSize > cffData.Length) {
-                return PdfCffCharStringSubset.Unsupported(cffData, "The CFF header size is invalid.");
+                return OfficeCffCharStringSubset.Unsupported(cffData, "The CFF header size is invalid.");
             }
 
             CffIndex nameIndex = ReadIndex(cffData, headerSize);
             CffIndex topDictionaryIndex = ReadIndex(cffData, nameIndex.EndOffset);
             if (topDictionaryIndex.Count != 1) {
-                return PdfCffCharStringSubset.Unsupported(cffData, "Only single-font CFF1 data can be subset.");
+                return OfficeCffCharStringSubset.Unsupported(cffData, "Only single-font CFF1 data can be subset.");
             }
 
             int charStringsOffset = FindTopDictionaryInteger(cffData, topDictionaryIndex.GetObject(0), 17);
             if (charStringsOffset <= 0 || charStringsOffset >= cffData.Length) {
-                return PdfCffCharStringSubset.Unsupported(cffData, "The CFF Top DICT does not expose a valid CharStrings offset.");
+                return OfficeCffCharStringSubset.Unsupported(cffData, "The CFF Top DICT does not expose a valid CharStrings offset.");
             }
 
             CffIndex charStrings = ReadIndex(cffData, charStringsOffset);
             if (charStrings.Count != expectedGlyphCount) {
-                return PdfCffCharStringSubset.Unsupported(
+                return OfficeCffCharStringSubset.Unsupported(
                     cffData,
                     "The CFF CharStrings count does not match the OpenType glyph count.");
             }
@@ -48,7 +50,7 @@ internal static class PdfCffCharStringSubsetter {
             for (int index = 0; index < usedGlyphIds.Count; index++) {
                 int glyphId = usedGlyphIds[index];
                 if (glyphId < 0 || glyphId >= charStrings.Count) {
-                    return PdfCffCharStringSubset.Unsupported(cffData, "A used glyph identifier is outside the CFF CharStrings range.");
+                    return OfficeCffCharStringSubset.Unsupported(cffData, "A used glyph identifier is outside the CFF CharStrings range.");
                 }
 
                 retainedGlyphIds.Add(glyphId);
@@ -56,11 +58,11 @@ internal static class PdfCffCharStringSubsetter {
 
             int prunedGlyphCount = charStrings.Count - retainedGlyphIds.Count;
             if (prunedGlyphCount <= 0) {
-                return PdfCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength);
+                return OfficeCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength);
             }
 
-            if (!PdfCffCidSubsetter.CanPruneOpenTypeCharStrings(cffData, topDictionaryIndex, charStrings, retainedGlyphIds)) {
-                return PdfCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength,
+            if (!OfficeCffCidSubsetter.CanPruneOpenTypeCharStrings(cffData, topDictionaryIndex, charStrings, retainedGlyphIds)) {
+                return OfficeCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength,
                     "the retained glyph dependencies require preserving the source CFF data");
             }
 
@@ -76,13 +78,13 @@ internal static class PdfCffCharStringSubsetter {
 
             byte[] subsetIndex = BuildIndex(programs, subsetProgramBytes);
             if (subsetIndex.Length > charStrings.TotalLength) {
-                return PdfCffCharStringSubset.Unsupported(cffData, "The rewritten CFF CharStrings INDEX grew beyond its original bounds.");
+                return OfficeCffCharStringSubset.Unsupported(cffData, "The rewritten CFF CharStrings INDEX grew beyond its original bounds.");
             }
 
             byte[] subsetData = cffData.ToArray();
             Array.Clear(subsetData, charStrings.StartOffset, charStrings.TotalLength);
             Buffer.BlockCopy(subsetIndex, 0, subsetData, charStrings.StartOffset, subsetIndex.Length);
-            return PdfCffCharStringSubset.Subset(
+            return OfficeCffCharStringSubset.Subset(
                 subsetData,
                 charStrings.Count,
                 retainedGlyphIds.Count,
@@ -92,7 +94,7 @@ internal static class PdfCffCharStringSubsetter {
                 charStrings.TotalLength,
                 subsetIndex.Length);
         } catch (Exception exception) when (IsCffDataException(exception)) {
-            return PdfCffCharStringSubset.Unsupported(cffData, exception.Message);
+            return OfficeCffCharStringSubset.Unsupported(cffData, exception.Message);
         }
     }
 
@@ -372,8 +374,8 @@ internal static class PdfCffCharStringSubsetter {
     }
 }
 
-internal sealed class PdfCffCharStringSubset {
-    private PdfCffCharStringSubset(
+internal sealed class OfficeCffCharStringSubset {
+    private OfficeCffCharStringSubset(
         byte[] data,
         bool isSubset,
         string? unsupportedReason,
@@ -407,12 +409,12 @@ internal sealed class PdfCffCharStringSubset {
     internal int OriginalIndexBytes { get; }
     internal int SubsetIndexBytes { get; }
 
-    internal static PdfCffCharStringSubset Subset(byte[] data, int glyphCount, int retainedGlyphCount, int prunedGlyphCount, int originalProgramBytes, int subsetProgramBytes, int originalIndexBytes, int subsetIndexBytes) =>
+    internal static OfficeCffCharStringSubset Subset(byte[] data, int glyphCount, int retainedGlyphCount, int prunedGlyphCount, int originalProgramBytes, int subsetProgramBytes, int originalIndexBytes, int subsetIndexBytes) =>
         new(data, true, null, glyphCount, retainedGlyphCount, prunedGlyphCount, originalProgramBytes, subsetProgramBytes, originalIndexBytes, subsetIndexBytes);
 
-    internal static PdfCffCharStringSubset Unchanged(byte[] data, int glyphCount, int programBytes, string? reason = null) =>
+    internal static OfficeCffCharStringSubset Unchanged(byte[] data, int glyphCount, int programBytes, string? reason = null) =>
         new(data.ToArray(), false, reason, glyphCount, glyphCount, 0, programBytes, programBytes, 0, 0);
 
-    internal static PdfCffCharStringSubset Unsupported(byte[] data, string reason) =>
+    internal static OfficeCffCharStringSubset Unsupported(byte[] data, string reason) =>
         new(data.ToArray(), false, reason, 0, 0, 0, 0, 0, 0, 0);
 }

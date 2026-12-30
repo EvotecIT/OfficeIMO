@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
 
@@ -20,6 +21,12 @@ namespace OfficeIMO.Excel {
             HeaderFooterTextChrome chrome,
             string source,
             List<OfficeDiagnostic> diagnostics) {
+            int outOfRange = new[] { chrome.HeaderLeftImage, chrome.HeaderCenterImage, chrome.HeaderRightImage, chrome.FooterLeftImage, chrome.FooterCenterImage, chrome.FooterRightImage }
+                .Count(static image => image is { IsOutOfRange: true });
+            if (outOfRange > 0) {
+                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported,
+                    outOfRange.ToString(CultureInfo.InvariantCulture) + " header/footer picture(s) were omitted because their size is larger than any drawing can have.", source));
+            }
             if (chrome.HeaderLeftImage != null ||
                 chrome.HeaderCenterImage != null ||
                 chrome.HeaderRightImage != null ||
@@ -64,7 +71,7 @@ namespace OfficeIMO.Excel {
             List<OfficeDiagnostic> diagnostics,
             string diagnosticSource,
             CancellationToken cancellationToken) {
-            if (image == null) {
+            if (image == null || image.IsOutOfRange) {
                 return;
             }
             (double x, double y, double width, double height) = ResolveHeaderFooterImageBox(image, zone, bandTop, bandHeight, scale, alignment);
@@ -106,7 +113,7 @@ namespace OfficeIMO.Excel {
             IOfficeRasterImageCodec imageCodec,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (image == null || !OfficeSvgImageRenderer.TryCreateDataUri(image.ContentType, image.Bytes, null, imageCodec, out string dataUri)) {
+            if (image == null || image.IsOutOfRange || !OfficeSvgImageRenderer.TryCreateDataUri(image.ContentType, image.Bytes, null, imageCodec, out string dataUri)) {
                 return;
             }
             cancellationToken.ThrowIfCancellationRequested();

@@ -121,7 +121,7 @@ internal static class PdfBlankSpaceFont {
         Write16(tables["head"], 50, 1);
         Write16(tables["hhea"], 10, widest);
         Write16(tables["hhea"], 34, glyphCount);
-        tables["cmap"] = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
+        tables["cmap"] = OfficeOpenTypeCmap.BuildUnicodeCmap(mappings);
         tables["glyf"] = new byte[4];
         tables["hmtx"] = metrics;
         tables["loca"] = new byte[(glyphCount + 1) * 4];

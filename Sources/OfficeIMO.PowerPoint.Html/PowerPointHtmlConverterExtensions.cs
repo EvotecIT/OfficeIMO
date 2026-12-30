@@ -145,7 +145,9 @@ public static partial class PowerPointHtmlConverterExtensions {
         body.Append("<div class=\"officeimo-shared-slide-snapshot\" data-officeimo-visual-owner=\"OfficeIMO.Core\" data-officeimo-snapshot-diagnostics=\"")
             .Append(snapshot.Diagnostics.Count.ToString(CultureInfo.InvariantCulture))
             .Append("\">")
-            .Append(OfficeDrawingSvgExporter.ToSvg(snapshot.Drawing))
+            .Append(OfficeDrawingSvgExporter.ToSvg(snapshot.Drawing,
+                // Each slide embeds the fonts of its own text, so the slides of one page keep them apart.
+                resourceIdPrefix: "slide-" + slideNumber.ToString(CultureInfo.InvariantCulture) + "-"))
             .Append("</div>");
         foreach (OfficeDiagnostic diagnostic in snapshot.Diagnostics) {
             imageDiagnostics.Add(diagnostic);

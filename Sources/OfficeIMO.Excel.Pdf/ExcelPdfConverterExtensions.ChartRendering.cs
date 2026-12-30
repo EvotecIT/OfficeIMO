@@ -29,10 +29,11 @@ namespace OfficeIMO.Excel.Pdf {
 
         // Draws a worksheet chart and reports what the renderer approximates and any drawing quality issues.
         private static OfficeDrawing RenderChart(ExcelPdfExportOptions options, string sheetName, ExcelChartInfo snapshot,
-            OfficeChartSnapshot chart) {
+            OfficeChartSnapshot chart, bool report = true) {
             var diagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart,
                 new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas, Culture = options.Culture }, diagnostics);
+            if (!report) return drawing;
             foreach (OfficeDiagnostic diagnostic in diagnostics)
                 AddWarning(options, sheetName, diagnostic.Code, diagnostic.Message, diagnostic.LossKind);
             AddChartQualityWarning(options, sheetName, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing));

@@ -43,7 +43,8 @@ namespace OfficeIMO.Excel {
             out ExcelRasterRenderState rasterState,
             CancellationToken cancellationToken = default,
             OfficeImageExportEncodingBudget? encodingBudget = null,
-            long? maximumSvgUtf8Bytes = null) {
+            long? maximumSvgUtf8Bytes = null,
+            bool embedSvgFonts = true) {
             ExcelRasterRenderState resolvedState = default;
             OfficeImageExportEncodingBudget? resolvedEncodingBudget = encodingBudget;
             if (format == OfficeImageExportFormat.Svg &&
@@ -55,7 +56,7 @@ namespace OfficeIMO.Excel {
             OfficeImageExportResult result = OfficeImageExportExecutionScope.Run(
                 options,
                 cancellationToken,
-                token => RenderCore(snapshot, format, options, rasterPlanningFormat, finalOutput, out resolvedState, token, resolvedEncodingBudget, maximumSvgUtf8Bytes));
+                token => RenderCore(snapshot, format, options, rasterPlanningFormat, finalOutput, out resolvedState, token, resolvedEncodingBudget, maximumSvgUtf8Bytes, embedSvgFonts));
             rasterState = resolvedState;
             return result;
         }
@@ -69,7 +70,8 @@ namespace OfficeIMO.Excel {
             out ExcelRasterRenderState rasterState,
             CancellationToken cancellationToken,
             OfficeImageExportEncodingBudget? encodingBudget,
-            long? maximumSvgUtf8Bytes) {
+            long? maximumSvgUtf8Bytes,
+            bool embedSvgFonts) {
             cancellationToken.ThrowIfCancellationRequested();
             List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             if (format == OfficeImageExportFormat.Svg) {
@@ -80,11 +82,11 @@ namespace OfficeIMO.Excel {
                 if (encodingBudget != null) {
                     svgBytes = encodingBudget.EncodeWithinRemainingBudget(
                         remaining => EncodeSvgWithinLimit(
-                            RenderSvg(snapshot, svgOptions, diagnostics, cancellationToken, remaining),
+                            RenderSvg(snapshot, svgOptions, diagnostics, cancellationToken, remaining, embedSvgFonts),
                             remaining),
                         cancellationToken);
                 } else {
-                    string svg = RenderSvg(snapshot, svgOptions, diagnostics, cancellationToken, maximumSvgUtf8Bytes);
+                    string svg = RenderSvg(snapshot, svgOptions, diagnostics, cancellationToken, maximumSvgUtf8Bytes, embedSvgFonts);
                     cancellationToken.ThrowIfCancellationRequested();
                     svgBytes = maximumSvgUtf8Bytes.HasValue
                         ? EncodeSvgWithinLimit(svg, maximumSvgUtf8Bytes.Value)
@@ -202,14 +204,19 @@ namespace OfficeIMO.Excel {
             return image;
         }
 
+        /// <summary>Renders a range. A part of a composed page leaves the fonts to the page, which embeds them once.</summary>
         internal static string RenderSvg(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
             List<OfficeDiagnostic>? diagnostics = null,
             CancellationToken cancellationToken = default,
-            long? maximumUtf8Bytes = null) {
+            long? maximumUtf8Bytes = null,
+            bool embedFonts = true) {
             try {
-                return RenderSvgCore(snapshot, options, diagnostics, cancellationToken, maximumUtf8Bytes);
+                string svg = RenderSvgCore(snapshot, options, diagnostics, cancellationToken, maximumUtf8Bytes);
+                return embedFonts
+                    ? OfficeDrawingSvgExporter.EmbedFonts(svg, options.Fonts, options.SvgResourceIdPrefix, maximumUtf8Bytes, cancellationToken)
+                    : svg;
             } catch (ArgumentOutOfRangeException) when (maximumUtf8Bytes.HasValue) {
                 throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeOutputOptions.MaxOutputBytes),
@@ -238,8 +245,6 @@ namespace OfficeIMO.Excel {
                 .AppendNumberAttribute("height", height)
                 .AppendAttribute("viewBox", "0 0 " + Number(width) + " " + Number(height))
                 .Append('>'));
-            AppendSvgFragment(builder, budget, fragment =>
-                OfficeDrawingSvgExporter.AppendEmbeddedFonts(fragment, options.Fonts, cancellationToken));
             AppendSvgFragment(builder, budget, fragment => {
                 var backgroundAttributes = new StringBuilder();
                 backgroundAttributes.AppendPaintAttribute("fill", options.BackgroundColor);
@@ -441,7 +446,8 @@ namespace OfficeIMO.Excel {
                 OfficeSvgSizeUnit.Point,
                 imageCodec: null,
                 resourceIdPrefix: null,
-                cancellationToken);
+                cancellationToken,
+                embedFonts: false);
             builder.AppendNestedSvg(
                 chart.X * scale,
                 chart.Y * scale,

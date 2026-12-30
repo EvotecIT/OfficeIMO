@@ -11,6 +11,9 @@ public sealed partial class PdfHeaderBuilder {
     private PdfHeaderFooter FirstPage => _opts.PageSetup.FirstPageHeader;
     private PdfHeaderFooter EvenPages => _opts.PageSetup.EvenPageHeader;
 
+    /// <summary>The widest text set so far in one zone, on any page. Page numbers count as long ones.</summary>
+    internal double MeasureTextWidth(OfficeAlignment alignment) => PdfWriter.MeasureWidestHeaderFooterText(_opts, alignment, isHeader: true);
+
     /// <summary>Sets <see cref="PdfHeaderFooter.Alignment"/> of the header text.</summary>
     public PdfHeaderBuilder Alignment(OfficeAlignment alignment) { Running.Alignment = alignment; return this; }
     /// <summary>Sets <see cref="PdfHeaderFooter.Color"/> of the header text.</summary>

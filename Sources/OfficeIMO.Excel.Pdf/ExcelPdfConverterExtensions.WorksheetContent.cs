@@ -72,6 +72,11 @@ namespace OfficeIMO.Excel.Pdf {
                     filter.HiddenDrawings++;
                     continue;
                 }
+                if (image.HasBrokenAnchor) {
+                    AddWarning(options, sheetName, "worksheet-image",
+                        $"Worksheet image '{image.Name}' was not exported because {ExcelDrawingAnchorGeometry.BrokenAnchorReason}.", OfficeConversionLossKind.Omission);
+                    continue;
+                }
                 int row = cells.Row, column = cells.Column;
                 (double X, double Y)? absolute = null;
                 if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {

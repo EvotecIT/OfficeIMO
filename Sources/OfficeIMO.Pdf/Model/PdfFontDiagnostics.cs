@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
@@ -69,7 +70,7 @@ internal static class PdfFontDiagnostics {
         Guard.NotNull(font, nameof(font));
         Guard.NotNull(compactFontFile, nameof(compactFontFile));
         IReadOnlyList<int> usedGlyphIds = font.GetUsedGlyphIds();
-        PdfCffCharStringSubset? charStringSubset = compactFontFile.CharStringSubset;
+        OfficeCffCharStringSubset? charStringSubset = compactFontFile.CharStringSubset;
         if (charStringSubset?.IsSubset == true) {
             return Array.Empty<PdfFontEmbeddingDiagnostic>();
         }
