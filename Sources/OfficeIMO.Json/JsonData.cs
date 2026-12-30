@@ -373,6 +373,13 @@ public sealed class JsonData {
         return text.ToString();
     }
 
+    /// <summary>Writes compact JSON with the number text that <see cref="JsonDataParser.KeepNumberText"/> kept, so 1.50 stays 1.50.</summary>
+    internal string ToStringWithNumberText() {
+        using var text = new JsonTextBuilder(int.MaxValue);
+        Write(text, this, numberText: true);
+        return text.ToString();
+    }
+
     /// <summary>Writes the value as compact JSON, cut to <paramref name="limit"/> characters with an ellipsis, without writing the rest.</summary>
     internal string ToString(int limit) {
         using var text = new JsonTextBuilder(limit);
@@ -552,12 +559,13 @@ public sealed class JsonData {
     };
 
     /// <summary>Appends the value as compact JSON; stops and returns false once the text is longer than its limit.</summary>
-    private static bool Write(JsonTextBuilder text, JsonData value) {
+    private static bool Write(JsonTextBuilder text, JsonData value, bool numberText = false) {
         switch (value.Kind) {
             case JsonDataKind.Null: return text.Append("null");
             case JsonDataKind.Boolean: return text.Append(value._bits != 0 ? "true" : "false");
             case JsonDataKind.String: return text.AppendQuoted(value.Text);
             case JsonDataKind.Number:
+                if (numberText && value.Source is string number) return text.Append(number);
                 // With more places a number can need an exponent.
                 if (value._form == NumberForm.Small && value._small <= 6) return text.AppendNumber(value._bits, value._small);
                 return value.HasExact ? text.Append(value.Exact.ToString()) : text.AppendQuoted(value.DoubleValue.ToString(CultureInfo.InvariantCulture));
@@ -566,7 +574,7 @@ public sealed class JsonData {
                 text.Append('[');
                 for (int i = 0; i < items.Length; i++) {
                     if (i > 0) text.Append(',');
-                    if (!Write(text, items[i])) return false;
+                    if (!Write(text, items[i], numberText)) return false;
                 }
                 return text.Append(']');
             default:
@@ -576,7 +584,7 @@ public sealed class JsonData {
                     if (i > 0) text.Append(',');
                     if (!text.AppendQuoted(properties[i].Key)) return false;
                     text.Append(':');
-                    if (!Write(text, properties[i].Value)) return false;
+                    if (!Write(text, properties[i].Value, numberText)) return false;
                 }
                 return text.Append('}');
         }

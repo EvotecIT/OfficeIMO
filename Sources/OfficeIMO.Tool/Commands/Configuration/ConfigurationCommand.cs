@@ -54,7 +54,7 @@ in the result must validate before the command prints or writes the patch.
             JsonSchema? schema = options.Schema is null ? null : OfficeConfigurationValidation.LoadSchema(options.Schema);
             string? patch = options.Patch is null ? null : await ReadPatchAsync(options.Patch, cancellationToken).ConfigureAwait(false);
             if (json) {
-                JsonData data = await ReadJsonAsync(options.Input, "JSON file", cancellationToken).ConfigureAwait(false);
+                JsonData data = CreateParser(options.Input, await ReadJsonAsync(options.Input, "JSON file", cancellationToken).ConfigureAwait(false), cancellationToken).ParseDocument();
                 return await FinishAsync(options, [schema!.Validate(data)], null, null, null,
                     static (_, _) => Task.CompletedTask, output, error, cancellationToken).ConfigureAwait(false);
             }
@@ -201,16 +201,23 @@ in the result must validate before the command prints or writes the patch.
         if (valid) await output.WriteLineAsync(FormattableString.Invariant($"{options.Input}: {results.Count} document(s) valid.")).ConfigureAwait(false);
     }
 
-    private static async Task<string> ReadPatchAsync(string path, CancellationToken cancellationToken) =>
-        (await ReadJsonAsync(path, "JSON patch", cancellationToken).ConfigureAwait(false)).ToString();
+    private static async Task<string> ReadPatchAsync(string path, CancellationToken cancellationToken) {
+        string patch = await ReadJsonAsync(path, "JSON patch", cancellationToken).ConfigureAwait(false);
+        if (JsonSyntaxes.FromPath(path) != JsonSyntax.Strict) return CreateParser(path, patch, cancellationToken).RewriteAsJson();
+        // The document reads the text itself: a number keeps its form, and a repeated name is an error there.
+        _ = JsonData.Parse(patch);
+        return patch;
+    }
 
-    private static async Task<JsonData> ReadJsonAsync(string path, string name, CancellationToken cancellationToken) {
+    private static JsonDataParser CreateParser(string path, string text, CancellationToken cancellationToken) =>
+        new(text, rejectDuplicateNames: true, JsonSyntaxes.FromPath(path)) { CancellationToken = cancellationToken };
+
+    private static async Task<string> ReadJsonAsync(string path, string name, CancellationToken cancellationToken) {
         await using FileStream stream = File.OpenRead(path);
         if (stream.Length > MaximumJsonBytes) throw new InvalidDataException($"The {name} exceeds the 16 MiB input limit.");
 
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
-        string text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        return new JsonDataParser(text, rejectDuplicateNames: name == "JSON file", JsonSyntaxes.FromPath(path)) { CancellationToken = cancellationToken }.ParseDocument();
+        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static bool TryParse(string[] args, out Arguments? options) {

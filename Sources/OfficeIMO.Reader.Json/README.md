@@ -86,7 +86,7 @@ var chunks = reader.Enumerate(stream, "payload.json", new ReaderOptions {
 
 The adapter checks all three limits in one forward pass over the input, before it builds the document or emits a chunk. Exceeding a limit throws `OfficeLimitExceededException` whose `LimitName` is the option name and whose `Limit` is the configured value; it never returns a shortened value or a parse warning. Values below 1 throw `ArgumentOutOfRangeException`. Raise the limits for trusted larger inputs. `ReaderOptions.MaxInputBytes` and aggregate `ResourceLimits` apply independently.
 
-Comments and trailing commas are accepted in every JSON file, the rest of JSON5 only in `.json5` files. `Infinity` and `NaN` are refused, a repeated name in a `.json5` object keeps its last value, and `.json5` files nest at most 512 levels whatever `MaxDepth` allows. Malformed JSON produces a `json-warning-0000` chunk followed by the source text instead of throwing. In JSON Lines, a damaged record after the first line is kept as text with the type `invalid`, and a warning names the first such line. The limits cover all records together.
+Comments and trailing commas are accepted in every JSON file, the rest of JSON5 only in `.json5` files. `Infinity` and `NaN` are refused, and `.json5` files nest at most 512 levels whatever `MaxDepth` allows. Malformed JSON produces a `json-warning-0000` chunk followed by the source text instead of throwing. In JSON Lines, a damaged record after the first line is kept as text with the type `invalid`, and a warning names the first such line. The limits cover all records together.
 
 ## Boundaries
 

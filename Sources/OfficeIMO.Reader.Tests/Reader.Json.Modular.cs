@@ -171,6 +171,18 @@ public sealed class ReaderJsonModularTests {
     }
 
     [Fact]
+    public void Json5ShowsNumbersAndRepeatedNamesLikeJson() {
+        static string Read(string name, string text) {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+            return Assert.Single(JsonReaderAdapter.Read(stream, name)).Text;
+        }
+
+        string json = Read("a.json", "{\"rate\": 1.50, \"rate\": 3.0, \"max\": 1E5}");
+        Assert.Contains("$.rate | number | 1.50", json, StringComparison.Ordinal);
+        Assert.Equal(json, Read("a.json5", "{rate: 1.50, rate: 3.0, max: 1E5}"));
+    }
+
+    [Fact]
     public void Json5KeepsTheDepthLimitAndWarnsAboutMistakes() {
         using var deep = new MemoryStream(Encoding.UTF8.GetBytes(new string('[', 600) + new string(']', 600)));
         Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(deep, "deep.json5", jsonOptions: new ReaderJsonOptions { MaxDepth = 100 }).ToList());

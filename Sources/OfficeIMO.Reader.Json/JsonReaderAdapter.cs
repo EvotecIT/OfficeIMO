@@ -151,12 +151,12 @@ internal static class JsonReaderAdapter {
         return true;
     }
 
-    /// <summary>Rewrites JSON5 as JSON, so its limits and rows are those of any other JSON file.</summary>
+    /// <summary>Rewrites JSON5 as JSON, so its limits and rows, with number text and repeated names, are those of any other JSON file.</summary>
     private static ReadOnlyMemory<byte> ToJson(ReadOnlyMemory<byte> json5, ReaderJsonOptions options, CancellationToken cancellationToken) {
         string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(json5.ToArray());
-        var parser = new JsonDataParser(text, syntax: JsonSyntax.Json5) { CancellationToken = cancellationToken };
+        var parser = new JsonDataParser(text, syntax: JsonSyntax.Json5) { CancellationToken = cancellationToken, KeepRepeatedNames = true };
         try {
-            return Encoding.UTF8.GetBytes(parser.ParseDocument().ToString());
+            return Encoding.UTF8.GetBytes(parser.RewriteAsJson());
         } catch (FormatException) when (parser.IsTooDeep && options.MaxDepth <= JsonDataParser.MaxDepth) {
             throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
         }

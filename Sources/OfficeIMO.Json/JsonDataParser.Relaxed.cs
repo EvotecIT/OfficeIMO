@@ -14,8 +14,20 @@ internal sealed partial class JsonDataParser {
     /// <summary>Stops parsing a relaxed syntax when canceled.</summary>
     public CancellationToken CancellationToken { private get; set; }
 
-    /// <summary>Keeps each JSON5 number as JSON text in the source of its value, so 1.50 does not become 1.5.</summary>
+    /// <summary>Keeps each number as JSON text in the source of its value, so 1.50 does not become 1.5.</summary>
     public bool KeepNumberText { private get; set; }
+
+    /// <summary>Keeps every property of an object that repeats a name instead of the last one.</summary>
+    public bool KeepRepeatedNames { private get; set; }
+
+    /// <summary>
+    /// Rewrites JSON with comments or JSON5 as JSON text for a reader of its own. Numbers keep their text, because such a
+    /// reader can tell 3.0 from 3.
+    /// </summary>
+    public string RewriteAsJson() {
+        KeepNumberText = true;
+        return ParseDocument().ToStringWithNumberText();
+    }
 
     /// <summary>Whether parsing failed because the text nests deeper than <see cref="MaxDepth"/> levels.</summary>
     public bool IsTooDeep { get; private set; }
@@ -42,7 +54,11 @@ internal sealed partial class JsonDataParser {
             if (c is '"' or '\'') return JsonData.CreateString(ParseJson5String(c), at);
             if (IsDigit(c) || c is '-' or '+' or '.' || IsNonFinite()) return ParseJson5Number(at);
         }
-        return ParseValue(depth);
+        if (!KeepNumberText || !(IsDigit(c) || c == '-')) return ParseValue(depth);
+        int start = _pos;
+        ParseNumber(at);
+        string number = _text.Substring(start, _pos - start);
+        return JsonData.ParseNumber(number, new JsonDataLocation(at.Line, at.Column, number));
     }
 
     private JsonData ParseRelaxedObject(int depth, JsonDataLocation at) {
@@ -70,7 +86,11 @@ internal sealed partial class JsonDataParser {
             _pos++;
         }
         _pos++;
-        return FinishObject(start, at);
+        if (!KeepRepeatedNames) return FinishObject(start, at);
+        var properties = new KeyValuePair<string, JsonData>[_propertyCount - start];
+        Array.Copy(_properties, start, properties, 0, properties.Length);
+        _propertyCount = start;
+        return JsonData.FromProperties(properties, at);
     }
 
     private JsonData ParseRelaxedArray(int depth, JsonDataLocation at) {
