@@ -348,6 +348,55 @@ public class ExcelDrawingsInHiddenCellsTests {
         Assert.Contains(report.Diagnostics, item => item.Code == "header-image");
     }
 
+    [Fact]
+    public void LongHeaderAndFooterTextWrapsBetweenTheMarginsLikeExcel() {
+        string text = string.Join(" ", Enumerable.Range(1, 50).Select(number => $"w{number:000}"));
+        var shortText = Lines("w001");
+        var longText = Lines(text);
+
+        // Excel keeps the first header line and the last footer line where a single line stands.
+        Assert.Equal(shortText.Header[0].Y, longText.Header[0].Y, 1);
+        Assert.Equal(shortText.Footer[0].Y, longText.Footer.Last().Y, 1);
+        foreach (var lines in new[] { longText.Header, longText.Footer }) {
+            Assert.Equal(3, lines.Length);
+            Assert.Equal(text, string.Join(" ", lines.Select(line => line.Text)));
+            Assert.All(lines, line => {
+                Assert.InRange(line.Left, longText.Left - 1D, longText.Right);
+                Assert.InRange(line.Right, longText.Left, longText.Right + 1D);
+            });
+        }
+
+        // The lines beside a picture end at the margin too.
+        var besidePicture = Lines(text, picture: true).Header;
+        Assert.Equal(text, string.Join(" ", besidePicture.Select(line => line.Text)));
+        Assert.All(besidePicture, line => {
+            Assert.InRange(line.Left, longText.Left + 40D, longText.Right);
+            Assert.InRange(line.Right, longText.Left, longText.Right + 1D);
+        });
+
+        static ((string Text, double Y, double Left, double Right)[] Header, (string Text, double Y, double Left, double Right)[] Footer, double Left, double Right) Lines(string text, bool picture = false) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 1).Value("Cell");
+            const double sideMargin = 50.4D; // The 0.7 inch that a sheet without margins has.
+            if (picture) sheet.SetHeaderImageCore(ExcelHeaderFooterPosition.Left, Png, "image/png", OfficeLength.Points(40), OfficeLength.Points(20));
+            sheet.PageSetup.Header.Left.Text = (picture ? "&G" : string.Empty) + text;
+            sheet.PageSetup.Footer.Center.Text = text;
+            using var output = new MemoryStream();
+            // Its own font, so that the lines and the report don't depend on the installed ones.
+            var pdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() };
+            pdfOptions.RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily("Aptos", OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()));
+            document.SaveAsPdf(output, new ExcelPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, PdfOptions = pdfOptions });
+            using PdfPigDocument pages = PdfPigDocument.Open(output.ToArray());
+            UglyToad.PdfPig.Content.Page page = pages.GetPage(1);
+            var lines = page.GetWords().Where(word => word.Text.StartsWith("w", StringComparison.Ordinal))
+                .GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
+                .Select(line => (string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text)), line.Key,
+                    line.Min(word => word.BoundingBox.Left), line.Max(word => word.BoundingBox.Right))).ToArray();
+            return (lines.Where(line => line.Key > page.Height / 2D).ToArray(), lines.Where(line => line.Key < page.Height / 2D).ToArray(), sideMargin, page.Width - sideMargin);
+        }
+    }
+
     private static ExcelDocument WithDrawingMarkup(ExcelDocument document, Func<string, string> change) {
         using var stream = new MemoryStream();
         document.Save(stream);

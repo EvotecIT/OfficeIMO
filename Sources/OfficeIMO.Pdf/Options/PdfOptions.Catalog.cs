@@ -126,6 +126,12 @@ public sealed partial class PdfCreateOptions {
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     /// <summary>Whether the visible page number stands between dashes, as in "- 1 -".</summary>
     internal bool PageNumberInDashes { get; set; }
+
+    /// <summary>
+    /// Header and footer text wraps at the margins, as in Excel: a header grows down from its first line and a footer up from
+    /// its last. Otherwise text wraps only when it would leave the page.
+    /// </summary>
+    internal bool WrapsRunningTextAtMargins { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
     internal const string UnsupportedZeroLayoutPageNumberPrefix = "__officeimo_unsupported_number_style_page_zero__";
     internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";

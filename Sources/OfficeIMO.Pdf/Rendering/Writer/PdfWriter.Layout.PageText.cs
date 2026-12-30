@@ -10,27 +10,18 @@ internal static partial class PdfWriter {
         var footerZones = opts.GetFooterZonesForPage(variantPage);
         var footerZoneSegments = opts.GetFooterZoneSegmentsForPage(variantPage);
         if (footerZoneSegments?.HasContent == true) {
-            return BuildPageTextSegmentZones(opts, footerZoneSegments, variantPage, page, pages, documentPages, footerFont, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, opts.FooterOffsetY.ToPoints(), isHeader: false);
+            return BuildPageTextSegmentZones(opts, footerZoneSegments, variantPage, page, pages, documentPages, footerFont, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, isHeader: false);
         } else if (HasPageTextZones(footerZones)) {
-            return BuildPageTextZones(opts, footerZones, variantPage, page, pages, documentPages, footerFont, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, opts.FooterOffsetY.ToPoints(), isHeader: false);
+            return BuildPageTextZones(opts, footerZones, variantPage, page, pages, documentPages, footerFont, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, isHeader: false);
         } else if (footerSegments != null && footerSegments.Count > 0) {
             runs = BuildPageTextRunsFromSegments(footerSegments, page, pages, documentPages, footerFont, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, opts, opts.FooterFontFamily);
         } else {
             string text = FormatPageText(opts.GetFooterFormatForPage(variantPage), page, pages, documentPages, opts.PageNumberStyle);
             runs = BuildPageTextRuns(text, footerFont, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, opts, opts.FooterFontFamily);
         }
-        double textWidth = MeasurePageTextRuns(runs, footerFont, opts.FooterFontSize.ToPoints(), opts);
-        double imagesWidth = MeasureHeaderFooterImagesWidth(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign);
-        double shapesWidth = MeasureHeaderFooterShapesWidth(opts.GetFooterShapesForPage(variantPage), opts.FooterAlign);
-        double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign, textWidth, imagesWidth), shapesWidth);
-        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.FooterAlign) + GetHeaderFooterTextOffset(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign);
-        double y = opts.MarginBottom.ToPoints() - opts.FooterOffsetY.ToPoints();
-        if (textWidth > 0D && TryGetPageTextVerticalBounds(runs, footerFont, opts.FooterFontSize.ToPoints(), opts, y, out double textBottom, out double textTop)) {
-            ReportHeaderFooterBounds(opts, "Footer", "text", x, textBottom, textWidth, textTop - textBottom);
-        }
-        global::OfficeIMO.OfficeColor? footerColor = opts.EffectiveFooterTextColor;
+        PageTextZoneLayout layout = LayoutPageText(opts, runs, opts.FooterAlign, variantPage, footerFont, opts.FooterFontSize.ToPoints(), isHeader: false);
         var sb = new StringBuilder();
-        AppendPageTextRuns(sb, runs, footerFont, footerFontResource, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), footerColor, x, y, opts, textWidth, opts.FooterAlign);
+        AppendPageTextRuns(sb, layout.Runs, footerFont, footerFontResource, fontResources, namedFontResources, opts.FooterFontSize.ToPoints(), opts.EffectiveFooterTextColor, layout.X, layout.Baseline, opts, layout.TextWidth, layout.Align);
         return sb.ToString();
     }
 
@@ -40,9 +31,9 @@ internal static partial class PdfWriter {
         var headerZones = opts.GetHeaderZonesForPage(variantPage);
         var headerZoneSegments = opts.GetHeaderZoneSegmentsForPage(variantPage);
         if (headerZoneSegments?.HasContent == true) {
-            return BuildPageTextSegmentZones(opts, headerZoneSegments, variantPage, page, pages, documentPages, headerFont, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, opts.HeaderOffsetY.ToPoints(), isHeader: true);
+            return BuildPageTextSegmentZones(opts, headerZoneSegments, variantPage, page, pages, documentPages, headerFont, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, isHeader: true);
         } else if (HasPageTextZones(headerZones)) {
-            return BuildPageTextZones(opts, headerZones, variantPage, page, pages, documentPages, headerFont, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, opts.HeaderOffsetY.ToPoints(), isHeader: true);
+            return BuildPageTextZones(opts, headerZones, variantPage, page, pages, documentPages, headerFont, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, isHeader: true);
         } else if (headerSegments != null && headerSegments.Count > 0) {
             runs = BuildPageTextRunsFromSegments(headerSegments, page, pages, documentPages, headerFont, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, opts, opts.HeaderFontFamily);
         } else {
@@ -50,19 +41,9 @@ internal static partial class PdfWriter {
             runs = BuildPageTextRuns(text, headerFont, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, opts, opts.HeaderFontFamily);
         }
 
-        double textWidth = MeasurePageTextRuns(runs, headerFont, opts.HeaderFontSize.ToPoints(), opts);
-        double imagesWidth = MeasureHeaderFooterImagesWidth(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign);
-        double shapesWidth = MeasureHeaderFooterShapesWidth(opts.GetHeaderShapesForPage(variantPage), opts.HeaderAlign);
-        double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign, textWidth, imagesWidth), shapesWidth);
-        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.HeaderAlign) + GetHeaderFooterTextOffset(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign);
-        double y = opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + opts.HeaderOffsetY.ToPoints();
-        if (textWidth > 0D && TryGetPageTextVerticalBounds(runs, headerFont, opts.HeaderFontSize.ToPoints(), opts, y, out double textBottom, out double textTop)) {
-            ReportHeaderFooterBounds(opts, "Header", "text", x, textBottom, textWidth, textTop - textBottom);
-        }
-        global::OfficeIMO.OfficeColor? headerColor = opts.HeaderTextColor;
-
+        PageTextZoneLayout layout = LayoutPageText(opts, runs, opts.HeaderAlign, variantPage, headerFont, opts.HeaderFontSize.ToPoints(), isHeader: true);
         var sb = new StringBuilder();
-        AppendPageTextRuns(sb, runs, headerFont, headerFontResource, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), headerColor, x, y, opts, textWidth, opts.HeaderAlign);
+        AppendPageTextRuns(sb, layout.Runs, headerFont, headerFontResource, fontResources, namedFontResources, opts.HeaderFontSize.ToPoints(), opts.HeaderTextColor, layout.X, layout.Baseline, opts, layout.TextWidth, layout.Align);
         return sb.ToString();
     }
 
@@ -173,26 +154,11 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IReadOnlyDictionary<PdfNamedFontFace, string> namedFontResources,
         double fontSize,
         global::OfficeIMO.OfficeColor? color,
-        double offset,
         bool isHeader) {
-        double y = isHeader ? opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + offset : opts.MarginBottom.ToPoints() - offset;
-        var sb = new StringBuilder();
-        var zoneLayouts = BuildPageTextZoneLayouts(opts, zones, variantPage, page, pages, documentPages, font, fontSize, isHeader);
-        foreach (var zone in zoneLayouts) {
-            if (string.IsNullOrEmpty(zone.Text)) {
-                continue;
-            }
-
-            string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRuns(zone.Text, font, fontSize, color, opts, fontFamily);
-            PdfNamedFontFace? namedFont = TryResolvePageTextNamedFont(opts, fontFamily, font, out PdfNamedFontFace resolvedNamedFont)
-                ? resolvedNamedFont
-                : null;
-            string baseFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, font, namedFont);
-            AppendPageTextRuns(sb, runs, font, baseFontResource, fontResources, namedFontResources, fontSize, color, zone.X, y, opts, zone.TextWidth, zone.Align);
-        }
-
-        return sb.ToString();
+        string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
+        System.Collections.Generic.IReadOnlyList<PdfTextRun>? Build(string? text) => string.IsNullOrEmpty(text) ? null
+            : BuildPageTextRuns(FormatPageText(text!, page, pages, documentPages, opts.PageNumberStyle), font, fontSize, color, opts, fontFamily);
+        return BuildPageTextZoneRuns(opts, Build(zones.Left), Build(zones.Center), Build(zones.Right), variantPage, font, fontResources, namedFontResources, fontSize, color, isHeader);
     }
 
     private static string BuildPageTextSegmentZones(
@@ -207,137 +173,55 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IReadOnlyDictionary<PdfNamedFontFace, string> namedFontResources,
         double fontSize,
         global::OfficeIMO.OfficeColor? color,
-        double offset,
         bool isHeader) {
-        double y = isHeader ? opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + offset : opts.MarginBottom.ToPoints() - offset;
-        var sb = new StringBuilder();
-        foreach (PageTextRichZoneLayout zone in BuildPageTextSegmentZoneLayouts(opts, zones, variantPage, page, pages, documentPages, font, fontSize, color, isHeader)) {
-            string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
-            PdfNamedFontFace? namedFont = TryResolvePageTextNamedFont(opts, fontFamily, font, out PdfNamedFontFace resolvedNamedFont)
-                ? resolvedNamedFont
-                : null;
-            string baseFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, font, namedFont);
-            AppendPageTextRuns(sb, zone.Runs, font, baseFontResource, fontResources, namedFontResources, fontSize, color, zone.X, y, opts, zone.TextWidth, zone.Align);
-        }
-        return sb.ToString();
+        string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
+        System.Collections.Generic.IReadOnlyList<PdfTextRun>? Build(System.Collections.Generic.IReadOnlyList<PdfFooterSegment>? segments) => segments == null || segments.Count == 0 ? null
+            : BuildPageTextRunsFromSegments(segments, page, pages, documentPages, font, fontSize, color, opts, fontFamily);
+        return BuildPageTextZoneRuns(opts, Build(zones.Left), Build(zones.Center), Build(zones.Right), variantPage, font, fontResources, namedFontResources, fontSize, color, isHeader);
     }
 
-    private static System.Collections.Generic.List<PageTextRichZoneLayout> BuildPageTextSegmentZoneLayouts(
+    private static string BuildPageTextZoneRuns(
         PdfCreateOptions opts,
-        PdfPageTextZoneSegments zones,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun>? left,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun>? center,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun>? right,
         int variantPage,
-        int page,
-        int pages,
-        int documentPages,
         PdfStandardFont font,
+        System.Collections.Generic.IReadOnlyDictionary<PdfStandardFont, string> fontResources,
+        System.Collections.Generic.IReadOnlyDictionary<PdfNamedFontFace, string> namedFontResources,
         double fontSize,
         global::OfficeIMO.OfficeColor? color,
         bool isHeader) {
-        double contentLeft = opts.MarginLeft.ToPoints();
-        double contentWidth = opts.PageWidth.ToPoints() - opts.MarginLeft.ToPoints() - opts.MarginRight.ToPoints();
-        double textBaseline = isHeader ? opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + opts.HeaderOffsetY.ToPoints() : opts.MarginBottom.ToPoints() - opts.FooterOffsetY.ToPoints();
-        var layouts = new System.Collections.Generic.List<PageTextRichZoneLayout>();
+        PdfNamedFontFace? namedFont = TryResolvePageTextNamedFont(opts, isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily, font, out PdfNamedFontFace resolvedNamedFont)
+            ? resolvedNamedFont
+            : null;
+        string baseFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, font, namedFont);
+        var sb = new StringBuilder();
+        Append(left, OfficeAlignment.Left);
+        Append(center, OfficeAlignment.Center);
+        Append(right, OfficeAlignment.Right);
+        return sb.ToString();
+
+        void Append(System.Collections.Generic.IReadOnlyList<PdfTextRun>? runs, OfficeAlignment alignment) {
+            if (runs == null) return;
+            PageTextZoneLayout zone = LayoutPageText(opts, runs, alignment, variantPage, font, fontSize, isHeader);
+            AppendPageTextRuns(sb, zone.Runs, font, baseFontResource, fontResources, namedFontResources, fontSize, color, zone.X, zone.Baseline, opts, zone.TextWidth, zone.Align);
+        }
+    }
+
+    /// <summary>Wraps and places the text of one zone, and reports what still lies outside the page.</summary>
+    private static PageTextZoneLayout LayoutPageText(PdfCreateOptions opts, System.Collections.Generic.IReadOnlyList<PdfTextRun> authored, OfficeAlignment alignment,
+        int variantPage, PdfStandardFont font, double fontSize, bool isHeader) {
         System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images = isHeader ? opts.GetHeaderImagesForPage(variantPage) : opts.GetFooterImagesForPage(variantPage);
         System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes = isHeader ? opts.GetHeaderShapesForPage(variantPage) : opts.GetFooterShapesForPage(variantPage);
-        string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
-
-        Add(OfficeAlignment.Left, zones.Left);
-        Add(OfficeAlignment.Center, zones.Center);
-        Add(OfficeAlignment.Right, zones.Right);
-        ValidatePageTextRichZoneLayouts(opts, layouts, isHeader);
-        return layouts;
-
-        void Add(OfficeAlignment alignment, System.Collections.Generic.IReadOnlyList<PdfFooterSegment>? segments) {
-            if (segments == null || segments.Count == 0) return;
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRunsFromSegments(segments, page, pages, documentPages, font, fontSize, color, opts, fontFamily);
-            double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
-            GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, alignment, textWidth, MeasureHeaderFooterImagesWidth(images, alignment)), MeasureHeaderFooterShapesWidth(shapes, alignment));
-            double x = alignment == OfficeAlignment.Center
-                ? contentLeft + ((contentWidth - occupiedWidth) / 2D)
-                : alignment == OfficeAlignment.Right ? contentLeft + contentWidth - occupiedWidth : contentLeft;
-            x += GetHeaderFooterTextOffset(images, alignment);
-            layouts.Add(new PageTextRichZoneLayout(runs, x, textWidth, alignment, textBottom, textTop - textBottom));
-        }
-    }
-
-    private static void ValidatePageTextRichZoneLayouts(PdfCreateOptions options, System.Collections.Generic.List<PageTextRichZoneLayout> layouts, bool isHeader) {
-        string source = isHeader ? "Header" : "Footer";
-        foreach (PageTextRichZoneLayout zone in layouts) {
-            if (zone.TextWidth > 0D) ReportHeaderFooterBounds(options, source, "text", zone.X, zone.TextBottom, zone.TextWidth, zone.TextHeight);
-        }
-    }
-
-    private static System.Collections.Generic.List<PageTextZoneLayout> BuildPageTextZoneLayouts(
-        PdfCreateOptions opts,
-        (string? Left, string? Center, string? Right) zones,
-        int variantPage,
-        int page,
-        int pages,
-        int documentPages,
-        PdfStandardFont font,
-        double fontSize,
-        bool isHeader) {
-        double contentLeft = opts.MarginLeft.ToPoints();
-        double contentWidth = opts.PageWidth.ToPoints() - opts.MarginLeft.ToPoints() - opts.MarginRight.ToPoints();
-        double textBaseline = isHeader
-            ? opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + opts.HeaderOffsetY.ToPoints()
-            : opts.MarginBottom.ToPoints() - opts.FooterOffsetY.ToPoints();
-        var layouts = new System.Collections.Generic.List<PageTextZoneLayout>();
-        System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images = isHeader
-            ? opts.GetHeaderImagesForPage(variantPage)
-            : opts.GetFooterImagesForPage(variantPage);
-        System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes = isHeader
-            ? opts.GetHeaderShapesForPage(variantPage)
-            : opts.GetFooterShapesForPage(variantPage);
-        string? fontFamily = isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily;
-
-        if (!string.IsNullOrEmpty(zones.Left)) {
-            string text = FormatPageText(zones.Left!, page, pages, documentPages, opts.PageNumberStyle);
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRuns(text, font, fontSize, color: null, opts, fontFamily);
-            double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
-            GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Left);
-            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Left);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Left, textWidth, imagesWidth), shapesWidth);
-            layouts.Add(new PageTextZoneLayout(text, contentLeft + GetHeaderFooterTextOffset(images, OfficeAlignment.Left), textWidth, OfficeAlignment.Left, textBottom, textTop - textBottom));
-        }
-
-        if (!string.IsNullOrEmpty(zones.Center)) {
-            string text = FormatPageText(zones.Center!, page, pages, documentPages, opts.PageNumberStyle);
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRuns(text, font, fontSize, color: null, opts, fontFamily);
-            double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
-            GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Center);
-            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Center);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Center, textWidth, imagesWidth), shapesWidth);
-            double occupiedX = contentLeft + ((contentWidth - occupiedWidth) / 2) + GetHeaderFooterTextOffset(images, OfficeAlignment.Center);
-            layouts.Add(new PageTextZoneLayout(text, occupiedX, textWidth, OfficeAlignment.Center, textBottom, textTop - textBottom));
-        }
-
-        if (!string.IsNullOrEmpty(zones.Right)) {
-            string text = FormatPageText(zones.Right!, page, pages, documentPages, opts.PageNumberStyle);
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRuns(text, font, fontSize, color: null, opts, fontFamily);
-            double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
-            GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Right);
-            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Right);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Right, textWidth, imagesWidth), shapesWidth);
-            double occupiedX = contentLeft + contentWidth - occupiedWidth + GetHeaderFooterTextOffset(images, OfficeAlignment.Right);
-            layouts.Add(new PageTextZoneLayout(text, occupiedX, textWidth, OfficeAlignment.Right, textBottom, textTop - textBottom));
-        }
-
-        ValidatePageTextZoneLayouts(opts, layouts, isHeader);
-        return layouts;
-    }
-
-    private static void ValidatePageTextZoneLayouts(PdfCreateOptions options, System.Collections.Generic.List<PageTextZoneLayout> layouts, bool isHeader) {
-        string source = isHeader ? "Header" : "Footer";
-        foreach (var zone in layouts) {
-            if (zone.TextWidth > 0D) {
-                ReportHeaderFooterBounds(options, source, "text", zone.X, zone.TextBottom, zone.TextWidth, zone.TextHeight);
-            }
-        }
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = WrapPageText(authored, opts, alignment, variantPage, font, fontSize, isHeader);
+        double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
+        double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, alignment, textWidth, MeasureHeaderFooterImagesWidth(images, alignment)), MeasureHeaderFooterShapesWidth(shapes, alignment));
+        double x = AlignHeaderFooterGroup(opts, groupWidth, alignment) + GetHeaderFooterTextOffset(images, alignment);
+        double baseline = PlacePageText(authored, runs, opts, font, fontSize, isHeader);
+        if (textWidth > 0D && TryGetPageTextVerticalBounds(runs, font, fontSize, opts, baseline, out double bottom, out double top))
+            ReportHeaderFooterBounds(opts, isHeader ? "Header" : "Footer", "text", x, bottom, textWidth, top - bottom);
+        return new PageTextZoneLayout(runs, x, baseline, textWidth, alignment);
     }
 
     private static void ValidateHeaderFooterGroupLayouts(
@@ -548,24 +432,15 @@ internal static partial class PdfWriter {
             runs = BuildPageTextRuns(text!, font, fontSize, color: null, opts, isHeader ? opts.HeaderFontFamily : opts.FooterFontFamily);
         }
 
-        return runs == null ? 0D : MeasurePageTextRuns(runs, font, fontSize, opts);
+        return runs == null ? 0D : MeasurePageTextRuns(WrapPageText(runs, opts, alignment, variantPage, font, fontSize, isHeader), font, fontSize, opts);
     }
 
     private readonly record struct PageTextZoneLayout(
-        string Text,
-        double X,
-        double TextWidth,
-        OfficeAlignment Align,
-        double TextBottom,
-        double TextHeight);
-
-    private readonly record struct PageTextRichZoneLayout(
         System.Collections.Generic.IReadOnlyList<PdfTextRun> Runs,
         double X,
+        double Baseline,
         double TextWidth,
-        OfficeAlignment Align,
-        double TextBottom,
-        double TextHeight);
+        OfficeAlignment Align);
 
     private readonly record struct HeaderFooterGroupLayout(double X, double Width);
 
