@@ -235,6 +235,9 @@ public class ExcelDrawingsInHiddenCellsTests {
     [InlineData("group", "to", "colOff", Far)]
     [InlineData("chart", "from", "col", "16384")]
     [InlineData("chart", "from", "rowOff", Far)]
+    [InlineData("wrapped chart", "from", "col", "16384")]
+    [InlineData("picture", "from", "colOff", "9223372036854775808")]
+    [InlineData("absolute", "pos", "x", "9223372036854775808")]
     [InlineData("chart", "ext", "cx", "3000000000000")]
     [InlineData("absolute", "pos", "y", "3000000000000")]
     [InlineData("absolute", "ext", "cy", Far)]
@@ -247,7 +250,7 @@ public class ExcelDrawingsInHiddenCellsTests {
         if (kind == "group") sheet.GroupShapes(new ExcelDrawingObject[] {
             sheet.AddShape("B3:B5", new ExcelShapeOptions { Text = "Broken" }), sheet.AddShape("C3:C5", new ExcelShapeOptions { Text = "Broken" })
         });
-        if (kind == "chart") sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions {
+        if (kind.EndsWith("chart", StringComparison.Ordinal)) sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions {
             Row = 3, Column = 2, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(80), Title = "Broken"
         });
         sheet.AddShape("E3:F5", new ExcelShapeOptions { Text = "Kept" });
@@ -257,6 +260,7 @@ public class ExcelDrawingsInHiddenCellsTests {
                     .Replace(markup, "<xdr:absoluteAnchor><xdr:pos x=\"0\" y=\"0\"/><xdr:ext cx=\"900000\" cy=\"900000\"/>", 1);
                 markup = new Regex("</xdr:twoCellAnchor>").Replace(markup, "</xdr:absoluteAnchor>", 1);
             }
+            if (kind == "wrapped chart") markup = WrapInChoice(markup, "graphicFrame");
             return part is "pos" or "ext"
                 ? new Regex($"(<xdr:{part} [^>]*{field}=\")[^\"]*").Replace(markup, "${1}" + value, 1)
                 : new Regex($"(<xdr:{part}>.*?<xdr:{field}>)[^<]*", RegexOptions.Singleline).Replace(markup, "${1}" + value, 1);
@@ -270,16 +274,33 @@ public class ExcelDrawingsInHiddenCellsTests {
         Assert.DoesNotContain("Broken", text);
         Assert.Empty(pages.GetPages().SelectMany(page => page.GetImages()));
         Assert.Contains(report.Diagnostics, item => item.Code == kind switch {
-            "picture" or "absolute" => "worksheet-image", "chart" => "worksheet-chart", _ => "worksheet-drawing-object"
+            "picture" or "absolute" => "worksheet-image", "chart" or "wrapped chart" => "worksheet-chart", _ => "worksheet-drawing-object"
         } && item.LossKind == OfficeConversionLossKind.Omission);
 
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Png, OfficeImageExportFormat.Svg }) {
             OfficeImageExportResult image = document.Sheets[0].ToImage(new ExcelImageExportOptions { Format = format });
-            Assert.Contains(image.Diagnostics, item => item.Code == (kind == "chart"
+            Assert.Contains(image.Diagnostics, item => item.Code == (kind.EndsWith("chart", StringComparison.Ordinal)
                 ? ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable : ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported));
         }
         Assert.Contains("Cell", document.ToHtml().ToString(), StringComparison.Ordinal);
     }
+
+    // Excel sizes a drawing from its cells, so an old size stored with it doesn't matter, also inside compatibility markup.
+    [Fact]
+    public void AWrappedShapeIsDrawnOverItsCellsWhateverSizeItStores() {
+        using ExcelDocument source = CreateGrid();
+        source.Sheets[0].AddShape("B3:C5", new ExcelShapeOptions { Text = "Kept" });
+        using ExcelDocument document = WithDrawingMarkup(source, markup =>
+            Regex.Replace(WrapInChoice(markup, "sp"), "(<a:ext cx=\")[^\"]*", "${1}3000000000000"));
+
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(null, out OfficeConversionReport report);
+        using PdfPigDocument pages = PdfPigDocument.Open(pdf.ToBytes());
+        Assert.Contains("Kept", pages.GetPage(1).Text);
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "worksheet-drawing-object");
+    }
+
+    private static string WrapInChoice(string markup, string element) => new Regex($"<xdr:{element}[ >].*?</xdr:{element}>", RegexOptions.Singleline).Replace(markup,
+        "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\" Requires=\"a14\">$0</mc:Choice></mc:AlternateContent>", 1);
 
     [Theory]
     [InlineData("width:99999999999pt;height:20pt", "worksheet-header-footer-image")]
@@ -303,9 +324,10 @@ public class ExcelDrawingsInHiddenCellsTests {
     }
 
     [Theory]
-    [InlineData("&G Quarterly report")]
-    [InlineData("Quarterly report &P of &N &G")]
-    public void AWideHeaderOrFooterPictureLeavesRoomForItsText(string text) {
+    [InlineData("&G Quarterly report", OfficeIMO.Pdf.PdfPageNumberStyle.Arabic)]
+    [InlineData("Quarterly report &P of &N &G", OfficeIMO.Pdf.PdfPageNumberStyle.Arabic)]
+    [InlineData("Quarterly report &P of &N &G", OfficeIMO.Pdf.PdfPageNumberStyle.UpperRoman)]
+    public void AWideHeaderOrFooterPictureLeavesRoomForItsText(string text, OfficeIMO.Pdf.PdfPageNumberStyle numbers) {
         using ExcelDocument document = CreateGrid();
         ExcelSheet sheet = document.Sheets[0];
         sheet.SetHeaderImageCore(ExcelHeaderFooterPosition.Left, Png, "image/png", OfficeLength.Points(500), OfficeLength.Points(20));
@@ -313,7 +335,7 @@ public class ExcelDrawingsInHiddenCellsTests {
         sheet.PageSetup.Header.Left.Text = text;
         sheet.PageSetup.Footer.Right.Text = text;
 
-        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(null, out OfficeConversionReport report);
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { PageNumberStyle = numbers } }, out OfficeConversionReport report);
         using PdfPigDocument pages = PdfPigDocument.Open(pdf.ToBytes());
         UglyToad.PdfPig.Content.Page page = pages.GetPage(1);
         var words = page.GetWords().Where(word => word.Text == "Quarterly" || word.Text == "report").Select(word => word.BoundingBox).ToArray();

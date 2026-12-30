@@ -478,7 +478,8 @@ internal static partial class PdfWriter {
     }
 
     internal static double MeasureWidestHeaderFooterText(PdfCreateOptions options, OfficeAlignment alignment, bool isHeader) {
-        const int number = 88888;
+        // The pages are not counted yet. 888 is the widest Roman number below 1,000.
+        int number = options.PageNumberStyle == PdfPageNumberStyle.Arabic ? 88888 : 888;
         double width = 0D;
         // The first, an even and an odd page can each have their own text.
         for (int page = 1; page <= 3; page++)

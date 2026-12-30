@@ -11,7 +11,7 @@ public sealed partial class PdfFooterBuilder {
     private PdfHeaderFooter FirstPage => _opts.PageSetup.FirstPageFooter;
     private PdfHeaderFooter EvenPages => _opts.PageSetup.EvenPageFooter;
 
-    /// <summary>The widest text set so far in one zone, on any page. Page numbers count with five digits.</summary>
+    /// <summary>The widest text set so far in one zone, on any page. Page numbers count as long ones.</summary>
     internal double MeasureTextWidth(OfficeAlignment alignment) => PdfWriter.MeasureWidestHeaderFooterText(_opts, alignment, isHeader: false);
 
     /// <summary>Sets <see cref="PdfHeaderFooter.Alignment"/> of the footer text.</summary>

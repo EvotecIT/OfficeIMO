@@ -678,10 +678,12 @@ namespace OfficeIMO.Excel {
         }
 
         private bool HasBrokenAnchor() {
-            OfficeXmlNode outermost = FrameNode;
-            while (outermost.Exists && outermost.Parent.Is(Xdr, "grpSp")) outermost = outermost.Parent;
-            return ExcelDrawingAnchorGeometry.IsBroken(outermost.Parent,
-                outermost.Is(Xdr, "grpSp") ? ExcelDrawingAnchorGeometry.TransformOf(outermost) : default, DrawingsPartRef);
+            // Groups and compatibility markup can stand between the frame and its anchor, which places the outermost group.
+            OfficeXmlNode anchor = FrameNode.Parent, group = default;
+            for (; anchor.Exists && !ExcelDrawingAnchorGeometry.IsAnchor(anchor); anchor = anchor.Parent) {
+                if (anchor.Is(Xdr, "grpSp")) group = anchor;
+            }
+            return ExcelDrawingAnchorGeometry.IsBroken(anchor, group.Exists ? ExcelDrawingAnchorGeometry.TransformOf(group) : default, DrawingsPartRef);
         }
 
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {
