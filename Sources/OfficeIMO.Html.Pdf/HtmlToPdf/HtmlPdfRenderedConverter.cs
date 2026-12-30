@@ -402,8 +402,10 @@ internal static partial class HtmlPdfRenderedConverter {
         ILookup<int, HtmlPdfPageOutline>? documentOutlinesByPage = documentOutline == null ? null
             : ResolveDocumentOutlines(rendered, documentOutline, options.NamedDestinationPrefix, diagnostics, cancellationToken);
         double printLayoutScale = ResolvePrintLayoutScale(options);
-        // A strict conversion serializes the model before it saves it, which would paint such pages once more.
-        paintsWhileSaving &= options.LossPolicy != OfficeLossPolicy.Fail;
+        // A page painted while saving can be laid out only once. A strict conversion and the accessibility check serialize
+        // the model before it is saved, and headers and footers that show the number of pages take another layout pass.
+        paintsWhileSaving &= options.LossPolicy != OfficeLossPolicy.Fail && !options.CheckAccessibility
+            && !options.PdfOptions.HasAnyRunningContent;
         foreach (HtmlRenderPage renderedPage in rendered.Pages) {
             cancellationToken.ThrowIfCancellationRequested();
             double pageWidth = renderedPage.Width * PointsPerCssPixel * printLayoutScale;
