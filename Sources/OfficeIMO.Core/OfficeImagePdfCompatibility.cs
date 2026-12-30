@@ -4,7 +4,10 @@ namespace OfficeIMO.Drawing {
     /// </summary>
     internal static class OfficeImagePdfCompatibility {
         /// <summary>Default pixel ceiling for raster formats that must be decoded and re-encoded before PDF embedding.</summary>
-        public const long DefaultMaxTranscodePixels = 8_000_000L;
+        public const long DefaultMaxTranscodePixels = OfficeRasterGuards.MaxPixels;
+
+        /// <summary>Largest raster drawn from a vector picture (SVG, EMF or WMF), whose size names no source pixels.</summary>
+        public const long MaxVectorRasterPixels = 8_000_000L;
 
         private static readonly byte[] PngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
@@ -52,7 +55,8 @@ namespace OfficeIMO.Drawing {
 
                     if (!TryValidateTranscodeDimensions(detected, maximumTranscodePixels, out unsupportedReason)) return false;
 
-                    var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = System.Math.Min(maximumTranscodePixels, OfficeRasterGuards.MaxPixels) };
+                    var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = System.Math.Min(maximumTranscodePixels,
+                        detected.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf ? MaxVectorRasterPixels : OfficeRasterGuards.MaxPixels) };
                     if (!OfficeImagePngConverter.TryConvertToPng(bytes, options, out byte[] normalizedPng, out _) ||
                         !TryValidatePngContainer(normalizedPng, out unsupportedReason)) {
                         unsupportedReason ??= $"Detected {detected.Format} ({detected.ContentType}), but the payload could not be normalized by OfficeIMO.Drawing.";
@@ -76,9 +80,10 @@ namespace OfficeIMO.Drawing {
             unsupportedReason = null;
             // A metafile header names a size, not pixels. Its decoder keeps the drawn size within the raster limit.
             if (imageInfo.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) return true;
+            if (imageInfo.Format == OfficeImageFormat.Svg) maximumTranscodePixels = System.Math.Min(maximumTranscodePixels, MaxVectorRasterPixels);
             long pixels = checked((long)imageInfo.Width * imageInfo.Height);
             if (imageInfo.Width < 1 || imageInfo.Height < 1 || pixels > maximumTranscodePixels) {
-                unsupportedReason = $"Detected {imageInfo.Format} requires raster transcoding of {pixels} pixels, exceeding the configured limit of {maximumTranscodePixels} pixels.";
+                unsupportedReason = $"Detected {imageInfo.Format} requires raster transcoding of {pixels} pixels, exceeding the limit of {maximumTranscodePixels} pixels.";
                 return false;
             }
 

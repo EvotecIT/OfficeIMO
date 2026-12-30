@@ -153,8 +153,122 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 gelFrame,
                 record.Type == 0x1041 && record.Payload.Length >= 18 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : (ushort?)null,
                 ReadSeriesText(record),
-                record.Type == 0x1019 && record.Payload.Length >= 4 ? BiffRecordReader.ReadUInt16(record.Payload, 2) : (ushort?)null));
+                record.Type == 0x1019 && record.Payload.Length >= 4 ? BiffRecordReader.ReadUInt16(record.Payload, 2) : (ushort?)null) {
+                PieFirstAngle = record.Type == 0x1019 && record.Payload.Length >= 2 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : null,
+                PieLeaderLines = record.Type == 0x1019 && record.Payload.Length >= 6 ? (record.Payload[4] & 2) != 0 : null,
+                ParentSeries = record.Type == 0x104a && record.Payload.Length >= 2 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : null,
+                GroupLine = record.Type == 0x101c && record.Payload.Length >= 2 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : null,
+                UpDownBarGap = record.Type == 0x103d && record.Payload.Length >= 2 ? BiffRecordReader.ReadInt16(record.Payload, 0) : null,
+                RadarLabels = record.Type is 0x103e or 0x1040 && record.Payload.Length >= 2 ? (record.Payload[0] & 1) != 0 : null,
+                Trendline = ReadTrendline(record),
+                LogarithmBase = ReadLogarithmBase(record),
+                AutomaticDateUnits = ReadAutomaticDateUnits(record)
+            });
             return true;
+        }
+
+        private static LegacyXlsChartTrendline? ReadTrendline(BiffRecord record) {
+            if (record.Type != 0x104b || record.Payload.Length < 28) return null;
+            // A missing intercept is a value that is not a number.
+            double intercept = BiffRecordReader.ReadDouble(record.Payload, 2);
+            return new LegacyXlsChartTrendline(record.Payload[0], record.Payload[1], double.IsNaN(intercept) || double.IsInfinity(intercept) ? null : intercept,
+                record.Payload[10] != 0, record.Payload[11] != 0, BiffRecordReader.ReadDouble(record.Payload, 12), BiffRecordReader.ReadDouble(record.Payload, 20));
+        }
+
+        // The chain of a category axis (4) names the units of a date axis that Excel chooses, and the format of its cells when the labels follow them.
+        private static LegacyXlsChartAutomaticDateUnits? ReadAutomaticDateUnits(BiffRecord record) {
+            byte[] bytes = record.Payload;
+            if (record.Type != 0x089e || bytes.Length < 20 || BiffRecordReader.ReadUInt16(bytes, 18) != 4) return null;
+            byte units = 0;
+            bool followsCells = false;
+            long end = Math.Min(bytes.Length, 16L + BiffRecordReader.ReadUInt32(bytes, 12)), offset = 20;
+            while (offset + 6 <= end) {
+                int position = (int)offset;
+                ushort tag = BiffRecordReader.ReadUInt16(bytes, position + 2);
+                units |= tag switch { 0x53 or 0x6a => 0x04, 0x54 or 0x6b => 0x08, 0x5f => 0x20, _ => (byte)0 };
+                followsCells |= tag == 0x64;
+                switch (bytes[position]) {
+                    case 2 or 6: offset += 6; break;
+                    case 3: offset += 16; break;
+                    case 4: offset += 8; break;
+                    case 5 when offset + 8 <= end: offset += 8L + BiffRecordReader.ReadUInt32(bytes, position + 4) * 2L; break;
+                    default: offset = end; break;
+                }
+            }
+            return units == 0 && !followsCells ? null : new LegacyXlsChartAutomaticDateUnits(units, followsCells);
+        }
+
+        // The chain of a value axis (1) holds its base as the number with tag 0, unless the base is 10.
+        private static double? ReadLogarithmBase(BiffRecord record) {
+            byte[] bytes = record.Payload;
+            if (record.Type != 0x089e || bytes.Length < 20 || BiffRecordReader.ReadUInt16(bytes, 18) != 1) return null;
+            for (int offset = 20; offset + 16 <= bytes.Length && bytes[offset] == 3; offset += 16) {
+                if (BiffRecordReader.ReadUInt16(bytes, offset + 2) != 0) continue;
+                double value = BiffRecordReader.ReadDouble(bytes, offset + 8);
+                return value is >= 2D and <= 1000D ? value : null;
+            }
+            return null;
+        }
+
+        /// <summary>Remembers where the values a chart showed last start, which only few charts need.</summary>
+        internal static void NoteCachedValue(ushort type, int offset, byte[] stream, List<LegacyXlsChartRecord> records) {
+            if (type is 0x0201 or 0x0203 or 0x0204 or 0x0205 && records.Count > 0 && records[records.Count - 1] is { SeriesDataCacheIndex: not null } cache) cache.NoteCachedValues(stream, offset);
+        }
+
+        /// <summary>Reads the cells of a chart's data cache by series and point.</summary>
+        internal static IReadOnlyDictionary<(ushort Series, ushort Point), object> ReadCachedValues(byte[] stream, int offset) {
+            var values = new Dictionary<(ushort Series, ushort Point), object>();
+            while (offset + 4 <= stream.Length) {
+                ushort type = BiffRecordReader.ReadUInt16(stream, offset), length = BiffRecordReader.ReadUInt16(stream, offset + 2);
+                offset += 4;
+                // Empty cells, numbers, texts and errors; the next cache or the end of the chart follows.
+                if (type is not (>= 0x0201 and <= 0x0205) || offset + length > stream.Length) break;
+                if (type == 0x0201 && length >= 6) {
+                    Add(""); // An empty cell keeps its place.
+                } else if (type == 0x0203 && length >= 14) {
+                    Add(BiffRecordReader.ReadDouble(stream, offset + 6));
+                } else if (type == 0x0205 && length >= 8 && stream[offset + 7] == 1) {
+                    Add(BiffErrorValue.ToText(stream[offset + 6])); // No number, and the text of a category.
+                } else if (type == 0x0204 && length >= 9) {
+                    var text = new byte[length - 6];
+                    Buffer.BlockCopy(stream, offset + 6, text, 0, text.Length);
+                    int start = 0;
+                    try {
+                        Add(OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(BiffStringReader.ReadUnicodeString(text, ref start)) ?? "");
+                    } catch (InvalidDataException) {
+                        // A damaged text leaves its point without one.
+                    }
+                }
+                offset += length;
+            }
+            return values;
+
+            void Add(object value) => values[(BiffRecordReader.ReadUInt16(stream, offset + 2), BiffRecordReader.ReadUInt16(stream, offset))] = value;
+        }
+
+        // The DrawingML form of a line, which holds the width and color that the LineFormat record rounds. A series numbers itself 0 and its
+        // markers 1; an axis numbers its line 0 and its gridlines 1 and 2.
+        internal static void ReadExactLine(BiffRecord record, List<LegacyXlsChartRecord> records) {
+            if (records.Count > 0 && ReadExactLine(record) is { } line) records[records.Count - 1].AddExactLine(line);
+        }
+
+        private static LegacyXlsChartExactLine? ReadExactLine(BiffRecord record) {
+            if (record.Type != 0x08a4 || record.Payload.Length < 24) return null;
+            uint count = BiffRecordReader.ReadUInt32(record.Payload, 20);
+            if (count > record.Payload.Length - 24) return null;
+            string xml = System.Text.Encoding.ASCII.GetString(record.Payload, 24, (int)count);
+            const string Start = "<a:ln w=\"";
+            int start = xml.IndexOf(Start, StringComparison.Ordinal) + Start.Length;
+            int end = start < Start.Length ? -1 : xml.IndexOf('"', start);
+            const string Solid = "<a:solidFill><a:srgbClr val=\"";
+            int fill = end < 0 ? -1 : xml.IndexOf('>', end) + 1;
+            // A color with changes such as transparency has more than the value and is left to the older record.
+            OfficeColor? color = fill > 0 && string.CompareOrdinal(xml, fill, Solid, 0, Solid.Length) == 0 && fill + Solid.Length + 9 <= xml.Length
+                && string.CompareOrdinal(xml, fill + Solid.Length + 6, "\"/>", 0, 3) == 0
+                && OfficeColor.TryParse("#" + xml.Substring(fill + Solid.Length, 6), out OfficeColor parsed) ? parsed : null;
+            return end > start && long.TryParse(xml.Substring(start, end - start), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long emus) && emus <= 20116800L
+                ? new LegacyXlsChartExactLine(BiffRecordReader.ReadUInt16(record.Payload, 12), OfficeLength.Emus(emus), color) : null;
         }
 
         private static string? ReadSeriesText(BiffRecord record) {
@@ -293,6 +407,21 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadAttachedLabel(BiffRecord record, out LegacyXlsChartAttachedLabel? attachedLabel) {
             attachedLabel = null;
+            // Newer versions list the parts of a label in a record of its own.
+            if (record.Type == 0x086B && record.Payload.Length >= 16) {
+                byte[] payload = record.Payload;
+                int parts = BiffRecordReader.ReadUInt16(payload, 12), length = BiffRecordReader.ReadUInt16(payload, 14);
+                string? separator = null;
+                if (length > 0 && payload.Length > 16) {
+                    bool isWide = (payload[16] & 1) != 0;
+                    if (payload.Length >= 17 + (isWide ? length * 2 : length)) {
+                        separator = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(isWide ? System.Text.Encoding.Unicode.GetString(payload, 17, length * 2)
+                            : string.Concat(payload.Skip(17).Take(length).Select(static item => (char)item)));
+                    }
+                }
+                attachedLabel = new LegacyXlsChartAttachedLabel((ushort)((parts & 1) << 6 | (parts & 2) << 3 | (parts & 4) >> 2 | (parts & 8) >> 2 | (parts & 0x10) << 1), separator);
+                return true;
+            }
             if (record.Type != 0x100C || record.Payload.Length < 2) {
                 return false;
             }
@@ -1348,6 +1477,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return "Scatter";
                 case 0x103A:
                     return "ThreeDimensional";
+                case 0x103E:
+                    return "Radar";
+                case 0x1040:
+                    return "FilledRadar";
                 case 0x105F:
                     return "ThreeDimensionalBarShape";
                 case 0x1061:
@@ -1378,6 +1511,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1022: // ChartFormatLink
                 case 0x1045: // SerToCrt
                 case 0x1048: // SBaseRef
+                case 0x104A: // SerParent
                 case 0x1051: // BRAI
                 case 0x1065: // SIIndex
                     return XlsChartRecordKind.Series;
@@ -1390,6 +1524,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1046: // AxesUsed
                 case 0x1062: // AxcExt
                     return XlsChartRecordKind.Axis;
+                case 0x086B: // DataLabExtContents
                 case 0x100C: // AttachedLabel
                 case 0x100D: // SeriesText
                 case 0x1024: // DefaultText
@@ -1404,6 +1539,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x100B: // PieFormat
                 case 0x1014: // ChartFormat
                 case 0x101C: // ChartLine
+                case 0x103D: // DropBar
+                case 0x104B: // SerAuxTrend
                 case 0x104E: // Ifmt
                 case 0x1050: // AlRuns
                 case 0x105B: // SerAuxErrBar
@@ -1428,6 +1565,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x101A: // Area
                 case 0x101B: // Scatter
                 case 0x103A: // Chart3d
+                case 0x103E: // Radar
+                case 0x1040: // RadarArea
                 case 0x105F: // Chart3DBarShape
                 case 0x1061: // BopPop
                 case 0x1067: // BopPopCustom

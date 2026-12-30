@@ -84,7 +84,9 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             pieChart.Append(CreateDefaultDataLabels(pieChart));
-            if (!split) pieChart.AppendVal(NsC, "firstSliceAng", "0");
+            // The two lines that join the slice group to the second plot.
+            if (split) pieChart.AppendNew(NsC, "serLines");
+            else pieChart.AppendVal(NsC, "firstSliceAng", "0");
             return pieChart;
         }
 

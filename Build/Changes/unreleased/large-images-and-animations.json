@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Long GIF, APNG and WebP animations show their first frame when all frames together exceed 50 million pixels. SVG images may have 100,000 elements, 250,000 path commands and 32 MiB by default, image exports no longer stop at 500 million pixels in total, and opaque gray and RGB PNG images over 100 million pixels go into a PDF at full size when they are not interlaced and have at most 8 bits per sample.",
+  "pr": 5166
+}

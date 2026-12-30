@@ -35,6 +35,21 @@ public sealed class HtmlConversionLimits {
         MaxSemanticMetadataCharacters = 1024 * 1024
     };
 
+    /// <summary>
+    /// Limits used when the caller sets none. Only the counts that a long, ordinary report reaches differ from
+    /// <see cref="UntrustedDefaults"/>; parsing, styling and layout take time in proportion to them.
+    /// </summary>
+    internal static HtmlConversionLimits Default {
+        get {
+            HtmlConversionLimits limits = UntrustedDefaults;
+            limits.MaxHtmlNodes = DefaultMaxHtmlNodes;
+            limits.MaxSelectorEvaluations = 500_000_000L;
+            return limits;
+        }
+    }
+
+    internal const int DefaultMaxHtmlNodes = 2_000_000;
+
     /// <summary>Maximum UTF-16 source or normalized serialized characters, or <c>null</c> for no character limit.</summary>
     /// <remarks>Owned conversion input also checks aggregate attached node names and values before capture,
     /// then bounds canonical HTML as it is serialized. Namespace URIs are not counted as node data.</remarks>

@@ -239,45 +239,77 @@ namespace OfficeIMO.PowerPoint {
             PowerPointDeckPreflightOptions options, IList<PowerPointDeckPreflightFinding> findings,
             int? containingShapeIndex) {
             double tolerance = options.CollisionTolerance.ToEmus();
-            for (int leftIndex = 0; leftIndex < shapes.Count; leftIndex++) {
-                PowerPointShape left = shapes[leftIndex];
-                if (ShouldSkipCollisionShape(left)) continue;
+            var bounds = new OfficeRect[shapes.Count];
+            int[] order = Enumerable.Range(0, shapes.Count).Where(index => !ShouldSkipCollisionShape(shapes[index])).ToArray();
+            foreach (int index in order) bounds[index] = shapes[index].Bounds;
+            var collisions = new List<(int Left, int Right)>();
+            long unlisted = 0;
+            bool complete = VisitOverlaps(order, bounds, tolerance, (first, second) => {
+                int leftIndex = Math.Min(first, second), rightIndex = Math.Max(first, second);
+                if (!Collide(bounds[leftIndex], bounds[rightIndex], tolerance, options)) return;
+                if (collisions.Count < MaximumListedCollisions) collisions.Add((leftIndex, rightIndex));
+                else unlisted++;
+            });
+            foreach ((int leftIndex, int rightIndex) in collisions.OrderBy(pair => pair.Left).ThenBy(pair => pair.Right)) {
+                PowerPointShape right = shapes[rightIndex];
+                string rightLabel = string.IsNullOrWhiteSpace(right.Name)
+                    ? "shape " + rightIndex.ToString(CultureInfo.InvariantCulture)
+                    : "'" + right.Name + "'";
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "layout-shape-collision",
+                    "Shape significantly overlaps " + rightLabel + ".", slideIndex,
+                    containingShapeIndex ?? leftIndex, shapes[leftIndex],
+                    bounds[leftIndex]));
+            }
+            if (unlisted > 0 || !complete) {
+                string rest = unlisted == 0 ? "" : (complete ? "" : "At least ") + unlisted.ToString(CultureInfo.InvariantCulture) + " more overlaps between shapes are not listed.";
+                findings.Add(new PowerPointDeckPreflightFinding(OfficeDiagnosticSeverity.Information, "layout-shape-collision",
+                    complete ? rest : ("Too many shapes lie beside each other to compare them all. " + rest).TrimEnd(),
+                    slideIndex));
+            }
+        }
 
-                for (int rightIndex = leftIndex + 1; rightIndex < shapes.Count; rightIndex++) {
-                    PowerPointShape right = shapes[rightIndex];
-                    if (ShouldSkipCollisionShape(right)) continue;
+        private const int MaximumListedCollisions = 1_000;
+        private const long MaximumComparedPairs = 200_000_000;
 
-                    OfficeRect leftBounds = left.Bounds;
-                    OfficeRect rightBounds = right.Bounds;
-                    if (options.IgnoreContainedShapeCollisions &&
-                        (Contains(leftBounds, rightBounds, tolerance) || Contains(rightBounds, leftBounds, tolerance))) {
-                        continue;
-                    }
-
-                    long intersectionWidth = Math.Min(leftBounds.Right.ToEmus(), rightBounds.Right.ToEmus()) -
-                                             Math.Max(leftBounds.Left.ToEmus(), rightBounds.Left.ToEmus());
-                    long intersectionHeight = Math.Min(leftBounds.Bottom.ToEmus(), rightBounds.Bottom.ToEmus()) -
-                                              Math.Max(leftBounds.Top.ToEmus(), rightBounds.Top.ToEmus());
-                    if (intersectionWidth <= tolerance || intersectionHeight <= tolerance) {
-                        continue;
-                    }
-
-                    double intersectionArea = intersectionWidth * (double)intersectionHeight;
-                    double smallerArea = Math.Min(leftBounds.Width.ToEmus() * (double)leftBounds.Height.ToEmus(),
-                        rightBounds.Width.ToEmus() * (double)rightBounds.Height.ToEmus());
-                    if (smallerArea <= 0D || intersectionArea / smallerArea < options.MinimumCollisionOverlapRatio) {
-                        continue;
-                    }
-
-                    string rightLabel = string.IsNullOrWhiteSpace(right.Name)
-                        ? "shape " + rightIndex.ToString(CultureInfo.InvariantCulture)
-                        : "'" + right.Name + "'";
-                    findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "layout-shape-collision",
-                        "Shape significantly overlaps " + rightLabel + ".", slideIndex,
-                        containingShapeIndex ?? leftIndex, left,
-                        leftBounds));
+        /// <summary>
+        /// Visits the pairs whose bounds overlap, and tells whether all pairs were compared. In the order of one axis, a shape
+        /// needs comparing only with those that start before it ends, so the axis on which fewer shapes lie beside each other is used.
+        /// </summary>
+        private static bool VisitOverlaps(int[] shapes, OfficeRect[] bounds, double tolerance, Action<int, int> visit) {
+            long compared = 0;
+            (double Start, double End, double Top, double Bottom, int Index)[] across = shapes.Select(index => (
+                (double)bounds[index].Left.ToEmus(), (double)bounds[index].Right.ToEmus(), (double)bounds[index].Top.ToEmus(), (double)bounds[index].Bottom.ToEmus(), index))
+                .OrderBy(shape => shape.Item1).ToArray();
+            (double Start, double End, double Top, double Bottom, int Index)[] down = across.Select(shape => (shape.Top, shape.Bottom, shape.Start, shape.End, shape.Index))
+                .OrderBy(shape => shape.Item1).ToArray();
+            (double Start, double End, double Top, double Bottom, int Index)[] order = CountNeighbours(down) < CountNeighbours(across) ? down : across;
+            for (int position = 0; position < order.Length; position++) {
+                (_, double end, double top, double bottom, int index) = order[position];
+                for (int next = position + 1; next < order.Length && end - order[next].Start > tolerance; next++) {
+                    if (++compared > MaximumComparedPairs) return false;
+                    if (order[next].Top < bottom && order[next].Bottom > top) visit(index, order[next].Index);
                 }
             }
+            return true;
+
+            long CountNeighbours((double Start, double End, double Top, double Bottom, int Index)[] sorted) {
+                double[] starts = Array.ConvertAll(sorted, shape => shape.Start);
+                long count = 0;
+                for (int position = 0; position < sorted.Length; position++) {
+                    int found = Array.BinarySearch(starts, sorted[position].End - tolerance);
+                    count += Math.Max(0, (found < 0 ? ~found : found) - position - 1);
+                }
+                return count;
+            }
+        }
+
+        private static bool Collide(OfficeRect left, OfficeRect right, double tolerance, PowerPointDeckPreflightOptions options) {
+            if (options.IgnoreContainedShapeCollisions && (Contains(left, right, tolerance) || Contains(right, left, tolerance))) return false;
+            long intersectionWidth = Math.Min(left.Right.ToEmus(), right.Right.ToEmus()) - Math.Max(left.Left.ToEmus(), right.Left.ToEmus());
+            long intersectionHeight = Math.Min(left.Bottom.ToEmus(), right.Bottom.ToEmus()) - Math.Max(left.Top.ToEmus(), right.Top.ToEmus());
+            if (intersectionWidth <= tolerance || intersectionHeight <= tolerance) return false;
+            double smallerArea = Math.Min(left.Width.ToEmus() * (double)left.Height.ToEmus(), right.Width.ToEmus() * (double)right.Height.ToEmus());
+            return smallerArea > 0D && intersectionWidth * (double)intersectionHeight / smallerArea >= options.MinimumCollisionOverlapRatio;
         }
 
         private static bool ShouldSkipCollisionShape(PowerPointShape shape) =>

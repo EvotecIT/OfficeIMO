@@ -10,7 +10,7 @@ namespace OfficeIMO.Visio {
         private static readonly XmlReaderSettings SecureXmlReaderSettings = new() {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = 10_000_000,
+            MaxCharactersInDocument = VisioDocument.DefaultMaxXmlCharacters,
             MaxCharactersFromEntities = 0,
         };
 

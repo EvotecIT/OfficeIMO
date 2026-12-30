@@ -234,12 +234,14 @@ internal static partial class DocumentReaderEngine {
         return markdown?.ToString();
     }
 
+    /// <summary>The identifier of the block a chunk is promoted to.</summary>
+    internal static string BuildChunkBlockId(ReaderChunk chunk, int index) =>
+        !string.IsNullOrWhiteSpace(chunk.Id) ? chunk.Id : "chunk-" + index.ToString("D4", CultureInfo.InvariantCulture);
+
     private static IEnumerable<OfficeDocumentBlock> BuildChunkDocumentBlocks(IReadOnlyList<ReaderChunk> chunks) {
         for (int i = 0; i < chunks.Count; i++) {
             ReaderChunk chunk = chunks[i];
-            string blockId = !string.IsNullOrWhiteSpace(chunk.Id)
-                ? chunk.Id
-                : "chunk-" + i.ToString("D4", CultureInfo.InvariantCulture);
+            string blockId = BuildChunkBlockId(chunk, i);
             yield return new OfficeDocumentBlock {
                 ChunkProjection = chunk,
                 Id = blockId,
@@ -517,18 +519,21 @@ internal static partial class DocumentReaderEngine {
                 Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Detection,
                 Code = "input-kind-mismatch",
-                Message = $"Content was detected as {detection.ContentKind} but the source extension indicates {detection.ExtensionKind}.",
+                Message = $"Content was detected as {(detection.ContentKind == ReaderInputKind.Unknown ? detection.MediaType : detection.ContentKind.ToString())} but the source extension indicates {detection.ExtensionKind}.",
                 Source = "officeimo.reader.detection",
                 IsRecoverable = true,
                 Location = new ReaderLocation { Path = detection.SourceName },
                 Attributes = BuildDetectionAttributes(detection)
             });
-        } else if (detection.ExtensionKind == ReaderInputKind.Unknown && detection.ContentKind != ReaderInputKind.Unknown) {
+        } else if (detection.ExtensionKind == ReaderInputKind.Unknown &&
+            (detection.ContentKind != ReaderInputKind.Unknown || detection.ContentExtension != null)) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
                 Severity = OfficeDiagnosticSeverity.Information,
                 Category = OfficeDocumentDiagnosticCategory.Detection,
                 Code = "input-kind-detected",
-                Message = $"Input kind {detection.ContentKind} was selected from content evidence.",
+                Message = detection.ContentKind == ReaderInputKind.Unknown
+                    ? $"Input format {detection.MediaType} was selected from content evidence."
+                    : $"Input kind {detection.ContentKind} was selected from content evidence.",
                 Source = "officeimo.reader.detection",
                 IsRecoverable = true,
                 Location = new ReaderLocation { Path = detection.SourceName },

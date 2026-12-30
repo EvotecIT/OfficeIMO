@@ -16,7 +16,7 @@ internal static partial class OpenDocumentReaderAdapter {
             }
 
             OdtParagraph paragraph = block.Paragraph!;
-            string text = budget.Read(paragraph.Text).Trim();
+            string text = budget.Read(OdfTextCodec.ReadDisplayed(paragraph.Element)).Trim();
             int headingLevel = Math.Max(1, Math.Min(10, paragraph.HeadingLevel ?? 1));
             if (paragraph.IsHeading) {
                 headings[headingLevel - 1] = text;
@@ -45,7 +45,7 @@ internal static partial class OpenDocumentReaderAdapter {
     private static ReaderChunk BuildTableChunk(OdtTable table, string sourceName, int blockIndex, ReaderOptions options, ProjectionBudget budget,
         CancellationToken cancellationToken) {
         var rows = table.ReadRows(MaxTableColumns);
-        int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
+        int maximumRows = options.MaxTableRows;
         int count = Math.Min(maximumRows, rows.Count);
         budget.CheckTableCells(count);
         var selectedRows = new List<IReadOnlyList<OdtTableCell>>(count);

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines show several new paragraphs before the removed ones they replace, instead of joining one of them with unrelated removed text.",
+  "pr": 5174
+}

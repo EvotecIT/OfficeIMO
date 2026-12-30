@@ -1,10 +1,18 @@
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Reader.Email;
 
 internal static class EmailStoreReaderAdapter {
-    internal static bool IncludesEmbeddedContent(ReaderEmailStoreOptions options) =>
-        EmailStoreReaderProjection.GetItemReadOptions(options).Includes(EmailStoreItemReadParts.EmbeddedItems);
+    /// <summary>The store's limits and selected item parts, as options for a message read from inside an item.</summary>
+    internal static EmailLoadOptions CreateMessageOptions(ReaderEmailStoreOptions options, EmailStoreReaderOptions effective) {
+        EmailStoreItemReadOptions item = EmailStoreReaderProjection.GetItemReadOptions(options);
+        EmailLoadOptions message = EmailStoreMessageReader.CreateOptions(effective,
+            item.Includes(EmailStoreItemReadParts.AttachmentContent) ? null : false,
+            item.MaxDecodedPropertyBytes, item.Includes(EmailStoreItemReadParts.EmbeddedItems));
+        if (item.PreferStreamingAttachmentContent) message.ContentStorage = EmailReadContentStorage.TemporaryFiles;
+        return message;
+    }
 
     internal static IEnumerable<ReaderChunk> Read(
         string path,
@@ -22,7 +30,7 @@ internal static class EmailStoreReaderAdapter {
                 projection.EmailFormat,
                 path,
                 readerOptions,
-                cancellationToken, includeEmbeddedMessageContent: IncludesEmbeddedContent(adapterOptions), concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts);
         }
     }
 
@@ -48,7 +56,7 @@ internal static class EmailStoreReaderAdapter {
                     projection.EmailFormat,
                     logicalSourceName,
                     readerOptions,
-                    cancellationToken, includeEmbeddedMessageContent: IncludesEmbeddedContent(adapterOptions), concealedTextPolicy: adapterOptions.ConcealedTextPolicy).ToArray();
+                    cancellationToken, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts).ToArray();
             }
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -79,8 +87,8 @@ internal static class EmailStoreReaderAdapter {
                 readerOptions,
                 cancellationToken,
                 computeSourceHash: adapterOptions.ComputeSourceHash && !isDbx,
-                includeEmbeddedMessageContent: IncludesEmbeddedContent(adapterOptions),
-                concealedTextPolicy: adapterOptions.ConcealedTextPolicy,
+                messageOptions: CreateMessageOptions(adapterOptions, effective),
+                concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts,
                 capturedSourceHash: dbxSourceHash,
                 capturedSourceLength: isDbx ? session.SourceLength : null);
             if (dbxSourceHash != null && !string.Equals(dbxSourceHash,
@@ -115,7 +123,7 @@ internal static class EmailStoreReaderAdapter {
                     parseStream,
                     readerOptions,
                     cancellationToken,
-                    computeSourceHash: adapterOptions.ComputeSourceHash, includeEmbeddedMessageContent: IncludesEmbeddedContent(adapterOptions), concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                    computeSourceHash: adapterOptions.ComputeSourceHash, messageOptions: CreateMessageOptions(adapterOptions, effective), concealedTextPolicy: adapterOptions.ConcealedTextPolicy, parts: EmailStoreReaderProjection.GetItemReadOptions(adapterOptions).Parts);
                 return EmailStoreReaderProjection.EnrichResult(result, projection);
             }
         } finally {

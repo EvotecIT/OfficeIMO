@@ -44,12 +44,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode data = fieldBegin.WChild("ffData");
         if (data.IsNone || HasNativeResultBeyondParagraph(fieldBegin)) return null;
 
-        OfficeXmlNode checkBox = data.WChild("checkBox");
-        if (checkBox.Exists) {
-            OfficeXmlNode state = checkBox.WChild("checked");
-            if (state.IsNone) state = checkBox.WChild("default");
-            return state.OnOff() == true ? NativeCheckedBoxGlyph : NativeUncheckedBoxGlyph;
-        }
+        if (WordReaderText.ReadLegacyCheckBox(fieldBegin) is bool isChecked) return isChecked ? NativeCheckedBoxGlyph : NativeUncheckedBoxGlyph;
 
         OfficeXmlNode list = data.WChild("ddList");
         if (list.IsNone) return null;
@@ -368,14 +363,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeSymbolFont(string font) =>
         string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase) || IsNativeSymbolEncodedFont(font);
 
-    private static bool IsNativeSymbolEncodedFont(string font) =>
-        font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("Webdings", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("Zapf", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("Marlett", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("MT Extra", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("Monotype Sorts", StringComparison.OrdinalIgnoreCase) ||
-        font.StartsWith("Bookshelf Symbol", StringComparison.OrdinalIgnoreCase);
+    private static bool IsNativeSymbolEncodedFont(string font) => OfficeSymbolFontEncoding.IsSymbolFont(font);
 
     /// <summary>
     /// Adds the base text of the ruby in <paramref name="run"/>. The ruby annotation above it is not

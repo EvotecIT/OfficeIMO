@@ -9,8 +9,8 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
-    internal void ApplyLegacyChartMetadata(IReadOnlyList<string?> nameFormulas, LegacyXlsChartBarOptions? bar,
-        LegacyXlsChartSheetProperties? properties, LegacyXlsDrawingAnchor anchor, bool hasLegend,
+    internal void ApplyLegacyChartMetadata(IReadOnlyList<string?> nameFormulas,
+        LegacyXlsChartSheetProperties? properties, LegacyXlsDrawingAnchor? anchor, bool hasLegend,
         IReadOnlyList<bool> countsCategories) {
         OfficeXmlNode chart = ChartNode();
         OfficeXmlNode plot = chart.Child(C, "plotArea");
@@ -42,26 +42,13 @@ public sealed partial class ExcelChart {
                 point.AppendNew(C, "v").SetInnerText(cachedName);
             }
         }
-        if (bar != null) {
-            OfficeXmlNode layer = plot.Child(C, "barChart");
-            if (layer.Exists) {
-                // BIFF counts the space between bars: bars that overlap have a negative number.
-                int bars = -bar.OverlapPercentage;
-                OfficeXmlNode gapWidth = layer.Child(C, "gapWidth");
-                if (gapWidth.Exists) gapWidth.SetVal(bar.GapWidthPercentage.ToString(CultureInfo.InvariantCulture));
-                OfficeXmlNode overlap = layer.Child(C, "overlap");
-                if (overlap.Exists) overlap.SetVal(bars.ToString(CultureInfo.InvariantCulture));
-                else if (bars != 0 && gapWidth.Exists)
-                    gapWidth.InsertAfterSelf(layer.NewVal(C, "overlap", bars.ToString(CultureInfo.InvariantCulture)));
-            }
-        }
         if (properties != null) {
             chart.Child(C, "plotVisOnly").SetVal(properties.PlotVisibleCellsOnly ? "1" : "0");
             string blanks = properties.EmptyCellPlottingMode switch { 1 => "zero", 2 => "span", _ => "gap" };
             chart.Child(C, "dispBlanksAs").SetVal(blanks);
         }
         if (!hasLegend) chart.RemoveChildren(C, "legend");
-        ApplyLegacyChartAnchor(anchor);
+        if (anchor != null) ApplyLegacyChartAnchor(anchor);
         Save();
     }
 
@@ -97,17 +84,17 @@ public sealed partial class ExcelChart {
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
             if (type > 1) continue;
-            OfficeXmlNode axis = Find(group, type), crossed = Find(group, (ushort)(1 - type));
+            OfficeXmlNode axis = FindLegacyAxis(plot, group, type), crossed = FindLegacyAxis(plot, group, (ushort)(1 - type));
             if (axis.IsNone) continue;
             var look = entry.Value;
             look.Lines.TryGetValue(0, out LegacyXlsChartLineFormat? line);
             bool deleted = line is { Style: 5, AxisVisible: false };
             if (deleted) axis.Child(C, "delete").SetVal("1");
-            ReplaceChild(axis, "spPr", deleted ? null : line);
+            SetLine(look, axis, 0, deleted ? null : line);
             bool major = look.Lines.TryGetValue(1, out LegacyXlsChartLineFormat? majorLine), minor = look.Lines.TryGetValue(2, out LegacyXlsChartLineFormat? minorLine);
             ApplyGridlines(axis, major, minor, null, null);
-            ReplaceChild(axis.Child(C, "majorGridlines"), "spPr", majorLine);
-            ReplaceChild(axis.Child(C, "minorGridlines"), "spPr", minorLine);
+            SetLine(look, axis.Child(C, "majorGridlines"), 1, majorLine);
+            SetLine(look, axis.Child(C, "minorGridlines"), 2, minorLine);
             if (look.Tick is { } tick) {
                 axis.Child(C, "majorTickMark").SetVal(TickMark(tick.MajorTickLocation));
                 axis.Child(C, "minorTickMark").SetVal(TickMark(tick.MinorTickLocation));
@@ -119,15 +106,11 @@ public sealed partial class ExcelChart {
                 Cross(crossed, categories.CrossesAtMaximum, categories.CrossingCategory > 1 ? categories.CrossingCategory : null);
                 crossed.Child(C, "crossBetween").SetVal(categories.CrossesBetweenTickMarks ? "between" : "midCat");
             } else if (look.Values is { } values) {
-                Cross(crossed, values.MaximumCrossing, values.AutoCrossingValue || double.IsNaN(values.CrossingValue) || double.IsInfinity(values.CrossingValue)
-                    ? null : values.CrossingValue);
+                Cross(crossed, values.MaximumCrossing, values.AutoCrossingValue
+                    ? null : LegacyXls.Projection.LegacyXlsEditableChart.Limit(values, values.CrossingValue));
             }
         }
         Save();
-
-        OfficeXmlNode Find(OfficeChartAxisGroup group, ushort type) => plot.Child(C, "catAx").IsNone && plot.Child(C, "dateAx").IsNone
-            ? group == OfficeChartAxisGroup.Secondary ? OfficeXmlNode.None : type == 0 ? ResolveScatterXAxis(plot) : ResolveScatterYAxis(plot)
-            : ResolveAxis(plot, group, type == 0 ? AxisKind.Category : AxisKind.Value);
 
         static string TickMark(byte location) => (location & 3) switch { 1 => "in", 2 => "out", 3 => "cross", _ => "none" };
 
@@ -135,17 +118,11 @@ public sealed partial class ExcelChart {
             ApplyAxisCrossing(axis, atMaximum ? OfficeChartAxisCrossingPosition.Maximum : OfficeChartAxisCrossingPosition.AutoZero, atMaximum ? null : at);
 
         // An automatic line stays without stored formatting.
-        static void ReplaceChild(OfficeXmlNode owner, string name, LegacyXlsChartLineFormat? line) {
+        static void SetLine(LegacyXls.Projection.LegacyXlsEditableChart.Axis look, OfficeXmlNode owner, ushort target, LegacyXlsChartLineFormat? line) {
             if (owner.IsNone) return;
-            owner.RemoveChildren(C, name);
-            if (line == null || line.Automatic || !OfficeColor.TryParse(line.RgbHex, out OfficeColor color)) return;
-            OfficeXmlNode properties = owner.New(C, name);
-            if (line.Style == 5) ApplyNoLine(properties);
-            else ApplyOptionalLine(properties, color, line.Width);
-            if (line.Style is > 0 and < 5) {
-                OfficeXmlNode outline = properties.Child(A, "ln");
-                outline.Append(outline.NewVal(A, "prstDash", line.Style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));
-            }
+            owner.RemoveChildren(C, "spPr");
+            OfficeXmlNode properties = CreateLegacyLine(owner, line, look.ExactWidths.TryGetValue(target, out OfficeLength exact) ? exact : null);
+            if (properties.IsNone) return;
             if (owner.LocalName.EndsWith("Gridlines", StringComparison.Ordinal)) owner.Append(properties);
             else InsertAxisShapeProperties(owner, properties);
         }

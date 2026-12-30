@@ -413,12 +413,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x089A: return "MTRSettings";
                 case 0x089B: return "CompressPictures";
                 case 0x089C: return "HeaderFooter";
+                case 0x086B: return "DataLabExtContents";
                 case 0x089D: return "CrtLayout12";
                 case 0x089E: return "CrtMlFrt";
                 case 0x089F: return "CrtMlFrtContinue";
-                case 0x08A3: return "ShapePropsStream";
-                case 0x08A4: return "TextPropsStream";
-                case 0x08A5: return "RichTextStream";
+                case 0x08A3: return "ForceFullCalculation";
+                case 0x08A4: return "ShapePropsStream";
+                case 0x08A5: return "TextPropsStream";
+                case 0x08A6: return "RichTextStream";
                 case 0x08A7: return "CrtLayout12A";
                 case 0x1001: return "Units";
                 case 0x1002: return "Chart";
@@ -454,11 +456,17 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1034: return "End";
                 case 0x1035: return "PlotArea";
                 case 0x103A: return "Chart3d";
+                case 0x103D: return "DropBar";
+                case 0x103E: return "Radar";
+                case 0x103F: return "Surf";
+                case 0x1040: return "RadarArea";
                 case 0x1041: return "AxisParent";
                 case 0x1044: return "ShtProps";
                 case 0x1045: return "SerToCrt";
                 case 0x1046: return "AxesUsed";
                 case 0x1048: return "SBaseRef";
+                case 0x104A: return "SerParent";
+                case 0x104B: return "SerAuxTrend";
                 case 0x104E: return "Ifmt";
                 case 0x104F: return "Pos";
                 case 0x1050: return "AlRuns";
@@ -576,6 +584,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 || type == 0x0852
                 || type == 0x0853
                 || type == 0x0856
+                || type == (ushort)BiffRecordType.DataLabExtContents
                 || type == (ushort)BiffRecordType.CrtLayout12
                 || type == (ushort)BiffRecordType.CrtMlFrt
                 || type == (ushort)BiffRecordType.CrtMlFrtContinue

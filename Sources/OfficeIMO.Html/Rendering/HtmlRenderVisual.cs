@@ -57,8 +57,8 @@ public abstract partial class HtmlRenderVisual {
 
     // Source adapters retain semantic placement separately from paint and fragment arrival.
     internal int? SemanticSourceOrder {
-        get => _context?.SemanticSourceOrder;
-        set { if (SemanticSourceOrder != value) OwnContext().SemanticSourceOrder = value; }
+        get => _semanticSourceOrder;
+        set => _semanticSourceOrder = value;
     }
 
     /// <summary>
@@ -110,10 +110,7 @@ public abstract partial class HtmlRenderVisual {
 
     // Split paint envelopes still describe the same layout box. Identity, rather
     // than equal coordinates, keeps distinct overlapping source elements apart.
-    internal object? PaintProjectionIdentity {
-        get => _context?.PaintProjectionIdentity;
-        private set { if (!ReferenceEquals(PaintProjectionIdentity, value)) OwnContext().PaintProjectionIdentity = value; }
-    }
+    internal object? PaintProjectionIdentity { get; private set; }
 
     // Called only for a freshly reconstructed paint envelope.
     internal HtmlRenderVisual IdentifyPaintProjection(object identity) {

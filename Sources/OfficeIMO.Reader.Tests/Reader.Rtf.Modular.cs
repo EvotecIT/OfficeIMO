@@ -73,6 +73,30 @@ public sealed class ReaderRtfModularTests {
         Assert.Contains("officeimo.reader.rtf.rich-v5", result.CapabilitiesUsed);
     }
 
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    public void DocumentReaderRtf_ReadsCurrentTextAndCheckBoxes(ReaderProjection projection) {
+        const string Box = @"{\field{\*\fldinst{ FORMCHECKBOX {\*\formfield{\fftype1\ffres1\ffdefres0{\*\ffname Agree}}}}}{\fldrslt }}";
+        byte[] file = Encoding.ASCII.GetBytes(@"{\rtf1\ansi{\*\revtbl{Unknown;}{Ann;}}Price {\deleted\revauthdel1 100}{\revised\revauth1 200}\par "
+            + Box + @" Agree\par " + Box.Replace("ffres1", "ffres0") + @" Decline\par " + Box.Replace("ffres1", "ffres25").Replace("ffdefres0", "ffdefres1") + @" Default\par "
+            + Box.Replace(@"{\fldrslt }", @"{\fldrslt \u9744?}") + @" Stored\par "
+            + @"Kept{\deleted\revauthdel1 " + Box + @"}\par Marked" + Box.Replace("{ FORMCHECKBOX", @"{\deleted\revauthdel1  FORMCHECKBOX") + @"\par "
+            + @"{\deleted{\field{\*\fldinst\deleted0 EQ Shown}}}\par}");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddRtfHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(file, "form.rtf", new ReaderOptions { Projection = projection });
+
+        Assert.Equal(new[] { "Price 200", "\u2612 Agree", "\u2610 Decline", "\u2612 Default", "\u2612 Stored", "Kept", "Marked", "Shown" },
+            result.Blocks.Select(block => block.Text.Trim()).Where(text => text.Length > 0));
+        if (projection == ReaderProjection.Full) {
+            Assert.Equal(new[] { "true", "false", "true" }, result.Forms.Take(3).Select(form => form.Value));
+            string chunks = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
+            Assert.Contains("Price 200", chunks);
+            Assert.Contains("\u2612 Agree", chunks);
+        }
+    }
+
     [Fact]
     public void DocumentReaderRtf_RichTables_ApplyRowLimitToTableBlocks() {
         RtfDocument document = RtfDocument.Create();

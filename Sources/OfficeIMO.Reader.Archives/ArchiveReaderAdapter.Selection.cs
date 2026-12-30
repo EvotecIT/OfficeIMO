@@ -13,7 +13,7 @@ internal static partial class ArchiveReaderAdapter {
     /// <summary>Selects members with the same rules and warnings as ZIP traversal. Members are skipped for their path, size or
     /// compression ratio, and selection stops at the selected-entry count or the decoded total.</summary>
     private static ArchiveEntry[] SelectMembers(IEnumerable<ArchiveEntry> source, Func<ArchiveEntry, string> name, string archivePath,
-        SelectionWarnings warnings, ReadContext context) {
+        SelectionWarnings warnings, ReadContext context, bool singleStream = false) {
         int limit = Math.Max(1, context.Traversal.MaxSelectedEntryCount);
         int depthLimit = Math.Max(1, context.Traversal.MaxPathDepth);
         long? maxEntry = context.Traversal.MaxEntryBytes is { } entryLimit ? Math.Max(1, entryLimit) : null;
@@ -33,7 +33,8 @@ internal static partial class ArchiveReaderAdapter {
             }
             // The same order as ZIP traversal: the caller's filter runs before members count toward the selection limit.
             if (context.Traversal.IncludeFile is { } include && !include(path)) continue;
-            if (!SelectMember(archivePath, path, context)) continue;
+            // A compressed file without a name gives its only member none either, so content decides what it is.
+            if (!(singleStream && Path.GetExtension(path).Length == 0) && !SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {
                 warnings.Add(path, $"Stopped archive traversal because MaxSelectedEntryCount ({limit}) was reached.", context);
                 break;

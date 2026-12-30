@@ -114,35 +114,33 @@ namespace OfficeIMO.Excel.Pdf {
                 PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), bounds, out x, out y);
         }
 
-        private static void AddWorksheetSceneDrawingObjects(
-            PdfCore.PdfPageCanvas canvas, WorksheetPdfExportPlan plan, TableChunk chunk,
+        private static void AddWorksheetSceneDrawingObject(
+            PdfCore.PdfPageCanvas canvas, WorksheetPdfExportPlan plan, ExcelWorksheetDrawingObjectInfo drawing, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights,
             double sceneX, double sceneY, double scale, Func<double, double, double, double, bool>? visible = null) {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
-            foreach (var drawing in plan.DrawingObjects.OrderBy(drawing => drawing.Order)) {
-                (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
-                if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
-                        width, height, out double x, out double y)) continue;
-                double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
-                if (visible != null) {
-                    var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);
-                    if (!visible(sceneX + bounds.Left * scale, sceneY + bounds.Top * scale,
-                            (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) continue;
-                }
-                ExcelVisualDrawingObject visual = drawing.ToVisual(0D, 0D, width / 0.75D, height / 0.75D, plan.SheetName);
-                // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
-                var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale, plan.TextMeasurer?.MeasureText);
-                double left = sceneX + drawingX * scale - scene.OffsetX;
-                double top = sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY;
-                var style = new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text };
-                if (drawing.SmartArt != null) {
-                    // Shapes of some diagrams start outside its frame.
-                    canvas.DrawingForClippedRendering(scene.Drawing, left, top, scene.Drawing.Width, scene.Drawing.Height, style);
-                    continue;
-                }
-                canvas.Drawing(scene.Drawing, global::OfficeIMO.OfficeLength.Points(left), global::OfficeIMO.OfficeLength.Points(top),
-                    global::OfficeIMO.OfficeLength.Points(scene.Drawing.Width), global::OfficeIMO.OfficeLength.Points(scene.Drawing.Height), style);
+            (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
+            if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
+                    width, height, out double x, out double y)) return;
+            double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
+            if (visible != null) {
+                var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                if (!visible(sceneX + bounds.Left * scale, sceneY + bounds.Top * scale,
+                        (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) return;
             }
+            ExcelVisualDrawingObject visual = drawing.ToVisual(0D, 0D, width / 0.75D, height / 0.75D, plan.SheetName);
+            // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
+            var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale, plan.TextMeasurer?.MeasureText);
+            double left = sceneX + drawingX * scale - scene.OffsetX;
+            double top = sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY;
+            var style = new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text };
+            if (drawing.SmartArt != null) {
+                // Shapes of some diagrams start outside its frame.
+                canvas.DrawingForClippedRendering(scene.Drawing, left, top, scene.Drawing.Width, scene.Drawing.Height, style);
+                return;
+            }
+            canvas.Drawing(scene.Drawing, global::OfficeIMO.OfficeLength.Points(left), global::OfficeIMO.OfficeLength.Points(top),
+                global::OfficeIMO.OfficeLength.Points(scene.Drawing.Width), global::OfficeIMO.OfficeLength.Points(scene.Drawing.Height), style);
         }
     }
 }

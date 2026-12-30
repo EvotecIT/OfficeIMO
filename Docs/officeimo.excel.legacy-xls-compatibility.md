@@ -74,8 +74,9 @@ getters retain the original serial after date getters.
 | AutoFilter, sort, validation, and conditional formatting | Projected for supported records |
 | Page setup, headers/footers, and supported header/footer images | Projected |
 | Worksheet images and supported drawings | Projected |
-| Column, bar, line, area, pie and scatter charts on worksheets | Projected as charts when their details are supported; others diagnosed |
-| Chart sheets and their supported chart metadata | Projected as chart-sheet parts |
+| Column, bar, line, area, pie, doughnut, scatter, bubble, radar, stock, 3-D and pie-of-pie charts on worksheets and chart sheets | Projected as charts that can be edited |
+| Trendlines, error bars, data tables, labels of single points, date and logarithmic axes, and drop, high-low, series and leader lines of charts | Projected; a detail the chart cannot hold is left out with a warning (`xls-chart-detail-unprojected`) |
+| Surface charts | Diagnosed |
 | Supported table/list definitions and styles | Projected |
 | Workbook and document properties | Projected |
 | Macro sheets, dialog sheets, VBA modules, and unsupported sheet kinds | Diagnosed and treated as conversion loss |
@@ -108,13 +109,13 @@ Text boxes, shapes, connectors and groups keep their text and fonts, fill, line,
 - A preset shape newer than the format, one the format draws differently, such as a trapezoid or an arc, or one whose adjustments it measures in a way this library doesn't convert, becomes a freeform shape with the same outline. Arrows, rounded rectangles and the other common shapes keep their adjustments. A SmartArt diagram becomes a group of its shapes.
 - A gradient that doesn't run evenly in one direction becomes a picture of itself inside the shape, and a gradient or pattern on a line becomes one color.
 - Shadows of whole groups, glows, reflections, soft edges, 3-D effects, text effects, indents and spacing of paragraphs, and mixed alignments in one shape are dropped. Text larger than 409 points gets that size. Bullets and numbers become part of the text, and East Asian vertical text is turned instead. Text turns with its shape by a quarter to the left or right, and stays upright at other angles. A connector stays where it is but no longer follows the shapes it joins, and text linked to a cell keeps what it shows now.
-- Links on shapes, form controls and charts inside groups are left out. Comments on the same sheet stay; a box with its own colors or line gets the standard look, which is reported.
+- Links on shapes, form controls and SmartArt diagrams and newer chart types inside groups are left out. Other charts stay in their group. Comments on the same sheet stay; a box with its own colors or line gets the standard look, which is reported.
 - When only cells of a loaded `.xls` file change, its shapes keep their original records when it is saved as `.xls` again, also after it was saved in another format in between.
 
-Column, bar, line, area, pie and scatter charts, and combinations of columns, lines and areas, stay charts that follow their cells. They keep their place and size, title, axis titles, scales, gridlines, tick marks, number formats, legend, data labels, series and point colors, markers, smooth lines, exploded slices, secondary axes and the values they showed last. The format ties the corners of charts and shapes to cells, so their size changes a little when Excel gives columns and rows without a set size other dimensions, for example on a scaled display.
+Column, bar, line, area, pie, doughnut, scatter, bubble, radar and stock charts, and combinations of columns, lines and areas, stay charts that follow their cells. They keep their place and size, title, axis titles, scales including logarithmic ones, gridlines, tick marks, number formats, legend, data labels, series and point colors, markers, smooth lines, drop, high-low, series and leader lines, up/down bars, exploded slices, secondary axes and the values they showed last. The format ties the corners of charts and shapes to cells, so their size changes a little when Excel gives columns and rows without a set size other dimensions, for example on a scaled display.
 
-- Doughnut, bubble, stock, radar, surface, 3-D and newer chart types, logarithmic axes, and series that aren't a single row or column of cells in the workbook have no writer yet. The chart is reported and left out.
-- Trendlines, error bars, drop lines, up/down bars, a data table, labels set for single points, a title beside the alternative text, the decorative mark, gradients, transparency, shadows and own positions of the title, legend or plot area are left out of a chart, and a date axis becomes a category axis. They are reported as approximations.
+- Surface, 3-D, pie-of-pie and newer chart types, and series that aren't a single row or column of cells in the workbook have no writer yet. The chart is reported and left out.
+- A title beside the alternative text, the decorative mark, gradients, transparency, shadows and own positions of the title, legend or plot area are left out of a chart, and so is the own place of trendline labels. Limits of a date axis are left out when it counts years, or when they lie beyond what the format can count (about the year 2079 for days and 7361 for months). A logarithmic axis always gets the base 10. They are reported as approximations.
 - `.xls` has room for 56 colors in a workbook. When the cells and charts use more, a chart takes the closest one, which is reported.
 
 Pages of an `.xls` file are laid out like those of the `.xlsx` it was saved from: the default font, column widths, page size and orientation, margins, and the fonts of chart titles, legends and axes are kept. Data labels take the font of the chart when the file is read back. What saving to `.xls` leaves out is missing from the pages too:

@@ -42,8 +42,8 @@ namespace OfficeIMO.Access {
         public string? DatabaseTitle { get; set; }
         /// <summary>Adds an empty shared resource catalog, which embedded images need. Requires ACCDB. Default is false.</summary>
         public bool IncludeSharedResources { get; set; }
-        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots.</summary>
-        public int MaxRecoveryBytes { get; set; } = 64 * 1024 * 1024;
+        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots. Default: 1 GiB.</summary>
+        public int MaxRecoveryBytes { get; set; } = 1024 * 1024 * 1024;
         internal void Validate() {
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxRecoveryBytes, 1);
             if (CreatedAt.HasValue) {
@@ -76,7 +76,8 @@ namespace OfficeIMO.Access {
             MaxMetadataBytes = 2 * 1024 * 1024,
             MaxValueBytes = 8 * 1024 * 1024,
             MaxRows = 100_000,
-            MaxChainLength = 4096
+            MaxChainLength = 4096,
+            MaxRecoveryBytes = 64 * 1024 * 1024
         };
         /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
         public AccessLoadOptions Clone() => (AccessLoadOptions)MemberwiseClone();
@@ -87,22 +88,22 @@ namespace OfficeIMO.Access {
         public bool DecodeApplicationObjects { get; set; } = true;
         /// <summary>Optional case-insensitive user-table selection. Null loads every user-table definition.</summary>
         public IReadOnlyCollection<string>? TableNames { get; set; }
-        /// <summary>Maximum bytes snapshotted from input, including a non-seekable stream.</summary>
-        public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
-        /// <summary>Maximum physical pages accepted before any catalog decoding.</summary>
-        public int MaxPages { get; set; } = 16_384;
-        /// <summary>Maximum catalog objects, including system and unknown objects.</summary>
-        public int MaxCatalogObjects { get; set; } = 4096;
-        /// <summary>Maximum total native bytes decoded as catalog, schema, property, query and application metadata, including repeated references and designer/macro parsing. The input snapshot is bounded separately.</summary>
-        public int MaxMetadataBytes { get; set; } = 4 * 1024 * 1024;
+        /// <summary>Maximum bytes snapshotted from input, including a non-seekable stream. Default: 512 MiB. Access itself allows 2 GiB.</summary>
+        public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
+        /// <summary>Maximum physical pages accepted before any catalog decoding. By default only <see cref="MaxInputBytes"/> limits them.</summary>
+        public int MaxPages { get; set; } = int.MaxValue;
+        /// <summary>Maximum catalog objects, including system and unknown objects. Default: 65,536, twice what Access allows.</summary>
+        public int MaxCatalogObjects { get; set; } = 65_536;
+        /// <summary>Maximum total native bytes decoded as catalog, schema, property, query and application metadata, including repeated references and designer/macro parsing. The input snapshot is bounded separately. Default: 64 MiB.</summary>
+        public int MaxMetadataBytes { get; set; } = 64 * 1024 * 1024;
         /// <summary>Maximum bytes materialized for a field or attachment.</summary>
         public int MaxValueBytes { get; set; } = 32 * 1024 * 1024;
-        /// <summary>Maximum rows traversed by one reader, including complex-value scans.</summary>
-        public long MaxRows { get; set; } = 1_000_000;
+        /// <summary>Maximum rows traversed by one reader, including complex-value scans. Default: 100 million.</summary>
+        public long MaxRows { get; set; } = 100_000_000;
         /// <summary>Maximum links followed in a table-definition, overflow or long-value chain.</summary>
         public int MaxChainLength { get; set; } = 16_384;
-        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots.</summary>
-        public int MaxRecoveryBytes { get; set; } = 64 * 1024 * 1024;
+        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots. Default: 1 GiB.</summary>
+        public int MaxRecoveryBytes { get; set; } = 1024 * 1024 * 1024;
         internal void Validate() {
             if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
@@ -123,10 +124,10 @@ namespace OfficeIMO.Access {
     /// <summary>Target format and event checks for a save, on top of the shared output settings.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessSaveOptions : OfficeOutputOptions {
-        /// <summary>Blocks lossy saves by default and limits output to 64 MiB.</summary>
+        /// <summary>Blocks lossy saves by default and limits output to 512 MiB, like the input of a load.</summary>
         public AccessSaveOptions() {
             LossPolicy = OfficeLossPolicy.Fail;
-            MaxOutputBytes = 64L * 1024 * 1024;
+            MaxOutputBytes = 512L * 1024 * 1024;
         }
 
         /// <summary>Target file family. Null keeps the document's family, or follows the destination's extension.</summary>

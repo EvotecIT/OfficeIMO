@@ -154,7 +154,8 @@ namespace OfficeIMO.Tests {
 
             // The text boxes of this workbook lie inside its charts, and its groups hold charts only.
             using LegacyXlsLoadResult charts = ExcelDocument.LoadLegacyXlsWithReport(Corpus("openpreserve-format-corpus", "valid.xls"));
-            Assert.All(charts.Document.Sheets, item => Assert.Empty(item.Shapes.Concat<ExcelDrawingObject>(item.Groups)));
+            Assert.All(charts.Document.Sheets, item => Assert.Empty(item.Shapes));
+            Assert.Equal(new[] { 2, 2 }, charts.Document.Sheets.Where(item => item.Groups.Count == 1).Select(item => item.Charts.Count));
         }
 
         [Fact]

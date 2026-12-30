@@ -449,6 +449,25 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.True(cells.TryGetOfficeSnapshot(out _));
     }
 
+    // Labels from cells are the choice of a series, although none of the usual content is on.
+    [Fact]
+    public void LabelsForTheWholeChartLeaveLabelsFromCellsAlone() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "label-fields.pptx"));
+        PowerPointChart chart = document.Slides[6].Charts.Single();
+        string before = SeriesLabels();
+        Assert.Contains("showDataLabelsRange", before);
+
+        chart.DataLabels(showValue: true).ClearDataLabels();
+
+        Assert.Equal(before, SeriesLabels());
+
+        string SeriesLabels() {
+            string labels = string.Empty;
+            PowerPointPackageFixture.EditChartSpace(chart, space => labels = string.Concat(space.Descendants<C.DataLabels>().Where(item => item.Parent!.LocalName == "ser").Select(item => item.OuterXml)));
+            return labels;
+        }
+    }
+
     // The ellipsis takes the room of the letters before it, also when each letter is a run of its own.
     [Fact]
     public void CutLabelsOfManyRunsStayInsideTheirWidth() {

@@ -139,7 +139,7 @@ public class PdfDocumentChartDrawingTests {
             new NumberReference(
                 new NumberingCache(
                     new PointCount { Val = 1U },
-                    new NumericPoint(new NumericValue("1")) { Index = 100_000U })));
+                    new NumericPoint(new NumericValue("1")) { Index = 2_000_000U })));
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartNumberValues", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] { Node(values) }));
@@ -148,16 +148,35 @@ public class PdfDocumentChartDrawingTests {
     }
 
     [Fact]
-    public void WordChartNumberExtraction_RejectsExcessivePointCounts() {
-        var cache = new NumberingCache(new PointCount { Val = 4097U });
-        for (int index = 0; index < 4097; index++) {
-            cache.Append(new NumericPoint(new NumericValue("1")));
-        }
-
-        var values = new Values(new NumberReference(cache));
+    public void WordChartNumberExtraction_RejectsADeclaredCountBeyondLimit() {
+        var values = new Values(new NumberReference(new NumberingCache(
+            new PointCount { Val = 2_000_000U },
+            new NumericPoint(new NumericValue("1")) { Index = 6_000U })));
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartNumberValues", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] { Node(values) }));
+
+        Assert.Contains("maximum supported point count", exception.InnerException?.Message);
+    }
+
+    [Fact]
+    public void WordChartNumberExtraction_RejectsALongCacheWithFewStoredPoints() {
+        var values = new Values(new NumberReference(new NumberingCache(new NumericPoint(new NumericValue("1")) { Index = 999_999U })));
+        MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartNumberValues", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] { Node(values) }));
+    }
+
+    [Fact]
+    public void WordChartSeriesExtraction_LimitsCategoriesTimesSeries() {
+        var chartElement = new BarChart(new BarDirection { Val = BarDirectionValues.Column });
+        for (uint index = 0; index < 5; index++) chartElement.Append(CreateBarSeries(index, new[] { "Q1" }, index == 0 ? new double[10_000] : new[] { 1D }));
+        chartElement.Elements<BarChartSeries>().First().Descendants<NumericPoint>().Last().Index = 999_999U;
+        var chart = new Chart(new PlotArea(chartElement));
+        MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartSeries", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] {
+            Node(chart), Node(chartElement), OfficeChartType.ColumnClustered, new Dictionary<string, OfficeColor>(), NoNode, null }));
 
         Assert.Contains("maximum supported point count", exception.InnerException?.Message);
     }
@@ -168,7 +187,7 @@ public class PdfDocumentChartDrawingTests {
             new BarDirection { Val = BarDirectionValues.Column },
             CreateBarSeries(0U, new[] { "Q1" }, new[] { 1D }, new DataLabels(
                 new DataLabel(
-                    new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 100_000U },
+                    new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 2_000_000U },
                     new ShowValue { Val = true }))));
         var plotArea = new PlotArea(chartElement);
         var chart = new Chart(plotArea);

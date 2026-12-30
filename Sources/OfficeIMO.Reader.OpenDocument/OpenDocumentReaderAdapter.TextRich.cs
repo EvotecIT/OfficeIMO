@@ -34,7 +34,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     BlockAnchor = anchor == null ? null : "styles.xml#" + anchor + "/" + story };
                 if (block.Paragraph != null) ProjectParagraph(block.Paragraph, location, retainText);
                 else if (block.Table != null) {
-                    int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
+                    int maxRows = options.MaxTableRows;
                     if (retainText) {
                         budget.LimitRemainingCharacters(blocks.RemainingCharacters);
                         ReaderChunk table = BuildTableChunk(block.Table, path, location.SourceBlockIndex!.Value, options,
@@ -58,7 +58,7 @@ internal static partial class OpenDocumentReaderAdapter {
         }
         void ProjectParagraph(OdtParagraph paragraph, ReaderLocation location, bool retainText) {
             projected.Add(paragraph.Element);
-            if (retainText) blocks.Add(paragraph.Text, paragraph.IsHeading ? "heading" : "paragraph", location);
+            if (retainText) blocks.Add(OdfTextCodec.ReadDisplayed(paragraph.Element), paragraph.IsHeading ? "heading" : "paragraph", location);
             foreach (OdtHyperlink link in paragraph.Hyperlinks) resources.AddLink(link.Href, link.Text, location);
             foreach (OdtImage image in paragraph.Images) resources.AddImage(image.Path, location);
             var pending = new Stack<OdtNote>(paragraph.Notes.Reverse());
@@ -70,7 +70,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (!note.HasOnlyParagraphs) resources.AddDiagnostic("ODF_NOTE_PROFILE_PARTIAL", "The native note contains body elements outside its paragraph profile.", noteLocation);
                 foreach (OdtParagraph child in note.Paragraphs) {
                     projected.Add(child.Element);
-                    blocks.Add(child.Text, "note", noteLocation);
+                    blocks.Add(OdfTextCodec.ReadDisplayed(child.Element), "note", noteLocation);
                     foreach (OdtHyperlink link in child.Hyperlinks) resources.AddLink(link.Href, link.Text, noteLocation);
                     foreach (OdtImage image in child.Images) resources.AddImage(image.Path, noteLocation);
                     foreach (OdtNote nested in child.Notes.Reverse()) pending.Push(nested);

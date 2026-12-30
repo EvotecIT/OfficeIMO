@@ -24,7 +24,7 @@ internal static partial class EpubReaderAdapter {
         var chunks = new List<ReaderChunk>();
         var nonContentWarnings = new List<string>();
         ReaderHtmlOptions htmlOptions = ReaderHtmlOptions.CreateOfficeIMOProfile();
-        ConfigureEpubMarkdownReferencePolicies(htmlOptions, source.Path, chapter, kind);
+        ConfigureEpubMarkdownReferencePolicies(htmlOptions, source.Path, chapter, kind, options.StrictFormatLimits);
         foreach (ReaderChunk htmlChunk in HtmlReaderAdapter.ReadContent(
                      chapter.Html!,
                      virtualPath,
@@ -84,7 +84,8 @@ internal static partial class EpubReaderAdapter {
         ReaderHtmlOptions htmlOptions,
         string sourcePath,
         EpubChapter chapter,
-        ReaderInputKind kind) {
+        ReaderInputKind kind,
+        bool strict) {
         HtmlMarkdownExportOptions? markdownOptions = htmlOptions.HtmlToMarkdownOptions;
         if (markdownOptions == null) return;
 
@@ -94,15 +95,15 @@ internal static partial class EpubReaderAdapter {
         resourcePolicy.ResolvedUrlTransform = transform;
         markdownOptions.ResourceUrlPolicy = resourcePolicy;
 
-        HtmlLoadOptions conversionOptions = CreateChapterConversionOptions(kind);
+        HtmlLoadOptions conversionOptions = CreateChapterConversionOptions(kind, strict);
         AllowEpubVirtualFileLocations(conversionOptions.UrlPolicy);
         AllowEpubVirtualFileLocations(conversionOptions.ResourceUrlPolicy);
         htmlOptions.LoadOptions = conversionOptions;
     }
 
-    private static HtmlLoadOptions CreateChapterConversionOptions(ReaderInputKind kind) {
-        HtmlLoadOptions options = HtmlLoadOptions.UntrustedDefaults;
-        if (kind != ReaderInputKind.Epub) options.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
+    private static HtmlLoadOptions CreateChapterConversionOptions(ReaderInputKind kind, bool strict) {
+        HtmlLoadOptions options = strict ? HtmlLoadOptions.UntrustedDefaults : new HtmlLoadOptions();
+        if (kind != ReaderInputKind.Epub) options.Limits.MaxHtmlNodes = Math.Max(options.Limits.MaxHtmlNodes ?? 0, EpubImportedPublication.MaximumHtmlNodes);
         return options;
     }
 

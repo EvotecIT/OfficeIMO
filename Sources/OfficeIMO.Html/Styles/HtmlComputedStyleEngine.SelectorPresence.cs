@@ -18,7 +18,7 @@ public static partial class HtmlComputedStyleEngine {
                 HasShadowTrees |= element.HasAttribute(HtmlShadowScope.HostAttribute);
                 string id = element.Id ?? string.Empty;
                 if (id.Length > 0) _ids.Add(SelectorIdentityKey(id, _quirksMode));
-                foreach (string name in element.ClassList) _classes.Add(SelectorIdentityKey(name, _quirksMode));
+                foreach (string name in GetClasses(element)) _classes.Add(SelectorIdentityKey(name, _quirksMode));
             }
         }
 

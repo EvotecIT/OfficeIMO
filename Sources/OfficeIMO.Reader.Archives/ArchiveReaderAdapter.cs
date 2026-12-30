@@ -339,10 +339,10 @@ internal static partial class ArchiveReaderAdapter {
         foreach (var chunk in nestedChunks!) yield return chunk;
     }
 
-    /// <summary>Reports an exceeded archive limit. A nested archive over one of its own limits is skipped with a warning, so
-    /// its siblings are still read; an exhausted cumulative budget ends the whole read.</summary>
+    /// <summary>Reports an exceeded archive limit. An archive inside another archive or document over one of its own limits is
+    /// skipped with a warning, so the content around it is still read; an exhausted cumulative budget ends the whole read.</summary>
     private static Exception LimitExceeded(OfficeLimitExceededException error, int nestedDepth) =>
-        nestedDepth > 0 && !error.LimitName.StartsWith("Operation.", StringComparison.Ordinal)
+        (nestedDepth > 0 || ReaderReadScope.Current is { Depth: > 0 }) && !error.LimitName.StartsWith("Operation.", StringComparison.Ordinal)
             ? new InvalidDataException(error.Message, error)
             : ReaderLimit.Exceeded(error.LimitName, error.Limit, error);
 

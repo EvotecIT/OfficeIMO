@@ -11,6 +11,7 @@ internal static partial class PdfWriter {
     private const long MaxPngPixelCount = 100_000_000L;
     private const long MaxPngExpandedBytes = 256L * 1024L * 1024L;
     private const int MaxPngDecodedBytes = 256 * 1024 * 1024;
+    private const long MaxPngStoredRowBytes = 2L * 1024 * 1024 * 1024;
 
     internal sealed class PdfImageStream {
         public byte[] Data { get; set; } = Array.Empty<byte>();
@@ -190,7 +191,9 @@ internal static partial class PdfWriter {
             return false;
         }
 
-        if (!TryValidatePngResourceLimits(width, height, bitDepth, colorType, out unsupportedReason)) {
+        // Opaque gray and RGB rows go into the PDF as they are stored and are only read through, so they may be much larger.
+        bool keepsStoredRows = interlace == 0 && transparency == null && (colorType == 0 || colorType == 2) && bitDepth <= 8;
+        if (!keepsStoredRows && !TryValidatePngResourceLimits(width, height, bitDepth, colorType, out unsupportedReason)) {
             return false;
         }
 

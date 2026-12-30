@@ -1,5 +1,7 @@
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
 
@@ -12,9 +14,19 @@ internal static partial class LegacyXlsWorkbookProjector {
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
+                if (sheet != null && FindChartObject(drawings, source.Offset) is var owner && owner > 0
+                    && legacy.GroupedCharts.TryGetValue(drawings[owner].RecordOffset, out OfficeXmlNode frame)) {
+                    if (LegacyXlsEditableChart.TryCreate(source.Records, sheet, anchor: null) is { } grouped) {
+                        ExcelDocument.MoveChartToFrame(grouped.Write(sheet, workbook), frame);
+                        ReportChartLosses(workbook, grouped, legacy.Name, source.Offset);
+                        continue;
+                    }
+                    frame.Remove();
+                }
                 var shape = FindChartAnchor(drawings, source.Offset);
-                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
+                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
                     chart.Write(sheet, workbook);
+                    ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
                     int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);
                     if (place < legacy.ProjectedDrawings.Count) sheet.MoveLastDrawing(place);
@@ -26,17 +38,57 @@ internal static partial class LegacyXlsWorkbookProjector {
                     && feature.Code == "xls-biff-feature-embedded-chart-unprojected")) continue;
                 workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart,
                     "xls-biff-feature-embedded-chart-unprojected",
-                    "This embedded chart uses an unqualified chart type, placement, or series source.",
+                    "This embedded chart has no place on the sheet, no series that can be read, or only series drawn as a surface.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
             }
+            if (sheet == null || legacy.GroupedCharts.Count == 0) continue;
+            foreach (OfficeXmlNode frame in legacy.GroupedCharts.Values.Where(frame => frame.Parent.Exists && frame.Child(ExcelChartXml.A, "graphic").IsNone)) frame.Remove();
+            RemoveEmptyGroups(legacy);
+            sheet.GetImportedDrawingPart().SaveRoot();
+        }
+    }
+
+    /// <summary>Fills the chart sheets whose charts have series, once the worksheets those refer to exist.</summary>
+    private static void ProjectChartSheetCharts(LegacyXlsWorkbook workbook, ExcelDocument document, CancellationToken token) {
+        if (workbook.ChartSheets.Count == 0) return;
+        ILookup<string?, LegacyXlsChartRecord> bySheet = workbook.ChartRecords.ToLookup(record => record.SheetName);
+        ExcelSheet? host = document.Sheets.FirstOrDefault();
+        foreach (XlsChartSheet source in workbook.ChartSheets) {
+            token.ThrowIfCancellationRequested();
+            LegacyXlsChartRecord[] records = bySheet[source.Name].ToArray();
+            if (!records.Any(record => record.RecordType == 0x1003)) continue; // The sheet of an empty chart stays empty.
+            ExcelChart? target = document.ChartSheets.FirstOrDefault(sheet => sheet.Name == source.Name)?.Chart;
+            if (host != null && target != null && LegacyXlsEditableChart.TryCreate(records, host, anchor: null) is { } chart) {
+                document.MoveChartToExistingChartSheet(chart.Write(host, workbook), target);
+                ReportChartLosses(workbook, chart, source.Name, records[0].RecordOffset);
+                continue;
+            }
+            workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-sheet-unprojected",
+                $"The chart on the chart sheet '{source.Name}' has no series that can be read; the sheet shows an empty chart.",
+                sheetName: source.Name, recordOffset: records[0].RecordOffset));
+        }
+    }
+
+    private static void ReportChartLosses(LegacyXlsWorkbook workbook, LegacyXlsEditableChart chart, string sheet, int offset) {
+        foreach (string loss in chart.Losses) {
+            string message = $"A chart on '{sheet}' was read without {loss}.";
+            workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-detail-unprojected",
+                message, sheetName: sheet, recordOffset: offset, detailCode: "Chart:Detail"));
+            // Saving asks before it leaves the detail out for good.
+            workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart, "xls-chart-detail-unprojected",
+                message, sheet, offset, 0x0809, "Chart:Detail"));
         }
     }
 
     private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
-        // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
+        int index = FindChartObject(drawings, chartOffset);
+        return index < 1 ? null : drawings[index - 1].AnchorEntries.LastOrDefault();
+    }
+
+    // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
+    private static int FindChartObject(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
         int index = drawings.Count - 1;
         while (index >= 0 && drawings[index].RecordOffset >= chartOffset) index--;
-        if (index < 1 || drawings[index].ObjectTypeKind != LegacyXlsDrawingObjectType.Chart) return null;
-        return drawings[index - 1].AnchorEntries.LastOrDefault();
+        return index >= 0 && drawings[index].ObjectTypeKind == LegacyXlsDrawingObjectType.Chart ? index : -1;
     }
 }

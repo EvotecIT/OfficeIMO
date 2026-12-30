@@ -95,7 +95,7 @@ internal static partial class PdfWriter {
             try {
                 png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
                     Background = OfficeColor.Transparent,
-                    MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
+                    MaxRasterPixels = OfficeImagePdfCompatibility.MaxVectorRasterPixels,
                     ThrowOnImageDecodeFailure = true,
                     LimitRasterPaintWork = true,
                     CancellationToken = cancellationToken

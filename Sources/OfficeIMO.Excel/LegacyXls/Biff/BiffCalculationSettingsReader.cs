@@ -24,6 +24,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return TryReadBoolean(record, sheetName, LegacyXlsCalculationSettingKind.IterationEnabled, settings, diagnostics);
                 case BiffRecordType.CalcSaveRecalc:
                     return TryReadBoolean(record, sheetName, LegacyXlsCalculationSettingKind.RecalculateBeforeSave, settings, diagnostics);
+                case BiffRecordType.ForceFullCalculation:
+                    // The usual rule, calculating what depends on a change, needs no setting.
+                    return record.Payload.Length >= 16 && BiffRecordReader.ReadUInt32(record.Payload, 12) == 0;
                 default:
                     return false;
             }

@@ -24,6 +24,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_ImagesOfCutOffDrawingsCountAgainstTheDecodedImageBudget() {
+            (byte[] payload, int imageLength) = LegacyXlsTestWorkbookBuilder.CreateCutOffDrawingWithPng();
+            var budget = new LegacyXlsDecodedImageBudget(imageLength + 1);
+            var drawings = new List<LegacyXlsDrawingRecord>();
+            var state = new BiffDrawingContinuationImportState("Sheet1", drawings, budget);
+            for (int index = 0; index < 2; index++) {
+                Assert.True(state.TryReadDrawing(new BiffRecord((ushort)BiffRecordType.Drawing, index, payload), new(), new(), new(), false));
+                state.AddUnresolvedFeatures(new(), new(), new(), false);
+            }
+
+            Assert.Equal(1, budget.RemainingBytes);
+            Assert.Equal(new[] { true, false }, drawings.Select(drawing => drawing.BlipStoreEntries.Any(entry => entry.HasEmbeddedBlipPayloadBytes)));
+        }
+
+        [Fact]
         public void LegacyXls_BiffRecordReader_ReadsRecordsAndReportsTruncation() {
             var diagnostics = new List<XlsImportDiagnostic>();
             byte[] bytes = {
@@ -2400,9 +2415,9 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x089d, BuildFutureRecordPayload(0x089d, 12));
                 WriteRecord(stream, 0x089e, BuildFutureRecordPayload(0x089e, 12));
                 WriteRecord(stream, 0x089f, BuildFutureRecordPayload(0x089f, 12));
-                WriteRecord(stream, 0x08a3, new byte[12]);
                 WriteRecord(stream, 0x08a4, new byte[12]);
                 WriteRecord(stream, 0x08a5, new byte[12]);
+                WriteRecord(stream, 0x08a6, new byte[12]);
                 WriteRecord(stream, 0x08a7, new byte[12]);
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 

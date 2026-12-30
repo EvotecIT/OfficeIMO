@@ -49,7 +49,7 @@ public sealed class OfficeOpenXmlPackageOptions {
 
     /// <summary>
     /// Gets or sets the maximum number of characters allowed in one XML part.
-    /// A value of zero sets no configured limit; a reader may still apply its own fixed limit to some parts.
+    /// A value of zero keeps the default of the format, which some readers have; another value replaces it.
     /// </summary>
     public long MaxCharactersInPart { get; set; }
 }

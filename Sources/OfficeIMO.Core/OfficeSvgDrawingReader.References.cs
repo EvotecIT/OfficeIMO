@@ -172,7 +172,7 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         internal bool TryChargePatternStrokeOperation() {
-            if (_patternStrokeOperations >= MaximumSvgPathCommands) return false;
+            if (_patternStrokeOperations >= MaximumPatternStrokeCommands) return false;
             _patternStrokeOperations++;
             return true;
         }

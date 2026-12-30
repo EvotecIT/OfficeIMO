@@ -59,7 +59,11 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static PowerPointLoadOptions UntrustedDefaults => new PowerPointLoadOptions {
-            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults,
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 16L * 1024 * 1024 },
+            MaxLegacyInputBytes = 64 * 1024 * 1024,
+            MaxDecodedStorageBytes = 64L * 1024 * 1024,
+            MaxRecordCount = 1_000_000
         };
 
         /// <summary>
@@ -77,8 +81,8 @@ namespace OfficeIMO.PowerPoint {
         internal LegacyPptImportOptions? LegacyPptImportOptions { get => _legacyOptions ?? CreateLegacyOptions(); set => _legacyOptions = value; }
         /// <summary>Gets or sets whether recognized but unsupported content is reported as warnings.</summary>
         public bool ReportUnsupportedContent { get; set; } = true;
-        /// <summary>Gets or sets the maximum number of binary records traversed.</summary>
-        public int MaxRecordCount { get; set; } = 1_000_000;
+        /// <summary>Gets or sets the maximum number of binary records traversed. Default: 8,000,000.</summary>
+        public int MaxRecordCount { get; set; } = 8_000_000;
         /// <summary>Gets or sets the maximum number of decoded slides.</summary>
         public int MaxSlideCount { get; set; } = 10_000;
         /// <summary>Gets or sets the maximum nested record depth.</summary>
@@ -91,8 +95,8 @@ namespace OfficeIMO.PowerPoint {
         public int MaxCommentCount { get; set; } = 100_000;
         /// <summary>Gets or sets the maximum number of PPT9 style entries decoded for one text body.</summary>
         public int MaxTextStyle9EntryCount { get; set; } = 100_000;
-        /// <summary>Maximum aggregate decoded storage bytes in a legacy presentation.</summary>
-        public long MaxDecodedStorageBytes { get; set; } = 64L * 1024 * 1024;
+        /// <summary>Maximum aggregate decoded storage bytes in a legacy presentation. Default: 512 MiB.</summary>
+        public long MaxDecodedStorageBytes { get; set; } = LegacyPptImportOptions.DefaultMaxInputBytes;
         private LegacyPptImportOptions CreateLegacyOptions() => new LegacyPptImportOptions {
             MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
             Password = Password,
@@ -109,8 +113,8 @@ namespace OfficeIMO.PowerPoint {
         private LegacyPptImportOptions? _legacyOptions;
         /// <summary>Password used to open an encrypted source.</summary>
         public string? Password { get; set; }
-        /// <summary>Maximum binary source bytes.</summary>
-        public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+        /// <summary>Maximum binary source bytes. Default: 512 MiB.</summary>
+        public int MaxLegacyInputBytes { get; set; } = LegacyPptImportOptions.DefaultMaxInputBytes;
 
     }
 }

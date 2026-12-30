@@ -4,8 +4,8 @@ namespace OfficeIMO.Reader.Email;
 
 internal static partial class EmailArtifactReaderAdapter {
     internal static Task<OfficeDocumentReadResult> ReadDocumentAsync(string path, ReaderOptions readerOptions,
-        ReaderEmailOptions options, CancellationToken cancellationToken) =>
-        ReadDocumentPathAsync(path, readerOptions, options, null, cancellationToken);
+        ReaderEmailOptions options, CancellationToken cancellationToken, bool mailboxSource = false) =>
+        ReadDocumentPathAsync(path, readerOptions, options, mailboxSource ? ReaderInputKind.Email : null, cancellationToken);
 
     internal static Task<OfficeDocumentReadResult> ReadCalendarDocumentAsync(string path, ReaderOptions readerOptions,
         ReaderEmailOptions options, CancellationToken cancellationToken) =>
@@ -24,54 +24,58 @@ internal static partial class EmailArtifactReaderAdapter {
         ReadDocumentAsyncCore(stream, sourceName ?? "contact.vcf", readerOptions, options, false, ReaderInputKind.VCard, cancellationToken);
 
     private static async Task<OfficeDocumentReadResult> ReadDocumentPathAsync(string path, ReaderOptions readerOptions,
-        ReaderEmailOptions options, ReaderInputKind? selectedContentLineKind, CancellationToken cancellationToken) {
+        ReaderEmailOptions options, ReaderInputKind? selectedKind, CancellationToken cancellationToken) {
         string extension = Path.GetExtension(path).ToLowerInvariant();
-        bool contentLines = selectedContentLineKind.HasValue || IsCalendar(extension) || IsVCard(extension);
+        bool contentLines = selectedKind is ReaderInputKind.Calendar or ReaderInputKind.VCard ||
+                            selectedKind == null && (IsCalendar(extension) || IsVCard(extension));
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
             contentLines ? FileShare.ReadWrite | FileShare.Delete : FileShare.Read,
             81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        return await ReadDocumentAsyncCore(stream, path, readerOptions, options, true, selectedContentLineKind, cancellationToken).ConfigureAwait(false);
+        return await ReadDocumentAsyncCore(stream, path, readerOptions, options, true, selectedKind, cancellationToken).ConfigureAwait(false);
     }
 
     internal static Task<OfficeDocumentReadResult> ReadDocumentAsync(Stream stream, string? sourceName,
-        ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) =>
-        ReadDocumentAsyncCore(stream, sourceName, readerOptions, options, false, null, cancellationToken);
+        ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken, bool mailboxSource = false) =>
+        ReadDocumentAsyncCore(stream, sourceName, readerOptions, options, false, mailboxSource ? ReaderInputKind.Email : null, cancellationToken);
 
     private static async Task<OfficeDocumentReadResult> ReadDocumentAsyncCore(Stream stream, string? sourceName,
         ReaderOptions readerOptions, ReaderEmailOptions options, bool pathSource,
-        ReaderInputKind? selectedContentLineKind, CancellationToken cancellationToken) {
-        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "message.eml" : sourceName!.Trim();
+        ReaderInputKind? selectedKind, CancellationToken cancellationToken) {
+        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? selectedKind == ReaderInputKind.Email ? "mailbox.mbox" : "message.eml" : sourceName!.Trim();
         string extension = Path.GetExtension(logicalName).ToLowerInvariant();
         OfficeDocumentReadResult result;
-        if (selectedContentLineKind.HasValue || IsCalendar(extension) || IsVCard(extension)) {
+        if (selectedKind is ReaderInputKind.Calendar or ReaderInputKind.VCard ||
+            selectedKind == null && (IsCalendar(extension) || IsVCard(extension))) {
             ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
-            bool vcard = selectedContentLineKind.HasValue ? selectedContentLineKind == ReaderInputKind.VCard : IsVCard(extension);
+            bool vcard = selectedKind.HasValue ? selectedKind == ReaderInputKind.VCard : IsVCard(extension);
             string text = vcard
                 ? (await VCardDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false)).ToVCard()
                 : (await IcsDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false)).ToIcs();
             ReaderInputKind kind = vcard ? ReaderInputKind.VCard : ReaderInputKind.Calendar;
             result = DocumentReaderEngine.CreateDocumentResult(ChunkText(text, logicalName, kind, readerOptions.MaxChars).ToArray(), kind, null,
                 new[] { vcard ? OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId : OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId });
-        } else if (IsMailbox(extension)) {
-            EmailMailboxReadResult mailbox = await new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions))
+        } else if (selectedKind == ReaderInputKind.Email || IsMailbox(extension)) {
+            EmailMailboxLoadOptions mailboxOptions = EffectiveMailboxOptions(options, readerOptions);
+            EmailMailboxReadResult mailbox = await new EmailMailboxReader(mailboxOptions)
                 .ReadAsync(stream, cancellationToken).ConfigureAwait(false);
             result = pathSource
                 ? EmailReaderProjection.ProjectMailboxToPathResult(mailbox, logicalName, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
+                    messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy)
                 : EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                    messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         } else {
-            using EmailReadResult read = await new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions))
+            EmailLoadOptions messageOptions = EffectiveMessageOptions(options, readerOptions);
+            using EmailReadResult read = await new EmailDocumentReader(messageOptions)
                 .ReadDocumentAsync(stream, logicalName, cancellationToken).ConfigureAwait(false);
             result = pathSource
                 ? EmailReaderProjection.ProjectEmailDocumentsToPathResult(new[] { read.Document },
                     new string?[] { logicalName }, read.Diagnostics, read.Document.Format, logicalName, logicalName,
                     readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
+                    messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy)
                 : EmailReaderProjection.ProjectEmailDocumentsToStreamResult(new[] { read.Document },
                     new string?[] { logicalName }, read.Diagnostics, read.Document.Format, logicalName, stream,
                     readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                    messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         }
         return result;
     }

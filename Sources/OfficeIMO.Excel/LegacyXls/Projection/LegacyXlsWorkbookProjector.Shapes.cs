@@ -43,7 +43,6 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             var imageBytes = new Dictionary<LegacyXlsDrawingBlipStoreEntry, byte[]>();
             var imageParts = new Dictionary<byte[], ExcelPartRef>();
             var groups = new Stack<OpenGroup>();
-            var projectedGroups = new List<(OfficeXmlNode Node, int Offset)>();
             long position = 0L;
             for (int index = 0; index < drawings.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -74,6 +73,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         continue;
                     }
 
+                    // The chart itself follows once every worksheet is there.
+                    if (isPlaced && group.Exists && item?.ObjectTypeKind == LegacyXlsDrawingObjectType.Chart) {
+                        legacySheet.GroupedCharts[item.RecordOffset] = AddChartFrame(sheet.GetImportedDrawingPart(), source, group);
+                        continue;
+                    }
+
                     if (isPlaced && IsShapeObject(item) && source.Shape!.ShapeType != HostControlShapeType) {
                         node = ProjectShape(workbook, sheet, Geometry, source, group, item!.ObjectFlags, FindText(drawings, index + 2), imageStore);
                         if (node.IsNone) {
@@ -89,14 +94,20 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     }
                     if (source.IsGroup) {
                         groups.Push(new OpenGroup(node, source.GroupEnd));
-                        if (node.Exists) projectedGroups.Add((node, drawing.RecordOffset));
+                        if (node.Exists) legacySheet.ProjectedGroups.Add((node, drawing.RecordOffset));
                     }
                 }
             }
-            // A group of charts or form controls only has nothing left to show.
-            for (int index = projectedGroups.Count - 1; index >= 0; index--) {
-                (OfficeXmlNode group, int offset) = projectedGroups[index];
-                if (group.Children().ToList().Any(static child => child.LocalName is "sp" or "cxnSp" or "grpSp" or "pic")) continue;
+            RemoveEmptyGroups(legacySheet);
+            if (legacySheet.ProjectedGroups.Count != 0 || legacySheet.ProjectedDrawings.Count != 0) sheet.GetImportedDrawingPart().SaveRoot();
+        }
+
+        // A group of form controls or unreadable charts has nothing left to show.
+        private static void RemoveEmptyGroups(LegacyXlsWorksheet legacySheet) {
+            for (int index = legacySheet.ProjectedGroups.Count - 1; index >= 0; index--) {
+                (OfficeXmlNode group, int offset) = legacySheet.ProjectedGroups[index];
+                if (group.Children().ToList().Any(static child => child.LocalName is "sp" or "cxnSp" or "grpSp" or "pic" or "graphicFrame")) continue;
+                legacySheet.ProjectedGroups.RemoveAt(index);
                 if (group.Parent.Is(Xdr, "grpSp")) {
                     group.Remove();
                 } else {
@@ -104,8 +115,27 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     legacySheet.ProjectedDrawings.Remove(offset);
                 }
             }
-            if (projectedGroups.Count != 0 || legacySheet.ProjectedDrawings.Count != 0) sheet.GetImportedDrawingPart().SaveRoot();
         }
+
+        /// <summary>Adds the frame of a chart to a group.</summary>
+        private static OfficeXmlNode AddChartFrame(ExcelPartRef part, ShapeContainer source, OfficeXmlNode group) {
+            OfficeXmlNode frame = group.AppendNew(Xdr, "graphicFrame").Attr("macro", string.Empty);
+            uint id = ExcelSheet.NextImportedDrawingId(part);
+            OfficeArtProperty[] properties = source.Properties.Select(static property => property.Property).ToArray();
+            OfficeXmlNode names = frame.New(Xdr, "cNvPr").Attr("id", id).Attr("name", ReadText(properties, 0x0380) is { Length: > 0 } name ? name
+                : "Chart " + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (ReadText(properties, 0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
+            if (OfficeArtProperty.GetBoolean(properties, 0x03BF, 0x00020000U, 0x00000002U) == true) names.SetBooleanAttribute("hidden", true);
+            LegacyXlsDrawingChildAnchor bounds = source.ChildAnchor!;
+            OfficeXmlNode transform = frame.New(Xdr, "xfrm");
+            transform.With(transform.New(A, "off").Attr("x", Math.Min(bounds.Left, bounds.Right)).Attr("y", Math.Min(bounds.Top, bounds.Bottom)),
+                transform.New(A, "ext").Attr("cx", Math.Abs((long)bounds.Right - bounds.Left)).Attr("cy", Math.Abs((long)bounds.Bottom - bounds.Top)));
+            OfficeXmlNode nonVisual = frame.New(Xdr, "nvGraphicFramePr");
+            return frame.With(nonVisual.With(names, nonVisual.New(Xdr, "cNvGraphicFramePr")), transform);
+        }
+
+        private static string? ReadText(OfficeArtProperty[] properties, ushort property) =>
+            properties.LastOrDefault(item => item.PropertyId == property)?.ComplexText is { } value ? OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value) : null;
 
         // The text of a shape follows its object record, after a drawing record that only announces it.
         private static LegacyXlsDrawingTextObject? FindText(LegacyXlsDrawingRecord[] drawings, int index) {
@@ -219,10 +249,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             uint id = ExcelSheet.NextImportedDrawingId(part);
             OfficeXmlNode nonVisual = node.New(Xdr, isGroup ? "nvGrpSpPr" : isConnector ? "nvCxnSpPr" : "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr");
-            string? Text(ushort property) => properties.LastOrDefault(item => item.PropertyId == property)?.ComplexText is { } value ? OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value) : null;
-            names.Attr("id", id).Attr("name", Text(0x0380) is { Length: > 0 } name ? name : (isGroup ? "Group " : isConnector ? "Connector " : shape.ShapeType == OfficeArtPresetShapes.TextBox ? "TextBox " : "Shape ")
+            names.Attr("id", id).Attr("name", ReadText(properties, 0x0380) is { Length: > 0 } name ? name : (isGroup ? "Group " : isConnector ? "Connector " : shape.ShapeType == OfficeArtPresetShapes.TextBox ? "TextBox " : "Shape ")
                 + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (Text(0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
+            if (ReadText(properties, 0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
             if (OfficeArtProperty.GetBoolean(properties, 0x03BF, 0x00020000U, 0x00000002U) == true) names.SetBooleanAttribute("hidden", true);
             OfficeXmlNode kind = nonVisual.New(Xdr, isGroup ? "cNvGrpSpPr" : isConnector ? "cNvCxnSpPr" : "cNvSpPr");
             if (shape.ShapeType == OfficeArtPresetShapes.TextBox) kind.SetAttribute("txBox", "1");

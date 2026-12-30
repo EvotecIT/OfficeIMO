@@ -74,13 +74,13 @@ public sealed class PdfImageDocumentTests {
         Assert.Equal(OfficeImageFormat.Png,
             PdfDocument.PrepareImageDocumentSource(tiff, default).Info.Format);
 
-        BitConverter.GetBytes(5000).CopyTo(tiff, widthEntry + 8);
-        BitConverter.GetBytes(5000).CopyTo(tiff, heightEntry + 8);
+        BitConverter.GetBytes(8000).CopyTo(tiff, widthEntry + 8);
+        BitConverter.GetBytes(8000).CopyTo(tiff, heightEntry + 8);
         Assert.True(OfficeImageReader.TryIdentify(tiff, null, out OfficeImageInfo identified));
-        Assert.Equal(25_000_000L, (long)identified.Width * identified.Height);
+        Assert.Equal(64_000_000L, (long)identified.Width * identified.Height);
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
             PdfDocument.PrepareImageDocumentSource(tiff, default));
-        Assert.Contains("8000000", exception.Message);
+        Assert.Contains("50000000", exception.Message);
 
         static OfficeImageOrientation ReadOrientation(byte[] image) {
             Assert.True(OfficeImageOrientationNormalizer.TryRead(image, out OfficeImageOrientation orientation));

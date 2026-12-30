@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel {
 
             if (function is "TODAY" or "NOW") {
                 if (tokens.Count != 0) return false;
+                s_changingValuesRead++;
                 DateTime localTime = _formulaCalculationContext?.LocalCalculationTime ?? DateTime.Now;
                 result = ToExcelDateSerial(function == "TODAY" ? localTime.Date : localTime);
                 return true;

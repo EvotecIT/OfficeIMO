@@ -47,6 +47,19 @@ namespace OfficeIMO.Excel {
             anchor.OffsetX, anchor.OffsetY, anchor.Width, anchor.Height, Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
             BubbleSizeMode, ShowNegativeBubbles);
 
+        /// <summary>The same chart where the group around it shows it.</summary>
+        internal ExcelChartInfo At(in Utilities.ExcelGroupedFramePlace place) => new(Name, Title, ChartType, SourceData, place.Row, place.Column,
+            OfficeLength.Pixels(place.OffsetX), OfficeLength.Pixels(place.OffsetY), OfficeLength.Pixels(Math.Max(1, place.Width)),
+            OfficeLength.Pixels(Math.Max(1, place.Height)), Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
+            BubbleSizeMode, ShowNegativeBubbles) { Absolute = place.Absolute };
+
+        /// <summary>The same chart counted from another cell. Its place on the sheet stays.</summary>
+        internal ExcelChartInfo AtCell(int row, int column) => new(Name, Title, ChartType, SourceData, row, column, OffsetX, OffsetY, Width, Height,
+            Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent, BubbleSizeMode, ShowNegativeBubbles) { Absolute = Absolute };
+
+        /// <summary>The place on the sheet in pixels, for a chart in a group that is not anchored to cells.</summary>
+        internal (int X, int Y)? Absolute { get; private set; }
+
         /// <summary>Chart drawing name.</summary>
         public string Name { get; }
 

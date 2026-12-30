@@ -381,8 +381,8 @@ public class PdfDocumentImageValidationTests {
     [Fact]
     public void ImagePreparationRejectsOversizedRasterBeforeDecode() {
         byte[] source = CreateMinimalBmp();
-        WriteInt32LittleEndian(source, 18, 3000);
-        WriteInt32LittleEndian(source, 22, 3000);
+        WriteInt32LittleEndian(source, 18, 8000);
+        WriteInt32LittleEndian(source, 22, 8000);
 
         bool prepared = PdfDocument.TryPrepareImageBytes(
             source,
@@ -392,7 +392,7 @@ public class PdfDocumentImageValidationTests {
             out string? unsupportedReason);
 
         Assert.False(prepared);
-        Assert.Contains("exceeding the configured limit", unsupportedReason, StringComparison.Ordinal);
+        Assert.Contains("exceeding the limit", unsupportedReason, StringComparison.Ordinal);
     }
 
     [Fact]

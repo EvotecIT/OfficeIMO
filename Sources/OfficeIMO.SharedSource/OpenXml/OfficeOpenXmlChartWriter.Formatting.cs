@@ -124,7 +124,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool IsSharedChartLayer(OfficeXmlNode element) =>
             element.NamespaceId == NsC && element.LocalName is "barChart" or "lineChart" or "areaChart" or
-                "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or
+                "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or "stockChart" or
                 "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
 
         private static bool AreCompatibleSharedChartLayers(OfficeXmlNode source,
@@ -142,6 +142,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 case "line3DChart":
                 case "area3DChart":
                     if (source.ChildVal(NsC, "grouping") != replacement.ChildVal(NsC, "grouping")) return false;
+                    break;
+                case "stockChart":
+                    // An opening series adds the up/down bars, and removing it takes them away.
+                    if (SharedSeriesOf(source).Count != SharedSeriesOf(replacement).Count) return false;
                     break;
             }
 
@@ -283,6 +287,12 @@ namespace OfficeIMO.OpenXml.Internal {
             List<OfficeXmlNode> sourceAxes = source.Children().ToList().Where(IsSharedAxis).ToList();
             List<OfficeXmlNode> generatedAxes = replacement.Children().ToList().Where(IsSharedAxis).ToList();
             var used = new HashSet<OfficeXmlNode>();
+            bool IsPercentAxis(OfficeXmlNode axis) {
+                uint? axisId = axis.Child(NsC, "axId").UIntVal();
+                List<OfficeXmlNode> layers = GetSharedNativeChartLayers(source)
+                    .Where(layer => layer.Children(NsC, "axId").ToList().Any(id => id.UIntVal() == axisId)).ToList();
+                return layers.Count > 0 && layers.All(layer => layer.ChildVal(NsC, "grouping") == "percentStacked");
+            }
             foreach (OfficeXmlNode generated in generatedAxes) {
                 bool Compatible(OfficeXmlNode axis) => !used.Contains(axis) &&
                     (axis.LocalName == generated.LocalName || IsSharedCategoryAxis(axis) && IsSharedCategoryAxis(generated));
@@ -299,10 +309,21 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 if (match.IsNone) continue;
                 used.Add(match);
-                ReplaceSharedAxis(replacement, match, generated);
+                OfficeXmlNode preserved = ReplaceSharedAxis(replacement, match, generated);
+                if (preserved.Is(NsC, "valAx")) UpdateKindDefaults(preserved, generated, IsPercentAxis(match));
             }
         }
-        private static void ReplaceSharedAxis(OfficeXmlNode replacement, OfficeXmlNode source,
+
+        // A number format that only came from the previous chart type does not stay with the next one.
+        private static void UpdateKindDefaults(OfficeXmlNode axis, OfficeXmlNode generated, bool sourcePercent) {
+            OfficeXmlNode format = axis.Child(NsC, "numFmt");
+            string? current = format.Attribute("formatCode"), wanted = generated.Child(NsC, "numFmt").Attribute("formatCode");
+            if (format.Exists && wanted != null && current != wanted &&
+                (wanted == PercentAxisFormat ? !sourcePercent && current == "General" : sourcePercent && current == PercentAxisFormat))
+                format.SetAttribute("formatCode", wanted);
+        }
+
+        private static OfficeXmlNode ReplaceSharedAxis(OfficeXmlNode replacement, OfficeXmlNode source,
             OfficeXmlNode generated) {
             OfficeXmlNode preserved = source.Clone();
             OfficeXmlNode generatedId = generated.Child(NsC, "axId");
@@ -316,7 +337,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode crossing = preserved.Child(NsC, "crossAx");
                 if (!crossing.IsNone) crossing.SetAttribute("val", generatedCrossing.Val());
             }
-            generated.ReplaceWith(preserved);
+            return generated.ReplaceWith(preserved);
         }
     }
 }

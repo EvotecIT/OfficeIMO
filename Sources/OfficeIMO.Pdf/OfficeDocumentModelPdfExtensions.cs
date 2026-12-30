@@ -248,6 +248,10 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         // The shared decoder applies the captured pixel ceiling to the selected frame/page.
         // The first TIFF page can have different dimensions and cannot preflight that selection.
         if (!identified) return false;
+        if (identifiedInfo.Format is OfficeImageFormat.Svg or OfficeImageFormat.Emf or OfficeImageFormat.Wmf) {
+            rasterDecodeOptions = rasterDecodeOptions.Clone();
+            rasterDecodeOptions.MaxDecodedPixels = Math.Min(rasterDecodeOptions.MaxDecodedPixels, OfficeImagePdfCompatibility.MaxVectorRasterPixels);
+        }
 
         bool converted = OfficeImagePngConverter.TryConvertToPng(
             sourceBytes,

@@ -12,7 +12,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var source = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(elements, maximumPoints);
             if (source.Count == 0) return null;
             if (validatePlot) ValidateSeriesPlotBudget(source[0], maximumPoints);
-            projectionBudget ??= new ProjectionBudget();
+            projectionBudget ??= new ProjectionBudget(maximumPoints);
             if (!forDataUpdate) {
                 var orders = new HashSet<uint>();
                 foreach (var item in source) {

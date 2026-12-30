@@ -802,9 +802,9 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x0204, BuildLabelPayload(0, 0, "Imported"));
                 WriteRecord(stream, 0x005d, BuildObjectPayload(0x0008, 1));
                 WriteRecord(stream, 0x00ec, BuildDrawingWithPictureShapePayload());
-                WriteRecord(stream, 0x08a3, BuildDrawingFutureStreamPayload(0x08a3, flags: 0, "shape"));
-                WriteRecord(stream, 0x08a4, BuildDrawingFutureStreamPayload(0x08a4, flags: 0x0001, "text", firstRow: 1, lastRow: 2, firstColumn: 0, lastColumn: 1));
-                WriteRecord(stream, 0x08a5, BuildDrawingFutureStreamPayload(0x08a5, flags: 0, "rich"));
+                WriteRecord(stream, 0x08a4, BuildDrawingFutureStreamPayload(0x08a4, flags: 0, "shape"));
+                WriteRecord(stream, 0x08a5, BuildDrawingFutureStreamPayload(0x08a5, flags: 0x0001, "text", firstRow: 1, lastRow: 2, firstColumn: 0, lastColumn: 1));
+                WriteRecord(stream, 0x08a6, BuildDrawingFutureStreamPayload(0x08a6, flags: 0, "rich"));
                 WriteRecord(stream, 0x1002, Array.Empty<byte>());
                 WriteRecord(stream, 0x00b0, Array.Empty<byte>());
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
@@ -2198,6 +2198,12 @@ namespace OfficeIMO.Tests {
                 byte[] bstore = BuildOfficeArtRecord(0xf001, instance: 1, version: 0x0f, fbse);
                 byte[] drawingGroupPayload = drawingGroupData.Concat(bstore).ToArray();
                 return BuildOfficeArtRecord(0xf000, instance: 2, version: 0x0f, drawingGroupPayload);
+            }
+
+            internal static (byte[] Payload, int ImageLength) CreateCutOffDrawingWithPng() {
+                byte[] payload = BuildDrawingGroupWithPngBlipStorePayload();
+                payload[4] += 24;
+                return (payload, Png1x1Transparent.Length);
             }
 
             private static byte[] BuildDrawingWithPictureShapePayload() {

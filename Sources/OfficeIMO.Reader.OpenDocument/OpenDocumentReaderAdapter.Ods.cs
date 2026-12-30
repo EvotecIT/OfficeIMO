@@ -7,17 +7,9 @@ internal static partial class OpenDocumentReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadSpreadsheet(OdsDocument document, string sourceName, ReaderOptions options, ReaderOpenDocumentOptions formatOptions, ProjectionBudget budget,
         CancellationToken cancellationToken) {
         int blockIndex = 0;
-        IEnumerable<OdsSheet> selected = document.Sheets;
-        if (!string.IsNullOrWhiteSpace(formatOptions.SheetName)) {
-            selected = selected.Where(sheet => string.Equals(sheet.Name, formatOptions.SheetName, StringComparison.Ordinal));
-        }
-        OdsUsedRange? requested = null;
-        if (!string.IsNullOrWhiteSpace(formatOptions.A1Range)) {
-            (int firstRow, int firstColumn, int lastRow, int lastColumn) = ParseA1Range(formatOptions.A1Range!);
-            requested = new OdsUsedRange(firstRow - 1L, firstColumn - 1L, lastRow - 1L, lastColumn - 1L);
-        }
+        OdsUsedRange? requested = ParseRequestedRange(formatOptions);
         var readMasters = new HashSet<XElement>();
-        foreach (OdsSheet sheet in selected) {
+        foreach (OdsSheet sheet in SelectSheets(document, formatOptions)) {
             cancellationToken.ThrowIfCancellationRequested();
             OdsUsedRange? used = sheet.UsedRange;
             if (used.HasValue) {
@@ -31,25 +23,81 @@ internal static partial class OpenDocumentReaderAdapter {
         }
     }
 
+    private static IEnumerable<OdsSheet> SelectSheets(OdsDocument document, ReaderOpenDocumentOptions formatOptions) =>
+        string.IsNullOrWhiteSpace(formatOptions.SheetName) ? document.Sheets
+            : document.Sheets.Where(sheet => string.Equals(sheet.Name, formatOptions.SheetName, StringComparison.Ordinal));
+
+    private static OdsUsedRange? ParseRequestedRange(ReaderOpenDocumentOptions formatOptions) {
+        if (string.IsNullOrWhiteSpace(formatOptions.A1Range)) return null;
+        (int firstRow, int firstColumn, int lastRow, int lastColumn) = ParseA1Range(formatOptions.A1Range!);
+        return new OdsUsedRange(firstRow - 1L, firstColumn - 1L, lastRow - 1L, lastColumn - 1L);
+    }
+
+    /// <summary>Lists the links in the text of the selected cells.</summary>
+    private static void ProjectSheetLinks(OdsDocument document, string path, ReaderOpenDocumentOptions formatOptions,
+        OpenDocumentRichResources resources, CancellationToken token) {
+        OdsUsedRange? requested = ParseRequestedRange(formatOptions);
+        foreach (OdsSheet sheet in SelectSheets(document, formatOptions)) {
+            foreach ((long row, long column, string href, string text) in sheet.ReadHyperlinks(requested)) {
+                token.ThrowIfCancellationRequested();
+                var location = new ReaderLocation { Path = path, Sheet = sheet.Name, A1Range = ToA1(row, column), SourceBlockKind = "hyperlink" };
+                if (resources.TryAddLink(href, text, location)) continue;
+                // The cells themselves are read, so a sheet with more links than the limit is not refused.
+                resources.AddDiagnostic("ODF_LINKS_TRUNCATED", "Further links were left out because of OpenDocument.MaxLinks or OpenDocument.MaxLinkCharacters.", location);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Longer stretches of blank rows are left out, so one value far down a sheet does not surround it with empty text.</summary>
+    private const int MaxBlankRows = 100;
+
     private static ReaderChunk BuildSheetChunk(OdsSheet sheet, OdsUsedRange range, string sourceName, int blockIndex,
         ReaderOptions options, ReaderOpenDocumentOptions formatOptions, ProjectionBudget budget, CancellationToken cancellationToken) {
-        int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
         long sourceColumns = range.ColumnCount;
-        int columnCount = (int)Math.Min(sourceColumns, MaxTableColumns);
+        // One value far to the right must not use up the cells of the rows below, so a wide sheet that does not fit loses columns first.
+        long columnLimit = Math.Min(sourceColumns, formatOptions.SheetColumns);
+        if (columnLimit > MaxTableColumns) {
+            long keptRows = CountKeptRows(sheet, range, Math.Min(options.MaxTableRows, budget.RemainingSheetCells / MaxTableColumns), cancellationToken);
+            columnLimit = Math.Min(columnLimit, Math.Max(MaxTableColumns, budget.RemainingSheetCells / Math.Max(1, keptRows)));
+            // The header row of every sheet costs memory too, also on sheets without data.
+            budget.TakeWideSheetHeader((int)columnLimit - MaxTableColumns);
+        }
+        int columnCount = (int)columnLimit;
         long headerRow = range.FirstRow;
-        string[] columns = Enumerable.Range(0, columnCount).Select(index => {
-            string value = formatOptions.HasHeaderRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
-            return value.Length == 0 ? "Column " + (index + 1).ToString(CultureInfo.InvariantCulture) : value;
-        }).ToArray();
+        long withoutResult = 0;
+        string ReadCell(long row, int columnOffset) {
+            string text = sheet.ReadText(row, range.FirstColumn + columnOffset, out bool formulaWithoutResult);
+            if (formulaWithoutResult) withoutResult++;
+            return budget.Read(text);
+        }
+        string[]? headers = formatOptions.HasHeaderRow ? Enumerable.Range(0, columnCount).Select(index => ReadCell(headerRow, index)).ToArray() : null;
+        string[] columns = Enumerable.Range(0, columnCount).Select(index =>
+            headers == null || headers[index].Length == 0 ? "Column " + (index + 1).ToString(CultureInfo.InvariantCulture) : headers[index]).ToArray();
         long dataStart = checked(range.FirstRow + (formatOptions.HasHeaderRow ? 1 : 0));
         long availableDataRows = Math.Max(0, checked(range.LastRow - dataStart + 1));
-        int emittedRows = (int)Math.Min(availableDataRows, maxRows);
-        var rows = new List<IReadOnlyList<string>>(emittedRows);
-        for (int rowOffset = 0; rowOffset < emittedRows; rowOffset++) {
+        long dataEnd = dataStart + availableDataRows;
+        long blankRows = 0;
+        bool rowLimitReached = false;
+        bool cellLimitReached = false;
+        var rows = new List<IReadOnlyList<string>>();
+        for (long row = dataStart, nextRun = dataStart; row < dataEnd; row++) {
             cancellationToken.ThrowIfCancellationRequested();
-            long row = dataStart + rowOffset;
-            rows.Add(Enumerable.Range(0, columnCount)
-                .Select(columnOffset => budget.Read(sheet.GetValue(row, range.FirstColumn + columnOffset).ToString())).ToArray());
+            if (row >= nextRun) {
+                long run = Math.Min(sheet.CountRowRun(row, out bool blank), dataEnd - row);
+                nextRun = row + run;
+                if (blank && run > MaxBlankRows) {
+                    blankRows += run;
+                    row = nextRun - 1;
+                    continue;
+                }
+            }
+            rowLimitReached = rows.Count >= options.MaxTableRows;
+            cellLimitReached = !rowLimitReached && !budget.TryTakeSheetRow(columnCount);
+            if (rowLimitReached || cellLimitReached) break;
+            var cells = new string[columnCount];
+            for (int column = 0; column < columnCount; column++) cells[column] = ReadCell(row, column);
+            rows.Add(cells);
         }
         string a1Range = ToA1(range.FirstRow, range.FirstColumn) + ":" + ToA1(range.LastRow, range.LastColumn);
         var location = new ReaderLocation {
@@ -59,19 +107,37 @@ internal static partial class OpenDocumentReaderAdapter {
         var table = new ReaderTable {
             Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows,
             TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
-            Truncated = availableDataRows > emittedRows || sourceColumns > MaxTableColumns,
+            Truncated = rowLimitReached || cellLimitReached || sourceColumns > columnCount,
             Location = location
         };
         var warnings = new List<string>();
-        if (availableDataRows > emittedRows) warnings.Add("Sheet rows were truncated due to MaxTableRows.");
-        if (sourceColumns > MaxTableColumns) warnings.Add("Sheet columns were truncated to 256 columns for bounded extraction.");
+        if (cellLimitReached) warnings.Add("Sheet rows were truncated to " + formatOptions.SheetCells.ToString("N0", CultureInfo.InvariantCulture) + " cells for bounded extraction.");
+        if (rowLimitReached) warnings.Add("Sheet rows were truncated due to MaxTableRows.");
+        if (withoutResult > 0) warnings.Add(withoutResult.ToString("N0", CultureInfo.InvariantCulture) + " formula(s) were saved without a result, so their cells show the formula.");
+        if (blankRows > 0) warnings.Add(blankRows.ToString("N0", CultureInfo.InvariantCulture) + " rows in long blank stretches of the sheet were left out.");
+        if (sourceColumns > columnCount) warnings.Add("Sheet columns were truncated to " + columnCount.ToString(CultureInfo.InvariantCulture) + " columns for bounded extraction.");
+        // The first row names the columns and is part of what the sheet says, unless it has no text.
+        IEnumerable<IReadOnlyList<string>> textRows = headers != null && headers.Any(static header => header.Length > 0)
+            ? new IReadOnlyList<string>[] { headers }.Concat(rows) : rows;
         return new ReaderChunk {
             Id = BuildId(sourceName, "sheet", blockIndex), Kind = ReaderInputKind.OpenDocument,
             Location = location,
-            Text = string.Join(Environment.NewLine, rows.Select(row => string.Join("\t", row))),
+            Text = string.Join(Environment.NewLine, textRows.Select(row => string.Join("\t", row))),
             Markdown = options.Projection == ReaderProjection.TextAndMetadata ? null : BuildTableMarkdown(columns, rows), Tables = new[] { table },
             Warnings = warnings.Count == 0 ? null : warnings
         };
+    }
+
+    /// <summary>Counts the header and the rows that extraction keeps, without long blank stretches, up to a maximum of rows below the header.</summary>
+    private static long CountKeptRows(OdsSheet sheet, OdsUsedRange range, long maximum, CancellationToken cancellationToken) {
+        long kept = 0;
+        for (long row = range.FirstRow; row <= range.LastRow && kept <= maximum;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            long run = Math.Min(sheet.CountRowRun(row, out bool blank), range.LastRow - row + 1);
+            if (!blank || run <= MaxBlankRows) kept += run;
+            row += run;
+        }
+        return Math.Min(kept, maximum + 1);
     }
 
     internal static string ToA1(long row, long column) {

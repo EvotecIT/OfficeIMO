@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Slides with more than 10,000 shapes or 16 million characters of XML now load, and `PackageOptions.MaxCharactersInPart` sets how large a part may be. PPT files up to 512 MiB load by default. `PowerPointLoadOptions.UntrustedDefaults` keeps the smaller limits.",
+  "pr": 5166
+}

@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
                 _packageStream = packageStream,
                 _sourceStream = sourceStream,
                 _persistenceMode = options.PersistenceMode,
-                _maximumSlideXmlCharacters = PowerPointXmlReader.MaximumPackageXmlCharacters
+                _maximumSlideXmlCharacters = PowerPointXmlReader.DefaultMaxXmlCharacters
             };
             try {
                 if (presentation.GetPackage(edit: true) is not { } package || PackageSlideList.Read(package) is not { } slides) {

@@ -275,7 +275,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.Append(Points(Math.Max(1D, box.Height)));
         builder.Append(";\">");
         AppendHtmlText(builder, name);
-        if (!string.IsNullOrEmpty(widget.Value)) {
+        if (!widget.Field.IsPassword && !string.IsNullOrEmpty(widget.Value)) {
             builder.Append(": ");
             AppendHtmlText(builder, widget.Value!);
         }

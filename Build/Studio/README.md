@@ -31,7 +31,7 @@ Planning is read only. Every actual build with `Build-StudioWindowsRelease.ps1` 
 
 ## One-time setup
 
-- **Release computer:** the signing certificate, Git, .NET, PowerShell 7 with PSPublishModule, the Visual Studio C++ build tools for x64 and Arm64, the Windows SDK, and GitHub CLI signed in with write access to this repository.
+- **Release computer:** the signing certificate, Git, .NET, PowerShell 7 with PSPublishModule, the Visual Studio C++ build tools for x64 and Arm64, the Windows SDK, and GitHub CLI signed in with write access to this repository. The Windows draft uses the same token file as the library release. Check that the file referenced by `GitHubAccessTokenFilePath` in `Build/project.build.json` grants write access to this repository.
 - **Control:** set `OFFICEIMO_CONTROL_ROOT` to a checkout of the Control tools. With those tools, store a protected profile named `officeimo-studio` for the Windows user that runs releases. Its key needs permission to upload releases of `officeimo-studio`, read them back and make them public. `OFFICEIMO_CONTROL_PROFILE` selects another profile name. Without this setup a release still finishes, the website links GitHub, and the Store step waits.
 - **Work folder:** `OFFICEIMO_STUDIO_RELEASE_ROOT` moves the clean checkout to another drive. Keep the path short.
 - **Store submissions:** the `studio-catalog` environment holds `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET` and `WINGET_CREATE_GITHUB_TOKEN`. The catalog workflow runs on a self-hosted Windows x64 runner.

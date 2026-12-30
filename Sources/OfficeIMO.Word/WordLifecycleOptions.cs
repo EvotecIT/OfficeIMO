@@ -49,7 +49,11 @@ namespace OfficeIMO.Word {
 
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static WordLoadOptions UntrustedDefaults => new WordLoadOptions {
-            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults,
+            MaxLegacyInputBytes = 64 * 1024 * 1024,
+            MaxDecodedImageBytes = 64 * 1024 * 1024,
+            MaxDecodedCharacters = 16 * 1024 * 1024,
+            MaxParagraphPropertyWorkBytes = 64 * 1024 * 1024
         };
 
         /// <summary>

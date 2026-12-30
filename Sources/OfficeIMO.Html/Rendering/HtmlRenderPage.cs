@@ -9,7 +9,7 @@ namespace OfficeIMO.Html;
 public sealed partial class HtmlRenderPage {
     // Flattened when first read: pagination and page margins rebuild a page before anyone reads its leaves.
     private ReadOnlyCollection<HtmlRenderVisual>? _visuals;
-    private readonly ReadOnlyCollection<HtmlRenderVisual> _scene;
+    private ReadOnlyCollection<HtmlRenderVisual> _scene;
     private readonly OfficeFontFaceCollection _fonts;
     private readonly HtmlCssRunningStringPageContext? _runningStrings;
 
@@ -72,6 +72,15 @@ public sealed partial class HtmlRenderPage {
     public OfficeFontFaceCollection Fonts => _fonts.Clone();
 
     internal HtmlCssRunningStringPageContext? RunningStrings => _runningStrings;
+
+    /// <summary>
+    /// Drops the visuals of a page that a file writer has drawn, so a long document does not keep its finished pages.
+    /// Only for a render that no caller can read.
+    /// </summary>
+    internal void ReleaseScene() {
+        _scene = Array.AsReadOnly(Array.Empty<HtmlRenderVisual>());
+        _visuals = null;
+    }
 
     internal HtmlRenderPage WithScene(IEnumerable<HtmlRenderVisual> scene) =>
         new(PageNumber, Width, Height, scene, PageName, _fonts, _runningStrings, Margins, PrintProduction);

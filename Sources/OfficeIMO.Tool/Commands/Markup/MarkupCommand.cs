@@ -556,7 +556,7 @@ Usage:
 
 Options:
   --stdin                       Read markup from standard input.
-  --max-input-bytes <bytes>     Bound input size (default: 67108864).
+  --max-input-bytes <bytes>     Bound input size (default: 536870912).
   --no-safe-preflight           Disable Excel safe preflight.
   --no-defined-name-repair      Disable Excel defined-name repair.
   --no-openxml-validation       Disable Excel Open XML validation.

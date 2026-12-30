@@ -1888,7 +1888,7 @@
   <data name="Comparison.ChangedCount" xml:space="preserve"><value>{0:N0} page(s) differ. Red pixels show appearance changes; pages are paired in selection order.</value></data>
   <data name="Comparison.Cancelled" xml:space="preserve"><value>Comparison cancelled.</value></data>
   <data name="Comparison.Ready" xml:space="preserve"><value>Compare the current document with this PDF. Pages are paired in selection order.</value></data>
-  <data name="Comparison.PageLimit" xml:space="preserve"><value>Comparison is limited to 100 pages per document. Extract a smaller range for review.</value></data>
+  <data name="Comparison.PageLimit" xml:space="preserve"><value>Comparison is limited to 1,000 pages per document. Extract a smaller range for review.</value></data>
   <data name="PrintPreview.Resolution" xml:space="preserve"><value>Raster resolution (DPI)</value></data>
   <data name="PrintPreview.Printer" xml:space="preserve"><value>Printer queue</value></data>
   <data name="PrintPreview.RefreshPrinters" xml:space="preserve"><value>Find printers</value></data>
@@ -2822,7 +2822,7 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   <data name="Comparison.ExpectedRange" xml:space="preserve"><value>Current pages</value></data>
   <data name="Comparison.ActualRange" xml:space="preserve"><value>Comparison pages</value></data>
   <data name="Comparison.RangeHint" xml:space="preserve"><value>All pages, or e.g. 5-8,last</value></data>
-  <data name="Comparison.RangeDescription" xml:space="preserve"><value>Up to 100 selected pages per document, paired in order. No semantic or moved-page detection.</value></data>
+  <data name="Comparison.RangeDescription" xml:space="preserve"><value>Up to 1,000 selected pages per document, paired in order. No semantic or moved-page detection.</value></data>
   <data name="Comparison.ExportReport" xml:space="preserve"><value>Export report</value></data>
   <data name="Comparison.ReportSaved" xml:space="preserve"><value>Saved the standalone comparison report. Both source PDFs are unchanged.</value></data>
   <data name="Comparison.SelectedSummary" xml:space="preserve"><value>{0:N0} paired pages; {1:N0} differing pairs; {2:N0} unmatched. Selections pair in order.</value></data>

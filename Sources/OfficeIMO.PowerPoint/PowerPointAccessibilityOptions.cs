@@ -6,10 +6,10 @@ namespace OfficeIMO.PowerPoint {
         private double _minimumLargeTextContrastRatio = 3D;
         private OfficeLength _largeTextThreshold = OfficeLength.Points(18);
         private OfficeLength _largeBoldTextThreshold = OfficeLength.Points(14);
-        private int _maximumShapeCount = 10000;
+        private int _maximumShapeCount = 100_000;
         private int _maximumGroupDepth = 128;
 
-        /// <summary>Maximum number of shapes inspected on one slide.</summary>
+        /// <summary>Maximum number of shapes inspected on one slide. Default: 100,000.</summary>
         public int MaxShapeCount {
             get => _maximumShapeCount;
             set => _maximumShapeCount = ValidatePositive(value, nameof(MaxShapeCount));

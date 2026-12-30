@@ -299,7 +299,7 @@ namespace OfficeIMO.PowerPoint {
             if (unresolvedShapeIds.Count == 0) return shapeNames;
 
             foreach (PowerPointShape shape in slide
-                         .EnumerateShapesDeep(slide.Shapes.Concat(slide.GetInheritedShapesForExport()), false, 10000, 128)) {
+                         .EnumerateShapesDeep(slide.Shapes.Concat(slide.GetInheritedShapesForExport()), false, int.MaxValue, 128)) {
                 if (!shape.Id.HasValue || !unresolvedShapeIds.Remove(shape.Id.Value)) continue;
                 shapeNames.Add(shape.Id.Value, shape.Name);
                 if (unresolvedShapeIds.Count == 0) break;

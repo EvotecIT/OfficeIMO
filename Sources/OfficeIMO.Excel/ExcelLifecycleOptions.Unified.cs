@@ -31,8 +31,8 @@ public sealed partial class ExcelLoadOptions {
     /// password-protected files, which are decrypted in memory, or when loading from a stream.
     /// </remarks>
     public bool FileBacked { get; set; }
-    /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
-    public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+    /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 512 MiB.</summary>
+    public int MaxLegacyInputBytes { get; set; } = LegacyXls.LegacyXlsImportOptions.DefaultMaxInputBytes;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum style definitions. Default: 4096.</summary>
     public int MaxStyles { get; set; } = 4096;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum defined names across all scopes. Default: 10,000.</summary>
@@ -47,8 +47,8 @@ public sealed partial class ExcelLoadOptions {
     /// seven-pixel approximation when they are unavailable.
     /// </summary>
     public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
-    /// <summary>Maximum aggregate decoded legacy picture bytes.</summary>
-    public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
+    /// <summary>Maximum aggregate decoded legacy picture bytes. Default: 512 MiB.</summary>
+    public int MaxDecodedImageBytes { get; set; } = LegacyXls.LegacyXlsImportOptions.DefaultMaxInputBytes;
     /// <summary>Reports recognized unsupported legacy workbook features.</summary>
     public bool ReportUnsupportedContent { get; set; } = true;
     /// <summary>Retains active external-workbook links in legacy projections. The default keeps them inert.</summary>

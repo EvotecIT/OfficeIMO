@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5175,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Charts in groups of shapes are drawn at the size and place the group gives them in PDF files and worksheet images, nested groups included. Excel PDF files paint pictures, charts and shapes in the order of the drawing, so a panel no longer covers the chart in front of it."
+}

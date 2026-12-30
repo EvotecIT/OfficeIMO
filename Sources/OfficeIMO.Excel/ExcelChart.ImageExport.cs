@@ -472,8 +472,8 @@ namespace OfficeIMO.Excel {
             double? intercept = trendline.Child(C, "intercept").DoubleVal() is double fixedIntercept && !double.IsNaN(fixedIntercept) && !double.IsInfinity(fixedIntercept)
                 ? fixedIntercept : null;
             var result = new OfficeChartTrendline(type.Value, order, period,
-                displayEquation: trendline.Child(C, "dispEq").BoolVal() == true,
-                displayRSquared: trendline.Child(C, "dispRSqr").BoolVal() == true,
+                displayEquation: OfficeOpenXmlChartTrendlines.ShowsLabel(trendline, "dispEq"),
+                displayRSquared: OfficeOpenXmlChartTrendlines.ShowsLabel(trendline, "dispRSqr"),
                 color: color, width: OfficeLength.Points(width), intercept: intercept)
                 .WithNativeDetails(trendline.Child(C, "forward").DoubleVal() ?? 0D, trendline.Child(C, "backward").DoubleVal() ?? 0D,
                     ImageExportReadTrendlineLegendName(series, trendline, type.Value, order, period, seriesName));

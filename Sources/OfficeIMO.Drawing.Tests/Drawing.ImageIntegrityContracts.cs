@@ -562,7 +562,7 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void ApngValidationBoundsAggregateDecodedFramePixels() {
+    public void ApngFramesBeyondTheDecodedPixelLimitAreCheckedByStructureOnly() {
         byte[] staticPng = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         byte[] apng = CreateTwoFrameApng(staticPng);
         const int frameWidth = 30000000;
@@ -578,7 +578,7 @@ public partial class DrawingTests {
         WriteBigEndianInt32(apng, secondFrameControlOffset + 12, frameWidth);
 
         Assert.True(OfficePngAnimationValidator.TryValidateStructure(apng));
-        Assert.False(OfficePngAnimationValidator.TryValidateAdditionalFrames(apng));
+        Assert.True(OfficePngAnimationValidator.TryValidateAdditionalFrames(apng));
     }
 
     [Fact]
@@ -587,7 +587,8 @@ public partial class DrawingTests {
             new OfficeRasterImage(1000, 1000, OfficeColor.White));
         byte[] apng = CreateRepeatedFrameApng(staticPng, frameCount: 51);
 
-        Assert.False(OfficeRasterContainerInspector.TryInspect(apng, out _));
+        Assert.True(OfficeRasterContainerInspector.TryInspect(apng, out OfficeRasterContainerInfo? inventory));
+        Assert.Equal(51, inventory!.Count);
         Assert.True(OfficeRasterImageDecoder.TryDecode(
             apng,
             new OfficeRasterDecodeOptions { FrameIndex = 0 },

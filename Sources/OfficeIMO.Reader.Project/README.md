@@ -28,9 +28,11 @@ UIDs and report work in minutes or material quantity in its own column. Dates ha
 time zone. Empty cells indicate missing values. The project summary, empty rows
 and placeholder assignments are excluded.
 
-The adapter uses read-only untrusted input limits, including a 16 MiB ceiling.
-Use `ReaderOptions.MaxInputBytes` to lower it and `MaxTableRows` to reduce the
-default 200-row batches. For a named Project file, the ceiling applies before
+The adapter reads files up to 64 MiB without write access.
+Use `ReaderOptions.MaxInputBytes` to lower or raise that limit; the record limits
+grow with it. `ReaderOptions.CreateSafeIngestion()` applies the untrusted Project
+limits, including 16 MiB of input. Use `MaxTableRows` to reduce the
+default 200-row batches. For a named Project file, the limit applies before
 content detection, even with `PreferContent`. Give a mislabeled file its correct
 extension. For unnamed streams, the registered limit applies during buffering
 when the detection prefix identifies a Project container. If the directory is

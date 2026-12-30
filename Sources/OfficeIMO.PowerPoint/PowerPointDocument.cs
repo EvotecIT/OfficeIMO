@@ -16,7 +16,7 @@ namespace OfficeIMO.PowerPoint {
         private Stream? _packageStream;
         private Stream? _sourceStream;
         private OfficeDocumentPersistenceMode _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
-        private long _maximumSlideXmlCharacters = PowerPointXmlReader.MaximumPackageXmlCharacters;
+        private long _maximumSlideXmlCharacters = PowerPointXmlReader.DefaultMaxXmlCharacters;
         private bool _discardChangesOnDispose;
         private PowerPointSlideSize? _slideSize;
         private bool _disposed = false;

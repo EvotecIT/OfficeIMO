@@ -34,7 +34,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     Gap: bars.Child(NsC, "gapWidth").UShortVal() ?? 150,
                     Overlap: bars.ChildVal(NsC, "grouping") is null or "clustered" ? bars.Child(NsC, "overlap").SByteVal() ?? 0 : 0))
                 .Distinct().GroupBy(bars => bars.Axis).Any(group => group.Skip(1).Any())) return null;
-            var projectionBudget = new ProjectionBudget();
+            var projectionBudget = new ProjectionBudget(maximumPoints);
             var series = new List<Series>();
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
@@ -115,7 +115,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var result = new Result(categories, series) { Visibility = visibility };
 
             // The same authoring contract declares supported family/axis combinations.
-            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true);
+            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true, TotalPointLimit(maximumPoints));
             return result;
         }
 

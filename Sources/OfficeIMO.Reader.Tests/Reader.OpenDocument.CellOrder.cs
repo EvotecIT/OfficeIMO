@@ -48,7 +48,7 @@ public sealed class ReaderOdtCellOrderTests {
         var table = OdfNamespaces.Table;
         var body = document.Package.GetXml("content.xml").Descendants(table + "table").Single();
         body.Descendants(table + "table-cell").Single().SetAttributeValue(table + "number-columns-repeated", 250);
-        body.Add(new XElement(table + "table-row", new XAttribute(table + "number-rows-repeated", 199),
+        body.Add(new XElement(table + "table-row", new XAttribute(table + "number-rows-repeated", 1999),
             new XElement(table + "table-cell", new XElement(OdfNamespaces.Text + "p", "last"))));
         document.PageLayout.Header.AddParagraph("Header");
         var header = new XElement(body);

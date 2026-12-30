@@ -1911,7 +1911,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -1945,7 +1945,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -1956,7 +1958,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -1982,7 +1984,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -2003,7 +2007,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -2027,7 +2031,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -2053,7 +2057,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -2132,7 +2136,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -2166,7 +2170,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -2177,7 +2183,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -2203,7 +2209,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -2224,7 +2232,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -2248,7 +2256,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -2274,7 +2282,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -2357,7 +2365,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -2386,7 +2394,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -2412,7 +2420,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -2686,7 +2694,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -2718,7 +2726,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -2729,7 +2739,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -2755,7 +2765,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -2776,7 +2788,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -2800,7 +2812,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -2826,7 +2838,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -3100,7 +3112,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -3132,7 +3144,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -3143,7 +3157,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3169,7 +3183,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -3190,7 +3206,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3214,7 +3230,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -3240,7 +3256,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -3359,7 +3375,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -3393,7 +3409,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -3404,7 +3422,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3430,7 +3448,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -3451,7 +3471,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3476,7 +3496,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -3487,7 +3509,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3510,7 +3532,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -3536,7 +3558,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>
@@ -3636,7 +3658,7 @@
               <a:pPr>
                 <a:defRPr sz="900">
                   <a:solidFill>
-                    <a:srgbClr val="1B2433" />
+                    <a:schemeClr val="tx1" />
                   </a:solidFill>
                   <a:latin typeface="Aptos" />
                 </a:defRPr>
@@ -3669,7 +3691,9 @@
         <c:spPr>
           <a:ln w="6350">
             <a:solidFill>
-              <a:srgbClr val="C9D0DA" />
+              <a:schemeClr val="tx1">
+                <a:alpha val="21000" />
+              </a:schemeClr>
             </a:solidFill>
           </a:ln>
         </c:spPr>
@@ -3680,7 +3704,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3706,7 +3730,9 @@
           <c:spPr>
             <a:ln w="6350">
               <a:solidFill>
-                <a:srgbClr val="E6EAF0" />
+                <a:schemeClr val="tx1">
+                  <a:alpha val="9000" />
+                </a:schemeClr>
               </a:solidFill>
             </a:ln>
           </c:spPr>
@@ -3727,7 +3753,7 @@
             <a:pPr>
               <a:defRPr sz="900">
                 <a:solidFill>
-                  <a:srgbClr val="5B6575" />
+                  <a:schemeClr val="tx2" />
                 </a:solidFill>
                 <a:latin typeface="Aptos" />
               </a:defRPr>
@@ -3751,7 +3777,7 @@
           <a:pPr>
             <a:defRPr sz="900">
               <a:solidFill>
-                <a:srgbClr val="1B2433" />
+                <a:schemeClr val="tx1" />
               </a:solidFill>
               <a:latin typeface="Aptos" />
             </a:defRPr>
@@ -3777,7 +3803,7 @@
       <a:pPr>
         <a:defRPr sz="900">
           <a:solidFill>
-            <a:srgbClr val="1B2433" />
+            <a:schemeClr val="tx1" />
           </a:solidFill>
           <a:latin typeface="Aptos" />
         </a:defRPr>

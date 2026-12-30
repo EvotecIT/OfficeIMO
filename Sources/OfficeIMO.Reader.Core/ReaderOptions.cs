@@ -29,6 +29,8 @@ public sealed class ReaderOptions {
     /// </summary>
     public static ReaderOptions CreateSafeIngestion() => new ReaderOptions {
         MaxInputBytes = 64L * 1024 * 1024,
+        StrictFormatLimits = true,
+        OpenXmlMaxCharactersInPart = SafeXmlCharacters,
         OpenXmlMaxPartUncompressedBytes = 32L * 1024 * 1024,
         OpenXmlMaxTotalUncompressedBytes = 128L * 1024 * 1024,
         ResourceLimits = new ReaderResourceLimits {
@@ -37,7 +39,9 @@ public sealed class ReaderOptions {
             MaxNestedInputBytes = 256L * 1024 * 1024, MaxNestedDocuments = 2_000, MaxNestedDepth = 8
         }
     };
-    internal const long DefaultOpenXmlMaxCharactersInPart = 10_000_000L;
+    internal const long DefaultOpenXmlMaxCharactersInPart = 256L * 1024 * 1024;
+    internal const long SafeXmlCharacters = 10_000_000L;
+    internal const int DefaultMaxTableRows = 1_048_576;
     internal const int DefaultDetectionMaxProbeBytes = 64 * 1024;
     internal const int DefaultDetectionMaxContainerEntries = 512;
     internal const int MaxDetectionProbeBytes = 4 * 1024 * 1024;
@@ -55,6 +59,9 @@ public sealed class ReaderOptions {
 
     // Aggregate ingestion limits must not override the actual handler's default input limit.
     internal long? InputByteBudget { get; set; }
+
+    // Set by CreateSafeIngestion: format handlers then apply their untrusted limits where the caller set none.
+    internal bool StrictFormatLimits { get; set; }
 
     /// <summary>
     /// Default encoding for plain-text input without a Unicode byte-order mark.
@@ -133,9 +140,10 @@ public sealed class ReaderOptions {
     public int MaxChars { get; set; } = 8_000;
 
     /// <summary>
-    /// Maximum number of table rows included per table chunk (best-effort).
+    /// Maximum number of rows included per table (best-effort). Default: 1,048,576, the rows of a full Excel worksheet.
+    /// A table cut by this limit is marked <see cref="ReaderTable.Truncated"/> and reported as a warning.
     /// </summary>
-    public int MaxTableRows { get; set; } = 200;
+    public int MaxTableRows { get; set; } = DefaultMaxTableRows;
 
     /// <summary>
     /// When true, computes source/chunk hashes for incremental indexing workflows. Default: true.
@@ -183,15 +191,18 @@ public sealed class ReaderOptions {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ReaderFolderOptions {
+    internal const int DefaultMaxFiles = 10_000;
+
     /// <summary>
     /// When true, enumerates all subdirectories. Default: true.
     /// </summary>
     public bool Recurse { get; set; } = true;
 
     /// <summary>
-    /// Maximum number of files enumerated. Default: 500.
+    /// Maximum number of supported files read. Default: 10,000. A folder read that leaves files out adds a warning to the
+    /// last document and chunk it returns.
     /// </summary>
-    public int MaxFiles { get; set; } = 500;
+    public int MaxFiles { get; set; } = DefaultMaxFiles;
 
     /// <summary>
     /// Maximum raw file-system entries inspected before filtering and deterministic sorting. Default: 10,000.

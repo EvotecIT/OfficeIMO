@@ -238,8 +238,20 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     /// authorizing a source that a generic untrusted adapter would omit.
     /// </summary>
     internal IHtmlDocument CreateDocumentForRendering() {
-        return AnalyzeSource(source => HtmlDocumentParser.CloneDocument(source));
+        return AnalyzeSource(source => {
+            IHtmlDocument clone = HtmlDocumentParser.CloneDocument(source);
+            // Most long documents are parsed, rendered once and dropped, so the parsed tree is not kept beside
+            // the rendered one. A later reader parses the text again and keeps that tree.
+            if (!_releasedSourceDocument && _sourceDocument != null && SourceHtml.Length >= LongSourceCharacters) {
+                _releasedSourceDocument = true;
+                _sourceDocument = null;
+            }
+            return clone;
+        });
     }
+
+    private const int LongSourceCharacters = 1_000_000;
+    private bool _releasedSourceDocument;
 
     /// <summary>Shared limits snapshot used by target adapters and renderers.</summary>
     internal HtmlConversionLimits Limits => _options.Limits.Clone();
@@ -334,8 +346,9 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_analysisSync) {
             cancellationToken.ThrowIfCancellationRequested();
-            IHtmlDocument source = _sourceDocument ?? NativeDomBridge.GetNativeDocument(_document.Value, cancellationToken);
-            return analysis(source);
+            if (_sourceDocument == null && _releasedSourceDocument && !_document.IsValueCreated)
+                _sourceDocument = HtmlConversionInputGuard.ParseDocument(SourceHtml, _options.Limits, cancellationToken);
+            return analysis(_sourceDocument ?? NativeDomBridge.GetNativeDocument(_document.Value, cancellationToken));
         }
     }
 
