@@ -230,7 +230,7 @@ public sealed class ExcelRuleOriginTests {
         var scale = new ExcelConditionalFormat {
             Range = areas, Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
             ColorScaleThresholds = new[] {
-                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Minimum }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Formula, Value = "A1" }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
             },
         };
         foreach (string text in new[] { formula, "Data!" + formula }) sheet.CreateDataValidationCustomFormula(areas, text);
@@ -252,7 +252,7 @@ public sealed class ExcelRuleOriginTests {
             Assert.Equal(expected, formats.Where(rule => rule.Source == source && rule.Type == ExcelConditionalFormatType.Expression).Select(static rule => rule.Range + "|" + rule.Formulas.Single()).OrderBy(static item => item, StringComparer.Ordinal));
         }
         // A color scale compares all its cells, so it stays one rule.
-        Assert.Equal(areas == "B8 B2" ? "B8 D2" : "B6:B10 D2:D5", formats.Single(static rule => rule.Type == ExcelConditionalFormatType.ColorScale).Range);
+        Assert.Equal(areas == "B8 B2" ? "B8 D2" : "B6:B10 D2:D5", Assert.Single(formats, static rule => rule.Type == ExcelConditionalFormatType.ColorScale).Range);
         Assert.Equal(formats.Length, formats.Select(static rule => rule.Priority).Distinct().Count());
     }
 

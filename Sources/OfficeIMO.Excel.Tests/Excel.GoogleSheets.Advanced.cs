@@ -107,6 +107,11 @@ namespace OfficeIMO.Tests
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "AZ1 A2000", Type = ExcelConditionalFormatType.ContainsBlanks,
                 Formulas = new[] { "LEN(TRIM(A1))=0" }, DifferentialFillColor = OfficeColor.Red });
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "D1:D3 D3 F1", Type = ExcelConditionalFormatType.DuplicateValues, DifferentialFillColor = OfficeColor.Red });
+            // A rule that is left out needs no cells, and this one would be too large for Google Sheets.
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "A1:A2 AZ200000", Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
+                ColorScaleThresholds = new[] {
+                    new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Minimum }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+                } });
 
             GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
             GoogleSheetsApiBatchUpdatePayload payload = GoogleSheetsApiPayloadBuilder.BuildBatchUpdatePayload(batch, GoogleSheetsApiPayloadBuilder.BuildSheetIdMap(batch));

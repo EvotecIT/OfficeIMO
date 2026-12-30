@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     : keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
                 XlsbRichTextFontTable? textFonts = writtenStyles.IsNone ? null : new XlsbRichTextFontTable(writtenStyles, textRuns);
                 XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, maximumBytes, CancellationToken.None, relatedParts, sourceWorkbook);
-                var extensionFormats = new XlsbExtensionFormats(writtenStyles);
+                var extensionFormats = new XlsbExtensionFormats(writtenStyles, sourceWorkbook.Stylesheet?.PartialDifferentialFormats);
                 var richValues = new XlsbRichValueTable(document, sourceWorkbook, relatedParts);
                 bool formulaCellsChanged = structure.Bindings.Count(static item => item.Original != null) != sourceWorkbook.Sheets.Count;
                 foreach (var sheet in sheets) {

@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
                 string? originalReferences = node.Attribute("sqref");
                 string? originalActiveCell = node.Attribute("activeCell");
                 // A selection follows only cells that move all together. Otherwise it stays, with its active cell.
-                if (!string.IsNullOrWhiteSpace(originalReferences) && moved != null && StaysInPlace(originalReferences!, moved, transform)) continue;
+                if (StaysInPlace(moved == null ? originalReferences + " " + originalActiveCell : originalReferences ?? string.Empty, moved, transform)) continue;
                 string rewrittenReferences = string.IsNullOrWhiteSpace(originalReferences)
                     ? string.Empty : RewriteReferenceList(originalReferences!, transform);
                 string? activeCell = RewriteMutationSingleReference(originalActiveCell, transform);
@@ -35,13 +35,19 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Whether a selection stays, because its cells do not all move together or would leave the sheet.</summary>
-        private static bool StaysInPlace(string selection, ExcelReference moved, Func<ExcelReference, ExcelReference?> transform) {
-            moved.GetBounds(out int r1, out int c1, out int r2, out int c2);
+        /// <param name="selection">The selected areas.</param>
+        /// <param name="moved">The cells that move, or null for whole rows or columns, where a selection can grow or shrink.</param>
+        /// <param name="transform">Gives the new place of moved cells.</param>
+        private static bool StaysInPlace(string selection, ExcelReference? moved, Func<ExcelReference, ExcelReference?> transform) {
+            int r1 = 0, c1 = 0, r2 = 0, c2 = 0;
+            moved?.GetBounds(out r1, out c1, out r2, out c2);
             foreach (string area in selection.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
                 if (!ExcelReference.TryParse(area, out ExcelReference? reference)) continue;
-                if (IsUnsafePartialMutationReference(reference!, r1, c1, r2, c2, cellShiftDirection: null)) return true;
+                if (moved != null && IsUnsafePartialMutationReference(reference!, r1, c1, r2, c2, cellShiftDirection: null)) return true;
                 try {
-                    if (transform(reference!) is not { } after) return true;
+                    ExcelReference? after = transform(reference!);
+                    if (moved == null) continue;
+                    if (after == null) return true;
                     reference!.GetBounds(out int top, out int left, out int bottom, out int right);
                     after.GetBounds(out int newTop, out int newLeft, out int newBottom, out int newRight);
                     // A transposed move turns the selection.

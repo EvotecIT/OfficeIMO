@@ -10,12 +10,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         // of this library wrote it, so it is still read.
         internal const int BrtDXF14 = 1171, BrtBeginDXF14s = 1172, BrtEndDXF14s = 1173;
         private readonly OfficeXmlNode _stylesheet;
+        private readonly HashSet<int>? _partial;
         private readonly List<XlsbGeneratedRecord> _added = new List<XlsbGeneratedRecord>();
         private Dictionary<string, uint>? _indexes;
         private int _existing;
 
         /// <summary>Continues the formats of a stylesheet as it is written; a workbook without one can't take any.</summary>
-        internal XlsbExtensionFormats(OfficeXmlNode stylesheet) => _stylesheet = stylesheet;
+        /// <param name="stylesheet">The style sheet.</param>
+        /// <param name="partial">The formats that hold more in the file than the style sheet shows, so no rule is matched to them.</param>
+        internal XlsbExtensionFormats(OfficeXmlNode stylesheet, HashSet<int>? partial = null) {
+            _stylesheet = stylesheet;
+            _partial = partial;
+        }
 
         /// <summary>Finds the number of a format in the ordinary collection and gives its record.</summary>
         internal uint GetOrAdd(OfficeXmlNode format, out XlsbGeneratedRecord record) {
@@ -34,6 +40,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var indexes = new Dictionary<string, uint>(StringComparer.Ordinal);
             foreach (OfficeXmlNode format in XlsbStylesheetPartWriter.DifferentialFormats(_stylesheet)) {
                 uint index = (uint)_existing++;
+                if (_partial?.Contains((int)index) == true) continue;
                 try {
                     string key = Convert.ToBase64String(XlsbDifferentialFormatCodec.CreateRecord(format).Payload);
                     if (!indexes.ContainsKey(key)) indexes.Add(key, index);

@@ -30,11 +30,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("B2:B10", "B2")]
-        [InlineData("B1:B1048576", "B2")]
-        [InlineData("A3:XFD3", "A3")]
-        [InlineData("F1 B2:B10", "F1")]
-        public void Test_CellMoves_KeepSelectionsAndIgnoredErrorsTheyCoverInPart(string selected, string active) {
+        [InlineData("B2:B10", "B2", "B4:B12|B4")]
+        [InlineData("B1:B1048576", "B2", "B1:B1048576|B2")]
+        [InlineData("A3:XFD3", "A3", "A3:XFD3|A3")]
+        [InlineData("F1 B2:B10", "F1", "F1 B4:B12|F1")]
+        public void Test_CellMoves_KeepSelectionsAndIgnoredErrorsTheyCoverInPart(string selected, string active, string below) {
+            string start = selected + "|" + active;
             using var created = ExcelDocument.Create();
             ExcelSheet createdSheet = created.AddSheet("Data");
             for (int row = 1; row <= 10; row++) createdSheet.Cell(row, 2).Value(row);
@@ -50,20 +51,32 @@ namespace OfficeIMO.Tests {
 
             sheet.PlanMoveRange("B2:B5", "D2").Apply();
             Assert.Equal(new[] { "B6:B10", "D2:D5" }, sheet.GetIgnoredErrorRegions().SelectMany(static region => region.Ranges));
-            AssertSelection();
+            AssertSelection(start);
             Assert.Equal(1, sheet.Cell(2, 4).GetValue<int>() - 1);
 
             sheet.ClearIgnoredErrorRegions();
             sheet.InsertCells("A2:B3", ExcelCellShiftDirection.Right);
+            AssertSelection(start);
             sheet.DeleteCells("A2:B3", ExcelCellShiftDirection.Left);
+            AssertSelection(start);
             sheet.InsertCells("A2:B3", ExcelCellShiftDirection.Down);
+            AssertSelection(below);
             sheet.DeleteCells("A2:B3", ExcelCellShiftDirection.Up);
-            AssertSelection();
+            AssertSelection(start);
 
-            void AssertSelection() {
+            // A row or column that is selected as a whole has no room to move, and stays selected.
+            if (selected == "A3:XFD3") sheet.InsertColumns(2);
+            else if (selected == "B1:B1048576") sheet.InsertRows(2);
+            else return;
+            Assert.Equal(6, sheet.Cell(selected == "A3:XFD3" ? 6 : 7, selected == "A3:XFD3" ? 3 : 2).GetValue<int>());
+            using (SdkPackageSnapshot saved = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(selected, saved.Worksheet("Data").Worksheet!.Descendants<Selection>().Single().SequenceOfReferences!.InnerText);
+            }
+
+            void AssertSelection(string expected) {
                 using SdkPackageSnapshot saved = SdkPackageSnapshot.Open(document);
                 Selection selection = saved.Worksheet("Data").Worksheet!.GetFirstChild<SheetViews>()!.Descendants<Selection>().Single();
-                Assert.Equal(selected + "|" + active, selection.SequenceOfReferences!.InnerText + "|" + selection.ActiveCell!.Value);
+                Assert.Equal(expected, selection.SequenceOfReferences!.InnerText + "|" + selection.ActiveCell!.Value);
             }
         }
 

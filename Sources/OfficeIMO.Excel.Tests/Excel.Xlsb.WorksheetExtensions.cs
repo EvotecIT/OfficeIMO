@@ -463,28 +463,46 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         AssertSame(expected, changed);
     }
 
-    [Fact]
-    public void A_rule_format_that_could_not_be_read_completely_is_not_written_again() {
+    [Theory]
+    [InlineData("rule")]
+    [InlineData("styles")]
+    [InlineData("styles only")]
+    public void A_rule_format_that_could_not_be_read_completely_is_not_written_again(string place) {
         using ExcelDocument source = Load(CreateWorkbook(string.Empty));
         source["Data"].AddConditionalFormattingRule(Rule("E1:E5", 8));
         byte[] workbook = source.ToBytes(ExcelFileFormat.Xlsb);
-        byte[] sheet = PackageEntries.ReadBytes(workbook, "xl/worksheets/sheet1.bin");
-        using var changed = new MemoryStream();
-        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(sheet))) {
-            byte[] data = record.Data;
-            if (record.Type == 507) {
-                // One more property, of a type without a meaning: header and flags, then the count of properties.
-                data = data.Concat(new byte[] { 0x7F, 0, 4, 0 }).ToArray();
-                data[8]++;
-            }
-            XlsbRecordWriter.Write(changed, record.Type, data);
-        }
+        const string sheetPart = "xl/worksheets/sheet1.bin", stylesPart = "xl/styles.bin";
+        if (place == "styles only") workbook = PackageEntries.Replace(workbook, sheetPart, Change(sheetPart, static record => record.Type is >= 505 and <= 507 ? null : record.Data));
+        string changedPart = place == "rule" ? sheetPart : stylesPart;
+        // One more property, of a type without a meaning. The count of properties follows the flags, and in a sheet also a header.
+        int count = place == "rule" ? 8 : 4;
+        workbook = PackageEntries.Replace(workbook, changedPart, Change(changedPart, record => {
+            if (record.Type != 507) return record.Data;
+            byte[] data = record.Data.Concat(new byte[] { 0x7F, 0, 4, 0 }).ToArray();
+            data[count]++;
+            return data;
+        }));
 
-        using ExcelDocument document = Load(PackageEntries.Replace(workbook, "xl/worksheets/sheet1.bin", changed.ToArray()));
+        using ExcelDocument document = Load(workbook);
         // Writing the rules of the sheet again would lose the unread property.
         document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        if (place == "styles") {
+            // The rules know their own format, but in Excel they must not get the one with more in it.
+            workbook = document.ToBytes(ExcelFileFormat.Xlsb);
+            int differentialFormats = XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, stylesPart))).Count(static record => record.Type == 507);
+            Assert.Equal(2, differentialFormats);
+            return;
+        }
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-conditional-formatting");
+
+        byte[] Change(string part, Func<XlsbRecord, byte[]?> change) {
+            using var changed = new MemoryStream();
+            foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, part)))) {
+                if (change(record) is { } data) XlsbRecordWriter.Write(changed, record.Type, data);
+            }
+            return changed.ToArray();
+        }
 
         static ExcelConditionalFormat Rule(string range, int priority) => new() {
             Source = ExcelConditionalFormattingSource.Office2010Extension, Range = range, Type = ExcelConditionalFormatType.Expression, Priority = priority,

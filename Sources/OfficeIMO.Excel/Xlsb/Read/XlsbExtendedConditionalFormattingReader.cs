@@ -108,10 +108,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     }
                     if (differentialFormat == W.NoDifferentialFormat) break;
                     // Earlier versions of this library counted in a collection of its own, which Excel doesn't look at.
-                    IReadOnlyList<OfficeXmlNode>? formats = _owner.Workbook.Stylesheet is { ExtensionFormats.Count: > 0 } styles ? styles.ExtensionFormats : _owner.Workbook.Stylesheet?.DifferentialFormats;
+                    Model.XlsbStylesheet? styles = _owner.Workbook.Stylesheet;
+                    bool own = styles?.ExtensionFormats.Count > 0;
+                    IReadOnlyList<OfficeXmlNode>? formats = own ? styles!.ExtensionFormats : styles?.DifferentialFormats;
                     if (differentialFormat >= (formats?.Count ?? 0)) throw new InvalidDataException("a rule refers to a missing format.");
                     // The rule shows less than its format holds, so writing it again would lose the rest.
-                    if (_owner.Workbook.Stylesheet!.PartialExtensionFormats.Contains((int)differentialFormat)) _owner.Sheet.HasUnprojectedConditionalFormatting = true;
+                    if ((own ? styles!.PartialExtensionFormats : styles!.PartialDifferentialFormats).Contains((int)differentialFormat)) _owner.Sheet.HasUnprojectedConditionalFormatting = true;
                     OfficeXmlNode format = XlsbFutureRecord.Append2010(rule, "dxf");
                     foreach (OfficeXmlNode child in formats![(int)differentialFormat].Children()) format.Append(child.Clone());
                     break;

@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Excel 2010 conditional formats saved as XLSB now show their own fill and font in Excel. Before, Excel could give them the format of another rule in the workbook. To correct an XLSB file that was saved before, save its XLSX original as XLSB again."
+  "description": "Excel 2010 conditional formats saved as XLSB now show their own fill and font in Excel instead of those of another rule. To correct an XLSB file that was saved before, save its XLSX original as XLSB again."
 }

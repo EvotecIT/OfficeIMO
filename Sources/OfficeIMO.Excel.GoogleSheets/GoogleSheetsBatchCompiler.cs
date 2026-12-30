@@ -312,7 +312,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             if (sourceSheet != null) {
-                foreach (ExcelConditionalFormat rule in sourceSheet.GetConditionalFormattingRules()) {
+                foreach (ExcelConditionalFormat rule in sourceSheet.GetConditionalFormattingRules().Where(static rule => TryMapConditionalRule(rule, out _, out _))) {
                     foreach (string area in SplitAreas(rule.Range)) ExpandGridToInclude(area, ref rowCount, ref columnCount);
                 }
 

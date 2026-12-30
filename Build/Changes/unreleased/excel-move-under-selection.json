@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "The saved selection of a sheet no longer stops moving, inserting or deleting cells when it covers only some of them. Ignored-error marks on part of a moved range no longer stop the move either, and stay with their cells."
+  "description": "The saved selection of a sheet no longer stops moving, inserting or deleting cells that it covers only in part, or inserting rows and columns while a whole column or row is selected. Ignored-error marks on part of a moved range no longer stop the move either, and stay with their cells."
 }

@@ -66,10 +66,13 @@ namespace OfficeIMO.Excel {
             bool separateFormats = false;
             foreach (DividedRule rule in divided) {
                 bool extended = rule.Parts[0].NamespaceUri == Spreadsheet2010Namespace;
+                // A threshold is one value for all cells of a color scale, data bar or icon set, so these never divide.
+                OfficeXmlNode visual = ReadConditionalRuleChildren(rule.Parts[0], extended).FirstOrDefault();
+                bool single = visual.Exists && new[] { "colorScale", "dataBar", "iconSet" }.Any(name => visual.Child(visual.NamespaceId, name).Exists);
                 var joined = new List<(OfficeXmlNode Owner, string References)>();
                 foreach (OfficeXmlNode part in rule.Parts) {
                     string references = ReadDataValidationReferences(part, extended);
-                    int same = joined.FindIndex(other => ReadsTheSame(other.Owner, other.References, part, references));
+                    int same = joined.FindIndex(other => single || ReadsTheSame(other.Owner, other.References, part, references));
                     if (same < 0) {
                         joined.Add((part, references));
                         continue;
@@ -153,31 +156,29 @@ namespace OfficeIMO.Excel {
                 reference.GetBounds(out int top, out int left, out int bottom, out int right);
                 bool rows = reference.Kind == ExcelReferenceKind.WholeRow, columns = reference.Kind == ExcelReferenceKind.WholeColumn;
                 foreach ((int First, int Last) row in Readers(origin.Row, source.r1, source.r2, ExcelA1.MaxRows,
-                    (top, columns || reference.Start.RowAbsolute), (bottom, columns || reference.End.RowAbsolute))) {
+                    (columns ? top : reference.Start.Row, columns || reference.Start.RowAbsolute), (columns ? bottom : reference.End.Row, columns || reference.End.RowAbsolute))) {
                     foreach ((int First, int Last) column in Readers(origin.Column, source.c1, source.c2, ExcelA1.MaxColumns,
-                        (left, rows || reference.Start.ColumnAbsolute), (right, rows || reference.End.ColumnAbsolute))) {
+                        (rows ? left : reference.Start.Column, rows || reference.Start.ColumnAbsolute), (rows ? right : reference.End.Column, rows || reference.End.ColumnAbsolute))) {
                         readers.Add((row.First, column.First, row.Last, column.Last));
                     }
                 }
             }
             return readers.Distinct().ToList();
 
-            // The rows or columns of the cells from which both ends of the reference lie in the range. A reference seen from
-            // the origin can lie on the other side of the sheet.
+            // The rows or columns of the cells from which both ends of the reference lie in the range. Each end seen
+            // from the origin can lie on the other side of the sheet.
             static IEnumerable<(int First, int Last)> Readers(int origin, int first, int last, int size, params (int Place, bool Absolute)[] ends) {
-                foreach (int wrap in new[] { -size, 0, size }) {
-                    int from = 1, to = size;
-                    foreach ((int place, bool absolute) in ends) {
-                        if (absolute) {
-                            if (place < first || place > last) to = 0;
-                        } else {
-                            from = Math.Max(from, origin + first - place + wrap);
-                            to = Math.Min(to, origin + last - place + wrap);
-                        }
+                var cells = new List<(int First, int Last)> { (1, size) };
+                foreach ((int place, bool absolute) in ends) {
+                    if (absolute) {
+                        if (place < first || place > last) cells.Clear();
+                        continue;
                     }
-                    if (from <= to) yield return (from, to);
-                    if (Array.TrueForAll(ends, static end => end.Absolute)) yield break;
+                    cells = cells.SelectMany(range => new[] { -size, 0, size }.Select(wrap =>
+                        (First: Math.Max(range.First, origin + first - place + wrap), Last: Math.Min(range.Last, origin + last - place + wrap))))
+                        .Where(static range => range.First <= range.Last).ToList();
                 }
+                return cells;
             }
         }
 
