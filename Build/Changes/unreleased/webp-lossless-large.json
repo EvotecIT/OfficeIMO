@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Lossless WebP images above four million pixels, or saved with little memory available, are now compressed instead of stored as raw pixels. Large screenshots and diagrams shrink from tens of megabytes to a fraction of one, and larger images can be saved at all. Lossy WebP compresses the transparency of such images too."
+}

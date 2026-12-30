@@ -108,6 +108,10 @@ public sealed class DrawingWebpLosslessCancellationTests {
         Assert.True(encoded.Length < original.Length / 2, $"{encoded.Length} of {original.Length} bytes");
         Assert.True(OfficeWebpCodec.TryDecode(encoded, out OfficeRasterImage? decoded));
         Assert.Equal(original, decoded!.GetPixels());
+        byte[] lossy = OfficeWebpCodec.Encode(image, new OfficeWebpEncodeOptions { Mode = OfficeWebpEncodingMode.Lossy, Quality = 5 });
+        Assert.True(lossy.Length < image.Width * image.Height, $"{lossy.Length} bytes with alpha");
+        byte[] shown = OfficeRasterImage.Load(lossy).GetPixels();
+        for (int i = 3; i < original.Length; i += 4) if (shown[i] != original[i]) Assert.Fail($"Alpha differs at pixel {i / 4}.");
         using var cancellation = new CancellationTokenSource();
         using var output = new MemoryStream();
         int blocks = 0;
