@@ -145,9 +145,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         CandidateJob skipped = jobs[nextJob++];
                         accept(CandidateOutcome.Skipped(skipped, BuildDiagnostic(skipped.Candidate, skipped.Asset, engineId,
                             OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
-                            budget.RemainingTime <= TimeSpan.Zero ? "ocr-total-time-limit" : "ocr-total-text-limit",
+                            budget.RemainingTime <= TimeSpan.Zero ? "ocr-total-time-limit" : budget.EngineStoppedAnswering ? "ocr-engine-timeout" : "ocr-total-text-limit",
                             budget.RemainingTime <= TimeSpan.Zero
                                 ? "OCR was not started because TotalTimeout (" + options.TotalTimeout + ") was reached."
+                                : budget.EngineStoppedAnswering
+                                ? "OCR was not started because the engine did not answer " + ExecutionBudget.MaxTimeoutsInARow + " times in a row."
                                 : "OCR was not started because MaxTotalRecognizedCharacters (" + options.MaxTotalRecognizedCharacters + ") was reached.", true)));
                     } else {
                         running.Add(ExecuteCandidateAsync(document, engineExecution, engineId, jobs[nextJob++], options,
@@ -185,7 +187,9 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         string? documentPath, CancellationToken cancellationToken) {
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!await timedOutOperations.WaitUntilSettledAsync(budget.RemainingTime, cancellationToken).ConfigureAwait(false)) {
+            TimeSpan settleTime = budget.RemainingTime < options.CandidateTimeout ? budget.RemainingTime : options.CandidateTimeout;
+            if (!await timedOutOperations.WaitUntilSettledAsync(settleTime, cancellationToken).ConfigureAwait(false)) {
+                budget.MarkTimeout();
                 return CandidateOutcome.Skipped(job, BuildDiagnostic(
                     job.Candidate,
                     job.Asset,
@@ -224,9 +228,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     new OcrResultCaptureLimits(options.MaxSpansPerCandidate, options.MaxProviderDiagnosticsPerCandidate,
                         (int)Math.Min(options.MaxProviderDiagnosticAttributesPerCandidate, (long)options.MaxProviderDiagnosticAttributeCharactersPerCandidate + options.MaxProviderDiagnosticsPerCandidate)),
                     cancellationToken).ConfigureAwait(false);
+                budget.MarkAnswered();
                 return CandidateOutcome.Success(job, result);
             } catch (OcrEngineTimeoutException exception) {
                 timedOutOperations.MarkTimedOut(exception.Settlement);
+                budget.MarkTimeout();
                 if (totalDeadline) budget.MarkDeadlineExpired();
                 if (options.ContinueOnError) {
                     OfficeDocumentDiagnostic diagnostic = BuildDiagnostic(

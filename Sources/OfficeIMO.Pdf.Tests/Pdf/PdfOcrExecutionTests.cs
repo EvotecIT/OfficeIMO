@@ -39,6 +39,46 @@ public class PdfOcrExecutionTests {
     }
 
     [Fact]
+    public async Task Ocr_KeepsTheOtherPagesWhenOnePageFails() {
+        var engine = new DelegateOcrEngine("one-bad-page", (request, _) => request.PageNumber == 2
+                ? Task.FromException<OcrResult>(new InvalidOperationException("Unreadable"))
+                : Task.FromResult(new OcrResult()),
+            new OcrEngineCapabilities { SupportsConcurrentRequests = true, SupportedMediaTypes = new[] { "image/png" } });
+
+        var failure = await Assert.ThrowsAsync<PdfOcrIncompleteException>(() => Pages(5).ReadWithOcrAsync(engine,
+            new PdfOcrMergeOptions { Dpi = 36, MaxConcurrentPages = 2 }));
+
+        Assert.Equal(new[] { 1, 3, 4, 5 }, failure.Result.Pages.Select(page => page.PageNumber));
+        Assert.Equal(2, Assert.Single(failure.FailedPages).Key);
+        Assert.IsType<OcrEngineExecutionException>(failure.InnerException);
+    }
+
+    [Fact]
+    public async Task Ocr_StopsCallingAnEngineThatKeepsFailing() {
+        int calls = 0;
+        var engine = new DelegateOcrEngine("gone", (request, _) => Interlocked.Increment(ref calls) == 1
+            ? Task.FromResult(new OcrResult())
+            : Task.FromException<OcrResult>(new InvalidOperationException("Unavailable")),
+            new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/png" } });
+
+        var failure = await Assert.ThrowsAsync<PdfOcrIncompleteException>(() => Pages(8).ReadWithOcrAsync(engine,
+            new PdfOcrMergeOptions { Dpi = 36 }));
+
+        Assert.Equal(4, calls);
+        Assert.Equal(1, Assert.Single(failure.Result.Pages).PageNumber);
+        Assert.Equal(7, failure.FailedPages.Count);
+    }
+
+    private static PdfDocument Pages(int count) {
+        var document = PdfDocument.Create();
+        for (int page = 1; page <= count; page++) {
+            if (page > 1) document.PageBreak();
+            document.Paragraph(p => p.AddText("Page"));
+        }
+        return document;
+    }
+
+    [Fact]
     public async Task Ocr_CancellationReachesOutstandingProviders() {
         var engine = new ControlledEngine(true);
         var document = PdfDocument.Create().Paragraph(p => p.AddText("One")).PageBreak().Paragraph(p => p.AddText("Two"));

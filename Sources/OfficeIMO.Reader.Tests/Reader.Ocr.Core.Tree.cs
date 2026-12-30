@@ -48,6 +48,37 @@ public sealed partial class ReaderOcrCoreTests {
         Assert.Equal(before, source.ToJson());
     }
 
+    [Fact]
+    public async Task TreeOcrRecognizesMoreScansThanTheFormerDefaultLimits() {
+        var source = CreateDocument(0);
+        source.NestedDocuments = Enumerable.Range(0, 150).Select(index => new OfficeDocumentNestedResult {
+            Path = "scan-" + index + ".png", Document = CreateDocument(1)
+        }).ToArray();
+        int calls = 0;
+        var engine = new DelegateOcrEngine("long", (_, _) => Task.FromResult(new OcrResult { Text = "Page " + Interlocked.Increment(ref calls) }));
+
+        var result = await source.ApplyOcrTreeAsync(engine);
+
+        Assert.Equal(150, calls);
+        Assert.Equal(Enumerable.Range(1, 150).Select(index => "Page " + index), result.Document.Blocks.Select(block => block.Text));
+        Assert.Empty(result.Document.Diagnostics);
+    }
+
+    [Fact]
+    public async Task AnEngineThatStopsAnsweringDoesNotHoldUpEveryRemainingScan() {
+        int calls = 0;
+        var engine = new DelegateOcrEngine("hanging", async (_, token) => {
+            if (Interlocked.Increment(ref calls) > 1) await Task.Delay(Timeout.Infinite, token);
+            return new OcrResult { Text = "First page" };
+        });
+
+        var result = await CreateDocument(10).ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions { CandidateTimeout = TimeSpan.FromMilliseconds(200) });
+
+        Assert.Equal(4, calls);
+        Assert.Equal("First page", Assert.Single(result.Recognitions).Result.Text);
+        Assert.Equal(9, result.Diagnostics.Count(item => item.Code == "ocr-engine-timeout"));
+    }
+
     [Theory]
     [InlineData("candidates")]
     [InlineData("bytes")]

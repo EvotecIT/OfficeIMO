@@ -31,8 +31,8 @@ public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Maximum payload size passed to the engine for one candidate. Defaults to 25 MiB.</summary>
     public long MaxInputBytesPerCandidate { get; set; } = 25L * 1024L * 1024L;
 
-    /// <summary>Maximum combined payload size passed to the engine. Defaults to 8 GiB.</summary>
-    public long MaxTotalInputBytes { get; set; } = 8L * 1024L * 1024L * 1024L;
+    /// <summary>Maximum combined payload size passed to the engine. Defaults to 2 GiB.</summary>
+    public long MaxTotalInputBytes { get; set; } = 2L * 1024L * 1024L * 1024L;
 
     /// <summary>Maximum concurrent engine calls. Defaults to 1 and is forced to 1 for engines that do not advertise concurrency.</summary>
     public int MaxDegreeOfParallelism { get; set; } = 1;
@@ -40,7 +40,7 @@ public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Maximum duration allowed for one engine call. Defaults to two minutes.</summary>
     public TimeSpan CandidateTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Shared deadline for admitting and waiting for engine calls, including nested documents. Defaults to 24 hours, because <see cref="CandidateTimeout"/> already ends a hanging call. Text recognized before the deadline is kept. Local normalization and projection can finish after this deadline.</summary>
+    /// <summary>Shared deadline for admitting and waiting for engine calls, including nested documents. Defaults to 24 hours, because <see cref="CandidateTimeout"/> ends a hanging call and three of them in a row end the recognition. Text recognized before the deadline is kept. Local normalization and projection can finish after this deadline.</summary>
     public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromHours(24);
 
     /// <summary>Maximum documents visited by ApplyOcrTreeAsync, including the root. Defaults to 10,000.</summary>
