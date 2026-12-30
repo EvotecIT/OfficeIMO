@@ -8,6 +8,11 @@ internal static partial class HtmlReaderAdapter {
     private enum HtmlTextScope {
         /// <summary>No block holds the text yet. Text outside blocks becomes paragraphs.</summary>
         Flow,
+        /// <summary>
+        /// Like <see cref="Flow"/>, inside a figure or form. Its block takes the text up to the first nested block, so
+        /// the text after that block stays after it. The text of form controls is part of the form's text.
+        /// </summary>
+        Container,
         /// <summary>The enclosing block holds the loose text. Nested blocks hold their own.</summary>
         Owned,
         /// <summary>Like <see cref="Owned"/>, and paragraphs belong to the list item.</summary>
@@ -35,11 +40,19 @@ internal static partial class HtmlReaderAdapter {
         public override string ToString() => _builder.ToString();
     }
 
-    /// <summary>A paragraph built from text that stands outside any block, such as text between child elements of a div.</summary>
+    /// <summary>
+    /// A paragraph built from text that stands outside any block, such as text between child elements of a div, or a
+    /// figure or form that collects the text before its first nested block.
+    /// </summary>
     private sealed class HtmlLooseParagraph {
-        internal HtmlLooseParagraph(OfficeDocumentBlock block) => Block = block;
+        internal HtmlLooseParagraph(OfficeDocumentBlock block, HtmlLogicalNode? container) {
+            Block = block;
+            Container = container;
+        }
 
         internal OfficeDocumentBlock Block { get; }
+        /// <summary>The figure or form whose block this is. Lines inside it do not end the text.</summary>
+        internal HtmlLogicalNode? Container { get; }
         internal HtmlTextJoiner Text { get; } = new HtmlTextJoiner();
     }
 
@@ -71,21 +84,24 @@ internal static partial class HtmlReaderAdapter {
             case HtmlLogicalNodeKind.Paragraph:
             case HtmlLogicalNodeKind.Image:
             case HtmlLogicalNodeKind.Media:
-            case HtmlLogicalNodeKind.FormControl:
+            case HtmlLogicalNodeKind.FormControl when scope != HtmlTextScope.Container:
             case HtmlLogicalNodeKind.Metadata:
                 return HtmlTextScope.Captured;
             case HtmlLogicalNodeKind.ListItem:
                 return HtmlTextScope.ListItem;
             case HtmlLogicalNodeKind.Figure:
             case HtmlLogicalNodeKind.Form:
-                return HtmlTextScope.Owned;
+                return HtmlTextScope.Container;
             // The text of a list is left out of the block around it.
             case HtmlLogicalNodeKind.List:
                 return HtmlTextScope.Flow;
         }
         // Text for browsers without the feature is not document text.
-        return scope == HtmlTextScope.Flow && IsHtmlFallbackContent(node) ? HtmlTextScope.Owned : scope;
+        return IsHtmlFlow(scope) && IsHtmlFallbackContent(node) ? HtmlTextScope.Owned : scope;
     }
+
+    /// <summary>Whether text without a block of its own is still to be placed in one.</summary>
+    private static bool IsHtmlFlow(HtmlTextScope scope) => scope is HtmlTextScope.Flow or HtmlTextScope.Container;
 
     private static bool IsHtmlFallbackContent(HtmlLogicalNode node) => node.Name is "noscript" or "iframe" or "noembed" or "noframes";
 
@@ -101,8 +117,6 @@ internal static partial class HtmlReaderAdapter {
     private static string GetHtmlBlockText(HtmlLogicalNode node) {
         string text = GetHtmlOwnText(node, node.Kind switch {
             HtmlLogicalNodeKind.ListItem => static child => child.Kind == HtmlLogicalNodeKind.List || IsHtmlDataTable(child),
-            HtmlLogicalNodeKind.Figure or HtmlLogicalNodeKind.Form => static child =>
-                child.Kind == HtmlLogicalNodeKind.List || IsHtmlBlock(child.Kind) && !IsHtmlLayoutTable(child),
             _ => static _ => false
         });
         return text.Length > 0 ? text : node.AccessibleName ?? string.Empty;

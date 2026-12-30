@@ -45,9 +45,10 @@ public sealed partial class CsvDocument
 
         string prefix = text.ToString();
         int firstLineEnd = prefix.AsSpan().IndexOfAny('\r', '\n');
-        if (TryReadDelimiterDirective(firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd), out char declared))
+        string firstLine = firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd);
+        if (TryReadDelimiterDirective(firstLine, out char declared))
         {
-            ApplyDelimiterDirective(options, declared);
+            ApplyDelimiterDirective(options, firstLine, declared);
             return new CsvPrefixTextReader(prefix, reader);
         }
 

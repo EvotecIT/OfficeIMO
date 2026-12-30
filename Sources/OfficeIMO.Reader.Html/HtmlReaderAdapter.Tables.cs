@@ -10,8 +10,11 @@ internal static partial class HtmlReaderAdapter {
     // Above this size, columns that exist only inside spans are left out, so a few attributes cannot allocate a huge grid.
     private const long MaxHtmlSparseGridCells = 1_000_000;
 
-    private static ReaderTable MapHtmlTable(HtmlLogicalNode table, string? path, int blockIndex, string anchor, int tableIndex, int maxRows) {
-        List<HtmlTableRow> rows = GetHtmlTableGrid(table);
+    // The covered positions a table may pass over while its cells are placed.
+    private const long MaxHtmlCoveredPositions = 16_000_000;
+
+    private static ReaderTable MapHtmlTable(HtmlLogicalNode table, string? path, int blockIndex, string anchor, int tableIndex, int maxRows, List<string> warnings) {
+        List<HtmlTableRow> rows = GetHtmlTableGrid(table, out bool isPacked);
         int columnCount = rows.Count == 0 ? 0 : rows.Max(static row => row.ColumnCount);
         bool hasHeaderRow = rows.Count > 0 && IsHtmlHeaderRow(rows[0]);
         IReadOnlyList<string> columns = hasHeaderRow
@@ -22,9 +25,21 @@ internal static partial class HtmlReaderAdapter {
         int dataStart = hasHeaderRow ? 1 : 0;
         int totalRows = Math.Max(0, rows.Count - dataStart);
         int emittedRows = maxRows > 0 ? Math.Min(totalRows, maxRows) : totalRows;
+        string name = "HTML table " + (tableIndex + 1).ToString(CultureInfo.InvariantCulture);
+        long maxCells = GetMaxHtmlGridCells(rows);
+        if (isPacked) {
+            warnings.Add(name + " would need more than " + maxCells.ToString("N0", CultureInfo.InvariantCulture)
+                + " cells with the positions that its merged cells cover. Its values are listed from the first column instead.");
+        }
+        if (columnCount > 0 && maxCells / columnCount - 1 < emittedRows) {
+            emittedRows = (int)Math.Max(0, maxCells / columnCount - 1);
+            warnings.Add(name + " was truncated. Rows after " + emittedRows.ToString("N0", CultureInfo.InvariantCulture) + " of "
+                + totalRows.ToString("N0", CultureInfo.InvariantCulture) + " were not read, because with " + columnCount.ToString("N0", CultureInfo.InvariantCulture)
+                + " columns the table would need more than " + maxCells.ToString("N0", CultureInfo.InvariantCulture) + " cells.");
+        }
         IReadOnlyList<IReadOnlyList<string>> values = rows.Skip(dataStart).Take(emittedRows).Select(row => BuildHtmlTableRow(row, columnCount, false)).ToArray();
         return new ReaderTable {
-            Title = table.Children.FirstOrDefault(child => child.Kind == HtmlLogicalNodeKind.TableCaption)?.Text ?? "HTML table " + (tableIndex + 1).ToString(CultureInfo.InvariantCulture),
+            Title = table.Children.FirstOrDefault(child => child.Kind == HtmlLogicalNodeKind.TableCaption)?.Text ?? name,
             Kind = "html-table",
             Location = BuildHtmlLocation(path, blockIndex, "table", anchor, tableIndex),
             Columns = columns,
@@ -88,12 +103,14 @@ internal static partial class HtmlReaderAdapter {
     }
 
     /// <summary>Places cells in the columns they occupy once row and column spans are applied.</summary>
-    private static List<HtmlTableRow> GetHtmlTableGrid(HtmlLogicalNode table) {
+    private static List<HtmlTableRow> GetHtmlTableGrid(HtmlLogicalNode table, out bool isPacked) {
+        isPacked = false;
         List<(HtmlLogicalNode Row, HtmlLogicalNode Group)> source = GetHtmlTableRows(table).ToList();
         var rows = new List<HtmlTableRow>(source.Count);
         // For each column, the first row that no earlier cell covers.
         var freeFrom = new List<int>();
         int groupEnd = 0;
+        long coveredPositions = 0;
         for (int rowIndex = 0; rowIndex < source.Count; rowIndex++) {
             (HtmlLogicalNode row, HtmlLogicalNode group) = source[rowIndex];
             if (rowIndex >= groupEnd) {
@@ -105,7 +122,14 @@ internal static partial class HtmlReaderAdapter {
             int column = 0;
             foreach (HtmlLogicalNode cell in row.Children) {
                 if (cell.Kind != HtmlLogicalNodeKind.TableCell) continue;
-                while (column < freeFrom.Count && freeFrom[column] > rowIndex) column++;
+                while (column < freeFrom.Count && freeFrom[column] > rowIndex) {
+                    column++;
+                    coveredPositions++;
+                }
+                if (coveredPositions > MaxHtmlCoveredPositions) {
+                    isPacked = true;
+                    return PackHtmlTableRows(source);
+                }
                 int columnSpan = Math.Min(MaxHtmlColumnSpan, ReadHtmlSpan(cell, "colspan"));
                 if (columnSpan == 0 || column + columnSpan > MaxHtmlSpannedColumns) columnSpan = 1;
                 int rowSpan = ReadHtmlSpan(cell, "rowspan");
@@ -119,10 +143,27 @@ internal static partial class HtmlReaderAdapter {
             }
             rows.Add(new HtmlTableRow(cells, column, string.Equals(group.Name, "thead", StringComparison.OrdinalIgnoreCase)));
         }
-        return rows.Count > 0 && (long)rows.Max(static row => row.ColumnCount) * rows.Count > MaxHtmlSparseGridCells
-            ? RemoveHtmlSpanOnlyColumns(rows)
-            : rows;
+        if (GetHtmlGridCells(rows) <= MaxHtmlSparseGridCells) return rows;
+        rows = RemoveHtmlSpanOnlyColumns(rows);
+        if (GetHtmlGridCells(rows) <= GetMaxHtmlGridCells(rows)) return rows;
+        List<HtmlTableRow> packed = PackHtmlTableRows(source);
+        isPacked = GetHtmlGridCells(packed) < GetHtmlGridCells(rows);
+        return isPacked ? packed : rows;
     }
+
+    private static long GetHtmlGridCells(List<HtmlTableRow> rows) =>
+        rows.Count == 0 ? 0 : (long)rows.Max(static row => row.ColumnCount) * rows.Count;
+
+    /// <summary>The grid may exceed the fixed limit only as far as the table has cells to fill it.</summary>
+    private static long GetMaxHtmlGridCells(List<HtmlTableRow> rows) =>
+        Math.Max(MaxHtmlSparseGridCells, 4 * rows.Sum(static row => (long)row.Cells.Count));
+
+    /// <summary>Lists the cells of each row from the first column, without the positions that merged cells cover.</summary>
+    private static List<HtmlTableRow> PackHtmlTableRows(List<(HtmlLogicalNode Row, HtmlLogicalNode Group)> source) => source.Select(static item => {
+        (int, HtmlLogicalNode)[] cells = item.Row.Children.Where(static cell => cell.Kind == HtmlLogicalNodeKind.TableCell)
+            .Select(static (cell, index) => (index, cell)).ToArray();
+        return new HtmlTableRow(cells, cells.Length, string.Equals(item.Group.Name, "thead", StringComparison.OrdinalIgnoreCase));
+    }).ToList();
 
     private static List<HtmlTableRow> RemoveHtmlSpanOnlyColumns(List<HtmlTableRow> rows) {
         Dictionary<int, int> columns = rows.SelectMany(static row => row.Cells).Select(static cell => cell.Column).Distinct()

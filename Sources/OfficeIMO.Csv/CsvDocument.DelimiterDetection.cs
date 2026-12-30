@@ -26,9 +26,10 @@ public sealed partial class CsvDocument
         var resolved = options.Clone();
         using (var reader = readerFactory())
         {
-            if (TryReadDelimiterDirective(reader.ReadLine(), out var declared))
+            var firstLine = reader.ReadLine();
+            if (TryReadDelimiterDirective(firstLine, out var declared))
             {
-                ApplyDelimiterDirective(resolved, declared);
+                ApplyDelimiterDirective(resolved, firstLine!, declared);
                 return resolved;
             }
         }
@@ -63,12 +64,15 @@ public sealed partial class CsvDocument
         return true;
     }
 
-    private static void ApplyDelimiterDirective(CsvParsingSettings options, char delimiter)
+    private static void ApplyDelimiterDirective(CsvParsingSettings options, string line, char delimiter)
     {
         options.Delimiter = delimiter;
         options.DetectDelimiter = false;
-        // The directive is not data. A caller that already skips leading records has skipped it.
-        if (options.SkipInitialRecords == 0)
+        // The directive is not data. A caller that already skips leading records has skipped it, and a comment
+        // character that matches its first character removes it before records are counted.
+        var isSkippedComment = line.TrimStart('\uFEFF')[0] == options.CommentCharacter &&
+            (options.SkipCommentRows || options.HasHeaderRow && options.Headers is null && options.SkipCommentRowsBeforeHeader);
+        if (options.SkipInitialRecords == 0 && !isSkippedComment)
         {
             options.SkipInitialRecords = 1;
         }
@@ -83,11 +87,12 @@ public sealed partial class CsvDocument
         var prefix = ReadDetectionPrefix(reader, options, out var ended);
         var replay = new CsvPrefixTextReader(prefix, reader);
         var firstLineEnd = prefix.IndexOfAny(new[] { '\r', '\n' });
-        if (TryReadDelimiterDirective(firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd), out var declared))
+        var firstLine = firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd);
+        if (TryReadDelimiterDirective(firstLine, out var declared))
         {
             var configured = options.Delimiter;
             var detect = options.DetectDelimiter;
-            ApplyDelimiterDirective(options, declared);
+            ApplyDelimiterDirective(options, firstLine, declared);
             if (!detect)
             {
                 options.Delimiter = configured;
@@ -100,11 +105,23 @@ public sealed partial class CsvDocument
         {
             var sampleLength = ended ? prefix.Length : Math.Max(prefix.LastIndexOf('\n'), prefix.LastIndexOf('\r')) + 1;
             var sample = sampleLength == 0 ? prefix : prefix.Substring(0, sampleLength);
+            if (!ended && !options.QuotesAreData)
+            {
+                // The prefix may end inside a quoted field. What stands before that field decides, when it can.
+                var candidates = options.DelimiterCandidates is { Length: > 0 } ? options.DelimiterCandidates : DefaultDelimiterCandidates;
+                var unfinished = FindUnfinishedQuotedField(prefix, candidates);
+                if (unfinished > 0 && prefix.IndexOfAny(candidates, 0, unfinished) >= 0)
+                {
+                    sample = prefix.Substring(0, unfinished);
+                }
+            }
+
             var skip = GetInitialRecordsToSkip(options);
             options.Delimiter = SelectDetectedDelimiter(options, candidate =>
             {
                 var candidateOptions = options.Clone();
                 candidateOptions.Delimiter = candidate;
+                candidateOptions.KeepRecoveredQuotes = true;
                 candidateOptions.ParseErrors = null;
                 candidateOptions.ProgressCallback = null;
                 return CsvParser.Parse(new StringReader(sample), candidateOptions).Skip(skip).Take(DelimiterDetectionSampleLimit).ToArray();
@@ -113,6 +130,49 @@ public sealed partial class CsvDocument
         }
 
         return replay;
+    }
+
+    /// <summary>Finds the quote of a field that starts, but does not close, within the prefix. Returns -1 without one.</summary>
+    private static int FindUnfinishedQuotedField(string prefix, char[] candidates)
+    {
+        bool EndsField(char value) => value is '\r' or '\n' || Array.IndexOf(candidates, value) >= 0;
+
+        var atFieldStart = true;
+        for (var index = 0; index < prefix.Length; index++)
+        {
+            var current = prefix[index];
+            if (current != '"' || !atFieldStart)
+            {
+                atFieldStart = EndsField(current) || atFieldStart && char.IsWhiteSpace(current);
+                continue;
+            }
+
+            atFieldStart = false;
+            var quote = prefix.IndexOf('"', index + 1);
+            while (quote >= 0 && quote + 1 < prefix.Length && prefix[quote + 1] == '"')
+            {
+                quote = prefix.IndexOf('"', quote + 2);
+            }
+
+            if (quote < 0)
+            {
+                return index;
+            }
+
+            var after = quote + 1;
+            while (after < prefix.Length && !EndsField(prefix[after]) && char.IsWhiteSpace(prefix[after]))
+            {
+                after++;
+            }
+
+            // A quote with text after it does not close the field, so the first quote is text as well.
+            if (after == prefix.Length || EndsField(prefix[after]))
+            {
+                index = quote;
+            }
+        }
+
+        return -1;
     }
 
     private static string ReadDetectionPrefix(TextReader reader, CsvParsingSettings options, out bool ended)
@@ -181,7 +241,8 @@ public sealed partial class CsvDocument
 
     /// <summary>
     /// Whether a delimiter other than the comma gives every record the same number of fields and leaves commas only
-    /// where values have them: as the decimal sign in <c>1,5;2,5</c>, or before a space in text.
+    /// where values have them: as the decimal sign in <c>1,5;2,5</c>, or before a space in text. A quoted comma
+    /// says nothing, because it is part of the value with any delimiter.
     /// </summary>
     private static bool KeepsCommasInValues(IReadOnlyList<string[]> samples)
     {
@@ -197,7 +258,7 @@ public sealed partial class CsvDocument
             foreach (var field in fields)
             {
                 var decimalsInField = 0;
-                for (var comma = field.IndexOf(','); comma >= 0; comma = field.IndexOf(',', comma + 1))
+                for (var comma = FindUnquotedComma(field, 0); comma >= 0; comma = FindUnquotedComma(field, comma + 1))
                 {
                     var next = comma + 1 < field.Length ? field[comma + 1] : ' ';
                     if (comma > 0 && char.IsDigit(field[comma - 1]) && char.IsDigit(next))
@@ -220,6 +281,38 @@ public sealed partial class CsvDocument
         }
 
         return decimals > 0;
+    }
+
+    /// <summary>Finds the next comma outside quotes. As in a comma-separated record, a quote opens only after a comma or at the start.</summary>
+    private static int FindUnquotedComma(string field, int start)
+    {
+        var atValueStart = true;
+        for (var index = start; index < field.Length; index++)
+        {
+            var current = field[index];
+            if (current == ',')
+            {
+                return index;
+            }
+
+            if (current == '"' && atValueStart)
+            {
+                var close = field.IndexOf('"', index + 1);
+                while (close >= 0 && close + 1 < field.Length && field[close + 1] == '"')
+                {
+                    close = field.IndexOf('"', close + 2);
+                }
+
+                if (close >= 0)
+                {
+                    index = close;
+                }
+            }
+
+            atValueStart = atValueStart && char.IsWhiteSpace(current);
+        }
+
+        return -1;
     }
 
     private static IEnumerable<string> ReadDelimiterDetectionSamples(TextReader reader, CsvParsingSettings options, bool useHeaderDiscovery)

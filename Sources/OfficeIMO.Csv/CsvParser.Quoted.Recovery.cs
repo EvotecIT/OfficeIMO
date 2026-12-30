@@ -29,6 +29,7 @@ internal static partial class CsvParser
                 open++;
             }
 
+            var recordLine = line;
             if (open >= line.Length || line[open] != '"' ||
                 !TryReadRecoverableQuotedField(reader, pendingLines, ref line, ref separator, open, delimiter, trim, options, ref lineNumber, out var value, out var end))
             {
@@ -39,6 +40,12 @@ internal static partial class CsvParser
                 }
 
                 value = GetUnquotedField(line, index, end - index, trim);
+            }
+            else if (options.KeepRecoveredQuotes)
+            {
+                value = ReferenceEquals(recordLine, line)
+                    ? line.Substring(open, end - open)
+                    : "\"" + value.Replace("\"", "\"\"") + "\"";
             }
 
             fields.Add(value);

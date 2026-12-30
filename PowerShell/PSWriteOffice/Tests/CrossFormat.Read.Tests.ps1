@@ -37,6 +37,7 @@ Describe 'Consolidated document reading' {
         @(Read-OfficeDocument $folder -Extension md).Count | Should -Be 1
         @(Read-OfficeDocument $folder -Recurse -Extension md -MaxFiles 0).Count | Should -Be 2
         $profile = New-OfficeDocumentReaderOptions -MaxTraversalEntries 100
+        $profile.FolderOptions.MaxFiles | Should -Be 500
         $profile.FolderOptions.Extensions = [string[]] @('md')
         $configured = New-OfficeDocumentReader -Options $profile
         @(Read-OfficeDocument $folder -Reader $configured).Count | Should -Be 1
@@ -177,6 +178,16 @@ Describe 'Consolidated document reading' {
         Read-OfficeDocument $path -As Text -Options $options | Should -Be ('caf' + [char] 0xE9)
         (New-OfficeDocumentReaderOptions -Encoding utf8).TextEncoding.WebName | Should -Be 'utf-8'
         { New-OfficeDocumentReaderOptions -Encoding 'not-a-real-encoding' -ErrorAction Stop } | Should -Throw '*encoding*'
+    }
+
+    It 'keeps the 500-file limit when a folder policy names none' {
+        $folder = Join-Path $TestDrive 'many-files'
+        $null = New-Item -ItemType Directory -Path $folder
+        foreach ($number in 1..501) { [System.IO.File]::WriteAllText((Join-Path $folder "$number.md"), 'Text') }
+        foreach ($options in (New-OfficeDocumentReaderOptions -NoDeterministicOrder), @{ FolderOptions = @{ Recurse = $false } }) {
+            @(Read-OfficeDocument $folder -Options $options -As Text -WarningAction SilentlyContinue).Count | Should -Be 500
+        }
+        @(Read-OfficeDocument $folder -Options @{ FolderOptions = @{ MaxFiles = 501 } } -As Text).Count | Should -Be 501
     }
 
     It 'uses the configured folder traversal policy for both reading and searching' {
