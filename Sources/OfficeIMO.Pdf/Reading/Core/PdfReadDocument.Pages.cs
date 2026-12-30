@@ -90,7 +90,8 @@ internal sealed partial class PdfReadDocument {
         }
         var kids = ResolveArray(node.Items.TryGetValue("Kids", out var kidsObj) ? kidsObj : null);
         if (kids is null) return;
-        foreach (var kid in kids.Items) {
+        for (int kidIndex = 0; kidIndex < kids.Items.Count; kidIndex++) {
+            PdfObject kid = kids.Items[kidIndex];
             cancellationToken.ThrowIfCancellationRequested();
             if (limit.HasValue && outList.Count >= limit.Value) return;
             if (TryGetUnbuiltLeafPage(kid, out PdfIndirectObject? leafPage)) {
@@ -103,7 +104,7 @@ internal sealed partial class PdfReadDocument {
             }
             var d = ResolveDict(kid);
             if (d is null) {
-                (_unreadableKids ??= new()).Add(new UnreadableKid(outList.Count, node, nodeObjectNumber, kids, kid));
+                (_unreadableKids ??= new()).Add(new UnreadableKid(outList.Count, node, nodeObjectNumber, kids, kidIndex));
                 continue;
             }
             var t = d.Get<PdfName>("Type")?.Name;
@@ -120,12 +121,13 @@ internal sealed partial class PdfReadDocument {
         }
     }
 
-    private sealed class UnreadableKid(int pageIndex, PdfDictionary parent, int parentObjectNumber, PdfArray kids, PdfObject kid) {
+    private sealed class UnreadableKid(int pageIndex, PdfDictionary parent, int parentObjectNumber, PdfArray kids, int kidIndex) {
         internal int PageIndex { get; } = pageIndex;
         internal PdfDictionary Parent { get; } = parent;
         internal int ParentObjectNumber { get; } = parentObjectNumber;
         internal PdfArray Kids { get; } = kids;
-        internal PdfObject Kid { get; } = kid;
+        internal int KidIndex { get; } = kidIndex;
+        internal PdfReference? Reference => Kids.Items[KidIndex] as PdfReference;
     }
 
     private List<UnreadableKid>? _unreadableKids;
@@ -143,36 +145,45 @@ internal sealed partial class PdfReadDocument {
         double missing = PdfSemanticRepairDiagnostics.ReadPageCount(_objects, pagesRoot) is double declared
             ? declared - pages.Count
             : unreadable.Count;
-        int inserted = 0;
+        // A new number must not take the one by which a link names another missing page.
+        var reserved = new HashSet<int>(unreadable.Select(static entry => entry.Reference?.ObjectNumber ?? 0));
+        int nextObjectNumber = _objects.Keys.Max();
+        var merged = new List<PdfReadPage>(pages.Count + unreadable.Count);
+        int copied = 0, inserted = 0;
         foreach (UnreadableKid entry in unreadable) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (inserted >= missing || pages.Count >= _options.Limits.MaxPages) return;
-            int kidIndex = entry.Kids.Items.IndexOf(entry.Kid);
-            if (kidIndex < 0) continue;
+            if (inserted >= missing || pages.Count + inserted >= _options.Limits.MaxPages) break;
             var dictionary = new PdfDictionary();
             dictionary.Items["Type"] = new PdfName("Page");
             if (entry.ParentObjectNumber > 0 && _objects.TryGetValue(entry.ParentObjectNumber, out PdfIndirectObject? parent))
                 dictionary.Items["Parent"] = new PdfReference(entry.ParentObjectNumber, parent.Generation);
             dictionary.Items["Resources"] = new PdfDictionary();
-            int pageIndex = entry.PageIndex + inserted;
+            while (copied < entry.PageIndex) merged.Add(pages[copied++]);
             if (!HasInheritedValue(entry.Parent, "MediaBox")) {
-                PdfDictionary neighbor = pages[Math.Max(0, pageIndex - 1)].PageDictionary;
+                PdfDictionary neighbor = (merged.Count > 0 ? merged[merged.Count - 1] : pages[0]).PageDictionary;
                 dictionary.Items["MediaBox"] = neighbor.Items.TryGetValue("MediaBox", out PdfObject? mediaBox) ? mediaBox : DefaultMediaBox();
             }
             // Links and bookmarks name the missing page by its own number, so it is kept when nothing else uses it.
-            var reference = entry.Kid as PdfReference;
+            PdfReference? reference = entry.Reference;
             if (reference is null || reference.ObjectNumber <= 0 || _objects.ContainsKey(reference.ObjectNumber)) {
-                reference = new PdfReference(_objects.Keys.Max() + 1, 0);
-                entry.Kids.Items[kidIndex] = reference;
+                do {
+                    if (nextObjectNumber == int.MaxValue) break;
+                    nextObjectNumber++;
+                } while (reserved.Contains(nextObjectNumber));
+                if (_objects.ContainsKey(nextObjectNumber) || reserved.Contains(nextObjectNumber)) break;
+                reference = new PdfReference(nextObjectNumber, 0);
+                entry.Kids.Items[entry.KidIndex] = reference;
             }
-            var page = new PdfIndirectObject(reference.ObjectNumber, reference.Generation, dictionary);
-            _objects.Add(reference.ObjectNumber, page);
+            _objects.Add(reference.ObjectNumber, new PdfIndirectObject(reference.ObjectNumber, reference.Generation, dictionary));
             visitedPages.Add(reference.ObjectNumber);
-            PdfReadPage readPage = CreateReadPage(reference.ObjectNumber, dictionary);
-            readPage.IsMissingFromSource = true;
-            pages.Insert(pageIndex, readPage);
+            PdfReadPage page = CreateReadPage(reference.ObjectNumber, dictionary);
+            page.IsMissingFromSource = true;
+            merged.Add(page);
             inserted++;
         }
+        while (copied < pages.Count) merged.Add(pages[copied++]);
+        pages.Clear();
+        pages.AddRange(merged);
     }
 
     private static PdfArray DefaultMediaBox() {

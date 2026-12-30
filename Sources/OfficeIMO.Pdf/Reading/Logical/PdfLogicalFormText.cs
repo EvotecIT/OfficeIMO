@@ -13,7 +13,7 @@ internal static class PdfLogicalFormText {
         var fields = new HashSet<PdfFormField>();
         for (int index = 0; index < values.Length; index++) {
             PdfLogicalFormWidget widget = page.FormWidgets[index];
-            if (widget.IsHidden || widget.IsInvisible || GetDisplayValue(widget.Field) is not string value) continue;
+            if (widget.IsHidden || widget.IsInvisible || widget.IsNoView || GetDisplayValue(widget.Field) is not string value) continue;
             if (!fields.Add(widget.Field) || IsShownByPageContent(page, widget, value)) continue;
             values[index] = value;
         }
@@ -49,15 +49,26 @@ internal static class PdfLogicalFormText {
         const double tolerance = 2D;
         double left = Math.Min(widget.X1, widget.X2), right = Math.Max(widget.X1, widget.X2);
         double bottom = Math.Min(widget.Y1, widget.Y2) - tolerance, top = Math.Max(widget.Y1, widget.Y2) + tolerance;
-        StringBuilder? covered = null;
+        StringBuilder? shown = null;
         foreach (PdfLogicalTextBlock block in page.TextBlocks) {
-            if (block.BaselineY < bottom || block.BaselineY > top || block.XStart >= right || block.XEnd <= left) continue;
-            AppendWithoutWhitespace(covered ??= new StringBuilder(), block.Text);
+            foreach (PdfTextSpan span in block.Spans) {
+                if (span.Text.Length == 0 || span.RotationDegrees == 0D && (span.Y < bottom || span.Y > top)) continue;
+                double angle = span.RotationDegrees * Math.PI / 180D, along = Math.Cos(angle), across = Math.Sin(angle);
+                bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries);
+                for (int index = 0; index < span.Text.Length; index++) {
+                    if (char.IsWhiteSpace(span.Text[index])) continue;
+                    double center = measured
+                        ? (boundaries[index] + boundaries[index + 1]) / 2D
+                        : span.Advance * (index + 0.5D) / span.Text.Length;
+                    double x = span.X + along * center, y = span.Y + across * center;
+                    if (x > left && x < right && y >= bottom && y <= top) (shown ??= new StringBuilder()).Append(span.Text[index]);
+                }
+            }
         }
-        if (covered is null) return false;
+        if (shown is null) return false;
         var expected = new StringBuilder();
         AppendWithoutWhitespace(expected, value);
-        return covered.ToString().Contains(expected.ToString());
+        return shown.ToString().Contains(expected.ToString());
     }
 
     private static void AppendWithoutWhitespace(StringBuilder builder, string text) {

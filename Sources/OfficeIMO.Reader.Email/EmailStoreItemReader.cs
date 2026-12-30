@@ -66,6 +66,7 @@ public static class EmailStoreItemReader {
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(
             adapterOptions, readerOptions);
+        EmailLoadOptions messageOptions = EmailStoreReaderAdapter.CreateMessageOptions(adapterOptions, effective);
         using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
             var hierarchyDiagnostics = new List<EmailDiagnostic>();
             IReadOnlyDictionary<string, string> folderPaths =
@@ -118,6 +119,7 @@ public static class EmailStoreItemReader {
                     path,
                     readerOptions,
                     adapterOptions,
+                    messageOptions,
                     folderPaths,
                     openingDiagnostics,
                     cursor,
@@ -135,6 +137,7 @@ public static class EmailStoreItemReader {
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(
             adapterOptions, readerOptions);
+        EmailLoadOptions messageOptions = EmailStoreReaderAdapter.CreateMessageOptions(adapterOptions, effective);
         using (EmailStore session = EmailStore.Open(path, effective, readerOptions.OpenFile, cancellationToken)) {
             var hierarchyDiagnostics = new List<EmailDiagnostic>();
             IReadOnlyDictionary<string, string> folderPaths =
@@ -170,6 +173,7 @@ public static class EmailStoreItemReader {
                 path,
                 readerOptions,
                 adapterOptions,
+                messageOptions,
                 folderPaths,
                 openingDiagnostics,
                 cursor,
@@ -186,6 +190,7 @@ public static class EmailStoreItemReader {
         string path,
         ReaderOptions readerOptions,
         ReaderEmailStoreOptions adapterOptions,
+        EmailLoadOptions messageOptions,
         IReadOnlyDictionary<string, string> folderPaths,
         IReadOnlyList<EmailDiagnostic> openingDiagnostics,
         EmailDocumentProjectionCursor cursor,
@@ -209,7 +214,7 @@ public static class EmailStoreItemReader {
                     readerOptions,
                     cursor,
                     cancellationToken, out IReadOnlyList<EmailDiagnostic> projectedDiagnostics,
-                    includeEmbeddedMessageContent: EmailStoreReaderAdapter.IncludesEmbeddedContent(adapterOptions), concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
+                    messageOptions: messageOptions, concealedTextPolicy: adapterOptions.ConcealedTextPolicy);
             return new ReaderEmailStoreItemResult(
                 reference, summary, logicalPath, chunks, projectedDiagnostics,
                 itemIndex == 0 ? openingDiagnostics : null);

@@ -2,6 +2,8 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Archives;
 using OfficeIMO.Reader.Csv;
@@ -54,6 +56,82 @@ public sealed class ReaderEmailContentLossTests {
         Assert.Contains("Ann", text);
         Assert.DoesNotContain("no renderable body", text);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SIGNED_CONTENT_UNVERIFIED" && item.Message.Contains("not verified"));
+    }
+
+    [Theory]
+    [InlineData("message.eml", true)]
+    [InlineData("message.eml", false)]
+    [InlineData("forwarded.eml", true)]
+    [InlineData("twice.eml", true)]
+    [InlineData("twice.eml", false)]
+    [InlineData("archive.mbox", true)]
+    [InlineData("archive.mbox", false)]
+    [InlineData("message.emlx", true)]
+    [InlineData("message.emlx", false)]
+    public async Task SignedContentFollowsTheAttachmentPolicyOfTheRead(string name, bool retain) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers(new ReaderEmailHandlersOptions {
+            Artifacts = new ReaderEmailOptions { IncludeAttachmentContent = retain },
+            Stores = new ReaderEmailStoreOptions { StreamAttachmentContent = !retain }
+        }).AddCsvHandler().Build();
+        byte[] source = SignedSource(name);
+
+        foreach (OfficeDocumentReadResult result in new[] { reader.ReadDocument(source, name), await reader.ReadDocumentAsync(new MemoryStream(source), name) }) {
+            Assert.Contains("Signed body", result.GetText());
+            OfficeDocumentAsset orders = Assert.Single(result.Assets, item => item.FileName == "orders.csv");
+            Assert.Equal(retain, orders.PayloadBytes != null);
+        }
+    }
+
+    [Fact]
+    public void ForwardedSignedMessageReportsContentThatTheReadLeftOut() {
+        // The signature with everything in it is an attachment of the forwarded message, which this read does not load.
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddEmailHandlers(new ReaderEmailHandlersOptions { Artifacts = new ReaderEmailOptions { IncludeAttachmentContent = false } }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(SignedSource("forwarded.eml"), "forwarded.eml");
+
+        Assert.Contains("See below", result.GetText());
+        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SMIME_PAYLOAD_UNAVAILABLE" && item.Message.Contains("not loaded"));
+    }
+
+    [Theory]
+    [InlineData("message.eml")]
+    [InlineData("forwarded.eml")]
+    [InlineData("archive.mbox")]
+    [InlineData("message.emlx")]
+    public void SignedContentStaysWithinTheLimitsOfTheRead(string name) {
+        // The files have one attachment or two, the message inside the signature has three.
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers(new ReaderEmailHandlersOptions {
+            Artifacts = new ReaderEmailOptions {
+                MessageOptions = new EmailLoadOptions { MaxAttachments = 2 },
+                MailboxOptions = new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { MaxAttachments = 2 } }
+            },
+            Stores = new ReaderEmailStoreOptions { StoreOptions = new EmailStoreReaderOptions { MaxAttachments = 2 } }
+        }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(SignedSource(name), name);
+
+        Assert.DoesNotContain(result.Assets, item => item.FileName == "orders.csv");
+        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_SMIME_CONTENT_PARSE_FAILED" && item.Message.Contains("MaxAttachments"));
+    }
+
+    private static byte[] SignedSource(string name) {
+        using X509Certificate2 certificate = CreateCertificate();
+        byte[] content = Encoding.ASCII.GetBytes("Content-Type: multipart/mixed; boundary=Y\r\n\r\n" +
+            "--Y\r\nContent-Type: text/plain\r\n\r\nSigned body\r\n" +
+            Attachment("Y", "text/csv", "orders.csv", Encoding.ASCII.GetBytes("name,amount\r\nAnn,42\r\n")) +
+            Attachment("Y", "application/octet-stream", "first.dat", new byte[] { 1, 2, 3 }) +
+            Attachment("Y", "application/octet-stream", "second.dat", new byte[] { 4, 5, 6 }) + "--Y--\r\n");
+        byte[] message = Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate)));
+        return name switch {
+            "twice.eml" => Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(message, certificate))),
+            "forwarded.eml" => Message("multipart/mixed; boundary=X", "7bit", "--X\r\nContent-Type: text/plain\r\n\r\nSee below\r\n" +
+                "--X\r\nContent-Type: message/rfc822\r\n\r\n" + Encoding.ASCII.GetString(message) + "\r\n--X--\r\n"),
+            "archive.mbox" => Encoding.ASCII.GetBytes("From sender@example.test Mon Jan  1 00:00:00 2024\r\n" + Encoding.ASCII.GetString(message) + "\r\n"),
+            "message.emlx" => Encoding.ASCII.GetBytes(message.Length + "\n" + Encoding.ASCII.GetString(message) +
+                "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict/></plist>"),
+            _ => message
+        };
     }
 
     [Fact]

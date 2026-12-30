@@ -167,7 +167,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Json = result.Json,
             Chunks = PlaceChunks(result.Chunks, enrichedChunks),
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
             Blocks = Append(enrichedBlocks.Length == 0 ? result.Blocks : PreserveFallbackBlocks(result), enrichedBlocks),
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
@@ -247,7 +247,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return location;
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildPages(IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
+    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
         if (pages == null || pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
@@ -256,10 +256,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         for (int i = 0; i < pages.Count; i++) {
             OfficeDocumentPage page = pages[i];
             OfficeDocumentBlock[] pageBlocks = enrichedBlocks
-                .Where(block => IsSameContainer(block.Location, page.Location))
+                .Where(block => IsOnPage(block.Location, page.Location, kind))
                 .ToArray();
             OfficeDocumentOcrCandidate[] pageCandidates = remainingCandidates
-                .Where(candidate => IsSameContainer(candidate.Location, page.Location))
+                .Where(candidate => IsOnPage(candidate.Location, page.Location, kind))
                 .ToArray();
             enrichedPages[i] = new OfficeDocumentPage {
                 Number = page.Number,
@@ -398,6 +398,11 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             ValueType = "count"
         });
     }
+
+    /// <summary>A PDF page can be selected more than once, and its content carries the index of the selection.</summary>
+    private static bool IsOnPage(ReaderLocation? location, ReaderLocation? page, ReaderInputKind kind) =>
+        IsSameContainer(location, page) && (kind != ReaderInputKind.Pdf || location!.SourceBlockIndex is null
+            || page!.SourceBlockIndex is null || location.SourceBlockIndex == page.SourceBlockIndex);
 
     private static bool IsSameContainer(ReaderLocation? left, ReaderLocation? right) {
         if (left == null || right == null) {
