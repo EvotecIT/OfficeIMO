@@ -223,10 +223,50 @@ public class PdfParagraphAutoDirectionTests {
         Assert.True(letters.Min(static letter => letter.StartBaseLine.X) > options.MarginLeft.ToPoints() + 100D);
     }
 
+    [Fact]
+    public void HeaderAndFooterRunsReadFromRightToLeft() {
+        byte[] bytes = PdfDocument.Create(CreateOptions())
+            .Header(header => header.Text(text => text.Text("אב").Text(" AA AA ").Text("גד")))
+            .Footer(footer => footer.Zones(null, null, "אב AA AA גד"))
+            .Paragraph(p => p.AddText("A"))
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var page = pdf.GetPage(1);
+        foreach (bool header in new[] { true, false }) {
+            var line = page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value) && (header ? letter.StartBaseLine.Y > page.Height - 60D : letter.StartBaseLine.Y < 60D))
+                .OrderBy(static letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X));
+            Assert.Equal("דגAAAAבא", string.Concat(line.Select(static letter => letter.Value)));
+        }
+    }
+
+    [Fact]
+    public void EachHeaderParagraphHasItsOwnDirectionOnAllItsLines() {
+        // The long paragraph wraps, and all its lines read from right to left, also those without a Hebrew letter.
+        byte[] bytes = PdfDocument.Create(CreateOptions())
+            .Header(header => header.Text("אב\nAA."))
+            .Footer(footer => footer.Text("אב" + string.Concat(Enumerable.Repeat(" AAAA", 60)) + "."))
+            .Paragraph(p => p.AddText("A"))
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var page = pdf.GetPage(1);
+        string[] Lines(Func<double, bool> inside) => page.Letters
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value) && inside(letter.StartBaseLine.Y))
+            .GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Concat(line.OrderBy(letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X)).Select(letter => letter.Value))).ToArray();
+
+        Assert.Equal(new[] { "בא", "AA." }, Lines(y => y > page.Height - 60D));
+        string[] footer = Lines(y => y < 60D);
+        Assert.True(footer.Length > 1);
+        Assert.EndsWith("בא", footer[0], StringComparison.Ordinal);
+        Assert.StartsWith(".A", footer[footer.Length - 1], StringComparison.Ordinal);
+    }
+
     private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
             .FontFamily(new PdfEmbeddedFontFamily("Auto Direction",
-                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 0x05D0, 0x05D1, 0x05D2, 0x05D3)));
+                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '.', 'A', 0x05D0, 0x05D1, 0x05D2, 0x05D3)));
         options.TextShapingMode = PdfTextShapingMode.UnicodeScalar;
         return options;
     }

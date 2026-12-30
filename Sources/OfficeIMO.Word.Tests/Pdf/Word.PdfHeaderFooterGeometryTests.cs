@@ -106,6 +106,26 @@ public partial class Word {
         Assert.Contains(result.Warnings, warning => warning.Code == "header-footer-page-bounds-clipped" && warning.Source == "Header");
     }
 
+    [Fact]
+    public void SaveAsPdf_ProjectedLongHeaderAndFooterTextStaysOnThePage() {
+        string text = string.Join(" ", Enumerable.Range(1, 50).Select(number => $"w{number:000}"));
+        using WordDocument document = WordDocument.Create();
+        document.Settings.FontFamily = "Arial";
+        document.Sections[0].PageSetup.Header.AddParagraph(text);
+        document.Sections[0].PageSetup.Footer.AddParagraph(text);
+        document.AddParagraph("BodyMarker");
+        using var output = new MemoryStream();
+        // A typography override in the export options keeps the plain header and footer path.
+        PdfCore.PdfCreateOptions pdfOptions = WordPdfTestFonts.CreateOptions();
+        pdfOptions.PageSetup.Header.FontSize = pdfOptions.PageSetup.Footer.FontSize = OfficeLength.Points(10D);
+        document.SaveAsPdf(output, new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, PdfOptions = pdfOptions });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(output.ToArray());
+        var page = pdf.GetPage(1);
+        var words = page.GetWords().Where(word => word.Text.StartsWith("w", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(100, words.Length);
+        Assert.All(words, word => Assert.True(word.BoundingBox.Left >= 0D && word.BoundingBox.Right <= page.Width && word.BoundingBox.Bottom >= 0D && word.BoundingBox.Top <= page.Height));
+    }
+
     private static void AddRunningGeometryPicture(WordParagraph paragraph, double width, double height) {
         byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.Black), OfficeImageExportFormat.Png);
         using var image = new MemoryStream(png);

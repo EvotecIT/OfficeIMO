@@ -124,11 +124,13 @@ internal static partial class PdfWriter {
         double x,
         PdfCreateOptions options,
         double? lineBoxWidth,
-        OfficeAlignment alignment) {
+        OfficeAlignment alignment,
+        BidiParagraphLine?[] bidiLines) {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> line = lines[lineIndex];
             RichSeg[] segments = BuildPageTextSegments(line, baseFont, defaultFontSize, options);
-            double lineWidth = MeasurePageTextLineRuns(line, segments);
+            BidiLineLayout? bidiLine = LayoutPageTextBidiLine(segments, bidiLines[lineIndex], options);
+            double lineWidth = MeasurePageTextLineRuns(line, segments) + (bidiLine?.WidthAdjustment ?? 0D);
             double dx = lineBoxWidth.HasValue
                 ? alignment == OfficeAlignment.Center
                     ? Math.Max(0D, (lineBoxWidth.Value - lineWidth) / 2D)
@@ -144,7 +146,8 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
-                cursorX += run.HorizontalOffset;
+                if (bidiLine != null) cursorX = x + dx + bidiLine.VisualX[runIndex];
+                else cursorX += run.HorizontalOffset;
 
                 PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
                 PdfNamedFontFace? namedFont = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolvedNamedFont)
@@ -153,7 +156,7 @@ internal static partial class PdfWriter {
                 double requestedFontSize = (run.FontSize?.ToPoints()) ?? defaultFontSize;
                 double effectiveFontSize = EffectiveRichFontSize(requestedFontSize, run.Baseline);
                 double textRise = TextRiseForBaseline(requestedFontSize, run.Baseline) + run.BaselineShift;
-                double width = GetRichSegmentWidth(segments[runIndex]);
+                double width = bidiLine?.Widths[runIndex] ?? GetRichSegmentWidth(segments[runIndex]);
                 global::OfficeIMO.OfficeColor runColor = ResolvePageTextColor(run.Color ?? defaultColor, options);
                 global::OfficeIMO.OfficeColor decorationColor = ResolvePageTextColor(run.DecorationColor ?? run.Color ?? defaultColor, options);
 
@@ -177,7 +180,7 @@ internal static partial class PdfWriter {
                         double underlineY = baselines[lineIndex] + textRise + offset;
                         if (run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
                             RichSeg segment = segments[runIndex];
-                            PdfTextShowCommand command = segment.KerningCommand ?? EncodeTextShowCommand(text,
+                            PdfTextShowCommand command = bidiLine?.Commands?[runIndex] ?? segment.KerningCommand ?? EncodeTextShowCommand(text,
                                 runFont, namedFont, options, run.FeatureSettings, run.TextDirection);
                             VisitRichWordDecorationAdvances(segment, command, options,
                                 (start, end) => AppendPageTextDecorationLine(sb, cursorX + start, cursorX + end,
