@@ -2,6 +2,28 @@ using System.Text;
 
 namespace OfficeIMO.Csv;
 
+/// <summary>
+/// Splits records the same way for every candidate, so that candidates are compared on the same records. Any candidate
+/// starts a field, and a record is returned as its fields with the character that ends each of them in between.
+/// Fields keep their quotes.
+/// </summary>
+internal sealed class CsvDetectionSplit
+{
+    internal CsvDetectionSplit(char[] delimiters, bool textContinues)
+    {
+        Delimiters = delimiters;
+        TextContinues = textContinues;
+    }
+
+    internal char[] Delimiters { get; }
+
+    /// <summary>Whether the text is only a prefix, so a quoted field that is open at its end may close later.</summary>
+    internal bool TextContinues { get; }
+
+    /// <summary>Whether the text ended inside a quoted field that was read as one field because the text continues.</summary>
+    internal bool EndedInsideQuotes { get; set; }
+}
+
 internal static partial class CsvParser
 {
     /// <summary>
@@ -14,34 +36,35 @@ internal static partial class CsvParser
         Queue<CsvLine> pendingLines,
         string line,
         string separator,
-        char delimiter,
+        char[] delimiters,
         CsvParsingSettings options,
         ref int lineNumber)
     {
+        var split = options.DetectionSplit;
         var trim = options.TrimWhitespace;
         var fields = new List<string>(16);
         var index = 0;
         while (true)
         {
             var open = index;
-            while (trim && open < line.Length && line[open] != delimiter && char.IsWhiteSpace(line[open]))
+            while (trim && open < line.Length && !IsDelimiter(line[open], delimiters) && char.IsWhiteSpace(line[open]))
             {
                 open++;
             }
 
             var recordLine = line;
-            if (open >= line.Length || line[open] != '"' ||
-                !TryReadRecoverableQuotedField(reader, pendingLines, ref line, ref separator, open, delimiter, trim, options, ref lineNumber, out var value, out var end))
+            if (open >= line.Length || line[open] != '"' || options.QuotesAreData ||
+                !TryReadRecoverableQuotedField(reader, pendingLines, ref line, ref separator, open, delimiters, trim, options, ref lineNumber, out var value, out var end))
             {
-                end = line.IndexOf(delimiter, index);
+                end = line.IndexOfAny(delimiters, index);
                 if (end < 0)
                 {
                     end = line.Length;
                 }
 
-                value = GetUnquotedField(line, index, end - index, trim);
+                value = split is null ? GetUnquotedField(line, index, end - index, trim) : line.Substring(index, end - index);
             }
-            else if (options.KeepRecoveredQuotes)
+            else if (split is not null)
             {
                 value = ReferenceEquals(recordLine, line)
                     ? line.Substring(open, end - open)
@@ -54,6 +77,11 @@ internal static partial class CsvParser
                 return fields.ToArray();
             }
 
+            if (split is not null)
+            {
+                fields.Add(line[end].ToString());
+            }
+
             index = end + 1;
         }
     }
@@ -64,7 +92,7 @@ internal static partial class CsvParser
         ref string line,
         ref string separator,
         int open,
-        char delimiter,
+        char[] delimiters,
         bool trim,
         CsvParsingSettings options,
         ref int lineNumber,
@@ -86,6 +114,16 @@ internal static partial class CsvParser
                 var next = ReadLineWithSeparator(reader, pendingLines, out currentSeparator);
                 if (next is null)
                 {
+                    if (options.DetectionSplit is { TextContinues: true } split)
+                    {
+                        split.EndedInsideQuotes = true;
+                        value = builder.ToString();
+                        // The text is used up, and the field ends with it.
+                        line = string.Empty;
+                        end = 0;
+                        return true;
+                    }
+
                     break;
                 }
 
@@ -103,7 +141,7 @@ internal static partial class CsvParser
                 continue;
             }
 
-            if (TryCloseQuotedField(current, quote, delimiter, out end))
+            if (TryCloseQuotedField(current, quote, delimiters, out end))
             {
                 builder.Append(current, start, quote - start);
                 if (!trim)
@@ -120,8 +158,8 @@ internal static partial class CsvParser
 
             // Text follows the quote, so it does not close the field. Across lines, or right after a delimiter,
             // this is the opening quote of another field: the first one was a stray.
-            if (continuations is null && (quote == start || current[quote - 1] != delimiter) &&
-                TryReadFieldWithInnerQuotes(current, start, quote, delimiter, builder, out end))
+            if (continuations is null && (quote == start || !IsDelimiter(current[quote - 1], delimiters)) &&
+                TryReadFieldWithInnerQuotes(current, start, quote, delimiters, builder, out end))
             {
                 value = trim ? builder.ToString().TrimEnd() : builder.ToString();
                 return true;
@@ -141,38 +179,40 @@ internal static partial class CsvParser
     }
 
     /// <summary>Whether only whitespace separates the quote from the next delimiter or the line end.</summary>
-    private static bool TryCloseQuotedField(string text, int quote, char delimiter, out int end)
+    private static bool TryCloseQuotedField(string text, int quote, char[] delimiters, out int end)
     {
         end = quote + 1;
-        while (end < text.Length && text[end] != delimiter && char.IsWhiteSpace(text[end]))
+        while (end < text.Length && !IsDelimiter(text[end], delimiters) && char.IsWhiteSpace(text[end]))
         {
             end++;
         }
 
-        return end == text.Length || text[end] == delimiter;
+        return end == text.Length || IsDelimiter(text[end], delimiters);
     }
+
+    private static bool IsDelimiter(char value, char[] delimiters) => Array.IndexOf(delimiters, value) >= 0;
 
     /// <summary>
     /// Reads <c>"5" pipe"</c>, where a quote inside a quoted field was not doubled, up to the quote that closes the
     /// field. Without one, as in <c>"one"two</c>, the first pair of quotes is dropped and the text runs to the delimiter.
     /// </summary>
-    private static bool TryReadFieldWithInnerQuotes(string text, int start, int innerQuote, char delimiter, StringBuilder builder, out int end)
+    private static bool TryReadFieldWithInnerQuotes(string text, int start, int innerQuote, char[] delimiters, StringBuilder builder, out int end)
     {
         for (var quote = text.IndexOf('"', innerQuote + 1); quote >= 0; quote = text.IndexOf('"', quote + 1))
         {
-            if (TryCloseQuotedField(text, quote, delimiter, out end))
+            if (TryCloseQuotedField(text, quote, delimiters, out end))
             {
                 builder.Append(text, start, quote - start);
                 return true;
             }
 
-            if (text[quote - 1] == delimiter)
+            if (IsDelimiter(text[quote - 1], delimiters))
             {
                 break;
             }
         }
 
-        end = text.IndexOf(delimiter, innerQuote + 1);
+        end = text.IndexOfAny(delimiters, innerQuote + 1);
         if (end < 0)
         {
             end = text.Length;

@@ -145,7 +145,7 @@ internal static partial class HtmlReaderAdapter {
         int assetIndex = 0;
         int formIndex = 0;
         TraverseHtml(document.Root, null, 0, HtmlTextScope.Flow, null, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
-        projection.CloseLooseParagraph();
+        projection.CloseBlock();
         return projection;
     }
 
@@ -170,43 +170,62 @@ internal static partial class HtmlReaderAdapter {
             ? HtmlListProjectionContext.Create(node, "html-list-" + (projection.ListCount++).ToString("D4", CultureInfo.InvariantCulture))
             : listContext;
         int nextListLevel = node.Kind == HtmlLogicalNodeKind.List ? listLevel + 1 : listLevel;
-        bool emitsBlock = EmitsHtmlBlock(node, scope);
-        // Images and media stand inside a sentence. Everything else that starts a line ends the loose text before it.
-        if (node.Kind == HtmlLogicalNodeKind.List || emitsBlock && node.Kind is not (HtmlLogicalNodeKind.Image or HtmlLogicalNodeKind.Media)) projection.CloseLooseParagraph();
-        else if (node.IsBlockLevel) projection.EndLooseLine();
-        if (node.SeparatedBefore) projection.LooseParagraph?.Text.Separate();
-        if (IsHtmlFlow(scope)) {
-            bool holdsText = node.Text.Length > 0 && !IsHtmlBlock(node.Kind) && node.Kind != HtmlLogicalNodeKind.Metadata;
-            bool startsWithLink = node.Kind == HtmlLogicalNodeKind.Link && !ContainsHtmlBlockLevel(node) && GetHtmlNodeText(node).Length > 0;
-            if (projection.LooseParagraph == null && (holdsText || startsWithLink) && !IsHtmlFallbackContent(node)) {
+        bool emitsBlock = EmitsHtmlBlock(node, scope, projection.OpenBlock);
+        bool isPicture = IsHtmlPicture(node);
+        if (node.IsBlockLevel) projection.EndLine();
+        if (node.Kind == HtmlLogicalNodeKind.List || emitsBlock && !isPicture) projection.CloseBlock();
+        if (node.SeparatedBefore) projection.OpenBlock?.Text.Separate();
+        bool readsText = scope is HtmlTextScope.Flow or HtmlTextScope.Lines or HtmlTextScope.Fallback;
+        if (readsText && !emitsBlock) {
+            string text = node.Children.Count == 0 && node.Kind != HtmlLogicalNodeKind.Metadata ? node.Text : string.Empty;
+            bool isFallback = scope == HtmlTextScope.Fallback || scope == HtmlTextScope.Flow && IsHtmlFallbackContent(node);
+            bool startsWithLink = node.Kind == HtmlLogicalNodeKind.Link && !ContainsHtmlBlockLevel(node) && GetHtmlNodeText(node, IsHtmlPicture).Length > 0;
+            if (projection.OpenBlock == null && (text.Length > 0 || startsWithLink) && !isFallback) {
                 string anchor = "html-paragraph-" + blockIndex.ToString("D4", CultureInfo.InvariantCulture);
-                projection.OpenLooseParagraph(new OfficeDocumentBlock {
+                projection.Open(new OfficeDocumentBlock {
                     Id = anchor,
                     Kind = "paragraph",
                     Location = BuildHtmlLocation(path, blockIndex, "paragraph", anchor)
                 });
                 blockIndex++;
             }
-            if (holdsText) projection.LooseParagraph?.Text.Append(node.Text);
-            ownerBlockIndex = projection.LooseParagraph?.Block.Location.SourceBlockIndex;
+            if (!isFallback) projection.OpenBlock?.Text.Append(text);
+            ownerBlockIndex = projection.OpenBlock?.Block.Location.SourceBlockIndex;
         }
         ReaderTable? mappedTable = null;
         if (emitsBlock) {
+            if (node.Kind == HtmlLogicalNodeKind.Table) {
+                foreach (HtmlLogicalNode caption in node.Children.Where(static child => child.Kind == HtmlLogicalNodeKind.TableCaption)) {
+                    TraverseHtml(caption, nextListContext, nextListLevel, HtmlTextScope.Flow, null, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
+                }
+            }
             string kind = NormalizeHtmlBlockKind(node.Kind);
             string anchor = "html-" + kind + "-" + blockIndex.ToString("D4", CultureInfo.InvariantCulture);
+            string text = string.Empty;
+            if (node.Kind == HtmlLogicalNodeKind.Table) {
+                mappedTable = MapHtmlTable(node, path, blockIndex, anchor, tableIndex++, maxTableRows, projection.Warnings);
+                text = BuildHtmlTableBlockText(mappedTable);
+            } else if (!CollectsHtmlText(node)) {
+                text = GetHtmlBlockText(node);
+            }
+            if (isPicture && scope == HtmlTextScope.Captured) {
+                text = string.Empty;
+            } else if (isPicture && scope != HtmlTextScope.Preformatted && projection.OpenBlock != null) {
+                // The text around an inline picture holds its alternative text, at the picture's position.
+                projection.OpenBlock.Text.AppendSeparated(text);
+                text = string.Empty;
+            }
             ownerBlockIndex = blockIndex;
-            if (node.Kind == HtmlLogicalNodeKind.Table) mappedTable = MapHtmlTable(node, path, blockIndex, anchor, tableIndex++, maxTableRows, projection.Warnings);
             var block = new OfficeDocumentBlock {
                 Id = anchor,
                 Kind = kind,
-                Text = mappedTable != null ? BuildHtmlTableBlockText(mappedTable)
-                    : node.Kind is HtmlLogicalNodeKind.Figure or HtmlLogicalNodeKind.Form ? string.Empty : GetHtmlBlockText(node),
+                Text = text,
                 Level = node.Kind == HtmlLogicalNodeKind.Heading ? ParseHtmlHeadingLevel(node) : node.Kind == HtmlLogicalNodeKind.ListItem ? nextListLevel : null,
                 Marker = node.Kind == HtmlLogicalNodeKind.ListItem ? nextListContext?.GetMarker(node) ?? "-" : null,
                 ListId = node.Kind == HtmlLogicalNodeKind.ListItem ? nextListContext?.Id : null,
                 Location = BuildHtmlLocation(path, blockIndex, kind, anchor)
             };
-            if (node.Kind is HtmlLogicalNodeKind.Figure or HtmlLogicalNodeKind.Form) projection.OpenLooseParagraph(block, node);
+            if (CollectsHtmlText(node)) projection.Open(block, node);
             else projection.Blocks.Add(block);
             blockIndex++;
         }
@@ -251,13 +270,14 @@ internal static partial class HtmlReaderAdapter {
             !string.Equals(node.Name, "option", StringComparison.OrdinalIgnoreCase)) {
             projection.Forms.Add(MapHtmlFormControl(node, path, formIndex++));
         }
-        HtmlTextScope childScope = IsHtmlFlow(scope) && node.Text.Length > 0 && !emitsBlock ? HtmlTextScope.Captured : GetHtmlChildScope(node, scope);
+        HtmlTextScope childScope = GetHtmlChildScope(node, scope);
         foreach (HtmlLogicalNode child in node.Children) {
+            if (mappedTable != null && child.Kind == HtmlLogicalNodeKind.TableCaption) continue;
             TraverseHtml(child, nextListContext, nextListLevel, childScope, ownerBlockIndex, path, maxTableRows, htmlOptions, projection, ref blockIndex, ref tableIndex, ref linkIndex, ref assetIndex, ref formIndex, cancellationToken);
         }
-        if (ReferenceEquals(projection.LooseParagraph?.Container, node)) projection.CloseLooseParagraph();
-        else if (node.IsBlockLevel) projection.EndLooseLine();
-        if (node.SeparatedAfter) projection.LooseParagraph?.Text.Separate();
+        if (ReferenceEquals(projection.OpenBlock?.Container, node)) projection.CloseBlock();
+        if (node.IsBlockLevel) projection.EndLine();
+        if (node.SeparatedAfter) projection.OpenBlock?.Text.Separate();
     }
 
     private static OfficeDocumentAsset? MapHtmlImage(HtmlLogicalNode node, string? path, int index, HtmlMarkdownExportOptions htmlOptions) {
@@ -537,22 +557,24 @@ internal static partial class HtmlReaderAdapter {
         internal List<ReaderVisual> Visuals { get; } = new List<ReaderVisual>();
         internal List<string> Warnings { get; } = new List<string>();
         internal int ListCount { get; set; }
-        internal HtmlLooseParagraph? LooseParagraph { get; private set; }
+        /// <summary>The block that receives the text being read, or null when the next text starts a paragraph.</summary>
+        internal HtmlTextBlock? OpenBlock { get; private set; }
 
-        internal void OpenLooseParagraph(OfficeDocumentBlock block, HtmlLogicalNode? container = null) {
-            LooseParagraph = new HtmlLooseParagraph(block, container);
+        internal void Open(OfficeDocumentBlock block, HtmlLogicalNode? container = null) {
+            OpenBlock = new HtmlTextBlock(block, container);
             Blocks.Add(block);
         }
 
-        internal void CloseLooseParagraph() {
-            if (LooseParagraph == null) return;
-            string text = LooseParagraph.Text.ToString();
-            LooseParagraph.Block.Text = text.Length > 0 ? text : LooseParagraph.Container?.AccessibleName ?? string.Empty;
-            LooseParagraph = null;
+        internal void CloseBlock() {
+            if (OpenBlock == null) return;
+            string text = OpenBlock.Text.ToString();
+            OpenBlock.Block.Text = text.Length > 0 ? text : OpenBlock.Container?.AccessibleName ?? string.Empty;
+            OpenBlock = null;
         }
 
-        internal void EndLooseLine() {
-            if (LooseParagraph?.Container == null) CloseLooseParagraph();
+        /// <summary>A line boundary ends a paragraph of loose text. In the block of an element it only separates words.</summary>
+        internal void EndLine() {
+            if (OpenBlock?.Container == null) CloseBlock();
         }
     }
 
