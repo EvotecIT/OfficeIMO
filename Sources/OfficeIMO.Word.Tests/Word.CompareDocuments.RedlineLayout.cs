@@ -354,5 +354,81 @@ namespace OfficeIMO.Tests {
                     .Select(paragraph => paragraph.InnerText + " " + paragraph.ParagraphProperties?.Justification?.Val?.InnerText).ToArray();
             }
         }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(5)]
+        public void CompareRedlinePutsNewParagraphsBeforeTheOnesTheyReplace(int added) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_replaced_text_" + added);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string[] original = { "Comment test", "This file shows how remarks are kept", "Normal text before the remark and after it" };
+            string[] edited = new[] { "First entry", "Second entry", "Third entry", "Fourth entry", "Fifth entry" }.Take(added).ToArray();
+            foreach ((string path, string[] lines) in new[] { (source, original), (target, edited) }) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string line in lines) document.AddParagraph(line);
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                Assert.Equal(string.Concat(edited) + string.Concat(original), redline.MainDocumentPart!.Document.Body!.InnerText);
+            }
+            Assert.Equal(edited, Lines(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(original, Lines(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static string[] Lines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineTracksNoFormattingChangeOnNewParagraphs() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_new_paragraph_formatting");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string[] lines, OfficeAlignment alignment) in new[] {
+                (source, new[] { "Walking on imported air", "" }, OfficeAlignment.Right),
+                (target, new[] { "Quarterly budget", "", "Approved totals" }, OfficeAlignment.Center) }) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string line in lines) document.AddParagraph(line).Alignment = alignment;
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                List<ParagraphProperties> added = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(paragraph => paragraph.ParagraphProperties!)
+                    .Where(properties => properties.ParagraphMarkRunProperties?.GetFirstChild<Inserted>() != null).ToList();
+                Assert.NotEmpty(added);
+                Assert.All(added, properties => Assert.Null(properties.ParagraphPropertiesChange));
+            }
+            AssertValidRedline(output);
+        }
+
+        [Fact]
+        public void CompareRedlineFormatsTheLastParagraphAsTheEditedEmptyOne() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_end_after_new_paragraphs");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string[] lines, OfficeAlignment alignment) in new[] {
+                (source, new[] { "Walking on imported air", "Birds rest in winter", "Rivers freeze early" }, OfficeAlignment.Right),
+                (target, new[] { "Quarterly budget", "Signed copies", "Approved totals", "" }, OfficeAlignment.Center) }) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string line in lines) document.AddParagraph(line).Alignment = alignment;
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                ParagraphProperties end = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Last().ParagraphProperties!;
+                Assert.Equal(JustificationValues.Center, end.Justification!.Val!.Value);
+                Assert.Equal(JustificationValues.Right, end.ParagraphPropertiesChange!.ParagraphPropertiesExtended!.Justification!.Val!.Value);
+            }
+            AssertValidRedline(output);
+        }
     }
 }
