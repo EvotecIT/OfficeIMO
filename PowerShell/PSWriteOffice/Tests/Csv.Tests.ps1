@@ -289,6 +289,25 @@ Describe 'CSV cmdlets' {
         $table.Rows[0]['Value'] | Should -Be '1'
     }
 
+    It 'imports an ordinary compressed CSV file that unpacks to more than 256 MiB' {
+        $path = Join-Path $TestDrive 'large.csv.gz'
+        $random = [Random]::new(1)
+        $block = [Text.StringBuilder]::new()
+        foreach ($row in 1..100) {
+            $null = $block.Append($row).Append(',')
+            foreach ($word in 1..1000) { $null = $block.Append($random.Next(100000, 999999)).Append(' ok ') }
+            $null = $block.Append("`n")
+        }
+        $bytes = [Text.Encoding]::ASCII.GetBytes($block.ToString())
+        $repeats = [int][Math]::Ceiling(270MB / $bytes.Length)
+        $gzip = [IO.Compression.GZipStream]::new([IO.File]::Create($path), [IO.Compression.CompressionLevel]::Fastest)
+        try { foreach ($index in 1..$repeats) { $gzip.Write($bytes, 0, $bytes.Length) } } finally { $gzip.Dispose() }
+
+        (Import-OfficeCsv -Path $path -NoHeader | Measure-Object).Count | Should -Be ($repeats * 100)
+        @((Import-OfficeCsv -Path $path -NoHeader -As Document).AsEnumerable()).Count | Should -Be ($repeats * 100)
+        { Import-OfficeCsv -Path $path -NoHeader -MaxDecompressedBytes 1MB } | Should -Throw
+    }
+
     It 'infers GZip compression from export paths by default' {
         $path = Join-Path $TestDrive 'compressed-inferred.csv.gz'
 

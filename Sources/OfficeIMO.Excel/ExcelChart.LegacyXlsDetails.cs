@@ -200,7 +200,7 @@ public sealed partial class ExcelChart {
     }
 
     /// <summary>Lists the numbers under the chart, or returns false for a chart without a category axis.</summary>
-    internal bool SetLegacyDataTable(LegacyXlsChartDataTableOptions options) {
+    internal bool SetLegacyDataTable(LegacyXlsChartDataTableOptions options, LegacyXlsEditableChart.Stroke lines) {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         if (plot.Child(C, "catAx").IsNone || plot.Child(C, "radarChart").Exists) return false;
         OfficeXmlNode table = plot.New(C, "dTable");
@@ -208,6 +208,8 @@ public sealed partial class ExcelChart {
         table.Append(table.NewVal(C, "showVertBorder", options.HasVerticalBorders));
         table.Append(table.NewVal(C, "showOutline", options.HasOutlineBorder));
         table.Append(table.NewVal(C, "showKeys", options.ShowSeriesKeys));
+        OfficeXmlNode properties = CreateLegacyLine(table, lines.Line, lines.Width);
+        if (properties.Exists) table.Append(properties);
         OfficeChartXml.SetOrdered(plot, table, CPlotAreaView.Order);
         Save();
         return true;
@@ -308,6 +310,20 @@ public sealed partial class ExcelChart {
         double Forecast(double value) => !averages && value > 0D && !double.IsInfinity(value) ? value : 0D;
     }
 
+    /// <summary>Gives error bars the line of the workbook's records, with its dashes.</summary>
+    internal void SetLegacyErrorBarLook(int seriesIndex, bool horizontal, LegacyXlsEditableChart.Stroke stroke) {
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
+            foreach (OfficeXmlNode bars in series.Children(C, "errBars").ToList()) {
+                if ((bars.ChildVal(C, "errDir") == "x") != horizontal) continue;
+                OfficeXmlNode properties = CreateLegacyLine(bars, stroke.Line, stroke.Width);
+                if (properties.IsNone) continue;
+                bars.RemoveChildren(C, "spPr");
+                bars.Append(properties);
+            }
+        });
+        Save();
+    }
+
     /// <summary>Gives an axis a number format of its own.</summary>
     internal void SetLegacyAxisNumberFormat(OfficeChartAxisGroup group, ushort axis, string code) {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
@@ -327,7 +343,7 @@ public sealed partial class ExcelChart {
             ? group == OfficeChartAxisGroup.Secondary ? OfficeXmlNode.None : type == 0 ? ResolveScatterXAxis(plot) : ResolveScatterYAxis(plot)
             : ResolveAxis(plot, group, type == 0 ? AxisKind.Category : AxisKind.Value);
 
-    /// <summary>Makes a category axis a date axis. Returns false when limits counted in months or years stay automatic.</summary>
+    /// <summary>Makes a category axis a date axis. Returns false when limits counted in years stay automatic.</summary>
     internal bool SetLegacyDateAxis(OfficeChartAxisGroup group, LegacyXlsChartAxisExtension dates) {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         OfficeXmlNode category = plot.Exists ? ResolveCategoryAxis(plot, group) : default;
@@ -344,10 +360,10 @@ public sealed partial class ExcelChart {
             Set("minorUnit", dates.MinorInterval.ToString(CultureInfo.InvariantCulture));
             Set("minorTimeUnit", Unit(dates.MinorUnit));
         }
-        bool days = dates.AutoBase || dates.BaseUnit == 0;
-        double? minimum = dates.AutoMinimum || !days ? null : dates.MinimumDate, maximum = dates.AutoMaximum || !days ? null : dates.MaximumDate;
+        bool isRead = dates.BaseUnit is 0 or 1;
+        double? minimum = dates.AutoMinimum ? null : Limit(dates.MinimumDate), maximum = dates.AutoMaximum ? null : Limit(dates.MaximumDate);
         if (minimum == null || maximum == null || minimum < maximum) ApplyAxisScale(axis, minimum, maximum, null, null, null, null, null);
-        if (!dates.AutoCrossing && days) ApplyAxisCrossing(ResolveValueAxis(plot, group), OfficeChartAxisCrossingPosition.AutoZero, dates.CrossingDate);
+        if (!dates.AutoCrossing && Limit(dates.CrossingDate) is double crossing) ApplyAxisCrossing(ResolveValueAxis(plot, group), OfficeChartAxisCrossingPosition.AutoZero, crossing);
 
         // A date axis places its points by the numbers of the cells.
         foreach (OfficeXmlNode categories in plot.Descendants(C, "cat").ToList()) {
@@ -366,9 +382,16 @@ public sealed partial class ExcelChart {
             reference.ReplaceWith(ExcelChartUtils.CreateNumberReference(categories, formula, numbers));
         }
         Save();
-        return days || dates.AutoMinimum && dates.AutoMaximum && dates.AutoCrossing;
+        return isRead || dates.AutoMinimum && dates.AutoMaximum && dates.AutoCrossing;
 
         void Set(string name, string value) => OfficeChartXml.SetOrdered(axis, axis.NewVal(C, name, value), CDateAxView.Order);
+
+        // Limits are counted in the units of the axis, and months from the first one of the workbook's date system.
+        double? Limit(ushort value) => dates.BaseUnit switch {
+            0 => value,
+            1 => ExcelDateSystemConverter.ToSerial(new DateTime((_document.DateSystem == ExcelDateSystem.NineteenFour ? 1904 : 1900) + value / 12, value % 12 + 1, 1), _document.DateSystem),
+            _ => null
+        };
 
         static string Unit(ushort unit) => unit switch { 1 => "months", 2 => "years", _ => "days" };
     }

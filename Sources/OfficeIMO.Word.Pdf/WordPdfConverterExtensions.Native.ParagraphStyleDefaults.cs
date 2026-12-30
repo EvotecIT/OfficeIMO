@@ -304,14 +304,14 @@ namespace OfficeIMO.Word.Pdf {
             var visited = new HashSet<string>(StringComparer.Ordinal);
             string? currentStyleId = resolvedStyleId;
             while (!string.IsNullOrWhiteSpace(currentStyleId) && visited.Add(currentStyleId!) && cache.ParagraphStyles.TryGetValue(currentStyleId!, out OfficeXmlNode style)) {
-                cache.RecordStyleChainReference(chain.Count + 1);
+                NativeStyleLookupCache.CheckStyleChainDepth(chain.Count + 1);
                 chain.Add(style);
                 currentStyleId = style.ChildVal("basedOn");
             }
 
             chain.Reverse();
             IReadOnlyList<OfficeXmlNode> result = chain.ToArray();
-            cache.ParagraphChains[resolvedStyleId!] = result;
+            cache.KeepStyleChain(cache.ParagraphChains, resolvedStyleId!, result);
             return result;
         }
 
@@ -400,14 +400,14 @@ namespace OfficeIMO.Word.Pdf {
             var visited = new HashSet<string>(StringComparer.Ordinal);
             string? currentStyleId = styleId;
             while (!string.IsNullOrWhiteSpace(currentStyleId) && visited.Add(currentStyleId!) && cache.CharacterStyles.TryGetValue(currentStyleId!, out OfficeXmlNode style)) {
-                cache.RecordStyleChainReference(chain.Count + 1);
+                NativeStyleLookupCache.CheckStyleChainDepth(chain.Count + 1);
                 chain.Add(style);
                 currentStyleId = style.ChildVal("basedOn");
             }
 
             chain.Reverse();
             IReadOnlyList<OfficeXmlNode> result = chain.ToArray();
-            cache.CharacterChains[styleId!] = result;
+            cache.KeepStyleChain(cache.CharacterChains, styleId!, result);
             return result;
         }
 

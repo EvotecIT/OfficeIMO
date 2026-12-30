@@ -55,6 +55,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal byte LabelPosition;
+        internal bool LabelKey;
         internal LegacyXlsChartTrendline? Trendline;
         internal LegacyXlsChartErrorBarOptions? ErrorBars;
         internal LegacyXlsChart3DBarShapeOptions? Shape;
@@ -72,7 +73,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartAttachedLabel? Shows;
         internal byte Position;
         internal string? Text;
-        internal bool Deleted;
+        internal bool Deleted, Key;
     }
 
     /// <summary>The font of a chart text and its color, which is null when it is automatic.</summary>
@@ -112,6 +113,7 @@ internal sealed partial class LegacyXlsEditableChart {
     private OfficeChartLegendPosition? _legend;
     private LegacyXlsChartSheetProperties? _properties;
     private LegacyXlsChartDataTableOptions? _dataTable;
+    private readonly Look _tableLook = new();
     private TextLook? _textLook, _titleLook, _legendText;
     private string? _title;
 
@@ -148,6 +150,7 @@ internal sealed partial class LegacyXlsEditableChart {
         OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary;
         ushort axis = 0;
         string? label = null;
+        (Series Series, ushort Point)? labeled = null;
         Series? active = null;
         Stroke? groupLine = null;
         Look? bar = null, frame = null;
@@ -156,8 +159,11 @@ internal sealed partial class LegacyXlsEditableChart {
             int depth = record.ContainerDepthBefore ?? 0;
             if (record.RecordType == 0x1033) continue; // Begin belongs to the record before it.
             if (tableDepth >= 0) {
-                // The data table has a legend and texts of its own.
-                if (depth > tableDepth) continue;
+                // The data table has a legend and texts of its own. Of these only the frame has lines.
+                if (depth > tableDepth) {
+                    _tableLook.Read(record);
+                    continue;
+                }
                 tableDepth = -1;
             }
             // The exact lines of a chart group follow everything else in it, numbered in an order of their own.
@@ -245,6 +251,7 @@ internal sealed partial class LegacyXlsEditableChart {
             }
             if (record.RecordType == 0x1025) {
                 label = null;
+                labeled = null;
                 font = null;
                 text = record.Text;
                 textDepth = depth;
@@ -263,12 +270,19 @@ internal sealed partial class LegacyXlsEditableChart {
             }
             afterTick = record.Tick != null;
             if (depth == textDepth + 1 && record.SeriesText is string words) label = words;
+            if (labeled is { } target && depth == textDepth + 1 && record.AttachedLabel is { } contents) {
+                if (target.Point == 0xFFFF) target.Series.Labels = contents;
+                else if (target.Point < MaximumPoints) LabelOf(target.Series, target.Point).Shows = contents;
+            }
             if (depth == textDepth + 1 && record.ObjectLink is { } link) {
                 switch (link.LinkedObject) {
                     case 1 when depth == 2: _title = label; _titleLook = font; break;
                     case 2 when label != null: SetAxisTitle(1); break;
                     case 3 when label != null: SetAxisTitle(0); break;
-                    case 4 when text != null && link.SeriesIndex < _all.Count: ReadLabel(_all[link.SeriesIndex], link.DataPointIndex, text, label); break;
+                    case 4 when text != null && link.SeriesIndex < _all.Count:
+                        labeled = (_all[link.SeriesIndex], link.DataPointIndex);
+                        ReadLabel(labeled.Value.Series, labeled.Value.Point, text, label);
+                        break;
                     case 7 when label != null: Lose("the title of its series axis"); break;
                 }
             }
@@ -287,6 +301,10 @@ internal sealed partial class LegacyXlsEditableChart {
         look.Dates ??= record.AxisExtension;
         look.LogarithmBase ??= record.LogarithmBase;
         if (record.RecordType == 0x104e) look.NumberFormat = record.NumberFormatId;
+        if (record.AutomaticDateUnits is { } automatic) {
+            look.Dates = look.Dates?.WithAutomatic(automatic.Units);
+            if (automatic.FollowsCells) look.NumberFormat = null;
+        }
         if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
         foreach (LegacyXlsChartExactLine exact in record.ExactLines) {
             if (!look.Lines.TryGetValue(exact.Context, out LegacyXlsChartLineFormat? rounded)) continue;
@@ -304,6 +322,7 @@ internal sealed partial class LegacyXlsEditableChart {
         if (point == 0xFFFF) {
             series.Labels ??= shows;
             series.LabelPosition = text.DataLabelPosition;
+            series.LabelKey = (text.Flags & 0x0002) != 0;
             return;
         }
         if (point >= MaximumPoints) {
@@ -313,6 +332,7 @@ internal sealed partial class LegacyXlsEditableChart {
         PointLabel own = LabelOf(series, point);
         own.Shows ??= shows;
         own.Position = text.DataLabelPosition;
+        own.Key = (text.Flags & 0x0002) != 0;
         own.Deleted = (text.Flags & 0x0040) != 0;
         if ((text.Flags & 0x0010) == 0) own.Text = words;
     }

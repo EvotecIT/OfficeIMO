@@ -31,6 +31,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         CompressPictures = 0x089B,
         CodePage = 0x0042,
         Country = 0x008C,
+        DataLabExtContents = 0x086B,
         CrtLayout12 = 0x089D,
         CrtMlFrt = 0x089E,
         CrtMlFrtContinue = 0x089F,

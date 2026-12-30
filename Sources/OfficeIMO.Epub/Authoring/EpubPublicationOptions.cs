@@ -39,15 +39,15 @@ public sealed class EpubPublicationLoadOptions {
     public Action<OfficeConversionReport>? OnReport { get; set; }
 
     /// <summary>Maximum compressed input bytes.</summary>
-    public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum total expanded bytes retained, including unknown entries and current selected package XML.</summary>
-    public long MaxExpandedBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum individual entry bytes.</summary>
     public long MaxEntryBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum package/container XML bytes, also enforced on edits to the selected package.</summary>
-    public long MaxMetadataBytes { get; set; } = 4L * 1024 * 1024;
+    public long MaxMetadataBytes { get; set; } = 32L * 1024 * 1024;
     /// <summary>Maximum ZIP entries, including directories and the selected package XML; also enforced when adding resources.</summary>
-    public int MaxEntries { get; set; } = 10_000;
+    public int MaxEntries { get; set; } = 100_000;
 }
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
@@ -56,13 +56,13 @@ public sealed class EpubPublicationLoadOptions {
 /// <see cref="RemoveInvalidatedSignatures"/>) as information. <see cref="OfficeOutputOptions.LossPolicy"/> keeps the
 /// <see cref="OfficeLossPolicy.Report"/> default; <see cref="OfficeLossPolicy.Fail"/> throws when content is left out without being asked for.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the
-/// compressed package and defaults to 128 MiB here. EPUB packages are not culture-formatted and saves report no progress, so
+/// compressed package and defaults to 512 MiB here. EPUB packages are not culture-formatted and saves report no progress, so
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubSaveOptions : OfficeOutputOptions {
     /// <summary>Default compressed output limit for EPUB packages.</summary>
-    public static long DefaultEpubMaxOutputBytes => 128L * 1024 * 1024;
+    public static long DefaultEpubMaxOutputBytes => 512L * 1024 * 1024;
 
     /// <summary>Creates options with the EPUB output bounds.</summary>
     public EpubSaveOptions() {
@@ -94,9 +94,9 @@ public sealed class EpubSaveOptions : OfficeOutputOptions {
     /// <summary>Deflates ordinary entries when true. The leading mimetype entry is always stored.</summary>
     public bool CompressEntries { get; set; } = true;
     /// <summary>Maximum total expanded output bytes.</summary>
-    public long MaxExpandedBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum number of output entries.</summary>
-    public int MaxEntries { get; set; } = 10_000;
+    public int MaxEntries { get; set; } = 100_000;
     /// <summary>Explicitly permits removing META-INF/signatures.xml when edits invalidate it.</summary>
     public bool RemoveInvalidatedSignatures { get; set; }
     /// <summary>Applies IDPF obfuscation to clear local manifest fonts. Existing obfuscated fonts keep their algorithm.</summary>

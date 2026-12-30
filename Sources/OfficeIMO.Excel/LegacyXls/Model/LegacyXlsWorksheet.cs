@@ -10,6 +10,12 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>The record offsets of the pictures and shapes taken over into the workbook, from back to front.</summary>
         internal List<int> ProjectedDrawings { get; } = new();
 
+        /// <summary>Gets the places kept for charts inside groups, by the offset of the object record of each chart.</summary>
+        internal Dictionary<int, OfficeIMO.OpenXml.Internal.OfficeXmlNode> GroupedCharts { get; } = new();
+
+        /// <summary>Gets the groups of the sheet and the offsets of their drawing records.</summary>
+        internal List<(OfficeIMO.OpenXml.Internal.OfficeXmlNode Node, int Offset)> ProjectedGroups { get; } = new();
+
         private readonly Dictionary<(int Row, int Column), int> _formulaCells = new();
         private int _indexedCells;
         private readonly List<LegacyXlsColumnLayout> _columns = new();

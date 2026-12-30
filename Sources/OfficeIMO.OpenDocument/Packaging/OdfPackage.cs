@@ -30,8 +30,8 @@ internal sealed partial class OdfPackage {
         IsSignatureEntry(entry.Name, entry.GetBytesForSave()));
     internal bool SourceIsEncrypted => _sourceIsEncrypted;
 
-    internal static OdfPackage Create(OdfDocumentKind kind, OdfVersion version = OdfVersion.V1_4) {
-        var package = new OdfPackage(kind, version, new OdfLoadOptions().Normalize());
+    internal static OdfPackage Create(OdfDocumentKind kind, OdfVersion version = OdfVersion.V1_4, OdfLoadOptions? limits = null) {
+        var package = new OdfPackage(kind, version, (limits ?? new OdfLoadOptions()).Normalize());
         package.AddInitialEntry("mimetype", Encoding.ASCII.GetBytes(OdfMediaTypes.ForKind(kind)), OdfMediaTypes.ForKind(kind));
         package.AddInitialXml("content.xml", OdfPackageTemplates.CreateContent(kind, version), "text/xml");
         package.AddInitialXml("styles.xml", OdfPackageTemplates.CreateStyles(version), "text/xml");
@@ -86,6 +86,7 @@ internal sealed partial class OdfPackage {
         if (compressedSnapshot.LongLength > effective.MaxInputBytes) {
             throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes);
         }
+        effective.ScaleTo(compressedSnapshot.LongLength);
         using var packageStream = new MemoryStream(compressedSnapshot, writable: false);
 
         var loaded = new List<OdfPackageEntry>();

@@ -1,5 +1,7 @@
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
 
@@ -12,6 +14,15 @@ internal static partial class LegacyXlsWorkbookProjector {
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
+                if (sheet != null && FindChartObject(drawings, source.Offset) is var owner && owner > 0
+                    && legacy.GroupedCharts.TryGetValue(drawings[owner].RecordOffset, out OfficeXmlNode frame)) {
+                    if (LegacyXlsEditableChart.TryCreate(source.Records, sheet, anchor: null) is { } grouped) {
+                        ExcelDocument.MoveChartToFrame(grouped.Write(sheet, workbook), frame);
+                        ReportChartLosses(workbook, grouped, legacy.Name, source.Offset);
+                        continue;
+                    }
+                    frame.Remove();
+                }
                 var shape = FindChartAnchor(drawings, source.Offset);
                 if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
                     chart.Write(sheet, workbook);
@@ -30,6 +41,10 @@ internal static partial class LegacyXlsWorkbookProjector {
                     "This embedded chart has no place on the sheet, no series that can be read, or only series drawn as a surface.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
             }
+            if (sheet == null || legacy.GroupedCharts.Count == 0) continue;
+            foreach (OfficeXmlNode frame in legacy.GroupedCharts.Values.Where(frame => frame.Parent.Exists && frame.Child(ExcelChartXml.A, "graphic").IsNone)) frame.Remove();
+            RemoveEmptyGroups(legacy);
+            sheet.GetImportedDrawingPart().SaveRoot();
         }
     }
 
@@ -66,10 +81,14 @@ internal static partial class LegacyXlsWorkbookProjector {
     }
 
     private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
-        // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
+        int index = FindChartObject(drawings, chartOffset);
+        return index < 1 ? null : drawings[index - 1].AnchorEntries.LastOrDefault();
+    }
+
+    // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
+    private static int FindChartObject(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
         int index = drawings.Count - 1;
         while (index >= 0 && drawings[index].RecordOffset >= chartOffset) index--;
-        if (index < 1 || drawings[index].ObjectTypeKind != LegacyXlsDrawingObjectType.Chart) return null;
-        return drawings[index - 1].AnchorEntries.LastOrDefault();
+        return index >= 0 && drawings[index].ObjectTypeKind == LegacyXlsDrawingObjectType.Chart ? index : -1;
     }
 }

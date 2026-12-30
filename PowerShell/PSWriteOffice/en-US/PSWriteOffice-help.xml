@@ -127399,7 +127399,7 @@ Select, each document's root is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -127894,7 +127894,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -128391,7 +128391,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -128876,7 +128876,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -129337,7 +129337,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -129834,7 +129834,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxDecompressedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+            <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -130343,7 +130343,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxDecompressedBytes</maml:name>
         <maml:description>
-          <maml:para>Maximum decompressed bytes to read from compressed CSV files.</maml:para>
+          <maml:para>Maximum decompressed bytes to read from compressed CSV files. The default is 256 MiB or 200 times the compressed size, whichever is larger.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>

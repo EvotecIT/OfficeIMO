@@ -218,8 +218,9 @@ public sealed partial class CsvLoadOptions
     public CsvCompressionType CompressionType { get => Parsing.CompressionType; set => Parsing.CompressionType = value; }
 
     /// <summary>
-    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files.
-    /// Defaults to 256 MiB. Set to <c>null</c> only for trusted inputs that intentionally exceed the limit.
+    /// Gets or sets an optional limit for decompressed bytes read from compressed CSV files. The default is 256 MiB for APIs
+    /// that hold the whole input in memory. Streamed reads (readers, data readers and row enumeration) go on past it while the
+    /// data stays within 200 times the compressed bytes read. Set to <c>null</c> only for trusted inputs.
     /// </summary>
     public long? MaxDecompressedBytes { get => Parsing.MaxDecompressedBytes; set => Parsing.MaxDecompressedBytes = value; }
 
