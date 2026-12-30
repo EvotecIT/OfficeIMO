@@ -22,14 +22,17 @@ public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Language or provider-specific language expression requested for every candidate.</summary>
     public string? Language { get; set; }
 
-    /// <summary>Maximum candidates considered in one execution. Defaults to 100.</summary>
-    public int MaxCandidates { get; set; } = 100;
+    /// <summary>
+    /// Maximum candidates considered in one execution. Defaults to 10,000, which leaves room for long scans and still caps the
+    /// calls to a paid service. Candidates over the limit are reported and stay pending.
+    /// </summary>
+    public int MaxCandidates { get; set; } = 10_000;
 
     /// <summary>Maximum payload size passed to the engine for one candidate. Defaults to 25 MiB.</summary>
     public long MaxInputBytesPerCandidate { get; set; } = 25L * 1024L * 1024L;
 
-    /// <summary>Maximum combined payload size passed to the engine. Defaults to 100 MiB.</summary>
-    public long MaxTotalInputBytes { get; set; } = 100L * 1024L * 1024L;
+    /// <summary>Maximum combined payload size passed to the engine. Defaults to 8 GiB.</summary>
+    public long MaxTotalInputBytes { get; set; } = 8L * 1024L * 1024L * 1024L;
 
     /// <summary>Maximum concurrent engine calls. Defaults to 1 and is forced to 1 for engines that do not advertise concurrency.</summary>
     public int MaxDegreeOfParallelism { get; set; } = 1;
@@ -37,23 +40,23 @@ public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Maximum duration allowed for one engine call. Defaults to two minutes.</summary>
     public TimeSpan CandidateTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Shared deadline for admitting and waiting for engine calls, including nested documents. Defaults to five minutes. Local normalization and projection can finish after this deadline.</summary>
-    public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromMinutes(5);
+    /// <summary>Shared deadline for admitting and waiting for engine calls, including nested documents. Defaults to 24 hours, because <see cref="CandidateTimeout"/> already ends a hanging call. Text recognized before the deadline is kept. Local normalization and projection can finish after this deadline.</summary>
+    public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromHours(24);
 
-    /// <summary>Maximum documents visited by ApplyOcrTreeAsync, including the root. Defaults to 100.</summary>
-    public int MaxDocuments { get; set; } = 100;
+    /// <summary>Maximum documents visited by ApplyOcrTreeAsync, including the root. Defaults to 10,000.</summary>
+    public int MaxDocuments { get; set; } = 10_000;
 
     /// <summary>Maximum nested depth visited by ApplyOcrTreeAsync; the root has depth zero. Values from zero through 64 are accepted; defaults to eight.</summary>
     public int MaxNestedDepth { get; set; } = 8;
 
-    /// <summary>Maximum recognized text characters retained across the entire execution. Defaults to 4 Mi characters.</summary>
-    public int MaxTotalRecognizedCharacters { get; set; } = 4 * 1024 * 1024;
+    /// <summary>Maximum recognized text characters retained across the entire execution. Defaults to 64 Mi characters.</summary>
+    public int MaxTotalRecognizedCharacters { get; set; } = 64 * 1024 * 1024;
 
-    /// <summary>Maximum detailed spans retained across the entire execution. Defaults to 100,000.</summary>
-    public int MaxTotalSpans { get; set; } = 100_000;
+    /// <summary>Maximum detailed spans retained across the entire execution. Defaults to 2,000,000.</summary>
+    public int MaxTotalSpans { get; set; } = 2_000_000;
 
-    /// <summary>Maximum span text and metadata characters retained across the entire execution. Defaults to 4 Mi characters.</summary>
-    public int MaxTotalSpanCharacters { get; set; } = 4 * 1024 * 1024;
+    /// <summary>Maximum span text and metadata characters retained across the entire execution. Defaults to 64 Mi characters.</summary>
+    public int MaxTotalSpanCharacters { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum recognized text characters accepted from one engine response. Defaults to 1,000,000.</summary>
     public int MaxRecognizedCharactersPerCandidate { get; set; } = 1_000_000;

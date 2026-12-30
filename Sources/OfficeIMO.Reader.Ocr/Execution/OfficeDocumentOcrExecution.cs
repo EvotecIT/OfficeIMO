@@ -146,7 +146,9 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         accept(CandidateOutcome.Skipped(skipped, BuildDiagnostic(skipped.Candidate, skipped.Asset, engineId,
                             OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                             budget.RemainingTime <= TimeSpan.Zero ? "ocr-total-time-limit" : "ocr-total-text-limit",
-                            "OCR was not started because the execution's total time or recognized-text budget was reached.", true)));
+                            budget.RemainingTime <= TimeSpan.Zero
+                                ? "OCR was not started because TotalTimeout (" + options.TotalTimeout + ") was reached."
+                                : "OCR was not started because MaxTotalRecognizedCharacters (" + options.MaxTotalRecognizedCharacters + ") was reached.", true)));
                     } else {
                         running.Add(ExecuteCandidateAsync(document, engineExecution, engineId, jobs[nextJob++], options,
                             budget, timedOutOperations, documentPath, cancellationToken));
@@ -195,7 +197,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     true));
             }
             var request = new OcrRequest {
-                Payload = job.Payload,
+                Payload = job.Prepared == null ? job.Payload.ToArray() : job.Payload,
                 MediaType = job.Prepared?.MediaType ?? job.Asset.MediaType ?? string.Empty,
                 FileName = job.Prepared == null ? job.Asset.FileName : Path.ChangeExtension(job.Asset.FileName, job.Prepared.Extension),
                 SourceId = document.Source?.SourceId,

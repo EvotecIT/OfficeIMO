@@ -49,6 +49,9 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 }
                 OfficeDocumentReadResult output = own.Document;
                 var nestedResults = new List<OfficeDocumentNestedResult>();
+                var nestedBlocks = new List<OfficeDocumentBlock>();
+                var nestedChunks = new List<ReaderChunk>();
+                var skipped = new List<OfficeDocumentDiagnostic>();
                 IReadOnlyList<OfficeDocumentNestedResult> nested = input.NestedDocuments ?? Array.Empty<OfficeDocumentNestedResult>();
                 for (int index = 0; index < nested.Count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -62,18 +65,21 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         var diagnostic = new OfficeDocumentDiagnostic {
                             Code = "ocr-nested-document-limit", Category = OfficeDocumentDiagnosticCategory.Limit,
                             Severity = OfficeDiagnosticSeverity.Warning, Source = execution.Id, IsRecoverable = true,
-                            Message = "Nested OCR was skipped at the configured document or depth limit; source coverage remains incomplete.",
+                            Message = depth >= effective.MaxNestedDepth
+                                ? "OCR of a nested document was skipped because MaxNestedDepth is " + effective.MaxNestedDepth + "; source coverage remains incomplete."
+                                : "OCR of a nested document was skipped because MaxDocuments is " + effective.MaxDocuments + "; source coverage remains incomplete.",
                             Location = new ReaderLocation { Path = childPath }
                         };
                         diagnostics.Add(diagnostic);
-                        output.Diagnostics = output.Diagnostics.Concat(new[] { diagnostic }).ToArray();
+                        skipped.Add(diagnostic);
                     } else {
                         child = await Visit(child, childId, childPath, entry.Path, depth + 1).ConfigureAwait(false);
-                        AppendNestedOcrProjection(output, entry.Document, child, childId, childPath, entry.Path,
-                            effective.EnrichmentOptions.AppendRecognizedTextToMarkdown, cancellationToken);
+                        CollectNestedOcrProjection(nestedBlocks, nestedChunks, entry.Document, child, childId, childPath, entry.Path, cancellationToken);
                     }
                     nestedResults.Add(new OfficeDocumentNestedResult { Path = entry.Path, Document = child });
                 }
+                PlaceNestedOcrProjection(output, nestedBlocks, nestedChunks, effective.EnrichmentOptions.AppendRecognizedTextToMarkdown);
+                if (skipped.Count > 0) output.Diagnostics = output.Diagnostics.Concat(skipped).ToArray();
                 output.NestedDocuments = nestedResults;
                 return output;
             } finally {

@@ -1,12 +1,16 @@
+using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using OfficeIMO.Ocr;
 
 namespace OfficeIMO.Pdf.Ocr;
 
 internal static partial class PdfOcr {
+    // A broken or hanging provider must not be called for every page of a long scan.
+    private const int MaxConsecutiveFailures = 3;
+
     // Parsing and rendering remain on one producer: parsed-page caches are not concurrent collections.
     // Only provider requests and projection of their independent results overlap.
-    private static async Task<IReadOnlyList<PdfOcrPageMergeResult>> RecognizePagesAsync(
+    private static async Task<RecognizedPages> RecognizePagesAsync(
         PdfReadDocument document,
         PdfReadDocument overlapDocument,
         PdfDocumentReadResult logical,
@@ -27,7 +31,9 @@ internal static partial class PdfOcr {
         renderOptions.Validate();
         var results = new PdfOcrPageMergeResult[selectedPages.Count];
         var pending = new List<Task>();
-        ExceptionDispatchInfo? providerFailure = null;
+        var failures = new ConcurrentDictionary<int, Exception>();
+        ExceptionDispatchInfo? firstFailure = null;
+        int consecutiveFailures = 0;
         var nativePages = logical.Pages.GroupBy(static page => page.PageNumber)
             .ToDictionary(static group => group.Key, static group => group.First());
         using var workCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -40,43 +46,62 @@ internal static partial class PdfOcr {
                 }
                 workCancellation.Token.ThrowIfCancellationRequested();
                 int pageNumber = selectedPages[index];
-                PdfPageRenderResult render = RenderOcrPage(
-                    document, pageNumber, renderOptions, workCancellation.Token);
-                if (render.Diagnostics.Count > options.MaxDiagnosticsPerPage)
-                    throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
-                EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
-                IReadOnlyList<PdfSelectionQuad> nativeBounds = PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(
-                    overlapDocument.Pages[pageNumber - 1], options.MaxNativeTextBlocksPerPage, nameof(options.MaxNativeTextBlocksPerPage),
-                    options.MaxNativeTextCharactersPerPage, nameof(options.MaxNativeTextCharactersPerPage), workCancellation.Token);
-                (double width, double height) = document.Pages[pageNumber - 1].GetInteractionPageSize();
-                string candidateId = "pdf-page-" + pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                var request = new OcrRequest {
-                    Payload = render.Bytes!,
-                    MediaType = "image/png",
-                    FileName = candidateId + ".png",
-                    SourceId = options.SourceId,
-                    SourceName = options.SourceName,
-                    CandidateId = candidateId,
-                    CandidateKind = "page",
-                    PageNumber = pageNumber,
-                    PixelWidth = render.Width,
-                    PixelHeight = render.Height,
-                    Region = new OcrRegion { X = 0D, Y = 0D, Width = width, Height = height },
-                    RegionCoordinateUnit = OcrCoordinateUnit.Points,
-                    Language = options.Language,
-                    ProviderOptions = options.ProviderOptions
-                };
-                pending.Add(RecognizePageAsync(index, request, render.Diagnostics, nativePages[pageNumber], nativeBounds));
+                if (Volatile.Read(ref consecutiveFailures) >= MaxConsecutiveFailures) {
+                    failures.TryAdd(pageNumber, new OperationCanceledException(
+                        $"The page was not started because recognition failed for {MaxConsecutiveFailures} pages in a row."));
+                    continue;
+                }
+                try {
+                    PdfPageRenderResult render = RenderOcrPage(
+                        document, pageNumber, renderOptions, workCancellation.Token);
+                    if (render.Diagnostics.Count > options.MaxDiagnosticsPerPage)
+                        throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
+                    EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
+                    IReadOnlyList<PdfSelectionQuad> nativeBounds = PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(
+                        overlapDocument.Pages[pageNumber - 1], options.MaxNativeTextBlocksPerPage, nameof(options.MaxNativeTextBlocksPerPage),
+                        options.MaxNativeTextCharactersPerPage, nameof(options.MaxNativeTextCharactersPerPage), workCancellation.Token);
+                    (double width, double height) = document.Pages[pageNumber - 1].GetInteractionPageSize();
+                    string candidateId = "pdf-page-" + pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var request = new OcrRequest {
+                        Payload = render.Bytes!,
+                        MediaType = "image/png",
+                        FileName = candidateId + ".png",
+                        SourceId = options.SourceId,
+                        SourceName = options.SourceName,
+                        CandidateId = candidateId,
+                        CandidateKind = "page",
+                        PageNumber = pageNumber,
+                        PixelWidth = render.Width,
+                        PixelHeight = render.Height,
+                        Region = new OcrRegion { X = 0D, Y = 0D, Width = width, Height = height },
+                        RegionCoordinateUnit = OcrCoordinateUnit.Points,
+                        Language = options.Language,
+                        ProviderOptions = options.ProviderOptions
+                    };
+                    pending.Add(RecognizePageAsync(index, request, render.Diagnostics, nativePages[pageNumber], nativeBounds));
+                } catch (Exception exception) when (IsPageFailure(exception)) {
+                    RecordFailure(pageNumber, exception);
+                }
             }
             await Task.WhenAll(pending).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            return Array.AsReadOnly(results);
+            PdfOcrPageMergeResult[] finished = results.Where(static page => page != null).ToArray();
+            if (finished.Length == 0) firstFailure?.Throw();
+            return new RecognizedPages(Array.AsReadOnly(finished), failures, firstFailure?.SourceException);
         } catch {
             workCancellation.Cancel();
             // Observe every started operation before disposing its cancellation scope.
             try { await Task.WhenAll(pending).ConfigureAwait(false); } catch { }
-            if (!cancellationToken.IsCancellationRequested) providerFailure?.Throw();
             throw;
+        }
+
+        // Only the caller's cancellation ends the document. Everything else is about one page.
+        bool IsPageFailure(Exception exception) => exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested;
+
+        void RecordFailure(int pageNumber, Exception exception) {
+            Interlocked.CompareExchange(ref firstFailure, ExceptionDispatchInfo.Capture(exception), null);
+            failures.TryAdd(pageNumber, exception);
+            Interlocked.Increment(ref consecutiveFailures);
         }
 
         async Task RecognizePageAsync(int index, OcrRequest request, IReadOnlyList<string> renderDiagnostics,
@@ -101,14 +126,14 @@ internal static partial class PdfOcr {
                         Array.AsReadOnly(prepared.ProviderDiagnostics.Concat(projected.ProviderDiagnostics).ToArray()));
                 }
                 results[index] = MergePage(nativePage, nativeBounds, projected, options, workCancellation.Token, prepared);
-            } catch (Exception exception) {
-                if (exception is not OperationCanceledException)
-                    Interlocked.CompareExchange(ref providerFailure, ExceptionDispatchInfo.Capture(exception), null);
-                workCancellation.Cancel();
-                throw;
+                Interlocked.Exchange(ref consecutiveFailures, 0);
+            } catch (Exception exception) when (IsPageFailure(exception)) {
+                RecordFailure(request.PageNumber!.Value, exception);
             }
         }
     }
+
+    private sealed record RecognizedPages(IReadOnlyList<PdfOcrPageMergeResult> Pages, IDictionary<int, Exception> Failures, Exception? FirstFailure);
 
     private static Task<OcrResult> RecognizeWithLifetimeAsync(OcrEngineExecution engine, OcrRequest request,
         PdfOcrMergeOptions options, CancellationToken token) {
