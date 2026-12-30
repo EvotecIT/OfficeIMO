@@ -22,6 +22,9 @@ public sealed partial class RtfObject : IRtfInline, IRtfBlock {
     /// <summary>Object name text from <c>\objname</c> when present.</summary>
     public string? Name { get; set; }
 
+    /// <summary>Whether a tracked change deleted the object when it was read. The runs of the result carry their own state.</summary>
+    internal bool IsDeleted { get; set; }
+
     /// <summary>Returns a copy of the raw bytes from the <c>\objdata</c> destination.</summary>
     public byte[] ToBytes() => (byte[])Data.Clone();
 

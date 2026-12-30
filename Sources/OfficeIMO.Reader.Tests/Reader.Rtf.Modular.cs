@@ -173,6 +173,24 @@ public sealed class ReaderRtfModularTests {
     }
 
     [Fact]
+    public void DocumentReaderRtf_LeavesOutLinksPicturesAndObjectsThatATrackedChangeDeleted() {
+        const string Link = @"{\field{\*\fldinst{ HYPERLINK ""https://example.com/#""}}{\fldrslt{Link#}}}";
+        const string Picture = @"{\pict\pngblip\picw1\pich1 89504e470d0a1a0a0#}";
+        const string Embedded = @"{\object\objemb{\*\objdata 010#}{\result Object#}}";
+        const string All = Link + Picture + Embedded;
+        byte[] file = Encoding.ASCII.GetBytes(@"{\rtf1\ansi Kept " + All.Replace('#', '1') + @"{\deleted\revauthdel1 Gone " + All.Replace('#', '2') + @"}\par}");
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddRtfHandler(new ReaderRtfOptions {
+            LoadOptions = new RtfLoadOptions { ReadEmbeddedObjects = true }
+        }).Build().ReadDocument(file, "document.rtf");
+
+        Assert.Equal("Link1", Assert.Single(result.Links).Text);
+        Assert.Equal(new[] { (byte)0x01 }, result.Assets.Select(static asset => asset.PayloadBytes![asset.PayloadBytes.Length - 1]).Distinct());
+        Assert.Equal(new[] { "embedded-object", "image" }, result.Assets.Select(static asset => asset.Kind).OrderBy(static kind => kind, StringComparer.Ordinal));
+        Assert.DoesNotContain("Gone", result.GetText());
+    }
+
+    [Fact]
     public void DocumentReaderRtf_Diagnostics_CountsNestedLinksAndFormFields() {
         RtfDocument document = RtfDocument.Create();
         RtfTable outerTable = document.AddTable(1, 1);

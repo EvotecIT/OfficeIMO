@@ -149,6 +149,9 @@ internal static partial class RtfReaderAdapter {
                 case RtfTable table:
                     yield return BuildTableBlock(table, index++);
                     break;
+                case RtfImage { IsDeleted: true }:
+                    index++;
+                    break;
                 case RtfImage image when options.IncludeImagePlaceholders:
                     yield return BuildImageBlock(image, sourcePath, index++);
                     break;

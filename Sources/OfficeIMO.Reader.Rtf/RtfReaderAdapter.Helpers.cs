@@ -163,7 +163,7 @@ internal static partial class RtfReaderAdapter {
     private static int CountHyperlinkRuns(RtfParagraph paragraph) {
         int count = 0;
         for (int runIndex = 0; runIndex < paragraph.Runs.Count; runIndex++) {
-            if (paragraph.Runs[runIndex].Hyperlink != null) count++;
+            if (HasCurrentLink(paragraph.Runs[runIndex])) count++;
         }
 
         if (paragraph.ListText != null) {

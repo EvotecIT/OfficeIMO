@@ -147,6 +147,8 @@ internal static partial class RtfReaderAdapter {
                     }
                     tableIndex++;
                     break;
+                case RtfImage { IsDeleted: true }:
+                    break;
                 case RtfImage image when options.IncludeImagePlaceholders:
                     projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "image", Text = image.AltText ?? "RTF image", Location = location });
                     AddRtfImage(image, location, projection, ref assetIndex);
@@ -154,8 +156,7 @@ internal static partial class RtfReaderAdapter {
                 case RtfObject rtfObject:
                     projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "object", Text = RtfCurrentText.Read(rtfObject), Location = location });
                     ProjectRtfParagraphContent(rtfObject.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
-                    if (rtfObject.ResultImage != null) AddRtfImage(rtfObject.ResultImage, location, projection, ref assetIndex);
-                    if (rtfObject.Data.Length > 0) projection.Assets.Add(BuildRtfObjectAsset(rtfObject, location, assetIndex++));
+                    AddRtfObject(rtfObject, location, projection, ref assetIndex);
                     break;
                 case RtfShape shape:
                     projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "shape", Text = RtfCurrentText.Read(shape), Location = location });
@@ -216,24 +217,30 @@ internal static partial class RtfReaderAdapter {
 
     private static void ProjectRtfParagraphContent(RtfParagraph paragraph, ReaderLocation location, RtfRichProjection projection, ref int linkIndex, ref int assetIndex, ref int formIndex) {
         foreach (IRtfInline inline in paragraph.Inlines) {
-            if (inline is RtfRun run && run.Hyperlink != null) projection.Links.Add(BuildRtfLink(run.Hyperlink.ToString(), null, run.Text, location, linkIndex++));
+            if (inline is RtfRun run && HasCurrentLink(run)) projection.Links.Add(BuildRtfLink(run.Hyperlink!.ToString(), null, run.Text, location, linkIndex++));
             else if (inline is RtfField field) {
                 RtfHyperlinkField? hyperlink = field.HyperlinkField;
-                if (hyperlink != null && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, RtfCurrentText.Read(field), location, linkIndex++));
+                if (hyperlink != null && !field.IsDeleted && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, RtfCurrentText.Read(field), location, linkIndex++));
                 if (HasCurrentForm(field)) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
                 ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
             } else if (inline is RtfImage image) AddRtfImage(image, location, projection, ref assetIndex);
-            else if (inline is RtfObject rtfObject) {
-                if (rtfObject.ResultImage != null) AddRtfImage(rtfObject.ResultImage, location, projection, ref assetIndex);
-                if (rtfObject.Data.Length > 0) projection.Assets.Add(BuildRtfObjectAsset(rtfObject, location, assetIndex++));
-            }
+            else if (inline is RtfObject rtfObject) AddRtfObject(rtfObject, location, projection, ref assetIndex);
         }
     }
+
+    /// <summary>Whether a run is a link that no tracked change deleted, as in the text.</summary>
+    private static bool HasCurrentLink(RtfRun run) => run.Hyperlink != null && run.RevisionKind != RtfRevisionKind.Deleted;
 
     /// <summary>Whether a field is a form field that no tracked change deleted, as in the text.</summary>
     private static bool HasCurrentForm(RtfField field) => field.FormFieldData != null && !field.IsDeleted;
 
+    private static void AddRtfObject(RtfObject value, ReaderLocation owner, RtfRichProjection projection, ref int assetIndex) {
+        if (value.ResultImage != null) AddRtfImage(value.ResultImage, owner, projection, ref assetIndex);
+        if (!value.IsDeleted && value.Data.Length > 0) projection.Assets.Add(BuildRtfObjectAsset(value, owner, assetIndex++));
+    }
+
     private static void AddRtfImage(RtfImage image, ReaderLocation owner, RtfRichProjection projection, ref int assetIndex) {
+        if (image.IsDeleted) return;
         string id = "rtf-image-" + assetIndex.ToString("D4", CultureInfo.InvariantCulture);
         string? mediaType = GetImageMimeType(image.Format);
         string? extension = GetRtfImageExtension(image.Format);

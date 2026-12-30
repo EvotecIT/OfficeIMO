@@ -6,7 +6,7 @@ internal static partial class RtfSemanticReader {
     private sealed partial class Binder {
         private RtfObject? ReadObject(RtfGroup group, CharacterState state, int depth) {
             _limits.BeginObject(group.Position);
-            var rtfObject = new RtfObject();
+            var rtfObject = new RtfObject { IsDeleted = state.RevisionKind == RtfRevisionKind.Deleted };
             bool hasObjectMetadata = false;
 
             foreach (RtfNode node in group.Children) {

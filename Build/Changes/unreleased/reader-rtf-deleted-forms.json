@@ -5,5 +5,5 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "RTF form fields that a tracked change deleted no longer appear in the `Forms` of a Reader result."
+  "description": "RTF form fields, links, pictures and embedded objects that a tracked change deleted no longer appear in a Reader result."
 }
