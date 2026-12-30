@@ -66,8 +66,9 @@ internal static partial class DocumentReaderEngine {
         try {
             byte[] payload = ReadSnapshotPayload(snapshot, ownsSnapshot, cancellationToken, maxInputBytes);
             source.Length = payload.LongLength;
+            // A known hash covers the whole stream, and the payload starts at the current position.
             source.SourceHash = options.ComputeHashes
-                ? ReaderReadScope.KnownHash(hashKey) ?? OfficeDocumentAssetHash.ComputeSha256Hex(payload)
+                ? (originalPosition > 0 ? null : ReaderReadScope.KnownHash(hashKey)) ?? OfficeDocumentAssetHash.ComputeSha256Hex(payload)
                 : null;
             return new ReaderAdapterInputSnapshot(payload, source.ToDocumentSource());
         } finally {
