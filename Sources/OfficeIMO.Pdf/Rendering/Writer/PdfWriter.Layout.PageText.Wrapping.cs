@@ -31,7 +31,11 @@ internal static partial class PdfWriter {
         return wrapped;
     }
 
-    private static PdfTextRun LineBreak(PdfTextRun style) => CreateStyledTextRun("\n", style, style.StandardFont).WithHorizontalOffset(0D);
+    // A line separator starts a new line of the same paragraph, so the lines keep one direction.
+    private const char WrappedPageTextLine = '\u2028';
+
+    private static PdfTextRun LineBreak(PdfTextRun style, char separator = '\n') =>
+        CreateStyledTextRun(separator.ToString(), style, style.StandardFont).WithHorizontalOffset(0D);
 
     private static PdfTextRun SlicePageTextRun(PdfTextRun run, int start, int end) {
         if (start == 0 && end == (run.Text?.Length ?? 0) || end == 0) return run;
@@ -106,7 +110,7 @@ internal static partial class PdfWriter {
 
         void Break() {
             Close();
-            output.Add(LineBreak(line[0]));
+            output.Add(LineBreak(line[0], WrappedPageTextLine));
             spaces.Clear();
             used = 0D;
         }

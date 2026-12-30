@@ -101,7 +101,8 @@ internal static partial class PdfWriter {
         return width;
     }
 
-    private static System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> BuildPageTextLineRuns(System.Collections.Generic.IReadOnlyList<PdfTextRun> runs) {
+    private static System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> BuildPageTextLineRuns(
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, System.Collections.Generic.HashSet<int>? continued = null) {
         var lines = new System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>>();
         var current = new System.Collections.Generic.List<PdfTextRun>();
         lines.Add(current);
@@ -120,7 +121,7 @@ internal static partial class PdfWriter {
             int segmentStart = 0;
             for (int index = 0; index < text.Length; index++) {
                 char ch = text[index];
-                if (ch != '\r' && ch != '\n') {
+                if (ch != '\r' && ch != '\n' && ch != WrappedPageTextLine) {
                     continue;
                 }
 
@@ -131,6 +132,7 @@ internal static partial class PdfWriter {
                 if (lines.Count >= MaximumTextLayoutLines)
                     throw new System.IO.InvalidDataException("PDF page text layout exceeds the 100,000-line limit.");
                 current = new System.Collections.Generic.List<PdfTextRun>();
+                if (ch == WrappedPageTextLine) continued?.Add(lines.Count);
                 lines.Add(current);
                 if (ch == '\r' && index + 1 < text.Length && text[index + 1] == '\n') {
                     index++;
@@ -161,11 +163,11 @@ internal static partial class PdfWriter {
         PdfCreateOptions opts,
         double? lineBoxWidth = null,
         OfficeAlignment alignment = OfficeAlignment.Left) {
-        var lines = BuildPageTextLineRuns(runs);
+        var continued = new System.Collections.Generic.HashSet<int>();
+        var lines = BuildPageTextLineRuns(runs, continued);
         double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize, opts);
-        int? bidiLevel = ResolvePageTextBidiLevel(runs);
-        if (bidiLevel.HasValue) lines = lines.ConvertAll(line => SplitPageTextBidiRuns(line, bidiLevel.Value));
-        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment, bidiLevel);
+        BidiParagraphLine?[] bidiLines = ResolvePageTextBidiLines(lines, continued);
+        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment, bidiLines);
 
         var content = new ContentStreamBuilder(sb)
             .BeginText()
@@ -178,8 +180,9 @@ internal static partial class PdfWriter {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> line = lines[lineIndex];
             double dx = 0D;
             RichSeg[] segments = BuildPageTextSegments(line, baseFont, fontSize, opts);
+            BidiLineLayout? bidiLine = LayoutPageTextBidiLine(segments, bidiLines[lineIndex], opts);
             if (lineBoxWidth.HasValue) {
-                double lineWidth = MeasurePageTextLineRuns(line, segments);
+                double lineWidth = MeasurePageTextLineRuns(line, segments) + (bidiLine?.WidthAdjustment ?? 0D);
                 if (alignment == OfficeAlignment.Center) {
                     dx = Math.Max(0D, (lineBoxWidth.Value - lineWidth) / 2D);
                 } else if (alignment == OfficeAlignment.Right) {
@@ -190,7 +193,6 @@ internal static partial class PdfWriter {
                 content.TextRise(0D);
                 currentTextRise = 0D;
             }
-            BidiLineLayout? bidiLine = LayoutPageTextBidiLine(segments, bidiLevel, opts);
             double cursorX = x + dx;
             for (int runIndex = 0; runIndex < line.Count; runIndex++) {
                 PdfTextRun run = line[runIndex];
@@ -233,32 +235,62 @@ internal static partial class PdfWriter {
         content.EndText();
     }
 
-    /// <summary>The direction of header or footer text with right-to-left letters, from its first strong letter; null without such letters.</summary>
-    private static int? ResolvePageTextBidiLevel(System.Collections.Generic.IReadOnlyList<PdfTextRun> runs) =>
-        runs.Any(static run => run.InlineElement == null && OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) ? ResolveRightToLeftParagraph(runs) ? 1 : 0 : null;
+    /// <summary>
+    /// Resolves the directions of each paragraph with right-to-left letters, whose first strong letter decides where it starts, and
+    /// splits the runs of its lines where the direction changes, so that each can take its own place. Lines without an entry stay as they are.
+    /// </summary>
+    private static BidiParagraphLine?[] ResolvePageTextBidiLines(
+        System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> lines, System.Collections.Generic.HashSet<int> continued) {
+        var result = new BidiParagraphLine?[lines.Count];
+        for (int start = 0, end; start < lines.Count; start = end) {
+            for (end = start + 1; continued.Contains(end);) end++;
+            if (!lines.GetRange(start, end - start).Any(static line => line.Any(static run => OfficeUnicodeBidi.ContainsRightToLeft(run.Text)))) continue;
 
-    /// <summary>Splits the runs of a line where the direction changes, so that each can take its own place on the line.</summary>
-    private static System.Collections.Generic.IReadOnlyList<PdfTextRun> SplitPageTextBidiRuns(System.Collections.Generic.IReadOnlyList<PdfTextRun> line, int level) {
-        if (line.Any(static run => run.InlineElement != null)) return line;
-        int[] scalars = OfficeUnicodeBidi.ToScalars(string.Concat(line.Select(static run => run.Text)), out int[] starts);
-        byte[] levels = OfficeUnicodeBidi.Resolve(scalars, level).GetLineLevels(0, scalars.Length);
-        var result = new System.Collections.Generic.List<PdfTextRun>();
-        int offset = 0, scalar = 0;
-        foreach (PdfTextRun run in line) {
-            int start = 0, end = offset + run.Text.Length, first = scalar;
-            for (; scalar < scalars.Length && starts[scalar] < end; scalar++) {
-                if (scalar == first || levels[scalar] == levels[scalar - 1]) continue;
-                result.Add(SlicePageTextRun(run, start, starts[scalar] - offset));
-                start = starts[scalar] - offset;
+            var text = new StringBuilder();
+            var starts = new int[end - start];
+            for (int index = start; index < end; index++) {
+                // The space that a wrapped line lost.
+                if (index > start) text.Append(' ');
+                starts[index - start] = text.Length;
+                foreach (PdfTextRun run in lines[index]) text.Append(PageTextOf(run));
             }
-            result.Add(SlicePageTextRun(run, start, run.Text.Length));
-            offset = end;
+            int[] scalars = OfficeUnicodeBidi.ToScalars(text.ToString(), out int[] positions);
+            OfficeUnicodeBidi.Paragraph paragraph = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null);
+            int scalar = 0;
+            for (int index = start; index < end; index++) {
+                while (scalar < scalars.Length && positions[scalar] < starts[index - start]) scalar++;
+                int first = scalar, last = starts[index - start] + lines[index].Sum(static run => PageTextOf(run).Length);
+                while (scalar < scalars.Length && positions[scalar] < last) scalar++;
+                byte[] levels = paragraph.GetLineLevels(first, scalar);
+                result[index] = new BidiParagraphLine(paragraph.ParagraphLevel, levels);
+                lines[index] = SplitPageTextBidiRuns(lines[index], levels, positions, first, starts[index - start]);
+            }
         }
         return result;
     }
 
-    private static BidiLineLayout? LayoutPageTextBidiLine(RichSeg[] segments, int? level, PdfCreateOptions options) => level.HasValue
-        ? CreateBidiLineLayout(segments.ToList(), new BidiParagraphLine(level.Value), 0D, authoredDirection: false, options, reorderTabs: false) : null;
+    private static string PageTextOf(PdfTextRun run) => run.InlineElement != null ? "\uFFFC" : run.Text ?? string.Empty;
+
+    private static System.Collections.Generic.List<PdfTextRun> SplitPageTextBidiRuns(
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> line, byte[] levels, int[] positions, int firstScalar, int offset) {
+        var result = new System.Collections.Generic.List<PdfTextRun>();
+        int scalar = 0;
+        foreach (PdfTextRun run in line) {
+            int start = 0, length = PageTextOf(run).Length, first = scalar;
+            for (; scalar < levels.Length && positions[firstScalar + scalar] < offset + length; scalar++) {
+                if (scalar == first || levels[scalar] == levels[scalar - 1]) continue;
+                int position = positions[firstScalar + scalar] - offset;
+                result.Add(SlicePageTextRun(run, start, position));
+                start = position;
+            }
+            result.Add(run.InlineElement != null ? run : SlicePageTextRun(run, start, length));
+            offset += length;
+        }
+        return result;
+    }
+
+    private static BidiLineLayout? LayoutPageTextBidiLine(RichSeg[] segments, BidiParagraphLine? line, PdfCreateOptions options) =>
+        line == null ? null : CreateBidiLineLayout(segments.ToList(), line, 0D, authoredDirection: false, options, reorderTabs: false);
 
     private static PdfStandardFont ResolvePageTextRunFont(PdfTextRun run, PdfStandardFont baseFont) {
         PdfStandardFont runBaseFont = run.StandardFont ?? baseFont;
