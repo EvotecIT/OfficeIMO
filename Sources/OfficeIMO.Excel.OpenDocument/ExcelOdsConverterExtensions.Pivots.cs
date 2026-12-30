@@ -15,8 +15,9 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static int ConvertExcelPivots(ExcelDocument source, ExcelWorkbookInfo snapshot,
         OdsDocument target, ExcelOdsExportOptions options,
-        IReadOnlyDictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet, Dictionary<string, int> omitted) {
+        IReadOnlyDictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet, Dictionary<string, int> omitted, out int filtered) {
         int converted = 0;
+        filtered = 0;
         void Omit(string reason) {
             omitted.TryGetValue(reason, out int count);
             omitted[reason] = count + 1;
@@ -26,6 +27,8 @@ public static partial class ExcelOdsConverterExtensions {
         if (pivots.Count == 0) return 0;
         var canonicalSheets = source.Sheets.GroupBy(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First().Name, StringComparer.OrdinalIgnoreCase);
+        var pivotSheets = source.Sheets.GroupBy(sheet => sheet.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var plans = new List<(ExcelPivotTableInfo Pivot, ExcelPivotFootprint Ranges)>();
         var neededHeaderRows = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
         var neededRanges = new Dictionary<string, List<PivotRangeIndex.Entry>>(StringComparer.Ordinal);
@@ -126,6 +129,10 @@ public static partial class ExcelOdsConverterExtensions {
             // Every field is planned first, so a pivot that cannot be completed leaves nothing behind.
             var fields = new List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)>();
             reason = PlanPivotFields(pivot, headers!, ReadColumn, fields, ref remainingGroupItems);
+            var recordFilter = new List<IReadOnlyList<OdsDataPilotCondition>>();
+            if (reason == null && pivot.Filters.Count != 0) reason = PlanPivotFilters(pivot, pivotSheets[pivot.SheetName], ranges.Source, headers!, ReadColumn,
+                column => PivotSourceColumn.ReadTexts(rowRuns[ranges.SourceSheet], ranges.Source, column - 1), fields, recordFilter);
+            if (reason == null) reason = PlanHiddenValues(ranges.Source, headers!, ReadColumn, fields, recordFilter);
             if (reason != null) {
                 Omit(reason);
                 continue;
@@ -139,8 +146,10 @@ public static partial class ExcelOdsConverterExtensions {
                 ? pivot.ColumnGrandTotals != false ? "both" : "row"
                 : pivot.ColumnGrandTotals != false ? "column" : "none";
             foreach (var field in fields) authored.AppendField(field.Name, field.Orientation, field.Function, field.Settings);
+            if (recordFilter.Count > 0) authored.SetRecordFilter(recordFilter);
             authoredNames.Add(pivot.Name);
             converted++;
+            if (pivot.Filters.Count != 0) filtered++;
         }
         return converted;
     }
@@ -153,7 +162,6 @@ public static partial class ExcelOdsConverterExtensions {
         if (pivot.DataFields.Count == 0) return "Pivots without values are not translated.";
         if (pivot.DataFields.Any(field => field.HasNewerShowDataAs))
             return "Pivots that show a value as a share of its parent, a rank or a running percentage are not translated.";
-        if (pivot.Filters.Count != 0) return "Pivots with label, value or date filters on a field are not translated.";
         if (pivot.DataFields.Any(field => pivot.CalculatedFields.Any(calculated =>
             string.Equals(calculated.Name, field.FieldName, StringComparison.OrdinalIgnoreCase))))
             return "Pivots with calculated fields are not translated; ODF data pilots have no such fields.";
@@ -220,12 +228,12 @@ public static partial class ExcelOdsConverterExtensions {
         }
         // Excel leaves out the kind of number groups, its default.
         bool numbers = grouping.StartNumber.HasValue || grouping.EndNumber.HasValue || grouping.Interval.HasValue;
-        if ((grouping.GroupBy ?? (numbers ? ExcelPivotGroupBy.Range : null)) is not ExcelPivotGroupBy groupBy)
-            return "Pivots with groups of hand-picked items are not translated.";
         int baseIndex = grouping.BaseFieldIndex is uint index && index < pivot.Fields.Count ? (int)index : -1;
         string baseName = baseIndex < 0 ? name : pivot.Fields[baseIndex].FieldName;
         if (!headers.TryGetValue(baseName, out int baseColumn)
             || !string.Equals(name, baseName, StringComparison.OrdinalIgnoreCase) && headers.ContainsKey(name)) return PivotHeaderReason;
+        if ((grouping.GroupBy ?? (numbers ? ExcelPivotGroupBy.Range : null)) is not ExcelPivotGroupBy groupBy)
+            return PlanHandPickedGroups(pivot, grouping, info, baseName, readColumn(baseColumn), ref remainingGroupItems, out settings);
         const string groupReason = "Pivots whose number or date groups do not fit the values of the source data are not translated.";
         PivotSourceColumn source = readColumn(baseColumn);
         PivotGroupRange? range = PivotGroupRange.Create(groupBy, source, grouping.StartNumber, grouping.EndNumber, grouping.Interval,

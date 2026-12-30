@@ -50,6 +50,54 @@ public static partial class ExcelOdsConverterExtensions {
             return result;
         }
 
+        /// <summary>The text of every record of the column, in the order of the source range; empty for a blank cell.</summary>
+        internal static string[] ReadTexts(IReadOnlyList<OdsRowRun> rows, SpreadsheetRangeReference source, long column) {
+            long firstRow = source.Start.Row!.Value, lastRow = source.End!.Row!.Value - 1;
+            var texts = new string[lastRow - firstRow + 1];
+            for (int index = 0; index < texts.Length; index++) texts[index] = string.Empty;
+            foreach (OdsRowRun row in rows) {
+                if (row.StartRow > lastRow) break;
+                long first = Math.Max(row.StartRow, firstRow), last = Math.Min(lastRow, SaturatingAdd(row.StartRow, row.RepeatCount) - 1);
+                if (first > last) continue;
+                foreach (OdsCellRun cell in row.CellRuns) {
+                    if (cell.StartColumn > column) break;
+                    if (column >= SaturatingAdd(cell.StartColumn, cell.RepeatCount) || cell.IsCovered || cell.Value.Kind == OdsCellValueKind.Empty) continue;
+                    string text = cell.Value.ToString();
+                    for (long index = first; index <= last; index++) texts[index - firstRow] = text;
+                }
+            }
+            return texts;
+        }
+
+        /// <summary>
+        /// Conditions for the cells that show a text, one for each value behind it.
+        /// Returns null when a value cannot be compared.
+        /// </summary>
+        internal IReadOnlyList<OdsDataPilotCondition>? GetConditions(int column, string text, bool isEqual) {
+            if (text.Length == 0) return new[] { new OdsDataPilotCondition(column, null, null, isEqual) };
+            if (!_valuesByText.TryGetValue(text, out List<OdsCellValue>? values)) return Array.Empty<OdsDataPilotCondition>();
+            var result = new List<OdsDataPilotCondition>();
+            foreach (OdsCellValue value in values) {
+                if (value.Kind == OdsCellValueKind.String) result.Add(new OdsDataPilotCondition(column, text, null, isEqual));
+                else if (TryGetComparedNumber(value, out double number)) result.Add(new OdsDataPilotCondition(column, null, number, isEqual));
+                else return null;
+            }
+            return result;
+        }
+
+        internal static bool TryGetComparedNumber(OdsCellValue value, out double number) {
+            number = value.Kind == OdsCellValueKind.Boolean && value.AsBoolean() ? 1 : 0;
+            if (value.Kind == OdsCellValueKind.Boolean) return true;
+            if (!TryGetPivotDate(value, out DateTime date)) return TryGetPivotNumber(value, out number);
+            // The converter keeps the default null date of ODF.
+            number = (date - new DateTime(1899, 12, 30)).TotalDays;
+            return true;
+        }
+
+        /// <summary>Whether a text stands for one value of the column, so that ODF can hide it alone.</summary>
+        internal bool IsNamedAlone(string text) => text.Length == 0
+            || _itemsByText.TryGetValue(text, out string? key) && key != null && !_items[key].IsShared;
+
         private void Add(string text, OdsCellValue value) {
             if (!_valuesByText.TryGetValue(text, out List<OdsCellValue>? values)) _valuesByText.Add(text, values = new List<OdsCellValue>());
             values.Add(value);
