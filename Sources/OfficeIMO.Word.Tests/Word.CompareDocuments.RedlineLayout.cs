@@ -670,11 +670,13 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void CompareRedlineKeepsAnEmptyContentControlThatWasFilledIn() {
-            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_filled_control");
+        [Theory]
+        [InlineData("none", "")]
+        [InlineData("text", "<w:r><w:t/></w:r>")]
+        public void CompareRedlineKeepsAnEmptyContentControlThatWasFilledIn(string name, string empty) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_filled_control_" + name);
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
-            foreach ((string path, string content) in new[] { (source, ""), (target, "<w:r><w:t>Anna</w:t></w:r>") }) {
+            foreach ((string path, string content) in new[] { (source, empty), (target, "<w:r><w:t>Anna</w:t></w:r>") }) {
                 using (WordDocument document = WordDocument.Create(path)) document.Save();
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
                 package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:p><w:r><w:t xml:space='preserve'>Name: </w:t></w:r>" +

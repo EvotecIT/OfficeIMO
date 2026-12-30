@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
             HashSet<OfficeXmlNode> targetOwnControls = new(targetControls);
             // Empty controls that were filled in: their whole content is new, the controls themselves aren't.
             HashSet<OfficeXmlNode> filledControls = new(RedlinePairs(result, WordComparisonScope.ContentControl, sourceControls.Count, targetControls.Count)
-                .Where(pair => !sourceControls[pair.SourceIndex].DescendantElements(W, "r").Any(run => run.Children().ToList().Any(child => !child.Is(W, "rPr")))).Select(pair => targetControls[pair.TargetIndex]));
+                .Where(pair => !sourceControls[pair.SourceIndex].DescendantElements(W, "r").Any(run => run.Children().ToList().Any(child => !child.Is(W, "rPr") && !(child.Is(W, "t") && child.InnerText.Length == 0)))).Select(pair => targetControls[pair.TargetIndex]));
             BeginCarryingComments(source, target, document);
             BeginCarryingNumbering(source, target, document);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
