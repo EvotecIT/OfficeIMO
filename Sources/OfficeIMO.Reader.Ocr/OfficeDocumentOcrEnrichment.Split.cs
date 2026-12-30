@@ -17,6 +17,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         /// <summary>The source block, such as a list item, must stay together.</summary>
         internal bool KeepsBlock { get; }
         internal bool IsInside => Text >= 0;
+
+        /// <summary>Whether only white space of the chunk precedes the recognized text.</summary>
+        internal bool IsAtStart(ReaderChunk chunk) => IsInside && string.IsNullOrWhiteSpace(chunk.Text.Substring(0, Text))
+            && string.IsNullOrWhiteSpace(chunk.Markdown?.Substring(0, Markdown));
     }
 
     /// <summary>Finds where a chunk can be split for a picture without cutting a table, list item, link or other Markdown construct.</summary>
@@ -151,14 +155,24 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
 
     /// <summary>
     /// Adds recognized blocks after the others, where their source block gives them their place in the reading order. A paragraph
-    /// with a picture in its text is split there, also on the pages that list it.
+    /// with a picture in its text is split there, also on the pages that list it. Text recognized earlier keeps its order.
     /// </summary>
     internal static IReadOnlyList<OfficeDocumentBlock> PlaceBlocks(IReadOnlyList<OfficeDocumentBlock> blocks, IReadOnlyList<OfficeDocumentBlock> recognized,
         IReadOnlyList<ReaderChunk>? chunks, Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced, SplitParts? splits = null) {
         List<(OfficeDocumentBlock Host, int Offset, OfficeDocumentBlock Text)>? inside = null;
         ILookup<int?, OfficeDocumentBlock>? hosts = null, chunkBlocks = null;
         IReadOnlyList<Anchor>? anchors = null;
+        Dictionary<OfficeDocumentBlock, (List<OfficeDocumentBlock> Before, List<OfficeDocumentBlock> After)>? beside = null;
+        bool hasEarlier = blocks.Any(static block => block?.Location?.PictureOrder != null);
         foreach (OfficeDocumentBlock text in recognized) {
+            (OfficeDocumentBlock Host, int Offset)? inHost = FindInHost(text, out OfficeDocumentBlock? next);
+            if (hasEarlier && (inHost is not { } found || string.IsNullOrWhiteSpace(found.Host.Text.Substring(0, found.Offset))) && PutBeside(text, inHost?.Host, next)) continue;
+            if (inHost is { } place) (inside ??= new()).Add((place.Host, place.Offset, text));
+        }
+
+        // Finds the block to split, or else the one that the text follows when that is known.
+        (OfficeDocumentBlock Host, int Offset)? FindInHost(OfficeDocumentBlock text, out OfficeDocumentBlock? previous) {
+            previous = null;
             ReaderPicturePlace? place = text.Location.PicturePlace;
             anchors ??= AnchorChunks(chunks);
             int chunk = FindHost(text.Location, anchors, out bool precedes);
@@ -172,19 +186,53 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                     // The block is the chunk, so both are split alike.
                     text.Location.SourceBlockIndex = owner.Location.SourceBlockIndex;
                     text.Location.BlockIndex = owner.Location.BlockIndex;
-                    if (split.IsInside) (inside ??= new()).Add((copy, split.Text, text));
-                    continue;
+                    if (split.IsInside) return (copy, split.Text);
+                    previous = copy;
+                    return null;
                 }
-                if (precedes || split.KeepsBlock) continue;
+                if (precedes || split.KeepsBlock) return null;
             }
-            if (place is not { BlockOffset: >= 0 }) continue;
+            if (place is not { BlockOffset: >= 0 }) return null;
             hosts ??= blocks.Where(static block => block?.Location != null).ToLookup(static block => block.Location.SourceBlockIndex);
             OfficeDocumentBlock? host = hosts[text.Location.SourceBlockIndex].FirstOrDefault(block => block.Kind is "paragraph" or "figure"
                 && block.Text?.Length == place.BlockLength && (place.BlockId == null || place.BlockId == block.Id) && IsSamePath(text.Location, block.Location) && IsSameContainer(text.Location, block.Location));
-            if (host == null || string.IsNullOrWhiteSpace(host.Text.Substring(place.BlockOffset))) continue;
-            (inside ??= new()).Add((host, place.BlockOffset, text));
+            if (host != null && !string.IsNullOrWhiteSpace(host.Text.Substring(place.BlockOffset))) return (host, place.BlockOffset);
+            previous = host;
+            return null;
         }
-        if (inside == null) return Append(blocks, recognized);
+
+        // Puts the text next to that of other pictures: before a block, behind one, or at the end of the document.
+        bool PutBeside(OfficeDocumentBlock text, OfficeDocumentBlock? host, OfficeDocumentBlock? previous) {
+            if (text.Location.PictureOrder is not int order) return false;
+            int gap = host != null ? IndexOf(host) : previous != null ? IndexOf(previous) + 1 : blocks.Count;
+            return PutAt(gap) || host == null && PutAt(blocks.Count);
+
+            int? OrderAt(int index) => index < 0 || index >= blocks.Count || blocks[index] == null ? null : PictureOrderAt(text.Location, blocks[index].Location);
+
+            bool PutAt(int position) {
+                int index = position;
+                while (OrderAt(index) <= order) index++;
+                if (index > position) return Add(blocks[index - 1], isBefore: false);
+                while (OrderAt(index - 1) > order) index--;
+                return OrderAt(index) != null && Add(blocks[index], isBefore: true);
+            }
+
+            bool Add(OfficeDocumentBlock block, bool isBefore) {
+                beside ??= new();
+                if (!beside.TryGetValue(block, out var texts)) beside.Add(block, texts = (new(), new()));
+                (isBefore ? texts.Before : texts.After).Add(text);
+                return true;
+            }
+        }
+
+        int IndexOf(OfficeDocumentBlock block) {
+            int index = 0;
+            while (!ReferenceEquals(blocks[index], block)) index++;
+            return index;
+        }
+
+        foreach (var entry in beside ?? new()) replaced.Add(entry.Key, entry.Value.Before.Append(entry.Key).Concat(entry.Value.After).ToArray());
+        if (inside == null) return PlaceBlocks(blocks, recognized, replaced);
         var ids = new HashSet<string>(blocks.Select(static block => block?.Id ?? string.Empty), StringComparer.Ordinal);
 
         foreach (var group in inside.GroupBy(static item => item.Host)) {
@@ -195,7 +243,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 parts.Add(item.Text);
             }
             AddPart(group.Key, start, group.Key.Text.Length);
-            replaced.Add(group.Key, parts);
+            replaced[group.Key] = parts;
 
             void AddPart(OfficeDocumentBlock host, int from, int to) {
                 string text = host.Text.Substring(from, to - from).Trim();

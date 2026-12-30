@@ -62,7 +62,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         input ??= new ReaderLocation();
         string? path = ProjectPath(input.Path, originalPath, originalVirtualPath, documentPath);
         var result = new ReaderLocation {
-            PicturePlace = input.PicturePlace,
+            PicturePlace = input.PicturePlace, PictureOrder = input.PictureOrder,
             Path = path, BlockIndex = input.BlockIndex, SourceBlockIndex = input.SourceBlockIndex,
             StartLine = input.StartLine, EndLine = input.EndLine,
             NormalizedStartLine = input.NormalizedStartLine, NormalizedEndLine = input.NormalizedEndLine,

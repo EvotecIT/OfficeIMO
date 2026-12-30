@@ -3,7 +3,10 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Images that lie next to each other on the page as the rows of one scan do, first rows first.</summary>
-internal sealed class PdfScanStrips(PdfVisibleScan visible, int width, int height, IReadOnlyList<int> imageIndexes) {
+internal sealed class PdfScanStrips(int order, PdfVisibleScan visible, int width, int height, IReadOnlyList<int> imageIndexes) {
+    /// <summary>The place of its first strip among the placements.</summary>
+    internal int Order { get; } = order;
+
     /// <summary>What the page shows of the scan.</summary>
     internal PdfVisibleScan Visible { get; } = visible;
 
@@ -25,7 +28,7 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     /// <summary>
     /// Finds scans that are stored as several images, each holding some of the rows. Only images that the page shows as a
-    /// whole and in the same scale are joined. Nothing is decoded.
+    /// whole and in the same scale are joined. Nothing is decoded. The scans have the order of the placements.
     /// </summary>
     internal static List<PdfScanStrips> FindScanStrips(PdfLogicalPage page,
         IEnumerable<(int ImageIndex, PdfImagePlacement Placement)> placements, CancellationToken cancellationToken) {
@@ -36,19 +39,21 @@ internal static partial class PdfImagePlacementImportPolicy {
         var strips = new List<ScanStrip>();
         // An image can be painted again in the same place.
         var seen = new HashSet<(int, double, double, double, double, double, double)>();
+        int order = 0;
         foreach ((int imageIndex, PdfImagePlacement placement) in placements) {
             cancellationToken.ThrowIfCancellationRequested();
+            order++;
             PdfLogicalImage image = page.Images[imageIndex];
             if (image.Width <= 0 || image.Height <= 0 || image.SourceImage.HasUnresolvedTransparencyMask || !(Length(placement.C, placement.D) > 0D) ||
                 ResolveVisibleScan(page, placement) is not { CanPrepare: true, Crop: null } ||
                 !seen.Add((imageIndex, placement.A, placement.B, placement.C, placement.D, placement.E, placement.F))) continue;
-            strips.Add(new ScanStrip(imageIndex, image.Width, image.Height, placement));
+            strips.Add(new ScanStrip(order, imageIndex, image.Width, image.Height, placement));
         }
         strips.Sort(static (first, second) => {
-            int order = first.Width.CompareTo(second.Width);
-            if (order == 0) order = first.Direction.X.CompareTo(second.Direction.X);
-            if (order == 0) order = first.Direction.Y.CompareTo(second.Direction.Y);
-            return order != 0 ? order : first.Position.CompareTo(second.Position);
+            int result = first.Width.CompareTo(second.Width);
+            if (result == 0) result = first.Direction.X.CompareTo(second.Direction.X);
+            if (result == 0) result = first.Direction.Y.CompareTo(second.Direction.Y);
+            return result != 0 ? result : first.Position.CompareTo(second.Position);
         });
 
         // Scans can lie side by side, so a strip continues any of the last ones.
@@ -67,7 +72,8 @@ internal static partial class PdfImagePlacementImportPolicy {
             scans.RemoveAt(index);
             scans.Add(scan);
         }
-        return scans.FindAll(static scan => scan.Strips.Exists(strip => strip.ImageIndex != scan.Strips[0].ImageIndex)).ConvertAll(static scan => scan.ToResult());
+        return scans.FindAll(static scan => scan.Strips.Exists(strip => strip.ImageIndex != scan.Strips[0].ImageIndex))
+            .ConvertAll(static scan => scan.ToResult()).OrderBy(static scan => scan.Order).ToList();
     }
 
     /// <summary>
@@ -95,7 +101,8 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     /// <summary>The place of an image on the page, from the start of its first row to the start of the row after its last one.</summary>
     private sealed class ScanStrip {
-        internal ScanStrip(int imageIndex, int width, int height, PdfImagePlacement placement) {
+        internal ScanStrip(int order, int imageIndex, int width, int height, PdfImagePlacement placement) {
+            Order = order;
             ImageIndex = imageIndex;
             Width = width;
             Height = height;
@@ -105,6 +112,7 @@ internal static partial class PdfImagePlacementImportPolicy {
             Position = (placement.C + placement.E) * Direction.X + (placement.D + placement.F) * Direction.Y;
         }
 
+        internal int Order { get; }
         internal int ImageIndex { get; }
         internal int Width { get; }
         internal int Height { get; }
@@ -145,7 +153,7 @@ internal static partial class PdfImagePlacementImportPolicy {
         internal PdfScanStrips ToResult() {
             double left = Strips.Min(static strip => strip.Placement.X), bottom = Strips.Min(static strip => strip.Placement.Y);
             double right = Strips.Max(static strip => strip.Placement.X + strip.Placement.Width), top = Strips.Max(static strip => strip.Placement.Y + strip.Placement.Height);
-            return new PdfScanStrips(new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: true, crop: null),
+            return new PdfScanStrips(Strips.Min(static strip => strip.Order), new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: true, crop: null),
                 Strips[0].Width, _height, Strips.ConvertAll(static strip => strip.ImageIndex));
         }
     }

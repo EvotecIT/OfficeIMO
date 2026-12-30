@@ -16,7 +16,7 @@ internal static class ReaderMarkdownSyntax {
     /// syntax are no pictures.
     /// </summary>
     /// <param name="text">The Markdown.</param>
-    /// <param name="parts">The offsets, in order, at which parts of the text start that were cut between two lines or within one.</param>
+    /// <param name="parts">The offsets, in order, at which parts of the text start without a line break before them. A part that goes on with the line of the one before it is not among them.</param>
     internal static List<(int Address, int End)> FindPictures(string text, List<int> parts) {
         var pictures = new List<(int Address, int End)>();
         // The open brackets of the paragraph; true for those of a picture.
@@ -223,7 +223,6 @@ internal static class ReaderMarkdownSyntax {
             index = SkipListMark(text, index);
         }
         if (index >= text.Length || text[index] is not ('`' or '~')) return start;
-        // The marks can go on in the next part.
         int length = RunLength(text, index), line = NextLine(text, index + length - 1, parts);
         // Code in the text of a paragraph can start a line too.
         if (length < 3 || text[index] == '`' && text.IndexOf('`', index + length, line - index - length) >= 0) return start;
@@ -277,7 +276,6 @@ internal static class ReaderMarkdownSyntax {
             if (part < 0) part = ~part;
             if (part < parts.Count && parts[part] < limit) limit = parts[part];
         }
-        // A line can go on over many parts, so the search stops where the part does.
         int end = text.IndexOf('\n', index, limit - index);
         return end < 0 ? limit : end + 1;
     }

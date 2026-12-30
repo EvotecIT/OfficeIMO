@@ -30,11 +30,15 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
 
         (int Position, ChunkSplit Split, ReaderChunk Chunk) Find(ReaderChunk chunk) {
             int host = FindHost(chunk.Location, anchors, out bool precedes);
-            if (host < 0) return (FindPosition(chunk.Location, anchors, source.Count), ChunkSplit.AfterChunk(), chunk);
+            if (host < 0) return (KeepOrder(chunk.Location, FindPosition(chunk.Location, anchors, source.Count), anchors), ChunkSplit.AfterChunk(), chunk);
             // Chunks and blocks can count their source blocks differently.
             chunk.Location.SourceBlockIndex = source[host].Location.SourceBlockIndex;
             splits?.AddHost(source[host]);
-            return precedes ? (host, ChunkSplit.AfterChunk(), chunk) : (host + 1, FindSplit(source[host], chunk.Location.PicturePlace), chunk);
+            ChunkSplit split = precedes ? ChunkSplit.AfterChunk() : FindSplit(source[host], chunk.Location.PicturePlace);
+            if (!split.IsInside) return (KeepOrder(chunk.Location, precedes ? host : host + 1, anchors), split, chunk);
+            // At the start of the chunk, text recognized before can stand in front of it.
+            int position = split.IsAtStart(source[host]) ? KeepOrder(chunk.Location, host, anchors) : host;
+            return position < host ? (position, ChunkSplit.AfterChunk(), chunk) : (host + 1, split, chunk);
         }
 
         void CopyRest() {
@@ -62,6 +66,26 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             followsRecognized = false;
         }
     }
+
+    /// <summary>
+    /// Moves a position behind or before the text of other pictures that was recognized earlier and stands there, so that the
+    /// texts keep the order of the pictures.
+    /// </summary>
+    private static int KeepOrder(ReaderLocation location, int position, IReadOnlyList<Anchor> anchors) {
+        if (location.PictureOrder is not int order) return position;
+        int next = 0, result = position;
+        while (next < anchors.Count && anchors[next].Start < position) next++;
+        for (int index = next; index < anchors.Count && OrderAt(index) <= order; index++) result = anchors[index].End;
+        if (result != position) return result;
+        for (int index = next - 1; index >= 0 && OrderAt(index) > order; index--) result = anchors[index].Start;
+        return result;
+
+        int? OrderAt(int index) => anchors[index].Start < 0 ? null : PictureOrderAt(location, anchors[index].Location);
+    }
+
+    /// <summary>The order of the picture whose recognized text has a location in the same page, slide, sheet or file, or null.</summary>
+    private static int? PictureOrderAt(ReaderLocation location, ReaderLocation? other) =>
+        other?.PictureOrder != null && string.Equals(location.Path, other.Path, StringComparison.Ordinal) && IsSameContainer(location, other) ? other.PictureOrder : null;
 
     private static IReadOnlyList<Anchor> AnchorChunks(IReadOnlyList<ReaderChunk>? chunks) {
         var anchors = new List<Anchor>(chunks?.Count ?? 0);
@@ -137,13 +161,14 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
 
     private static int FindMarkdownPosition(string markdown, ReaderLocation location, IReadOnlyList<Anchor> anchors) {
         int host = FindHost(location, anchors, out bool precedes);
-        if (host < 0) return FindPosition(location, anchors, markdown.Length);
+        if (host < 0) return KeepOrder(location, FindPosition(location, anchors, markdown.Length), anchors);
         Anchor anchor = anchors[host];
         if (precedes) {
             int previous = host == 0 ? 0 : anchors[host - 1].End;
-            return anchor.Start <= 0 ? previous : Math.Max(previous, markdown.LastIndexOf('\n', anchor.Start - 1) + 1);
+            return KeepOrder(location, anchor.Start <= 0 ? previous : Math.Max(previous, markdown.LastIndexOf('\n', anchor.Start - 1) + 1), anchors);
         }
-        if (!anchor.IsExact || FindSplit(anchor.Chunk!, location.PicturePlace) is not { IsInside: true } split) return anchor.End;
+        if (!anchor.IsExact || FindSplit(anchor.Chunk!, location.PicturePlace) is not { IsInside: true } split) return KeepOrder(location, anchor.End, anchors);
+        if (split.IsAtStart(anchor.Chunk!) && KeepOrder(location, anchor.Start, anchors) is int position && position < anchor.Start) return position;
         string text = anchor.Chunk!.Markdown!;
         int leading = text.Length - text.TrimStart().Length;
         return Math.Max(anchor.Start, Math.Min(anchor.End, anchor.Start + split.Markdown - leading));

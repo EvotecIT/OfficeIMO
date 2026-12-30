@@ -15,7 +15,12 @@ internal static partial class HtmlReaderAdapter {
         string text = chunks.Count == 1 ? chunks[0].Text : string.Concat(chunks.Select(static chunk => chunk.Text));
         var parts = new List<int>(chunks.Count);
         int length = 0;
-        foreach (ReaderChunk part in chunks) parts.Add(length += part.Text.Length);
+        for (int index = 0; index < chunks.Count; index++) {
+            length += chunks[index].Text.Length;
+            // A line longer than a chunk goes on in the next one, which then has the same number.
+            bool goesOn = index + 1 < chunks.Count && chunks[index].Location.StartLine is int line && chunks[index + 1].Location.StartLine == line;
+            if (!goesOn) parts.Add(length);
+        }
         List<(int Address, int End)> targets = ReaderMarkdownSyntax.FindPictures(text, parts);
         int next = 0, chunk = 0, start = 0;
         // Text that the Markdown writes differently is not found, which must not cost a search of the document for every picture.
@@ -62,10 +67,12 @@ internal static partial class HtmlReaderAdapter {
     private static bool IsTarget(string text, int offset, string? source, OfficeDocumentAsset picture, ref string? payload) {
         if (offset < text.Length && text[offset] == '<') offset++;
         if (source == null) {
+            // The address leads out of the book.
+            if (picture.PayloadBytes == null) return false;
             // The payload was read from the address itself.
             string scheme = "data:" + picture.MediaType;
             return string.Compare(text, offset, scheme, 0, scheme.Length, StringComparison.OrdinalIgnoreCase) == 0
-                && IsPayload(text, offset + scheme.Length, payload ??= Convert.ToBase64String(picture.PayloadBytes!).TrimEnd('='));
+                && IsPayload(text, offset + scheme.Length, payload ??= Convert.ToBase64String(picture.PayloadBytes).TrimEnd('='));
         }
         source = source.Trim();
         return IsAddress(text, offset, source, isEscaped: true) || source.IndexOf('\\') >= 0 && IsAddress(text, offset, source, isEscaped: false);
