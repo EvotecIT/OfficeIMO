@@ -110,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             foreach (OfficeXmlNode chartGroup in DataLabelGroups(plotArea)) {
-                apply(EnsureDataLabels(chartGroup));
+                OfficeOpenXmlChartDataLabels.ApplyToGroup(chartGroup, apply);
             }
 
             MarkChartEdited();

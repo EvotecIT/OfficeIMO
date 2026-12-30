@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
         internal ExcelChart SetDataLabels(OfficeChartDataLabelTemplate template) {
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
-            if (!ForEachDataLabelChartGroup(chartGroup => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(chartGroup), template))) {
+            if (!ForEachDataLabelChartGroup(chartGroup => OfficeOpenXmlChartDataLabels.ApplyToGroup(chartGroup, labels => OfficeOpenXmlChartDataLabels.Apply(labels, template)))) {
                 return this;
             }
 

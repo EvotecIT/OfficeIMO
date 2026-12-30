@@ -226,9 +226,15 @@ namespace OfficeIMO.Excel.Pdf {
                         // Objects wholly outside this page's window are left to the page that shows them.
                         bool Visible(double x, double y, double width, double height) =>
                             x < windowRight && x + width > objectClipX && y < windowBottom && y + height > objectClipY;
-                        AddWorksheetSceneImages(objects, plan, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible);
-                        AddWorksheetSceneCharts(objects, plan, chunk, options, columnWidths, rowHeights, tableX, tableY, scale, Visible);
-                        AddWorksheetSceneDrawingObjects(objects, plan, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible);
+                        // Pictures, charts and shapes share one drawing layer, so a panel behind a chart is painted first.
+                        var layer = new List<(int Order, int Member, Action Add)>();
+                        foreach (WorksheetImageExportData image in plan.Images)
+                            layer.Add((image.Order, 0, () => AddWorksheetSceneImage(objects, plan, image, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
+                        foreach (WorksheetChartExportData chart in plan.Charts)
+                            layer.Add((chart.Order, chart.GroupMember, () => AddWorksheetSceneChart(objects, plan, chart, chunk, options, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
+                        foreach (var drawing in plan.DrawingObjects)
+                            layer.Add((drawing.Order, drawing.GroupMember, () => AddWorksheetSceneDrawingObject(objects, plan, drawing, chunk, columnWidths, rowHeights, tableX, tableY, scale, Visible)));
+                        foreach (var item in layer.OrderBy(item => item.Order).ThenBy(item => item.Member)) item.Add();
                     });
             }
         }
@@ -483,8 +489,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (WorksheetChartExportData chart in plan.Charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
-                        (snapshot.OffsetX.ToPoints() + snapshot.Width.ToPoints()), (snapshot.OffsetY.ToPoints() + snapshot.Height.ToPoints()))) {
+                if (!TryGetWorksheetChartOffset(plan, chunk, columnWidths, rowHeights, snapshot, out double x, out double y)) {
                     continue;
                 }
 
@@ -519,9 +524,10 @@ namespace OfficeIMO.Excel.Pdf {
             return new WorksheetSceneBounds(left, top, right, bottom);
         }
 
-        private static void AddWorksheetSceneImages(
+        private static void AddWorksheetSceneImage(
             PdfCore.PdfPageCanvas canvas,
             WorksheetPdfExportPlan plan,
+            WorksheetImageExportData image,
             TableChunk chunk,
             IReadOnlyList<double> columnWidths,
             IReadOnlyList<double> rowHeights,
@@ -530,41 +536,40 @@ namespace OfficeIMO.Excel.Pdf {
             double scale,
             Func<double, double, double, double, bool>? visible = null) {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
-            foreach (WorksheetImageExportData image in plan.Images) {
-                var bounds = WorksheetImageBounds(image);
-                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex,
-                        image.Absolute, image.OffsetXPoints, image.OffsetYPoints, bounds, out double x, out double y)) {
-                    continue;
-                }
-
-                double imageX = GetWorksheetSceneObjectX(plan, tableWidth, x + image.OffsetXPoints, image.WidthPoints);
-                if (visible != null && !visible(sceneX + (imageX + bounds.Left - image.OffsetXPoints) * scale,
-                        sceneY + (y + bounds.Top) * scale, (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) {
-                    continue;
-                }
-
-                // Rotation and flips go to the canvas placement; the style carries only the source crop.
-                PdfCore.PdfImageStyle style = CreateConverterImageStyle();
-                style.Crop = image.SourceCrop ?? global::OfficeIMO.OfficeImageSourceCrop.None;
-                canvas.Image(
-                    image.Bytes,
-                    global::OfficeIMO.OfficeLength.Points(sceneX + imageX * scale),
-                    global::OfficeIMO.OfficeLength.Points(sceneY + (y + image.OffsetYPoints) * scale),
-                    global::OfficeIMO.OfficeLength.Points(image.WidthPoints * scale),
-                    global::OfficeIMO.OfficeLength.Points(image.HeightPoints * scale),
-                    style,
-                    linkUri: image.LinkUri,
-                    linkContents: image.LinkUri != null ? image.AlternativeText : null,
-                    altText: image.AlternativeText,
-                    rotation: -image.RotationDegrees,
-                    horizontalFlip: image.HorizontalFlip,
-                    verticalFlip: image.VerticalFlip);
+            var bounds = WorksheetImageBounds(image);
+            if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex,
+                    image.Absolute, image.OffsetXPoints, image.OffsetYPoints, bounds, out double x, out double y)) {
+                return;
             }
+
+            double imageX = GetWorksheetSceneObjectX(plan, tableWidth, x + image.OffsetXPoints, image.WidthPoints);
+            if (visible != null && !visible(sceneX + (imageX + bounds.Left - image.OffsetXPoints) * scale,
+                    sceneY + (y + bounds.Top) * scale, (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) {
+                return;
+            }
+
+            // Rotation and flips go to the canvas placement; the style carries only the source crop.
+            PdfCore.PdfImageStyle style = CreateConverterImageStyle();
+            style.Crop = image.SourceCrop ?? global::OfficeIMO.OfficeImageSourceCrop.None;
+            canvas.Image(
+                image.Bytes,
+                global::OfficeIMO.OfficeLength.Points(sceneX + imageX * scale),
+                global::OfficeIMO.OfficeLength.Points(sceneY + (y + image.OffsetYPoints) * scale),
+                global::OfficeIMO.OfficeLength.Points(image.WidthPoints * scale),
+                global::OfficeIMO.OfficeLength.Points(image.HeightPoints * scale),
+                style,
+                linkUri: image.LinkUri,
+                linkContents: image.LinkUri != null ? image.AlternativeText : null,
+                altText: image.AlternativeText,
+                rotation: -image.RotationDegrees,
+                horizontalFlip: image.HorizontalFlip,
+                verticalFlip: image.VerticalFlip);
         }
 
-        private static void AddWorksheetSceneCharts(
+        private static void AddWorksheetSceneChart(
             PdfCore.PdfPageCanvas canvas,
             WorksheetPdfExportPlan plan,
+            WorksheetChartExportData chart,
             TableChunk chunk,
             ExcelPdfExportOptions options,
             IReadOnlyList<double> columnWidths,
@@ -574,37 +579,45 @@ namespace OfficeIMO.Excel.Pdf {
             double scale,
             Func<double, double, double, double, bool>? visible = null) {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
-            foreach (WorksheetChartExportData chart in plan.Charts) {
-                ExcelChartInfo snapshot = chart.Snapshot;
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
-                        (snapshot.OffsetX.ToPoints() + snapshot.Width.ToPoints()), (snapshot.OffsetY.ToPoints() + snapshot.Height.ToPoints()))) {
-                    continue;
-                }
-
-                double chartX = GetWorksheetSceneObjectX(plan, tableWidth, x + snapshot.OffsetX.ToPoints(), snapshot.Width.ToPoints());
-                if (visible != null && !visible(sceneX + chartX * scale, sceneY + (y + snapshot.OffsetY.ToPoints()) * scale,
-                        snapshot.Width.ToPoints() * scale, snapshot.Height.ToPoints() * scale)) {
-                    continue;
-                }
-
-                // A chart that continues across pages is rendered and reported once.
-                if (!plan.ChartRenderings.TryGetValue(chart, out OfficeDrawing? rendering)) {
-                    rendering = RenderChart(options, plan.SheetName, snapshot,
-                        CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true));
-                    plan.ChartRenderings[chart] = rendering;
-                }
-
-                string chartName = string.IsNullOrWhiteSpace(snapshot.Title) ? snapshot.Name : snapshot.Title!;
-                canvas.Drawing(
-                    rendering,
-                    global::OfficeIMO.OfficeLength.Points(sceneX + chartX * scale),
-                    global::OfficeIMO.OfficeLength.Points(sceneY + (y + snapshot.OffsetY.ToPoints()) * scale),
-                    global::OfficeIMO.OfficeLength.Points(snapshot.Width.ToPoints() * scale),
-                    global::OfficeIMO.OfficeLength.Points(snapshot.Height.ToPoints() * scale),
-                    new PdfCore.PdfDrawingStyle {
-                        AltText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
-                    });
+            ExcelChartInfo snapshot = chart.Snapshot;
+            if (!TryGetWorksheetChartOffset(plan, chunk, columnWidths, rowHeights, snapshot, out double x, out double y)) {
+                return;
             }
+
+            double chartX = GetWorksheetSceneObjectX(plan, tableWidth, x + snapshot.OffsetX.ToPoints(), snapshot.Width.ToPoints());
+            if (visible != null && !visible(sceneX + chartX * scale, sceneY + (y + snapshot.OffsetY.ToPoints()) * scale,
+                    snapshot.Width.ToPoints() * scale, snapshot.Height.ToPoints() * scale)) {
+                return;
+            }
+
+            // A chart that continues across pages is rendered and reported once.
+            if (!plan.ChartRenderings.TryGetValue(chart, out OfficeDrawing? rendering)) {
+                rendering = RenderChart(options, plan.SheetName, snapshot,
+                    CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true));
+                plan.ChartRenderings[chart] = rendering;
+            }
+
+            string chartName = string.IsNullOrWhiteSpace(snapshot.Title) ? snapshot.Name : snapshot.Title!;
+            canvas.Drawing(
+                rendering,
+                global::OfficeIMO.OfficeLength.Points(sceneX + chartX * scale),
+                global::OfficeIMO.OfficeLength.Points(sceneY + (y + snapshot.OffsetY.ToPoints()) * scale),
+                global::OfficeIMO.OfficeLength.Points(snapshot.Width.ToPoints() * scale),
+                global::OfficeIMO.OfficeLength.Points(snapshot.Height.ToPoints() * scale),
+                new PdfCore.PdfDrawingStyle {
+                    AltText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
+                });
+        }
+
+        private static bool TryGetWorksheetChartOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
+            IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelChartInfo snapshot, out double x, out double y) {
+            double left = snapshot.OffsetX.ToPoints(), top = snapshot.OffsetY.ToPoints();
+            if (snapshot.Absolute is not { } place)
+                return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out x, out y,
+                    left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints());
+            return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex,
+                (PixelsToPoints(place.X), PixelsToPoints(place.Y)), left, top,
+                (left, top, left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints()), out x, out y);
         }
 
         // Print-area filtering chose the cell of an absolute picture before fonts were measured. Keep that cell, so

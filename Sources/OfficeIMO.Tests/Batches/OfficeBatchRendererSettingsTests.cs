@@ -46,7 +46,7 @@ public sealed class OfficeBatchRendererSettingsTests {
             var renderer = new WordPdfExportOptions {
                 PageSize = new OfficePageSize(OfficeLength.Points(500), OfficeLength.Points(700)),
                 Margins = new OfficeInsets(OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(50), OfficeLength.Points(60)),
-                IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}",
+                IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}", WordEdition = WordPdfWordEdition.WordForWindows,
                 PdfOptions = new PdfCreateOptions {
                     Properties = new PdfDocumentProperties { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
                 }
@@ -60,6 +60,7 @@ public sealed class OfficeBatchRendererSettingsTests {
             Assert.Equal(60, actual.Margins.Value.Bottom.ToPoints());
             Assert.True(actual.IncludePageNumbers);
             Assert.Equal("Page {PAGE}", actual.PageNumberFormat);
+            Assert.Equal(WordPdfWordEdition.WordForWindows, actual.WordEdition);
             Assert.False(actual.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
             Assert.False(actual.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
             var report = await OfficeConverter.ConvertBatchAsync(restored);
@@ -68,7 +69,7 @@ public sealed class OfficeBatchRendererSettingsTests {
             using var pdf = PdfDocument.Load(pdfPath);
             Assert.Contains("Saved renderer settings", pdf.Read().Text);
             var page = Assert.Single(pdf.Inspect().Pages);
-            // Word pages keep to the 0.12 pt steps Word uses.
+            // Word for Windows keeps pages to steps of 0.12 points.
             Assert.Equal(500.04, page.Width, 2);
             Assert.Equal(699.96, page.Height, 2);
         } finally { Directory.Delete(root, true); }
