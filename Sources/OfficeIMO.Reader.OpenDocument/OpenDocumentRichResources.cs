@@ -7,7 +7,7 @@ internal sealed class OpenDocumentRichResources {
     private readonly OdfDocument _document;
     private readonly ReaderOpenDocumentOptions _options;
     private readonly OfficeDocumentReadResult _result;
-    private readonly Dictionary<string, byte[]> _payloads = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (byte[] Bytes, string Hash, int? Width, int? Height)> _payloads = new(StringComparer.Ordinal);
     private readonly List<OfficeDocumentLink> _links = new();
     private readonly List<OfficeDocumentAsset> _assets = new();
     private readonly List<OfficeDocumentDiagnostic> _diagnostics = new();
@@ -40,31 +40,34 @@ internal sealed class OpenDocumentRichResources {
     internal void AddImage(string reference, ReaderLocation location, OfficeDocumentRegion? region = null) {
         _token.ThrowIfCancellationRequested();
         if (_assets.Count >= _options.MaxImageAssets) throw ReaderLimit.Exceeded("OpenDocument.MaxImageAssets", _options.MaxImageAssets);
-        byte[]? bytes = null; string? mediaType = null;
+        (byte[] Bytes, string Hash, int? Width, int? Height)? payload = null; string? mediaType = null;
         string path = reference;
         if (!Uri.TryCreate(reference, UriKind.Absolute, out _)) {
             path = OdfDocument.NormalizePackageEntryPath(reference);
             if (!_entries.Contains(path)) {
                 AddDiagnostic("ODF_IMAGE_RESOURCE_UNAVAILABLE", "An image reference has no loaded package resource; its descriptor was retained without a payload.", location);
-            } else if (!_payloads.TryGetValue(path, out bytes)) {
+            } else if (_payloads.TryGetValue(path, out var known)) {
+                payload = known;
+            } else {
                 long length = _document.GetPackageEntryLength(path);
                 if (length > _options.MaxImageBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxImageBytes", _options.MaxImageBytes);
                 if (length > _options.MaxTotalImageBytes - _retainedBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxTotalImageBytes", _options.MaxTotalImageBytes);
-                bytes = _document.GetPackageEntryBytes(path, _options.MaxImageBytes);
-                _retainedBytes = checked(_retainedBytes + bytes.LongLength); _payloads.Add(path, bytes);
+                byte[] bytes = _document.GetPackageEntryBytes(path, _options.MaxImageBytes);
+                _retainedBytes = checked(_retainedBytes + bytes.LongLength);
+                bool measured = OfficeDocumentImageDimensions.TryReadPixelDimensions(bytes, _document.GetPackageEntryContentType(path), out int width, out int height);
+                payload = (bytes, OfficeDocumentAssetHash.ComputeSha256Hex(bytes), measured ? width : null, measured ? height : null);
+                _payloads.Add(path, payload.Value);
             }
             if (_entries.Contains(path)) mediaType = _document.GetPackageEntryContentType(path);
         } else {
             AddDiagnostic("ODF_EXTERNAL_IMAGE_NOT_FETCHED", "External image resource was retained as metadata without accessing its target.", location);
         }
-        var asset = new OfficeDocumentAsset {
+        _assets.Add(new OfficeDocumentAsset {
             Id = "odf-image-" + _assets.Count.ToString("D6", CultureInfo.InvariantCulture), Kind = "image",
             FileName = Path.GetFileName(path), Extension = Path.GetExtension(path), MediaType = mediaType,
-            SourceObjectId = reference, Location = location, Region = region, PayloadBytes = bytes,
-            Length = bytes?.LongLength, PayloadHash = bytes == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(bytes)
-        };
-        if (bytes != null && OfficeDocumentImageDimensions.TryReadPixelDimensions(bytes, mediaType, out int width, out int height)) { asset.Width = width; asset.Height = height; }
-        _assets.Add(asset);
+            SourceObjectId = reference, Location = location, Region = region, PayloadBytes = payload?.Bytes,
+            Length = payload?.Bytes.LongLength, PayloadHash = payload?.Hash, Width = payload?.Width, Height = payload?.Height
+        });
     }
 
     internal void AddDiagnostic(string code, string message, ReaderLocation location) {
@@ -81,17 +84,32 @@ internal sealed class OpenDocumentRichResources {
     internal void Complete() {
         if (_diagnostics.Count > 0) _result.Diagnostics = _result.Diagnostics.Concat(_diagnostics).ToArray();
         _result.Links = _links; _result.Assets = _assets;
+        var links = new OpenDocumentPlaces<OfficeDocumentLink>(_links, static link => link.Location);
+        var assets = new OpenDocumentPlaces<OfficeDocumentAsset>(_assets, static asset => asset.Location);
         foreach (OfficeDocumentPage page in _result.Pages) {
-            page.Links = _links.Where(link => Matches(link.Location, page.Location)).ToArray();
-            page.Assets = _assets.Where(asset => Matches(asset.Location, page.Location)).ToArray();
+            if (!page.Location.Slide.HasValue && !page.Location.PageNumber.HasValue && string.IsNullOrWhiteSpace(page.Location.Sheet)) continue;
+            page.Links = links.On(page.Location);
+            page.Assets = assets.On(page.Location);
         }
     }
 
     internal static OfficeDocumentRegion Region(OfficeRect bounds) => new() {
         X = bounds.Left.ToPoints(), Y = bounds.Top.ToPoints(), Width = bounds.Width.ToPoints(), Height = bounds.Height.ToPoints()
     };
+}
 
-    private static bool Matches(ReaderLocation left, ReaderLocation right) =>
-        right.Slide.HasValue ? left.Slide == right.Slide : right.PageNumber.HasValue ? left.PageNumber == right.PageNumber :
-        !string.IsNullOrWhiteSpace(right.Sheet) && string.Equals(left.Sheet, right.Sheet, StringComparison.Ordinal);
+/// <summary>Finds what lies on one slide, page or sheet without searching the whole document for each of them.</summary>
+internal sealed class OpenDocumentPlaces<T> {
+    private readonly ILookup<int?, T> _slides;
+    private readonly ILookup<int?, T> _pages;
+    private readonly ILookup<string?, T> _sheets;
+
+    internal OpenDocumentPlaces(IReadOnlyList<T> items, Func<T, ReaderLocation> location) {
+        _slides = items.ToLookup(item => location(item).Slide);
+        _pages = items.ToLookup(item => location(item).PageNumber);
+        _sheets = items.ToLookup(item => location(item).Sheet, StringComparer.Ordinal);
+    }
+
+    internal T[] On(ReaderLocation place) => (place.Slide.HasValue ? _slides[place.Slide]
+        : place.PageNumber.HasValue ? _pages[place.PageNumber] : _sheets[place.Sheet]).ToArray();
 }

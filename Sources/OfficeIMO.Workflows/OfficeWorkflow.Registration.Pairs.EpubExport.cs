@@ -20,7 +20,7 @@ public static partial class OfficeWorkflow {
             }
             var reading = new EpubLoadOptions {
                 MaxInputBytes = options.MaxInputBytes,
-                MaxPackageMetadataBytes = Math.Min(4L * 1024 * 1024, options.MaxXmlCharactersInPart),
+                MaxPackageMetadataBytes = Math.Min(32L * 1024 * 1024, options.MaxXmlCharactersInPart),
                 IncludeRawHtml = true,
                 IncludeResourceData = true,
                 ResourceDataFilter = (_, mediaType) => EpubSemanticHtml.IsRaster(mediaType)
@@ -31,8 +31,8 @@ public static partial class OfficeWorkflow {
 
         private async Task<OfficeConversionReport> ExportPublicationAsync(EpubDocument book, Stream output,
             OfficeConversionOptions options, CancellationToken token, OfficeConversionReport? importReport = null) {
-            var parseOptions = HtmlLoadOptions.UntrustedDefaults;
-            if (importReport != null) parseOptions.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
+            var parseOptions = new HtmlLoadOptions();
+            if (importReport != null) parseOptions.Limits.MaxHtmlNodes = Math.Max(parseOptions.Limits.MaxHtmlNodes ?? 0, EpubImportedPublication.MaximumHtmlNodes);
             OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, parseOptions, token);
             if (options.LossPolicy == OfficeLossPolicy.Fail) html.Report.ThrowIfLoss();
             if (Id == "epub-html") {

@@ -13,7 +13,7 @@ internal static partial class EpubReaderAdapter {
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(epubPath, effective.MaxInputBytes);
         SourceMetadata source = BuildSourceMetadataFromPath(epubPath, effective.ComputeHashes);
-        EpubDocument document = EpubDocument.Load(epubPath, CreateRichOptions(epubOptions), cancellationToken);
+        EpubDocument document = EpubDocument.Load(epubPath, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
         return BuildEpubDocumentResult(document, source, effective, cancellationToken);
     }
 
@@ -27,7 +27,7 @@ internal static partial class EpubReaderAdapter {
         try {
             SourceMetadata source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, effective.ComputeHashes);
             if (parseStream.CanSeek) parseStream.Position = 0;
-            EpubDocument document = EpubDocument.Load(parseStream, CreateRichOptions(epubOptions), cancellationToken);
+            EpubDocument document = EpubDocument.Load(parseStream, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
             return BuildEpubDocumentResult(document, source, effective, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -68,7 +68,7 @@ internal static partial class EpubReaderAdapter {
                     virtualPath,
                     readerOptions,
                     kind != ReaderInputKind.Epub
-                        ? new ReaderHtmlOptions { LoadOptions = CreateChapterConversionOptions(kind) }
+                        ? new ReaderHtmlOptions { LoadOptions = CreateChapterConversionOptions(kind, readerOptions.StrictFormatLimits) }
                         : null,
                     cancellationToken: cancellationToken);
                 foreach (string capability in htmlResult.CapabilitiesUsed) {
