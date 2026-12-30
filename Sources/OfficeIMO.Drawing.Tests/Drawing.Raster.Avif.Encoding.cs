@@ -98,12 +98,19 @@ public partial class DrawingRasterTests {
         Assert.Throws<OperationCanceledException>(() => source.ToBytes(OfficeImageExportFormat.Avif, cancellationToken: cancellation.Token));
     }
 
+    [Fact]
+    public void AvifRejectsAMalformedColorProfile() =>
+        Assert.Throws<FormatException>(() => new OfficeRasterImage(8, 8, OfficeColor.White).ToBytes(OfficeImageExportFormat.Avif,
+            new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = new byte[] { 1, 2, 3 } } }));
+
     [Theory]
     [InlineData(1, 1, OfficeImageEncodingEffort.Balanced, false)]
     [InlineData(150, 91, OfficeImageEncodingEffort.Fast, false)]
     [InlineData(150, 91, OfficeImageEncodingEffort.Balanced, false)]
     [InlineData(150, 91, OfficeImageEncodingEffort.Smallest, false)]
     [InlineData(4170, 70, OfficeImageEncodingEffort.Fast, false)] // wider than one AV1 tile
+    [InlineData(4097, 64, OfficeImageEncodingEffort.Fast, false)] // frame headers that end on a byte boundary
+    [InlineData(8193, 128, OfficeImageEncodingEffort.Fast, true)]
     [InlineData(133, 70, OfficeImageEncodingEffort.Balanced, true)]
     public void LosslessAvifReturnsEverySample(int width, int height, OfficeImageEncodingEffort effort, bool gray) {
         var random = new Random(width);

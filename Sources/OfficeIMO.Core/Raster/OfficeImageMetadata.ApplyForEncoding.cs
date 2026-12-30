@@ -30,6 +30,7 @@ namespace OfficeIMO.Drawing {
                 if (checked(encodedBytes.LongLength * 2L + additionallyRetainedBytes + RetainedEncodingBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata encoding exceeds the managed working-memory limit.");
                 output = (byte[])encodedBytes.Clone();
             } else if (info.Format == OfficeImageFormat.Avif) {
+                if (projected._icc != null && !OfficeIccProfileValidator.TryValidate(projected._icc, 0, projected._icc.Length, cancellationToken)) throw new FormatException("The ICC profile is malformed.");
                 output = OfficeAvifWriter.AddMetadata(encodedBytes, projected.EncodeExifProfile(cancellationToken, encodedBytes.LongLength + additionallyRetainedBytes),
                     projected._xmp, projected._icc, checked(additionallyRetainedBytes + RetainedEncodingBytes), cancellationToken);
             } else {

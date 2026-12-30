@@ -188,7 +188,7 @@ internal static class OfficeAv1StillEncoder {
         if (!sequence.Monochrome) bits.Write(0, 2); // chroma deltas
         bits.Flag(false); // quantizer matrices
         bits.Flag(false); // segmentation
-        bits.Flag(false); // block quantizer deltas
+        if (frame.BaseQIndex > 0) bits.Flag(false); // block quantizer deltas
         if (!frame.CodedLossless) {
             bits.Write(frame.LoopFilterLevels[0], 6);
             bits.Write(frame.LoopFilterLevels[1], 6);
