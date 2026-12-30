@@ -188,6 +188,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int unit = named != null ? Unit(named) : dates == null ? 0 : (int)(OfficeChartDrawingRenderer.DateSlots.Create(new OfficeChartDateAxis(null, null, null, null),
                 dates.Cache.Children(C, "pt").ToList().Select(point => point.ChildText(C, "v") ?? string.Empty).ToArray(), uses1904)?.BaseUnit ?? OfficeChartDateUnit.Days);
             double? minimum = Limit(scaling.Child(C, "min").DoubleVal()), maximum = Limit(scaling.Child(C, "max").DoubleVal()), crossing = Limit(valueAxis.Child(C, "crossesAt").DoubleVal());
+            if (minimum != null && minimum == maximum) {
+                Lose("limits of a date axis within one of its units");
+                minimum = maximum = null;
+            }
             int major = Interval("majorUnit"), minor = Interval("minorUnit");
             int majorUnit = major == 0 || axis.Child(C, "majorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "majorTimeUnit")), minorUnit = minor == 0 || axis.Child(C, "minorTimeUnit").IsNone ? unit : Unit(axis.ChildVal(C, "minorTimeUnit"));
             int flags = 0x10 | (minimum == null ? 1 : 0) | (maximum == null ? 2 : 0)
@@ -211,20 +215,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (major == 0) AddUnit(0x6a, unit);
             if (minor == 0) AddUnit(0x6b, unit);
             if (chain.Length == 0) return null;
-            using var record = new MemoryStream();
-            WriteUInt16(record, 0x089e);
-            record.Write(new byte[10], 0, 10);
-            WriteUInt32(record, (uint)chain.Length + 4);
-            WriteUInt16(record, 0);
-            WriteUInt16(record, 4);
-            return Combine(record.ToArray(), chain.ToArray(), new byte[4]);
+            return BuildTokens(0x04, chain);
 
-            void AddNumber(ushort tag) {
-                WriteUInt16(chain, 0x03);
-                WriteUInt16(chain, tag);
-                WriteUInt32(chain, 0);
-                WriteDouble(chain, 1d);
-            }
+            void AddNumber(ushort tag) => WriteNumberToken(chain, tag, 1d);
 
             void AddUnit(ushort tag, int value) {
                 WriteUInt16(chain, 0x06);
@@ -246,6 +239,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             static int Unit(string? name) => name switch { "months" => 1, "years" => 2, _ => 0 };
+        }
+
+        /// <summary>Builds the record that adds named settings to a part of the chart, for the programs that know them.</summary>
+        private static byte[] BuildTokens(ushort part, MemoryStream chain) {
+            using var record = new MemoryStream();
+            WriteUInt16(record, 0x089e);
+            record.Write(new byte[10], 0, 10);
+            WriteUInt32(record, (uint)chain.Length + 4);
+            WriteUInt16(record, 0);
+            WriteUInt16(record, part);
+            return Combine(record.ToArray(), chain.ToArray(), new byte[4]);
+        }
+
+        private static void WriteNumberToken(MemoryStream chain, ushort tag, double value) {
+            WriteUInt16(chain, 0x03);
+            WriteUInt16(chain, tag);
+            WriteUInt32(chain, 0);
+            WriteDouble(chain, value);
         }
 
         // The format of the first cell, when it shows a date.

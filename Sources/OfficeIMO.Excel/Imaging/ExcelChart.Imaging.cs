@@ -104,6 +104,18 @@ namespace OfficeIMO.Excel {
                 (width, height, fidelity, diagnostics) => CreateRenderSnapshot(width, height, fidelity, diagnostics, out _));
         }
 
+        /// <summary>Counts the bands of a surface chart, which follow the steps of its value axis. Returns 0 for a chart that can't be drawn.</summary>
+        internal int CountSurfaceBands() {
+            int bands = 0;
+            try {
+                OfficeChartSnapshot snapshot = CreateRenderSnapshot(null, null, OfficeChartFidelity.BestEffort, new List<OfficeDiagnostic>(), out _);
+                OfficeChartDrawingRenderer.Render(snapshot, null, diagnostics: null, bandsCounted: count => bands = count);
+            } catch (Exception error) when (error is NotSupportedException or InvalidOperationException) {
+                return 0;
+            }
+            return bands;
+        }
+
         private OfficeChartSnapshot CreateRenderSnapshot(double? width, double? height, OfficeChartFidelity fidelity,
             List<OfficeDiagnostic> diagnostics, out ExcelChartInfo info) {
             if (!TryGetSnapshot(fidelity, out info, out string? unsupportedReason)) {

@@ -8,7 +8,7 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
-    /// Writes one worksheet chart as a BIFF8 chart substream: column, bar, line, area, pie, doughnut, scatter, bubble, radar and stock charts with their
+    /// Writes one worksheet chart as a BIFF8 chart substream: column, bar, line, area, pie, doughnut, scatter, bubble, radar, stock and surface charts, flat or 3-D, with their
     /// titles, axes, legend, labels, trendlines, error bars, data table, colors and the values they were last drawn from.
     /// </summary>
     internal sealed partial class LegacyXlsChartWriter {
@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private readonly Resources _resources;
         private readonly ExcelDocument _document;
+        private readonly ExcelChart _source;
         private readonly OfficeXmlNode _chartSpace, _chart, _plot, _scheme;
         private readonly double _width, _height;
         private readonly MemoryStream _stream = new();
@@ -27,6 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private LegacyXlsChartWriter(ExcelChart chart, Resources resources, double width, double height) {
             _resources = resources;
             _document = chart.Document;
+            _source = chart;
             _chartPart = chart.ChartPart.AsChartPart();
             _chartSpace = chart.ChartPart.Root;
             _chart = _chartSpace.Child(C, "chart");
@@ -40,17 +42,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>The workbook tables a chart refers to.</summary>
         internal sealed record Resources(LegacyXlsFontTable Fonts, LegacyXlsStyleTable Styles, LegacyXlsFormulaNameIndex Names, int SheetCount, OfficeXmlNode ColorScheme);
 
-        private sealed record Group(OfficeXmlNode Node, bool IsSecondary, OfficeXmlNode CategoryAxis, OfficeXmlNode ValueAxis) {
-            internal string Kind => Node.LocalName;
+        private sealed record Group(OfficeXmlNode Node, bool IsSecondary, OfficeXmlNode CategoryAxis, OfficeXmlNode ValueAxis, OfficeXmlNode SeriesAxis = default) {
+            /// <summary>The kind of chart, which is the same for flat and 3-D ones.</summary>
+            internal string Kind { get; } = Node.LocalName.Replace("3DChart", "Chart");
 
-            internal bool IsRound => Kind is "pieChart" or "doughnutChart";
+            internal bool IsSolid { get; } = OfficeOpenXmlChartThreeD.IsThreeD(Node);
+
+            internal bool IsRound => Kind is "pieChart" or "doughnutChart" or "ofPieChart";
 
             internal bool IsXY => Kind is "scatterChart" or "bubbleChart";
 
             internal bool IsFilledRadar => Kind == "radarChart" && Node.ChildVal(C, "radarStyle") == "filled";
 
             /// <summary>Whether its series are lines with markers.</summary>
-            internal bool DrawsLines => Kind is "lineChart" or "stockChart" or "scatterChart" || Kind == "radarChart" && !IsFilledRadar;
+            internal bool DrawsLines => Kind == "lineChart" && !IsSolid || Kind is "stockChart" or "scatterChart" || Kind == "radarChart" && !IsFilledRadar;
         }
 
         private sealed record Reference(byte[] Tokens, int Count, OfficeXmlNode Cache, bool IsText);
@@ -90,15 +95,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? primaryAxis = null;
             foreach (OfficeXmlNode node in _plot.Children()) {
                 if (node.NamespaceId != C || !node.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
-                string? name = node.LocalName switch {
-                    "barChart" or "lineChart" or "areaChart" or "pieChart" or "scatterChart" or "doughnutChart" or "bubbleChart" or "radarChart" or "stockChart" => null,
-                    "surfaceChart" or "surface3DChart" => "a surface chart",
-                    "ofPieChart" => "a pie-of-pie or bar-of-pie chart",
-                    _ => "a 3-D chart"
-                };
-                if (name != null) return name;
-                OfficeXmlNode[] axes = node.Children(C, "axId").ToList().Select(id => FindAxis(id.Val())).ToArray();
-                bool isPie = node.LocalName is "pieChart" or "doughnutChart";
+                if (node.LocalName is not ("barChart" or "lineChart" or "areaChart" or "pieChart" or "scatterChart" or "doughnutChart" or "bubbleChart" or "radarChart" or "stockChart" or "ofPieChart")
+                    && !OfficeOpenXmlChartThreeD.IsThreeD(node)) return "an unknown kind of chart";
+                OfficeXmlNode[] allAxes = node.Children(C, "axId").ToList().Select(id => FindAxis(id.Val())).ToArray();
+                OfficeXmlNode[] axes = allAxes.Where(axis => axis.LocalName != "serAx").ToArray();
+                bool isPie = node.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
                 if (!isPie && (axes.Length < 2 || axes[0].IsNone || axes[1].IsNone)) return "missing axes";
                 // The axes can be listed in either order.
                 if (!isPie && node.LocalName is not ("scatterChart" or "bubbleChart") && axes[0].LocalName == "valAx" && axes[1].LocalName != "valAx") Array.Reverse(axes, 0, 2);
@@ -107,14 +108,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     primaryAxis ??= axes[1].ChildVal(C, "axId");
                     isSecondary = axes[1].ChildVal(C, "axId") != primaryAxis;
                 }
-                _groups.Add(new Group(node, isSecondary, isPie ? default : axes[0], isPie ? default : axes[1]));
+                _groups.Add(new Group(node, isSecondary, isPie ? default : axes[0], isPie ? default : axes[1],
+                    isPie ? default : allAxes.FirstOrDefault(axis => axis.LocalName == "serAx")));
             }
             if (_groups.Count == 0) return "no chart type";
             // A series names its group by its place in the file, where the groups of the secondary axes come last.
             Group[] placed = _groups.OrderBy(group => group.IsSecondary).ToArray();
             _groups.Clear();
             _groups.AddRange(placed);
-            if (_groups.Count > 1 && _groups.Any(group => group.IsRound || group.IsXY || group.Kind == "radarChart" || IsHorizontal(group))) return "a combination other than columns, lines and areas";
+            if (_groups.Count > 1 && _groups.Any(group => group.IsSolid || group.IsRound || group.IsXY || group.Kind == "radarChart" || IsHorizontal(group))) return "a combination other than columns, lines and areas";
+            if (_groups[0].Kind == "ofPieChart" && _groups[0].Node.Children(C, "ser").ToList().Count > 1) return "a pie-of-pie or bar-of-pie chart with more than one series";
             if (_groups.GroupBy(group => (group.Kind == "stockChart" ? "lineChart" : group.Kind, group.IsSecondary)).Any(same => same.Count() > 1)) return "two groups of the same chart type on one axis";
             return null;
         }
@@ -248,6 +251,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WritePosition(2, 2, x, y, width, height);
             EnterBlock(AxisGroupBlock, 0, isSecondary ? 1 : 0);
             if (first.CategoryAxis.Exists) WriteAxes(first, isSecondary);
+            if (first.IsSolid && (ReadFill(_plot.Child(C, "spPr"), null) != null || ReadLine(_plot.Child(C, "spPr"), null).Color != null)) Lose("fill and border behind a 3-D plot area");
             for (int index = 0; index < _groups.Count; index++) {
                 if (_groups[index].IsSecondary == isSecondary) WriteGroup(_groups[index], index);
             }
@@ -306,6 +310,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     WriteRecord(0x1017, -(node.Child(C, "overlap").Int32Val() ?? 0), node.Child(C, "gapWidth").Int32Val() ?? 150,
                         (IsHorizontal(group) ? 1 : 0) | (isStacked ? 2 : 0) | (isPercent ? 4 : 0));
                     break;
+                case "ofPieChart":
+                    WriteSplitPie(node);
+                    break;
+                case "surfaceChart":
+                    // Filled with light and shade, or a net of lines.
+                    WriteRecord(0x103f, IsOn(node.Child(C, "wireframe")) ? 2 : 3);
+                    break;
                 case "lineChart" or "stockChart":
                     WriteRecord(0x1018, (isStacked ? 1 : 0) | (isPercent ? 2 : 0));
                     break;
@@ -313,7 +324,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     WriteRecord(0x101a, (isStacked ? 1 : 0) | (isPercent ? 2 : 0));
                     break;
                 case "pieChart" or "doughnutChart":
-                    WriteRecord(0x1019, node.Child(C, "firstSliceAng").Int32Val() ?? 0, group.Kind == "pieChart" ? 0 : node.Child(C, "holeSize").Int32Val() ?? 50,
+                    // Excel takes the turn of a 3-D pie from here, other programs from the record of its view.
+                    WriteRecord(0x1019, group.IsSolid ? (int)Math.Round(OfficeOpenXmlChartThreeD.Read(_plot, _scheme)?.Rotation ?? 0d) : node.Child(C, "firstSliceAng").Int32Val() ?? 0, group.Kind == "pieChart" ? 0 : node.Child(C, "holeSize").Int32Val() ?? 50,
                         ShowsLeaderLines(group) ? 2 : 0);
                     break;
                 case "radarChart":
@@ -328,9 +340,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
             }
             WriteRecord(0x1022, 0, 0, 0, 0, 0x000f);
+            MemoryStream? view = group.IsSolid ? WriteView(group) : null;
             EnterBlock(ChartGroupBlock, 0, group.IsSecondary ? 1 : 0);
             if (index == 0) WriteLegend();
             WriteGroupLines(group);
+            if (view?.Length > 0) {
+                OpenBlocks();
+                WriteRecord(0x089e, BuildTokens(0x37, view));
+            }
             LeaveBlock();
             End();
         }
@@ -361,7 +378,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Write("hiLowLines", 1, 1);
             Write("serLines", 2, 3);
             // Leader lines that look as usual need only the flag of the group.
-            if (ShowsLeaderLines(group) && _series.Where(series => _groups[series.Group] == group).Select(series => LabelsOf(series.Node).Child(C, "leaderLines"))
+            if (group.Kind != "ofPieChart" && ShowsLeaderLines(group) && _series.Where(series => _groups[series.Group] == group).Select(series => LabelsOf(series.Node).Child(C, "leaderLines"))
                     .FirstOrDefault(lines => lines.Exists) is var leaders && leaders.Exists) WriteStroke(leaders, 3, 2);
             if (group.Kind == "stockChart") {
                 // Excel takes lines for a stock chart when the look that the series start from has neither lines nor markers.
@@ -374,6 +391,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(0x1009, 0, 0, 0, 0, 0, 0, 0x4d, 0x4d, 60, 0);
                 End();
             }
+            WriteGroupShape(group);
             foreach ((int context, Line line, byte[] record) in exact) WriteExactLine(context, line, record);
 
             void Write(string name, int id, int context) {
@@ -399,6 +417,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             EnterBlock(SeriesBlock, 0, index);
             WriteSeriesFormat(series, index);
             WriteRecord(0x1045, series.Group);
+            if (index == 0 && _groups[series.Group].Kind == "surfaceChart") WriteHiddenBands();
             LeaveBlock();
             End();
         }
@@ -434,6 +453,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int index = 0; index < _extras.Count; index++) WriteCachedPoints(_extras[index].Amounts, _series.Count + index);
             WriteRecord(0x1065, 3);
             for (int index = 0; index < _series.Count; index++) WriteCachedPoints(_series[index].Sizes, index);
+        }
+
+        private static double[] ReadNumbers(Reference reference) {
+            var numbers = new double[reference.Count];
+            foreach (OfficeXmlNode point in reference.Cache.Children(C, "pt")) {
+                if (OfficeXmlViewValues.ParseUInt32(point.Attribute("idx")) is uint row && row < numbers.Length
+                    && double.TryParse(point.ChildText(C, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && !double.IsNaN(value)) numbers[row] = value;
+            }
+            return numbers;
         }
 
         private void WriteCachedPoints(Reference? reference, int series) {
