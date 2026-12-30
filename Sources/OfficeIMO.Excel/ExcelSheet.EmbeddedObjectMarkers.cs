@@ -9,9 +9,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Counts the embedded OLE objects declared by the worksheet.</summary>
         internal int CountOleObjects() => _excelDocument.ExecuteReadWithoutMaterializing(() => CountOleObjects(ViewWorksheetRoot));
 
-        /// <summary>The pictures of the embedded objects, for outputs that draw the worksheet.</summary>
-        internal IReadOnlyList<ExcelObjectPreview> GetObjectPreviews() =>
-            _excelDocument.ExecuteReadWithoutMaterializing(() => ExcelObjectPreview.Read(this, ExcelPartRef.WorksheetForMetadata(this)));
+        /// <summary>The pictures of the embedded objects, for outputs that draw the worksheet. Those without a place on it are named in <paramref name="broken"/>.</summary>
+        internal IReadOnlyList<ExcelObjectPreview> GetObjectPreviews(List<string>? broken = null) =>
+            _excelDocument.ExecuteReadWithoutMaterializing(() => ExcelObjectPreview.Read(this, ExcelPartRef.WorksheetForMetadata(this), broken));
 
         /// <summary>
         /// Counts the form and ActiveX controls of the worksheet. Older workbooks describe their buttons and check boxes

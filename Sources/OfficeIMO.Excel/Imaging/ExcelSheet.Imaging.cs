@@ -599,6 +599,7 @@ namespace OfficeIMO.Excel {
                 }
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (image.HasBrokenAnchor) continue;
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {
                         ExpandAbsolute(ExcelImageExportLimits.OffsetPixels(absoluteX), ExcelImageExportLimits.OffsetPixels(absoluteY),
                             ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), image.Rotation);

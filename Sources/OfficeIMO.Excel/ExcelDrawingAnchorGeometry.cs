@@ -55,6 +55,10 @@ namespace OfficeIMO.Excel {
                 return twoCellEmu;
             }
 
+            return GetStoredExtent(anchor, transform, horizontal);
+        }
+
+        private static long GetStoredExtent(OfficeXmlNode anchor, OfficeXmlNode transform, bool horizontal) {
             string attribute = horizontal ? "cx" : "cy";
             long? anchorExtent = anchor.Child(Xdr, "ext").Int64Attribute(attribute);
             if (anchorExtent.HasValue && anchorExtent.Value > 0) {
@@ -67,13 +71,40 @@ namespace OfficeIMO.Excel {
             return shapeExtent.HasValue && shapeExtent.Value > 0 ? shapeExtent.Value : 0L;
         }
 
+        internal const string BrokenAnchorReason = "its anchor lies outside the worksheet";
+
+        /// <summary>
+        /// Whether an anchor has no place on a worksheet: it starts after the last row or column, or an offset, position or
+        /// size that is used is larger than any drawing can have.
+        /// </summary>
+        internal static bool IsBroken(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart) {
+            static bool StartsAfter(string? text, int limit) =>
+                int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= limit;
+            static bool IsFar(OfficeXmlNode node, string first, string second) =>
+                ExcelImageExportLimits.IsOutOfRange(node.Attribute(first)) || ExcelImageExportLimits.IsOutOfRange(node.Attribute(second));
+            OfficeXmlNode start = anchor.Child(Xdr, "from");
+            if (StartsAfter(start.ChildText(Xdr, "row"), ExcelA1.MaxRows) || StartsAfter(start.ChildText(Xdr, "col"), ExcelA1.MaxColumns)
+                || !HasReadableOffsets(anchor, "colOff") || !HasReadableOffsets(anchor, "rowOff")
+                || IsFar(anchor.Child(Xdr, "pos"), "x", "y") || IsFar(anchor.Child(Xdr, "ext"), "cx", "cy")) return true;
+            if (!IsFar(transform.Child(A, "ext"), "cx", "cy")) return false;
+            // A drawing that ends in a cell takes its size from the cells instead.
+            return IsGrouped(transform)
+                || !TryGetTwoCellAnchorSizeEmu(anchor, drawingsPart, true, null, out _) && ExcelImageExportLimits.IsOutOfRange(GetStoredExtent(anchor, transform, true))
+                || !TryGetTwoCellAnchorSizeEmu(anchor, drawingsPart, false, null, out _) && ExcelImageExportLimits.IsOutOfRange(GetStoredExtent(anchor, transform, false));
+        }
+
+        /// <summary>Whether the offsets of the starting and ending cell are in the range that Office keeps for drawings.</summary>
+        internal static bool HasReadableOffsets(OfficeXmlNode anchor, string name) =>
+            !ExcelImageExportLimits.IsOutOfRange(anchor.Child(Xdr, "from").ChildText(Xdr, name))
+            && !ExcelImageExportLimits.IsOutOfRange(anchor.Child(Xdr, "to").ChildText(Xdr, name));
+
         /// <summary>
         /// The width and height of the drawing itself, before it is turned. A drawing in a group has its size in its own
         /// transform; the anchor belongs to the outermost group.
         /// </summary>
         internal static (long Width, long Height) GetFrameSizeEmu(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart,
             ExcelWorksheetGeometryIndex? geometry = null) {
-            if (IsGrouped(anchor, transform)) {
+            if (IsGrouped(transform)) {
                 OfficeXmlNode extents = transform.Child(A, "ext");
                 return (extents.Int64Attribute("cx") ?? 0L, extents.Int64Attribute("cy") ?? 0L);
             }
@@ -82,9 +113,15 @@ namespace OfficeIMO.Excel {
             return IsQuarterTurned(transform) ? (height, width) : (width, height);
         }
 
-        // The transform sits in the shape properties of a drawing that is either the anchor's own or in a group.
-        private static bool IsGrouped(OfficeXmlNode anchor, OfficeXmlNode transform) =>
-            transform.Exists && transform.Parent.Parent.Parent != anchor;
+        // The transform sits in the shape properties of a drawing, or in a graphic frame itself. A drawing that is not in a
+        // group can still be wrapped in compatibility markup.
+        private static bool IsGrouped(OfficeXmlNode transform) {
+            OfficeXmlNode drawing = transform.Parent.Is(Xdr, "graphicFrame") ? transform.Parent : transform.Parent.Parent;
+            for (OfficeXmlNode node = drawing.Parent; node.Exists && !IsAnchor(node); node = node.Parent) {
+                if (node.Is(Xdr, "grpSp")) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// Turns a drawing and keeps its size. A cell anchor keeps its starting cell; an absolute anchor keeps the
@@ -103,7 +140,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void KeepSize(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, bool quarterTurned, Action change) {
-            if (IsGrouped(anchor, transform) || IsQuarterTurned(transform) == quarterTurned) {
+            if (IsGrouped(transform) || IsQuarterTurned(transform) == quarterTurned) {
                 change();
                 return;
             }
@@ -135,7 +172,7 @@ namespace OfficeIMO.Excel {
                 width = OfficeLength.Emus(GetExtentCx(anchor, transform, drawingsPart));
                 height = OfficeLength.Emus(GetExtentCy(anchor, transform, drawingsPart));
             }
-            if (!IsGrouped(anchor, transform) && IsQuarterTurned(transform)) {
+            if (!IsGrouped(transform) && IsQuarterTurned(transform)) {
                 var frame = SwapForQuarterTurn((x.ToEmus(), y.ToEmus(), width.ToEmus(), height.ToEmus()), transform);
                 x = OfficeLength.Emus(frame.X);
                 y = OfficeLength.Emus(frame.Y);
@@ -326,7 +363,7 @@ namespace OfficeIMO.Excel {
             int from = ParseMarkerIndex(fromMarker.ChildText(Xdr, indexName));
             int to = ParseMarkerIndex(toMarker.ChildText(Xdr, indexName));
             int maximumMarker = horizontal ? 16384 : 1048576;
-            if (!ExcelImageExportLimits.IsValidMarkerSpan(from, to, maximumMarker) || to < from) {
+            if (!ExcelImageExportLimits.IsValidMarkerSpan(from, to, maximumMarker) || to < from || !HasReadableOffsets(anchor, offsetName)) {
                 return false;
             }
 
@@ -340,7 +377,7 @@ namespace OfficeIMO.Excel {
                     : geometry.GetRowLength(index + 1).ToEmus();
             }
             sizeEmu += (decimal)toOffset - fromOffset;
-            emu = checked((long)Math.Max(1M, sizeEmu));
+            emu = (long)Math.Max(1M, sizeEmu);
             return true;
         }
 
