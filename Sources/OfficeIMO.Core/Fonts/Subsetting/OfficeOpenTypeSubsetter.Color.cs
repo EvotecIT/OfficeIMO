@@ -226,7 +226,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
             if (list == 0) return Array.Empty<byte>();
             var kept = new SortedDictionary<int, int>();
             for (int index = 0, count = Offset32(_colr, list + 1); index < count; index++) {
-                _font.Work();
+                _font.Work(1 + _roots.Count);
                 int record = checked(list + 5 + index * 7);
                 int start = UInt16(_colr, record), end = UInt16(_colr, record + 2);
                 foreach (int glyph in _roots.Keys) {

@@ -5,8 +5,10 @@ namespace OfficeIMO.Drawing;
 /// <summary>The characters a font subset has to draw, including those that a text shaper uses in their place.</summary>
 internal sealed class OfficeFontSubsetText {
     private readonly HashSet<int> _scalars = new HashSet<int> {
-        // Spaces, hyphens, joiners and the dotted circle can stand in for other characters.
-        ' ', '-', 0x00A0, 0x00AD, 0x2010, 0x2011, 0x200C, 0x200D, 0x25CC
+        // Spaces, hyphens, joiners, the ellipsis and the dotted circle can stand in for other characters.
+        ' ', '-', 0x00A0, 0x00AD, 0x2010, 0x2011, 0x200C, 0x200D, 0x2026, 0x25CC,
+        // Browsers measure these where the font does not state its x-height, cap height or digit width.
+        'x', 'H', '0'
     };
     private readonly HashSet<(int Scalar, int Selector)> _sequences = new HashSet<(int, int)>();
 
@@ -15,6 +17,13 @@ internal sealed class OfficeFontSubsetText {
 
     /// <summary>Characters followed by a variation selector.</summary>
     internal IEnumerable<(int Scalar, int Selector)> VariationSequences => _sequences;
+
+    /// <summary>Capitals that a browser draws, at a smaller size, as the small capitals a font does not have.</summary>
+    internal static string GetCapitals(string text) {
+        // The compatibility decomposition splits letters whose capital is several letters, such as the ligature fi.
+        string valid = ReplaceLoneSurrogates(text);
+        return (valid + Normalize(valid, NormalizationForm.FormKD)).ToUpperInvariant().Replace("\u00DF", "SS").Replace('\u0131', 'I');
+    }
 
     internal void Add(string text) {
         if (!AddScalars(text, collectSequences: true)) return;
@@ -43,6 +52,8 @@ internal sealed class OfficeFontSubsetText {
     /// <summary>All characters to keep, for a font that maps the characters <paramref name="isMapped"/> accepts.</summary>
     internal HashSet<int> Expand(Func<int, bool> isMapped) {
         var scalars = new HashSet<int>(_scalars);
+        // A figure space is as wide as a digit and a punctuation space as a period.
+        if (scalars.Contains(0x2008)) scalars.UnionWith(new int[] { '.', ',' });
         bool complex = false, thai = false;
         foreach (int scalar in _scalars) {
             complex |= scalar >= 0x0590;

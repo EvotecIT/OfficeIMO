@@ -864,6 +864,26 @@ public class VisioImageExport {
         Assert.Contains(XElement.Parse(named).Descendants().Attributes("font-family"), family => family.Value.IndexOf("Scoped Visio", StringComparison.Ordinal) >= 0);
     }
 
+    // Browsers draw small capitals from the capital letters of a font that has no smcp feature.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SmallCapsEmbedTheCapitalsTheyAreDrawnFrom(bool smallCaps) {
+        using MemoryStream package = new();
+        VisioPage page = VisioDocument.Create(package).AddPage("Caps").Size(OfficeLength.Inches(3), OfficeLength.Inches(1.5));
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(1.5), OfficeLength.Inches(0.75), OfficeLength.Inches(2.4), OfficeLength.Inches(0.7), "stra\u00DFe");
+        shape.TextStyle = new VisioTextStyle { FontFamily = "Caps", FontSize = OfficeLength.Points(18D), SmallCaps = smallCaps };
+        var options = new VisioImageExportOptions();
+        options.Fonts.Add("Caps", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+
+        byte[] svg = page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes;
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+        OfficeFontFace face = Assert.Single(drawing!.Fonts.Faces);
+        Assert.True(face.Covers("stra\u00DFe"));
+        Assert.Equal(smallCaps, face.Covers("STRASSE"));
+    }
+
     [Fact]
     public void DirectVisioExportAppliesFontLossPolicyBeforeReturning() {
         using MemoryStream package = new();

@@ -31,7 +31,7 @@ internal static partial class OfficeDrawingSvgExporter {
             string text = string.Concat(element.DescendantNodes().OfType<XText>()
                 .Where(node => node.Ancestors().First(ancestor => ancestor.Name.LocalName is "text" or "tspan") == element)
                 .Select(static node => node.Value));
-            bool optionalFeatures = false;
+            bool optionalFeatures = false, capitals = false;
             string? families = null;
             OfficeFontFaceDescriptor? request = OfficeFontFaceDescriptor.Regular;
             foreach (XElement scope in element.AncestorsAndSelf().Reverse()) {
@@ -40,6 +40,7 @@ internal static partial class OfficeDrawingSvgExporter {
                 foreach (XAttribute attribute in scope.Attributes()) {
                     if (attribute.Name.Namespace != XNamespace.None) continue;
                     optionalFeatures |= ChangesFeatures(attribute.Name.LocalName);
+                    capitals |= IsVariant(attribute.Name.LocalName);
                     Apply(attribute.Name.LocalName, attribute.Value, parent, ref families, ref request);
                 }
                 // Declarations in a style attribute override presentation attributes.
@@ -50,10 +51,13 @@ internal static partial class OfficeDrawingSvgExporter {
                     if (colon <= 0) continue;
                     string name = declaration.Substring(0, colon).Trim().ToLowerInvariant();
                     optionalFeatures |= ChangesFeatures(name);
+                    capitals |= IsVariant(name);
                     Apply(name, declaration.Substring(colon + 1), parent, ref families, ref request);
                 }
             }
             if (_all || families == null) return;
+            // A viewer draws small capitals from the capital letters when the font has none of its own.
+            if (capitals) text += OfficeFontSubsetText.GetCapitals(text);
             List<string> names = OfficeFontFamilyParser.Parse(families);
             foreach (string family in names) {
                 if (!_matched.TryGetValue((family, request), out List<OfficeFontFace>? faces)) {
@@ -75,12 +79,16 @@ internal static partial class OfficeDrawingSvgExporter {
                 var key = (face, IsResourceFamily(face, family));
                 if (!_texts.TryGetValue(key, out OfficeFontSubsetText? characters)) _texts.Add(key, characters = new OfficeFontSubsetText());
                 characters.Add(text);
+                // Turkish and Azerbaijani text has a dotted capital.
+                if (capitals && text.IndexOf('i') >= 0) characters.Add("\u0130");
                 characters.UsesOptionalFeatures |= optionalFeatures;
             }
         }
 
         private static bool ChangesFeatures(string property) =>
-            property == "font-feature-settings" || property.StartsWith("font-variant", StringComparison.Ordinal);
+            property == "font-feature-settings" || IsVariant(property);
+
+        private static bool IsVariant(string property) => property.StartsWith("font-variant", StringComparison.Ordinal);
 
         private static bool IsResourceFamily(OfficeFontFace face, string family) =>
             string.Equals(face.ResourceFamilyName, family, StringComparison.OrdinalIgnoreCase);

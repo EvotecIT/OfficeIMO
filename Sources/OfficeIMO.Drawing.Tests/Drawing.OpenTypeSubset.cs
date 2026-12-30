@@ -98,6 +98,18 @@ public sealed class DrawingOpenTypeSubsetTests {
         Assert.Same(font, Subset(font, "Office"));
     }
 
+    // Viewers also draw or measure characters that the text does not have.
+    [Theory]
+    [InlineData("abc", "-\u2026x0H")]
+    [InlineData("\u00E9", "e")]
+    [InlineData("e\u0301", "\u00E9")]
+    public void SubsetKeepsCharactersThatViewersChoose(string text, string chosen) {
+        OfficeOpenTypeReader subset = OfficeOpenTypeReader.TryCreate(Subset(Asset("Carlito-Regular.ttf"), text))!;
+
+        Assert.True(subset.HasGlyphs(chosen));
+        Assert.False(subset.HasGlyphs("q"));
+    }
+
     // A language system can require a feature that is optional by its tag, here in the second script only.
     [Theory]
     [InlineData(false)]
