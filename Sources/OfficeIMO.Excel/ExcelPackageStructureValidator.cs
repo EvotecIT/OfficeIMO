@@ -256,9 +256,10 @@ namespace OfficeIMO.Excel {
         private static bool IsKnownPivotChartOptions(OfficeXmlNode options) {
             string[] buttons = { "dropZoneFilter", "dropZoneCategories", "dropZoneData", "dropZoneSeries", "dropZonesVisible" };
             int next = 0;
+            if (options.Attributes().Count > 0) return false;
             foreach (OfficeXmlNode button in options.Children()) {
                 int index = Array.IndexOf(buttons, button.LocalName, next);
-                if (index < 0 || button.FirstChild.Exists || !button.Is(options.NamespaceUri, button.LocalName)
+                if (index < 0 || button.FirstChild.Exists || button.Attributes().Any(attribute => attribute.LocalName != "val" || attribute.NamespaceUri.Length > 0) || !button.Is(options.NamespaceUri, button.LocalName)
                     || button.Attribute("val") is not (null or "0" or "1" or "true" or "false")) return false;
                 next = index + 1;
             }

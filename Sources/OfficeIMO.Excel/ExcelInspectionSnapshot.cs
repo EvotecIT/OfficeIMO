@@ -298,12 +298,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The note of a cell, unless it only stands behind a thread that <see cref="ThreadedComments"/> has.</summary>
         internal ExcelCommentInfo? NoteOutsideThreads(ExcelCellInfo cell) =>
-            cell.Comment is { } note && ExcelSheet.IsThreadPlaceholder(note)
-                && (_threadCells ??= new HashSet<string>(_threadedComments.Select(message => message.CellReference), StringComparer.OrdinalIgnoreCase))
-                    .Contains(note.CellReference)
-                ? null : cell.Comment;
+            cell.Comment is { } note && (_isBehindThread ??= ExcelSheet.NotesBehind(_threadedComments))(note) ? null : cell.Comment;
 
-        private HashSet<string>? _threadCells;
+        private Func<ExcelCommentInfo, bool>? _isBehindThread;
 
         internal void AddCell(ExcelCellInfo cell) {
             ArgumentNullException.ThrowIfNull(cell);

@@ -106,15 +106,36 @@ public sealed class ExcelTextOutsideCellsTests {
         Assert.Equal(expected, string.Concat(picture.Cells.Single().RichTextRuns.Select(run => run.Text)));
     }
 
+    // Files from other applications and earlier versions can hold both, which the API refuses to write.
+    private static ExcelDocument MoveThreadFromH9ToA1(ExcelDocument source) {
+        using var workbook = new MemoryStream();
+        source.Save(workbook);
+        using (var package = new System.IO.Compression.ZipArchive(workbook, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (System.IO.Compression.ZipArchiveEntry entry in package.Entries.Where(item => item.FullName.EndsWith(".xml", StringComparison.Ordinal)
+                && item.FullName.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0).ToArray()) {
+                using Stream part = entry.Open();
+                System.Xml.Linq.XDocument xml = System.Xml.Linq.XDocument.Load(part);
+                foreach (System.Xml.Linq.XElement comment in xml.Descendants().Where(item => (string?)item.Attribute("ref") == "H9").ToArray()) {
+                    if (comment.Name.LocalName == "threadedComment") comment.SetAttributeValue("ref", "A1");
+                    else comment.Remove();
+                }
+                part.SetLength(0);
+                xml.Save(part);
+            }
+        }
+        return ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
+    }
+
     [Fact]
     public void Html_KeepsANoteBesideAThreadAndLeavesErrorValuesUnformatted() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Report");
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Report");
         sheet.Cell(1, 1).Value("Plain");
         sheet.Cell(2, 1).Formula("1/0").NumberFormat("\"Ref \"@");
-        document.Calculate();
+        created.Calculate();
         sheet.AddComment("A1", "Ownnote", "Cid");
-        sheet.AddThreadedComment("A1", "Threadword", "Ann");
+        sheet.AddThreadedComment("H9", "Threadword", "Ann");
+        using ExcelDocument document = MoveThreadFromH9ToA1(created);
 
         string html = document.ToHtml().ToString();
         Assert.Contains("Ownnote", html);

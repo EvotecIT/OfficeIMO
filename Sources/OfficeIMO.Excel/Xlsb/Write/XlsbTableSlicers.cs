@@ -13,7 +13,7 @@ internal static class XlsbTableSlicers {
     internal static bool Filter(XlsbWorkbook source, uint table, ICollection<uint>? columns = null) {
         using var archive = new ZipArchive(new MemoryStream(source.OriginalPackageBytes, writable: false), ZipArchiveMode.Read);
         if (!XlsbPackageDetector.TryFindWorkbookPart(archive, out string? workbookPart)) return false;
-        var parts = new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = source.MaxPartBytes });
+        var parts = new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = source.MaxPartBytes, MaxPackageBytes = source.MaxPackageBytes });
         var budget = new XlsbRecordReadBudget(source.MaxRecordCount);
         foreach (XlsbPackageRelationship relationship in parts.ReadRelationships(workbookPart!).Values) {
             if (relationship.IsExternal || !relationship.Type.EndsWith("/slicerCache", StringComparison.Ordinal)) continue;

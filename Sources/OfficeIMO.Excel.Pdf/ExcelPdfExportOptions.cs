@@ -149,7 +149,8 @@ namespace OfficeIMO.Excel.Pdf {
         public int? MaxRowsPerSheet { get; set; }
 
         /// <summary>
-        /// Maximum dense worksheet positions retained across all export ranges, including empty cells.
+        /// Maximum used worksheet cells across all export ranges. A bounded read counts every position as used.
+        /// The ranges can span eight times as many positions, so mostly empty ranges also have a limit.
         /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. Raise this only for trusted workbooks with sufficient memory.
         /// </summary>
         public long MaxMaterializedWorksheetCells { get; set; } = DefaultMaxMaterializedWorksheetCells;

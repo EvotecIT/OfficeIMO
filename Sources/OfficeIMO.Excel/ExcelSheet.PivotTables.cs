@@ -202,7 +202,6 @@ namespace OfficeIMO.Excel {
                     pivotFilterList,
                     headerIndex,
                     fieldOptionMap);
-                ValidatePivotFieldScanBudget(r1 + 1, r2, sourceSharedItemRequirements, generatedGroupingFields.Count);
 
                 // Saved records need the type and range of every field, not only of those with shared items.
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
@@ -214,6 +213,9 @@ namespace OfficeIMO.Excel {
                 bool canUseDeferredPivotValues = deferredPivotSource != null
                     && groupingMap.Count == 0
                     && generatedGroupingFields.Count == 0;
+                // Counted before the table goes into the sheet, which then has a cell for each empty value too.
+                sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, sourceSharedItemRequirements, c1, c2, generatedGroupingFields.Count,
+                    effectiveSavePivotCacheRecords, deferredPivotSource);
                 if (deferredPivotSource != null && !canUseDeferredPivotValues) {
                     _excelDocument.MaterializeDeferredDataSetImport();
                 }

@@ -164,6 +164,9 @@ namespace OfficeIMO.Excel {
 
             internal int NextShapeId => _maxId + 1;
 
+            internal bool HasShape(int row, int column) => _shapesByCell.ContainsKey(
+                ((row - 1).ToString(CultureInfo.InvariantCulture), (column - 1).ToString(CultureInfo.InvariantCulture)));
+
             internal void Add(XElement shape) {
                 if (TryGetCellKey(shape, out (string Row, string Column) key)) {
                     if (!_shapesByCell.TryGetValue(key, out List<XElement>? shapes)) {

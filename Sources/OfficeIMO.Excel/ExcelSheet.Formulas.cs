@@ -57,6 +57,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            /// <summary>Returns the recorded depth and starts measuring again, to learn the depth of the next cells alone.</summary>
+            internal int TakeChildDepth() {
+                int depth = MaximumChildDepth;
+                MaximumChildDepth = 0;
+                return depth;
+            }
+
             internal void BlockByDependencyGuard() {
                 DependencyGuardBlocked = true;
             }
