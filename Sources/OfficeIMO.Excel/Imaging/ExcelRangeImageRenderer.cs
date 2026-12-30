@@ -529,12 +529,13 @@ namespace OfficeIMO.Excel {
             OfficeChartData data = new OfficeChartData(
                 snapshot.SourceData.Categories,
                 snapshot.SourceData.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
-                    ? CreateBubbleChartSeries(series).WithLineDetails(series.LineDetails)
+                    ? (CreateBubbleChartSeries(series) with { ShowInLegend = series.ShowInLegend }).WithLineDetails(series.LineDetails)
                     : new OfficeSeries(series.Name, series.Values) {
                         XValues = series.XValues,
                         Color = ResolveArgb(series.SeriesColorArgb),
                         PointColors = ResolvePointColors(series.PointColorArgb),
                         ShowMarkers = series.ShowMarkers,
+                        ShowInLegend = series.ShowInLegend,
                         ConnectLine = series.ConnectLine,
                         MarkerSize = series.MarkerSize,
                         MarkerShape = series.MarkerShape,

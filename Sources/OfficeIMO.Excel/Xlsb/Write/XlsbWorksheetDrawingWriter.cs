@@ -15,8 +15,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const string OfficeRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         internal const string DrawingRelationshipType = OfficeRelationships + "drawing";
 
-        // Relationship types a worksheet drawing graph may use. Anything else (ChartEx, SmartArt, OLE objects, controls,
-        // custom XML) is refused until its XLSB output is proven in Excel.
+        // Relationship types a drawing graph may use. Anything else (OLE objects, controls, custom XML) is refused until its
+        // XLSB output is proven in Excel.
         private static readonly HashSet<string> InternalRelationshipTypes = new HashSet<string>(StringComparer.Ordinal) {
             OfficeRelationships + "image",
             OfficeRelationships + "chart",
@@ -26,6 +26,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "http://schemas.microsoft.com/office/2007/relationships/hdphoto",
             "http://schemas.microsoft.com/office/2011/relationships/chartStyle",
             "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle",
+            // Waterfall, funnel, treemap and the other newer charts.
+            "http://schemas.microsoft.com/office/2014/relationships/chartEx",
+            // SmartArt.
+            OfficeRelationships + "diagramData",
+            OfficeRelationships + "diagramLayout",
+            OfficeRelationships + "diagramQuickStyle",
+            OfficeRelationships + "diagramColors",
+            "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing",
         };
 
         private static readonly HashSet<string> ExternalRelationshipTypes = new HashSet<string>(StringComparer.Ordinal) {
@@ -40,12 +48,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (context.Parts == null) {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add a drawing to worksheet '{context.Sheet.Name}'; save as .xlsx to keep its images and charts.");
             }
-            string drawingPartName = new XlsbPartGraphCopier(context.Parts, InternalRelationshipTypes, ExternalRelationshipTypes,
-                "drawing", $" on worksheet '{context.Sheet.Name}'").Copy(part);
+            string drawingPartName = CreateCopier(context.Parts, $" on worksheet '{context.Sheet.Name}'").Copy(part);
             // Keep the relationship id of the editable model so the adopted package and the model still agree.
             string relationshipId = context.Parts.AddRelationship(DrawingRelationshipType, drawingPartName, worksheet.GetIdOfPart(part));
             records.Drawings.Add(Create(relationshipId));
         }
+
+        /// <summary>Copies a drawing with everything it shows into <paramref name="parts"/>.</summary>
+        internal static XlsbPartGraphCopier CreateCopier(XlsbWorksheetPackageParts parts, string location) =>
+            new XlsbPartGraphCopier(parts, InternalRelationshipTypes, ExternalRelationshipTypes, "drawing", location);
 
         /// <summary>Finds the worksheet drawing part and rejects a drawing reference whose target is unsupported.</summary>
         private static ExcelPartRef Resolve(ExcelSheet sheet, ExcelPartRef worksheet) {

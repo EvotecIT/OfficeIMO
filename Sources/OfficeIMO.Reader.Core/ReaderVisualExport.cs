@@ -42,7 +42,7 @@ public static class ReaderVisualExport {
 
     private static void WriteNullableNumber(Utf8JsonWriter writer, string propertyName, double? value) {
         if (value.HasValue) {
-            writer.WriteNumber(propertyName, value.Value);
+            ReaderJsonWriter.WriteNumber(writer, propertyName, value.Value);
         }
     }
 

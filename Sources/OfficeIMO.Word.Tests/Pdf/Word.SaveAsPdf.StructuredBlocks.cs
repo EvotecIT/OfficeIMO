@@ -1484,8 +1484,9 @@ public partial class Word {
             SetNativeWordChartAxisDeleted(chartSpace.Descendants<CategoryAxis>().First());
             SetNativeWordChartAxisDeleted(chartSpace.Descendants<ValueAxis>().First());
             Legend legend = chartSpace.Descendants<Legend>().First();
+            // Bars are listed from the last series to the first.
             legend.Append(new LegendEntry(
-                new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 0U },
+                new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 1U },
                 new Delete { Val = true }));
         });
 

@@ -29,7 +29,7 @@ public sealed class NewOfficeDocumentReaderCommand : AsyncPSCmdlet {
     /// <summary>Optional OCR provider and execution settings. Implies Ocr.</summary>
     [Parameter] [OfficeOptionsTransformation(typeof(OfficeOcrOptions))] public OfficeOcrOptions? OcrOptions { get; set; }
     /// <summary>Maximum items projected from each mail store; zero means all.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 1000;
+    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 25000;
     /// <summary>Maximum concurrent native document reads.</summary>
     [Parameter] [ValidateRange(1, 64)] public int MaxConcurrentReads { get; set; } = 4;
 

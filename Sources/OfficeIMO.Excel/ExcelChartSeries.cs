@@ -76,6 +76,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Curve and marker details read from the native series for rendering.</summary>
         internal OfficeSeriesLineDetails? LineDetails { get; private set; }
 
+        /// <summary>Whether the legend lists the series.</summary>
+        internal bool ShowInLegend { get; private set; } = true;
+
+        internal ExcelChartSeries WithoutLegendEntry() {
+            var copy = (ExcelChartSeries)MemberwiseClone();
+            copy.ShowInLegend = false;
+            return copy;
+        }
+
         internal ExcelChartSeries WithLineDetails(OfficeSeriesLineDetails? details) {
             var copy = (ExcelChartSeries)MemberwiseClone();
             copy.LineDetails = details;
@@ -110,7 +119,7 @@ namespace OfficeIMO.Excel {
                 SeriesStyle = SeriesStyle,
                 PointStyles = styles,
                 PointExplosions = PointExplosions,
-                HasAutomaticColor = HasAutomaticColor,
+                HasAutomaticColor = HasAutomaticColor, ShowInLegend = ShowInLegend,
                 Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
@@ -121,7 +130,7 @@ namespace OfficeIMO.Excel {
                 SeriesStyle = SeriesStyle,
                 PointStyles = PointStyles,
                 PointExplosions = explosions,
-                HasAutomaticColor = HasAutomaticColor,
+                HasAutomaticColor = HasAutomaticColor, ShowInLegend = ShowInLegend,
                 Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
@@ -145,7 +154,7 @@ namespace OfficeIMO.Excel {
                 SeriesStyle = SeriesStyle,
                 PointStyles = PointStyles,
                 PointExplosions = PointExplosions,
-                HasAutomaticColor = HasAutomaticColor,
+                HasAutomaticColor = HasAutomaticColor, ShowInLegend = ShowInLegend,
                 Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
@@ -217,12 +226,13 @@ namespace OfficeIMO.Excel {
 
         internal OfficeSeries ToShared(OfficeChartType chartType) {
             OfficeChartType? renderKind = ChartType == chartType ? null : ChartType;
-            if (BubbleSizes != null && XValues != null) return ((ExcelRangeImageRenderer.CreateBubbleChartSeries(this) with { ChartType = OfficeChartType.Bubble, AxisGroup = AxisGroup }) with { Trendline = Trendline }).WithErrorBars(ErrorBars).WithLineDetails(LineDetails);
+            if (BubbleSizes != null && XValues != null) return ((ExcelRangeImageRenderer.CreateBubbleChartSeries(this) with { ChartType = OfficeChartType.Bubble, AxisGroup = AxisGroup, ShowInLegend = ShowInLegend }) with { Trendline = Trendline }).WithErrorBars(ErrorBars).WithLineDetails(LineDetails);
             return new OfficeSeries(Name, Values) {
                 XValues = XValues,
                 Color = ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
                 PointColors = ExcelRangeImageRenderer.ResolvePointColors(PointColorArgb),
                 ShowMarkers = ShowMarkers,
+                ShowInLegend = ShowInLegend,
                 ConnectLine = ConnectLine,
                 MarkerSize = Positive(MarkerSize),
                 MarkerShape = MarkerShape,

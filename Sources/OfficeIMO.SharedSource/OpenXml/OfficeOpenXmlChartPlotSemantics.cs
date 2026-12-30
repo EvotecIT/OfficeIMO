@@ -17,13 +17,9 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         OfficeXmlNode plot = chart.Child(NsC, "plotArea");
         layout = layout with { PlotAreaLayout = ReadManualLayout(plot), TitleLayout = ReadManualLayout(chart.Child(NsC, "title")), LegendLayout = ReadManualLayout(chart.Child(NsC, "legend")) };
         layout = layout with { VaryColorsByPoint = !GetPointColoredSeries(plot).IsNone };
-        if (ListsPointsInLegend(plot))
-            layout = layout with {
-                ListsPointsInLegend = true,
-                HiddenCategoryLegendIndexes = layout.HiddenCategoryLegendIndexes ?? chart.Child(NsC, "legend").Children(NsC, "legendEntry").ToList()
-                    .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
-                    .Select(entry => entry.Child(NsC, "idx").UIntVal()).Where(index => index <= int.MaxValue).Select(index => (int)index!.Value).ToArray()
-            };
+        if (ListsPointsInLegend(plot)) layout = layout with { ListsPointsInLegend = true };
+        if (layout.HiddenCategoryLegendIndexes == null && OfficeOpenXmlChartLegendEntries.Read(chart).ListsPoints)
+            layout = layout with { HiddenCategoryLegendIndexes = OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(chart) };
         if (!TryGetPhysicalAxes(plot, out OfficeXmlNode horizontal, out OfficeXmlNode vertical))
             return layout;
         OfficeXmlNode horizontalScale = OfficeOpenXmlChartSecondaryAxis.ResolveScale(plot, horizontal), verticalScale = OfficeOpenXmlChartSecondaryAxis.ResolveScale(plot, vertical);
@@ -111,10 +107,10 @@ internal static class OfficeOpenXmlChartPlotSemantics {
     }
 
     /// <summary>Whether the legend lists the points of the only series: when their colours vary, and for bars also when a
-    /// data point has a fill of its own.</summary>
+    /// data point has a fill of its own. A series with varying colours and a trendline is listed itself, before its trendline.</summary>
     internal static bool ListsPointsInLegend(OfficeXmlNode plot) {
         if (plot.IsNone) return false;
-        if (!GetPointColoredSeries(plot).IsNone) return true;
+        if (GetPointColoredSeries(plot) is { IsNone: false } varied) return varied.Child(NsC, "trendline").IsNone;
         List<OfficeXmlNode> series = FirstSeries(plot, 2);
         if (series.Count != 1 || !series[0].Parent.IsChart("barChart")) return false;
         string own = DescribeFill(series[0]);

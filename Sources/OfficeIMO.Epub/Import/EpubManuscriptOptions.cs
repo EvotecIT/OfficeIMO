@@ -36,7 +36,7 @@ public sealed class EpubManuscriptOptions : OfficeOutputOptions {
     /// <summary>Maximum encoded resource bytes accepted for one manuscript.</summary>
     public long MaxTotalResourceBytes { get; set; } = 50L * 1024 * 1024;
     /// <summary>Maximum distinct resources accepted for one manuscript.</summary>
-    public int MaxResourceCount { get; set; } = 256;
+    public int MaxResourceCount { get; set; } = 2_000;
     /// <summary>
     /// How HTML produced from a Word, Markdown or HTML manuscript source is parsed: base URI, URL policies and limits.
     /// Null uses the HTML defaults; loading a manuscript file sets its base URI to the file and allows only local and data resources.

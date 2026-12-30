@@ -308,9 +308,10 @@ namespace OfficeIMO.Excel {
             for (int i = 0; i < data.Series.Count; i++) {
                 ExcelChartSeries current = data.Series[i];
                 if (styles.TryGetValue(i, out ImageExportSeriesStyle? style)) {
-                    series.Add(current.WithImageExportStyle(style.SeriesColorArgb, style.SeriesLineWidth, style.SeriesLineDashStyle, style.PointColorArgb, style.ShowMarkers, style.ConnectLine, style.MarkerSize.HasValue ? OfficeLength.Points(style.MarkerSize.Value) : (OfficeLength?)null, style.MarkerShape, style.MarkerOutlineColorArgb, style.MarkerOutlineWidth, style.AutomaticColor)
+                    current = current.WithImageExportStyle(style.SeriesColorArgb, style.SeriesLineWidth, style.SeriesLineDashStyle, style.PointColorArgb, style.ShowMarkers, style.ConnectLine, style.MarkerSize.HasValue ? OfficeLength.Points(style.MarkerSize.Value) : (OfficeLength?)null, style.MarkerShape, style.MarkerOutlineColorArgb, style.MarkerOutlineWidth, style.AutomaticColor)
                         .WithSeriesStyle(style.SeriesStyle).WithPointStyles(style.PointStyles).WithPointExplosions(style.PointExplosions)
-                        .WithTrendline(style.Trendline).WithErrorBars(style.ErrorBars).WithLineDetails(style.LineDetails));
+                        .WithTrendline(style.Trendline).WithErrorBars(style.ErrorBars).WithLineDetails(style.LineDetails);
+                    series.Add(style.HidesLegendEntry ? current.WithoutLegendEntry() : current);
                     changed = true;
                 } else {
                     series.Add(current);
@@ -324,6 +325,7 @@ namespace OfficeIMO.Excel {
             Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts, OfficeOpenXmlChartSourceFormats.CellReader? cells, Func<OfficeXmlNode, int[]?>? findVisible) {
             var styles = new Dictionary<int, ImageExportSeriesStyle>();
             var automaticColors = new OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext();
+            var legendEntries = OfficeOpenXmlChartLegendEntries.Read(plotArea.Parent);
             OfficeXmlNode scheme = ImageExportColorScheme(workbookPart);
             int seriesOrder = 0;
             // Series of the chart groups under the plot area, the ones the chart data reader returns; a c:ser inside
@@ -352,6 +354,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                style.HidesLegendEntry = legendEntries.HidesSeries(series.Child(C, "idx").UInt32Val() ?? 0U);
                 style.Trendline = ReadImageExportTrendline(series, workbookPart, data.Series[index].Name);
                 style.ErrorBars = ImageExportReadErrorBars(series, scheme, 100000,
                     selectVisibleAmounts);
@@ -1502,6 +1505,8 @@ namespace OfficeIMO.Excel {
         private sealed class ImageExportSeriesStyle {
             internal string? SeriesColorArgb { get; set; }
 
+            internal bool HidesLegendEntry { get; set; }
+
             internal OfficeChartTrendline? Trendline { get; set; }
 
             internal IReadOnlyList<OfficeChartErrorBars>? ErrorBars { get; set; }
@@ -1534,7 +1539,7 @@ namespace OfficeIMO.Excel {
 
             internal double? MarkerOutlineWidth { get; set; }
 
-            internal bool HasAny => LineDetails != null || SeriesStyle != null || PointStyles != null || PointExplosions != null || SeriesColorArgb != null || SeriesLineWidth != null || SeriesLineDashStyle != null || PointColorArgb != null || !ShowMarkers || ConnectLine.HasValue || MarkerSize != null || MarkerShape != null || MarkerOutlineColorArgb != null || MarkerOutlineWidth != null;
+            internal bool HasAny => HidesLegendEntry || Trendline != null || LineDetails != null || SeriesStyle != null || PointStyles != null || PointExplosions != null || SeriesColorArgb != null || SeriesLineWidth != null || SeriesLineDashStyle != null || PointColorArgb != null || !ShowMarkers || ConnectLine.HasValue || MarkerSize != null || MarkerShape != null || MarkerOutlineColorArgb != null || MarkerOutlineWidth != null;
         }
     }
 }

@@ -8,6 +8,8 @@ public sealed partial class OfficeDocumentReader {
     /// Explicit file paths are returned as supplied so callers receive a normal read error for missing or unsupported
     /// files. Folder contents are filtered to registered or explicitly requested extensions. Directory traversal uses
     /// <see cref="ReaderFolderOptions"/> for recursion, ordering, reparse-point handling, and per-folder limits.
+    /// Paths end without a notice when a folder reaches a <see cref="ReaderFolderOptions.MaxFiles"/> that you set; use
+    /// <see cref="EnumerateDocumentPathOutcomes"/> to learn what was left out.
     /// </remarks>
     public IEnumerable<string> EnumerateDocumentPaths(
         IEnumerable<string> paths,

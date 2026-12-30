@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Reader.Ocr"],
+  "description": "An OCR engine that stops answering is given up after three calls in a row, and the text recognized before is kept."
+}

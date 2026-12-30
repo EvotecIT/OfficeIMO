@@ -108,6 +108,7 @@ officeimo workflow batch people.csv --output-directory ./converted --route csv-t
 | Source | Targets |
 |---|---|
 | JSON (`.json`) | JSON Lines, YAML, TOML, XML, CSV, TSV, XLSX |
+| JSON with comments (`.jsonc`), JSON5 (`.json5`) | JSON, JSON Lines, YAML, TOML, XML, CSV, TSV, XLSX |
 | JSON Lines (`.jsonl`, `.ndjson`) | JSON, YAML, TOML, XML, CSV, TSV, XLSX |
 | YAML (`.yaml`, `.yml`) | JSON, JSON Lines, TOML, XML, CSV, TSV, XLSX |
 | TOML (`.toml`) | JSON, JSON Lines, YAML, XML, CSV, TSV, XLSX |

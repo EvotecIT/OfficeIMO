@@ -60,7 +60,17 @@ public sealed partial class OfficeWorkflowRunner {
             if (selector is not null)
                 options.ReadOptions = ResolveOcrReadSelection(options.ReadOptions, selector, source.Inspect(loadOptions, cancellationToken).PageCount, options.MaxPages);
             options.SourceName ??= inputStream!.Name;
-            PdfSearchableOcrReview review = await source.PrepareSearchableOcrAsync(engine, options, cancellationToken).ConfigureAwait(false);
+            PdfSearchableOcrReview review;
+            try {
+                review = await source.PrepareSearchableOcrAsync(engine, options, cancellationToken).ConfigureAwait(false);
+            } catch (PdfOcrIncompleteException incomplete) when (incomplete.SearchableReview != null) {
+                // The recognized pages are worth saving. Each missing one is named, and the summary asks for a review.
+                review = incomplete.SearchableReview;
+                foreach (var failed in incomplete.FailedPages.OrderBy(static page => page.Key))
+                    diagnostics.Add(WorkflowDiagnostics.Create("OcrPageFailed", $"Page {failed.Key} was not recognized: {failed.Value.Message}",
+                        OfficeDiagnosticSeverity.Warning, "recognize",
+                        new Dictionary<string, string> { ["page"] = failed.Key.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+            }
             foreach (var page in review.Ocr.Pages) {
                 foreach (var diagnostic in page.ProviderDiagnostics) {
                     diagnostics.Add(WorkflowDiagnostics.Create((diagnostic.Code == null || string.IsNullOrWhiteSpace(diagnostic.Code)) ? "OcrProviderDiagnostic" : diagnostic.Code,

@@ -44,6 +44,8 @@ using OfficeIMO;
 OfficeConverter.Convert("app.yaml", "app.json");
 ```
 
+Files named `.jsonc` (comments and trailing commas) and `.json5` are read as well. Their comments are dropped by default; `JsonReader` with `CommentHandling = JsonCommentHandling.Allow` keeps those of `.jsonc` in YAML, TOML and XML. `SaveAsJson` can create a file with either extension but does not replace one, because its comments would be lost.
+
 ## Worksheets
 
 A worksheet reads with first-row headers, and path headers such as `address.city` rebuild nested objects. Formulas contribute their cached values.

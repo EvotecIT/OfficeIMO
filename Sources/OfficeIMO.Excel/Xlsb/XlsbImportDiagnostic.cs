@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Xlsb {
         private static readonly HashSet<int> BookkeepingRecords = new() {
             35, 36, 37, 38,                 // wrappers around records of newer Excel versions; what they wrap is checked itself
             128, 135, 136, 153, 155,        // file version, window list, workbook properties (read into the model), recovery state
-            139, 140, 141, 142, 476, 651, 669, // chart sheet view, margins and page settings
+            139, 140, 141, 142,             // the view of a chart sheet in a further window
             426, 427,                       // array and shared formulas, read into the model with their cells
             508, 509, 1131, 1132, 1142, 1143, 2096, 2097, 2098, 2099, // wrappers around table, slicer and timeline styles
             537, 1024, 1025, 1045,          // phonetic settings, row text height, known-font marker, default row text height

@@ -156,7 +156,7 @@ are chosen by the invoking host. See the [Tesseract provider options](https://gi
 
 These commands emit bounded JSON containing status, artifact paths/counts/bytes,
 and diagnostic codes. Document text, recognized words, passwords and provider
-messages are excluded. Defaults limit selection to 100 pages or split parts,
+messages are excluded. Defaults limit selection to 10,000 pages or split parts,
 input to 256 MiB, output to 512 MiB, and raster work to 25 million pixels per page.
 Use the `--max-pages`, `--max-input-bytes`, `--max-output-bytes`, and
 `--max-pixels-per-page` options within the ranges listed by `officeimo pdf --help`.
@@ -438,6 +438,7 @@ officeimo convert document.pages document.pdf
 # Structured data between JSON, JSON Lines, YAML, TOML, XML, CSV, TSV and XLSX
 officeimo convert settings.yaml settings.json
 officeimo convert settings.json settings.toml --require-no-loss
+officeimo convert settings.json5 settings.yaml   # .jsonc and .json5 are read, not written
 officeimo convert response.json items.csv --select data.items --columns id,name,address.city
 officeimo convert people.json people.xml --root-name people
 officeimo convert budget.xlsx budget.json --sheet Summary --range A1:D20
@@ -489,7 +490,7 @@ officeimo tabular convert input.csv output.xlsx
 officeimo tabular convert workbook.xlsb output.tsv --sheet Data
 officeimo tabular convert pipe-delimited.csv output.csv --delimiter '|' --output-delimiter ','
 
-# Query YAML, JSON and TOML with one path grammar
+# Query YAML, JSON (also .jsonc and .json5) and TOML with one path grammar
 officeimo query deployment.yaml 'spec.template.spec.containers[*].image'
 officeimo query Cargo.lock "package[?(@.name == 'serde')].version" --input-format toml --format json
 
@@ -553,9 +554,18 @@ All `convert`, `read`, `reader` and `agent convert` destinations are protected f
 officeimo reader folder ./documents --output-directory ./extracted --target json --continue-on-error
 ```
 
-`--format` selects the files written to the output directory. With
-`--continue-on-error`, the command publishes readable files individually and
-writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
+`--target` selects the files written to the output directory. The command writes
+each readable file as soon as it is done, so a damaged file or an interruption
+never costs the finished ones. Failed files are named on stderr and the command
+returns exit code 5. There is no file limit unless you set `--max-files`; a
+warning tells you when it leaves files out.
+
+To continue an interrupted export, run the same command with `--skip-existing`.
+It reads only the files that have no output yet. An output is skipped because it
+exists, so use `--force` instead when sources changed.
+
+With `--continue-on-error`, the command applies the tighter limits for untrusted
+files and writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
 lists skipped inputs, incomplete extraction, and per-file read or output errors.
 
 Output and asset roots must be outside the input tree, and planned destinations
@@ -584,7 +594,7 @@ writes the error on stderr only.
 - `officeimo html` converts HTML or MHTML to PDF and reports renderer capabilities.
 - `officeimo reader` extracts individual documents or folders as Markdown or JSON and reports supported formats.
 - `officeimo markup` parses, validates, emits, previews, and exports OfficeIMO Markup.
-- Validate configuration with `officeimo config validate values.yaml --schema values.schema.json --format json`. YAML streams report every document in order. Preview a JSON Patch with `officeimo config patch values.yaml --patch scale.json --schema values.schema.json`. Add `--write` to save the patched file after validation succeeds. A write fails if the input changed while the command was running. Use `--merge` for JSON Merge Patch. YAML patch pointers address the first document.
+- Validate configuration with `officeimo config validate values.yaml --schema values.schema.json --format json`. YAML streams report every document in order. TOML, `.json`, `.jsonc` and `.json5` files validate too, and the schema and patch files can use any of the three JSON extensions. Preview a JSON Patch with `officeimo config patch values.yaml --patch scale.json --schema values.schema.json`. Add `--write` to save the patched file after validation succeeds. A write fails if the input changed while the command was running. Use `--merge` for JSON Merge Patch. YAML patch pointers address the first document.
 - `officeimo yaml lint` checks YAML files and folders against yamllint-style rules (text or `officeimo.yaml.lint.v1` JSON, exit code 1 on errors), and `--fix` applies the safe fixes, changing only the repaired lines. `officeimo yaml format` rewrites files in one layout (`--indent`, `--sequences`, `--quotes`, `--line-ending`), with `--write` to replace them and `--check` for CI. Files keep their encoding and byte-order mark.
 - `officeimo agent` returns bounded JSON for inspection, search, selected fetch, conversion, and capability discovery.
 - `officeimo mcp serve --stdio` exposes the compact agent operations to MCP clients.

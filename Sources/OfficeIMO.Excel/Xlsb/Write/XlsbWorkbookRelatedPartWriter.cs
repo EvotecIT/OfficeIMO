@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -23,7 +24,26 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static bool IsCopied(ExcelPartRef part) => part.NormalizedRelationshipType is VbaProjectRelationshipType or CustomXmlRelationshipType
             or XlsbThreadedCommentParts.PersonRelationshipType;
 
-        internal static void Append(ExcelPartRef workbook, XlsbWorksheetPackageParts parts) {
+        /// <summary>
+        /// The VBA project with a document module for each sheet that has none yet, or null when it stays as it is. Changing a
+        /// signed project would break its signature, so such a project stays, and so does one that can't be edited.
+        /// </summary>
+        /// <param name="document">The workbook being written.</param>
+        /// <param name="codeNames">Receives the code names of the new modules by sheet name.</param>
+        internal static byte[]? AddDocumentModules(ExcelDocument document, IDictionary<string, string> codeNames) {
+            ExcelPartRef macros = ExcelPartRef.Workbook(document).FirstPartOfKind(ExcelPartKind.VbaProject);
+            if (macros.IsNone || macros.Parts.Any(static pair => pair.Part.RelationshipType?.IndexOf("vbaProjectSignature", StringComparison.OrdinalIgnoreCase) >= 0)) return null;
+            var sheets = XlsbTabOrder.Read(document).Where(static tab => tab.Part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Chartsheet)
+                .Select(static (tab, index) => new ExcelLegacySheetBindings.Binding(tab.Name, tab.Part, tab.State, index, null)).ToArray();
+            try {
+                return ExcelLegacyVbaHostEditor.AddMissing(macros.ReadAllBytes(), sheets, codeNames);
+            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or InvalidOperationException) {
+                codeNames.Clear();
+                return null;
+            }
+        }
+
+        internal static void Append(ExcelPartRef workbook, XlsbWorksheetPackageParts parts, byte[]? vbaProject = null) {
             foreach (var (id, part) in workbook.Parts) {
                 if (!IsCopied(part)) continue;
                 XlsbWorksheetPackageParts.Snapshot before = parts.Mark();
@@ -35,7 +55,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         return;
                     }
                     string name = new XlsbPartGraphCopier(parts, ChildTypes, new HashSet<string>(),
-                        type == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: true).Copy(part);
+                        type == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: true) { RootContent = type == VbaProjectRelationshipType ? vbaProject : null }.Copy(part);
                     parts.AddRelationship(type, name, id);
                 });
                 if (!written) parts.Restore(before);

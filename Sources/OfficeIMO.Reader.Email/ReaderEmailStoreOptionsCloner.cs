@@ -13,10 +13,9 @@ internal static class ReaderEmailStoreOptionsCloner {
             Query = options?.Query?.Clone(),
             ItemReadOptions = CloneItemReadOptions(options?.ItemReadOptions),
             StreamAttachmentContent = options?.StreamAttachmentContent ?? true,
-            MaxItems = options?.MaxItems ?? 1_000,
             ContinueOnItemError = options?.ContinueOnItemError ?? true,
             ComputeSourceHash = options?.ComputeSourceHash ?? false
-        };
+        }.WithMaxItemsOf(options);
     }
 
     internal static EmailStoreReaderOptions CreateEffective(

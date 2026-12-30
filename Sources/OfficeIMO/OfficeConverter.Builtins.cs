@@ -305,6 +305,7 @@ public static partial class OfficeConverter {
         if (route != null) return route;
         if (settings.RouteId != null)
             throw new ArgumentException("The explicit conversion route must match the source and target filenames.");
+        if (OfficeRelaxedJson.WhyNotWritten(settings.TargetName) is { } reason) throw new NotSupportedException(reason);
         throw new NotSupportedException("No unique executable route matches the input and output. Register the owning adapter or choose RouteId for ambiguous formats.");
     }
 

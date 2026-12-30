@@ -1,3 +1,5 @@
+using OfficeIMO.Json;
+
 namespace OfficeIMO.Reader.Json;
 
 /// <summary>
@@ -87,6 +89,11 @@ internal static class JsonReaderAdapter {
         string extension = TryGetExtension(sourcePath);
         bool declaredLines = extension.Equals(".jsonl", StringComparison.OrdinalIgnoreCase) ||
                              extension.Equals(".ndjson", StringComparison.OrdinalIgnoreCase);
+        if (JsonSyntaxes.FromPath(extension) == JsonSyntax.Json5) {
+            // The limits were applied to the text as written, where a hexadecimal number can be shorter than in JSON.
+            AddRows(ToJson(json, options, cancellationToken), "$", rows, options, cancellationToken);
+            return rows;
+        }
         if (declaredLines && TryReadLines(json, minimumRecords: 1, keepDamagedFirst: false, rows, options, warnings, cancellationToken)) return rows;
         try {
             int nodes = 0;
@@ -144,6 +151,40 @@ internal static class JsonReaderAdapter {
         return true;
     }
 
+    /// <summary>
+    /// Rewrites JSON5 as JSON, so its rows, with number text and repeated names, are those of any other JSON file.
+    /// The limits apply while it is parsed, before any of it is built.
+    /// </summary>
+    private static ReadOnlyMemory<byte> ToJson(ReadOnlyMemory<byte> json5, ReaderJsonOptions options, CancellationToken cancellationToken) =>
+        Encoding.UTF8.GetBytes(CreateParser(json5, JsonSyntax.Json5, options, cancellationToken).RewriteAsJson());
+
+    private static JsonDataParser CreateParser(ReadOnlyMemory<byte> json, JsonSyntax syntax, ReaderJsonOptions options, CancellationToken cancellationToken) {
+        string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(json.ToArray());
+        return new JsonDataParser(text, syntax: syntax) {
+            CancellationToken = cancellationToken,
+            KeepRepeatedNames = true,
+            Limits = new JsonParseLimits(options.MaxDepth, options.MaxNodes, options.MaxScalarLength, static (name, limit) => ReaderLimit.Exceeded(name, limit))
+        };
+    }
+
+    /// <summary>
+    /// Confirms the extension of a <c>.jsonc</c> or <c>.json5</c> file whose content looks like something else, such as
+    /// Markdown because of a comment.
+    /// </summary>
+    internal static bool Probe(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderJsonOptions? jsonOptions, CancellationToken cancellationToken) {
+        JsonSyntax syntax = JsonSyntaxes.FromPath(sourceName);
+        if (syntax == JsonSyntax.Strict) return false;
+        Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, readerOptions.MaxInputBytes, inputLimitProbe: null, cancellationToken, out bool ownsInput);
+        try {
+            CreateParser(ReadUtf8Payload(input, cancellationToken), syntax, Normalize(jsonOptions), cancellationToken).ParseDocument();
+            return true;
+        } catch (Exception exception) when (exception is FormatException or DecoderFallbackException) {
+            return false;
+        } finally {
+            if (ownsInput) input.Dispose();
+        }
+    }
+
     private static bool IsBlank(ReadOnlySpan<byte> line) {
         foreach (byte value in line) if (value is not ((byte)' ' or (byte)'\t' or (byte)'\r')) return false;
         return true;
@@ -161,16 +202,20 @@ internal static class JsonReaderAdapter {
         ReaderJsonOptions options, CancellationToken cancellationToken) {
         try {
             EnforceLimits(json, options, ref nodes, cancellationToken);
-            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
-                AllowTrailingCommas = true,
-                CommentHandling = JsonCommentHandling.Skip,
-                MaxDepth = options.MaxDepth
-            });
-            TraverseJson(document.RootElement, path, rows, cancellationToken);
+            AddRows(json, path, rows, options, cancellationToken);
         } catch (InvalidOperationException exception) {
             // The tokenizer accepts strings with invalid UTF-8 or half a surrogate pair, and only decoding them fails.
             throw new JsonException("A string cannot be decoded.", exception);
         }
+    }
+
+    private static void AddRows(ReadOnlyMemory<byte> json, string path, List<StructuredRow> rows, ReaderJsonOptions options, CancellationToken cancellationToken) {
+        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip,
+            MaxDepth = options.MaxDepth
+        });
+        TraverseJson(document.RootElement, path, rows, cancellationToken);
     }
 
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(

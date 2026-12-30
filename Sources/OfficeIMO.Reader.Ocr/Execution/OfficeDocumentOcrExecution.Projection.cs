@@ -1,11 +1,9 @@
 namespace OfficeIMO.Reader;
 
 public static partial class OfficeDocumentOcrExecutionExtensions {
-    private static void AppendNestedOcrProjection(OfficeDocumentReadResult parent, OfficeDocumentReadResult before,
-        OfficeDocumentReadResult after, string documentId, string? documentPath, string originalVirtualPath, bool appendMarkdown,
+    private static void CollectNestedOcrProjection(List<OfficeDocumentBlock> blocks, List<ReaderChunk> chunks, OfficeDocumentReadResult before,
+        OfficeDocumentReadResult after, string documentId, string? documentPath, string originalVirtualPath,
         CancellationToken cancellationToken) {
-        var blocks = new List<OfficeDocumentBlock>();
-        var chunks = new List<ReaderChunk>();
         // Enrichment can promote the child's pre-existing fallback chunks to blocks and split content at a picture. Its Reader
         // has already projected that content; only the recognized text is new.
         var originalBlocks = new HashSet<OfficeDocumentBlock>(before.Blocks ?? Array.Empty<OfficeDocumentBlock>());
@@ -28,6 +26,10 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             projected.ChunkHash = null; // A new container identity invalidates any chunk hash.
             chunks.Add(projected);
         }
+    }
+
+    // Places the text of all nested documents at once, because every placement rebuilds the parent's content.
+    private static void PlaceNestedOcrProjection(OfficeDocumentReadResult parent, List<OfficeDocumentBlock> blocks, List<ReaderChunk> chunks, bool appendMarkdown) {
         OfficeDocumentOcrEnrichmentExtensions.InheritLogicalOrder(parent.Chunks,
             blocks.Select(static block => block.Location).Concat(chunks.Select(static chunk => chunk.Location)));
         if (blocks.Count > 0) {

@@ -51,7 +51,7 @@ Draw PDF output keeps source page dimensions and uses print-visible layers by de
 DjVu PDF output preserves scan pixels, page sizes and existing searchable text.
 Publisher PDF output keeps source page dimensions and reports fidelity losses.
 Data routes convert between JSON, JSON Lines, YAML, TOML, XML, CSV, TSV and XLSX and report each loss
-on standard error. --select takes the rows from a path such as data.items, --columns fixes the table
+on standard error. JSON input can also be .jsonc (comments, trailing commas) or .json5. --select takes the rows from a path such as data.items, --columns fixes the table
 columns and their order, --root-name names the XML root, and --sheet and --range choose the XLSX cells.
 Apple Office and PDF output use the shared iWork workflow adapter and write structured JSON evidence.
 Apple PDF requires complete editable reconstruction; previews and partial policies are rejected.
@@ -301,7 +301,7 @@ internal sealed class ConvertRoute {
             ".md" or ".markdown" => ConvertOutputFormat.Markdown,
             ".json" => ConvertOutputFormat.Json,
             _ when ConvertRoutes.IsTarget(extension) || extension is ".docx" or ".xlsx" or ".pptx" => ConvertOutputFormat.Route,
-            _ => throw new ConvertUsageException(
+            _ => throw new ConvertUsageException(OfficeIMO.Core.Internal.OfficeRelaxedJson.WhyNotWritten(extension) ??
                 "No conversion route writes '" + (extension.Length == 0 ? "(none)" : extension) + "'. Run 'officeimo convert --help' for the supported routes.")
         };
     }

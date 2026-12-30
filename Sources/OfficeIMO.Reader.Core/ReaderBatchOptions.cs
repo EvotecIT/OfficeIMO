@@ -15,81 +15,30 @@ public sealed class ReaderBatchOptions {
     public int? MaxDegreeOfParallelism { get; set; }
 
     /// <summary>
-    /// Maximum number of input documents accepted by one batch. Default: 500.
+    /// Maximum number of input documents accepted by one batch. There is no limit by default. A batch with more documents
+    /// is refused before the first one is read.
     /// </summary>
-    public int MaxDocuments { get; set; } = 500;
+    public int MaxDocuments { get; set; } = int.MaxValue;
 }
 
 internal static class ReaderBatchExecutor {
-    public static async Task<IReadOnlyList<T>> ExecuteAsync<T>(
-        IEnumerable<string> paths,
-        ReaderBatchOptions? options,
-        int defaultMaxDegreeOfParallelism,
-        int maxDegreeOfParallelismLimit,
-        Func<int, string, CancellationToken, Task<T>> readAsync,
-        Action<T>? onCompleted,
-        CancellationToken cancellationToken) {
-        return await ExecuteCoreAsync(
-            paths,
-            options,
-            defaultMaxDegreeOfParallelism,
-            maxDegreeOfParallelismLimit,
-            readAsync,
-            onCompleted,
-            retainResults: true,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    public static async Task ExecuteAsCompletedAsync<T>(
-        IEnumerable<string> paths,
-        ReaderBatchOptions? options,
-        int defaultMaxDegreeOfParallelism,
-        int maxDegreeOfParallelismLimit,
-        Func<int, string, CancellationToken, Task<T>> readAsync,
-        Action<T> onCompleted,
-        CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(onCompleted);
-        await ExecuteCoreAsync(
-            paths,
-            options,
-            defaultMaxDegreeOfParallelism,
-            maxDegreeOfParallelismLimit,
-            readAsync,
-            onCompleted,
-            retainResults: false,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<IReadOnlyList<T>> ExecuteCoreAsync<T>(
-        IEnumerable<string> paths,
-        ReaderBatchOptions? options,
-        int defaultMaxDegreeOfParallelism,
-        int maxDegreeOfParallelismLimit,
-        Func<int, string, CancellationToken, Task<T>> readAsync,
-        Action<T>? onCompleted,
-        bool retainResults,
-        CancellationToken cancellationToken) {
+    /// <summary>Checks the batch settings and collects the inputs, so a batch that is too large fails before any work.</summary>
+    internal static List<string> CollectInputs(IEnumerable<string> paths, ReaderBatchOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(readAsync);
-        ArgumentOutOfRangeException.ThrowIfLessThan(defaultMaxDegreeOfParallelism, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maxDegreeOfParallelismLimit, 1);
-
-        int maxDocuments = options?.MaxDocuments ?? 500;
+        int maxDocuments = options?.MaxDocuments ?? int.MaxValue;
         if (maxDocuments < 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "MaxDocuments must be greater than 0.");
         }
-
-        int requestedDegree = options?.MaxDegreeOfParallelism ?? defaultMaxDegreeOfParallelism;
-        if (requestedDegree < 1) {
+        if (options?.MaxDegreeOfParallelism < 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "MaxDegreeOfParallelism must be greater than 0 when specified.");
         }
 
-        int degree = Math.Min(requestedDegree, maxDegreeOfParallelismLimit);
-        var inputs = new List<string>(Math.Min(maxDocuments, 256));
+        var inputs = new List<string>();
         foreach (string path in paths) {
             cancellationToken.ThrowIfCancellationRequested();
             if (inputs.Count >= maxDocuments) {
-                throw ReaderLimit.Document("MaxDocuments", maxDocuments, $"Batch input exceeds MaxDocuments ({maxDocuments}).");
+                throw ReaderLimit.Document(nameof(ReaderBatchOptions.MaxDocuments), maxDocuments,
+                    $"Batch input exceeds MaxDocuments ({maxDocuments}). No document was read. Raise MaxDocuments in the batch options to read more.");
             }
             if (string.IsNullOrWhiteSpace(path)) {
                 throw new ArgumentException("Batch paths cannot contain null or empty values.", nameof(paths));
@@ -97,23 +46,27 @@ internal static class ReaderBatchExecutor {
 
             inputs.Add(path);
         }
+        return inputs;
+    }
 
-        if (inputs.Count == 0) {
-            return Array.Empty<T>();
-        }
-
-        T[]? results = retainResults ? new T[inputs.Count] : null;
+    internal static async Task ExecuteAsync(
+        IReadOnlyList<string> inputs,
+        ReaderBatchOptions? options,
+        int maxDegreeOfParallelism,
+        Func<int, string, CancellationToken, Task<ReaderDocumentReadOutcome>> readAsync,
+        Action<ReaderDocumentReadOutcome> onCompleted,
+        CancellationToken cancellationToken) {
+        if (inputs.Count == 0) return;
+        int degree = Math.Min(options?.MaxDegreeOfParallelism ?? maxDegreeOfParallelism, maxDegreeOfParallelism);
         int nextIndex = -1;
-        int workerCount = Math.Min(degree, inputs.Count);
         using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var workers = new Task[workerCount];
+        var workers = new Task[Math.Min(degree, inputs.Count)];
 
-        for (int workerIndex = 0; workerIndex < workerCount; workerIndex++) {
+        for (int workerIndex = 0; workerIndex < workers.Length; workerIndex++) {
             workers[workerIndex] = RunWorkerAsync();
         }
 
         await Task.WhenAll(workers).ConfigureAwait(false);
-        return results ?? Array.Empty<T>();
 
         async Task RunWorkerAsync() {
             try {
@@ -124,9 +77,7 @@ internal static class ReaderBatchExecutor {
                         return;
                     }
 
-                    T result = await readAsync(index, inputs[index], linkedCancellation.Token).ConfigureAwait(false);
-                    if (results != null) results[index] = result;
-                    onCompleted?.Invoke(result);
+                    onCompleted(await readAsync(index, inputs[index], linkedCancellation.Token).ConfigureAwait(false));
                 }
             } catch {
                 linkedCancellation.Cancel();

@@ -1,0 +1,13 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Json",
+    "OfficeIMO.Data.Conversions",
+    "OfficeIMO.Reader.Json",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Conversions, the document reader, `officeimo` data commands and `Convert-OfficeDocument` read JSON with comments (`.jsonc`) and JSON5 (`.json5`), and `config validate` also takes JSON files. In code, use `JsonData.Parse(text, JsonSyntax.Json5)`.",
+  "pr": 5204
+}

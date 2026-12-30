@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
             if (reverseOrder != null || minimum != null || maximum != null || logScale != null || logBase != null) {
                 OfficeXmlNode scaling = EnsureScaling(axis);
                 if (reverseOrder != null) {
-                    ReplaceChild(scaling, scaling.NewVal(C, "orientation", reverseOrder.Value ? "maxMin" : "minMax"));
+                    OfficeOpenXmlChartLegendEntries.Keep(axis.Ancestor(C, "chart"), () => ReplaceChild(scaling, scaling.NewVal(C, "orientation", reverseOrder.Value ? "maxMin" : "minMax")));
                 }
                 if (minimum != null) {
                     ReplaceChild(scaling, scaling.NewVal(C, "min", minimum.Value));

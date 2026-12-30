@@ -42,8 +42,8 @@ public sealed class ReaderNativeBatchInputBudgetTests {
                 ReadDocumentPath = asynchronous ? null : Read,
                 ReadDocumentPathAsync = asynchronous ? (source, options, token) => Task.FromResult(Read(source, options, token)) : null
             }).Build();
-            Exception? error = await Record.ExceptionAsync(() => reader.ReadDocumentsAsync(new[] { path },
-                batchOptions: new ReaderBatchOptions { MaxTotalBytes = 256 }));
+            Exception? error = (await Assert.ThrowsAsync<ReaderBatchReadException>(() => reader.ReadDocumentsAsync(new[] { path },
+                batchOptions: new ReaderBatchOptions { MaxTotalBytes = 256 }))).InnerException;
             Assert.True(entered);
             Assert.NotNull(error);
             if (extension == ".pdf") {

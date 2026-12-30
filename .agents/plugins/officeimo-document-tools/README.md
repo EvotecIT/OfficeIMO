@@ -31,17 +31,20 @@ codex plugin marketplace add EvotecIT/OfficeIMO --ref master --sparse .agents/pl
 codex plugin add officeimo-document-tools@officeimo
 ```
 
-Codex doesn't pass `OFFICEIMO_MCP_ALLOWED_ROOTS` from your environment to a plugin's server, so the server stops at startup until you name the folders in `~/.codex/config.toml`. This entry replaces the plugin's own server entry; the skills keep working:
+The plugin passes `OFFICEIMO_MCP_ALLOWED_ROOTS`, and `DOTNET_ROOT` when it is set, from the environment that starts Codex to the server. For the desktop app, set the variable for your user account rather than in one terminal, then quit and reopen the app.
+
+If the first start is slower than Codex waits, or you want other folders for Codex only, name the server in `~/.codex/config.toml`. This entry replaces the plugin's own server entry; the skills keep working:
 
 ```toml
 [mcp_servers.officeimo]
 command = "dotnet"
 args = ["dnx", "OfficeIMO.Tool@4.1.0", "mcp", "serve", "--stdio", "--yes"]
 env = { OFFICEIMO_MCP_ALLOWED_ROOTS = "/absolute/path/to/documents" }
+env_vars = ["DOTNET_ROOT"]
 startup_timeout_sec = 120
 ```
 
-If .NET is installed outside its default location, also add `env_vars = ["DOTNET_ROOT"]`. Change the version in `args` when you update the plugin.
+Change the version in `args` when you update the plugin.
 
 For a local checkout, use `codex plugin marketplace add /absolute/path/to/OfficeIMO` before installing the same selector. Restart an existing client session after changing plugins or the server environment.
 

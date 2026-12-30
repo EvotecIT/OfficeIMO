@@ -369,6 +369,8 @@ namespace OfficeIMO.Tests {
             DefinedName projectedScopedName = spreadsheet.WorkbookPart.Workbook.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "TotalsLocal");
             Assert.Equal(2U, projectedScopedName.LocalSheetId!.Value);
             Assert.Equal("'Totals'!$A$1", projectedScopedName.Text);
+            // Excel removes all names of a workbook that has a name for a chart sheet.
+            Assert.DoesNotContain(spreadsheet.WorkbookPart.Workbook.DefinedNames!.Elements<DefinedName>(), name => name.Name == "ChartLocal");
         }
 
         [Fact]
@@ -1647,6 +1649,7 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x0085, BuildBoundSheetPayload(0, "Totals"));
                 WriteRecord(stream, 0x0017, BuildExternSheetPayload((0, 2, 2)));
                 WriteRecord(stream, 0x0018, BuildDefinedNamePayload("TotalsLocal", BuildNameRef3dFormula(0, 0, 0), localSheetIndex: 3, hidden: false, builtIn: false));
+                WriteRecord(stream, 0x0018, BuildDefinedNamePayload("ChartLocal", BuildNameRef3dFormula(0, 0, 0), localSheetIndex: 2, hidden: false, builtIn: false));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
                 int dataSheetOffset = checked((int)stream.Position);

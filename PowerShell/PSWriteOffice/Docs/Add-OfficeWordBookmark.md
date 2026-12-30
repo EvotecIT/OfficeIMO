@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Add-OfficeWordBookmark
 ## SYNOPSIS
-Adds a bookmark to the current paragraph.
+Adds a bookmark around the content of the current paragraph.
 
 ## SYNTAX
 ### Default (Default)
@@ -15,7 +15,7 @@ Add-OfficeWordBookmark [-Name] <string> [-Paragraph <WordParagraph>] [-PassThru]
 ```
 
 ## DESCRIPTION
-Adds a bookmark to the current paragraph.
+Cross-references to the bookmark show the text that is in the paragraph when the bookmark is added. On an empty paragraph the bookmark marks the position only.
 
 ## EXAMPLES
 
@@ -24,7 +24,7 @@ Adds a bookmark to the current paragraph.
 Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }
 ```
 
-Creates a bookmark named Intro on the paragraph.
+Creates a bookmark named Intro around the text of the paragraph.
 
 ### EXAMPLE 2
 ```powershell

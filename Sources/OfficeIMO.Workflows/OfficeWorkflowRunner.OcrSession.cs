@@ -18,7 +18,8 @@ public sealed partial class OfficeWorkflowRunner {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(engine);
         if (protectedOutputPaths?.Count > MaxBatchRequestCount) throw new ArgumentException("The protected output list exceeds the session item limit.");
-        string[] retainedOutputs = protectedOutputPaths?.Select(OfficeStorageIdentity.Normalize).ToArray() ?? [];
+        var publishedOutputs = new WorkflowFileIndex();
+        foreach (string retained in protectedOutputPaths ?? []) publishedOutputs.Add(retained);
         if (protectedInputs?.Count > MaxBatchRequestCount) throw new ArgumentException("The protected input list exceeds the session item limit.");
         var retainedInputs = protectedInputs?.Select(input => {
             ArgumentNullException.ThrowIfNull(input);
@@ -36,24 +37,28 @@ public sealed partial class OfficeWorkflowRunner {
         var sources = batch.Select(item => (
             Location: OfficeStorageIdentity.Normalize(item.Pdf?.InputPath ?? item.Image!.InputPath),
             Stream: item.Pdf?.InputStream ?? item.Image?.InputStream)).Concat(retainedInputs).ToArray();
-        string[] protectedSources = sources.Select(item => item.Location).Distinct(StringComparer.Ordinal).ToArray();
         var accesses = sources.Where(item => item.Stream is not null)
             .GroupBy(item => item.Location, StringComparer.Ordinal)
             .Select(group => new WorkflowSourceAccess(group.Key, group.First().Stream!)).ToArray();
+        string[] scopedSources = accesses.Select(access => access.Location).ToArray();
+        var scopedLocations = scopedSources.ToHashSet(StringComparer.Ordinal);
+        var localSources = new WorkflowFileIndex();
+        foreach (string location in sources.Select(item => item.Location).Where(location => !scopedLocations.Contains(location)).Distinct(StringComparer.Ordinal)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            localSources.AddSource(location);
+        }
         var destinations = batch.Select(item => {
             var output = item.Pdf?.OutputStream ?? item.Image?.OutputStream;
             return (Location: OfficeStorageIdentity.Normalize(item.Pdf?.OutputPath ?? item.Image!.OutputPath),
                 PendingName: output?.PrepareDestination is not null ? output.Name : null);
         }).ToArray();
-        for (int index = 0; index < destinations.Length; index++) {
-            for (int previous = 0; previous < index; previous++) {
-                // Deferred children can share a parent location before creation. Actual destinations
-                // are still checked against earlier outputs by the publication guard after creation.
-                if (OfficeStorageIdentity.AreEquivalent(destinations[index].Location, destinations[previous].Location) &&
-                    (destinations[index].PendingName is null || destinations[previous].PendingName is null ||
-                     string.Equals(destinations[index].PendingName, destinations[previous].PendingName, StringComparison.OrdinalIgnoreCase)))
-                    throw new ArgumentException("OCR session outputs must have distinct destinations.");
-            }
+        // Deferred children can share a parent location before creation. Actual destinations
+        // are still checked against earlier outputs by the publication guard after creation.
+        foreach (var shared in destinations.GroupBy(item => OfficeStorageIdentity.GetLocalPath(item.Location) is { } local
+                     ? OfficePathIdentity.GetPathIdentityKey(local) : item.Location, StringComparer.Ordinal)) {
+            string?[] names = shared.Select(item => item.PendingName).ToArray();
+            if (names.Length > 1 && (names.Contains(null) || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length))
+                throw new ArgumentException("OCR session outputs must have distinct destinations.");
         }
         var results = new List<OfficeOcrSessionResult>(batch.Count);
         bool stoppedForUncertainOutput = false;
@@ -70,19 +75,15 @@ public sealed partial class OfficeWorkflowRunner {
             bool dispatched = false;
             try {
                 if (item.Pdf is { } pdf) {
-                    var distinct = new DistinctWorkflowOutputPublicationGuard(pdf.PublicationGuard,
-                        () => retainedOutputs.Concat(results.Where(result => result.OutputPath is not null).Select(result => result.OutputPath!)));
-                    pdf.PublicationGuard = new WorkflowScopedSourcePublicationGuard(distinct,
-                        protectedSources, accesses, pdf.OutputStream, allowMissingLocalSources: true);
+                    pdf.PublicationGuard = new WorkflowScopedSourcePublicationGuard(Separate(pdf.PublicationGuard),
+                        ScopedAndOwn(pdf.InputPath), accesses, pdf.OutputStream, allowMissingLocalSources: true);
                     dispatched = true;
                     var result = await MakePdfSearchableAsync(pdf, engine, cancellationToken).ConfigureAwait(false);
                     results.Add(new(item.Id, result.Status, result.OutputPath, result.Summary, result.Diagnostics, result.Recovery));
                 } else {
                     var image = item.Image!;
-                    var distinct = new DistinctWorkflowOutputPublicationGuard(image.PublicationGuard,
-                        () => retainedOutputs.Concat(results.Where(result => result.OutputPath is not null).Select(result => result.OutputPath!)));
-                    image.PublicationGuard = new WorkflowScopedSourcePublicationGuard(distinct,
-                        protectedSources, accesses, image.OutputStream, allowMissingLocalSources: true);
+                    image.PublicationGuard = new WorkflowScopedSourcePublicationGuard(Separate(image.PublicationGuard),
+                        ScopedAndOwn(image.InputPath), accesses, image.OutputStream, allowMissingLocalSources: true);
                     dispatched = true;
                     var result = await RecognizeImageAsync(image, engine, cancellationToken).ConfigureAwait(false);
                     results.Add(new(item.Id, result.Status, result.OutputPath, result.Summary, result.Diagnostics, result.Recovery));
@@ -92,11 +93,21 @@ public sealed partial class OfficeWorkflowRunner {
                     : cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed,
                     null, error.Message, [WorkflowDiagnostics.Create("OcrSessionItemFailed", error.Message, OfficeDiagnosticSeverity.Error)]));
             }
+            if (results[results.Count - 1].OutputPath is { } publishedOutput) publishedOutputs.Add(publishedOutput);
             stoppedForUncertainOutput = results[results.Count - 1].Status == OfficeWorkflowStatus.Unconfirmed;
             resultsProgress?.Report(results[results.Count - 1]);
             progress?.Report(new OfficeWorkflowProgress(item.Id, "complete", results[results.Count - 1].Summary, 1, (double)(index + 1) / batch.Count));
         }
         return results.AsReadOnly();
+
+        IOfficePublicationGuard Separate(IOfficePublicationGuard? host) =>
+            new SeparateFilePublicationGuard(publishedOutputs, new SeparateFilePublicationGuard(localSources, host));
+
+        // The item's own file is also checked for being replaced while it runs.
+        string[] ScopedAndOwn(string inputPath) {
+            string own = OfficeStorageIdentity.Normalize(inputPath);
+            return scopedLocations.Contains(own) ? scopedSources : scopedSources.Append(own).ToArray();
+        }
     }
 
     private static OfficeOcrSessionRequest SnapshotOcrSessionItem(OfficeOcrSessionRequest item) {

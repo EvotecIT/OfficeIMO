@@ -20,11 +20,12 @@ public static partial class OfficeConverter {
         }
         ApplyDataCulture(options, id.Substring(0, dash), id.Substring(dash + 1), settings.Culture);
         if (!options.Formats.Contains(ExcelDataFormats.Provider)) options.Formats.Add(ExcelDataFormats.Provider);
+        options = DataConversionOptions.ForInput(options, settings.SourceName)!;
         return DataConversion.Convert(input, DataFormat(id.Substring(0, dash))!.Value, output, DataFormat(id.Substring(dash + 1))!.Value, options, token);
     }
 
     private static Data.Conversions.DataFormat? DataFormat(string id) => id switch {
-        "json" => Data.Conversions.DataFormat.Json,
+        "json" or "json5" => Data.Conversions.DataFormat.Json,
         "jsonl" => Data.Conversions.DataFormat.JsonLines,
         "yaml" => Data.Conversions.DataFormat.Yaml,
         "xml" => Data.Conversions.DataFormat.Xml,

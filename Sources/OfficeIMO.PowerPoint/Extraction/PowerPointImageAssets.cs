@@ -28,11 +28,13 @@ internal static class PowerPointImageAssets {
         }
     }
 
-    /// <summary>Finds where a part shows an image, with the source rectangle that crops it there.</summary>
-    internal static IEnumerable<(string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop)> Placements(
-        PowerPointPartRef owner, string relationshipId) {
+    /// <summary>Finds where a part shows its images, by relationship, with the source rectangle that crops each one there.
+    /// One pass over the part serves all its images.</summary>
+    internal static Dictionary<string, List<(string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop)>> Placements(PowerPointPartRef owner) {
+        var placements = new Dictionary<string, List<(string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop)>>(StringComparer.Ordinal);
         foreach (OfficeXmlNode blip in ImageBlips(owner.Root)) {
-            if (blip.Attribute(Relationships, "embed") != relationshipId && blip.Attribute(Relationships, "link") != relationshipId) continue;
+            string? embedded = blip.Attribute(Relationships, "embed"), linked = blip.Attribute(Relationships, "link");
+            if (embedded == null && linked == null) continue;
             OfficeXmlNode properties = default;
             bool hidden = false;
             for (OfficeXmlNode ancestor = blip.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
@@ -50,7 +52,16 @@ internal static class PowerPointImageAssets {
                 if (properties.IsNone) properties = drawing;
                 hidden |= drawing.BooleanAttribute("hidden") == true;
             }
-            yield return (Normalize(properties.Attribute("descr")), Normalize(properties.Attribute("title")), hidden, blip.Parent.Child(Drawing, "srcRect"));
+            var placement = (Normalize(properties.Attribute("descr")), Normalize(properties.Attribute("title")), hidden, blip.Parent.Child(Drawing, "srcRect"));
+            Add(embedded, placement);
+            if (linked != embedded) Add(linked, placement);
+        }
+        return placements;
+
+        void Add(string? id, (string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop) placement) {
+            if (id == null) return;
+            if (!placements.TryGetValue(id, out var instances)) placements.Add(id, instances = new());
+            instances.Add(placement);
         }
     }
 

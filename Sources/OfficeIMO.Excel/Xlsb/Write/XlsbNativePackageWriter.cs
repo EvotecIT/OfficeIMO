@@ -67,6 +67,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 var textRuns = XlsbCellTextRuns.ForWorkbook(document, sourceWorkbook.Stylesheet);
                 var relatedParts = new XlsbRewriteParts(document, sourceWorkbook, archive.Entries.Select(entry => entry.FullName).Concat(structure.PartNames.Values),
                     path => FindEntry(archive, path) is { } entry ? ReadEntry(entry, sourceWorkbook.MaxPartBytes) : null, replacements, deletions);
+                foreach (string removed in structure.RemovedParts) relatedParts.Release(removed);
                 // Notes and formatted cell text refer to fonts by position, after the workbook's own.
                 OfficeXmlNode writtenStyles = sourceWorkbook.Stylesheet == null ? OfficeXmlNode.None
                     : keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
@@ -157,6 +158,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                     XlsbWorksheetCommentRewrite.Apply(document, sheet, sourceSheet, sourceWorkbook, textFonts, replacements);
                 }
+                foreach (var binding in structure.Bindings.Where(static item => item.Part.Kind == ExcelPartKind.Chartsheet)) {
+                    string chartSheetPart = structure.PartNames[binding.Part.Name];
+                    if (binding.Original == null) {
+                        structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName);
+                        XlsbWorksheetPackageParts chartParts = relatedParts.Open(chartSheetPart, Array.Empty<string>(), Array.Empty<string>());
+                        replacements.Add(chartSheetPart, XlsbChartSheetWriter.Create(binding.Part, binding.Name, chartParts, maximumBytes, codeName));
+                        relatedParts.Commit(chartParts, Array.Empty<string>());
+                        continue;
+                    }
+                    byte[] original = ReadPart(chartSheetPart);
+                    byte[] chartSheet = XlsbChartSheetWriter.Rewrite(binding.Part, binding.Name, sourceWorkbook.Sheets[binding.Original.NativeIndex], original, relatedParts, maximumBytes);
+                    if (!original.SequenceEqual(chartSheet)) replacements.Add(chartSheetPart, chartSheet);
+                }
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.ThreadedComment, null, () => relatedParts.RewritePeople(document, workbookPart));
                 if (textFonts is { AddedFonts.Count: > 0 }) {
                     replacements[stylesheetPlan.PartName!] = XlsbStylesheetRewritePlan.Create(document, sourceWorkbook, sourceStylesPart, maximumBytes,
@@ -167,7 +181,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     replacements[stylesName] = extensionFormats.Apply(replacements.TryGetValue(stylesName, out byte[]? styles) ? styles : sourceStylesPart!, maximumBytes);
                 }
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => relatedParts.RewriteThemeAndMacros(document, workbookPart, structure.ReplacedVbaProject));
-                // A change to retained chart sheet or custom XML parts is left out: the rewrite copies those from the source.
+                // A change to retained custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
                 XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes, MaxPackageBytes = sourceWorkbook.MaxPackageBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
                     relationship => ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart, relationship.Target)));

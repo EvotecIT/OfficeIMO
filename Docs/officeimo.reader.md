@@ -74,7 +74,6 @@ foreach (ReaderSourceDocument source in reader.EnumerateFolderDocuments(
     new ReaderFolderOptions {
         Recurse = true,
         DeterministicOrder = true,
-        MaxFiles = 10_000,
         MaxTotalBytes = 500L * 1024 * 1024
     },
     new ReaderOptions { MaxChars = 4_000, ComputeHashes = true })) {
@@ -82,8 +81,8 @@ foreach (ReaderSourceDocument source in reader.EnumerateFolderDocuments(
 }
 ```
 
-`MaxFiles` is 10,000 by default. When a folder holds more supported files, the last document and chunk carry a warning
-that names the limit.
+A folder has no file limit unless you set `MaxFiles`. When a folder then holds more supported files, the last document
+and chunk carry a warning that names the limit. `ReaderOptions.CreateSafeIngestion()` limits a folder to 10,000 files.
 
 All composes every in-repository local managed adapter. OCR engines, external processes, network clients, hosted
 providers, and native tools remain explicit host choices and are not pulled into All.
@@ -339,10 +338,16 @@ password stays `invalid-content`. Without `OpenPassword`, a failed Word, Excel o
 detection below finds encrypted is reported as `password-required`. Legacy `.doc` files are not decrypted, so a wrong
 password for one keeps the general code. A custom handler maps its own exceptions with
 `ReaderHandlerRegistration.ClassifyReadError`. Caller errors such as invalid arguments or options
-still throw, and resource and admission limits still end the whole operation.
+still throw.
 
-For CLI exports, `officeimo reader folder --continue-on-error` publishes readable files
-individually and reports per-file outcomes as JSON on stdout. An unsafe output or asset
+A file over a limit fails alone, and the other files are still read. Only a budget you set for the whole operation ends
+it, and the results finished before that stay available. `ReadDocumentsAsync` returns every result or throws
+`ReaderBatchReadException` after reading all files; its `Outcomes` hold the finished results and the failures. It keeps
+all results in memory, so use `ReadDocumentsAsCompletedAsync` for thousands of files.
+
+`officeimo reader folder` writes each readable file as soon as it is done, names the failed ones on stderr and returns
+exit code 5 when there were any. `--continue-on-error` reports per-file outcomes as JSON on stdout instead, and
+`--skip-existing` continues an interrupted export. An unsafe output or asset
 root or a collision between planned destinations stops the batch before per-file export
 with exit code 6 and an error on stderr only.
 See the [folder export command](../Sources/OfficeIMO.Tool/README.md#export-folders-with-a-report).

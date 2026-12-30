@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Reader.Core"],
+  "description": "Folders and batches of any size are read with the default limits. A damaged or oversized file fails alone, and `ReadDocumentsAsync` keeps the finished results when others fail.",
+  "breaking": ["reader/reader-large-batches"]
+}

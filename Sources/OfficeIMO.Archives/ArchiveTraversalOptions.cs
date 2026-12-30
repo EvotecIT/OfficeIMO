@@ -4,8 +4,9 @@ namespace OfficeIMO.Archives;
 /// belong to <see cref="ArchiveReaderOptions"/>; these settings only decide which inventoried members are accepted.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ArchiveTraversalOptions {
-    /// <summary>Maximum accepted members. Traversal stops with a diagnostic when it is reached.</summary>
-    public int MaxSelectedEntryCount { get; set; } = 5000;
+    /// <summary>Maximum accepted members. Traversal stops with a diagnostic when it is reached. Defaults to 200,000, the number
+    /// of members a reader inventories; the size, depth and compression limits below bound a hostile archive.</summary>
+    public int MaxSelectedEntryCount { get; set; } = 200_000;
 
     /// <summary>Maximum diagnostics kept. The last one then says that further ones were omitted.</summary>
     public int MaxDiagnostics { get; set; } = 256;

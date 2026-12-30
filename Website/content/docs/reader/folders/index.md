@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Reader.Core
 cmdlets:
   - Read-OfficeDocument
-limits: "Filtering is by extension; there are no glob patterns. Defaults allow 500 files per folder read; raise `MaxFiles` and `MaxTotalBytes` deliberately for large trees."
+limits: "Filtering is by extension; there are no glob patterns. A folder has no file limit by default; set `MaxFiles` and `MaxTotalBytes` to bound a run."
 search_terms:
   - read folder
   - batch extract
@@ -16,7 +16,7 @@ commands:
 verified: 2026-11-14
 ---
 
-Folder reading walks a directory, skips files without a registered handler, and reads the rest within explicit limits: maximum files, total bytes, and traversal entries. Each file reports whether it was parsed and any warnings, so one damaged file does not stop the run.
+Folder reading walks a directory, skips files without a registered handler, and reads the rest. You can limit the number of files, the total bytes and the entries visited. Each file reports whether it was parsed and any warnings, so one damaged file does not stop the run.
 
 ## Read a folder into chunks
 
@@ -39,7 +39,6 @@ ReaderIngestResult result = reader.ReadFolderDetailed(
     folderPath: "Knowledge",
     folderOptions: new ReaderFolderOptions {
         Recurse = true,
-        MaxFiles = 1_000,
         Extensions = new[] { ".docx", ".pdf", ".md" }
     },
     options: ReaderOptions.CreateSafeIngestion(),
@@ -57,7 +56,7 @@ To process chunks as they are produced instead of collecting them, use `reader.E
 
 ```powershell
 $result = Read-OfficeDocument -As Ingest -Path .\Knowledge -Recurse `
-    -Extension docx,pdf,md -MaxFiles 1000 -MaxTotalBytes 2GB
+    -Extension docx,pdf,md -MaxTotalBytes 2GB
 ```
 
 ### CLI
@@ -65,6 +64,6 @@ $result = Read-OfficeDocument -As Ingest -Path .\Knowledge -Recurse `
 Write one Markdown or JSON file per input document:
 
 ```sh
-officeimo reader folder ./Knowledge --output-directory ./knowledge-md --target markdown --concurrency 4 --max-files 1000
+officeimo reader folder ./Knowledge --output-directory ./knowledge-md --target markdown --concurrency 4
 officeimo reader folder ./Knowledge --output-directory ./knowledge-json --target json --no-recursive
 ```

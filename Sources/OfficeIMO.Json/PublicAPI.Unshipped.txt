@@ -126,3 +126,8 @@ static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxEvaluationSteps(this OfficeIMO.
 static OfficeIMO.Json.JsonSchemaOptionsFluent.RegexTimeout(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.TimeSpan value) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Json.JsonSchemaOptionsFluent.ReportAlternatives(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Json.JsonSchemaOptionsFluent.ValidateFormats(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!
+OfficeIMO.Json.JsonSyntax
+OfficeIMO.Json.JsonSyntax.Comments = 1 -> OfficeIMO.Json.JsonSyntax
+OfficeIMO.Json.JsonSyntax.Json5 = 2 -> OfficeIMO.Json.JsonSyntax
+OfficeIMO.Json.JsonSyntax.Strict = 0 -> OfficeIMO.Json.JsonSyntax
+static OfficeIMO.Json.JsonData.Parse(string! json, OfficeIMO.Json.JsonSyntax syntax) -> OfficeIMO.Json.JsonData!

@@ -57,9 +57,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         string bundle = ExtractBundle(temporary.Path);
         File.Copy(Fixture(), Path.Combine(bundle, "nested.pages"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
-        IReadOnlyList<string> paths = ReaderToolFileDiscovery.FindSupportedFiles(temporary.Path,
-            reader, true, 10, null, CancellationToken.None);
-        Assert.Equal(new[] { bundle }, paths);
+        Assert.Equal(new[] { bundle }, reader.EnumerateDocumentPaths(new[] { temporary.Path }));
     }
 
     private static string ExtractBundle(string root) {

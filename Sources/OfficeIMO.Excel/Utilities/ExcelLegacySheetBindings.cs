@@ -51,8 +51,6 @@ internal sealed class ExcelLegacySheetBindings {
 
     internal sealed record OriginalSheet(string Name, int NativeIndex, bool Worksheet, string? CodeName, int ProjectedIndex);
     internal sealed record Binding(string Name, ExcelPartRef Part, uint State, int Index, OriginalSheet? Original) {
-        internal string? CodeName => Part.Kind == ExcelPartKind.Worksheet
-            ? Part.Root.Child(Spreadsheet, "sheetPr").Attribute("codeName")
-            : null;
+        internal string? CodeName => Part.Root.Child(Spreadsheet, "sheetPr").Attribute("codeName");
     }
 }

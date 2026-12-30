@@ -18,10 +18,16 @@ internal sealed partial class LegacyXlsEditableChart {
         for (int index = 0; index < _series.Length; index++) WriteSeries(chart, index, _series[index]);
         foreach (Group group in _series.Select(series => series.Group!).Distinct()) WriteGroup(chart, group);
         for (int index = 0; index < _series.Length; index++) WriteLabels(chart, index, _series[index]);
+        var hiddenTrendlines = new HashSet<(int, int)>();
         foreach (var extra in _all.Where(item => item.Parent is > 0).GroupBy(item => item.Parent!.Value - 1)) {
             int index = extra.Key < _all.Count ? Array.IndexOf(_series, _all[extra.Key]) : -1;
             if (index < 0) continue; // Its series is left out as well.
-            foreach (Series item in extra.Where(item => item.Trendline != null)) WriteTrendline(chart, index, item);
+            int place = 0;
+            foreach (Series item in extra.Where(item => item.Trendline != null)) {
+                if (!WriteTrendline(chart, index, item)) continue;
+                if (item.HiddenEntries.Contains(0xffff)) hiddenTrendlines.Add((index, place));
+                place++;
+            }
             foreach (var bars in extra.Where(item => item.ErrorBars != null).GroupBy(item => item.ErrorBars!.Direction is 1 or 2)) WriteErrorBars(chart, index, bars.Key, bars.ToArray());
         }
 
@@ -33,7 +39,6 @@ internal sealed partial class LegacyXlsEditableChart {
         foreach (var entry in _axes) WriteAxis(chart, workbook, entry.Key.Item1, entry.Key.Item2, entry.Value);
         if (_series[0].Group!.ThreeD is { } view) chart.ApplyLegacyView(view, _series[0].Group!, IsSurface(_type));
         if (IsSurface(_type)) chart.SetLegacyBands(_series.OrderBy(series => series.Index).First().PointLooks);
-        if (IsSurface(_type)) chart.HideLegacyLegendEntries(_series.SelectMany(series => series.HiddenEntries).Where(entry => entry != 0xffff).Distinct().OrderBy(entry => entry).ToArray());
         if (_dataTable != null && !chart.SetLegacyDataTable(_dataTable, _tableLook.Border)) Lose("its data table, which this kind of chart cannot show");
         chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendText, _axes);
         chart.ApplyLegacyAxes(_axes);
@@ -45,6 +50,8 @@ internal sealed partial class LegacyXlsEditableChart {
         }
         if (!InPlotOrder()) chart.SetLegacySeriesOrder(_series.Select((item, index) => (Index: index, item)).OrderBy(entry => entry.item.Group!.Order)
             .ThenBy(entry => entry.item.Order ?? entry.item.Index).Select(entry => entry.Index).ToArray());
+        chart.HideLegacyLegendEntries(_series.SelectMany(series => series.HiddenEntries).Where(entry => entry != 0xffff).Distinct().ToArray(),
+            new HashSet<int>(Enumerable.Range(0, _series.Length).Where(index => _series[index].HiddenEntries.Contains(0xffff))), hiddenTrendlines);
         return chart;
     }
 
@@ -154,7 +161,7 @@ internal sealed partial class LegacyXlsEditableChart {
         return template;
     }
 
-    private void WriteTrendline(ExcelChart chart, int index, Series item) {
+    private bool WriteTrendline(ExcelChart chart, int index, Series item) {
         LegacyXlsChartTrendline trend = item.Trendline!;
         OfficeChartTrendlineType? kind = trend.Kind switch {
             0 when trend.OrderOrPeriod <= 1 => OfficeChartTrendlineType.Linear,
@@ -165,7 +172,9 @@ internal sealed partial class LegacyXlsEditableChart {
             4 when trend.OrderOrPeriod >= 2 => OfficeChartTrendlineType.MovingAverage,
             _ => null
         };
-        if (kind is not { } known || !chart.AddLegacyTrendline(index, known, trend, item.Name, item.Line)) Lose($"a trendline of the series '{SeriesName(index)}'");
+        if (kind is { } known && chart.AddLegacyTrendline(index, known, trend, item.Name, item.Line)) return true;
+        Lose($"a trendline of the series '{SeriesName(index)}'");
+        return false;
     }
 
     private string SeriesName(int index) => string.IsNullOrWhiteSpace(_series[index].Name) ? "Series " + (index + 1) : _series[index].Name!;

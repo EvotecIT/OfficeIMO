@@ -31,6 +31,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();
         if (paths.Length > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxFiles), maximum, message: "The input selection exceeds MaxFiles.");
         var items = new List<(string Input, string Output)>();
+        var sources = new OfficeSelectedSources(paths);
         var claims = new OfficeOutputNameClaims(AutoRename);
         foreach (string input in paths) {
             CancelToken.ThrowIfCancellationRequested();
@@ -39,7 +40,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             string output = System.IO.Path.Combine(outputDirectory, System.IO.Path.ChangeExtension(name, target));
             OfficeBatchOutputSelection.EnsureNoLinks(input);
             OfficeBatchOutputSelection.EnsureNoLinks(output);
-            if (paths.Any(source => OfficePath.AreEquivalent(source, output)))
+            if (sources.Contains(output))
                 throw new PSArgumentException("An OCR destination must not replace any selected source.");
             string claimed = claims.Claim(input, output, out string? owner,
                 path => BlocksName(input, path));

@@ -222,7 +222,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool changed = false;
             foreach (OfficeXmlNode name in workbook.Root.Child(Main, "definedNames").Children(Main, "definedName").ToList()) {
                 // A name that belongs to one worksheet may refer to its cells without naming it.
-                ExcelSheet? scope = name.UInt32Attribute("localSheetId") is uint index && index < _sheets.Length ? _sheets[index] : null;
+                ExcelSheet? scope = LegacyXlsDefinedNameWriter.WorksheetIndex(workbook.Root, _sheets, name) is uint index && index < _sheets.Length ? _sheets[index] : null;
                 changed |= RewriteNode(name, scope);
             }
             if (changed) workbook.SaveRoot();

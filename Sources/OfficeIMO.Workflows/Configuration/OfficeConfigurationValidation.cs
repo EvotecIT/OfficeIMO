@@ -10,7 +10,7 @@ public static class OfficeConfigurationValidation {
     private const int MaximumSchemaBytes = 16 * 1024 * 1024;
 
     /// <summary>
-    /// Loads a JSON Schema from a local file of at most 16 MiB. References within the schema are resolved
+    /// Loads a JSON Schema from a local file of at most 16 MiB, whose extension can also be <c>.jsonc</c> or <c>.json5</c>. References within the schema are resolved
     /// automatically. References to other resources are reported by validation unless resolved by a caller-supplied schema.
     /// </summary>
     public static JsonSchema LoadSchema(string path) {
@@ -18,7 +18,7 @@ public static class OfficeConfigurationValidation {
         if (stream.Length > MaximumSchemaBytes) throw new InvalidDataException("The JSON Schema exceeds the 16 MiB input limit.");
 
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
-        return JsonSchema.Parse(reader.ReadToEnd(), new JsonSchemaOptions { BaseUri = new Uri(Path.GetFullPath(path)).AbsoluteUri });
+        return JsonSchema.From(JsonData.Parse(reader.ReadToEnd(), JsonSyntaxes.FromPath(path)), new JsonSchemaOptions { BaseUri = new Uri(Path.GetFullPath(path)).AbsoluteUri });
     }
 
     /// <summary>Validates each YAML document in the stream. Results are ordered by document position.</summary>

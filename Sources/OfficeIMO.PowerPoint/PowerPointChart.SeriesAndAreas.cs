@@ -88,8 +88,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private Action<OfficeXmlNode> TrendlineEdit(OfficeChartTrendline? trendline) => trendline == null
-            ? series => series.RemoveChildren(CNs, "trendline")
-            : series => ApplyTrendline(series, trendline);
+            ? series => OfficeOpenXmlChartLegendEntries.Keep(series.Ancestor(CNs, "chart"), () => series.RemoveChildren(CNs, "trendline"))
+            : series => OfficeOpenXmlChartLegendEntries.Keep(series.Ancestor(CNs, "chart"), () => ApplyTrendline(series, trendline));
 
         private PowerPointChart ClearValueAxisDisplayUnits(Func<OfficeXmlNode, bool>? predicate) {
             OfficeXmlNode axis = FindAxis(ValueAxisName, predicate);
@@ -128,7 +128,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             OfficeXmlNode scaling = EnsureScaling(axis);
-            ReplaceValChild(scaling, "orientation", reverseOrder ? "maxMin" : "minMax");
+            OfficeOpenXmlChartLegendEntries.Keep(axis.Ancestor(CNs, "chart"), () => ReplaceValChild(scaling, "orientation", reverseOrder ? "maxMin" : "minMax"));
             MarkChartEdited();
             return this;
         }

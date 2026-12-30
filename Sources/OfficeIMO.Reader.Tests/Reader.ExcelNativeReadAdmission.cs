@@ -34,9 +34,8 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [InlineData("MaxSharedStringItems", 1, "direct")]
     [InlineData("MaxSharedStringItems", 1, "incremental")]
     [InlineData("MaxSharedStringItems", 1, "batch")]
-    [InlineData("MaxSharedStringItems", 1, "folder")]
     [InlineData("MaxSharedStringItems", 1, "zip")]
-    public async Task ReaderProjectionKeepsNativeAdmissionTerminal(string name, long maximum, string route) {
+    public async Task ReaderProjectionReportsNativeAdmission(string name, long maximum, string route) {
         byte[] bytes = Workbook();
         var format = new ReaderExcelOptions { HasHeaderRow = false, ReadOptions = Configure(name, maximum) };
         var options = new ReaderOptions { Projection = route == "zip" ? ReaderProjection.Full : ReaderProjection.TextAndMetadata };
@@ -52,8 +51,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
                 else {
                     string path = Path.Combine(directory, "source.xlsx"); File.WriteAllBytes(path, bytes);
                     if (route == "incremental") reader.Enumerate(path, options).ToArray();
-                    else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
-                    else reader.EnumerateFolder(directory, options: options).ToArray();
+                    else await reader.ReadAndThrowAsync(path, options);
                 }
             });
             Assert.Equal("excel." + name, error.LimitName); Assert.Equal(maximum, error.Limit);
