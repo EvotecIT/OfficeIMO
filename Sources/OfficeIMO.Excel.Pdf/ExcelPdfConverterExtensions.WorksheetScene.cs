@@ -364,6 +364,10 @@ namespace OfficeIMO.Excel.Pdf {
                 return Math.Max(0.75D, width * maximumDigitWidth);
             }
 
+            // The width Excel gives these columns, which drawings are placed by as well.
+            if (!hasExplicitWidth && geometry.WorkbookDigitWidthPixels != null)
+                return Utilities.ExcelColumnGeometry.GetWidthPixels(null, null, (uint)geometry.BaseColumnWidth, geometry.WorkbookDigitWidthPixels.Value) * 72D / 96D;
+
             // Preserve the established estimate when the workbook default font
             // program is unavailable; a substituted text font does not establish
             // the workbook's column units.

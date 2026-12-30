@@ -51,8 +51,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2 });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64), Format = OfficeImageExportFormat.Png, Scale = 2 });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64), Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Equal(4, snapshot.Cells.Count);
             Assert.Equal(OfficeImageExportFormat.Png, png.Format);
@@ -2062,9 +2062,9 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C4");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
-            OfficeImageExportResult sheetPng = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64), Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult sheetPng = sheet.ToImage(new ExcelImageExportOptions { DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64), Format = OfficeImageExportFormat.Png });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64), Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Single(snapshot.Images);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);

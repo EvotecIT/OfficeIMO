@@ -102,11 +102,11 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = edited["InvalidColumns"];
 
-            ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(fonts: null);
+            ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(new ExcelImageExportOptions());
 
             using ExcelDocument baseline = ExcelDocument.Create(new MemoryStream());
             ExcelSheet baselineSheet = baseline.AddSheet("Default");
-            int defaultWidth = baselineSheet.ReadImagingGeometry(fonts: null).GetSimpleColumnWidthPixels(1);
+            int defaultWidth = baselineSheet.ReadImagingGeometry(new ExcelImageExportOptions()).GetSimpleColumnWidthPixels(1);
             Assert.Equal(defaultWidth, geometry.GetSimpleColumnWidthPixels(1));
         }
 
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot(
-                new ExcelImageExportOptions { Gridlines = null });
+                new ExcelImageExportOptions { Gridlines = null, DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(64) });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.InRange(image.X, 13D, 15D);

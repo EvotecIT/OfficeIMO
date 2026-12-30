@@ -202,6 +202,9 @@ namespace OfficeIMO.Excel.Pdf {
                 get => _digitWidth;
                 set { _digitWidth = value; _columnEnds = null; }
             }
+            /// <summary>The digit width of the workbook font in pixels, for columns without a stated width when the PDF has no program of that font.</summary>
+            public Lazy<double>? WorkbookDigitWidthPixels { get; set; }
+
             /// <summary>Excel's automatic heights for rows without a stored height, keyed by source row.</summary>
             public Dictionary<int, double>? AutoRowHeights {
                 get => _autoHeights;

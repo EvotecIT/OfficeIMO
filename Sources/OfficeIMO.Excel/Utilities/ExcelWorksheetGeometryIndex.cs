@@ -15,7 +15,8 @@ namespace OfficeIMO.Excel.Utilities {
         private readonly double? _defaultColumnWidth;
         private readonly uint? _baseColumnWidth;
         private readonly double _maximumDigitWidth;
-        private readonly double _defaultRowHeightPoints;
+        private double _defaultRowHeightPoints;
+        private int? _unstatedColumnWidthPixels;
         private double[]? _overflowRowHeights;
 
         private ExcelWorksheetGeometryIndex(
@@ -102,15 +103,24 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal int GetColumnWidthPixels(int columnIndex, double maximumDigitWidth) {
             (double? width, bool hidden) = GetColumn(columnIndex);
-            return hidden ? 0 : ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, maximumDigitWidth);
+            return hidden ? 0 : ShownWidthPixels(width, maximumDigitWidth);
         }
 
-        /// <summary>Uses authored worksheet geometry, retaining the export fallback for unspecified widths.</summary>
-        internal double GetExportColumnWidthPixels(int columnIndex, double fallbackPixels) {
-            (double? width, _) = GetColumn(columnIndex);
-            if (!(width > 0D) && !(_defaultColumnWidth > 0D) && !(_baseColumnWidth > 0U)) return fallbackPixels;
-            return ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, _maximumDigitWidth);
+        // The width of a column that is not hidden: its own, else the default of the sheet, else the one the workbook font gives.
+        private int ShownWidthPixels(double? width, double maximumDigitWidth) =>
+            _unstatedColumnWidthPixels is int unstated && !(width > 0D) && !(_defaultColumnWidth > 0D) && !(_baseColumnWidth > 0U)
+                ? unstated : ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, maximumDigitWidth);
+
+        /// <summary>
+        /// Uses sizes chosen for an export: the width of columns for which the sheet states none, and the height of rows without a
+        /// height. Cells and the drawings anchored to them then agree. Set it before measuring.
+        /// </summary>
+        internal void UseExportSizes(OfficeLength? columnWidth, OfficeLength? rowHeight) {
+            if (columnWidth is OfficeLength width) _unstatedColumnWidthPixels = Math.Max(1, (int)Math.Round(width.ToPixels()));
+            if (rowHeight is OfficeLength height) _defaultRowHeightPoints = height.ToPoints();
         }
+
+        internal double DefaultRowHeightPixels => _defaultRowHeightPoints * 96D / 72D;
 
         private (double? Width, bool Hidden) GetColumn(int columnIndex) =>
             columnIndex > 0 && columnIndex < _columnIndexes.Length ? _columns[_columnIndexes[columnIndex]] : default;
@@ -150,7 +160,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>The length a hidden row or column has once it is shown.</summary>
         internal OfficeLength GetShownLength(int index, bool horizontal) {
-            if (horizontal) return OfficeLength.Pixels(ExcelColumnGeometry.GetWidthPixels(GetColumn(index).Width, _defaultColumnWidth, _baseColumnWidth, _maximumDigitWidth));
+            if (horizontal) return OfficeLength.Pixels(ShownWidthPixels(GetColumn(index).Width, _maximumDigitWidth));
             double height = _rows.TryGetValue(index, out double indexed) ? indexed : GetOverflowRowHeight(index);
             return height < 0D && !double.IsNegativeInfinity(height) ? OfficeLength.Points(-height) : GetRowLengthOrDefault(height);
         }

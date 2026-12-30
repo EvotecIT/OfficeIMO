@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Worksheet images give columns and rows without a stored size the size Excel gives them, so shapes, pictures and charts stay on their cells, and PDF files use the base column width of the sheet when the workbook font is missing. Images of workbooks with a wider default font, such as Aptos 11, get wider; `DefaultColumnWidth` and `DefaultRowHeight` still set a fixed size."
+}
