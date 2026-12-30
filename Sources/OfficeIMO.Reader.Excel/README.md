@@ -154,6 +154,10 @@ warning, and the other sheets are still read. When no sheet can be read, the rea
 with `OfficeLimitExceededException` (`excel.MaxProjectedCells`). Raise the option for
 larger workbooks you trust, or select a smaller `ReaderExcelOptions.A1Range`.
 
+The workbook's own tables are listed under their names and may together take as many cell
+positions again. They leave out the same long stretches of blank rows, with a warning. A
+table that does not fit is named in a warning, and its rows stay in the worksheet's table.
+
 Links come from cell hyperlinks, also on cells without content, and from `HYPERLINK`
 formulas. A formula target that is put together from other cells uses their saved values.
 When a target is only known after a calculation, a warning says so.

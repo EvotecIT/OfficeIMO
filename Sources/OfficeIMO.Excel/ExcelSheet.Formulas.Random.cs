@@ -6,6 +6,10 @@ namespace OfficeIMO.Excel {
         [ThreadStatic]
         private static int s_changingValuesRead;
 
+        /// <summary>Counts the formula cells without a saved result that formulas read on this thread. Such a cell reads as blank, which is not its value.</summary>
+        [ThreadStatic]
+        private static int s_missingResultsRead;
+
         // Keep all bounds and results inside the consecutive exact integer range of double.
         // Rejection sampling avoids modulo bias without floating-point range scaling.
         private bool TryEvaluateRandomBetweenValue(string args, out FormulaArgumentValue result) {
