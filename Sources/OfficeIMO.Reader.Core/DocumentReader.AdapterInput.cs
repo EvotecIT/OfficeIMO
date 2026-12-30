@@ -20,7 +20,6 @@ internal static partial class DocumentReaderEngine {
         return CaptureAdapterInput(
             stream,
             ReaderSource.FromPath(path, computeHash: false, cancellationToken),
-            hashKey: path,
             options,
             cancellationToken,
             maxInputBytes);
@@ -38,7 +37,6 @@ internal static partial class DocumentReaderEngine {
         return CaptureAdapterInput(
             stream,
             source,
-            hashKey: stream,
             options,
             cancellationToken,
             BoundAdapterInputBytes(ResolveStreamMaxInputBytes(source.Path, options,
@@ -52,7 +50,6 @@ internal static partial class DocumentReaderEngine {
     private static ReaderAdapterInputSnapshot CaptureAdapterInput(
         Stream stream,
         ReaderSource source,
-        object hashKey,
         ReaderOptions options,
         CancellationToken cancellationToken,
         long? maxInputBytes) {
@@ -66,10 +63,8 @@ internal static partial class DocumentReaderEngine {
         try {
             byte[] payload = ReadSnapshotPayload(snapshot, ownsSnapshot, cancellationToken, maxInputBytes);
             source.Length = payload.LongLength;
-            // A known hash covers the whole stream, and the payload starts at the current position.
-            source.SourceHash = options.ComputeHashes
-                ? (originalPosition > 0 ? null : ReaderReadScope.KnownHash(hashKey)) ?? OfficeDocumentAssetHash.ComputeSha256Hex(payload)
-                : null;
+            // The file can be replaced after the engine hashed it, so the hash describes the bytes that were captured.
+            source.SourceHash = options.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(payload) : null;
             return new ReaderAdapterInputSnapshot(payload, source.ToDocumentSource());
         } finally {
             if (ownsSnapshot) {
