@@ -102,9 +102,17 @@ namespace OfficeIMO.Excel {
             } catch (ArgumentException) {
                 return value.ToString(provider ?? CultureInfo.InvariantCulture);
             }
-            return FormatDateTimeText(date, numberFormatId, formatCode, value, provider)
+            bool dayZero = IsDayZero(value, date, dateSystem);
+            if (dayZero && numberFormatId == 14U && provider != null)
+                formatCode = DateTimeFormatInfo.GetInstance(provider).ShortDatePattern.Replace('\'', '"');
+            return (dayZero ? FormatDateTimeValue(date.AddDays(1), formatCode, value, provider, dayZero: true)
+                    : FormatDateTimeText(date, numberFormatId, formatCode, value, provider))
                 ?? value.ToString(provider ?? CultureInfo.InvariantCulture);
         }
+
+        /// <summary>Whether Excel shows the serial as day 0 of January 1900, for which the date is the last day of 1899.</summary>
+        internal static bool IsDayZero(double value, DateTime date, ExcelDateSystem dateSystem) =>
+            dateSystem == ExcelDateSystem.NineteenHundred && value >= 0D && date < new DateTime(1900, 1, 1);
 
         /// <summary>Shares ISO-cell and numeric-date section selection and calendar-safe provider formatting.</summary>
         internal static string? FormatDateTimeText(DateTime date, uint numberFormatId, string formatCode, double sectionValue, IFormatProvider? provider = null) {
