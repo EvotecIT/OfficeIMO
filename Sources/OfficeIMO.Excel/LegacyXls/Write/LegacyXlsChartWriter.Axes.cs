@@ -9,10 +9,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode categories = group.CategoryAxis, values = group.ValueAxis;
             bool hasTwoValueAxes = group.IsXY;
             WriteAxisStart(0);
+            byte[]? automaticUnits = null;
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
-            else if (categories.LocalName == "dateAx") WriteDateRange(categories, values);
+            else if (categories.LocalName == "dateAx") automaticUnits = WriteDateRange(group);
             else WriteCategoryRange(categories, values);
-            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0);
+            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0, automaticUnits);
             End();
             WriteAxisStart(1);
             WriteValueRange(values, crossingAxis: categories);
@@ -73,7 +74,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x101f, range.ToArray());
         }
 
-        private void WriteAxisAppearance(OfficeXmlNode axis, int number) {
+        private void WriteAxisAppearance(OfficeXmlNode axis, int number, byte[]? automaticUnits = null) {
             bool isDeleted = axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false;
             OfficeXmlNode format = axis.Child(C, "numFmt");
             if (format.Exists && format.BooleanAttribute("sourceLinked") != true) WriteRecord(0x104e, FindNumberFormat(format));
@@ -105,6 +106,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             EnterBlock(AxisBlock, 0, number);
             foreach ((int kind, Line exact, byte[] record) in lines) WriteExactLine(kind, exact, record);
+            if (automaticUnits != null) {
+                OpenBlocks();
+                WriteRecord(0x089e, automaticUnits);
+            }
             LeaveBlock();
         }
 

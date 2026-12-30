@@ -326,7 +326,7 @@ public sealed partial class ExcelChart {
             ? group == OfficeChartAxisGroup.Secondary ? OfficeXmlNode.None : type == 0 ? ResolveScatterXAxis(plot) : ResolveScatterYAxis(plot)
             : ResolveAxis(plot, group, type == 0 ? AxisKind.Category : AxisKind.Value);
 
-    /// <summary>Makes a category axis a date axis. Returns false when limits counted in months or years stay automatic.</summary>
+    /// <summary>Makes a category axis a date axis. Returns false when limits counted in years stay automatic.</summary>
     internal bool SetLegacyDateAxis(OfficeChartAxisGroup group, LegacyXlsChartAxisExtension dates) {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         OfficeXmlNode category = plot.Exists ? ResolveCategoryAxis(plot, group) : default;
@@ -343,10 +343,10 @@ public sealed partial class ExcelChart {
             Set("minorUnit", dates.MinorInterval.ToString(CultureInfo.InvariantCulture));
             Set("minorTimeUnit", Unit(dates.MinorUnit));
         }
-        bool days = dates.AutoBase || dates.BaseUnit == 0;
-        double? minimum = dates.AutoMinimum || !days ? null : dates.MinimumDate, maximum = dates.AutoMaximum || !days ? null : dates.MaximumDate;
+        bool isRead = dates.BaseUnit is 0 or 1;
+        double? minimum = dates.AutoMinimum ? null : Limit(dates.MinimumDate), maximum = dates.AutoMaximum ? null : Limit(dates.MaximumDate);
         if (minimum == null || maximum == null || minimum < maximum) ApplyAxisScale(axis, minimum, maximum, null, null, null, null, null);
-        if (!dates.AutoCrossing && days) ApplyAxisCrossing(ResolveValueAxis(plot, group), OfficeChartAxisCrossingPosition.AutoZero, dates.CrossingDate);
+        if (!dates.AutoCrossing && Limit(dates.CrossingDate) is double crossing) ApplyAxisCrossing(ResolveValueAxis(plot, group), OfficeChartAxisCrossingPosition.AutoZero, crossing);
 
         // A date axis places its points by the numbers of the cells.
         foreach (OfficeXmlNode categories in plot.Descendants(C, "cat").ToList()) {
@@ -365,9 +365,12 @@ public sealed partial class ExcelChart {
             reference.ReplaceWith(ExcelChartUtils.CreateNumberReference(categories, formula, numbers));
         }
         Save();
-        return days || dates.AutoMinimum && dates.AutoMaximum && dates.AutoCrossing;
+        return isRead || dates.AutoMinimum && dates.AutoMaximum && dates.AutoCrossing;
 
         void Set(string name, string value) => OfficeChartXml.SetOrdered(axis, axis.NewVal(C, name, value), CDateAxView.Order);
+
+        // Limits are counted in the units of the axis, and months from January 1900.
+        double? Limit(ushort value) => dates.BaseUnit switch { 0 => value, 1 => new DateTime(1900 + value / 12, value % 12 + 1, 1).ToOADate(), _ => null };
 
         static string Unit(ushort unit) => unit switch { 1 => "months", 2 => "years", _ => "days" };
     }

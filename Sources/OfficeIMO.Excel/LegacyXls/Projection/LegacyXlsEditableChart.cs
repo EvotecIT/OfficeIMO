@@ -299,6 +299,10 @@ internal sealed partial class LegacyXlsEditableChart {
         look.Dates ??= record.AxisExtension;
         look.LogarithmBase ??= record.LogarithmBase;
         if (record.RecordType == 0x104e) look.NumberFormat = record.NumberFormatId;
+        if (record.AutomaticDateUnits is { } automatic) {
+            look.Dates = look.Dates?.WithAutomatic(automatic.Units);
+            if (automatic.FollowsCells) look.NumberFormat = null;
+        }
         if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
         foreach (LegacyXlsChartExactLine exact in record.ExactLines) {
             if (!look.Lines.TryGetValue(exact.Context, out LegacyXlsChartLineFormat? rounded)) continue;

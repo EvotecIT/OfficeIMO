@@ -16,6 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static readonly byte[] ChartBof = { 0x00, 0x06, 0x20, 0x00, 0xdb, 0x0b, 0xcc, 0x07, 0x41, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00 };
 
         private readonly Resources _resources;
+        private readonly ExcelDocument _document;
         private readonly OfficeXmlNode _chartSpace, _chart, _plot, _scheme;
         private readonly double _width, _height;
         private readonly MemoryStream _stream = new();
@@ -25,6 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private LegacyXlsChartWriter(ExcelChart chart, Resources resources, double width, double height) {
             _resources = resources;
+            _document = chart.Document;
             _chartPart = chart.ChartPart.AsChartPart();
             _chartSpace = chart.ChartPart.Root;
             _chart = _chartSpace.Child(C, "chart");
@@ -130,6 +132,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 // A name from cells that can't be referred to keeps its text.
                 string? nameText = name.Child(C, "v").Exists ? name.ChildText(C, "v") : ReadCachedText(name.Child(C, "strRef").Child(C, "strCache"));
                 if (!TryReadReference(name, sheetIndex, out Reference? nameReference)) Lose("reference of a series name");
+                if (categoryReference is { IsText: true } && _groups[group].CategoryAxis is { Exists: true, LocalName: "dateAx" }
+                    && categoryReference.Cache.Children(C, "pt").ToList().All(point => double.TryParse(point.ChildText(C, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+                    categoryReference = categoryReference with { IsText = false };
                 _series.Add(new Series(node, group, valueReference, categoryReference, sizeReference, nameReference, nameText));
             }
             if (_series.Count == 0) return "no series";

@@ -170,28 +170,84 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private void WriteDateRange(OfficeXmlNode axis, OfficeXmlNode valueAxis) {
-            OfficeXmlNode scaling = axis.Child(C, "scaling");
-            string? unit = axis.ChildVal(C, "baseTimeUnit");
+        // Excel stores automatic units as if they were chosen, and names the ones it chooses itself in a later record. It takes the flags
+        // that stand for automatic units in the format for chosen ones. Returns that later record, which follows the lines of the axis.
+        private byte[]? WriteDateRange(Group group) {
+            OfficeXmlNode axis = group.CategoryAxis, valueAxis = group.ValueAxis, scaling = axis.Child(C, "scaling");
+            string? named = axis.ChildVal(C, "baseTimeUnit");
+            bool uses1904 = _chartSpace.Child(C, "date1904") is var system && system.Exists && system.BoolVal() != false;
+            Reference? dates = _series.FirstOrDefault(series => _groups[series.Group].IsSecondary == group.IsSecondary && series.Categories != null)?.Categories;
+            int unit = named != null ? Unit(named) : dates == null ? 0 : (int)(OfficeChartDrawingRenderer.DateSlots.Create(new OfficeChartDateAxis(null, null, null, null),
+                dates.Cache.Children(C, "pt").ToList().Select(point => point.ChildText(C, "v") ?? string.Empty).ToArray(), uses1904)?.BaseUnit ?? OfficeChartDateUnit.Days);
             double? minimum = Limit(scaling.Child(C, "min").DoubleVal()), maximum = Limit(scaling.Child(C, "max").DoubleVal()), crossing = Limit(valueAxis.Child(C, "crossesAt").DoubleVal());
             int major = Interval("majorUnit"), minor = Interval("minorUnit");
-            int flags = 0x10 | (minimum == null ? 1 : 0) | (maximum == null ? 2 : 0) | (major == 0 ? 4 : 0) | (minor == 0 ? 8 : 0) | (unit == null ? 0x20 : 0)
+            int majorUnit = major == 0 ? unit : Unit(axis.ChildVal(C, "majorTimeUnit")), minorUnit = minor == 0 ? unit : Unit(axis.ChildVal(C, "minorTimeUnit"));
+            int flags = 0x10 | (minimum == null ? 1 : 0) | (maximum == null ? 2 : 0)
                 | (crossing == null ? 0x40 : 0) | (axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false ? 0x80 : 0);
             WriteCategoryCrossing(axis, valueAxis, crossing == null ? 1d : crossing.Value - (minimum ?? crossing.Value) + 1d);
-            WriteRecord(0x1062, (int)(minimum ?? 0d), (int)(maximum ?? 0d), Math.Max(1, major), Unit(axis.ChildVal(C, "majorTimeUnit")), Math.Max(1, minor),
-                Unit(axis.ChildVal(C, "minorTimeUnit")), Unit(unit), (int)(crossing ?? 0d), flags);
+            WriteRecord(0x1062, (int)(minimum ?? 0d), (int)(maximum ?? 0d), Math.Max(1, major), majorUnit, Math.Max(1, minor), minorUnit, unit, (int)(crossing ?? 0d), flags);
+
+            using var chain = new MemoryStream();
+            if (major == 0) AddNumber(0x53);
+            if (minor == 0) AddNumber(0x54);
+            if (named == null) AddUnit(0x5f, unit);
+            // The labels follow the cells, which Excel says here as well.
+            if (chain.Length > 0 && dates != null && OfficeOpenXmlChartSourceFormats.FollowsCells(axis) && FindDateFormat(dates) is { Length: <= MaximumTextLength } format) {
+                WriteRecord(0x104e, _resources.Styles.GetOrAddNumberFormatId(format));
+                WriteUInt16(chain, 0x05);
+                WriteUInt16(chain, 0x64);
+                WriteUInt32(chain, (uint)format.Length);
+                byte[] characters = System.Text.Encoding.Unicode.GetBytes(format);
+                chain.Write(characters, 0, characters.Length);
+            }
+            if (major == 0) AddUnit(0x6a, unit);
+            if (minor == 0) AddUnit(0x6b, unit);
+            if (chain.Length == 0) return null;
+            using var record = new MemoryStream();
+            WriteUInt16(record, 0x089e);
+            record.Write(new byte[10], 0, 10);
+            WriteUInt32(record, (uint)chain.Length + 4);
+            WriteUInt16(record, 0);
+            WriteUInt16(record, 4);
+            return Combine(record.ToArray(), chain.ToArray(), new byte[4]);
+
+            void AddNumber(ushort tag) {
+                WriteUInt16(chain, 0x03);
+                WriteUInt16(chain, tag);
+                WriteUInt32(chain, 0);
+                WriteDouble(chain, 1d);
+            }
+
+            void AddUnit(ushort tag, int value) {
+                WriteUInt16(chain, 0x06);
+                WriteUInt16(chain, tag);
+                WriteUInt16(chain, (ushort)(0x60 + value));
+            }
 
             int Interval(string name) => axis.Child(C, name).DoubleVal() is double value && value > 0d ? (int)Math.Max(1d, Math.Min(Math.Round(value), ushort.MaxValue)) : 0;
 
-            // The format counts limits in the units of the axis.
+            // The format counts limits in the units of the axis, and months from January 1900.
             double? Limit(double? date) {
                 if (date == null) return null;
-                if (unit is null or "days" && date is >= 0d and <= ushort.MaxValue) return Math.Floor(date.Value);
-                Lose("limits of a date axis that counts months or years");
+                if (unit == 0 && date is >= 0d and <= ushort.MaxValue) return Math.Floor(date.Value);
+                if (unit == 1 && !uses1904 && date is >= 61d and <= 2958465d && DateTime.FromOADate(date.Value) is var day) return (day.Year - 1900) * 12 + day.Month - 1;
+                Lose("limits of a date axis that counts years");
                 return null;
             }
 
             static int Unit(string? name) => name switch { "months" => 1, "years" => 2, _ => 0 };
+        }
+
+        // The format of the first cell, when it shows a date.
+        private string? FindDateFormat(Reference dates) {
+            string? formula = dates.Cache.Parent.ChildText(C, "f");
+            if (!ExcelChartUtils.TryParseSheetQualifiedRange(formula, out string sheetName, out string range) || !ExcelReference.TryParse(range, out ExcelReference? cells) || cells == null) return null;
+            try {
+                string? format = _document[sheetName].GetCellStyle(cells.Start.Row, cells.Start.Column).NumberFormatCode;
+                return OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.HasCalendarDate(format) ? format : null;
+            } catch (ArgumentException) {
+                return null;
+            }
         }
 
         private static void WriteDouble(Stream stream, double value) {

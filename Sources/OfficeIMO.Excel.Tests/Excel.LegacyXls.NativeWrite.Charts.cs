@@ -566,6 +566,32 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void AutomaticUnitsOfADateAxisAreNamedTheWayExcelNamesThem() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        for (int row = 2; row <= 5; row++) created.Sheets[0].Cell(row, 1).Value(new DateTime(2024, row, 1));
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            foreach ((XElement point, int index) in chart.Descendants(C + "cat").SelectMany(item => item.Descendants(C + "pt").Select((point, index) => (point, index))))
+                point.Element(C + "v")!.Value = new DateTime(2024, index + 2, 1).ToOADate().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(new XElement(C + "min", new XAttribute("val", 45292)));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(new XElement(C + "majorUnit", new XAttribute("val", 2)), new XElement(C + "majorTimeUnit", new XAttribute("val", "months")));
+        });
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        var stored = Assert.Single(import.Workbook.ChartRecords, record => record.AxisExtension != null).AxisExtension!;
+        // Excel reads the automatic flags of the record as chosen units, and looks for the later record instead.
+        Assert.Equal((false, false, false, (ushort)1, (ushort)1488), (stored.AutoBase, stored.AutoMajor, stored.AutoMinor, stored.BaseUnit, stored.MinimumDate));
+        Assert.Equal(0x28, Assert.Single(import.Workbook.ChartRecords, record => record.AutomaticDateUnits != null).AutomaticDateUnits!.Units);
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single();
+        Assert.Equal(new[] { "45292", "2", "months" }, new[] { "min", "majorUnit", "majorTimeUnit" }.Select(name => Values(kept, name).Single()));
+        Assert.Empty(new[] { "baseTimeUnit", "minorUnit", "minorTimeUnit" }.SelectMany(name => Values(kept, name)));
+        Assert.Equal("1", kept.Element(C + "numFmt")!.Attribute("sourceLinked")!.Value);
+    }
+
+    [Fact]
     public void DateAxisKeepsItsUnitsAndLimits() {
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
         for (int row = 2; row <= 5; row++) created.Sheets[0].Cell(row, 1).Value(new DateTime(2024, row, 1));

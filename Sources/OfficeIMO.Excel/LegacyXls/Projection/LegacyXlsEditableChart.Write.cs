@@ -37,7 +37,7 @@ internal sealed partial class LegacyXlsEditableChart {
         chart.ApplyLegacyAreas(_chartArea, _plotArea, _legendLook);
         foreach (var entry in _axes) {
             if (entry.Key.Item2 == 0 && entry.Value.Dates is { DateAxis: true } dates && !IsXY && !chart.SetLegacyDateAxis(entry.Key.Item1, dates))
-                Lose("the limits of its date axis, which are counted in months or years");
+                Lose("the limits of its date axis, which are counted in years");
         }
         if (!InPlotOrder()) chart.SetLegacySeriesOrder(_series.Select((item, index) => (Index: index, item)).OrderBy(entry => entry.item.Group!.Order)
             .ThenBy(entry => entry.item.Order ?? entry.item.Index).Select(entry => entry.Index).ToArray());
