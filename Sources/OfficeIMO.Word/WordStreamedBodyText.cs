@@ -87,6 +87,12 @@ internal static class WordStreamedBodyText {
         /// <summary>The length of the paragraph's text after its last text box, or -1.</summary>
         internal int BoxEnd { get; set; }
 
+        /// <summary>
+        /// The open fields of the current paragraph: where the result of a check box starts and the text box end before it, or -1 for
+        /// another field.
+        /// </summary>
+        internal List<(int Start, int BoxEnd)> Fields { get; set; } = new();
+
         /// <summary>Field state of the document story, which spans body paragraphs and table cells.</summary>
         internal ParagraphState BodyFields { get; } = new();
 
@@ -328,6 +334,7 @@ internal static class WordStreamedBodyText {
         OfficeCharBuffer builder = context.Paragraph;
         builder.Clear();
         context.BoxEnd = -1;
+        context.Fields.Clear();
         fields.RecordNotes = recordNotes;
         int noteMark = context.NoteReferences.Count;
         int children = 0;
@@ -469,9 +476,9 @@ internal static class WordStreamedBodyText {
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
             if (reader.NamespaceId != W) return context.Decline(Outside(reader));
             if (reader.LocalName == "r") {
-                int start = builder.Length;
+                int start = builder.Length, boxEnd = context.BoxEnd;
                 if (!ReadRun(reader, context, builder, inner, out _)) return false;
-                if (!state.Visible) builder.Truncate(start);
+                if (!state.Visible) RollBack(context, builder, start, boxEnd);
             } else if (reader.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "proofErr")) {
                 return context.Decline("simple field element w:" + reader.LocalName);
             } else {
@@ -553,6 +560,27 @@ internal static class WordStreamedBodyText {
         return box ? set ?? byDefault ?? false : null;
     }
 
+    // Reads a field character as WordReaderText does: a check box shows its state, and the result the field stores goes when the
+    // field ends in the same paragraph.
+    private static void AppendFieldMark(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, bool visible) {
+        if (!reader.TryGetAttribute(W, "fldCharType", out string mark)) return;
+        if (mark == "begin") {
+            bool? state = visible ? ReadLegacyCheckBox(reader) : null;
+            if (state is bool ticked) AppendCheckBox(builder, ticked);
+            context.Fields.Add((state.HasValue ? builder.Length : -1, context.BoxEnd));
+        } else if (mark == "end" && context.Fields.Count > 0) {
+            (int start, int boxEnd) = context.Fields[context.Fields.Count - 1];
+            context.Fields.RemoveAt(context.Fields.Count - 1);
+            if (start >= 0) RollBack(context, builder, start, boxEnd);
+        }
+    }
+
+    // Takes back text, with the text box end it moved. The end of a check box field may already have taken back more.
+    private static void RollBack(Context context, OfficeCharBuffer builder, int length, int boxEnd) {
+        builder.Truncate(Math.Min(length, builder.Length));
+        context.BoxEnd = boxEnd;
+    }
+
     private static void AppendCheckBox(OfficeCharBuffer builder, bool ticked) =>
         builder.Append(ticked ? WordReaderText.CheckedBox : WordReaderText.UncheckedBox);
 
@@ -604,12 +632,12 @@ internal static class WordStreamedBodyText {
     private static bool ReadRun(OfficeXmlPullReader reader, Context context, OfficeCharBuffer run, ParagraphState state, out string? firstFieldChar) {
         firstFieldChar = null;
         if (reader.IsEmptyElement) return true;
-        int runStart = run.Length;
+        int runStart = run.Length, boxEnd = context.BoxEnd;
         bool hidden = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
             if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) run.Truncate(runStart);
+                if (hidden && commentReference) RollBack(context, run, runStart, boxEnd);
                 return true;
             }
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
@@ -624,7 +652,7 @@ internal static class WordStreamedBodyText {
             if (name == "fldChar") {
                 string type = reader.TryGetAttribute(W, "fldCharType", out string value) ? value : string.Empty;
                 firstFieldChar ??= type;
-                if (state.Visible && type == "begin" && ReadLegacyCheckBox(reader) is bool ticked) AppendCheckBox(run, ticked);
+                AppendFieldMark(reader, context, run, state.Visible);
                 bool known = type switch {
                     "begin" => Begin(state),
                     "separate" => state.Separate(),
@@ -784,7 +812,7 @@ internal static class WordStreamedBodyText {
                     reader.SkipElement();
                     return true;
                 case "fldChar":
-                    if (reader.TryGetAttribute(W, "fldCharType", out string mark) && mark == "begin" && ReadLegacyCheckBox(reader) is bool field) AppendCheckBox(builder, field);
+                    AppendFieldMark(reader, context, builder, visible: true);
                     reader.SkipElement();
                     return true;
                 case "sym":
@@ -802,7 +830,11 @@ internal static class WordStreamedBodyText {
                     return AppendVisibleRun(reader, context, builder);
                 case "p":
                     BreakLine(builder);
-                    break;
+                    List<(int Start, int BoxEnd)> outerFields = context.Fields;
+                    context.Fields = new List<(int Start, int BoxEnd)>();
+                    if (!AppendVisibleChildren(reader, context, builder)) return false;
+                    context.Fields = outerFields;
+                    return true;
                 case "txbxContent":
                     int start = builder.Length;
                     BreakLine(builder);
@@ -860,12 +892,12 @@ internal static class WordStreamedBodyText {
     // A nested run hidden with vanish that carries a comment reference adds nothing, as in the host paragraph.
     private static bool AppendVisibleRun(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder) {
         if (reader.IsEmptyElement) return true;
-        int start = builder.Length;
+        int start = builder.Length, boxEnd = context.BoxEnd;
         bool hidden = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
             if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) builder.Truncate(start);
+                if (hidden && commentReference) RollBack(context, builder, start, boxEnd);
                 return true;
             }
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;

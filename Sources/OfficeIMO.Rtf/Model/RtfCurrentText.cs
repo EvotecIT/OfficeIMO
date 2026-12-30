@@ -28,8 +28,9 @@ internal static class RtfCurrentText {
         return text.ToString();
     }
 
+    /// <summary>The state of a check box replaces the result its field stores.</summary>
     internal static string Read(RtfField field) =>
-        (field.FormFieldData?.IsChecked is bool ticked ? ticked ? "\u2612" : "\u2610" : string.Empty) + Read(field.Result);
+        field.FormFieldData?.IsChecked is not bool ticked ? Read(field.Result) : field.IsDeleted ? string.Empty : ticked ? "\u2612" : "\u2610";
 
     internal static string Read(RtfObject embedded) => Read(embedded.Result);
 

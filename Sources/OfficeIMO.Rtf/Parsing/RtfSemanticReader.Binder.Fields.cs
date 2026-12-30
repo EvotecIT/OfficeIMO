@@ -19,18 +19,21 @@ internal static partial class RtfSemanticReader {
                 : CollectInstruction(instruction, state)).Trim();
             RtfFormFieldData? formFieldData = formFieldDataGroup == null ? null : ReadFormFieldData(formFieldDataGroup, state);
             RtfParagraph resultParagraph = result == null ? new RtfParagraph() : ReadInlineParagraph(result, state, depth);
+            bool isDeleted = IsDeletedField(group, instruction, state);
             string? implicitText = resultParagraph.Inlines.All(static inline => inline is RtfRun run && string.IsNullOrWhiteSpace(run.Text))
                 ? GetImplicitResult(fieldInstruction, formFieldData) : null;
             if (result == null && string.IsNullOrEmpty(implicitText)) return false;
             if (!string.IsNullOrEmpty(implicitText)) {
                 RtfParagraph savedParagraph = _currentParagraph;
                 _currentParagraph = resultParagraph;
-                AppendText(implicitText!, state.Clone());
+                CharacterState textState = state.Clone();
+                if (isDeleted) textState.RevisionKind = RtfRevisionKind.Deleted;
+                AppendText(implicitText!, textState);
                 _currentParagraph = savedParagraph;
             }
 
             ApplyParagraphState(_currentParagraph, state);
-            var field = new RtfField(fieldInstruction);
+            var field = new RtfField(fieldInstruction) { IsDeleted = isDeleted };
             field.FormFieldData = formFieldData;
 
             foreach (IRtfInline inline in resultParagraph.Inlines) {
@@ -47,6 +50,32 @@ internal static partial class RtfSemanticReader {
 
             _currentParagraph.AddField(field);
             return true;
+        }
+
+        // The mark of a deleted field is around the field, in it before its instruction, or on the words of the instruction.
+        private static bool IsDeletedField(RtfGroup field, RtfGroup instruction, CharacterState state) {
+            bool deleted = state.RevisionKind == RtfRevisionKind.Deleted;
+            foreach (RtfNode node in field.Children) {
+                if (node == instruction) break;
+                Observe(node, ref deleted);
+            }
+            return FirstWords(instruction, deleted, 0) ?? deleted;
+
+            static void Observe(RtfNode node, ref bool deleted) {
+                if (node is not RtfControlWord control) return;
+                if (control.Name == "deleted") deleted = !control.HasParameter || control.Parameter != 0;
+                else if (control.Name is "plain" or "revised") deleted = false;
+            }
+
+            // Whether the first words of the instruction are deleted, or null when a group has none.
+            static bool? FirstWords(RtfGroup group, bool deleted, int depth) {
+                foreach (RtfNode node in group.Children) {
+                    Observe(node, ref deleted);
+                    if (node is RtfText text && !string.IsNullOrWhiteSpace(text.Text)) return deleted;
+                    if (node is RtfGroup child && child.Destination is not ("formfield" or "datafield") && depth <= 8 && FirstWords(child, deleted, depth + 1) is { } found) return found;
+                }
+                return null;
+            }
         }
 
         /// <summary>The words Word shows for a field that the file stores without a result.</summary>

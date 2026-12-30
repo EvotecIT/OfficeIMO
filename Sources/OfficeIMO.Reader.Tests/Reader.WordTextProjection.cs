@@ -324,6 +324,9 @@ public sealed class ReaderWordTextProjectionTests {
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Outer </w:t></w:r><w:sdt><w:sdtContent><w:r><w:t>kept</w:t></w:r>"
         + "<w:sdt><w:sdtPr><w14:checkbox/></w:sdtPr><w:sdtContent><w:r><w:t>box</w:t></w:r></w:sdtContent></w:sdt></w:sdtContent></w:sdt></w:p>")]
     [InlineData("<w:p><w:sdt><w:sdtPr><w14:checkbox/></w:sdtPr><w:sdtContent><w:r><w:t>box</w:t></w:r></w:sdtContent></w:sdt><w:r><w:t>after</w:t></w:r></w:p>")]
+    // The text box of a hidden comment mark adds nothing, so the line break after "X" is the paragraph's own.
+    [InlineData("<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:commentReference w:id=\"0\"/><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:shape><v:textbox><w:txbxContent><w:p><w:r><w:t>A</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>"
+        + "<w:r><w:t>X</w:t><w:br/></w:r></w:p><w:p><w:r><w:t>next</w:t></w:r></w:p>")]
     public void TextProjectionMatchesTheLeanReadForParagraphMarkup(string paragraph) {
         byte[] package = CreateDocumentWithParagraph(paragraph);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
@@ -356,6 +359,12 @@ public sealed class ReaderWordTextProjectionTests {
         + "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp><wpg:grpSp><wps:wsp><wps:txbx><w:txbxContent>"
         + "<w:p><w:r><w:t>Grouped</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp></wpg:grpSp></wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice>"
         + "<mc:Fallback><w:t>Fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>", "Body|Grouped")]
+    // The state replaces the result the field stores; what follows the field stays, also in a text box.
+    [InlineData("<w:p>" + FormBoxOpen + "<w:r><w:t>\u2610</w:t></w:r><w:r><w:t>old</w:t><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
+    [InlineData("<w:p><w:r><w:t>Body</w:t></w:r><w:r><w:pict><v:shape><v:textbox><w:txbxContent><w:p>" + FormBoxOpen
+        + "<w:r><w:t>\u2610</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>", "Body|\u2612 Agree")]
+    // A field without an end keeps its text, since nothing tells where its result stops.
+    [InlineData("<w:p>" + FormBoxOpen + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
     public void EveryProjectionReadsCheckBoxesSymbolsAndShapeText(string paragraph, string expected) {
         byte[] package = CreateDocumentWithParagraph(paragraph.Replace("<w:pict>", "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\">"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
@@ -371,6 +380,7 @@ public sealed class ReaderWordTextProjectionTests {
 
     private const string TickedBox = "<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val=\"1\"/></w14:checkbox></w:sdtPr><w:sdtContent><w:r><w:t>\u2612</w:t></w:r></w:sdtContent></w:sdt>";
     private const string FormBoxStart = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Agree\"/><w:enabled/><w:checkBox><w:sizeAuto/>";
+    private const string FormBoxOpen = FormBoxStart + "<w:checked/></w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>";
     private const string FormBoxEnd = "</w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 
     // A paragraph of plain runs still belongs to the field an earlier paragraph opened: instruction text stays hidden
