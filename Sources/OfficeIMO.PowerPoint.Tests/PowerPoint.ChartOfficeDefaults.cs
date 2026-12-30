@@ -53,10 +53,9 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains("per hour", svg, StringComparison.Ordinal);
     }
 
-    // The renderer cannot express these, but they never kept a scatter chart out of a strict export.
+    // The renderer cannot express this, but it never kept a scatter chart out of a strict export.
     [Theory]
     [InlineData("<c:roundedCorners val=\"0\"/>", "<c:roundedCorners val=\"1\"/>")]
-    [InlineData("<c:crossAx val=\"2\"/>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr><c:crossAx val=\"2\"/>")]
     public void ScatterFormattingThatCannotBeDrawnIsReportedInStrictMode(string plain, string formatted) {
         RenderSvg(ScatterChart(string.Empty).Replace(plain, formatted), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 

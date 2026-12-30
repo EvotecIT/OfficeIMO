@@ -24,7 +24,10 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out _);
         if (HasElapsedTimeToken(section)) return null;
         if (!IsDateTimeSection(section)) return FormatNumericValue(value, formatCode, provider);
-        return TryConvertSerial(date1904 ? value + Date1904Offset : value, HasSecondToken(section), out DateTime date) ? FormatDateTimeValue(date, formatCode, value, provider) : InvalidDateDisplay;
+        if (!TryConvertSerial(date1904 ? value + Date1904Offset : value, HasSecondToken(section), out DateTime date)) return InvalidDateDisplay;
+        // Office shows a serial below one as day 0 of January 1900, not as the last day of 1899.
+        bool dayZero = date < Early1900Epoch.AddDays(1);
+        return FormatDateTimeValue(dayZero ? date.AddDays(1) : date, formatCode, value, provider, dayZero);
     }
 
     /// <summary>Whether a format section shows a date or time rather than a number.</summary>

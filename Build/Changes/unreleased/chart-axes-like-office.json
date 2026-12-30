@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5189,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Images and PDF draw charts whose value axis has its own text, secondary axes with display units, and logarithmic or reversed axes beside a deleted one; these were skipped or drawn with a warning. Automatic markers of Word and PowerPoint charts have the size Office draws, and day zero of a date axis reads 1/0/1900."
+}

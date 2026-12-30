@@ -1428,7 +1428,9 @@ namespace OfficeIMO.Word.Pdf {
             string? symbol = GetNativeWordChartMarkerSymbol(seriesElement);
             return IsNativeWordLineLikeChart(chartKind) && (symbol == null || symbol == "auto") &&
                 HasNativeWordChartGroupMarkers(chartElement)
-                ? OfficeLength.Points(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize)
+                ? OfficeLength.Points(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.DocumentMarkerScale *
+                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
+                        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ReadStyle(chartElement.Ancestor(C, "chartSpace"))))
                 : (OfficeLength?)null;
         }
 

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5189,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Cells with 0 or a time only in a date format show day zero as Excel does, such as 1/0/1900. They showed 12/31/1899 in cell text, images and PDF."
+}

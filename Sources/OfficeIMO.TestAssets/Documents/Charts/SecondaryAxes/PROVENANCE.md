@@ -18,10 +18,17 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
 - Low labels of the secondary axis stand outside those of the primary axis.
 - Larger axis text leads to fewer steps on a horizontal axis.
 
-Charts 6, 8, 22 and 24 are not drawn yet, since the text of their primary value axis differs from that of the category
-axis.
+The generator also writes the charts of `secondary-scales.docx` and `secondary-scales.pptx`: 1-13 with columns and a line
+and 14-26 with bars, with display units, logarithmic and reversed scales, also beside a deleted axis. Microsoft Word
+16.118 on macOS 27.2 exported the PDF reference of the document. It shows that:
+
+- Beside a deleted axis both groups share the bounds and the logarithmic base of the other one, but each keeps its own
+  direction and display units.
+- Data labels are divided by the display units of their own axis.
+- The unit label has the automatic text in bold. Beside a vertical axis it is turned a quarter; it is drawn upright above
+  the labels here, in the text of its axis.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/SecondaryAxes/generate.py` from the repository root to
-recreate the presentation. To refresh the reference, open it in PowerPoint and export it as PDF.
+recreate the files. To refresh a reference, open the file in PowerPoint or Word and export it as PDF.
 
 The generator, presentation and reference use the repository's [MIT license](../../../../../LICENSE).

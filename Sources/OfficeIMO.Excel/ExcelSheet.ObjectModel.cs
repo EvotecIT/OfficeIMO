@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel {
             if (cell?.ValueType == ExcelCellValueType.Date
                 && !string.IsNullOrWhiteSpace(formatCode) && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
                 && ExcelIsoDateText.TryParseForDisplay(cell.ValueText, _excelDocument.DateSystem, out DateTime date, out double serial)) {
-                return ExcelNumberFormatDisplay.FormatDateTimeText(date, numberFormatId, formatCode!, serial, provider)
+                return ExcelNumberFormatDisplay.FormatDateTimeText(date, numberFormatId, formatCode!, serial, _excelDocument.DateSystem, provider)
                     ?? cell.ValueText!;
             }
             if (value.Value is double number) {

@@ -78,6 +78,7 @@ namespace OfficeIMO.Excel {
             } catch (ArgumentException) {
                 return value.ToString(_provider);
             }
+            if (ExcelNumberFormatDisplay.IsDayZero(value, date, _dateSystem)) return FormatPerCall(value);
             string? text;
             if (NumberFormatId == 14U) {
                 Calendar calendar = DateTimeFormatInfo.GetInstance(_provider).Calendar;

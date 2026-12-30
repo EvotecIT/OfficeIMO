@@ -136,6 +136,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return labels.ApplyTo(layout, source?.Series.Select(series => series.SourceIndex).ToArray() ??
                     Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray())
                 .WithCategoryGeometry(plot, scheme, source?.VisibleFormats)
+                .WithValueAxisText(plot, scheme)
                 .WithSecondaryAxisLook(plot, scheme)
                 .WithPlotSemantics(chart);
         }
@@ -156,8 +157,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!axisTitle.IsNone && axisTitle.AllDescendants().Any(child =>
                         child.IsDrawing("ea") || child.IsDrawing("cs")))
                     throw new NotSupportedException("Script-specific secondary axis title fonts cannot be projected.");
-                if (axis.IsChart("valAx") &&
-                    (!axis.Child(NsC, "crossesAt").IsNone || !axis.Child(NsC, "dispUnits").IsNone))
+                if (axis.IsChart("valAx") && !axis.Child(NsC, "crossesAt").IsNone)
                     throw new NotSupportedException("The secondary numeric axis presentation cannot be projected.");
             }
         }
@@ -178,10 +178,11 @@ namespace OfficeIMO.OpenXml.Internal {
         private static OfficeChartAxisTickMark ReadLayoutTick(string? value) =>
             value == "in" ? OfficeChartAxisTickMark.Inside : value == "out" ? OfficeChartAxisTickMark.Outside :
                 value == "cross" ? OfficeChartAxisTickMark.Cross : OfficeChartAxisTickMark.None;
-        // The axes whose labels share one look. The secondary value axis has its own.
+        // The axes whose labels share one look. The value axes have their own.
         private static IEnumerable<OfficeXmlNode> LabelAxes(OfficeXmlNode chart) {
             OfficeXmlNode secondary = OfficeOpenXmlChartSecondaryAxis.Resolve(chart.Child(NsC, "plotArea"));
-            return TextAxes(chart).Where(axis => axis != secondary && !OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis));
+            OfficeXmlNode value = OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(chart.Child(NsC, "plotArea"));
+            return TextAxes(chart).Where(axis => axis != secondary && axis != value && !OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis));
         }
         private static IEnumerable<OfficeXmlNode> TextAxes(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotArea").Children().ToList().Where(axis => axis.IsChart("catAx") || axis.IsChart("valAx") || axis.IsChart("dateAx"));
