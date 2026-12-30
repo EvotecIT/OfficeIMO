@@ -297,6 +297,51 @@ namespace OfficeIMO.Word {
             if (table.Is(W, "tbl") && table.Child(W, "tr").IsNone && !table.Descendants(W, "tr").Any()) RemoveTable(table);
         }
 
+        /// <summary>The tables whose rows or properties a change is about, in document order, and those of them with other settings before.</summary>
+        private static List<OfficeXmlNode> ChangedTables(List<RevisionCandidate> matches, out HashSet<OfficeXmlNode> reformatted) {
+            var seen = new HashSet<OfficeXmlNode>();
+            reformatted = new HashSet<OfficeXmlNode>();
+            var tables = new List<OfficeXmlNode>();
+            foreach (RevisionCandidate match in matches) {
+                OfficeXmlNode parent = match.Element.Parent;
+                OfficeXmlNode table = parent.Is(W, "tblPr") || parent.Is(W, "tblGrid") ? parent.Parent : parent.Is(W, "trPr") ? parent.Parent.Parent : default;
+                if (!table.Is(W, "tbl")) continue;
+                if (seen.Add(table)) tables.Add(table);
+                if (match.Element.Is(W, "tblPrChange")) reformatted.Add(table);
+            }
+            return tables;
+        }
+
+        /// <summary>
+        /// Joins the pieces of a table that a compare split: it writes removed rows as a table of their own beside the kept rows
+        /// when the table's settings changed. Accepting leaves pieces of kept rows, and rejecting gives both kinds the same
+        /// settings. Other tables that follow each other stay apart.
+        /// </summary>
+        private static void JoinSplitTables(List<OfficeXmlNode> tables, HashSet<OfficeXmlNode> reformatted, bool accept) {
+            var changed = new HashSet<OfficeXmlNode>(tables);
+            for (int index = tables.Count - 1; index > 0; index--) {
+                OfficeXmlNode table = tables[index], previous = table.PreviousSibling;
+                if (!table.Parent.Exists || !changed.Contains(previous) ||
+                    !(accept ? reformatted.Contains(previous) && reformatted.Contains(table) : reformatted.Contains(previous) || reformatted.Contains(table)) || !HasSameMarkup(previous.Child(W, "tblPr"), table.Child(W, "tblPr")) ||
+                    !HasSameMarkup(previous.Child(W, "tblGrid"), table.Child(W, "tblGrid"))) continue;
+                foreach (OfficeXmlNode child in table.Children().ToList()) {
+                    if (!child.Is(W, "tblPr") && !child.Is(W, "tblGrid")) previous.Tree!.MoveWithLeadingMarkup(child.Node, previous.Node);
+                }
+                table.Remove();
+            }
+
+            static bool HasSameMarkup(OfficeXmlNode first, OfficeXmlNode second) {
+                if (!first.Exists || !second.Exists) return first.Exists == second.Exists;
+                if (first.NamespaceUri != second.NamespaceUri || first.LocalName != second.LocalName || !Attributes(first).SequenceEqual(Attributes(second))) return false;
+                List<OfficeXmlNode> firstChildren = first.Elements().ToList(), secondChildren = second.Elements().ToList();
+                return firstChildren.Count == secondChildren.Count && firstChildren.Zip(secondChildren, HasSameMarkup).All(same => same);
+            }
+
+            static IEnumerable<string> Attributes(OfficeXmlNode node) => node.Attributes()
+                .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
+                .Select(attribute => attribute.NamespaceUri + ":" + attribute.LocalName + "=" + attribute.Value).OrderBy(value => value, StringComparer.Ordinal);
+        }
+
         private static void RemoveTableCell(OfficeXmlNode cell) {
             OfficeXmlNode row = cell.Parent;
             cell.RemoveKeepingLeadingMarkup();

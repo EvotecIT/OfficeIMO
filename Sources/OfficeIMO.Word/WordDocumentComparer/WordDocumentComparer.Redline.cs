@@ -497,6 +497,8 @@ namespace OfficeIMO.Word {
                     tableIndex >= targetTables.Count || moves.BoxedTables.Contains(targetTables[tableIndex].Table) ||
                     rowIndex < 0 ||
                     !HasTrackedText(finding) && !(finding.ChangeKind == WordComparisonChangeKind.Deleted && options.TrackTextFindings) ||
+                    // The properties of the cell record how it was merged before.
+                    finding.ChangesOnlyCellShape && options.TrackFormattingFindings && options.CompareEffectiveFormatting ||
                     // A formatting change in a cell is reported, not rewritten as deleted and inserted text.
                     finding.Message == TableCellFormattingChangedMessage) {
                     continue;

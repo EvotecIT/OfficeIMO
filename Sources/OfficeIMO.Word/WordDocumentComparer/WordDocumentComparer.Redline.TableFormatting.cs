@@ -36,9 +36,75 @@ namespace OfficeIMO.Word {
                     TrackRowFormatting(paired ? sourceRows[sourceRow] : targetRow, targetRow, tableChanged, rows, cells, places,
                         index => paired && places.IsRemovedCell(pair.TargetIndex, sourceRow, index), options);
                 }
+                if (tables && rows && !HaveSameTableKind(source, target)) SplitRemovedRows(source, target);
+                if (tables && rows && cells) AlignTableGrid(target, options);
             }
 
             static bool IsAddedOrRemovedRow(OfficeXmlNode row) => row.Child(W, "trPr") is var properties && (properties.Child(W, "ins").Exists || properties.Child(W, "del").Exists);
+        }
+
+        /// <summary>
+        /// Whether two tables have the settings that hold for a whole table alike: style, floating position, and fixed or automatic
+        /// layout. Rows can differ in the other ones.
+        /// </summary>
+        private static bool HaveSameTableKind(OfficeXmlNode source, OfficeXmlNode target) {
+            return Kind(source) == Kind(target);
+
+            static (string? Style, string Position, bool Fixed) Kind(OfficeXmlNode table) {
+                OfficeXmlNode properties = table.Child(W, "tblPr");
+                string? id = WVal(properties.Child(W, "tblStyle"));
+                OfficeXmlNode style = id == null || WordPackageView.OwnedPartContaining(table)?.Package.Main is not { } main ? default
+                    : StylesOf(main).Children(W, "style").ToList().FirstOrDefault(candidate => candidate.Attribute(W, "styleId") == id && StyleType(candidate) == "table");
+                bool plain = style.IsNone || style.Attribute(W, "default") is "1" or "true" or "on";
+                return (plain ? null : StyleNameKey(style) ?? id, GetPropertySetSignature("tblpPr", properties.Children(W, "tblpPr").ToList()),
+                    properties.Child(W, "tblLayout").Attribute(W, "type") == "fixed");
+            }
+        }
+
+        /// <summary>
+        /// Puts the removed rows of a kept table in tables of their own beside it, as Word's compare does where the original table is
+        /// of another kind: they keep the style, position and column widths they had.
+        /// </summary>
+        private static void SplitRemovedRows(OfficeXmlNode source, OfficeXmlNode target) {
+            List<OfficeXmlNode> rows = target.Children(W, "tr").ToList();
+            if (rows.Count != TableRows(target).Count || rows.All(IsRemoved) || !rows.Any(IsRemoved)) return;
+            // A vertical merge can't go across tables.
+            for (int index = 1; index < rows.Count; index++) {
+                if (IsRemoved(rows[index]) != IsRemoved(rows[index - 1]) && RowCells(rows[index]).Any(cell =>
+                    cell.Child(W, "tcPr").Child(W, "vMerge") is { Exists: true } merge && WVal(merge) != "restart")) return;
+            }
+
+            OfficeXmlNode last = target;
+            bool lastRemoved = IsRemoved(rows[0]);
+            // The table itself keeps the edited document's first rows.
+            int kept = rows.FindIndex(row => !IsRemoved(row));
+            if (lastRemoved) {
+                OfficeXmlNode before = target.Parent.InsertBefore(CreateTable(source, target), target);
+                foreach (OfficeXmlNode row in rows.Take(kept)) before.Tree!.MoveWithLeadingMarkup(row.Node, before.Node);
+                lastRemoved = false;
+            }
+            foreach (OfficeXmlNode row in rows.Skip(kept)) {
+                if (IsRemoved(row) != lastRemoved) {
+                    lastRemoved = !lastRemoved;
+                    last = last.Parent.InsertBefore(CreateTable(lastRemoved ? source : target, target), last.NextSibling);
+                }
+                if (last != target) last.Tree!.MoveWithLeadingMarkup(row.Node, last.Node);
+            }
+
+            static bool IsRemoved(OfficeXmlNode row) => row.Child(W, "trPr").Child(W, "del").Exists;
+
+            static OfficeXmlNode CreateTable(OfficeXmlNode model, OfficeXmlNode owner) {
+                OfficeXmlNode table = owner.CreateElement(W, "tbl");
+                foreach (string name in TablePropertyNames) {
+                    OfficeXmlNode properties = model.Child(W, name).Exists ? ImportWordDiffElement(table, model.Child(W, name)) : table.CreateElement(W, name);
+                    foreach (OfficeXmlNode change in properties.Children().ToList().Where(IsTableRevision)) {
+                        if (model != owner) change.Remove();
+                        else change.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
+                    }
+                    table.Append(properties);
+                }
+                return table;
+            }
         }
 
         /// <summary>
