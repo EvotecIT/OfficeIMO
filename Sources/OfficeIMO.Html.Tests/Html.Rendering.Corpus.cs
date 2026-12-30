@@ -25,9 +25,11 @@ public sealed partial class HtmlRenderingTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1600D });
         HtmlRenderText[] text = rendered.Pages.SelectMany(page => EnumerateCorpusVisuals(page.Scene))
             .OfType<HtmlRenderText>().ToArray();
-        bool Underlined(HtmlRenderText item, OfficeColor color) => DecorationLines(rendered).Any(line => line.Shape.FillColor == color
+        IEnumerable<HtmlRenderShape> Underlines(HtmlRenderText item) => DecorationLines(rendered).Where(line =>
+            line.Source!.EndsWith(":underline", StringComparison.Ordinal) && line.LayoutY == item.LayoutY
             && line.X <= item.X + 0.01D && line.X + line.Width > item.X + 1D);
-        bool Plain(HtmlRenderText item) => !DecorationLines(rendered).Any(line => line.X <= item.X + 0.01D && line.X + line.Width > item.X + 1D);
+        bool Underlined(HtmlRenderText item, OfficeColor color) => Underlines(item).Any(line => line.Shape.FillColor == color);
+        bool Plain(HtmlRenderText item) => !Underlines(item).Any();
 
         HtmlRenderText defaultLink = Assert.Single(text, item => item.Text == "Default link");
         Assert.Equal(OfficeColor.FromRgb(0, 0, 238), defaultLink.Color);

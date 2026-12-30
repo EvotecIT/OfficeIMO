@@ -28,7 +28,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             || style.StrikethroughStyle != OfficeTextDecorationStyle.None || style.OverlineStyle != OfficeTextDecorationStyle.None;
         if (!decorated) return;
         string thickness = computed.GetValue("text-decoration-thickness").Trim().ToLowerInvariant();
-        style.DecorationSkipsInk = !string.Equals(computed.GetValue("text-decoration-skip-ink").Trim(), "none", StringComparison.OrdinalIgnoreCase);
+        // As in browsers, every element decides this for its own text, also under a line of an ancestor.
+        style.DecorationInkSkipping = computed.GetValue("text-decoration-skip-ink").Trim().ToLowerInvariant() switch {
+            "none" => HtmlDecorationInkSkipping.None,
+            "all" => HtmlDecorationInkSkipping.All,
+            _ => HtmlDecorationInkSkipping.Auto
+        };
         // A line belongs to the box that declares it, so descendants without one of their own continue it.
         bool propagated = ancestor != null && (ancestor.IsExplicit || !ownsLine);
         if (propagated) {

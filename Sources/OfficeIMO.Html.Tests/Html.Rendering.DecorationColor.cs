@@ -33,6 +33,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.Blue, text.Color);
         Assert.Equal(OfficeColor.Red, text.DecorationColor);
         Assert.Equal(2, DecorationLines(rendered).Length);
+        // Each line is a row of separate rectangles.
+        Assert.All(DecorationLines(rendered), line => Assert.True(
+            line.Shape.PathCommands.Count(command => command.Kind == OfficePathCommandKind.MoveTo) > 5));
         OfficeDrawing svgDrawing = HtmlSvgPaintAssertions.Read(Encoding.UTF8.GetBytes(svg));
         OfficeDrawingShape[] decorations = DrawingTestTraversal.Elements(svgDrawing).OfType<OfficeDrawingShape>()
             .Where(shape => shape.Shape.FillColor == OfficeColor.Red).ToArray();

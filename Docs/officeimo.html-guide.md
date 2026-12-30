@@ -700,7 +700,7 @@ and `text-underline-offset` with shared vector geometry; overline is also painte
 Same-size in-flow inline descendants and anonymous flex text retain the ancestor's
 band and color. Automatic underlines have the thickness and position that browsers
 print, also in superscripts, right-to-left text and larger or smaller descendants, and
-leave gaps around descenders unless `text-decoration-skip-ink` is `none`. `display:contents` forwards ancestor bands without originating its
+leave gaps around descenders unless `text-decoration-skip-ink` is `none`, and around ideographs when it is `all`. `display:contents` forwards ancestor bands without originating its
 own, and ancestor decoration stops at absolute, fixed and floated descendants.
 Explicit lengths with from-font metrics, vertical text, form controls, special
 positioning, shadows, mixed-size overlines and line-throughs, independently decorated

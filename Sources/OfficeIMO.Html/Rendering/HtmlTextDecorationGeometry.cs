@@ -2,8 +2,16 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
 
+/// <summary>Which glyphs a line leaves room for, from text-decoration-skip-ink.</summary>
+internal enum HtmlDecorationInkSkipping {
+    /// <summary>All but ideographs, kana, hangul and emoji.</summary>
+    Auto,
+    None,
+    All
+}
+
 /// <summary>Size and place of the lines that a box draws with its text and with the inline boxes inside it.</summary>
-internal sealed class HtmlTextDecorationGeometry {
+internal sealed record HtmlTextDecorationGeometry {
     private HtmlTextDecorationGeometry(double thickness, double underlineOffset, double baselineOffset, OfficeColor lineThroughColor, bool isExplicit) {
         Thickness = thickness;
         UnderlineOffset = underlineOffset;

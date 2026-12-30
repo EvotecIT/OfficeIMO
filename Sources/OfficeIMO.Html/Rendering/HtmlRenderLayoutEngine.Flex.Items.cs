@@ -202,7 +202,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         StrikethroughStyle = parentStyle.StrikethroughStyle,
         OverlineStyle = parentStyle.OverlineStyle,
         DecorationGeometry = parentStyle.DecorationGeometry,
-        DecorationSkipsInk = parentStyle.DecorationSkipsInk,
+        DecorationInkSkipping = parentStyle.DecorationInkSkipping,
         DecorationColor = parentStyle.DecorationColor,
         Baseline = parentStyle.Baseline,
         BaselineLevel = parentStyle.BaselineLevel,

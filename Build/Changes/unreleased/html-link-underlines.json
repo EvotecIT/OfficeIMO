@@ -5,5 +5,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "Underlines of links and other text in PDF, SVG and images from HTML look as browsers print them: as thick as the font size asks for, in the same place and with gaps around letters such as g and p. Right-to-left text and superscripts are included, and a deleted link keeps its line-through. Set `text-decoration-skip-ink:none` for a line without gaps."
+  "description": "Underlines of links and other text in PDF, SVG and images from HTML look as browsers print them: as thick as the font size asks for, in the same place and with gaps around letters such as g and p. Right-to-left text and superscripts are included, a deleted link keeps its line-through, and `text-decoration-skip-ink:none` gives a line without gaps."
 }

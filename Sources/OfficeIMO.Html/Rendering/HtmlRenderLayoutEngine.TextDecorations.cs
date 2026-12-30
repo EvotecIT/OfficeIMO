@@ -21,12 +21,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal OfficeColor Color;
         internal double Thickness, Top, Left, Right, LayoutY, LayoutHeight, PaintOffsetX, PaintOffsetY;
         internal readonly List<(double Start, double End)> Gaps = new();
+        private int _checked = -1;
 
         internal bool Continues(InlineTextDecoration next) =>
             ReferenceEquals(Target, next.Target) && Line == next.Line && Pattern == next.Pattern && Color.Equals(next.Color)
             && Thickness == next.Thickness && Math.Abs(Top - next.Top) < 0.001D && LayoutY == next.LayoutY
             && PaintOffsetX == next.PaintOffsetX && PaintOffsetY == next.PaintOffsetY
             && (Math.Abs(next.Left - Right) <= MaximumDecorationGap || Math.Abs(next.Right - Left) <= MaximumDecorationGap);
+
+        /// <summary>Whether a background was painted since the line began, which would hide the part of the line above it.</summary>
+        internal bool IsCoveredBefore(InlineTextDecoration next) {
+            for (int index = Math.Max(Index, _checked); index < next.Index; index++)
+                if (Target[index] is not (HtmlRenderText or HtmlRenderLogicalTextGroup)) return true;
+            _checked = next.Index;
+            return false;
+        }
     }
 
     private void AddInlineTextDecorations(List<InlineTextDecoration> decorations, List<HtmlRenderVisual> visuals,
@@ -56,7 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             void Paint(OfficeTextDecorationStyle pattern, double top, string line, OfficeColor color) {
                 if (pattern == OfficeTextDecorationStyle.None) return;
                 double height = pattern is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.Wavy ? thickness * 3D : thickness;
-                List<(double Start, double End)>? gaps = aboveText || !style.DecorationSkipsInk ? null
+                List<(double Start, double End)>? gaps = aboveText || style.DecorationInkSkipping == HtmlDecorationInkSkipping.None ? null
                     : ResolveDecorationInkGaps(text, style, top - baseline, top - baseline + height, thickness);
                 List<HtmlRenderVisual> target = ResolveInlineStackingVisuals(ownedVisuals, run.OwnerElement, formattingContainer) ?? visuals;
                 var piece = new InlineTextDecoration {
@@ -67,7 +76,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (gaps != null) foreach ((double start, double end) in gaps) piece.Gaps.Add((text.X + start, text.X + end));
                 // Only the last line of each kind can go on.
                 int open = decorations.FindLastIndex(item => item.Line == line);
-                if (open < 0 || !decorations[open].Continues(piece)) {
+                if (open < 0 || !decorations[open].Continues(piece) || !aboveText && decorations[open].IsCoveredBefore(piece)) {
                     decorations.Add(piece);
                     return;
                 }

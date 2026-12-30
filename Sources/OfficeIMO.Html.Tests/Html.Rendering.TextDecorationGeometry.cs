@@ -166,6 +166,39 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(Array.IndexOf(order, through) > Array.IndexOf(order, words.Last(word => word.Text.Contains("six", StringComparison.Ordinal))));
     }
 
+    [Fact]
+    public void UnderlineOfALinkIsPaintedOverTheBackgroundOfItsGeneratedText() {
+        HtmlRenderDocument scene = RenderUnderlineFixture(
+            "<style>a::after{content:'nn';background:yellow;padding-bottom:8px}</style><p><a href='https://example.test'>nn</a></p>");
+        HtmlRenderVisual[] order = scene.Pages[0].Visuals.ToArray();
+        HtmlRenderShape background = Assert.Single(order.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.Yellow);
+
+        HtmlRenderShape underline = Assert.Single(DecorationLines(scene), line => line.X + line.Width > background.X + 1D);
+        Assert.Equal(background.X + background.Width, underline.X + underline.Width, 3);
+        Assert.True(Array.IndexOf(order, underline) > Array.IndexOf(order, background));
+    }
+
+    [Theory]
+    [InlineData("auto", 5)]
+    [InlineData("all", 10)]
+    public void UnderlineLeavesRoomAroundIdeographsOnlyWhenAskedForAllGaps(string skipInk, int commands) {
+        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+        // The ideograph gets the outline of the letter p, glyph 107, which reaches below the line.
+        byte[] characters = CreateHtmlRenderFormat12Cmap(0x7530);
+        characters[39] = 107;
+        int record = 12;
+        while (System.Text.Encoding.ASCII.GetString(font, record, 4) != "cmap") record += 16;
+        characters.CopyTo(font, (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(record + 8)));
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
+        options.Fonts.Add("Ideographs", font);
+
+        HtmlRenderDocument scene = HtmlRenderTestDriver.Render(
+            "<p style='font:40px Ideographs'><u style='text-decoration-skip-ink:" + skipInk + "'>\u7530\u7530</u></p>", options);
+
+        Assert.Equal(commands, Assert.Single(DecorationLines(scene)).Shape.PathCommands.Count);
+    }
+
     private static HtmlRenderDocument RenderUnderlineFixture(string html) {
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
         options.Fonts.Add("Fixture", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),

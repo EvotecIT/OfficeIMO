@@ -40,9 +40,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool slanted = (synthesized & OfficeFontStyle.Italic) != 0;
             double boldOffset = (synthesized & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D;
             foreach (OfficePlacedGlyph glyph in glyphs) {
-                // Lines pass under ideographs, kana, hangul and emoji without gaps, as in browsers.
-                if (glyph.Text.Length > 0 && !OfficeUnicodeTextData.IsEastAsianWide(
-                        char.IsSurrogatePair(glyph.Text, 0) ? char.ConvertToUtf32(glyph.Text, 0) : glyph.Text[0])
+                // Unless CSS asks for all gaps, lines pass under ideographs, kana, hangul and emoji without any, as in browsers.
+                if (glyph.Text.Length > 0 && (style.DecorationInkSkipping == HtmlDecorationInkSkipping.All || !OfficeUnicodeTextData.IsEastAsianWide(
+                        char.IsSurrogatePair(glyph.Text, 0) ? char.ConvertToUtf32(glyph.Text, 0) : glyph.Text[0]))
                     && ResolveGlyphInk(program, glyph.GlyphId, size, top + glyph.OffsetY, bottom + glyph.OffsetY, slanted) is { } span)
                     ink.Add((cursor + glyph.OffsetX + span.Left, cursor + glyph.OffsetX + span.Right + boldOffset));
                 cursor += glyph.Advance;
