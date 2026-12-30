@@ -105,21 +105,19 @@ public sealed class ImageMetadataRemovalTests {
         }
     }
 
-    [Fact]
-    public void LargeRotatedPhotoIsTurnedOrReturnedWithAReason() {
+    [Theory]
+    [InlineData(OfficeImageFormat.Png)]
+    [InlineData(OfficeImageFormat.Webp)]
+    public void LargeRotatedPhotoIsTurned(OfficeImageFormat output) {
         var metadata = new OfficeImageMetadata();
         metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
         byte[] encoded = OfficeImageMetadata.Apply(new OfficeRasterImage(8000, 4500, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png), metadata);
-        var request = new OfficeImageOptimizationRequest(8000, 8000) { OutputFormat = OfficeImageFormat.Png, MetadataPolicy = OfficeImageMetadataPolicy.Strip };
+        var request = new OfficeImageOptimizationRequest(8000, 8000) { OutputFormat = output, MetadataPolicy = OfficeImageMetadataPolicy.Strip };
 
         OfficeImageOptimizationResult turned = OfficeImageOptimizer.Optimize(encoded, request);
-        request.OutputFormat = OfficeImageFormat.Webp; // the encoder accepts fewer pixels
-        OfficeImageOptimizationResult refused = OfficeImageOptimizer.Optimize(encoded, request);
 
-        Assert.Equal((4500, 8000), (turned.Final.Width, turned.Final.Height));
-        Assert.Equal(encoded, refused.Bytes);
-        Assert.False(refused.Metadata.PolicyApplied);
-        Assert.Contains(refused.Metadata.Diagnostics, note => note.Code == "IMAGE_TOO_LARGE_TO_REWRITE");
+        Assert.Equal((OfficeImageOptimizationStatus.Optimized, 4500, 8000), (turned.Status, turned.Final.Width, turned.Final.Height));
+        Assert.True(turned.Metadata.PolicyApplied);
     }
 
     [Theory]
