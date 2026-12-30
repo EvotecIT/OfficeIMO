@@ -115,7 +115,7 @@ namespace OfficeIMO.Word.Pdf {
             (double width, double height) = groupSize ?? GetNativeWordChartSizePoints(chart);
             (width, height) = (Math.Max(2D, width), Math.Max(2D, height));
             var drawing = new OfficeDrawing(width, height);
-            OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, 4D);
+            OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, Math.Min(4D, (Math.Min(width, height) - 1D) / 2D));
             frame.FillColor = OfficeColor.FromRgb(0xF6, 0xF8, 0xFB);
             frame.StrokeColor = OfficeColor.FromRgb(0xC9, 0xD2, 0xDE);
             frame.StrokeWidth = 0.75D;

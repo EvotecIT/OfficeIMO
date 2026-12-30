@@ -79,10 +79,26 @@ internal static class OfficeOpenXmlChartDataLabels {
     /// as the group before the change. Such a series has labels of its own after a label for one point, or because Office
     /// wrote them, and Office reads nothing from the group for it. Settings in which it differs from the group stay.
     /// </summary>
-    internal static void ApplyToGroup(OfficeXmlNode group, Action<OfficeXmlNode> change) {
+    internal static void ApplyToGroup(OfficeXmlNode group, Action<OfficeXmlNode> change) => ApplyToGroup(group, FollowingSeries(group), change);
+
+    /// <summary>
+    /// Changes the labels of a chart group as <see cref="ApplyToGroup(OfficeXmlNode, Action{OfficeXmlNode})"/> does and draws them as
+    /// callouts, or turns those back. The series that follow are chosen once, before the content of the labels changes.
+    /// </summary>
+    internal static void ApplyCalloutToGroup(OfficeXmlNode group, Action<OfficeXmlNode> change, bool enabled, OfficeColor? lineColor, OfficeLength? lineWidth) {
+        string? line = LineMarkup(group.Child(NsC, "dLbls"));
+        List<OfficeXmlNode> following = FollowingSeries(group);
+        bool[] sameLine = following.Select(labels => FollowsLine(labels, line)).ToArray();
+        ApplyToGroup(group, following, change);
+        ApplyCallout(group.Child(NsC, "dLbls"), enabled, lineColor, lineWidth);
+        if (!enabled) return;
+        // Office takes no shape from the labels of the group, so the series get it too.
+        for (int i = 0; i < following.Count; i++) ApplyCallout(following[i], true, sameLine[i] ? lineColor : null, sameLine[i] ? lineWidth : null);
+    }
+
+    private static void ApplyToGroup(OfficeXmlNode group, List<OfficeXmlNode> following, Action<OfficeXmlNode> change) {
         OfficeXmlNode existing = group.Child(NsC, "dLbls");
         var before = FollowedSettings.ToDictionary(name => name, name => Markup(existing, name));
-        List<OfficeXmlNode> following = FollowingSeries(group);
         OfficeXmlNode groupLabels = EnsureLabels(group);
         change(groupLabels);
         foreach (OfficeXmlNode labels in following) {
@@ -101,14 +117,14 @@ internal static class OfficeOpenXmlChartDataLabels {
     internal static void ClearGroup(OfficeXmlNode group) {
         OfficeXmlNode groupLabels = group.Child(NsC, "dLbls");
         foreach (OfficeXmlNode labels in FollowingSeries(group)) {
-            // Labels that show nothing stay, without the settings that came from the chart.
-            if (labels.Child(NsC, "dLbl").IsNone && ContentFlags.Any(flag => Shows(labels, flag))) {
-                labels.Remove();
-                continue;
-            }
             foreach (string name in FollowedSettings)
                 if (Markup(labels, name) == Markup(groupLabels, name)) labels.RemoveChildren(NsC, name);
             if (IsCallout(FindShape(groupLabels))) RemoveCallout(labels);
+            // Labels with settings or points of their own stay and show nothing.
+            if (ContentFlags.Any(flag => Shows(labels, flag)) && labels.Children().ToList().All(child => ContentFlags.Contains(child.LocalName))) {
+                labels.Remove();
+                continue;
+            }
             foreach (string flag in ContentFlags) SetFlag(labels, flag, false, CDLblsView.Order);
         }
         group.RemoveChildren(NsC, "dLbls");
@@ -176,12 +192,10 @@ internal static class OfficeOpenXmlChartDataLabels {
             }
             return;
         }
-        // A series with an outline of its own keeps it.
-        var following = new List<(OfficeXmlNode Labels, bool SameLine)>();
-        if (!labels.Is(NsC, "dLbl") && !labels.Parent.Is(NsC, "ser")) {
-            string? groupLine = LineMarkup(labels);
-            following.AddRange(FollowingSeries(labels.Parent).Select(series => (series, LineMarkup(series) == groupLine)));
-        }
+        // A point with an outline that differs from the outline of its series keeps it.
+        string? line = LineMarkup(labels);
+        var points = labels.Children(NsC, "dLbl").ToList().Where(label => label.Child(NsC, "delete").IsNone)
+            .Select(label => (Label: label, SameLine: FollowsLine(label, line))).ToList();
         OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
         bool styled = labels.Child(NsC, "spPr").Exists;
         OfficeXmlNode properties = ChildOrAdd(labels, NsC, "spPr", order);
@@ -191,22 +205,21 @@ internal static class OfficeOpenXmlChartDataLabels {
             fill.AppendVal(NsA, "schemeClr", "bg1");
             SetOrdered(properties, fill, DmlShapePropertiesView.Order);
             OfficeXmlNode outline = ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order);
-            OfficeXmlNode line = outline.CreateElement(NsA, "solidFill");
-            OfficeXmlNode gray = line.AppendVal(NsA, "schemeClr", "tx1");
+            OfficeXmlNode lineFill = outline.CreateElement(NsA, "solidFill");
+            OfficeXmlNode gray = lineFill.AppendVal(NsA, "schemeClr", "tx1");
             gray.AppendVal(NsA, "lumMod", "25000");
             gray.AppendVal(NsA, "lumOff", "75000");
-            SetOrdered(outline, line, DmlLinePropertiesView.Order);
+            SetOrdered(outline, lineFill, DmlLinePropertiesView.Order);
         }
         if (lineColor != null || lineWidth != null)
             ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), lineColor, lineWidth, theme);
         SetCalloutShape(labels);
-        // Office takes no shape from the labels above, so the series that follow a chart group and the points of a series get it too.
-        if (labels.Is(NsC, "dLbl")) return;
-        foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl"))
-            if (label.Child(NsC, "delete").IsNone) ApplyCallout(label, true, lineColor, lineWidth, theme);
-        foreach ((OfficeXmlNode series, bool sameLine) in following)
-            ApplyCallout(series, true, sameLine ? lineColor : null, sameLine ? lineWidth : null, theme);
+        // Office takes no shape from the labels above, so the points of a series get it too.
+        foreach ((OfficeXmlNode label, bool sameLine) in points) ApplyCallout(label, true, sameLine ? lineColor : null, sameLine ? lineWidth : null, theme);
     }
+
+    // Labels without an outline of their own take a new one, as they take the other settings.
+    private static bool FollowsLine(OfficeXmlNode labels, string? line) => LineMarkup(labels) is not { } own || own == line;
 
     private static string? LineMarkup(OfficeXmlNode labels) => Markup(labels.Child(NsC, "spPr"), NsA, "ln");
 

@@ -52,9 +52,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             foreach (OfficeXmlNode chartGroup in DataLabelGroups(plotArea)) {
-                OfficeChartDataLabelPosition? groupPosition = chartGroup.LocalName is "pieChart" or "doughnutChart"
-                    ? GetPowerPointCompatibleDataLabelPosition(chartGroup, position)
-                    : position;
+                OfficeChartDataLabelPosition? groupPosition = GetGroupLabelPosition(chartGroup, position);
                 OfficeOpenXmlChartDataLabels.ApplyToGroup(chartGroup, labels => SetDataLabelPosition(labels, groupPosition));
             }
 
@@ -154,14 +152,25 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointChart SetDataLabelCallouts(bool enabled = true, OfficeChartDataLabelPosition? position = null,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             OfficeChartDataLabelPosition? resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
-            SetDataLabels(showValue: enabled, showCategoryName: false, showSeriesName: false, showLegendKey: false,
-                showPercent: false);
-            if (resolvedPosition != null) {
-                SetDataLabelPosition(resolvedPosition.Value);
+            ValidateDataLabelLeaderLines(lineColor, lineWidth);
+            OfficeXmlNode plotArea = PlotAreaNode;
+            if (plotArea.IsNone) {
+                return this;
             }
 
-            SetDataLabelLeaderLines(enabled, lineColor, lineWidth);
-            return ApplyToAllDataLabels(labels => OfficeOpenXmlChartDataLabels.ApplyCallout(labels, enabled, lineColor, lineWidth));
+            foreach (OfficeXmlNode chartGroup in DataLabelGroups(plotArea)) {
+                OfficeOpenXmlChartDataLabels.ApplyCalloutToGroup(chartGroup, labels => {
+                    ApplyDataLabels(labels, showLegendKey: false, showValue: enabled, showCategoryName: false, showSeriesName: false, showPercent: false);
+                    if (resolvedPosition != null) SetDataLabelPosition(labels, GetGroupLabelPosition(chartGroup, resolvedPosition.Value));
+                    ApplyDataLabelLeaderLines(labels, enabled, lineColor, lineWidth);
+                }, enabled, lineColor, lineWidth);
+            }
+
+            MarkChartEdited();
+            return this;
         }
+
+        private static OfficeChartDataLabelPosition? GetGroupLabelPosition(OfficeXmlNode chartGroup, OfficeChartDataLabelPosition position) =>
+            chartGroup.LocalName is "pieChart" or "doughnutChart" ? GetPowerPointCompatibleDataLabelPosition(chartGroup, position) : position;
     }
 }

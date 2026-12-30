@@ -90,7 +90,7 @@ public partial class Word {
     }
 
     private static double TitleProportion(int width) {
-        using WordDocument document = GroupedChart(width, 100);
+        using WordDocument document = GroupedChart(new[] { (width, 100) });
         using var saved = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPdf(saved, new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code is "unsupported-chart" or "native-shape-group-unsupported");
@@ -105,32 +105,36 @@ public partial class Word {
         return (end.EndBaseLine.X - first.X) / end.GlyphRectangle.Height;
     }
 
+    // Every size from 1 to 60 points both ways and some long thin ones, with a chart that is drawn and with one that is not.
     [Theory]
-    [InlineData(150, 2, true)]
-    [InlineData(150, 2, false)]
-    [InlineData(4, 100, true)]
-    [InlineData(1, 100, true)]
-    public void SaveAsPdf_ThinChartInAShapeGroupKeepsTheRestOfTheDocument(int width, int height, bool undrawn) {
-        using WordDocument document = GroupedChart(width, height, undrawn);
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_ChartsOfAnySizeInAShapeGroupKeepTheRestOfTheDocument(bool undrawn) {
+        int step = undrawn ? 1 : 7;
+        var sizes = Enumerable.Range(1, 60).Where(width => width % step == 1 % step).SelectMany(width => Enumerable.Range(1, 60).Where(height => height % step == 1 % step), (width, height) => (width, height))
+            .Concat(new[] { (1, 200), (200, 1), (1, 150), (2, 195), (200, 2) }).ToArray();
+        using WordDocument document = GroupedChart(sizes, undrawn);
         using var saved = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPdf(saved, new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Equal(undrawn, report.Diagnostics.Any(diagnostic => diagnostic.Code == "unsupported-chart"));
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "native-shape-group-unsupported");
         using PdfPigDocument pdf = PdfPigDocument.Open(saved.ToArray());
         Assert.Contains("BODY", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
     }
 
-    private static WordDocument GroupedChart(int width, int height, bool undrawn = false) {
+    private static WordDocument GroupedChart((int Width, int Height)[] sizes, bool undrawn = false) {
         WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) }), new OfficeChartOptions { Title = "GROUPED" });
         // Without its bars the chart is replaced by a frame with a note.
         if (undrawn) WordChartXml.Edit(document, chart, space => space.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BarChart>().Single().Remove());
         const int point = 12700;
-        string Frame(string graphic) => $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"{100 * point}\" y=\"0\"/><a:ext cx=\"{2 * width * point}\" cy=\"{2 * height * point}\"/>" +
+        string Frame(string graphic, int width, int height) => $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"{100 * point}\" y=\"0\"/><a:ext cx=\"{2 * width * point}\" cy=\"{2 * height * point}\"/>" +
             $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{width * point}\" cy=\"{height * point}\"/></a:xfrm></wpg:grpSpPr><wpg:graphicFrame><wpg:cNvPr id=\"9\" name=\"Chart\"/><wpg:cNvFrPr/><wpg:xfrm><a:off x=\"0\" y=\"0\"/>" +
             $"<a:ext cx=\"{width * point}\" cy=\"{height * point}\"/></wpg:xfrm>{graphic}</wpg:graphicFrame></wpg:grpSp>";
         document.Paragraphs[0].Edit(p => {
             W.Drawing inline = p.Descendants<W.Drawing>().Single();
-            inline.Parent!.ReplaceChild(RunningGroupDrawing(100, 300, 400, 200, "<wp:wrapNone/>", Frame(inline.Descendants<DocumentFormat.OpenXml.Drawing.Graphic>().Single().OuterXml)), inline);
+            inline.Parent!.ReplaceChild(RunningGroupDrawing(100, 300, 400, 200, "<wp:wrapNone/>",
+                string.Concat(sizes.Select(size => Frame(inline.Descendants<DocumentFormat.OpenXml.Drawing.Graphic>().Single().OuterXml, size.Width, size.Height)))), inline);
         });
         document.AddParagraph("BODY");
         return document;

@@ -744,5 +744,11 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         var panel = boxes.First(box => box.Green == 0x38).Box;
         var background = boxes.First(box => box.Green == 0xFF && Math.Abs(box.Box.Height / panel.Height - 2D / 3D) < 0.02D).Box;
         Assert.Equal(40D / 300D, (panel.Top - background.Top) / panel.Height, 2);
+
+        if (!absolute) return;
+        // The chart starts at the end of row 7, which counts as row 8 when rows are rounded to whole pixels.
+        document.Sheets[0].PageSetup.PrintArea = "A7:P7";
+        using var area = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        Assert.Contains("NESTED", string.Concat(area.GetPages().SelectMany(shown => shown.Letters).Select(letter => letter.Value)));
     }
 }

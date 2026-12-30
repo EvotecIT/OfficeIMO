@@ -464,7 +464,7 @@ namespace OfficeIMO.Excel.Pdf {
                         : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
-                        : PlaceWorksheetCharts(worksheetCharts, filter);
+                        : PlaceWorksheetCharts(worksheetCharts, filter, geometry);
                     var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, filter, imageBudget, geometry);
                     ReportOmitted(options, sheetName, "worksheet-drawing-object", filter.HiddenDrawings,
                         " picture(s), chart(s) or shape(s) lie in hidden rows or columns and are not drawn in the PDF.");
@@ -499,13 +499,19 @@ namespace OfficeIMO.Excel.Pdf {
             return plans;
         }
 
-        private static IReadOnlyList<WorksheetChartExportData> PlaceWorksheetCharts(IReadOnlyList<WorksheetChartExportData> charts, WorksheetDrawingFilter filter) {
+        private static IReadOnlyList<WorksheetChartExportData> PlaceWorksheetCharts(IReadOnlyList<WorksheetChartExportData> charts, WorksheetDrawingFilter filter,
+            WorksheetGeometryData geometry) {
             var placed = new List<WorksheetChartExportData>(charts.Count);
             foreach (WorksheetChartExportData chart in charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
                 if (filter.HiddenCells != null && chart.Source?.TryPlaceInVisibleCells(filter.HiddenCells, filter.DefaultRowsHidden, ref snapshot) == false) {
                     filter.HiddenDrawings++;
                     continue;
+                }
+                if (snapshot.Absolute is { } place) {
+                    // The cell the PDF shows there, as for pictures and shapes.
+                    var cell = geometry.AbsoluteOrigin(PixelsToPoints(place.X), PixelsToPoints(place.Y));
+                    snapshot = snapshot.AtCell(cell.Row, cell.Column);
                 }
                 if (!filter.Exports(snapshot.RowIndex, snapshot.ColumnIndex)) continue;
                 placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot) { Order = chart.Order, GroupMember = chart.GroupMember });
