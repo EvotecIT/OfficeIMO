@@ -19,20 +19,28 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             }
         }
 
-        /// <summary>Gives the calls that timed out a moment to stop. Returns false when one is still running.</summary>
+        /// <summary>
+        /// Gives the calls that timed out a moment to stop, also those that time out during the wait. Returns false when one is
+        /// still running.
+        /// </summary>
         internal async Task<bool> WaitUntilSettledAsync(TimeSpan remaining, CancellationToken cancellationToken) {
-            Task settlement;
-            lock (_lock) {
-                if (_abandoned) return false;
-                settlement = _settlement;
+            Task? deadline = null;
+            while (true) {
+                Task settlement;
+                lock (_lock) {
+                    if (_abandoned) return false;
+                    settlement = _settlement;
+                    if (settlement.IsCompleted) return true;
+                    if (remaining <= TimeSpan.Zero) return false;
+                    if (deadline?.IsCompleted == true) {
+                        _abandoned = true;
+                        return false;
+                    }
+                }
+                deadline ??= Task.Delay(remaining < SettlementTime ? remaining : SettlementTime, cancellationToken);
+                await Task.WhenAny(settlement, deadline).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
             }
-            if (settlement.IsCompleted) return true;
-            if (remaining <= TimeSpan.Zero) return false;
-            Task completed = await Task.WhenAny(settlement, Task.Delay(remaining < SettlementTime ? remaining : SettlementTime, cancellationToken)).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (completed == settlement) return true;
-            lock (_lock) _abandoned = true;
-            return false;
         }
     }
 }

@@ -552,6 +552,44 @@ public sealed partial class ReaderOcrCoreTests {
     }
 
     [Fact]
+    public async Task ApplyOcrAsync_WaitsForCallsThatTimeOutWhileItWaitsForAnEarlierOne() {
+        var release = new TaskCompletionSource<OcrResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var laterTimedOut = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int started = 0;
+        // The second call stops a moment after the third one timed out, which began later and never stops.
+        var engine = new DelegateOcrEngine("overlapping-fixture", async (request, cancellationToken) => {
+            Interlocked.Increment(ref started);
+            switch (request.CandidateId) {
+                case "ocr-2":
+                    await laterTimedOut.Task;
+                    await Task.Delay(300, CancellationToken.None);
+                    return new OcrResult { Text = "late" };
+                case "ocr-1":
+                    await Task.Delay(700, CancellationToken.None);
+                    return new OcrResult { Text = "read" };
+                case "ocr-3":
+                    cancellationToken.Register(() => laterTimedOut.TrySetResult(true));
+                    return await release.Task;
+                default:
+                    return new OcrResult { Text = "too early" };
+            }
+        }, new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/*" }, SupportsConcurrentRequests = true });
+
+        try {
+            OfficeDocumentOcrExecutionResult execution = await CreateDocument(4).ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions {
+                CandidateTimeout = TimeSpan.FromSeconds(1.5),
+                ContinueOnError = true,
+                MaxDegreeOfParallelism = 2
+            });
+
+            Assert.Equal(3, started);
+            Assert.Equal(1, execution.Report.SkippedCandidateCount);
+        } finally {
+            release.TrySetResult(new OcrResult { Text = "late" });
+        }
+    }
+
+    [Fact]
     public async Task ApplyOcrAsync_DoesNotStartQueuedCandidatesAfterSerialFailFastFailure() {
         var engine = new FailFastConcurrentOcrEngine();
         Task<OfficeDocumentOcrExecutionResult> execution = CreateDocument(5).ApplyOcrAsync(
