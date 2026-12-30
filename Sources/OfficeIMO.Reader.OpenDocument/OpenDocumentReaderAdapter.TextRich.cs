@@ -60,7 +60,7 @@ internal static partial class OpenDocumentReaderAdapter {
             projected.Add(paragraph.Element);
             if (retainText) blocks.Add(OdfTextCodec.ReadDisplayed(paragraph.Element), paragraph.IsHeading ? "heading" : "paragraph", location);
             foreach (OdtHyperlink link in paragraph.Hyperlinks) resources.AddLink(link.Href, link.Text, location);
-            foreach (OdtImage image in paragraph.Images) resources.AddImage(image.Path, location);
+            foreach (OdtImage image in paragraph.Images) resources.AddImage(image.Path, image.ReadImageClip(), location);
             var pending = new Stack<OdtNote>(paragraph.Notes.Reverse());
             while (pending.Count > 0) {
                 token.ThrowIfCancellationRequested();
@@ -72,7 +72,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     projected.Add(child.Element);
                     blocks.Add(OdfTextCodec.ReadDisplayed(child.Element), "note", noteLocation);
                     foreach (OdtHyperlink link in child.Hyperlinks) resources.AddLink(link.Href, link.Text, noteLocation);
-                    foreach (OdtImage image in child.Images) resources.AddImage(image.Path, noteLocation);
+                    foreach (OdtImage image in child.Images) resources.AddImage(image.Path, image.ReadImageClip(), noteLocation);
                     foreach (OdtNote nested in child.Notes.Reverse()) pending.Push(nested);
                 }
                 if (!note.HasOnlyParagraphs) ProjectRemainder(note.Element, "note", noteLocation, isNote: true);

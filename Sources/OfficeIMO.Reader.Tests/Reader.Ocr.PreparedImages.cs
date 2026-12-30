@@ -1,7 +1,11 @@
+using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Ocr;
+using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Image;
@@ -13,8 +17,14 @@ namespace OfficeIMO.Tests;
 public sealed class ReaderOcrPreparedImageTests {
     private static readonly OfficeImageSourceCrop Crop = new(0.2D, 0.25D, 0.3D, 0.25D);
 
+    /// <summary>The same crop of a picture of 10 x 4 pixels as OpenDocument states it, in lengths of the picture at 96 DPI.</summary>
+    private static readonly OfficeInsets OdfCrop = new(OfficeLength.Points(1.5D), OfficeLength.Points(0.75D), OfficeLength.Points(2.25D), OfficeLength.Points(0.75D));
+
     [Theory]
     [InlineData("docx")]
+    [InlineData("docx-vml")]
+    [InlineData("odt")]
+    [InlineData("odp")]
     [InlineData("pptx")]
     [InlineData("xlsx")]
     [InlineData("rtf")]
@@ -25,7 +35,7 @@ public sealed class ReaderOcrPreparedImageTests {
             for (int x = 0; x < 10; x++) picture.SetPixel(x, y, OfficeColor.FromRgb((byte)(x * 20), (byte)(y * 50), 0));
         }
         byte[] png = picture.ToBytes(OfficeImageExportFormat.Png);
-        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(CreateFile(format, png), "document." + format);
+        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(CreateFile(format, png), "document." + format.Split('-')[0]);
         var sizes = new List<(int?, int?)>();
         var corners = new List<(int, int, int, int)>();
         var engine = new DelegateOcrEngine("fixture", (request, _) => {
@@ -127,6 +137,37 @@ public sealed class ReaderOcrPreparedImageTests {
                     document.AddParagraph("Whole").AddImage(png);
                     return document.ToBytes();
                 }
+            case "docx-vml":
+                // Older versions of Word describe a picture in VML and write the crop as a part of 65536, a fraction or a percentage.
+                bool cropped = true;
+                return Replace(CreateFile("docx", png), "word/document.xml", xml => Regex.Replace(xml, "<w:drawing.*?embed=\"([^\"]+)\".*?</w:drawing>", match => {
+                    string crop = cropped ? " cropleft=\"13108f\" croptop=\"25%\" cropright=\".3\" cropbottom=\"16384f\"" : string.Empty;
+                    cropped = false;
+                    return "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:20pt;height:10pt\"><v:imagedata r:id=\"" + match.Groups[1].Value + "\"" + crop + "/></v:shape></w:pict>";
+                }, RegexOptions.Singleline));
+            case "odp":
+                using (OdpDocument document = OdpDocument.Create()) {
+                    OdpSlide slide = document.AddSlide("Pictures");
+                    var bounds = new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(20));
+                    slide.AddImage(png, bounds).Crop = OdfCrop;
+                    slide.AddImage(png, bounds);
+                    return document.ToBytes();
+                }
+            case "odt":
+                using (OdtDocument document = OdtDocument.Create()) {
+                    document.AddParagraph("Cropped").AddImage(png, OfficeLength.Points(20), OfficeLength.Points(20));
+                    document.AddParagraph("Whole").AddImage(png, OfficeLength.Points(20), OfficeLength.Points(20));
+                    return Replace(document.ToBytes(), "content.xml", static xml => {
+                        XDocument content = XDocument.Parse(xml);
+                        XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0", style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0", draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
+                        XElement? styles = content.Root!.Element(office + "automatic-styles");
+                        if (styles == null) content.Root.Element(office + "body")!.AddBeforeSelf(styles = new XElement(office + "automatic-styles"));
+                        styles.Add(new XElement(style + "style", new XAttribute(style + "name", "Cut"), new XAttribute(style + "family", "graphic"),
+                            new XElement(style + "graphic-properties", new XAttribute(XName.Get("clip", "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"), "rect(0.75pt, 2.25pt, 0.75pt, 1.5pt)"))));
+                        content.Descendants(draw + "frame").First().SetAttributeValue(draw + "style-name", "Cut");
+                        return content.ToString(SaveOptions.DisableFormatting);
+                    });
+                }
             case "pptx":
                 using (PowerPointDocument document = PowerPointDocument.Create()) {
                     PowerPointSlide slide = document.AddSlide();
@@ -146,5 +187,18 @@ public sealed class ReaderOcrPreparedImageTests {
                 return Encoding.ASCII.GetBytes(@"{\rtf1\ansi {\pict\pngblip\picw10\pich4\picwgoal150\pichgoal60\piccropl30\piccropt15\piccropr45\piccropb15 " + data +
                     @"\par {\pict\pngblip\picw10\pich4\picwgoal150\pichgoal60 " + data + @"\par}");
         }
+    }
+
+    private static byte[] Replace(byte[] package, string entryName, Func<string, string> change) {
+        using var stream = new MemoryStream();
+        stream.Write(package, 0, package.Length);
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            string text;
+            using (var reader = new StreamReader(archive.GetEntry(entryName)!.Open())) text = reader.ReadToEnd();
+            archive.GetEntry(entryName)!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(entryName).Open());
+            writer.Write(change(text));
+        }
+        return stream.ToArray();
     }
 }

@@ -5,9 +5,10 @@
     "OfficeIMO.Reader.PowerPoint",
     "OfficeIMO.Reader.Excel",
     "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Reader.OpenDocument",
     "OfficeIMO.Reader.Ocr",
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Text recognition reads only the visible part of pictures that are cropped in Word, PowerPoint, Excel and RTF files, so it no longer adds text that the document hides. The exported asset stays the original picture."
+  "description": "Text recognition reads only the visible part of pictures that are cropped in Word, PowerPoint, Excel, RTF and OpenDocument files, so it no longer adds text that the document hides. The exported asset stays the original picture."
 }

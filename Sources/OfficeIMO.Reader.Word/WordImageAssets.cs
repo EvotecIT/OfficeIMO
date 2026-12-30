@@ -40,9 +40,16 @@ internal static class WordImageAssets {
         var uri = new Uri(image.PartName, UriKind.Relative);
         var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop)>();
         bool hasVisibleVmlImage = false;
+        OfficeImageSourceCrop vmlCrop = default;
         foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsVmlImageReference(node, relationship)) hasVisibleVmlImage = true;
+            if (IsVmlImageReference(node, relationship)) {
+                OfficeImageSourceCrop part = ReadVmlCrop(node);
+                // The references share one asset, so what any of them shows is visible.
+                vmlCrop = hasVisibleVmlImage ? new OfficeImageSourceCrop(Math.Min(vmlCrop.Left, part.Left), Math.Min(vmlCrop.Top, part.Top),
+                    Math.Min(vmlCrop.Right, part.Right), Math.Min(vmlCrop.Bottom, part.Bottom)) : part;
+                hasVisibleVmlImage = true;
+            }
             if (!IsDrawingImageReference(node, relationship)) continue;
             images.CheckPlacementCount(placements.Count + 1, relationship);
             OfficeXmlNode position = node.AncestorOrSelf(Wp, "inline");
@@ -59,12 +66,18 @@ internal static class WordImageAssets {
             // Retain relationship-only assets and VML images. An image referenced
             // only by ignored markup is neither a visible placement nor an orphan.
             if (!hasVisibleVmlImage && HasImageReference(root, relationship, cancellationToken)) return;
-            placements.Add(default);
+            placements.Add((null, null, vmlCrop));
         }
         images.CheckPlacementCount(placements.Count, relationship);
         foreach ((string? altText, string? title, OfficeImageSourceCrop crop) in placements) {
             images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
         }
+    }
+
+    private static OfficeImageSourceCrop ReadVmlCrop(OfficeXmlNode image) {
+        return OfficeImageSourceCrop.FromClampedFractions(Read("cropleft"), Read("croptop"), Read("cropright"), Read("cropbottom"));
+
+        double Read(string name) => image.Attribute(name) is string text && WordVmlImageGeometry.TryReadFraction(text, out double value) ? value : 0D;
     }
 
     private static bool HasImageReference(OfficeXmlNode root, string relationship, CancellationToken cancellationToken) {
