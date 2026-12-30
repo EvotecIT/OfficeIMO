@@ -272,7 +272,7 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// The id a deleted copy of a source note reference takes, when the source note has no counterpart in the
             /// target: the note itself is written, as deleted, once the comparison's revisions are in. Null when the
-            /// reference is left out, because the target has the note or the reference was copied already.
+            /// reference is left out, because the reference was copied already.
             /// </summary>
             internal string? KeepDeletedNoteReference(OfficeXmlNode reference, WordPartView? sourcePart) {
                 if (!_reservesNotes || sourcePart == null || !ReferenceEquals(sourcePart.Package.OwnedPackage, _source.OwnedPackage) ||
@@ -302,12 +302,13 @@ namespace OfficeIMO.Word {
                 }
                 foreach (NoteStories notes in _notes.Values) notes.Write(this);
                 RemoveRepeatedPictures();
-                // A source story no target section lines up with isn't written: its deleted pictures go in the body instead.
+                // A header or footer no target section lines up with, or that the original doesn't show, isn't written, and its
+                // pictures stay out as its text does: the body never held them. Other deleted pictures get a place of their own.
                 if (_deferredImages.Count == 0) return;
                 var restored = new HashSet<OfficeXmlNode>(_pictureCopies
                     .Where(item => RedlineImageEntry.SurvivesRejection(item.Copy)).Select(item => item.Source));
                 foreach ((OfficeXmlNode source, Action insert) in _deferredImages) {
-                    if (!restored.Contains(source)) insert();
+                    if (!restored.Contains(source) && !HasAncestorW(source, "hdr") && !HasAncestorW(source, "ftr")) insert();
                 }
             }
 
@@ -1135,7 +1136,7 @@ namespace OfficeIMO.Word {
                 }
 
                 internal string? Reserve(long? sourceId) {
-                    if (_targetMain == null || sourceId is not long id || _targetNotes.Contains(id) ||
+                    if (_targetMain == null || sourceId is not long id ||
                         !_sourceNotes.TryGetValue(id, out OfficeXmlNode note) || !_reservedSourceIds.Add(id)) {
                         return null;
                     }
@@ -1147,6 +1148,8 @@ namespace OfficeIMO.Word {
 
                 internal void Write(RedlineStories stories) {
                     if (_reserved.Count == 0 || _targetMain == null) return;
+                    SeparateReplacedNotes(stories._options);
+                    if (_reserved.Count == 0) return;
                     WordPartView part = _notesPart(_targetMain) ?? _targetMain.AddNotesPart(_noteName + "s", _relationshipType);
                     OfficeXmlNode root = _notesRoot(part);
                     if (root.IsNone) return;
@@ -1159,6 +1162,39 @@ namespace OfficeIMO.Word {
                         DeclareRequiredPrefixes(root, sourceNote);
                         EndStory(note);
                         stories.ReassignDrawingIds(note);
+                    }
+                }
+
+                /// <summary>
+                /// A removed reference can have the number of a note the edited document has too, and their texts were compared
+                /// as one note. When the edited document's reference is new, rejecting takes that note away, so the original's
+                /// gets a copy of its own and the new one shows only its own text. When it stays, the note is still there.
+                /// </summary>
+                private void SeparateReplacedNotes(WordComparisonOptions options) {
+                    var shared = _reserved.Where(item => GetNoteId(item.Note) is long id && _targetNotes.Contains(id)).ToList();
+                    if (shared.Count == 0) return;
+                    List<OfficeXmlNode> references = _targetMain!.Root.DescendantElements(W, _noteName + "Reference").ToList();
+                    OfficeXmlNode root = _notesRoot(_notesPart(_targetMain));
+                    foreach ((OfficeXmlNode Note, long Id) item in shared) {
+                        long id = GetNoteId(item.Note)!.Value;
+                        List<OfficeXmlNode> edited = references.Where(reference => GetNoteId(reference) == id).ToList();
+                        if (edited.Count > 0 && edited.All(reference => reference.AncestorOrSelf(W, "ins").Exists || reference.AncestorOrSelf(W, "moveTo").Exists)) {
+                            foreach (OfficeXmlNode note in root.Children(W, _noteName).ToList().Where(note => GetNoteId(note) == id).ToList()) {
+                                foreach (OfficeXmlNode removed in note.DescendantElements(W, "del").ToList()) {
+                                    if (!removed.IsAttached || removed.Attribute(W, "author") != options.RevisionAuthor) continue;
+                                    OfficeXmlNode paragraph = removed.Parent.Is(W, "rPr") ? AncestorW(removed, "p") : default;
+                                    if (paragraph.Exists && note.Children(W, "p").ToList().Count > 1 && HasOnlyRemovedContent(paragraph)) paragraph.Remove();
+                                    else removed.Remove();
+                                }
+                            }
+                            continue;
+                        }
+                        foreach (OfficeXmlNode reference in references.Where(reference => GetNoteId(reference) == item.Id)) {
+                            OfficeXmlNode run = reference.Parent;
+                            reference.Remove();
+                            if (!run.Children().ToList().Any(child => !child.Is(W, "rPr"))) run.Remove();
+                        }
+                        _reserved.Remove(item);
                     }
                 }
             }

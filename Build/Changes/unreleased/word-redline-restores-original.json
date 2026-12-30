@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Rejecting the changes in a compared Word document gives the original back in more documents: empty table cells, a replaced picture's own place, removed footnotes whose number the edited document reuses, line breaks written outside a run, symbols in removed tables, and paragraphs next to new ones or removed tables no longer get lost, join or leave blank lines.",
+  "pr": 5182
+}

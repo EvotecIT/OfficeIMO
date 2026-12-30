@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Comparing Word documents tracks added and removed content controls themselves, so accepting or rejecting the changes doesn't leave an empty control with its prompt text. An unchanged picture stays untouched when only paragraphs above it were added or removed, and a picture from a first-page header the edited document lacks no longer shows up in the body.",
+  "pr": 5182
+}

@@ -43,11 +43,34 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            // A new paragraph brings its picture with it. The one it was paired with goes back where the original had it.
+            // Paragraphs added or removed above a picture change where it stands in the document, not the picture.
+            bool StaysInItsParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
+                OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
+                return source.Exists && target.Exists && original.PartKey == edited.PartKey && Became(source, target) &&
+                    !IsInTrackedRun(edited.Run) && !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists &&
+                    GetParagraphText(source) == GetParagraphText(target) &&
+                    GetImageOrdinalWithinBlock(source, original.ImageElement) == GetImageOrdinalWithinBlock(target, edited.ImageElement) &&
+                    GetImageInlineOffsetWithinBlock(source, original.ImageElement) == GetImageInlineOffsetWithinBlock(target, edited.ImageElement) &&
+                    GetRedlineImageIdentity(original) == GetRedlineImageIdentity(edited);
+            }
+
+            // A paragraph without text isn't matched itself: the one before or after it tells.
+            bool Became(OfficeXmlNode before, OfficeXmlNode after) {
+                OfficeXmlNode matched = targetForSourceParagraph(before);
+                if (matched.Exists) return matched == after;
+                return Matches(before.PreviousSibling, after.PreviousSibling) || Matches(before.NextSibling, after.NextSibling);
+
+                bool Matches(OfficeXmlNode earlier, OfficeXmlNode later) =>
+                    earlier.Is(W, "p") && later.Is(W, "p") && targetForSourceParagraph(earlier) == later;
+            }
+
+            // A new paragraph, or one that stands for another of the original's, brings its picture with it. The one it was paired
+            // with goes back where the original had it.
             bool ReplaceInOwnParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
                 OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
                 if (original.PartKey != edited.PartKey || !IsBodySibling(source) || !IsBodySibling(target) || IsInTrackedRun(edited.Run) ||
-                    !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists || targetForSourceParagraph(source) == target) return false;
+                    targetForSourceParagraph(source) == target ||
+                    !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && Became(source, target)) return false;
                 RedlineImageContainer container = GetTargetImageContainer(original, targetContainers);
                 OfficeXmlNode run = CloneImageRunForPart(target, original, container.Part, targetDocument);
                 if (run.IsNone) return false;
@@ -150,6 +173,14 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Modified:
                         int modifiedSourceIndex = GetSourceImageIndex(finding);
                         int modifiedTargetIndex = GetTargetImageIndex(finding);
+                        if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
+                            modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count &&
+                            !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
+                            StaysInItsParagraph(sourceImages[modifiedSourceIndex], targetImages[modifiedTargetIndex])) {
+                            rewrittenTargetImages.Add(modifiedTargetIndex);
+                            insertedSourceImages.Add(modifiedSourceIndex);
+                            break;
+                        }
                         // The old picture is already in the redline when its paragraph went in whole as a deleted copy:
                         // the new one is only inserted.
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
@@ -247,6 +278,27 @@ namespace OfficeIMO.Word {
 
         private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
             TrackMarkup(control, "customXmlDelRange", options);
+        }
+
+        /// <summary>
+        /// Tracks the edited document's controls whose whole content is new, and the original's whose whole content is removed.
+        /// Without it, rejecting or accepting takes the content out and leaves an empty control, which Word fills with its
+        /// prompt text.
+        /// </summary>
+        private static void TrackChangedControls(OfficeXmlNode container, HashSet<OfficeXmlNode> targetOwnControls, WordComparisonOptions options) {
+            foreach (OfficeXmlNode control in container.DescendantElements(W, "sdt").ToList()) {
+                // A control around rows or cells goes with its rows.
+                if (control.Parent.Is(W, "tbl") || control.Parent.Is(W, "tr") ||
+                    control.PreviousSibling.Is(W, "customXmlInsRangeStart") || control.PreviousSibling.Is(W, "customXmlDelRangeStart")) continue;
+                List<OfficeXmlNode> runs = control.DescendantElements(W, "r").ToList();
+                if (targetOwnControls.Contains(control)) {
+                    if (runs.Count != 0 && runs.All(run => HasAncestorW(run, "ins") && !HasAncestorW(run, "del"))) TrackMarkup(control, "customXmlInsRange", options);
+                    continue;
+                }
+                List<OfficeXmlNode> marks = control.DescendantElements(W, "p").ToList();
+                if (runs.Count + marks.Count != 0 && runs.All(run => HasAncestorW(run, "del")) &&
+                    marks.All(paragraph => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists)) TrackDeletedMarkup(control, options);
+            }
         }
 
         private static void TrackMarkup(OfficeXmlNode control, string range, WordComparisonOptions options) {

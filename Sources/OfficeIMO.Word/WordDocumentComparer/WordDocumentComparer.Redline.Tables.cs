@@ -225,7 +225,7 @@ namespace OfficeIMO.Word {
         // Logical rows and cells include those inside custom XML and content controls.
         // Leave unsupported cell blocks to the fallback instead of dropping them.
         private static bool CanRebuildDeletedRows(OfficeXmlNode table) =>
-            table.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPr" or "tblGrid" or "tr" or "customXml" or "sdt") &&
+            table.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPr" or "tblGrid" or "tr" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
             TableRows(table).All(CanRebuildDeletedRow);
 
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
@@ -325,7 +325,7 @@ namespace OfficeIMO.Word {
                         if (properties.Child(W, hidden).Exists) continue;
                         bool tracked = properties.Child(W, shown).Exists;
                         var merged = new HashSet<int>();
-                        int column = Number(properties.Child(W, "gridBefore"), 0);
+                        int column = GridCount(properties.Child(W, "gridBefore"), 0);
                         foreach (OfficeXmlNode cell in RowCells(row)) {
                             OfficeXmlNode cellProperties = cell.Child(W, "tcPr");
                             OfficeXmlNode merge = cellProperties.Child(W, "vMerge");
@@ -333,15 +333,15 @@ namespace OfficeIMO.Word {
                                 if (!tracked || WVal(merge) == "restart" || above.Contains(column)) merged.Add(column);
                                 else merge.Remove();
                             }
-                            column += Number(cellProperties.Child(W, "gridSpan"), 1);
+                            column += GridCount(cellProperties.Child(W, "gridSpan"), 1);
                         }
                         above = merged;
                     }
                 }
             }
-
-            static int Number(OfficeXmlNode node, int fallback) => int.TryParse(Int32Text(WVal(node)), out int value) ? value : fallback;
         }
+
+        private static int GridCount(OfficeXmlNode node, int fallback) => int.TryParse(Int32Text(WVal(node)), out int value) ? value : fallback;
 
         private static RedlineTableEntry? FindNextSurvivingTargetTable(
             IReadOnlyList<RedlineTableEntry> sourceTables,
