@@ -238,9 +238,11 @@ public partial class PdfUnderstandingPipelineTests {
     [Theory]
     [InlineData(710, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
     [InlineData(710.2, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
-    [InlineData(710, "Results for one yr", 151, "Regions", "Results for one yr")]
+    // One drawn cell with a word space between its runs is one text, a wide gap parts two headings.
+    [InlineData(710, "Results for one yr", 151, "Regions", "Results for one yr Regions")]
+    [InlineData(710, "Results for one yr", 171, "Regions", "Results for one yr")]
     [InlineData(710, "Yearly results of all", 156, "Regions", "Yearly results of all", "0 1 -1 0")]
-    public void OnlyTextThatRunsOverAnUndrawnDividerStaysTogether(double rightY, string left, double rightX, string right, string expected,
+    public void TextOverAnUndrawnDividerStaysTogetherUnlessAWideGapPartsIt(double rightY, string left, double rightX, string right, string expected,
         string turn = "1 0 0 1") {
         // The heading row has no inner lines, but its second run starts past the divider of the rows below it.
         string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +

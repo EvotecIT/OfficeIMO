@@ -9,7 +9,7 @@ namespace OfficeIMO.Pdf.Tests;
 /// Tables read from the rules a page paints, built the way spreadsheet and report exports draw them, with no
 /// structure tags to fall back on.
 /// </summary>
-public sealed class PdfRuleLatticeTableTests {
+public sealed partial class PdfRuleLatticeTableTests {
     private static readonly string[][] Market = {
         new[] { "ID", "Market", "Region", "Status", "Amount" },
         new[] { "1", "Alpha Futures", "EU", "Open", "10.50" },
@@ -106,7 +106,7 @@ public sealed class PdfRuleLatticeTableTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void CompleteRuledGridWithLongDescriptionsRequiresColumnLabels(bool hasColumnLabels) {
+    public void CompleteRuledGridWithLongDescriptionsReadsWithAndWithoutColumnLabels(bool hasColumnLabels) {
         string[][] descriptions = {
             new[] {
                 "Record the supplier name and the date on which the request",
@@ -149,13 +149,7 @@ public sealed class PdfRuleLatticeTableTests {
         foreach (double boundary in y) Fill(content, "0 g", x[0], boundary - 0.25, x[2] - x[0], 0.5);
         foreach (double boundary in x) Fill(content, "0.2 g", boundary - 0.25, y[4], 0.5, y[0] - y[4]);
 
-        IReadOnlyList<PdfLogicalTable> tables = Read(content, "Courier").Tables;
-        if (!hasColumnLabels) {
-            Assert.Empty(tables);
-            return;
-        }
-
-        PdfLogicalTable table = Assert.Single(tables);
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
         Assert.Contains(table.Evidence, evidence => evidence.Code == "table-ruling-lattice");
         Assert.Equal(labels, table.Rows.Select(row => row.ToArray()));
     }

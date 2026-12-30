@@ -11,12 +11,22 @@ public sealed partial class PdfReadPage {
     /// decides whether existing text-table geometry may be refined.
     /// </summary>
     private sealed class LatticeRulingCollector {
-        // Borders wider than this read as cell fills rather than rules.
-        private const double MaximumRuleThickness = 2D;
+        // Borders wider than this read as cell fills rather than rules. Heavy header rules are 2.25 or 3 pt.
+        private const double MaximumRuleThickness = 3D;
+        // A gap wider than this shows as a gap: the line reads as separate dashes.
+        private const double MaximumDashGap = 1.5D;
         private const double MinimumRuleLength = 1D;
         private const int MaximumFills = 16_384;
-        // Colour channels closer than this are treated as the same paint (white borders on a white page).
-        private const int MinimumContrast = 16;
+        private const double FillJoinGap = 0.5D;
+        // Where two borders meet, each can be clipped to its own side of their common centre line.
+        private const double ClipTolerance = 0.01D;
+        // Colour channels closer than this are treated as the same paint (white borders on a white page). The palest
+        // borders office applications offer, white darkened by 5%, are 13 away from white.
+        private const int MinimumContrast = 10;
+        // A mark no longer than this along a border, such as an arrow head pointing at it, leaves the border readable.
+        private const double MaximumMarkLength = 10D;
+        // Producers round or cut the corners of a border by less than this, which still shows as a square corner.
+        private const double MaximumCornerCut = 1D;
         private const int BucketsPerAxis = 32;
         // Above this many cell-sized boxes in one path, nesting (holes) is not checked and the boxes are not cover.
         private const int MaximumCompoundBoxes = 256;
@@ -39,8 +49,9 @@ public sealed partial class PdfReadPage {
             context.ConsumeWork();
             var clip = new PdfVisualBounds(0D, 0D, _pageWidth, _pageHeight);
             if (primitive.ClipPath is PdfPageClipPath clipPath) {
-                // Only an exact rectangle says which part of the paint shows.
-                if (clipPath.ContainsTextClipping || !clipPath.IsRectangle || !clipPath.IsExact) return;
+                // Only an exact rectangle says which part of the paint shows, or a strip as thin as a border, which
+                // formatters cut slanting at its ends where two borders meet.
+                if (clipPath.ContainsTextClipping || !clipPath.IsExact || !clipPath.IsRectangle && !IsBorderStrip(clipPath)) return;
                 if (!IsFinite(clipPath.X) || !IsFinite(clipPath.Y) || !IsFinite(clipPath.Width) || !IsFinite(clipPath.Height)) return;
                 clip = new PdfVisualBounds(Math.Max(clip.Left, clipPath.X), Math.Max(clip.Top, clipPath.Y),
                     Math.Min(clip.Right, clipPath.X + clipPath.Width), Math.Min(clip.Bottom, clipPath.Y + clipPath.Height));
@@ -51,6 +62,9 @@ public sealed partial class PdfReadPage {
             if (primitive.HasFillPaint) AddFill(primitive, clip, order, context);
             if (primitive.HasStrokePaint) AddStroke(primitive, clip, order, context);
         }
+
+        private static bool IsBorderStrip(PdfPageClipPath clip) =>
+            Math.Min(clip.Width, clip.Height) <= MaximumRuleThickness && clip.Commands.Count(static command => command.Kind == OfficePathCommandKind.MoveTo) == 1;
 
         private void AddFill(PdfPageVisualPrimitive primitive, PdfVisualBounds clip, double order, PdfUnderstandingPageContext context) {
             double opacity = primitive.FillOpacity ?? 1D;
@@ -77,6 +91,8 @@ public sealed partial class PdfReadPage {
             var shapes = new List<(double Left, double Top, double Right, double Bottom)>();
             OfficePoint first = default, previous = default;
             int corners = 0;
+            // The straight sides of an outline whose other pieces are too short to see, or -1 when it has more.
+            int sides = 0;
             double left = 0D, top = 0D, right = 0D, bottom = 0D, area = 0D;
             bool open = false, box = false;
             foreach (OfficePathCommand command in primitive.PathCommands) {
@@ -87,11 +103,13 @@ public sealed partial class PdfReadPage {
                         first = previous = command.Point;
                         left = right = first.X; top = bottom = first.Y;
                         corners = 1;
+                        sides = 0;
                         area = 0D;
                         open = box = true;
                         break;
                     case OfficePathCommandKind.LineTo when open:
                         if (!Orthogonal(previous, command.Point)) box = false;
+                        AddSide(previous, command.Point);
                         area += previous.X * command.Point.Y - command.Point.X * previous.Y;
                         previous = command.Point;
                         left = Math.Min(left, previous.X); right = Math.Max(right, previous.X);
@@ -107,6 +125,9 @@ public sealed partial class PdfReadPage {
                         Extend(command.ControlPoint1);
                         if (command.Kind == OfficePathCommandKind.CubicBezierTo) Extend(command.ControlPoint2);
                         Extend(command.Point);
+                        if (!IsCornerCut(previous, command.ControlPoint1) || !IsCornerCut(previous, command.Point) ||
+                            command.Kind == OfficePathCommandKind.CubicBezierTo && !IsCornerCut(previous, command.ControlPoint2)) sides = -1;
+                        area += previous.X * command.Point.Y - command.Point.X * previous.Y;
                         previous = command.Point;
                         box = false;
                         break;
@@ -156,7 +177,8 @@ public sealed partial class PdfReadPage {
             }
 
             void CloseBox() {
-                if (open && box && Orthogonal(previous, first) && corners is >= 4 and <= 5) {
+                if (open) AddSide(previous, first);
+                if (open && (box && Orthogonal(previous, first) && corners is >= 4 and <= 5 || sides == 4)) {
                     boxes.Add((left, top, right, bottom));
                     windings.Add(Math.Sign(area + previous.X * first.Y - first.X * previous.Y));
                 } else if (open && right > left && bottom > top) {
@@ -164,6 +186,14 @@ public sealed partial class PdfReadPage {
                 }
                 open = box = false;
             }
+
+            void AddSide(OfficePoint start, OfficePoint end) {
+                if (sides < 0 || IsCornerCut(start, end)) return;
+                sides = Orthogonal(start, end) ? sides + 1 : -1;
+            }
+
+            static bool IsCornerCut(OfficePoint start, OfficePoint end) =>
+                Math.Abs(end.X - start.X) <= MaximumCornerCut && Math.Abs(end.Y - start.Y) <= MaximumCornerCut;
 
             void Extend(OfficePoint point) {
                 left = Math.Min(left, point.X); right = Math.Max(right, point.X);
@@ -215,7 +245,8 @@ public sealed partial class PdfReadPage {
                     bool reaches = rule.Horizontal
                         ? rule.Lo < x1 && rule.Hi > x0 && rule.Position + rule.Half > y0 && rule.Position - rule.Half < y1
                         : rule.Lo < y1 && rule.Hi > y0 && rule.Position + rule.Half > x0 && rule.Position - rule.Half < x1;
-                    if (reaches) return true;
+                    double hidden = rule.Horizontal ? Math.Min(rule.Hi, x1) - Math.Max(rule.Lo, x0) : Math.Min(rule.Hi, y1) - Math.Max(rule.Lo, y0);
+                    if (reaches && hidden > MaximumMarkLength) return true;
                 }
             }
             return false;
@@ -244,14 +275,12 @@ public sealed partial class PdfReadPage {
         private void AddStroke(PdfPageVisualPrimitive primitive, PdfVisualBounds clip, double order, PdfUnderstandingPageContext context) {
             double opacity = primitive.StrokeOpacity ?? 1D;
             double width = primitive.StrokeWidth;
-            // Wider strokes are cover, not borders (see AddClippedRule). Dashes leave gaps the centre line does not
-            // show, so dashed paint is neither.
+            // Wider strokes are cover, not borders (see AddClippedRule).
             if (!IsFinite(opacity) || opacity <= 0D || !IsFinite(width) || width <= 0D ||
                 primitive.StrokeColor is not { } color || color.A == 0 ||
                 primitive.StrokeGradient is not null || primitive.StrokeRadialGradient is not null ||
-                primitive.StrokeTilingPattern is not null ||
-                primitive.StrokeDashStyle != OfficeStrokeDashStyle.Solid || primitive.StrokeDashPattern is { Array.Count: > 0 }) return;
-            double alpha = Math.Min(opacity, 1D) * (color.A / 255D);
+                primitive.StrokeTilingPattern is not null || GetDrawnShare(primitive) is not (> 0D and double drawn)) return;
+            double alpha = Math.Min(opacity, 1D) * (color.A / 255D) * drawn;
             if (primitive.Kind == PdfPageVisualPrimitiveKind.Line) {
                 AddClippedRule(primitive.X1, primitive.Y1, primitive.X2, primitive.Y2, width, clip, order, color, alpha, context);
                 return;
@@ -281,16 +310,35 @@ public sealed partial class PdfReadPage {
             }
         }
 
+        /// <summary>
+        /// The painted part of a stroke. Dots and dashes this close together read as one line, a little paler and never
+        /// hiding what lies under them; dashes further apart leave gaps their centre line does not show.
+        /// </summary>
+        private static double GetDrawnShare(PdfPageVisualPrimitive primitive) {
+            if (primitive.StrokeDashPattern is not { Array.Count: > 0 } dashes) return primitive.StrokeDashStyle == OfficeStrokeDashStyle.Solid ? 1D : 0D;
+            // A round or square cap reaches half the line's width past either end, so a dash without length is a dot.
+            double cap = primitive.StrokeLineCap is null or OfficeStrokeLineCap.Butt ? 0D : primitive.StrokeWidth;
+            double drawn = 0D, total = 0D;
+            int count = dashes.Array.Count * (dashes.Array.Count % 2 + 1);
+            for (int index = 0; index < count; index++) {
+                double length = dashes.Array[index % dashes.Array.Count];
+                if (!IsFinite(length) || length < 0D || index % 2 == 1 && length - cap > MaximumDashGap) return 0D;
+                if (index % 2 == 0) drawn += length + cap;
+                total += length;
+            }
+            return total > 0D ? Math.Min(1D, drawn / total) : 1D;
+        }
+
         private void AddClippedRule(double x1, double y1, double x2, double y2, double thickness, PdfVisualBounds clip,
             double order, OfficeColor color, double alpha, PdfUnderstandingPageContext context) {
             if (!IsFinite(x1) || !IsFinite(y1) || !IsFinite(x2) || !IsFinite(y2)) return;
             if (Math.Abs(y1 - y2) <= TableDetector.RulingTolerance) {
-                if (y1 < clip.Top || y1 > clip.Bottom) return;
+                if (y1 < clip.Top - ClipTolerance || y1 > clip.Bottom + ClipTolerance) return;
                 double from = Math.Max(Math.Min(x1, x2), clip.Left), to = Math.Min(Math.Max(x1, x2), clip.Right);
                 if (to <= from) return;
                 x1 = from; x2 = to; y2 = y1;
             } else if (Math.Abs(x1 - x2) <= TableDetector.RulingTolerance) {
-                if (x1 < clip.Left || x1 > clip.Right) return;
+                if (x1 < clip.Left - ClipTolerance || x1 > clip.Right + ClipTolerance) return;
                 double from = Math.Max(Math.Min(y1, y2), clip.Top), to = Math.Min(Math.Max(y1, y2), clip.Bottom);
                 if (to <= from) return;
                 y1 = from; y2 = to; x2 = x1;
@@ -368,6 +416,8 @@ public sealed partial class PdfReadPage {
             var candidates = new List<int>();
             var under = new List<(double From, double To, Fill Fill)>();
             var over = new List<(double From, double To, double Alpha)>();
+            var beside = new List<(double From, double To)>();
+            var blended = new List<(double From, double To)>();
             var breaks = new List<double>();
             for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
                 Rule rule = _rules[ruleIndex];
@@ -375,14 +425,18 @@ public sealed partial class PdfReadPage {
                 cuts.Clear();
                 under.Clear();
                 over.Clear();
+                beside.Clear();
                 double left = rule.Horizontal ? rule.Lo : rule.Position - rule.Half;
                 double right = rule.Horizontal ? rule.Hi : rule.Position + rule.Half;
                 double bottom = rule.Horizontal ? rule.Position - rule.Half : rule.Lo;
                 double top = rule.Horizontal ? rule.Position + rule.Half : rule.Hi;
-                index.Query(left, bottom, right, top, candidates);
+                index.Query(left - FillJoinGap, bottom - FillJoinGap, right + FillJoinGap, top + FillJoinGap, candidates);
                 foreach (int candidate in candidates) {
                     context.ConsumeWork();
                     Fill fill = fills[candidate];
+                    if (fill.Opaque && fill.Color is { } side && Adjoins(rule, fill) && Contrasts(rule.Color, rule.Alpha, side)) {
+                        beside.Add(rule.Horizontal ? (fill.Left, fill.Right) : (fill.Bottom, fill.Top));
+                    }
                     if (Before(fill.Order, fill.Phase, rule.Order, rule.Phase)) {
                         // Paint beneath the rule's centre line is its backdrop over that stretch. Translucent paint
                         // of a known colour tints it; translucent paint of unknown colour is left out.
@@ -422,11 +476,14 @@ public sealed partial class PdfReadPage {
                 breaks.Add(rule.Lo);
                 breaks.Add(rule.Hi);
                 foreach (var stretch in under) { breaks.Add(stretch.From); breaks.Add(stretch.To); }
+                foreach (var stretch in beside) { breaks.Add(Math.Max(rule.Lo, stretch.From)); breaks.Add(Math.Min(rule.Hi, stretch.To)); }
                 foreach (var stretch in over) { breaks.Add(Math.Max(rule.Lo, stretch.From)); breaks.Add(Math.Min(rule.Hi, stretch.To)); }
                 breaks.Sort();
+                blended.Clear();
+                double blendedLength = 0D;
                 for (int stop = 0; stop + 1 < breaks.Count; stop++) {
                     // Each stretch compares every backdrop beneath the rule.
-                    context.ConsumeWork(1 + under.Count + over.Count);
+                    context.ConsumeWork(1 + under.Count + over.Count + beside.Count);
                     double from = breaks[stop], to = breaks[stop + 1];
                     if (to <= from) continue;
                     double middle = (from + to) / 2D;
@@ -443,15 +500,53 @@ public sealed partial class PdfReadPage {
                     foreach (var stretch in over) {
                         if (middle >= stretch.From && middle <= stretch.To) shown *= 1D - stretch.Alpha;
                     }
-                    if (backdrop is { } colour && !Contrasts(rule.Color, shown, colour)) cuts.Add((from, to));
+                    if (backdrop is not { } colour || Contrasts(rule.Color, shown, colour)) continue;
+                    // White between cells painted as separate boxes on a white page shows against the boxes.
+                    if (shown >= rule.Alpha && ShowsBeside(beside, middle)) continue;
+                    if (shown < rule.Alpha) {
+                        cuts.Add((from, to));
+                        continue;
+                    }
+                    blended.Add((from, to));
+                    blendedLength += to - from;
                 }
+                // A border that shows over most of its length goes on where a cell is filled in its own colour.
+                if (blendedLength * 2D > rule.Hi - rule.Lo) cuts.AddRange(blended);
                 AddVisible(rule, cuts, result, context);
+                if (FindContinuation(rule) is { } next) result.Add(rule.Horizontal
+                    ? new PdfTableRuling(rule.Hi, rule.Position, next, rule.Position)
+                    : new PdfTableRuling(rule.Position, rule.Hi, rule.Position, next));
                 if (result.Count > TableDetector.MaximumRulingSegments) return Array.Empty<PdfTableRuling>();
             }
             return result;
 
             (double X, double Y) ToFrame(double x, double y) =>
                 context.ReadingFrame is null ? (x, y) : context.ReadingFrame.ToFrame(x, y);
+
+            // A box in the border's own colour, such as a blacked-out value, hides the stretch of it between two pieces.
+            double? FindContinuation(Rule rule) {
+                double reach = rule.Hi;
+                foreach (int candidate in candidates) {
+                    context.ConsumeWork();
+                    Fill fill = fills[candidate];
+                    if (!fill.Opaque || fill.Color is not { } paint || Contrasts(paint, 1D, rule.Color)) continue;
+                    double near = rule.Horizontal ? fill.Bottom : fill.Left, far = rule.Horizontal ? fill.Top : fill.Right;
+                    if (rule.Position < near || rule.Position > far || (rule.Horizontal ? fill.Left : fill.Bottom) > rule.Hi + FillJoinGap) continue;
+                    reach = Math.Max(reach, rule.Horizontal ? fill.Right : fill.Top);
+                }
+                if (reach <= rule.Hi) return null;
+                double? start = null;
+                for (long key = LineKey(rule.Horizontal, rule.Position) - 1; key <= LineKey(rule.Horizontal, rule.Position) + 1; key++) {
+                    if (!byLine.TryGetValue(key, out List<int>? sameLine)) continue;
+                    foreach (int other in sameLine) {
+                        context.ConsumeWork();
+                        Rule piece = _rules[other];
+                        if (Math.Abs(piece.Position - rule.Position) <= TableDetector.RulingTolerance && piece.Lo > rule.Hi && piece.Lo <= reach + FillJoinGap &&
+                            !Contrasts(piece.Color, 1D, rule.Color)) start = Math.Min(start ?? piece.Lo, piece.Lo);
+                    }
+                }
+                return start;
+            }
 
             static bool AxisAligned(PdfImagePlacement image) {
                 double tolerance = 1E-6 * Math.Max(Math.Max(Math.Abs(image.A), Math.Abs(image.B)), Math.Max(Math.Abs(image.C), Math.Abs(image.D)));
@@ -478,10 +573,22 @@ public sealed partial class PdfReadPage {
                 : new PdfTableRuling(rule.Position, lo, rule.Position, hi));
         }
 
+        private static bool ShowsBeside(List<(double From, double To)> beside, double position) {
+            foreach ((double from, double to) in beside) {
+                if (position >= from && position <= to) return true;
+            }
+            return false;
+        }
+
+        // Whether the paint ends along the border's edge, on either side of it.
+        private static bool Adjoins(Rule rule, Fill fill) {
+            double near = rule.Horizontal ? fill.Bottom : fill.Left, far = rule.Horizontal ? fill.Top : fill.Right;
+            return Math.Abs(near - rule.Position - rule.Half) <= FillJoinGap || Math.Abs(rule.Position - rule.Half - far) <= FillJoinGap;
+        }
+
         private static long LineKey(bool horizontal, double position) =>
             (horizontal ? 1L << 40 : 0L) + (long)Math.Floor(position);
 
-        // A translucent border is judged by how it looks over its backdrop: black at 1% opacity on white reads as white.
         // Translucent paint over what lies beneath it.
         private static OfficeColor Composite(OfficeColor paint, double alpha, OfficeColor below) {
             return new OfficeColor(Mix(paint.R, below.R), Mix(paint.G, below.G), Mix(paint.B, below.B));
@@ -489,6 +596,7 @@ public sealed partial class PdfReadPage {
             byte Mix(byte top, byte bottom) => (byte)Math.Round(bottom + (top - bottom) * alpha);
         }
 
+        // A translucent border is judged by how it looks over its backdrop: black at 1% opacity on white reads as white.
         private static bool Contrasts(OfficeColor ink, double alpha, OfficeColor backdrop) =>
             Math.Abs(ink.R - backdrop.R) * alpha >= MinimumContrast || Math.Abs(ink.G - backdrop.G) * alpha >= MinimumContrast ||
             Math.Abs(ink.B - backdrop.B) * alpha >= MinimumContrast;
