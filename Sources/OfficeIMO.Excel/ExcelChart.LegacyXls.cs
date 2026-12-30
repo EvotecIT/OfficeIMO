@@ -103,11 +103,11 @@ public sealed partial class ExcelChart {
             look.Lines.TryGetValue(0, out LegacyXlsChartLineFormat? line);
             bool deleted = line is { Style: 5, AxisVisible: false };
             if (deleted) axis.Child(C, "delete").SetVal("1");
-            ReplaceChild(axis, "spPr", deleted ? null : line);
+            SetLine(look, axis, 0, deleted ? null : line);
             bool major = look.Lines.TryGetValue(1, out LegacyXlsChartLineFormat? majorLine), minor = look.Lines.TryGetValue(2, out LegacyXlsChartLineFormat? minorLine);
             ApplyGridlines(axis, major, minor, null, null);
-            ReplaceChild(axis.Child(C, "majorGridlines"), "spPr", majorLine);
-            ReplaceChild(axis.Child(C, "minorGridlines"), "spPr", minorLine);
+            SetLine(look, axis.Child(C, "majorGridlines"), 1, majorLine);
+            SetLine(look, axis.Child(C, "minorGridlines"), 2, minorLine);
             if (look.Tick is { } tick) {
                 axis.Child(C, "majorTickMark").SetVal(TickMark(tick.MajorTickLocation));
                 axis.Child(C, "minorTickMark").SetVal(TickMark(tick.MinorTickLocation));
@@ -135,13 +135,13 @@ public sealed partial class ExcelChart {
             ApplyAxisCrossing(axis, atMaximum ? OfficeChartAxisCrossingPosition.Maximum : OfficeChartAxisCrossingPosition.AutoZero, atMaximum ? null : at);
 
         // An automatic line stays without stored formatting.
-        static void ReplaceChild(OfficeXmlNode owner, string name, LegacyXlsChartLineFormat? line) {
+        static void SetLine(LegacyXls.Projection.LegacyXlsEditableChart.Axis look, OfficeXmlNode owner, ushort target, LegacyXlsChartLineFormat? line) {
             if (owner.IsNone) return;
-            owner.RemoveChildren(C, name);
+            owner.RemoveChildren(C, "spPr");
             if (line == null || line.Automatic || !OfficeColor.TryParse(line.RgbHex, out OfficeColor color)) return;
-            OfficeXmlNode properties = owner.New(C, name);
+            OfficeXmlNode properties = owner.New(C, "spPr");
             if (line.Style == 5) ApplyNoLine(properties);
-            else ApplyOptionalLine(properties, color, line.Width);
+            else ApplyOptionalLine(properties, color, look.ExactWidths.TryGetValue(target, out OfficeLength exact) ? exact : line.Width);
             if (line.Style is > 0 and < 5) {
                 OfficeXmlNode outline = properties.Child(A, "ln");
                 outline.Append(outline.NewVal(A, "prstDash", line.Style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));

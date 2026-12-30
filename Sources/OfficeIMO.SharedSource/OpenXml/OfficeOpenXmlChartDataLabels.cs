@@ -70,7 +70,16 @@ internal static class OfficeOpenXmlChartDataLabels {
         }
         OfficeXmlNode label = labels.CreateElement(NsC, "dLbl");
         label.AppendVal(NsC, "idx", Text(index));
+        CopySeriesLook(labels, label);
         return insertBefore.IsNone ? labels.Append(label) : labels.InsertBefore(label, insertBefore);
+    }
+
+    /// <summary>Starts a new point label with the look of the series labels, of which Office gives it nothing.</summary>
+    internal static void CopySeriesLook(OfficeXmlNode labels, OfficeXmlNode label) {
+        foreach (string look in new[] { "numFmt", "spPr", "txPr" }) {
+            OfficeXmlNode shared = labels.Child(NsC, look);
+            if (!shared.IsNone) label.Append(shared.Clone());
+        }
     }
 
     /// <summary>Writes the template into a <c>c:dLbls</c> container or a point's <c>c:dLbl</c>.</summary>

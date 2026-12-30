@@ -165,6 +165,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void WriteChart() {
             WriteRecord(0x0809, ChartBof);
+            // Newer records may appear only after this one, which names the writing version (Office 2010) and the ranges of their ids.
+            WriteRecord(0x0850, 0x0850, 0, 0x0e0e, 4, 0x0850, 0x085a, 0x0861, 0x0861, 0x086a, 0x086b, 0x089d, 0x08a6);
             WriteRecord(0x0014);
             WriteRecord(0x0015);
             WriteRecord(0x0083, 0);
@@ -183,12 +185,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(0x1002, bounds.ToArray());
             }
             Begin();
+            EnterBlock(SheetBlock);
             WriteRecord(0x00a0, 1, 1);
             WriteRecord(0x1064, 0, 1, 0, 1);
-            WriteFrame(_chartSpace.Child(C, "spPr"), sizesItself: false, defaultFill: White, defaultLine: Gray);
+            WriteFrame(_chartSpace.Child(C, "spPr"), sizesItself: false, defaultFill: White, defaultLine: Gray, number: 2);
             for (int index = 0; index < _series.Count; index++) WriteSeries(_series[index], index);
             OfficeChartBlankDisplay blanks = OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(_chart);
-            WriteRecord(0x1044, _chart.Child(C, "plotVisOnly") is var visible && visible.Exists && visible.BoolVal() == false ? 0x0008 : 0x000a,
+            // Series and plot area are laid out by the program; the positions below are only estimates.
+            WriteRecord(0x1044, _chart.Child(C, "plotVisOnly") is var visible && visible.Exists && visible.BoolVal() == false ? 0x0019 : 0x001b,
                 blanks == OfficeChartBlankDisplay.Zero ? 1 : blanks == OfficeChartBlankDisplay.Span ? 2 : 0);
             foreach (int kind in new[] { 2, 3 }) {
                 WriteRecord(0x1024, kind);
@@ -199,8 +203,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1046, hasSecondary ? 2 : 1);
             WriteAxisGroup(isSecondary: false);
             if (hasSecondary) WriteAxisGroup(isSecondary: true);
+            WritePlotLayout();
             WriteChartTitle();
             for (int index = 0; index < _series.Count; index++) WriteLabelText(_series[index], index);
+            LeaveBlock();
             End();
             WriteCachedValues();
             WriteRecord(0x000a);
@@ -208,20 +214,58 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private void WriteAxisGroup(bool isSecondary) {
+            Group first = _groups.First(group => group.IsSecondary == isSecondary);
+            (int x, int y, int width, int height) = EstimatePlotArea();
             using (var parent = new MemoryStream()) {
                 WriteUInt16(parent, (ushort)(isSecondary ? 1 : 0));
-                parent.Write(new byte[16], 0, 16);
+                // The part inside the axis labels.
+                bool hasAxes = first.CategoryAxis.Exists;
+                foreach (int value in hasAxes ? new[] { x + 160, y + 130, width - 170, height - 480 } : new[] { x, y, width, height }) WriteUInt32(parent, (uint)Math.Max(1, value));
                 WriteRecord(0x1041, parent.ToArray());
             }
             Begin();
-            // The automatic plot area; the size is a hint for programs that don't lay out the chart themselves.
-            WritePosition(2, 2, 200, 400, 3300, 3300);
-            Group first = _groups.First(group => group.IsSecondary == isSecondary);
+            WritePosition(2, 2, x, y, width, height);
+            EnterBlock(AxisGroupBlock, 0, isSecondary ? 1 : 0);
             if (first.CategoryAxis.Exists) WriteAxes(first, isSecondary);
             for (int index = 0; index < _groups.Count; index++) {
                 if (_groups[index].IsSecondary == isSecondary) WriteGroup(_groups[index], index);
             }
+            LeaveBlock();
             End();
+        }
+
+        // Follows every axis group.
+        private void WritePlotLayout() {
+            (int x, int y, int width, int height) = EstimatePlotArea();
+            using var layout = new MemoryStream();
+            WriteUInt16(layout, 0x08a7);
+            layout.Write(new byte[10], 0, 10);
+            // 1 stands for an automatic layout, which has no offsets of its own.
+            WriteUInt32(layout, 1);
+            WriteUInt16(layout, 0);
+            foreach (int value in new[] { x, y, width, height }) WriteUInt16(layout, (ushort)value);
+            layout.Write(new byte[42], 0, 42);
+            OpenBlocks();
+            WriteRecord(0x08a7, layout.ToArray());
+        }
+
+        // The place of the plot area with its axis labels, in 1/4000 of the chart: what the title and legend leave.
+        private (int X, int Y, int Width, int Height) EstimatePlotArea() {
+            int left = 40, top = 60, right = 3960, bottom = 3940;
+            if (_chart.Child(C, "title").Exists || OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(_chart, _series.Count == 1 ? _series[0].NameText : null) != null)
+                top = (int)Math.Min(1000d, 24d / _height * 4000d);
+            OfficeXmlNode legend = _chart.Child(C, "legend");
+            if (legend.Exists && legend.Child(C, "overlay").BoolVal() != true) {
+                string position = legend.ChildVal(C, "legendPos") ?? "r";
+                (int x, int y, int width, int height) = EstimateLegend(position);
+                switch (position) {
+                    case "l": left = Math.Min(x + width, 2000); break;
+                    case "t": top = Math.Min(y + height, 2000); break;
+                    case "b": bottom = Math.Max(y, 2000); break;
+                    default: right = Math.Max(x, 2000); break;
+                }
+            }
+            return (left, top, right - left, bottom - top);
         }
 
         private void WriteGroup(Group group, int index) {
@@ -255,7 +299,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
             }
             WriteRecord(0x1022, 0, 0, 0, 0, 0x000f);
+            EnterBlock(ChartGroupBlock, 0, group.IsSecondary ? 1 : 0);
             if (index == 0) WriteLegend();
+            LeaveBlock();
             End();
         }
 
@@ -268,8 +314,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteDataSource(1, series.Values, isText: false);
             WriteDataSource(2, series.Categories, isText: false);
             WriteDataSource(3, null, isText: true);
+            EnterBlock(SeriesBlock, 0, index);
             WriteSeriesFormat(series, index);
             WriteRecord(0x1045, series.Group);
+            LeaveBlock();
             End();
         }
 
