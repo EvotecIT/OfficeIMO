@@ -17,18 +17,19 @@ namespace OfficeIMO.Excel {
         /// <exception cref="OfficeIMO.OfficeLimitExceededException">A budget is too small for the pivot table.</exception>
         public ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options = null,
             DateTime? referenceDate = null, CancellationToken cancellationToken = default) =>
-            MaterializePivotTable(pivotTableName, options, referenceDate, cellsOnly: false, cancellationToken)!;
+            MaterializePivotTable(pivotTableName, options, referenceDate, cellsOnly: false, undoFailedWrite: true, cancellationToken)!;
 
         /// <summary>
         /// Writes the cells of a pivot table into a workbook that is read once and then discarded: its cache keeps no
-        /// source records, and a failed write is not undone. Returns false when the write stopped halfway, so the
-        /// workbook can no longer be used; a pivot table that cannot be calculated throws before anything is written.
+        /// source records, and the workbook is not validated afterwards, which needs temporary files. A pivot table that
+        /// cannot be calculated throws before anything is written. A write that fails is undone and throws, or without
+        /// <paramref name="undoFailedWrite"/> returns false and leaves the workbook unusable.
         /// </summary>
-        internal bool TryRenderPivotTable(string pivotTableName, CancellationToken cancellationToken) =>
-            MaterializePivotTable(pivotTableName, options: null, referenceDate: null, cellsOnly: true, cancellationToken) != null;
+        internal bool TryRenderPivotTable(string pivotTableName, bool undoFailedWrite, CancellationToken cancellationToken) =>
+            MaterializePivotTable(pivotTableName, options: null, referenceDate: null, cellsOnly: true, undoFailedWrite, cancellationToken) != null;
 
         private ExcelPivotMaterializationResult? MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options,
-            DateTime? referenceDate, bool cellsOnly, CancellationToken cancellationToken) {
+            DateTime? referenceDate, bool cellsOnly, bool undoFailedWrite, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(pivotTableName);
             var effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
             DateTime pivotReferenceDate = DateTime.SpecifyKind((referenceDate ?? DateTime.Today).Date, DateTimeKind.Unspecified);
@@ -103,7 +104,7 @@ namespace OfficeIMO.Excel {
                     return affectedCells;
                 }
                 ExcelMutationResult mutation;
-                if (cellsOnly) {
+                if (!undoFailedWrite) {
                     try {
                         mutation = new ExcelMutationResult(WriteViews(cancellationToken), Array.Empty<ExcelMutationDiagnostic>());
                     } catch (Exception exception) when (exception is not OperationCanceledException) {
@@ -111,7 +112,7 @@ namespace OfficeIMO.Excel {
                     }
                 } else {
                     try {
-                        mutation = ApplyTransactionalMutation(WriteViews, effective, cancellationToken);
+                        mutation = ApplyTransactionalMutation(WriteViews, effective, cancellationToken, collectDiagnostics: !cellsOnly);
                     } catch {
                         foreach (var item in plans) item.Sheet.ResetMutationCaches();
                         throw;

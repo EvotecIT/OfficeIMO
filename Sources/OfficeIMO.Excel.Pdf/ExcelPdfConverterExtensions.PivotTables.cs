@@ -45,8 +45,7 @@ namespace OfficeIMO.Excel.Pdf {
                     ExcelSheet? sheet = GetWorkbookSheet(copy, sheetName);
                     try {
                         if (sheet == null) throw new InvalidOperationException("The worksheet was not found in the rendering copy.");
-                        if (undoFailedWrites) sheet.MaterializePivotTable(pivot, cancellationToken: options.CancellationToken);
-                        else if (!sheet.TryRenderPivotTable(pivot, options.CancellationToken)) return false;
+                        if (!sheet.TryRenderPivotTable(pivot, undoFailedWrites, options.CancellationToken)) return false;
                     } catch (Exception ex) when (ex is OfficeLimitExceededException or NotSupportedException or InvalidOperationException or ArgumentException) {
                         failures.Add((sheetName, pivot, ex.Message));
                     }
