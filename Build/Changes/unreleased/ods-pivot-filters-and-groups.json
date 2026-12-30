@@ -4,5 +4,5 @@
     "OfficeIMO.Excel.OpenDocument"
   ],
   "description": "Excel to ODS converts pivot tables with label, value and date filters and with hand-picked groups. The converted pivot shows the same items and totals; filters that ODF cannot hold are reported. Hidden numbers and dates, and number groups with fixed limits, now also work in LibreOffice.",
-  "pr": 0
+  "pr": 5214
 }
