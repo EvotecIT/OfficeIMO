@@ -96,7 +96,7 @@ public static partial class WordPdfConverterExtensions {
             int count = pictures.Count;
             pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
             pictures.AddRange(EnumerateNativeInlineGroups(run));
-            List<WordTextBox> boxes = run.GetTextBoxes().ToList();
+            List<WordTextBox> boxes = run.NativeTextBoxes().ToList();
             pictures.AddRange(boxes.Select(box => box.DrawingNode())
                 .Where(drawing => drawing.Child(WordXml.Wp, "inline").Exists));
             if (pictures.Count > count) {
@@ -105,7 +105,7 @@ public static partial class WordPdfConverterExtensions {
             }
             // The text of a run includes that of its boxes, which is not on this line.
             string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
-                .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.GetTextBoxes().Any()).Select(view => view.Text));
+                .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.NativeTextBoxes().Any()).Select(view => view.Text));
             foreach (char character in text) {
                 if (character is not (' ' or '\t') && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
                 if (character is '\n' or '\u2028') EndLine();

@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool HasNativeParagraphShapeGroups(IReadOnlyList<WordParagraph> runs) =>
             runs.Any(run => run.EffectiveRunContentNodes().SelectMany(child => child.DescendantElements().Prepend(child))
-                .Any(child => child.Is(V, "group") || child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "wgp"));
+                .Any(child => child.Is(V, "group") || IsNativeShapeGroupElement(child)));
 
         /// <summary>Projects a group as one object, retaining its child coordinate system and paragraph anchor.</summary>
         private static bool RenderNativeParagraphShapeGroups(INativePdfFlow pdf, WordParagraph paragraph,
@@ -67,6 +67,9 @@ namespace OfficeIMO.Word.Pdf {
                     paragraph.GetBodySection() is { } flowSection && !HasNativeMultipleColumns(flowSection);
                 var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, inline && !placesInline ? null : layOutText) { IsDiagram = !IsNativeShapeGroupDrawing(drawing) };
                 bool native = TryAddNativeGroup(scene, group, run, drawing, options, ref imageCount);
+                // Without a copy to draw instead, only the parts that cannot be drawn are left out.
+                if (!native && GetNativeGroupVmlFallback(drawing).IsNone && GetNativeGroupFallbackPicture(paragraph._document, drawing) == null)
+                    native = TryAddNativePartialGroup(ref scene, group, run, drawing, options, ref imageCount);
                 if (inline) {
                     if (native && scene.HasText) {
                         var textCanvas = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
@@ -178,11 +181,11 @@ namespace OfficeIMO.Word.Pdf {
 
         private readonly record struct NativeShapeGroupSource(WordParagraph Run, OfficeXmlNode Drawing, OfficeXmlNode Legacy, OfficeXmlNode Group = default);
 
-        /// <summary>The <c>wpg:wgp</c> a drawing's graphic data holds, or <see cref="OfficeXmlNode.None"/>.</summary>
+        /// <summary>The <c>wpg:wgp</c> or <c>wpc:wpc</c> a drawing's graphic data holds, or <see cref="OfficeXmlNode.None"/>.</summary>
         private static OfficeXmlNode GetNativeDrawingShapeGroup(OfficeXmlNode drawing) {
             OfficeXmlNode graphicData = drawing.FirstDescendantSkippingExtLst(A, "graphicData");
             return graphicData.IsNone ? default : graphicData.Elements()
-                .FirstOrDefault(child => child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "wgp");
+                .FirstOrDefault(IsNativeShapeGroupElement);
         }
 
         /// <summary>
@@ -568,6 +571,16 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        /// <summary>Draws what can be drawn of a group that <see cref="TryAddNativeGroup"/> cannot draw as a whole, and reports the rest.</summary>
+        private static bool TryAddNativePartialGroup(ref NativeGroupScene scene, OfficeXmlNode group, WordParagraph run, OfficeXmlNode drawing,
+            WordPdfExportOptions? options, ref int imageCount) {
+            NativeGroupScene partial = scene.WithoutUnsupported();
+            if (!TryAddNativeGroup(partial, group, run, drawing, options, ref imageCount)) return false;
+            scene = partial;
+            WarnNativeGroup(options, "native-shape-group-unsupported", "Parts of a shape group or canvas have unsupported geometry, text or content and were left out.");
+            return true;
+        }
+
         // A chart is laid out for the size the group gives it, and one outside the sizes of the chart renderer is scaled evenly.
         private static void AddNativeGroupChart(OfficeDrawing scene, OfficeXmlNode frame, WordParagraph run,
             double x, double y, double width, double height, WordPdfExportOptions? options) {
@@ -584,24 +597,40 @@ namespace OfficeIMO.Word.Pdf {
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
             IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, int depth, ref int imageCount) {
             if (depth >= 32) throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
-            OfficeXmlNode groupProperties = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr");
-            OfficeXmlNode transform = groupProperties.IsNone ? default : groupProperties.Child(A, "xfrm");
-            OfficeXmlNode childExtents = transform.IsNone ? default : transform.Child(A, "chExt");
-            OfficeXmlNode childOffset = transform.IsNone ? default : transform.Child(A, "chOff");
-            if (transform.IsNone || transform.Int32Attr("rot") is > 0 or < 0 || ParseBoolean(transform.Attr("flipH")) == true || ParseBoolean(transform.Attr("flipV")) == true ||
-                childExtents.Int64Attr("cx") is not long cw || cw <= 0 || childExtents.Int64Attr("cy") is not long ch || ch <= 0) return false;
-            double cx = childOffset.Int64Attr("x") ?? 0L;
-            double cy = childOffset.Int64Attr("y") ?? 0L;
+            // The content of a canvas is placed in the canvas's own size.
+            bool canvas = group.Is(WordXml.Wpc, "wpc");
+            double cx = 0D, cy = 0D, cw = width * NativeEmusPerPoint, ch = height * NativeEmusPerPoint;
+            if (!canvas) {
+                OfficeXmlNode groupProperties = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr");
+                OfficeXmlNode transform = groupProperties.IsNone ? default : groupProperties.Child(A, "xfrm");
+                OfficeXmlNode childExtents = transform.IsNone ? default : transform.Child(A, "chExt");
+                OfficeXmlNode childOffset = transform.IsNone ? default : transform.Child(A, "chOff");
+                if (transform.IsNone || transform.Int32Attr("rot") is > 0 or < 0 || ParseBoolean(transform.Attr("flipH")) == true || ParseBoolean(transform.Attr("flipV")) == true ||
+                    childExtents.Int64Attr("cx") is not long childWidth || childWidth <= 0 || childExtents.Int64Attr("cy") is not long childHeight || childHeight <= 0) return false;
+                (cw, ch) = (childWidth, childHeight);
+                cx = childOffset.Int64Attr("x") ?? 0L;
+                cy = childOffset.Int64Attr("y") ?? 0L;
+            }
             bool visible = false;
-            foreach (OfficeXmlNode child in group.Elements()) {
+            if (canvas) {
+                OfficeShape area = OfficeShape.Rectangle(width, height);
+                ApplyNativeShapeStyle(area, WordConverterNodes.CreateGroupChildShape(run, drawing, CreateNativeCanvasFrame(group)), theme);
+                scene.Drawing.AddShape(area, left, top);
+                visible = true;
+            }
+            foreach (OfficeXmlNode child in group.SelectedChildren()) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
-                bool nested = child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "grpSp";
+                if (child.LocalName is "cNvPr" or "cNvGrpSpPr" or "grpSpPr" or "extLst" or "bg" or "whole") continue;
+                if (TryAddNativeGroupChild(child, ref imageCount)) visible = true;
+                else if (!scene.LeavesOutUnsupported) return false;
+            }
+            return visible;
+
+            bool TryAddNativeGroupChild(OfficeXmlNode child, ref int imageCount) {
+                bool nested = child.Is(WordXml.Wpg, "grpSp") || child.Is(WordXml.Wpg, "wgp");
                 bool picture = child.Is(WordXml.Pic, "pic");
-                bool chart = child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "graphicFrame" && WordChart.IsChartFrame(child);
-                if (!nested && !picture && !chart && !child.Is(Wps, "wsp")) {
-                    if (child.LocalName is "cNvPr" or "cNvGrpSpPr" or "grpSpPr" or "extLst") continue;
-                    return false;
-                }
+                bool chart = (child.Is(WordXml.Wpg, "graphicFrame") || child.Is(WordXml.Wpc, "graphicFrame")) && WordChart.IsChartFrame(child);
+                if (!nested && !picture && !chart && !child.Is(Wps, "wsp")) return false;
                 OfficeXmlNode properties = child.Elements().FirstOrDefault(item => item.LocalName == (nested ? "grpSpPr" : "spPr"));
                 OfficeXmlNode childTransform = chart ? child.Elements().FirstOrDefault(item => item.LocalName == "xfrm") : properties.IsNone ? default : properties.Elements().FirstOrDefault(item => item.LocalName == "xfrm");
                 OfficeXmlNode offset = childTransform.IsNone ? default : childTransform.Child(A, "off");
@@ -632,8 +661,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (picture) {
                         if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
                         if (!TryAddNativeGroupPicture(scene.Drawing, child, x, y, w, h, placed, rotation, flipH, flipV, options)) return false;
-                        visible = true;
-                        continue;
+                        return true;
                     }
                     string? preset = properties.IsNone ? null : properties.Child(A, "prstGeom").Attr("prst");
                     OfficeShape? shape = preset == null ? CreateNativeCustomGeometryShape(properties, w, h, flipH, flipV)
@@ -650,11 +678,10 @@ namespace OfficeIMO.Word.Pdf {
                     else scene.Drawing.AddEffectDrawing(new OfficeDrawing(Math.Max(1D, w), Math.Max(1D, h)).AddShape(shape, 0D, 0D), turn.Then(OfficeTransform.Translate(x, y)));
                     if (child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text) &&
                         (flipH || flipV || !scene.TryAddText(run._document, child, text.WChild("txbxContent"), x, y, w, h,
-                            GetNativePlacedTextBoxOutlineInset(shape), rotation))) return false;
+                            GetNativePlacedTextBoxOutlineInset(shape), rotation))) return scene.LeavesOutUnsupported;
                 }
-                visible = true;
+                return true;
             }
-            return visible;
         }
     }
 }

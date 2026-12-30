@@ -10,7 +10,7 @@ public static partial class WordPdfConverterExtensions {
         // inside a shape group. Their text is what matters there, so read it like a plain text box.
         bool inHeaderFooter = paragraph.Node().Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
         return runs.Where(run => !IsNativeHiddenTextRun(run, paragraph))
-            .SelectMany(run => inHeaderFooter ? run.GetTextBoxes().Concat(run.GetGroupTextBoxes()) : run.GetTextBoxes())
+            .SelectMany(run => inHeaderFooter ? run.NativeTextBoxes().Concat(run.NativeGroupTextBoxes()) : run.NativeTextBoxes())
             .ToList();
     }
 
