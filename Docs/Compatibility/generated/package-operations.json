@@ -5432,7 +5432,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:modern-to-legacy",
@@ -5446,7 +5446,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:modern-to-legacy",
@@ -7952,7 +7952,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:new-legacy-write",
@@ -7966,7 +7966,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:new-legacy-write",
@@ -8386,7 +8386,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-import",
@@ -8400,7 +8400,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-import",
@@ -8820,7 +8820,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-edit",
@@ -8834,7 +8834,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-edit",
@@ -9254,7 +9254,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-preserve",
@@ -9268,7 +9268,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-preserve",
@@ -9688,7 +9688,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Charts on worksheets and chart sheets project and are written natively with their styles and colors, including charts and chart sheets added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts such as waterfall, funnel, treemap and map keep their parts. Custom views and background pictures of a chart sheet block when they are new and stay unchanged in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-to-modern",
@@ -9702,7 +9702,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt is kept with all its parts. New controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-to-modern",

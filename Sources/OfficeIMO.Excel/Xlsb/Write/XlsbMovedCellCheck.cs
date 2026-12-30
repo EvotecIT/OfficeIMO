@@ -77,8 +77,8 @@ internal static class XlsbMovedCellCheck {
                 $"Native XLSB rewriting cannot move cells while defined name '{name.Name}' is kept as a native record, which would refer to the wrong cells.");
         }
         if (source.PivotCacheIds.Exists(item => !source.PivotCaches.Exists(cache => cache.Id == item.Id))) Refuse(XlsbWriteLoss.Codes.PivotTable, "a pivot cache that could not be read");
-        if (source.Sheets.Any(static sheet => sheet.IsChartSheet && sheet.Relationships.Values.Any(static item => Kind(item) == "vmlDrawing")))
-            Refuse(XlsbWriteLoss.Codes.PackagePart, "form controls or header pictures on a chart sheet");
+        if (source.Sheets.Any(static sheet => sheet.IsChartSheet && sheet.Relationships.Values.Any(item => Kind(item) == "vmlDrawing" && item.Id != sheet.HeaderPicturesRelationshipId)))
+            Refuse(XlsbWriteLoss.Codes.PackagePart, "form controls on a chart sheet");
         foreach (XlsbPackageRelationship relationship in relationships) {
             if (relationship.IsExternal) continue;
             if (Kind(relationship) == "revisionHeaders") Refuse(XlsbWriteLoss.Codes.PackagePart, "the change history of a shared workbook");

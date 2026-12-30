@@ -11,12 +11,12 @@ internal static class ExcelPackageReferenceNormalizer {
     private const string Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
     private const string Chart2013 = "http://schemas.microsoft.com/office/drawing/2012/chart";
 
-    internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names, bool normalizeChartNames = false) {
+    internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names) {
         OfficeXmlNode clone = root.Clone(preserveMarkup: true);
         if (names == null || names.Count == 0) return clone;
-        ReplaceFormula(clone, names, normalizeChartNames);
+        ReplaceFormula(clone, names);
         foreach (OfficeXmlNode node in Descendants(clone)) {
-            ReplaceFormula(node, names, normalizeChartNames);
+            ReplaceFormula(node, names);
             if (node.Is(Spreadsheet, "hyperlink") && node.Parent.Is(Spreadsheet, "hyperlinks")
                 && node.Attribute("location") is string location) {
                 string normalized = ExcelDocument.ReplaceSheetNameReferences(location, names);
@@ -35,11 +35,10 @@ internal static class ExcelPackageReferenceNormalizer {
         return changed;
     }
 
-    private static bool ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names, bool normalizeChartNames = false) {
+    private static bool ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names) {
         if (!IsFormula(node) || node.FirstChild.Exists) return false;
         string text = node.InnerText;
-        string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names,
-            normalizeMappedNames: normalizeChartNames && (node.Is(OfficeXmlNamespaces.Chart, "f") || node.Is(Chart2013, "sqref")));
+        string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names);
         if (normalized == text) return false;
         node.SetInnerText(normalized);
         return true;
@@ -60,6 +59,11 @@ internal static class ExcelPackageReferenceNormalizer {
         }
         if (node.Is(OfficeXmlNamespaces.Chart, "f") || node.Is(Chart2013, "sqref")) {
             return IsChartReferenceFormula(node);
+        }
+
+        // Waterfall, treemap and the other newer charts.
+        if (node.NamespaceUri == ExcelChartXml.ChartExUri) {
+            return node.LocalName == "f" && (parent.IsNone || parent.NamespaceUri == ExcelChartXml.ChartExUri && parent.LocalName is ("strDim" or "numDim" or "txData"));
         }
 
         if (!node.Is(ExcelExtension, "f")) return false;
