@@ -22,6 +22,14 @@ public sealed partial class ExcelChart {
         Save();
     }
 
+    internal void ApplySharedTrendlines(System.Collections.Generic.IReadOnlyList<OfficeSeries> series) {
+        for (int index = 0; index < series.Count; index++) {
+            if (series[index].Trendline is { } trendline)
+                ApplySeriesByIndex(index, (OfficeXmlNode native) => OfficeOpenXmlChartTrendlines.Apply(native, trendline, theme: null));
+        }
+        Save();
+    }
+
     /// <summary>Replaces a point's fill/outline overrides. Null restores series/theme inheritance.</summary>
     /// <param name="seriesIndex">Zero-based series position in plot order.</param>
     /// <param name="pointIndex">Zero-based point index in the series.</param>

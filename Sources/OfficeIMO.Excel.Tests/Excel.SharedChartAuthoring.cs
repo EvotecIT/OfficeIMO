@@ -3,10 +3,58 @@ using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void Test_ExcelCharts_StockAndContourChartsAreDrawnLikeExcel() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Prices");
+            OfficeSeries Series(string name, double first) => new(name, new[] { first, first + 1 });
+            sheet.AddChart(OfficeChartType.Stock, new OfficeChartData(new[] { "Mon", "Tue" }, new[] { Series("Open", 5), Series("High", 9), Series("Low", 2), Series("Close", 7) }),
+                new ExcelChartOptions { Row = 1, Column = 8 });
+            sheet.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "1", "2" }, new[] { Series("A", 1), Series("B", 3) }),
+                new ExcelChartOptions { Row = 20, Column = 8 });
+
+            C.ChartSpace[] charts = SavedCharts(document);
+
+            C.LineChartSeries[] prices = charts.SelectMany(chart => chart.Descendants<C.LineChartSeries>()).ToArray();
+            Assert.Equal(4, prices.Length);
+            Assert.All(prices, series => {
+                Assert.NotNull(series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
+                Assert.Equal(C.MarkerStyleValues.None, series.GetFirstChild<C.Marker>()!.Symbol!.Val!.Value);
+            });
+            C.ChartSpace contour = charts.Single(chart => chart.Descendants<C.SurfaceChart>().Any());
+            Assert.Equal(C.TickLabelPositionValues.None, contour.Descendants<C.ValueAxis>().Single().GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
+        }
+
+        [Fact]
+        public void Test_ExcelCharts_PointLabelsAndTrendlinesKeepTheirSettings() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Tons").AddChart(OfficeChartType.ColumnClustered,
+                    new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) { Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear) } }), new ExcelChartOptions { Row = 1, Column = 6 })
+                .SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true, NumberFormat = "0.0", FillColor = OfficeColor.Parse("FFF2CC"), Position = OfficeChartDataLabelPosition.OutsideEnd })
+                .SetSeriesDataLabels(0, 1, new OfficeChartDataLabelTemplate { Bold = true });
+
+            C.ChartSpace chart = SavedCharts(document).Single();
+            Assert.Single(chart.Descendants<C.Trendline>());
+            C.DataLabel label = Assert.Single(chart.Descendants<C.DataLabel>());
+
+            Assert.Equal("FFF2CC", label.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+            Assert.Equal("0.0", label.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
+            Assert.Equal(C.DataLabelPositionValues.OutsideEnd, label.GetFirstChild<C.DataLabelPosition>()!.Val!.Value);
+            Assert.True(label.Descendants<A.DefaultRunProperties>().Single().Bold!.Value);
+        }
+
+        private static C.ChartSpace[] SavedCharts(ExcelDocument document) {
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+            return package.WorkbookPart!.WorksheetParts.SelectMany(sheet => sheet.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
+                .Select(part => (C.ChartSpace)part.ChartSpace!.CloneNode(true)).ToArray();
+        }
+
         [Fact]
         public void Test_ExcelCharts_SharedContractPreservesComboKindsAndSecondaryAxis() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.Combo.xlsx");

@@ -121,30 +121,20 @@ namespace OfficeIMO.Word {
                 fieldCodeDeclaration = fieldCodeDeclaration.Replace(normalSwitch.ToString(), "").Trim();
             }
 
-            // get instructions
-            bool isMergeField = fieldCodeDeclaration.StartsWith("MERGEFIELD ", StringComparison.OrdinalIgnoreCase);
-            matches = (isMergeField ? MergeFieldNamePattern : InstructionPattern).Matches(fieldCodeDeclaration);
-            foreach (Match m in matches) {
-                var instruction = m.ToString().Trim();
-                this._instructions.Add(instruction);
-
-                fieldCodeDeclaration = fieldCodeDeclaration.Replace(instruction.ToString(), "").Trim();
-            }
-
-
-            // get field type
-            String match = FieldTypePattern.Match(fieldCodeDeclaration).ToString().Trim();
-
-
-            var parsed = Enum.TryParse(match, true, out WordFieldType wordFieldType);
-            if (parsed) {
+            // The name comes off the front first. Looked for as text, an instruction such as A is also part of CITATION.
+            string name = FieldTypePattern.Match(fieldCodeDeclaration).ToString().Trim();
+            if (Enum.TryParse(name, true, out WordFieldType wordFieldType)) {
                 this._wordFieldType = wordFieldType;
-                fieldCodeDeclaration = fieldCodeDeclaration.Replace(match.ToString(), "").Trim();
-            } else if (match.Length > 0) {
+            } else if (name.Length > 0) {
                 this._wordFieldType = null;
-                this._diagnostics.Add($"The field type \"{match}\" couldn't be processed by the parser because it is not recognized by OfficeIMO.");
-                fieldCodeDeclaration = fieldCodeDeclaration.Substring(match.Length).Trim();
+                this._diagnostics.Add($"The field type \"{name}\" couldn't be processed by the parser because it is not recognized by OfficeIMO.");
             }
+            fieldCodeDeclaration = fieldCodeDeclaration.Substring(name.Length);
+
+            // get instructions
+            Regex instructions = name.Equals("MERGEFIELD", StringComparison.OrdinalIgnoreCase) ? MergeFieldNamePattern : InstructionPattern;
+            foreach (Match m in instructions.Matches(fieldCodeDeclaration)) this._instructions.Add(m.ToString().Trim());
+            fieldCodeDeclaration = instructions.Replace(fieldCodeDeclaration, "").Trim();
 
             // Preserve unrecognized content as a diagnostic. Field codes are user-authored input and
             // newer Word versions or third-party producers may add constructs OfficeIMO does not know.

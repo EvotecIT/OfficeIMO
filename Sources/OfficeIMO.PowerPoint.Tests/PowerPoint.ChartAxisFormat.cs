@@ -252,8 +252,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal((int)(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints() * 100D), categoryRunProps?.FontSize?.Value);
                     Assert.Null(categoryRunProps?.Bold?.Value);
                     Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, categoryRunProps?.GetFirstChild<A.LatinFont>()?.Typeface?.Value);
-                    Assert.Equal(OfficeTheme.Default.ChartStyle.AxisTextColor.Resolve(OfficeTheme.Default).ToRgbHex(),
-                        categoryRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
+                    Assert.Equal("tx2",
+                        categoryRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.SchemeColor>()?.Val?.InnerText);
 
                     A.DefaultRunProperties? valueRunProps = chart.PlotArea!
                         .GetFirstChild<C.ValueAxis>()?
@@ -264,8 +264,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal((int)(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints() * 100D), valueRunProps?.FontSize?.Value);
                     Assert.Null(valueRunProps?.Italic?.Value);
                     Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, valueRunProps?.GetFirstChild<A.LatinFont>()?.Typeface?.Value);
-                    Assert.Equal(OfficeTheme.Default.ChartStyle.AxisTextColor.Resolve(OfficeTheme.Default).ToRgbHex(),
-                        valueRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
+                    Assert.Equal("tx2",
+                        valueRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.SchemeColor>()?.Val?.InnerText);
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -555,8 +555,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal((int)(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints() * 100D), xAxisLabelRunProps?.FontSize?.Value);
                     Assert.Null(xAxisLabelRunProps?.Bold?.Value);
                     Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, xAxisLabelRunProps?.GetFirstChild<A.LatinFont>()?.Typeface?.Value);
-                    Assert.Equal(OfficeTheme.Default.ChartStyle.AxisTextColor.Resolve(OfficeTheme.Default).ToRgbHex(),
-                        xAxisLabelRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
+                    Assert.Equal("tx2",
+                        xAxisLabelRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.SchemeColor>()?.Val?.InnerText);
 
                     A.DefaultRunProperties? yAxisLabelRunProps = yAxis
                         .GetFirstChild<C.TextProperties>()?
@@ -566,8 +566,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal((int)(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints() * 100D), yAxisLabelRunProps?.FontSize?.Value);
                     Assert.Null(yAxisLabelRunProps?.Italic?.Value);
                     Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, yAxisLabelRunProps?.GetFirstChild<A.LatinFont>()?.Typeface?.Value);
-                    Assert.Equal(OfficeTheme.Default.ChartStyle.AxisTextColor.Resolve(OfficeTheme.Default).ToRgbHex(),
-                        yAxisLabelRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
+                    Assert.Equal("tx2",
+                        yAxisLabelRunProps?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.SchemeColor>()?.Val?.InnerText);
                 }
             } finally {
                 if (File.Exists(filePath)) {
