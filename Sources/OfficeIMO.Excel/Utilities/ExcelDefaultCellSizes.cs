@@ -21,6 +21,15 @@ namespace OfficeIMO.Excel.Utilities {
             [("segoe ui", 9D)] = (16, 6)
         };
 
+        /// <summary>The width of a digit as a part of the font size, from the outlines of the font.</summary>
+        private static readonly Dictionary<string, double> DigitOutlines = new() {
+            ["calibri"] = 1038D / 2048D,
+            ["aptos"] = 1094D / 2048D,
+            ["aptos narrow"] = 1038D / 2048D,
+            ["arial"] = 1139D / 2048D,
+            ["times new roman"] = 1024D / 2048D
+        };
+
         private static bool TryGet(OfficeFontInfo? font, out (int RowPixels, int DigitPixels) sizes) {
             sizes = default;
             return font is { } known && (known.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) == 0
@@ -36,6 +45,10 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>The width in pixels of the widest digit of the workbook font, or null for a font that was not measured.</summary>
         internal static double? GetDigitWidthPixels(OfficeFontInfo? font) => TryGet(font, out var sizes) ? sizes.DigitPixels : null;
+
+        /// <summary>The width in points of a digit of the workbook font in print, or null for a font whose outlines are not known.</summary>
+        internal static double? GetDigitOutlinePoints(OfficeFontInfo font) => (font.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) == 0
+            && font.Size > 0D && DigitOutlines.TryGetValue(font.FamilyName.Trim().ToLowerInvariant(), out double width) ? width * font.Size : null;
 
         /// <summary>
         /// The height of one line in the workbook font on a sheet. The default height a sheet states is that height, unless

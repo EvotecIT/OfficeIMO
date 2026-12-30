@@ -72,6 +72,7 @@ namespace OfficeIMO.Excel.Pdf {
                 foreach (WorksheetImageExportData image in plan.Images) {
                     if (image.Source is not { HasAbsoluteAnchor: false } source) continue;
                     var place = MeasureImage(source, leavesOutHidden ? cellSizes : null, filter.DefaultRowsHidden, cellSizes);
+                    if (place.Cells.IsHidden) continue;
                     (image.WidthPoints, image.HeightPoints, image.OffsetXPoints, image.OffsetYPoints) = (place.Width.ToPoints(), place.Height.ToPoints(), place.X, place.Y);
                 }
                 foreach (WorksheetChartExportData chart in plan.Charts) {

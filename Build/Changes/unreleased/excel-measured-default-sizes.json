@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "On a sheet that states no default size, columns and rows with cells have the size Excel gives them for Calibri 14, Arial 10, Times New Roman 12 and Segoe UI 9, and rows grow with the size of any other workbook font. A default row height set by hand no longer makes every line of wrapped or large text as tall as that height in PDF files."
+  "description": "On a sheet that states no default size, columns and rows with cells have the size Excel gives them for Calibri 14, Arial 10, Times New Roman 12 and Segoe UI 9, and rows grow with the size of any other workbook font. In PDF files, columns are as wide without the workbook font installed as with it for Calibri, Aptos, Arial and Times New Roman, and a default row height set by hand no longer makes every line of wrapped or large text as tall as that height."
 }

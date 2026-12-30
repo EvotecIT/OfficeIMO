@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5190,
+  "packages": [
+    "OfficeIMO.Excel.IWork"
+  ],
+  "description": "Columns of a Numbers file converted to PDF through a workbook keep the width they have in Numbers, whichever fonts are installed."
+}

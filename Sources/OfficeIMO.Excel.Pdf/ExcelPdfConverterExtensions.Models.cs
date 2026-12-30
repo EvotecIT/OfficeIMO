@@ -215,13 +215,18 @@ namespace OfficeIMO.Excel.Pdf {
             public double DefaultColumnWidth { get; }
             public bool HasExplicitDefaultColumnWidth { get; }
             public double BaseColumnWidth { get; }
-            private double? _digitWidth;
+            private double? _digitWidth, _knownDigitWidth;
             private Func<int, double>? _automaticRowHeight;
             private List<double>? _columnEnds, _rowEnds;
 
             public double? MaximumDigitWidthPoints {
                 get => _digitWidth;
                 set { _digitWidth = value; _columnEnds = null; }
+            }
+            /// <summary>The digit width of a known workbook font that the PDF has no program of, so its columns are as wide as with the font.</summary>
+            public double? KnownDigitWidthPoints {
+                get => _knownDigitWidth;
+                set { _knownDigitWidth = value; _columnEnds = null; }
             }
             /// <summary>The digit width of the workbook font in pixels, for columns without a stated width when the PDF has no program of that font.</summary>
             public Lazy<double>? WorkbookDigitWidthPixels { get; set; }

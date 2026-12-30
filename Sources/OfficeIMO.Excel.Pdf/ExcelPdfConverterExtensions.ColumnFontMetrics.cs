@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -10,8 +11,11 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<WorksheetPdfExportPlan> plans) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas ||
                 !options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) ||
-                document.GetWorkbookDefaultFontInfo() is not OfficeFontInfo defaultFont ||
-                !pdfOptions.TryResolveNamedFontFace(defaultFont.FamilyName, defaultFont.IsBold, defaultFont.IsItalic,
+                document.GetWorkbookDefaultFontInfo() is not OfficeFontInfo defaultFont) return;
+            // Columns are as wide on a computer without the font, where another font draws the text.
+            double? known = ExcelDefaultCellSizes.GetDigitOutlinePoints(defaultFont);
+            foreach (WorksheetPdfExportPlan plan in plans) plan.Geometry.KnownDigitWidthPoints = known;
+            if (!pdfOptions.TryResolveNamedFontFace(defaultFont.FamilyName, defaultFont.IsBold, defaultFont.IsItalic,
                     out PdfCore.PdfNamedFontFace face, allowSubstitution: false)) return;
 
             Func<string, double> measure;

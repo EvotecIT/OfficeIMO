@@ -351,7 +351,7 @@ namespace OfficeIMO.Excel.Pdf {
                 break;
             }
 
-            if (geometry.MaximumDigitWidthPoints is double maximumDigitWidth) {
+            if ((geometry.MaximumDigitWidthPoints ?? geometry.KnownDigitWidthPoints) is double maximumDigitWidth) {
                 if (!hasExplicitWidth) {
                     // baseColWidth excludes the margin and gridline allowance.
                     // The five logical pixels are format padding at 96 DPI.

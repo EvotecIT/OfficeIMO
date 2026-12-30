@@ -108,8 +108,9 @@ public sealed class ExcelDefaultCellSizeTests {
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
-        double middle = letters.Where(letter => letter.Value == "w").Min(letter => letter.StartBaseLine.Y);
-        Assert.InRange((middle - letters.Single(letter => letter.Value == "Z").StartBaseLine.Y) * 96D / 72D, 36D, 44D);
+        double Baseline(string text) => letters.Single(letter => letter.Value == text).StartBaseLine.Y;
+        // From row 1 to row 3 lie one row of three lines and one of one line.
+        Assert.InRange((Baseline("R") - Baseline("Z")) * 96D / 72D, 79D, 81D);
 
         ExcelRangeVisualInfo image = sheet.Range("A1:E4").CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns });
         Assert.True(image.Rows[3].Height >= 80D);
@@ -132,6 +133,24 @@ public sealed class ExcelDefaultCellSizeTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
         Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D, -1D, 1D);
+    }
+
+    // The outline of a digit is 0.534 (Aptos) or 0.507 (Calibri) of the font size wide, whether or not the font can be read.
+    [Theory]
+    [InlineData("Aptos", 117.52)]
+    [InlineData("Calibri", 111.50)]
+    public void PdfColumnsKeepTheirWidthWithoutTheWorkbookFont(string font, double width) {
+        using ExcelDocument document = Workbook(font, 11, 15);
+        document.Sheets[0].Cell(1, 3).Value("R");
+        document.Sheets[0].SetColumnWidth(2, ExcelColumnWidth.Characters(20));
+
+        foreach (bool systemFonts in new[] { true, false }) {
+            var options = new ExcelPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() };
+            if (!systemFonts) options.PdfOptions.ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic();
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(options).ToBytes());
+            double[] places = pdf.GetPage(1).Letters.Where(letter => letter.Value == "R").Select(letter => letter.StartBaseLine.X).ToArray();
+            Assert.Equal(width, places[1] - places[0], 0.1D);
+        }
     }
 
     // Excel gives rows with cells 47 pixels at 144 DPI, or 23.5 points, for this font.
@@ -287,6 +306,24 @@ public sealed class ExcelDefaultCellSizeTests {
         }
         stream.Position = 0;
         return stream;
+    }
+
+    // The hidden row is lower than the picture with the installed font, and higher with the wider letters of the PDF font.
+    [Fact]
+    public void APictureStaysWhenItsHiddenRowIsHigherWithTheFontsOfThePdf() {
+        const string family = "Missing Font 28b06c8d";
+        using ExcelDocument document = Workbook(family, 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(2, 1).Value(string.Concat(Enumerable.Repeat("iiiiiiii ", 40))).WrapText();
+        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
+        sheet.Cell(3, 1).Value("Z");
+        sheet.AddImage(2, 1, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="),
+            new ExcelImageOptions { Width = OfficeLength.Pixels(20), Height = OfficeLength.Pixels(280) });
+        sheet.SetRowHidden(2, true);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PdfFont(family)).ToBytes());
+
+        Assert.True(Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages())).BoundingBox.Height > 1D);
     }
 
     private static ExcelPdfExportOptions PdfFont(string replacedFamily) => new() {
