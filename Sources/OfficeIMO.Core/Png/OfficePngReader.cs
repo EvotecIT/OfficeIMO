@@ -73,7 +73,8 @@ internal static partial class OfficePngReader {
             cancellationToken.ThrowIfCancellationRequested();
             if (deepSamples != null) deepSamples.SourceBits = payload.BitDepth;
             ushort[]? deep = OfficeDeepSamples.Allocate(deepSamples, payload.Width, payload.Height,
-                retainedManagedBytes + bytes.LongLength + payload.Width * (long)payload.Height * 4L, payload.ScanlineByteCount);
+                retainedManagedBytes + bytes.LongLength + payload.Width * (long)payload.Height * 4L,
+                payload.ScanlineByteCount + 2L * payload.Stride); // Unfiltering holds two rows beside the inflated ones.
             OfficeRasterImage result;
             if (payload.InterlaceMethod == 0) {
                 OfficeRasterGuards.EnsureOutputPixels(payload.Width, payload.Height, "Image dimensions exceed the managed image limit.");
