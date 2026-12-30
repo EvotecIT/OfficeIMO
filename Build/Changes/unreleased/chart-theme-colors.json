@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 5172,
   "packages": [
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Word"
