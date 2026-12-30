@@ -14,8 +14,9 @@ namespace OfficeIMO.Word;
 /// <remarks>
 /// The text follows the Word model's inspection snapshot: field instructions are hidden and their results kept, with
 /// field state carried across the paragraphs of a story; paragraphs the snapshot drops are dropped; insertions and
-/// moved-to text are kept, while deletions, moved-from text and smart tags contribute no text; text boxes contribute their text inline from the compatibility
-/// branch the model selects; content controls contribute their content, or their runs when they hold a field; block
+/// moved-to text are kept, while deletions, moved-from text and smart tags contribute no text; text boxes contribute their text on lines of their own from the
+/// compatibility branch the model selects, grouped shapes included; symbols and check boxes read as <see cref="WordReaderText"/>
+/// reads them; content controls contribute their content, or their runs when they hold a field; block
 /// content controls, alternative-format chunks, paragraph-level math, nested tables in cells and merged-cell markup are
 /// left out the way the snapshot leaves them out. Constructs whose text needs more of the model (charts, SmartArt, math inside
 /// runs or drawings, compatibility markup outside runs, revised row properties) make the pass decline.
@@ -82,6 +83,15 @@ internal static class WordStreamedBodyText {
         internal CancellationToken CancellationToken { get; }
         internal List<string> Lines { get; private set; } = new();
         internal OfficeCharBuffer Paragraph { get; } = new();
+
+        /// <summary>The length of the paragraph's text after its last text box, or -1.</summary>
+        internal int BoxEnd { get; set; }
+
+        /// <summary>
+        /// The open fields of the current paragraph: where the result of a check box starts and the text box end before it, or -1 for
+        /// another field.
+        /// </summary>
+        internal List<(int Start, int BoxEnd)> Fields { get; set; } = new();
 
         /// <summary>Field state of the document story, which spans body paragraphs and table cells.</summary>
         internal ParagraphState BodyFields { get; } = new();
@@ -323,6 +333,8 @@ internal static class WordStreamedBodyText {
         section = null;
         OfficeCharBuffer builder = context.Paragraph;
         builder.Clear();
+        context.BoxEnd = -1;
+        context.Fields.Clear();
         fields.RecordNotes = recordNotes;
         int noteMark = context.NoteReferences.Count;
         int children = 0;
@@ -404,6 +416,8 @@ internal static class WordStreamedBodyText {
             context.NoteReferences.RemoveRange(noteMark, context.NoteReferences.Count - noteMark);
             return true;
         }
+        // Nothing follows the paragraph's last text box, so its closing line break goes.
+        if (context.BoxEnd == builder.Length && builder[builder.Length - 1] == '\n') builder.Truncate(builder.Length - 1);
         text = builder.ToString();
         return true;
     }
@@ -462,9 +476,9 @@ internal static class WordStreamedBodyText {
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
             if (reader.NamespaceId != W) return context.Decline(Outside(reader));
             if (reader.LocalName == "r") {
-                int start = builder.Length;
+                int start = builder.Length, boxEnd = context.BoxEnd;
                 if (!ReadRun(reader, context, builder, inner, out _)) return false;
-                if (!state.Visible) builder.Truncate(start);
+                if (!state.Visible) RollBack(context, builder, start, boxEnd);
             } else if (reader.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "proofErr")) {
                 return context.Decline("simple field element w:" + reader.LocalName);
             } else {
@@ -476,39 +490,104 @@ internal static class WordStreamedBodyText {
 
     // A content control that holds a field contributes its content's runs with the story's field state.
     // Any other contributes the visible text of its whole content when the field state shows it, and a check
-    // box contributes nothing. Which applies depends on the whole control, so a forked reader looks ahead first.
+    // box contributes its state. Which applies depends on the whole control, so a forked reader looks ahead first.
     private static bool ReadInlineContentControl(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, ParagraphState state) {
         if (reader.IsEmptyElement) return true;
-        bool hasField = false, hasNote = false, checkBox = false, inProperties = false;
+        bool hasField = false, hasNote = false;
         OfficeXmlPullReader ahead = reader.Fork();
         int depth = ahead.Depth;
-        int checkBoxNamespace = ahead.Namespaces.GetId(Word2010Namespace);
         while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
-            if (ahead.NodeKind == OfficeXmlNodeKind.EndElement) {
-                if (ahead.Depth == depth + 1) inProperties = false;
-                continue;
-            }
-            if (ahead.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-            if (ahead.Depth == depth + 1) {
-                inProperties = ahead.NamespaceId == W && ahead.LocalNameEquals("sdtPr") && !ahead.IsEmptyElement;
-            } else if (ahead.NamespaceId == W && ahead.LocalName == "fldChar") {
+            if (ahead.NodeKind != OfficeXmlNodeKind.StartElement || ahead.Depth == depth + 1) continue;
+            if (ahead.NamespaceId == W && ahead.LocalName == "fldChar") {
                 hasField = true;
             } else if (ahead.NamespaceId == W && ahead.LocalName is "footnoteReference" or "endnoteReference") {
                 hasNote = true;
-            } else if (inProperties && ahead.Depth == depth + 2 && ahead.NamespaceId == checkBoxNamespace && ahead.LocalNameEquals("checkbox")) {
-                // Only this control's own properties make it a check box, as in the model.
-                checkBox = true;
             }
         }
         if (!hasField) {
-            if (!state.Visible || checkBox) {
-                reader.SkipElement();
-                return true;
-            }
-            return AppendVisibleChildren(reader, context, builder);
+            if (state.Visible) return AppendVisible(reader, context, builder);
+            reader.SkipElement();
+            return true;
         }
         if (hasNote) return context.Decline("note reference in a content control with a field");
         return ReadContentControlRuns(reader, context, builder, state);
+    }
+
+    // Whether the control is a ticked check box, or null when it is no check box. Only its own properties make it one, as in the model.
+    private static bool? ReadCheckBox(OfficeXmlPullReader reader) {
+        if (reader.IsEmptyElement) return null;
+        OfficeXmlPullReader ahead = reader.Fork();
+        int depth = ahead.Depth;
+        int word2010 = ahead.Namespaces.GetId(Word2010Namespace);
+        while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
+            if (ahead.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+            if (ahead.Depth == depth + 1) {
+                if (ahead.NamespaceId != W || !ahead.LocalNameEquals("sdtPr")) ahead.SkipElement();
+            } else if (ahead.Depth == depth + 2) {
+                if (ahead.NamespaceId != word2010 || !ahead.LocalNameEquals("checkbox")) {
+                    ahead.SkipElement();
+                    continue;
+                }
+                if (ahead.IsEmptyElement) return false;
+                while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth + 2)) {
+                    if (ahead.NodeKind == OfficeXmlNodeKind.StartElement && ahead.Depth == depth + 3 && ahead.NamespaceId == word2010 && ahead.LocalNameEquals("checked"))
+                        return WordReaderText.IsTicked(ahead.TryGetAttribute(word2010, "val", out string value) ? value : null);
+                }
+                return false;
+            }
+        }
+        return null;
+    }
+
+    // Whether the form field that starts at this mark is a ticked check box, or null when it is no check box.
+    private static bool? ReadLegacyCheckBox(OfficeXmlPullReader reader) {
+        if (reader.IsEmptyElement) return null;
+        OfficeXmlPullReader ahead = reader.Fork();
+        int depth = ahead.Depth;
+        bool? set = null, byDefault = null;
+        bool box = false;
+        while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
+            if (ahead.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+            if (ahead.Depth <= depth + 2) {
+                bool leads = ahead.NamespaceId == W && ahead.LocalNameEquals(ahead.Depth == depth + 1 ? "ffData" : "checkBox");
+                box |= leads && ahead.Depth == depth + 2;
+                if (!leads) ahead.SkipElement();
+            } else if (ahead.Depth == depth + 3 && ahead.NamespaceId == W) {
+                if (ahead.LocalNameEquals("checked")) set ??= IsOn(ahead);
+                else if (ahead.LocalNameEquals("default")) byDefault ??= IsOn(ahead);
+            }
+        }
+        return box ? set ?? byDefault ?? false : null;
+    }
+
+    // Reads a field character as WordReaderText does: a check box shows its state, and the result the field stores goes when the
+    // field ends in the same paragraph.
+    private static void AppendFieldMark(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, bool visible) {
+        if (!reader.TryGetAttribute(W, "fldCharType", out string mark)) return;
+        if (mark == "begin") {
+            bool? state = visible ? ReadLegacyCheckBox(reader) : null;
+            if (state is bool ticked) AppendCheckBox(builder, ticked);
+            context.Fields.Add((state.HasValue ? builder.Length : -1, context.BoxEnd));
+        } else if (mark == "end" && context.Fields.Count > 0) {
+            (int start, int boxEnd) = context.Fields[context.Fields.Count - 1];
+            context.Fields.RemoveAt(context.Fields.Count - 1);
+            if (start >= 0) RollBack(context, builder, start, boxEnd);
+        }
+    }
+
+    // Takes back text, with the text box end it moved. The end of a check box field may already have taken back more.
+    private static void RollBack(Context context, OfficeCharBuffer builder, int length, int boxEnd) {
+        builder.Truncate(Math.Min(length, builder.Length));
+        context.BoxEnd = boxEnd;
+    }
+
+    private static void AppendCheckBox(OfficeCharBuffer builder, bool ticked) =>
+        builder.Append(ticked ? WordReaderText.CheckedBox : WordReaderText.UncheckedBox);
+
+    private static void AppendSymbol(OfficeXmlPullReader reader, OfficeCharBuffer builder) {
+        string text = OfficeIMO.Drawing.OfficeSymbolFontEncoding.GetSymbolText(
+            reader.TryGetAttribute(W, "font", out string font) ? font : null, reader.TryGetAttribute(W, "char", out string code) ? code : null);
+        foreach (char character in text) builder.Append(character);
     }
 
     // Enumerates runs through the same wrappers the model's run list visits.
@@ -554,18 +633,18 @@ internal static class WordStreamedBodyText {
         firstFieldChar = null;
         if (reader.IsEmptyElement) return true;
         int runStart = run.Length;
-        bool hidden = false, commentReference = false;
+        // A hidden run that carries a comment reference adds nothing, but its field marks still count.
+        bool skipped = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
             if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) run.Truncate(runStart);
                 return true;
             }
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
             if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility && reader.LocalNameEquals("AlternateContent")) {
                 // A drawing or text box in compatibility markup: the model reads the branch it can interpret.
                 if (!state.Visible) reader.SkipElement();
-                else if (!AppendVisible(reader, context, run)) return false;
+                else if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, run))) return false;
                 continue;
             }
             if (reader.NamespaceId != W) return context.Decline(Outside(reader));
@@ -573,6 +652,7 @@ internal static class WordStreamedBodyText {
             if (name == "fldChar") {
                 string type = reader.TryGetAttribute(W, "fldCharType", out string value) ? value : string.Empty;
                 firstFieldChar ??= type;
+                AppendFieldMark(reader, context, run, state.Visible && !skipped);
                 bool known = type switch {
                     "begin" => Begin(state),
                     "separate" => state.Separate(),
@@ -586,16 +666,19 @@ internal static class WordStreamedBodyText {
             if (name == "rPr") {
                 if (!reader.IsEmptyElement) {
                     int propertiesDepth = reader.Depth;
+                    bool hidden = false;
                     while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == propertiesDepth)) {
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                         // A compatibility branch could change whether the run is hidden.
                         if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) return context.Decline("markup compatibility in run properties");
                         if (reader.Depth == propertiesDepth + 1 && reader.NamespaceId == W && reader.LocalName == "vanish") hidden = IsOn(reader);
                     }
+                    skipped = hidden && (commentReference || HasCommentReferenceAhead(reader, depth));
+                    if (skipped && run.Length != runStart) return context.Decline("run properties after content");
                 }
                 continue;
             }
-            bool visible = state.Visible;
+            bool visible = state.Visible && !skipped;
             switch (name) {
                 case "t":
                     bool preserve = reader.TryGetAttribute(OfficeXmlNamespaces.Xml, "space", out string space) && space == "preserve";
@@ -627,7 +710,7 @@ internal static class WordStreamedBodyText {
                     reader.SkipElement();
                     break;
                 case "footnoteReference": case "endnoteReference":
-                    if (visible && state.RecordNotes && reader.TryGetAttribute(W, "id", out string noteId)) {
+                    if (state.Visible && state.RecordNotes && reader.TryGetAttribute(W, "id", out string noteId)) {
                         context.AddNoteReference(name == "endnoteReference", NoteId(noteId));
                     }
                     reader.SkipElement();
@@ -636,16 +719,20 @@ internal static class WordStreamedBodyText {
                     commentReference = true;
                     reader.SkipElement();
                     break;
-                case "instrText": case "delInstrText": case "delText": case "sym": case "lastRenderedPageBreak":
+                case "instrText": case "delInstrText": case "delText": case "lastRenderedPageBreak":
                 case "footnoteRef": case "endnoteRef": case "separator": case "continuationSeparator": case "annotationRef":
                 case "dayShort": case "dayLong": case "monthShort": case "monthLong": case "yearShort": case "yearLong":
                 case "pgNum":
                     reader.SkipElement();
                     break;
+                case "sym":
+                    if (visible) AppendSymbol(reader, run);
+                    reader.SkipElement();
+                    break;
                 case "drawing": case "pict": case "object":
-                    // Text boxes contribute their text inline, with no separator, as the model reads them.
-                    if (!visible) reader.SkipElement();
-                    else if (!AppendVisible(reader, context, run)) return false;
+                    // Text boxes contribute their text on lines of their own, as the model reads them.
+                    if (!state.Visible) reader.SkipElement();
+                    else if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, run))) return false;
                     break;
                 default:
                     return context.Decline("run element w:" + name);
@@ -692,14 +779,13 @@ internal static class WordStreamedBodyText {
     };
 
     private const string Word2010Namespace = "http://schemas.microsoft.com/office/word/2010/wordml";
-    private const string WordprocessingGroupNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
 
     private const string ChartOrDiagram = "chart or diagram";
 
-    // Appends the visible text of an element and its descendants the way the model reads drawings, text boxes and
-    // content controls: text, tabs and breaks of every nested run in document order, with no separators; field
-    // characters and instructions, comment references, deletions, moves from and grouped shapes add nothing; markup
-    // compatibility contributes its selected branch.
+    // Appends the visible text of an element and its descendants the way WordReaderText reads drawings, text boxes and
+    // content controls: text, symbols, tabs and breaks of every nested run in document order, with each text box and each
+    // of its paragraphs on lines of their own; field instructions, comment references, deletions and moves from add
+    // nothing; markup compatibility contributes its selected branch.
     private static bool AppendVisible(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder) {
         int namespaceId = reader.NamespaceId;
         if (namespaceId == W) {
@@ -728,25 +814,55 @@ internal static class WordStreamedBodyText {
                     builder.Append(type is null or "textWrapping" ? '\n' : '\u2028');
                     reader.SkipElement();
                     return true;
-                case "commentReference": case "fldChar": case "instrText": case "del": case "moveFrom":
+                case "fldChar":
+                    AppendFieldMark(reader, context, builder, visible: true);
+                    reader.SkipElement();
+                    return true;
+                case "sym":
+                    AppendSymbol(reader, builder);
+                    reader.SkipElement();
+                    return true;
+                case "sdt" when ReadCheckBox(reader) is bool control:
+                    AppendCheckBox(builder, control);
+                    reader.SkipElement();
+                    return true;
+                case "commentReference": case "instrText": case "del": case "moveFrom":
                     reader.SkipElement();
                     return true;
                 case "r":
                     return AppendVisibleRun(reader, context, builder);
+                case "p":
+                    BreakLine(builder);
+                    List<(int Start, int BoxEnd)> outerFields = context.Fields;
+                    context.Fields = new List<(int Start, int BoxEnd)>();
+                    if (!AppendVisibleChildren(reader, context, builder)) return false;
+                    context.Fields = outerFields;
+                    return true;
+                case "txbxContent":
+                    int start = builder.Length;
+                    BreakLine(builder);
+                    int content = builder.Length;
+                    if (!AppendVisibleChildren(reader, context, builder)) return false;
+                    if (builder.Length == content) {
+                        builder.Truncate(start);
+                    } else {
+                        BreakLine(builder);
+                        context.BoxEnd = builder.Length;
+                    }
+                    return true;
             }
         } else if (namespaceId == OfficeXmlNamespaces.Math) {
             return context.Decline("math in a drawing or content control");
         } else if (namespaceId == OfficeXmlNamespaces.MarkupCompatibility && reader.LocalNameEquals("AlternateContent")) {
             return AppendAlternateContent(reader, context, builder);
-        } else if (namespaceId == OfficeXmlNamespaces.Vml && reader.LocalNameEquals("group")
-            || (reader.LocalNameEquals("wgp") || reader.LocalNameEquals("grpSp"))
-            && reader.Namespaces.GetUri(namespaceId) == WordprocessingGroupNamespace) {
-            // A grouped drawing owns its labels; they are not part of the enclosing paragraph's text.
-            return SkipWithoutWords(reader, context);
         } else if (IsChartOrDiagram(reader)) {
             return context.Decline(ChartOrDiagram);
         }
         return AppendVisibleChildren(reader, context, builder);
+    }
+
+    private static void BreakLine(OfficeCharBuffer builder) {
+        if (builder.Length > 0 && builder[builder.Length - 1] != '\n') builder.Append('\n');
     }
 
     private static bool IsChartOrDiagram(OfficeXmlPullReader reader) =>
@@ -780,29 +896,38 @@ internal static class WordStreamedBodyText {
     private static bool AppendVisibleRun(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder) {
         if (reader.IsEmptyElement) return true;
         int start = builder.Length;
-        bool hidden = false, commentReference = false;
+        bool skipped = false, commentReference = false;
         int depth = reader.Depth;
         while (reader.Read()) {
-            if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
-                if (hidden && commentReference) builder.Truncate(start);
-                return true;
-            }
+            if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) return true;
             if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
             if (reader.NamespaceId == W && reader.LocalName == "rPr") {
                 if (!reader.IsEmptyElement) {
                     int propertiesDepth = reader.Depth;
+                    bool hidden = false;
                     while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == propertiesDepth)) {
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                         if (reader.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) return context.Decline("markup compatibility in run properties");
                         if (reader.Depth == propertiesDepth + 1 && reader.NamespaceId == W && reader.LocalName == "vanish") hidden = IsOn(reader);
                     }
+                    skipped = hidden && (commentReference || HasCommentReferenceAhead(reader, depth));
+                    if (skipped && builder.Length != start) return context.Decline("run properties after content");
                 }
                 continue;
             }
             if (reader.NamespaceId == W && reader.LocalName == "commentReference") commentReference = true;
-            if (!AppendVisible(reader, context, builder)) return false;
+            if (!(skipped ? SkipWithoutWords(reader, context) : AppendVisible(reader, context, builder))) return false;
         }
         return context.Decline("unclosed run");
+    }
+
+    // Whether the rest of the run at a depth holds a comment reference.
+    private static bool HasCommentReferenceAhead(OfficeXmlPullReader reader, int depth) {
+        OfficeXmlPullReader ahead = reader.Fork();
+        while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
+            if (ahead.NodeKind == OfficeXmlNodeKind.StartElement && ahead.Depth == depth + 1 && ahead.NamespaceId == W && ahead.LocalNameEquals("commentReference")) return true;
+        }
+        return false;
     }
 
     // The first Choice whose required namespaces are all supported, else the Fallback.

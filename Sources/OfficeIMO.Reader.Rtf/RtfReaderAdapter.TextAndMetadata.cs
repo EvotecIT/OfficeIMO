@@ -21,10 +21,10 @@ internal static partial class RtfReaderAdapter {
         }
         int storyIndex = document.Blocks.Count;
         if (formatOptions.IncludeHeadersAndFooters) foreach (RtfHeaderFooter story in document.HeaderFooters) {
-            token.ThrowIfCancellationRequested(); blocks.Add(("header-footer", storyIndex++, story.ToPlainText()));
+            token.ThrowIfCancellationRequested(); blocks.Add(("header-footer", storyIndex++, RtfCurrentText.Read(story)));
         }
         if (formatOptions.IncludeNotes) foreach (RtfNote note in document.Notes) {
-            token.ThrowIfCancellationRequested(); blocks.Add(("note", storyIndex++, note.ToPlainText()));
+            token.ThrowIfCancellationRequested(); blocks.Add(("note", storyIndex++, RtfCurrentText.Read(note)));
         }
         if (!formatOptions.ChunkByBlock && blocks.Count > 0)
             blocks = new List<(string, int, string)> { ("document", 0, string.Join(Environment.NewLine, blocks.Select(block => block.Text))) };
@@ -89,9 +89,9 @@ internal static partial class RtfReaderAdapter {
     }
 
     private static string GetNativeBlockText(IRtfBlock block, ReaderOptions options) => block switch {
-        RtfParagraph paragraph => paragraph.ToPlainText(),
+        RtfParagraph paragraph => RtfCurrentText.Read(paragraph),
         RtfTable table => string.Join(Environment.NewLine, table.Rows.Take(options.MaxTableRows)
             .Select(row => string.Join("\t", row.Cells.Select(CellText)))),
-        RtfObject embedded => embedded.ToPlainText(), RtfShape shape => shape.ToPlainText(), _ => string.Empty
+        RtfObject embedded => RtfCurrentText.Read(embedded), RtfShape shape => RtfCurrentText.Read(shape), _ => string.Empty
     };
 }

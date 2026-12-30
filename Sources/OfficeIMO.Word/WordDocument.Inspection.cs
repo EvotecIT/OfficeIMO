@@ -241,7 +241,8 @@ namespace OfficeIMO.Word {
         /// <summary>Reads the paragraph's formatting, runs, fields and tab stops through the paragraph model.</summary>
         private void AddParagraphContent(WordParagraphInfo snapshot, OfficeXmlNode paragraphNode, InspectionExpansionContext expansionContext) {
             WordParagraph paragraph = WordParagraph.Wrap(this, paragraphNode);
-            snapshot.Text = string.Concat(paragraph.GetRuns().Select(run => run.Text));
+            WordReaderText? readerText = expansionContext.ReaderStyles.HasValue ? new WordReaderText() : null;
+            if (readerText == null) snapshot.Text = string.Concat(paragraph.GetRuns().Select(run => run.Text));
             if (!expansionContext.TextStructureOnly) {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
@@ -307,7 +308,8 @@ namespace OfficeIMO.Word {
                 snapshot.AddRun(run);
                 runIndex++;
             }
-            if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
+            if (readerText != null) snapshot.Text = readerText.Complete();
+            else if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
             if (expansionContext.ReaderStyles.HasValue && WordGraphicText.IsIn(paragraph)) {
                 // The Reader gets the words of the paragraph's charts and SmartArt after its text.
                 foreach (WordGraphicText graphic in WordGraphicText.Read(paragraph)) {
@@ -320,33 +322,38 @@ namespace OfficeIMO.Word {
             }
 
             WordRunInfo? ReadRun(OfficeXmlNode item) {
+                readerText?.StartRun();
                 if (item.NamespaceId == WordXml.M) {
                     if (!fieldVisibility.IsVisible) return null;
                     hasEquation = true;
-                    return new WordRunInfo {
-                        Text = OfficeMathText.GetText(item),
+                    string equation = OfficeMathText.GetText(item);
+                    readerText?.Append(equation);
+                    return Track(new WordRunInfo {
+                        Text = equation,
                         EquationCount = item.Is(WordXml.M, "oMath") ? 1 : item.Descendants(WordXml.M, "oMath").Count
-                    };
+                    });
                 }
                 WordParagraph run;
                 if (item.Is(W, "r")) {
+                    readerText?.AppendRun(item, fieldVisibility.CurrentState);
                     OfficeXmlNode visible = fieldVisibility.GetVisibleRun(item, out IReadOnlyList<OfficeXmlNode>? sourceChildren);
-                    if (visible.IsNone) return null;
+                    if (visible.IsNone) return readerText?.RunHasText == true ? Track(new WordRunInfo()) : null;
                     run = WordParagraph.Wrap(this, paragraphNode, item);
                     if (visible != item) run.VisibleRunNode = visible;
                     run.VisibleRunSourceChildren = sourceChildren;
                 } else {
                     if (!fieldVisibility.IsVisible) return null;
+                    readerText?.Append(item);
                     run = WordParagraph.WrapContentControl(this, paragraphNode, item);
                 }
 
                 // Read the content control before attaching metadata for the whole enclosing hyperlink.
-                string runText = run.Text;
-                var nonTextBreaks = run.GetNonTextBreakPositions();
+                string runText = readerText == null ? run.Text : string.Empty;
+                var nonTextBreaks = readerText == null ? run.GetNonTextBreakPositions() : null;
                 run.SetInlineHyperlink(item.Ancestor(W, "hyperlink"));
                 var hyperlink = run.Hyperlink;
                 if (expansionContext.TextStructureOnly) {
-                    return new WordRunInfo {
+                    return Track(new WordRunInfo {
                         Text = runText,
                         NonTextBreaks = nonTextBreaks,
                         IsHyperlink = hyperlink != null,
@@ -354,14 +361,14 @@ namespace OfficeIMO.Word {
                         HyperlinkAnchor = hyperlink?.Anchor,
                         Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
                         Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
-                    };
+                    });
                 }
 
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
                         BuildInlineImageSnapshot(positionedImage.Image, expansionContext))).ToArray();
                 OfficeColor? authoredColor = run.Color;
-                return new WordRunInfo {
+                return Track(new WordRunInfo {
                     Source = expansionContext.KeepSource ? run : null,
                     Text = runText,
                     NonTextBreaks = nonTextBreaks,
@@ -386,8 +393,10 @@ namespace OfficeIMO.Word {
                     Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,
                     PositionedImages = images,
-                };
+                });
             }
+
+            WordRunInfo Track(WordRunInfo run) => readerText?.SetRun(run) ?? run;
 
             List<WordRunInfo> ReadFieldResult(OfficeXmlNode field) {
                 var runs = new List<WordRunInfo>();
@@ -403,7 +412,9 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode[] resultRuns = field.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray();
                 // A hidden field is read too: a marker inside it can end the field that hides the text after it.
                 bool hidden = !fieldVisibility.IsVisible, hasOpenField = fieldVisibility.HasOpenField;
+                int start = readerText?.Length ?? 0;
                 List<WordRunInfo> result = ReadFieldResult(field);
+                if (hidden) readerText?.RemoveSince(start);
                 bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
                 bool onlyText = !field.ModelDescendants("fldSimple").Any() && field.Elements().All(child => child.Is(W, "r")) &&
                     resultRuns.All(resultRun => resultRun.Elements().All(child => child.Is(W, "rPr") || child.Is(W, "t")));

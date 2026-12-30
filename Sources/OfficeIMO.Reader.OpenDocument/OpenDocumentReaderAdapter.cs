@@ -150,7 +150,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
         internal string ReadParagraph(OdtParagraph paragraph, ref int remainingInCell) {
             // The native ceiling counts source characters, including collapsible whitespace.
-            return Read(OdfTextCodec.Read(paragraph.Element, ref remainingInCell));
+            return Read(OdfTextCodec.ReadDisplayed(paragraph.Element, ref remainingInCell));
         }
 
         internal string Read(string text) {

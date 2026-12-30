@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Maps the character codes of the Wingdings and Webdings fonts to the Unicode characters their glyphs stand for.</summary>
+/// <summary>Maps the character codes of the Symbol, Wingdings and Webdings fonts to the Unicode characters their glyphs stand for.</summary>
 /// <remarks>
 /// Each code was identified from its glyph in the font and the character names in the Unicode Character Database
 /// (UnicodeData.txt and NamesList.txt, version 17.0). One rule then applies: a character added in Unicode 7.0 or later,
@@ -44,6 +44,12 @@ internal static class OfficeSymbolFontEncoding {
         0x1F5E7, 0x1F6EA, 0x1F43F, 0x1F426, 0x1F41F, 0x1F415, 0x1F408, 0x1F66C, 0x1F66E, 0x1F66D, 0x1F66F, 0x1F5FA, 0x1F30D, 0x1F30F, 0x1F30E, 0x1F54A,  // F0
     };
 
+    // The Symbol font's codes 0x20 to 0x7E and 0xA0 to 0xFE. A space marks a code without a character.
+    private const string SymbolLow =
+        " !∀#∃%&∋()∗+,−./0123456789:;<=>?≅ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ[∴]⊥_‾αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼";
+    private const string SymbolHigh =
+        "€ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…⏐⎯↵ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓◊〈®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪ 〉∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭";
+
     /// <summary>Whether the characters of the font family are known.</summary>
     internal static bool IsKnown(string? family) => GetTable(family) != null;
 
@@ -53,6 +59,40 @@ internal static class OfficeSymbolFontEncoding {
         scalar = code >= 0x20 && code <= 0xFF && GetTable(family) is int[] table ? table[code - 0x20] : 0;
         return scalar != 0;
     }
+
+    /// <summary>Gets the character for a code of the Symbol font, given as 0x20 to 0xFF.</summary>
+    internal static bool TryGetSymbolCharacter(int code, out char character) {
+        character = code is >= 0x20 and <= 0x7E ? SymbolLow[code - 0x20] : code is >= 0xA0 and <= 0xFE ? SymbolHigh[code - 0xA0] : ' ';
+        return character != ' ' || code == 0x20;
+    }
+
+    /// <summary>
+    /// The text of a symbol that a document stores as a hexadecimal code and a font. A symbol without a known character reads
+    /// as its font and code in brackets, such as <c>[Wingdings 2 F052]</c>, so it stays visible.
+    /// </summary>
+    internal static string GetSymbolText(string? font, string? hexCode) {
+        string family = font?.Trim() ?? string.Empty;
+        string digits = hexCode?.Trim() ?? string.Empty;
+        if (int.TryParse(digits, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int code)) {
+            int fontCode = code is >= 0xF020 and <= 0xF0FF ? code - 0xF000 : code;
+            if (family.Equals("Symbol", StringComparison.OrdinalIgnoreCase) && TryGetSymbolCharacter(fontCode, out char symbol)) return symbol.ToString();
+            if (TryGetScalar(family, fontCode, out int scalar)) return char.ConvertFromUtf32(scalar);
+            // Codes beyond one byte are Unicode in every font; the lower ones are too in a text font.
+            bool isFontCode = fontCode <= 0xFF && (code != fontCode || family.Equals("Symbol", StringComparison.OrdinalIgnoreCase) || IsKnown(family) || IsSymbolFont(family));
+            if (!isFontCode && code is >= 0x20 and <= 0xFFFF and not (>= 0xD800 and <= 0xF8FF)) return ((char)code).ToString();
+        }
+        return "[" + (family.Length == 0 ? "symbol" : family) + (digits.Length == 0 ? string.Empty : " " + digits) + "]";
+    }
+
+    /// <summary>Whether the font draws symbols at its character codes, apart from the Symbol font itself.</summary>
+    internal static bool IsSymbolFont(string font) =>
+        font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Webdings", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Zapf", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Marlett", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("MT Extra", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Monotype Sorts", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Bookshelf Symbol", StringComparison.OrdinalIgnoreCase);
 
     private static int[]? GetTable(string? family) =>
         string.Equals(family, "Wingdings", StringComparison.OrdinalIgnoreCase) ? Wingdings :

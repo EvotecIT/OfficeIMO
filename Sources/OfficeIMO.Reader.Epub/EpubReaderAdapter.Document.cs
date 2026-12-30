@@ -84,6 +84,9 @@ internal static partial class EpubReaderAdapter {
                     diagnostics);
                 string prefix = "epub-chapter-" + (chapterIndex + 1).ToString("D4", CultureInfo.InvariantCulture) + "-";
                 HtmlReaderAdapter.PrefixProjection(prefix, htmlResult, ref tableIndex);
+                int? spineIndex = chapter.Order > 0 ? chapter.Order - 1 : null;
+                HtmlReaderAdapter.ShareHtmlTables(
+                    chunks.Where(chunk => chunk.Location.Path == virtualPath && chunk.Location.SourceBlockIndex == spineIndex), htmlResult.Tables);
                 chapterBlocks.AddRange(htmlResult.Blocks);
                 chapterTables.AddRange(htmlResult.Tables);
                 chapterLinks.AddRange(resolvedLinks);

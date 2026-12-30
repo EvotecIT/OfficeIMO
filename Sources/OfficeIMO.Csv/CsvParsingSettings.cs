@@ -94,6 +94,15 @@ internal sealed class CsvParsingSettings
     /// </summary>
     public CsvQuoteParsingMode QuoteParsingMode { get; set; } = CsvQuoteParsingMode.Lenient;
 
+    /// <summary>
+    /// Whether raw record reads treat quotes that enclose no field as text, so damaged quoting neither merges rows
+    /// nor fails the read. Applies to single-character delimiters and the standard quote.
+    /// </summary>
+    internal bool RecoverStrayQuotes { get; set; }
+
+    /// <summary>Set while records are read to detect the delimiter instead of their values.</summary>
+    internal CsvDetectionSplit? DetectionSplit { get; set; }
+
     /// <summary>Gets or sets escape decoding for unquoted fields.</summary>
     public CsvEscapeMode EscapeMode { get; set; }
 

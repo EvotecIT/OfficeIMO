@@ -16,7 +16,7 @@ internal static partial class OpenDocumentReaderAdapter {
             }
 
             OdtParagraph paragraph = block.Paragraph!;
-            string text = budget.Read(paragraph.Text).Trim();
+            string text = budget.Read(OdfTextCodec.ReadDisplayed(paragraph.Element)).Trim();
             int headingLevel = Math.Max(1, Math.Min(10, paragraph.HeadingLevel ?? 1));
             if (paragraph.IsHeading) {
                 headings[headingLevel - 1] = text;

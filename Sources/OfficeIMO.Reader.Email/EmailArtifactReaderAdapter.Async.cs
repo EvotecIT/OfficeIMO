@@ -55,25 +55,27 @@ internal static partial class EmailArtifactReaderAdapter {
             result = DocumentReaderEngine.CreateDocumentResult(ChunkText(text, logicalName, kind, readerOptions.MaxChars).ToArray(), kind, null,
                 new[] { vcard ? OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId : OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId });
         } else if (selectedKind == ReaderInputKind.Email || IsMailbox(extension)) {
-            EmailMailboxReadResult mailbox = await new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions))
+            EmailMailboxLoadOptions mailboxOptions = EffectiveMailboxOptions(options, readerOptions);
+            EmailMailboxReadResult mailbox = await new EmailMailboxReader(mailboxOptions)
                 .ReadAsync(stream, cancellationToken).ConfigureAwait(false);
             result = pathSource
                 ? EmailReaderProjection.ProjectMailboxToPathResult(mailbox, logicalName, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
+                    messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy)
                 : EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                    messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         } else {
-            using EmailReadResult read = await new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions))
+            EmailLoadOptions messageOptions = EffectiveMessageOptions(options, readerOptions);
+            using EmailReadResult read = await new EmailDocumentReader(messageOptions)
                 .ReadDocumentAsync(stream, logicalName, cancellationToken).ConfigureAwait(false);
             result = pathSource
                 ? EmailReaderProjection.ProjectEmailDocumentsToPathResult(new[] { read.Document },
                     new string?[] { logicalName }, read.Diagnostics, read.Document.Format, logicalName, logicalName,
                     readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
+                    messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy)
                 : EmailReaderProjection.ProjectEmailDocumentsToStreamResult(new[] { read.Document },
                     new string?[] { logicalName }, read.Diagnostics, read.Document.Format, logicalName, stream,
                     readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                    messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         }
         return result;
     }

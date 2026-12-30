@@ -234,12 +234,14 @@ internal static partial class DocumentReaderEngine {
         return markdown?.ToString();
     }
 
+    /// <summary>The identifier of the block a chunk is promoted to.</summary>
+    internal static string BuildChunkBlockId(ReaderChunk chunk, int index) =>
+        !string.IsNullOrWhiteSpace(chunk.Id) ? chunk.Id : "chunk-" + index.ToString("D4", CultureInfo.InvariantCulture);
+
     private static IEnumerable<OfficeDocumentBlock> BuildChunkDocumentBlocks(IReadOnlyList<ReaderChunk> chunks) {
         for (int i = 0; i < chunks.Count; i++) {
             ReaderChunk chunk = chunks[i];
-            string blockId = !string.IsNullOrWhiteSpace(chunk.Id)
-                ? chunk.Id
-                : "chunk-" + i.ToString("D4", CultureInfo.InvariantCulture);
+            string blockId = BuildChunkBlockId(chunk, i);
             yield return new OfficeDocumentBlock {
                 ChunkProjection = chunk,
                 Id = blockId,

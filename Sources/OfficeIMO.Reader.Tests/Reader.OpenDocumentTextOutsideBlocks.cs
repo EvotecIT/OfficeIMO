@@ -26,6 +26,20 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
     }
 
     [Fact]
+    public void Reader_PutsTextBoxParagraphsOnTheirOwnLines() {
+        const string TextBox = "<draw:frame text:anchor-type=\"as-char\" " + Box + "><draw:text-box>\n <text:p>TB1</text:p>\n <text:p>T<text:span>B2</text:span></text:p>"
+            + "<table:table><table:table-row><table:table-cell><text:p>C1</text:p></table:table-cell><table:table-cell><text:p>C2</text:p></table:table-cell></table:table-row></table:table></draw:text-box></draw:frame>";
+        byte[] file = Text(string.Empty, "<text:p>before" + TextBox + "after</text:p>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(file, "sample.fodt");
+
+        const string Expected = "before\nTB1\nTB2\nC1\nC2\nafter";
+        Assert.Contains(result.Blocks, block => block.Text == Expected);
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Replace("\r\n", "\n") == Expected);
+    }
+
+    [Fact]
     public void Reader_KeepsSlideFootersAndLeavesRowsPastTheLimitOut() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         const string Row = "<table:table-row><table:table-cell><text:p>{0}</text:p></table:table-cell></table:table-row>";

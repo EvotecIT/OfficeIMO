@@ -31,7 +31,7 @@ internal static class CsvReaderAdapter {
         ReaderCsvOptions options, ReaderOptions readerOptions, CancellationToken cancellationToken) {
         var decoding = new ReaderTextDecoding();
         using var textReader = decoding.Open(stream, readerOptions, cancellationToken);
-        var records = CsvDocument.ReadRecords(textReader, CreateCsvReaderOptions(isTsv, cancellationToken));
+        var records = CsvDocument.ReadRecords(textReader, CreateCsvReaderOptions(isTsv, options.Delimiter, cancellationToken));
         // The warning goes out as soon as a replacement has happened, ahead of the chunk that holds it, so a consumer
         // that stops after the first chunks still sees it.
         bool warned = false;
@@ -82,9 +82,12 @@ internal static class CsvReaderAdapter {
     }
 
     // TSV follows the IANA rule (quotes are data, one record per line); ragged rows stay readable.
-    private static CsvLoadOptions CreateCsvReaderOptions(bool tsv, CancellationToken cancellationToken) {
+    private static CsvLoadOptions CreateCsvReaderOptions(bool tsv, char? delimiter, CancellationToken cancellationToken) {
         CsvLoadOptions options = tsv ? CsvProfiles.CreateLoadOptions(CsvProfile.Tsv) : new CsvLoadOptions();
         options.CancellationToken = cancellationToken;
+        options.DetectDelimiter = !tsv && !delimiter.HasValue;
+        if (delimiter.HasValue) options.Delimiter = delimiter.Value;
+        options.Parsing.RecoverStrayQuotes = !tsv;
         options.HasHeaderRow = false;
         options.SkipCommentRowsBeforeHeader = false;
         options.SkipCommentRows = false;
@@ -289,6 +292,7 @@ internal static class CsvReaderAdapter {
         var source = options ?? new ReaderCsvOptions();
 
         var normalized = new ReaderCsvOptions {
+            Delimiter = source.Delimiter,
             MaxColumns = source.MaxColumns,
             ChunkRows = source.ChunkRows,
             HasHeaderRow = source.HasHeaderRow,

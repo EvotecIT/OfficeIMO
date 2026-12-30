@@ -37,6 +37,13 @@ internal sealed class OpenDocumentRichResources {
         });
     }
 
+    /// <summary>Adds the link unless it is over a limit.</summary>
+    internal bool TryAddLink(string target, string text, ReaderLocation location) {
+        if (_links.Count >= _options.MaxLinks || (long)target.Length + text.Length > _options.MaxLinkCharacters - _linkCharacters) return false;
+        AddLink(target, text, location);
+        return true;
+    }
+
     internal void AddImage(string reference, ReaderLocation location, OfficeDocumentRegion? region = null) {
         _token.ThrowIfCancellationRequested();
         if (_assets.Count >= _options.MaxImageAssets) throw ReaderLimit.Exceeded("OpenDocument.MaxImageAssets", _options.MaxImageAssets);

@@ -323,7 +323,8 @@ or generated; schema inference additionally buffers at most
 `SchemaSampleRows` records and replays them during traversal. Temporary parsing
 memory follows the largest record, with fixed transport buffers. String interning
 can retain distinct field values. `DetectDelimiter` samples at most 64 Ki characters
-and 64 logical records, then replays the sampled prefix. If the bound cuts through
+and 64 logical records, then replays the sampled prefix. A first line such as `sep=;`
+names the delimiter and is not returned as data. If the bound cuts through
 a record or the meaningful header lies beyond it, detection uses complete samples
 or falls back to the configured delimiter. An explicit `DelimiterText` remains
 effective. `ParallelProcessing` captures input batches asynchronously and projects

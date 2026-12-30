@@ -44,6 +44,13 @@ internal static class PdfSemanticRepairDiagnostics {
         }
 
         int damageStart = diagnostics.Count;
+        int found = pages.Count;
+        for (int index = 0; index < pages.Count; index++) {
+            if (!pages[index].IsMissingFromSource) continue;
+            found--;
+            AddDefect(options, diagnostics, "invalid-page-tree-kid", "Page " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " is damaged or missing from the file; lenient loading kept an empty page in its place.", pages[index].ObjectNumber, recovered: true);
+        }
         if (ResolveArray(objects, root.Items.TryGetValue("Kids", out PdfObject? kidsObject) ? kidsObject : null) is PdfArray kids) {
             HashSet<PdfDictionary>? withPages = null;
             RepairPageNode(objects, root, kids, pages, options, diagnostics, new HashSet<PdfDictionary>(), ref withPages, 1, cancellationToken);
@@ -54,10 +61,10 @@ internal static class PdfSemanticRepairDiagnostics {
         // Pages are missing when the tree is damaged and its root promised more than were found. The root's count is
         // the only one used: a wrong count alone, or damage whose pages were all found, loses nothing.
         diagnostics.Skip(damageStart).FirstOrDefault(static defect => defect.Code is "invalid-page-tree-kid" or "missing-page-tree-kids")
-            ?.SetMissingPages(declared, pages.Count);
+            ?.SetMissingPages(declared ?? pages.Count, found);
     }
 
-    private static double? ReadPageCount(Dictionary<int, PdfIndirectObject> objects, PdfDictionary node) =>
+    internal static double? ReadPageCount(Dictionary<int, PdfIndirectObject> objects, PdfDictionary node) =>
         (node.Items.TryGetValue("Count", out PdfObject? count) ? PdfObjectLookup.Resolve(objects, count) as PdfNumber : null)?.Value;
 
     /// <summary>Finds the page-tree nodes that a page which was read names as its parent, directly or further up.</summary>

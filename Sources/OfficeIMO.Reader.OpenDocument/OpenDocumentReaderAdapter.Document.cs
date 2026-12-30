@@ -57,7 +57,10 @@ internal static partial class OpenDocumentReaderAdapter {
             ProjectPresentationRich(presentation, path, options, formatOptions, resources, rich, result, token);
         } else if (document is OdgDocument drawing) {
             ProjectDrawingRich(drawing, path, resources, rich, result, token);
-        } else rich.Retain(result.Blocks);
+        } else {
+            rich.Retain(result.Blocks);
+            if (document is OdsDocument spreadsheet) ProjectSheetLinks(spreadsheet, path, formatOptions, resources, token);
+        }
         result.Blocks = rich.Blocks;
         var blocks = new OpenDocumentPlaces<OfficeDocumentBlock>(result.Blocks, static block => block.Location);
         foreach (OfficeDocumentPage page in result.Pages) page.Blocks = blocks.On(page.Location);

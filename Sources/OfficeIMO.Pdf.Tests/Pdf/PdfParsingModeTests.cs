@@ -346,6 +346,50 @@ public class PdfParsingModeTests {
     }
 
     [Fact]
+    public void MissingPageKeepsItsPlaceWhenPagesAreReadExtractedAndMerged() {
+        // The second page is a number instead of a page, and nothing in the file has the number of the third.
+        const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 4 0 R >> >> /Contents ";
+        byte[] damaged = BuildIndexedPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R 9 0 R 6 0 R] /Count 4 >>",
+            page + "7 0 R >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "42", page + "8 0 R >>",
+            "<< /Length 37 >>\nstream\nBT /F1 12 Tf 20 200 Td (Page 1) Tj ET\nendstream", "<< /Length 37 >>\nstream\nBT /F1 12 Tf 20 200 Td (Page 4) Tj ET\nendstream");
+
+        using PdfDocument document = PdfDocument.Load(damaged);
+        using PdfDocument extracted = document.Pages.Extract(4);
+        using PdfDocument merged = PdfDocument.Merge(PdfDocument.Load(damaged), PdfDocument.Load(damaged));
+        PdfReadDocument read = PdfReadDocument.Open(damaged);
+
+        Assert.Equal(new[] { "Page 1", "", "", "Page 4" }, PageTexts(damaged));
+        // A link to the missing page still leads to it.
+        Assert.Equal(new[] { 3, 10, 9, 6 }, read.Pages.Select(static item => item.ObjectNumber));
+        Assert.Equal(new[] { "Page 4" }, PageTexts(extracted.ToBytes()));
+        Assert.Equal(new[] { "Page 1", "", "", "Page 4", "Page 1", "", "", "Page 4" }, PageTexts(merged.ToBytes()));
+        Assert.Equal(new[] { "Page 2 ", "Page 3 " }, read.RepairReport.Diagnostics.Where(static item => item.Code == "invalid-page-tree-kid").Select(static item => item.Message.Substring(0, 7)));
+        // Strict reading stops at the pages, whether the declared count gives them away or not.
+        Assert.Equal("incorrect-page-tree-count", StrictCode(damaged));
+        Assert.Equal("invalid-page-tree-kid", StrictCode(PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(damaged).Replace("/Count 4", "/Count 2"))));
+
+        static string? StrictCode(byte[] pdf) => Assert.Throws<OfficeInvalidFileException>(
+            () => PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict })).Code;
+
+        static string[] PageTexts(byte[] pdf) => PdfReadDocument.Open(pdf).Pages.Select(static page => page.ExtractText().Trim()).ToArray();
+    }
+
+    [Fact]
+    public void ManyMissingPagesKeepTheirPlaces() {
+        // Every other page is missing; without work per page that grows with the file this takes a moment.
+        const int count = 40_000;
+        string kids = string.Join(" ", Enumerable.Range(0, count).Select(static index => index % 2 == 0 ? "null" : (index / 2 + 3) + " 0 R"));
+        byte[] damaged = BuildIndexedPdf(new[] { "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /MediaBox [0 0 300 300] /Count " + count + " /Kids [" + kids + "] >>" }
+            .Concat(Enumerable.Repeat("<< /Type /Page /Parent 2 0 R >>", count / 2)).ToArray());
+
+        IReadOnlyList<PdfReadPage> pages = PdfReadDocument.Open(damaged).Pages;
+
+        Assert.Equal(count, pages.Count);
+        Assert.Equal(count, pages.Select(static page => page.ObjectNumber).Distinct().Count());
+        Assert.All(Enumerable.Range(0, count), index => Assert.Equal(index % 2 == 0, pages[index].IsMissingFromSource));
+    }
+
+    [Fact]
     public void MalformedNameTreeBrokenDestinationAndOrphanAreDiagnosedWithoutDestructiveRepair() {
         byte[] pdf = PdfEncoding.Latin1GetBytes(
             "%PDF-1.7\n" +
@@ -471,6 +515,20 @@ public class PdfParsingModeTests {
         PdfRepairDiagnostic duplicate = Assert.Single(document.RepairReport.Diagnostics, item => item.Code == "duplicate-object-identifier");
         Assert.Equal(7, duplicate.ObjectNumber);
         Assert.True(duplicate.WasRecovered);
+    }
+
+    /// <summary>Writes the objects numbered from 1 with a matching cross-reference table.</summary>
+    private static byte[] BuildIndexedPdf(params string[] objects) {
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n");
+        var table = new System.Text.StringBuilder("0000000000 65535 f \n");
+        for (int index = 0; index < objects.Length; index++) {
+            table.Append(pdf.Length.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
+            pdf.Append(index + 1).Append(" 0 obj\n").Append(objects[index]).Append("\nendobj\n");
+        }
+        int start = pdf.Length;
+        pdf.Append("xref\n0 ").Append(objects.Length + 1).Append('\n').Append(table).Append("trailer\n<< /Size ").Append(objects.Length + 1)
+            .Append(" /Root 1 0 R >>\nstartxref\n").Append(start).Append("\n%%EOF");
+        return PdfEncoding.Latin1GetBytes(pdf.ToString());
     }
 
     private static byte[] BuildStreamPdf(

@@ -984,6 +984,12 @@ public sealed partial class PdfDocumentReadResult {
         IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder =
             PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent);
         var lines = new List<string>(page.TextBlocks.Count);
+        string?[]? formValues = page.FormWidgets.Count == 0 ? null : PdfLogicalFormText.GetVisibleValues(page);
+        ILookup<PdfLogicalTextBlock, string>? labelledValues = formValues is null ? null : readingOrder
+            .Where(item => item.Kind == PdfLogicalReadingOrderKind.FormWidget && formValues[item.SourceIndex] is not null)
+            .Select(item => (Label: PdfLogicalFormText.FindLabel(page, page.FormWidgets[item.SourceIndex]), Value: formValues[item.SourceIndex]!))
+            .Where(static entry => entry.Label is not null)
+            .ToLookup(static entry => entry.Label!, static entry => entry.Value);
         for (int itemIndex = 0; itemIndex < readingOrder.Count; itemIndex++) {
             PdfLogicalReadingOrderItem item = readingOrder[itemIndex];
             if (item.Kind == PdfLogicalReadingOrderKind.Table) {
@@ -991,6 +997,11 @@ public sealed partial class PdfDocumentReadResult {
                 for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                     lines.Add(string.Join("\t", rows[rowIndex]));
                 }
+                continue;
+            }
+            if (item.Kind == PdfLogicalReadingOrderKind.FormWidget) {
+                if (formValues![item.SourceIndex] is string formValue
+                    && PdfLogicalFormText.FindLabel(page, page.FormWidgets[item.SourceIndex]) is null) lines.Add(formValue);
                 continue;
             }
             IReadOnlyList<PdfLogicalTextBlock>? itemLines = item.Kind switch {
@@ -1003,6 +1014,7 @@ public sealed partial class PdfDocumentReadResult {
             if (itemLines is null) continue;
             for (int lineIndex = 0; lineIndex < itemLines.Count; lineIndex++) {
                 lines.Add(itemLines[lineIndex].Text);
+                if (labelledValues is not null) lines.AddRange(labelledValues[itemLines[lineIndex]]);
             }
         }
         return string.Join(Environment.NewLine, lines);

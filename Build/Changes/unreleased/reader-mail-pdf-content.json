@@ -1,0 +1,17 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Reader.Ocr",
+    "OfficeIMO.Reader.Archives",
+    "OfficeIMO.Email",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Mail signed as one block is read without verifying its signature, an oversized archive costs only that attachment, and mailbox text stays under its own message. PDF reads include filled form values, keep the numbers of damaged pages, report undecodable text, offer scans stored as several large images for text recognition and place recognised text at its page, and password field values stay out of the Reader's results and of HTML, Markdown and Word made from PDFs.",
+  "pr": 5171
+}
