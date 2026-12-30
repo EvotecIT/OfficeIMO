@@ -3,21 +3,76 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
 
-/// <summary>Maps qualified worksheet-linked BIFF chart series to the native Excel chart authoring model.</summary>
-internal sealed class LegacyXlsEditableChart {
-    private readonly record struct Group(OfficeChartType Type, OfficeChartAxisGroup Axis, LegacyXlsChartBarOptions? Bar);
-    private sealed class Series {
-        internal string? Name, NameFormula, Categories, Values, Color;
-        internal ushort? GroupIndex;
-        internal OfficeChartType Type;
-        internal LegacyXlsChartLineFormat? Line;
-        internal OfficeLength? LineWidth, MarkerBorderWidth;
+/// <summary>Maps the records of a BIFF chart to the native Excel chart authoring model. What the model cannot hold is left out and named.</summary>
+internal sealed partial class LegacyXlsEditableChart {
+    /// <summary>A line of a chart: its record, and its width where the file has the exact one.</summary>
+    internal sealed class Stroke {
+        private LegacyXlsChartLineFormat? _line;
+        internal LegacyXlsChartExactLine? Exact;
+        internal LegacyXlsChartLineFormat? Line {
+            get => _line != null && Exact is { } exact ? _line.WithExactColor(exact) : _line;
+            set => _line = value;
+        }
+        internal OfficeLength? Width => Exact is { } exact && IsWidthOf(exact.Width, _line) ? exact.Width : _line?.Width;
+    }
+
+    /// <summary>The border and fill of an area of the chart.</summary>
+    internal sealed class Look {
+        internal readonly Stroke Border = new();
+        internal LegacyXlsChartAreaFormat? Area;
+        internal string? Fill;
+
+        internal void Read(LegacyXlsChartRecord record) {
+            Border.Line ??= record.LineFormat;
+            foreach (LegacyXlsChartExactLine exact in record.ExactLines) if (exact.Context == 0) Border.Exact ??= exact;
+            Area ??= record.AreaFormat;
+            Fill = FillColor(record) ?? Fill;
+        }
+    }
+
+    /// <summary>A chart group: one kind of series on one pair of axes.</summary>
+    internal sealed class Group {
+        internal int Depth;
+        internal ushort Order;
+        internal bool Varies;
+        internal OfficeChartType? Type;
+        internal OfficeChartAxisGroup Axis;
+        internal LegacyXlsChartRecord? Kind;
+        internal LegacyXlsChart3DOptions? ThreeD;
+        internal readonly Series Defaults = new();
+        internal readonly Dictionary<ushort, Stroke> Lines = new();
+        internal readonly List<Look> Bars = new();
+        internal short BarGap;
+    }
+
+    internal sealed class Series {
+        internal string? Name, NameFormula, Categories, Values, Sizes, Color;
+        internal int Index;
+        internal ushort? GroupIndex, Order, Parent;
+        internal Group? Group;
+        internal readonly Stroke Line = new();
+        internal OfficeLength? MarkerBorderWidth;
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
-        internal ushort? Order;
-        internal bool PointLabels, Smooth, CountsCategories;
+        internal byte LabelPosition;
+        internal LegacyXlsChartTrendline? Trendline;
+        internal LegacyXlsChartErrorBarOptions? ErrorBars;
+        internal LegacyXlsChart3DBarShapeOptions? Shape;
+        internal string BarShape => (Shape?.Riser, Shape?.Taper) switch { (0, 1) => "pyramid", (0, 2) => "pyramidToMax", (1, 0) => "cylinder", (1, 1) => "cone", (1, 2) => "coneToMax", _ => "box" };
+        internal bool Smooth, SolidBubbles, CountsCategories, HasMorePoints;
         internal int? Point;
+        internal short Explosion;
         internal readonly SortedDictionary<int, string> PointColors = new();
+        internal readonly SortedDictionary<int, short> PointExplosions = new();
+        internal readonly SortedDictionary<int, PointLabel> PointLabels = new();
+    }
+
+    /// <summary>The label of one point where it differs from the ones of its series.</summary>
+    internal sealed class PointLabel {
+        internal LegacyXlsChartAttachedLabel? Shows;
+        internal byte Position;
+        internal string? Text;
+        internal bool Deleted;
     }
 
     /// <summary>The font of a chart text and its color, which is null when it is automatic.</summary>
@@ -31,131 +86,160 @@ internal sealed class LegacyXlsEditableChart {
         internal TextLook? Labels, Title;
         internal LegacyXlsChartCategorySeriesRange? Categories;
         internal LegacyXlsChartValueRange? Values;
+        internal LegacyXlsChartAxisExtension? Dates;
+        internal double? LogarithmBase;
+        internal ushort? NumberFormat;
     }
 
-    /// <summary>The most points a chart series of an .xls workbook reads its own point colors for.</summary>
+    /// <summary>The most points a chart series of an .xls workbook reads its own point looks for.</summary>
     private const int MaximumPoints = 4000;
 
-    private readonly ExcelChartOptions _options;
-    private readonly OfficeChartType _type;
-    private readonly ExcelChartSeriesRange[] _ranges;
-    private readonly Series[] _series;
-    private readonly Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> _axes;
-    private readonly OfficeChartLegendPosition? _legend;
-    private readonly LegacyXlsChartBarOptions? _bar;
-    private readonly LegacyXlsChartSheetProperties? _properties;
-    private readonly LegacyXlsDrawingAnchor _anchor;
-    private readonly Dictionary<(OfficeChartAxisGroup, ushort), string> _axisTitles;
-    private readonly HashSet<OfficeChartAxisGroup> _reversedCategories;
-    private readonly Dictionary<(OfficeChartAxisGroup, ushort), Axis> _axisLooks;
-    private TextLook? _textLook, _titleLook, _legendLook;
+    /// <summary>The most series a chart of an .xls workbook has, trendlines and error bars included.</summary>
+    private const int MaximumSeries = 255;
 
-    private LegacyXlsEditableChart(ExcelChartOptions options, OfficeChartType type, ExcelChartSeriesRange[] ranges,
-        Series[] series, Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> axes,
-        OfficeChartLegendPosition? legend, LegacyXlsChartBarOptions? bar, LegacyXlsChartSheetProperties? properties,
-        LegacyXlsDrawingAnchor anchor, Dictionary<(OfficeChartAxisGroup, ushort), string> axisTitles,
-        HashSet<OfficeChartAxisGroup> reversedCategories, Dictionary<(OfficeChartAxisGroup, ushort), Axis> axisLooks) {
-        _options = options;
-        _type = type;
-        _ranges = ranges;
-        _series = series;
-        _axes = axes;
-        _legend = legend;
-        _bar = bar;
-        _properties = properties;
+    private readonly IReadOnlyList<LegacyXlsChartRecord> _records;
+    private readonly List<string> _losses = new();
+    private readonly List<Series> _all = new();
+    private readonly List<Group> _groups = new();
+    private readonly Dictionary<(OfficeChartAxisGroup, ushort), string> _axisTitles = new();
+    private readonly Dictionary<(OfficeChartAxisGroup, ushort), Axis> _axes = new();
+    private readonly Look _chartArea = new(), _plotArea = new(), _legendLook = new();
+    private readonly LegacyXlsDrawingAnchor? _anchor;
+    private ExcelChartOptions _options = new();
+    private OfficeChartType _type;
+    private ExcelChartSeriesRange[] _ranges = Array.Empty<ExcelChartSeriesRange>();
+    private Series[] _series = Array.Empty<Series>();
+    private OfficeChartLegendPosition? _legend;
+    private LegacyXlsChartSheetProperties? _properties;
+    private LegacyXlsChartDataTableOptions? _dataTable;
+    private TextLook? _textLook, _titleLook, _legendText;
+    private string? _title;
+
+    private LegacyXlsEditableChart(IReadOnlyList<LegacyXlsChartRecord> records, LegacyXlsDrawingAnchor? anchor) {
+        _records = records;
         _anchor = anchor;
-        _axisTitles = axisTitles;
-        _reversedCategories = reversedCategories;
-        _axisLooks = axisLooks;
     }
 
-    internal static LegacyXlsEditableChart? TryCreate(LegacyXlsEmbeddedChart chart, ExcelSheet sheet, LegacyXlsDrawingAnchor anchor) {
-        IReadOnlyList<LegacyXlsChartRecord> records = chart.Records;
-        var bounds = records.FirstOrDefault(record => record.RecordType == 0x1002);
-        var properties = records.FirstOrDefault(record => record.SheetProperties != null)?.SheetProperties;
-        if (bounds?.ChartWidth is not > 0 || bounds.ChartHeight is not > 0
-            || anchor.StartDx > 1023 || anchor.StartDy > 255 || properties?.HasKnownEmptyCellPlottingMode == false
-            || records.Any(record => record.RecordType is 0x103a or 0x1048 or 0x104b or 0x105b or 0x1063
-                // Drop, high-low, series and leader lines (CrtLine), date axes and doughnut holes have no projection.
-                or 0x101c
-                || record.ValueRange?.LogarithmicScale == true
-                || record.AxisExtension?.DateAxis == true
-                || record.PieDonutPercentage is > 0))
-            return null;
+    /// <summary>Gets what the chart loses, each named for a warning.</summary>
+    internal IReadOnlyList<string> Losses => _losses;
 
-        var groups = new Dictionary<ushort, Group>();
-        var axes = new Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange>();
-        var series = new List<Series>();
-        var axisTitles = new Dictionary<(OfficeChartAxisGroup, ushort), string>();
-        var reversedCategories = new HashSet<OfficeChartAxisGroup>();
-        var axisLooks = new Dictionary<(OfficeChartAxisGroup, ushort), Axis>();
+    /// <summary>Reads a chart, or null when no series of it can be shown.</summary>
+    internal static LegacyXlsEditableChart? TryCreate(IReadOnlyList<LegacyXlsChartRecord> records, ExcelSheet sheet, LegacyXlsDrawingAnchor? anchor) {
+        var chart = new LegacyXlsEditableChart(records, anchor);
+        chart.ReadRecords();
+        if (!chart.ChooseSeries()) return null;
+        chart.ReadSources(sheet);
+        return chart;
+    }
+
+    private void Lose(string what) {
+        if (!_losses.Contains(what)) _losses.Add(what);
+    }
+
+    private void ReadRecords() {
+        _properties = _records.FirstOrDefault(record => record.SheetProperties != null)?.SheetProperties;
+        Group? group = null;
         Axis? look = null;
-        ushort? axisLine = null;
-        int axisDepth = -1;
-        bool afterTick = false;
-        ushort? defaultText = null;
+        ushort? axisLine = null, defaultText = null;
+        int axisDepth = -1, textDepth = -1, legendDepth = -1, tableDepth = -1, activeDepth = -1;
+        bool afterTick = false, afterPlotArea = false, wholeSeriesFormat = false;
         LegacyXlsChartText? text = null;
-        TextLook? font = null, chartFont = null, titleFont = null, legendFont = null;
-        int textDepth = -1, legendDepth = -1;
+        TextLook? font = null;
         OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary;
         ushort axis = 0;
-        ushort? chartGroup = null;
-        string? title = null;
         string? label = null;
-        OfficeChartLegendPosition? legend = null;
         Series? active = null;
-        bool wholeSeriesFormat = false;
-        foreach (LegacyXlsChartRecord record in records) {
+        Stroke? groupLine = null;
+        Look? bar = null, frame = null;
+        int barDepth = -1, frameDepth = -1;
+        foreach (LegacyXlsChartRecord record in _records) {
             int depth = record.ContainerDepthBefore ?? 0;
-            if (depth <= 1 && record.RecordType != 0x1033) {
+            if (record.RecordType == 0x1033) continue; // Begin belongs to the record before it.
+            if (tableDepth >= 0) {
+                // The data table has a legend and texts of its own.
+                if (depth > tableDepth) continue;
+                tableDepth = -1;
+            }
+            // The exact lines of a chart group follow everything else in it, numbered in an order of their own.
+            if (group != null && (depth == group.Depth + 1 || record.RecordType == 0x1034 && depth == group.Depth + 2)) {
+                foreach (LegacyXlsChartExactLine exact in record.ExactLines)
+                    if (exact.Context < 4 && group.Lines.TryGetValue((ushort)(exact.Context switch { 2 => 3, 3 => 2, _ => exact.Context }), out Stroke? line)) line.Exact = exact;
+            }
+            if (depth <= activeDepth) {
                 active = null;
+                activeDepth = -1;
                 wholeSeriesFormat = false;
             }
             if (record.RecordType == 0x1003 && depth == 1) {
-                active = new Series();
-                series.Add(active);
+                active = new Series { Index = _all.Count };
+                activeDepth = depth;
+                _all.Add(active);
+            } else if (active == null && record.DataFormatPointIndex.HasValue) {
+                // A chart group holds the look its series start from, and an older chart lists the looks of its series after them.
+                if (group != null && depth == group.Depth + 1) active = group.Defaults;
+                else if (depth == 1 && record.DataFormatSeriesIndex is ushort described && described < _all.Count) active = _all[described];
+                if (active != null) activeDepth = depth;
             }
             if (active != null) {
                 ReadSeriesRecord(active, record, ref wholeSeriesFormat);
+                if (active == group?.Defaults) wholeSeriesFormat = true;
                 continue;
             }
 
-            if (record.AxisParent.HasValue) {
-                if (record.AxisParent.Value > 1) return null;
-                axisGroup = record.AxisParent.Value == 0 ? OfficeChartAxisGroup.Primary : OfficeChartAxisGroup.Secondary;
-            }
+            if (record.AxisParent is ushort parent) axisGroup = parent == 0 ? OfficeChartAxisGroup.Primary : OfficeChartAxisGroup.Secondary;
+            if (depth <= axisDepth) axisDepth = -1;
             if (record.AxisType.HasValue) {
                 axis = record.AxisType.Value;
                 axisDepth = depth;
-                axisLooks[(axisGroup, axis)] = look = new Axis();
-            } else if (depth <= axisDepth && record.RecordType != 0x1033) {
-                axisDepth = -1;
+                _axes[(axisGroup, axis)] = look = new Axis();
+                axisLine = null;
             }
-            if (look != null) {
-                look.Tick ??= record.Tick;
-                look.Categories ??= record.CategorySeriesRange;
-                look.Values ??= record.ValueRange;
-                if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
-                // The frames of the plot area and legend number their borders 0 as well.
-                foreach ((ushort context, OfficeLength width) in axisDepth < 0 ? [] : record.ExactLines) {
-                    if (look.Lines.TryGetValue(context, out LegacyXlsChartLineFormat? rounded) && IsWidthOf(width, rounded)) look.ExactWidths[context] = width;
+            if (look != null && axisDepth >= 0) ReadAxisRecord(look, record, ref axisLine);
+
+            if (group != null && depth <= group.Depth) group = null;
+            if (record.ChartGroupOptions is { } options) {
+                group = new Group { Depth = depth, Order = options.DrawingOrder, Varies = options.VariedDataPointColors, Axis = axisGroup };
+                _groups.Add(group);
+            } else if (group != null) {
+                if (record.RecordType is >= 0x1017 and <= 0x101b or 0x103e or 0x103f or 0x1040 or 0x1061) {
+                    group.Type = ChartType(record);
+                    group.Kind = record;
                 }
-                if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
+                group.ThreeD ??= record.ThreeDimensionalOptions;
+                if (depth <= barDepth) bar = null;
+                if (record.UpDownBarGap is short gap && group.Bars.Count < 2) {
+                    if (group.Bars.Count == 0) group.BarGap = gap;
+                    group.Bars.Add(bar = new Look());
+                    barDepth = depth;
+                } else {
+                    bar?.Read(record);
+                }
+                if (record.GroupLine is ushort line) {
+                    group.Lines[line] = groupLine = new Stroke();
+                } else if (groupLine != null) {
+                    groupLine.Line = record.LineFormat;
+                    groupLine = null;
+                }
             }
-            if (record.ValueRange is { } scale) axes[(axisGroup, axis)] = scale;
-            if (record.CategorySeriesRange is { Reversed: true } && axis == 0) reversedCategories.Add(axisGroup);
-            // Data labels set for a whole chart group, rather than per series, are not projected.
-            if (record.AttachedLabel is { } groupLabels && ShowsLabels(groupLabels)) return null;
-            if (record.ChartGroupOptions is { } group) chartGroup = group.DrawingOrder;
-            if (record.RecordType is >= 0x1017 and <= 0x101b or 0x103e or 0x103f or 0x1040 or 0x1061 or 0x1067) {
-                if (chartGroup == null || ChartType(record) is not OfficeChartType type
-                    || !groups.TryAdd(chartGroup.Value, new Group(type, axisGroup, record.BarOptions)))
-                    return null;
+
+            if (depth <= frameDepth) frame = null;
+            if (record.RecordType == 0x1032) {
+                frame = depth == 1 ? _chartArea : afterPlotArea ? _plotArea : legendDepth >= 0 && depth == legendDepth + 1 ? _legendLook : null;
+                frameDepth = depth;
+            } else {
+                frame?.Read(record);
             }
-            if (depth <= legendDepth && record.RecordType != 0x1033) legendDepth = -1;
+            afterPlotArea = record.RecordType == 0x1035;
+
+            if (record.RecordType == 0x1048) Lose("its link to a pivot table");
+            if (record.DataTableOptions is { } table) {
+                _dataTable = table;
+                tableDepth = depth;
+            }
+            if (depth <= legendDepth) legendDepth = -1;
             if (record.Legend is { } nativeLegend) {
                 legendDepth = depth;
-                legend = nativeLegend.Vertical
+                _legend = nativeLegend.Vertical
                     ? nativeLegend.X > 2000 ? OfficeChartLegendPosition.Right : OfficeChartLegendPosition.Left
                     : nativeLegend.Y > 2000 ? OfficeChartLegendPosition.Bottom : OfficeChartLegendPosition.Top;
             }
@@ -172,8 +256,8 @@ internal sealed class LegacyXlsEditableChart {
                 } else if (depth == textDepth + 1) {
                     font = new TextLook(fontIndex, text == null || (text.Flags & 1) != 0 ? null : text.RgbHex);
                     // Texts 2 and 3 are the look of every text of the chart that has none of its own.
-                    if (defaultText is 2 or 3) chartFont ??= font;
-                    else if (legendDepth >= 0 && textDepth == legendDepth + 1) legendFont = font;
+                    if (defaultText is 2 or 3) _textLook ??= font;
+                    else if (legendDepth >= 0 && textDepth == legendDepth + 1) _legendText = font;
                     defaultText = null;
                 }
             }
@@ -181,152 +265,157 @@ internal sealed class LegacyXlsEditableChart {
             if (depth == textDepth + 1 && record.SeriesText is string words) label = words;
             if (depth == textDepth + 1 && record.ObjectLink is { } link) {
                 switch (link.LinkedObject) {
-                    case 1 when depth == 2: title = label; titleFont = font; break;
-                    // Value (2) and category (3) axis titles; a series-axis title (7) belongs to 3-D charts.
+                    case 1 when depth == 2: _title = label; _titleLook = font; break;
                     case 2 when label != null: SetAxisTitle(1); break;
                     case 3 when label != null: SetAxisTitle(0); break;
-                    case 7: return null;
+                    case 4 when text != null && link.SeriesIndex < _all.Count: ReadLabel(_all[link.SeriesIndex], link.DataPointIndex, text, label); break;
+                    case 7 when label != null: Lose("the title of its series axis"); break;
                 }
             }
         }
 
         void SetAxisTitle(ushort type) {
-            axisTitles[(axisGroup, type)] = label!;
-            if (axisLooks.TryGetValue((axisGroup, type), out Axis? titled)) titled.Title = font;
+            _axisTitles[(axisGroup, type)] = label!;
+            if (_axes.TryGetValue((axisGroup, type), out Axis? titled)) titled.Title = font;
         }
-
-        if (series.Count == 0 || groups.Count == 0 || series.Any(item => item.GroupIndex == null
-            || !groups.ContainsKey(item.GroupIndex.Value) || item.Categories == null && !item.CountsCategories || item.Values == null))
-            return null;
-        var primary = groups.OrderBy(entry => entry.Key).First().Value;
-        // Excel shows the categories of the first series that has them, and counts the points when none does.
-        string? sharedCategories = primary.Type == OfficeChartType.Scatter ? null : series.FirstOrDefault(item => item.Categories != null)?.Categories;
-        if (sharedCategories != null)
-            foreach (Series item in series.Where(item => item.Categories == null)) {
-                item.Categories = sharedCategories;
-                item.CountsCategories = false;
-            }
-        else if (primary.Type != OfficeChartType.Scatter)
-            sharedCategories = series[0].Values;
-        if (groups.Count > 1 && groups.Values.Any(group => group.Type is OfficeChartType.Pie or OfficeChartType.Scatter
-                or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100))
-            return null;
-        // Point-level labels, bubble-size labels and a reordered plot order have no projection.
-        if (series.Any(item => item.PointLabels || item.Labels?.ShowBubbleSizes == true)
-            || !InPlotOrder(series))
-            return null;
-
-        var ranges = series.Select(item => new ExcelChartSeriesRange(item.Name ?? "",
-            // The cells stand in for counted categories until the chart is written.
-            item.Categories ?? sharedCategories ?? item.Values!, item.Values!)).ToArray();
-        var options = new ExcelChartOptions {
-            Title = title,
-            Row = anchor.StartRow + 1,
-            Column = anchor.StartColumn + 1,
-            Width = OfficeLength.Points(bounds.ChartWidth.Value / 65536d),
-            Height = OfficeLength.Points(bounds.ChartHeight.Value / 65536d)
-        };
-        try {
-            if (primary.Type == OfficeChartType.Scatter) {
-                foreach (var range in ranges) ExcelChartRangeSeries.Resolve(sheet, new[] { range });
-            } else {
-                ExcelChartData values = ExcelChartRangeSeries.Resolve(sheet, ranges).ReadCache();
-                var editable = values.Series.Select((item, index) => {
-                    var definition = series[index];
-                    Group group = groups[definition.GroupIndex!.Value];
-                    definition.Type = group.Type;
-                    return new OfficeSeries(item.Name, item.Values) {
-                        ChartType = group.Type,
-                        AxisGroup = group.Axis
-                    };
-                }).ToArray();
-                options.CachedData = new OfficeChartData(series[0].CountsCategories
-                    ? values.Categories.Select((_, index) => (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)) : values.Categories, editable);
-            }
-        } catch (ArgumentException) {
-            return null;
-        }
-
-        return new LegacyXlsEditableChart(options, primary.Type, ranges, series.ToArray(), axes, legend, primary.Bar, properties, anchor,
-            axisTitles, reversedCategories, axisLooks) {
-            _textLook = chartFont,
-            _titleLook = titleFont,
-            _legendLook = legendFont
-        };
     }
 
-    internal void Write(ExcelSheet sheet, LegacyXlsWorkbook workbook) {
-        ExcelChart chart = sheet.AddChart(_type, ExcelChartDataRange.From(_ranges), _options);
-        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue,
-            _series.Select(series => series.CountsCategories).ToArray());
-        if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
-
-        for (int index = 0; index < _series.Length; index++) {
-            Series series = _series[index];
-            if (_type == OfficeChartType.Scatter || series.Type is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100) {
-                if (series.Line is { Style: 5 }) chart.SetSeriesNoFill(index);
-                else if (series.Line is { Automatic: false } stroke && OfficeColor.TryParse(stroke.RgbHex, out OfficeColor lineColor))
-                    chart.SetSeriesLineColor(index, lineColor, series.LineWidth ?? stroke.Width);
-                if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
-                else if (series.Marker is { Automatic: false } marker && MarkerShape(marker.MarkerType) is { } shape)
-                    chart.SetSeriesMarker(index, shape, lineWidth: series.MarkerBorderWidth);
-                if (series.Smooth) chart.SetSeriesSmooth(index);
-            } else if (OfficeColor.TryParse(series.Color, out OfficeColor color)) {
-                chart.SetSeriesFillColor(index, color);
-            }
-            if (_type == OfficeChartType.Pie || series.Type is OfficeChartType.ColumnClustered or OfficeChartType.ColumnStacked or OfficeChartType.ColumnStacked100
-                    or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100) {
-                chart.SetLegacyPointColors(index, series.PointColors);
-            }
+    private static void ReadAxisRecord(Axis look, LegacyXlsChartRecord record, ref ushort? axisLine) {
+        look.Tick ??= record.Tick;
+        look.Categories ??= record.CategorySeriesRange;
+        look.Values ??= record.ValueRange;
+        look.Dates ??= record.AxisExtension;
+        look.LogarithmBase ??= record.LogarithmBase;
+        if (record.RecordType == 0x104e) look.NumberFormat = record.NumberFormatId;
+        if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
+        foreach (LegacyXlsChartExactLine exact in record.ExactLines) {
+            if (!look.Lines.TryGetValue(exact.Context, out LegacyXlsChartLineFormat? rounded)) continue;
+            if (IsWidthOf(exact.Width, rounded)) look.ExactWidths[exact.Context] = exact.Width;
+            look.Lines[exact.Context] = rounded.WithExactColor(exact);
         }
-        for (int index = 0; index < _series.Length; index++) {
-            if (_series[index].Labels is not { } labels || !ShowsLabels(labels)) continue;
-            chart.SetSeriesDataLabels(index, ExcelChart.ExplicitLabels(showValue: labels.ShowValue,
-                showCategoryName: labels.ShowLabel || labels.ShowLabelAndPercent, showSeriesName: labels.ShowSeriesName,
-                showPercent: labels.ShowPercent || labels.ShowLabelAndPercent));
-        }
-        foreach (var entry in _axisTitles) {
-            if (entry.Key.Item2 == 0) chart.SetCategoryAxisTitle(entry.Value, entry.Key.Item1);
-            else chart.SetValueAxisTitle(entry.Value, entry.Key.Item1);
-        }
-        if (_type != OfficeChartType.Scatter) {
-            foreach (OfficeChartAxisGroup group in _reversedCategories) chart.SetCategoryAxisReverseOrder(true, group);
-        }
-        foreach (var entry in _axes) {
-            var (group, axis) = entry.Key;
-            var value = entry.Value;
-            double? minimum = value.AutoMinimum || !IsFinite(value.Minimum) ? null : value.Minimum;
-            double? maximum = value.AutoMaximum || !IsFinite(value.Maximum) ? null : value.Maximum;
-            double? majorUnit = value.AutoMajorUnit || !(value.MajorUnit > 0) || !IsFinite(value.MajorUnit) ? null : value.MajorUnit;
-            double? minorUnit = value.AutoMinorUnit || !(value.MinorUnit > 0) || !IsFinite(value.MinorUnit) ? null : value.MinorUnit;
-            if (minimum >= maximum) continue;
-            if (_type == OfficeChartType.Scatter) {
-                if (axis == 0) chart.SetScatterXAxisScale(minimum, maximum, majorUnit, minorUnit, reverseOrder: value.Reversed);
-                else chart.SetScatterYAxisScale(minimum, maximum, majorUnit, minorUnit, reverseOrder: value.Reversed);
-            } else if (axis == 1) {
-                chart.SetValueAxisScale(minimum, maximum, majorUnit, minorUnit, reverseOrder: value.Reversed, axisGroup: group);
-            }
-        }
-        chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendLook, _axisLooks);
-        chart.ApplyLegacyAxes(_axisLooks);
+        if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
     }
+
+    // A text linked to a series or one of its points is its data label.
+    private static void ReadLabel(Series series, ushort point, LegacyXlsChartText text, string? words) {
+        LegacyXlsChartAttachedLabel? shows = null;
+        int flags = (text.Flags & 0x0004) >> 2 | (text.Flags & 0x1000) >> 11 | (text.Flags & 0x0800) >> 9 | (text.Flags & 0x4000) >> 10 | (text.Flags & 0x2000) >> 8;
+        if (flags != 0) shows = new LegacyXlsChartAttachedLabel((ushort)flags);
+        if (point == 0xFFFF) {
+            series.Labels ??= shows;
+            series.LabelPosition = text.DataLabelPosition;
+            return;
+        }
+        if (point >= MaximumPoints) {
+            series.HasMorePoints = true;
+            return;
+        }
+        PointLabel own = LabelOf(series, point);
+        own.Shows ??= shows;
+        own.Position = text.DataLabelPosition;
+        own.Deleted = (text.Flags & 0x0040) != 0;
+        if ((text.Flags & 0x0010) == 0) own.Text = words;
+    }
+
+    private static PointLabel LabelOf(Series series, int point) {
+        if (!series.PointLabels.TryGetValue(point, out PointLabel? own)) series.PointLabels[point] = own = new PointLabel();
+        return own;
+    }
+
+    /// <summary>Keeps the series and groups one native chart can show.</summary>
+    private bool ChooseSeries() {
+        if (_all.Count > MaximumSeries) {
+            _all.RemoveRange(MaximumSeries, _all.Count - MaximumSeries);
+            Lose($"the series after number {MaximumSeries}");
+        }
+        foreach (Series item in _all) {
+            if (item.Parent != null || item.GroupIndex is not ushort index || index >= _groups.Count) continue;
+            Group owner = _groups[index];
+            item.Group = owner;
+            Series defaults = owner.Defaults;
+            item.Line.Line ??= defaults.Line.Line;
+            item.Line.Exact ??= defaults.Line.Exact;
+            item.Marker ??= defaults.Marker;
+            item.Labels ??= defaults.Labels;
+            item.Shape ??= defaults.Shape;
+            item.Color ??= defaults.Color;
+            item.Smooth |= defaults.Smooth;
+            item.SolidBubbles |= defaults.SolidBubbles;
+            if (item.Explosion == 0) item.Explosion = defaults.Explosion;
+        }
+
+        List<Series> kept = _all.Where(item => item.Parent == null && item.Group?.Type != null && HasValues(item)).ToList();
+        if (_all.Any(item => item.Group is { Type: null })) Lose("the part of it drawn as a surface");
+        if (_all.Any(item => item.Parent == null && item.Group == null)) Lose("a series that no part of the chart draws");
+        if (kept.Count == 0) return false;
+        if (kept.Any(item => item.HasMorePoints)) Lose($"the own labels and looks of points after number {MaximumPoints}");
+
+        Group first = kept.Select(item => item.Group!).OrderBy(group => group.Order).First();
+        var groups = kept.Select(item => item.Group!).Distinct().ToList();
+        if (groups.Count > 1) {
+            groups = groups.Where(group => group == first || IsCombined(first.Type!.Value) && IsCombined(group.Type!.Value)
+                || IsHorizontal(first.Type!.Value) && IsHorizontal(group.Type!.Value)).ToList();
+            foreach (Series left in kept.Where(item => !groups.Contains(item.Group!)))
+                Lose($"the {KindName(left.Group!.Type!.Value)} series '{left.Name ?? "Series " + (left.Index + 1)}', which cannot share a chart with the {KindName(first.Type!.Value)} series");
+            kept.RemoveAll(item => !groups.Contains(item.Group!));
+        }
+
+        bool flat = groups.Count > 1 || first.Axis == OfficeChartAxisGroup.Secondary || first.Type == OfficeChartType.Pie && kept.Count > 1;
+        foreach (Group group in groups) {
+            if (group.ThreeD == null) continue;
+            if (!flat && ThreeDimensional(group.Type!.Value) is { } solid) group.Type = solid;
+            else {
+                Lose("its depth: the chart is flat");
+                group.ThreeD = null;
+            }
+        }
+        // High-low lines alone make a line chart a stock chart.
+        if (groups.Count == 1 && first.Type == OfficeChartType.Line && first.Lines.ContainsKey(1) && !first.Lines.ContainsKey(0)
+            && first.Axis == OfficeChartAxisGroup.Primary && (kept.Count == 3 && first.Bars.Count == 0 || kept.Count == 4 && first.Bars.Count > 0))
+            first.Type = OfficeChartType.Stock;
+        _type = first.Type!.Value;
+        _series = kept.ToArray();
+        return true;
+    }
+
+    private bool IsXY => _type is OfficeChartType.Scatter or OfficeChartType.Bubble;
+
+    private static bool IsCombined(OfficeChartType type) => type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.ColumnStacked100
+        or OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100
+        or OfficeChartType.Area or OfficeChartType.AreaStacked or OfficeChartType.AreaStacked100;
+
+    private static bool IsHorizontal(OfficeChartType type) => type is OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100;
+
+    private static string KindName(OfficeChartType type) => IsHorizontal(type) ? "bar" : type switch {
+        OfficeChartType.Pie => "pie",
+        OfficeChartType.PieOfPie or OfficeChartType.BarOfPie => "split pie",
+        OfficeChartType.Doughnut => "doughnut",
+        OfficeChartType.Scatter => "scatter",
+        OfficeChartType.Bubble => "bubble",
+        OfficeChartType.Radar => "radar",
+        OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100 => "line",
+        OfficeChartType.Area or OfficeChartType.AreaStacked or OfficeChartType.AreaStacked100 => "area",
+        _ => "column"
+    };
+
+    private static OfficeChartType? ThreeDimensional(OfficeChartType type) => type switch {
+        OfficeChartType.ColumnClustered => OfficeChartType.Column3DClustered,
+        OfficeChartType.ColumnStacked => OfficeChartType.Column3DStacked,
+        OfficeChartType.ColumnStacked100 => OfficeChartType.Column3DStacked100,
+        OfficeChartType.BarClustered => OfficeChartType.Bar3DClustered,
+        OfficeChartType.BarStacked => OfficeChartType.Bar3DStacked,
+        OfficeChartType.BarStacked100 => OfficeChartType.Bar3DStacked100,
+        OfficeChartType.Line => OfficeChartType.Line3D,
+        OfficeChartType.Area => OfficeChartType.Area3D,
+        OfficeChartType.AreaStacked => OfficeChartType.Area3DStacked,
+        OfficeChartType.AreaStacked100 => OfficeChartType.Area3DStacked100,
+        OfficeChartType.Pie => OfficeChartType.Pie3D,
+        _ => null
+    };
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
     private static bool ShowsLabels(LegacyXlsChartAttachedLabel labels) => (labels.Flags & 0x0077) != 0;
-
-    /// <summary>Whether each chart group plots its series in record order, which the projection keeps.</summary>
-    private static bool InPlotOrder(IEnumerable<Series> series) {
-        foreach (var group in series.GroupBy(item => item.GroupIndex)) {
-            int previous = -1;
-            foreach (Series item in group) {
-                if (item.Order is not ushort order) continue;
-                if (order <= previous) return false;
-                previous = order;
-            }
-        }
-        return true;
-    }
 
     // BIFF MarkerFormat.imk: 1 square, 2 diamond, 3 triangle, 4 X, 5 star, 6 and 7 short and long bars, 8 circle, 9 plus.
     private static OfficeChartMarkerShape? MarkerShape(ushort type) => type switch {
@@ -351,29 +440,42 @@ internal sealed class LegacyXlsEditableChart {
                     // Excel generates the categories itself (0), or none were entered (1).
                     series.CountsCategories = link.ReferenceType is 0 or 1 && link.FormulaByteCount == 0;
                     break;
+                case 3: series.Sizes = link.FormulaText; break;
             }
         }
         if (record.SeriesText != null && series.Name == null) series.Name = record.SeriesText;
         if (record.SeriesChartGroupReference is { } group) series.GroupIndex = group.ChartGroupIndex;
+        series.Parent ??= record.ParentSeries;
+        series.Trendline ??= record.Trendline;
+        series.ErrorBars ??= record.ErrorBarOptions;
         if (record.DataFormatPointIndex.HasValue) {
             wholeSeriesFormat = record.DataFormatPointIndex.Value == 0xFFFF;
             series.Point = wholeSeriesFormat ? null : record.DataFormatPointIndex.Value;
             if (wholeSeriesFormat && record.DataFormatOrder.HasValue) series.Order = record.DataFormatOrder;
         }
         if (!wholeSeriesFormat) {
-            if (record.AttachedLabel is { } pointLabels && ShowsLabels(pointLabels)) series.PointLabels = true;
-            if (series.Point is int point && point < MaximumPoints && FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
+            if (series.Point is not int point) return;
+            if (point >= MaximumPoints) {
+                series.HasMorePoints = true;
+                return;
+            }
+            if (record.AttachedLabel is { } pointLabels) LabelOf(series, point).Shows = pointLabels;
+            if (FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
+            if (record.PieFormat is { } slice) series.PointExplosions[point] = slice.ExplosionPercentage;
             return;
         }
         if (record.AttachedLabel != null) series.Labels = record.AttachedLabel;
-        if (record.LineFormat != null) series.Line = record.LineFormat;
-        foreach ((ushort context, OfficeLength width) in record.ExactLines) {
-            if (context == 0 && IsWidthOf(width, series.Line)) series.LineWidth = width;
+        if (record.LineFormat != null) series.Line.Line = record.LineFormat;
+        foreach (LegacyXlsChartExactLine exact in record.ExactLines) {
+            if (exact.Context == 0) series.Line.Exact = exact;
             // Excel's own width needs no setting.
-            else if (context == 1 && width != OfficeLength.Points(0.75D)) series.MarkerBorderWidth = width;
+            else if (exact.Context == 1 && exact.Width != OfficeLength.Points(0.75D)) series.MarkerBorderWidth = exact.Width;
         }
         if (record.MarkerFormat != null) series.Marker = record.MarkerFormat;
+        if (record.PieFormat != null) series.Explosion = record.PieFormat.ExplosionPercentage;
+        if (record.ThreeDimensionalBarShapeOptions != null) series.Shape = record.ThreeDimensionalBarShapeOptions;
         if (record.SeriesFormat?.SmoothLine == true) series.Smooth = true;
+        if (record.SeriesFormat?.ThreeDimensionalBubbles == true) series.SolidBubbles = true;
         series.Color = FillColor(record) ?? series.Color;
     }
 
@@ -406,8 +508,10 @@ internal sealed class LegacyXlsEditableChart {
         if (record.AreaOptions is { } area)
             return area.IsPercentStacked ? OfficeChartType.AreaStacked100 : area.IsStacked ? OfficeChartType.AreaStacked : OfficeChartType.Area;
         return record.RecordType switch {
-            0x1019 => OfficeChartType.Pie,
-            0x101b when record.ScatterOptions is { IsBubbleChart: false } => OfficeChartType.Scatter,
+            0x1019 => record.PieDonutPercentage is > 0 ? OfficeChartType.Doughnut : OfficeChartType.Pie,
+            0x101b => record.ScatterOptions is { IsBubbleChart: true } ? OfficeChartType.Bubble : OfficeChartType.Scatter,
+            0x103e or 0x1040 => OfficeChartType.Radar,
+            0x1061 => record.BopPopOptions is { Subtype: 2 } ? OfficeChartType.BarOfPie : OfficeChartType.PieOfPie,
             _ => null
         };
     }

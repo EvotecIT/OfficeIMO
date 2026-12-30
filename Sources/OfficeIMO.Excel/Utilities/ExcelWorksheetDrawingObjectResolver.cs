@@ -60,7 +60,8 @@ namespace OfficeIMO.Excel.Utilities {
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
                         var box = GetOutline(anchor, transform, drawingPart, geometry, cells);
-                        AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry, OfficeTransform.Identity);
+                        int member = 0;
+                        AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry, OfficeTransform.Identity, ref member);
                     } else if (IsUnsupportedDrawingElement(element)) {
                         objects.Add(drawsSmartArt ? CreateSmartArtInfo(element, position, order, workbookPart, drawingPart, geometry)
                             : CreateUnsupportedInfo(element, position, order, null));
@@ -90,62 +91,37 @@ namespace OfficeIMO.Excel.Utilities {
         private static void AddGroupMembers(List<ExcelWorksheetDrawingObjectInfo> objects, OfficeXmlNode group,
             (long X, long Y, long Width, long Height) box, AnchorPosition position, int order,
             ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry,
-            OfficeTransform parent, bool parentH = false, bool parentV = false, bool smartArt = false) {
+            OfficeTransform parent, ref int member, bool parentH = false, bool parentV = false, bool smartArt = false) {
             OfficeXmlNode frame = ExcelDrawingAnchorGeometry.TransformOf(group);
-            TryGetRotationDegrees(frame, out double rotation);
             bool localH = ReadBooleanAttribute(frame, "flipH"), localV = ReadBooleanAttribute(frame, "flipV");
             bool flipH = parentH ^ localH, flipV = parentV ^ localV;
-            var orientation = new OfficeImageFrameTransform(rotation, box.X + box.Width / 2D,
-                box.Y + box.Height / 2D, localH, localV);
-            OfficeXmlNode childOffset = frame.Child(A, "chOff");
-            OfficeXmlNode childExtents = frame.Child(A, "chExt");
-            long childX = childOffset.Int64Attribute("x") ?? 0L, childY = childOffset.Int64Attribute("y") ?? 0L;
-            long childWidth = childExtents.Int64Attribute("cx") ?? 0L, childHeight = childExtents.Int64Attribute("cy") ?? 0L;
-            double scaleX = childWidth > 0L ? box.Width / (double)childWidth : 1D;
-            double scaleY = childHeight > 0L ? box.Height / (double)childHeight : 1D;
-            // Keep the affine map until the leaf. An inner rotation can cancel an
-            // outer one even when an intermediate group has non-orthogonal axes.
-            OfficeTransform map = OfficeTransform.Translate(-(double)childX, -(double)childY)
-                .Then(OfficeTransform.Scale(scaleX, scaleY)).Then(OfficeTransform.Translate(box.X, box.Y))
-                .Then(orientation.CreateDestinationTransform()).Then(parent);
-            // Bound intermediate maps too. Repeated extreme chExt ratios must not
-            // overflow a later multiplication before the leaf is checked.
-            if (Math.Abs(map.M11) >= long.MaxValue || Math.Abs(map.M12) >= long.MaxValue ||
-                Math.Abs(map.M21) >= long.MaxValue || Math.Abs(map.M22) >= long.MaxValue) {
+            OfficeTransform map = MapGroup(frame, box, parent);
+            if (!IsInCoordinateRange(map)) {
                 objects.Add(CreateUnsupportedInfo(group, position, order, "group scaling exceeds the coordinate range"));
+                // The drawings after this group keep the numbers that GetGroupMember gives them.
+                member += CountMembers(group);
                 return;
             }
-            foreach (OfficeXmlNode child in ExcelDrawingMarkup.Children(group)) {
-                if (child.NamespaceId != Xdr || IsHiddenDrawing(child) ||
-                    child.LocalName is not ("sp" or "cxnSp" or "pic" or "grpSp" or "graphicFrame")) continue;
-                OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(child);
-                OfficeXmlNode offset = transform.Child(A, "off");
-                OfficeXmlNode extents = transform.Child(A, "ext");
-                long x = offset.Int64Attribute("x") ?? 0L, y = offset.Int64Attribute("y") ?? 0L;
-                long width = extents.Int64Attribute("cx") ?? 0L, height = extents.Int64Attribute("cy") ?? 0L;
+            foreach (OfficeXmlNode child in GroupMembers(group)) {
+                OfficeXmlNode transform = child.Is(Xdr, "graphicFrame") ? child.Child(Xdr, "xfrm") : ExcelDrawingAnchorGeometry.TransformOf(child);
                 if (child.Is(Xdr, "grpSp")) {
-                    AddGroupMembers(objects, child, (x, y, width, height), position, order, workbookPart, drawingPart,
-                        geometry, map, flipH, flipV, smartArt);
+                    AddGroupMembers(objects, child, FrameBox(transform), position, order, workbookPart, drawingPart,
+                        geometry, map, ref member, flipH, flipV, smartArt);
                     continue;
                 }
-                OfficePoint center = map.TransformPoint(new OfficePoint(x + width / 2D, y + height / 2D));
-                TryGetRotationDegrees(transform, out double childRotation);
-                var axes = OfficeTransform.RotateDegrees(childRotation).Then(map);
-                double sx = Math.Sqrt(axes.M11 * axes.M11 + axes.M12 * axes.M12);
-                double sy = Math.Sqrt(axes.M21 * axes.M21 + axes.M22 * axes.M22);
-                if (Math.Abs(center.X) >= long.MaxValue || Math.Abs(center.Y) >= long.MaxValue ||
-                    width * sx >= long.MaxValue || height * sy >= long.MaxValue ||
-                    Math.Abs(center.X - width * sx / 2D) >= long.MaxValue || Math.Abs(center.Y - height * sy / 2D) >= long.MaxValue) {
+                member++;
+                if (!TryPlaceMember(transform, map, geometry, position.Absolute.HasValue, out AnchorPosition childPosition,
+                    out OfficeTransform axes, out (double X, double Y, double Width, double Height) place)) {
                     objects.Add(CreateUnsupportedInfo(child, position, order, "drawing exceeds the coordinate range"));
                     continue;
                 }
-                long w = (long)Math.Round(width * sx), h = (long)Math.Round(height * sy);
-                var childPosition = AbsolutePosition(((long)Math.Round(center.X - w / 2D),
-                    (long)Math.Round(center.Y - h / 2D), w, h), geometry, position.Absolute.HasValue);
                 if (child.Is(Xdr, "graphicFrame")) {
-                    objects.Add(CreateUnsupportedInfo(child, childPosition, order, "charts and graphic frames inside groups are not rendered yet"));
+                    // The charts of the worksheet include those in groups.
+                    if (!IsDrawnChart(child, drawingPart)) objects.Add(CreateUnsupportedInfo(child, childPosition, order, "graphic frames inside groups are not rendered yet"));
                     continue;
                 }
+                double sx = Math.Sqrt(axes.M11 * axes.M11 + axes.M12 * axes.M12);
+                double sy = Math.Sqrt(axes.M21 * axes.M21 + axes.M22 * axes.M22);
                 double dot = axes.M11 * axes.M21 + axes.M12 * axes.M22;
                 if (Math.Abs(dot) > 1e-9 * sx * sy) {
                     objects.Add(CreateUnsupportedInfo(child, childPosition, order,
@@ -156,10 +132,137 @@ namespace OfficeIMO.Excel.Utilities {
                 // horizontal one before measuring the angle of the first axis.
                 double angle = Math.Atan2(flipH ? -axes.M12 : axes.M12, flipH ? -axes.M11 : axes.M11) * 180D / Math.PI;
                 ExcelWorksheetDrawingObjectInfo info = CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart, angle, flipH, flipV, smartArt);
-                info.GroupFrame = ((center.X - width * sx / 2D) / EmusPerPixel, (center.Y - height * sy / 2D) / EmusPerPixel,
-                    width * sx / EmusPerPixel, height * sy / EmusPerPixel);
+                info.GroupFrame = (place.X / EmusPerPixel, place.Y / EmusPerPixel, place.Width / EmusPerPixel, place.Height / EmusPerPixel);
+                info.GroupMember = member;
                 objects.Add(info);
             }
+        }
+
+        /// <summary>The drawings and groups directly in a group that are shown, in drawing order.</summary>
+        private static IEnumerable<OfficeXmlNode> GroupMembers(OfficeXmlNode group) =>
+            ExcelDrawingMarkup.Children(group).Where(static child => child.NamespaceId == Xdr && !IsHiddenDrawing(child) &&
+                child.LocalName is "sp" or "cxnSp" or "pic" or "grpSp" or "graphicFrame");
+
+        private static int CountMembers(OfficeXmlNode group) =>
+            GroupMembers(group).Sum(static child => child.Is(Xdr, "grpSp") ? CountMembers(child) : 1);
+
+        private static (long X, long Y, long Width, long Height) FrameBox(OfficeXmlNode transform) {
+            OfficeXmlNode offset = transform.Child(A, "off"), extents = transform.Child(A, "ext");
+            return (offset.Int64Attribute("x") ?? 0L, offset.Int64Attribute("y") ?? 0L,
+                extents.Int64Attribute("cx") ?? 0L, extents.Int64Attribute("cy") ?? 0L);
+        }
+
+        /// <summary>The map from a group's child space (<c>a:chOff</c>, <c>a:chExt</c>) through its box and its parents' maps onto the sheet.</summary>
+        private static OfficeTransform MapGroup(OfficeXmlNode frame, (long X, long Y, long Width, long Height) box, OfficeTransform parent) {
+            TryGetRotationDegrees(frame, out double rotation);
+            var orientation = new OfficeImageFrameTransform(rotation, box.X + box.Width / 2D, box.Y + box.Height / 2D,
+                ReadBooleanAttribute(frame, "flipH"), ReadBooleanAttribute(frame, "flipV"));
+            OfficeXmlNode childOffset = frame.Child(A, "chOff"), childExtents = frame.Child(A, "chExt");
+            long childX = childOffset.Int64Attribute("x") ?? 0L, childY = childOffset.Int64Attribute("y") ?? 0L;
+            long childWidth = childExtents.Int64Attribute("cx") ?? 0L, childHeight = childExtents.Int64Attribute("cy") ?? 0L;
+            double scaleX = childWidth > 0L ? box.Width / (double)childWidth : 1D;
+            double scaleY = childHeight > 0L ? box.Height / (double)childHeight : 1D;
+            // Keep the affine map until the leaf. An inner rotation can cancel an
+            // outer one even when an intermediate group has non-orthogonal axes.
+            return OfficeTransform.Translate(-(double)childX, -(double)childY)
+                .Then(OfficeTransform.Scale(scaleX, scaleY)).Then(OfficeTransform.Translate(box.X, box.Y))
+                .Then(orientation.CreateDestinationTransform()).Then(parent);
+        }
+
+        // Bound intermediate maps too. Repeated extreme chExt ratios must not
+        // overflow a later multiplication before the leaf is checked.
+        private static bool IsInCoordinateRange(OfficeTransform map) =>
+            Math.Abs(map.M11) < long.MaxValue && Math.Abs(map.M12) < long.MaxValue &&
+            Math.Abs(map.M21) < long.MaxValue && Math.Abs(map.M22) < long.MaxValue;
+
+        /// <summary>Places a member of a group on the sheet by its frame before it is turned, in EMUs.</summary>
+        private static bool TryPlaceMember(OfficeXmlNode transform, OfficeTransform map, ExcelWorksheetGeometryIndex geometry, bool absolute,
+            out AnchorPosition position, out OfficeTransform axes, out (double X, double Y, double Width, double Height) place) {
+            var box = FrameBox(transform);
+            OfficePoint center = map.TransformPoint(new OfficePoint(box.X + box.Width / 2D, box.Y + box.Height / 2D));
+            TryGetRotationDegrees(transform, out double rotation);
+            axes = OfficeTransform.RotateDegrees(rotation).Then(map);
+            double width = box.Width * Math.Sqrt(axes.M11 * axes.M11 + axes.M12 * axes.M12);
+            double height = box.Height * Math.Sqrt(axes.M21 * axes.M21 + axes.M22 * axes.M22);
+            place = (center.X - width / 2D, center.Y - height / 2D, width, height);
+            position = default;
+            if (!(Math.Abs(center.X) < long.MaxValue) || !(Math.Abs(center.Y) < long.MaxValue) || !(width < long.MaxValue) || !(height < long.MaxValue) ||
+                !(Math.Abs(place.X) < long.MaxValue) || !(Math.Abs(place.Y) < long.MaxValue)) return false;
+            long w = (long)Math.Round(width), h = (long)Math.Round(height);
+            position = AbsolutePosition(((long)Math.Round(center.X - w / 2D), (long)Math.Round(center.Y - h / 2D), w, h), geometry, absolute);
+            return true;
+        }
+
+        private static bool IsDrawnChart(OfficeXmlNode frame, ExcelPartRef drawingPart) =>
+            frame.Child(A, "graphic").Child(A, "graphicData").Child(OfficeXmlNamespaces.Chart, "chart").Exists ||
+            ExcelSheet.TryGetModernChartPart(frame, drawingPart) is { IsNone: false } modern && OfficeOpenXmlChartExReader.IsDrawnType(modern.Root);
+
+        /// <summary>
+        /// Finds where a group shows the frame of a chart, with the group's own scaling and any groups around it. Returns false
+        /// when the place is outside the coordinate range. A chart is always drawn upright, as Excel does.
+        /// </summary>
+        internal static bool TryPlaceGroupedFrame(OfficeXmlNode frame, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry,
+            bool leavesOutHidden, bool defaultRowsHidden, out ExcelGroupedFramePlace place) {
+            place = default;
+            var groups = new Stack<OfficeXmlNode>();
+            OfficeXmlNode anchor = frame.Parent;
+            for (; anchor.Exists && !(anchor.NamespaceId == Xdr && anchor.LocalName is "oneCellAnchor" or "twoCellAnchor" or "absoluteAnchor"); anchor = anchor.Parent) {
+                if (anchor.Is(Xdr, "grpSp")) groups.Push(anchor);
+            }
+            if (anchor.IsNone || groups.Count == 0) return false;
+            bool shownRows = geometry.HidesUndefinedRows;
+            geometry.HidesUndefinedRows = defaultRowsHidden;
+            try {
+                OfficeXmlNode outer = ExcelDrawingAnchorGeometry.TransformOf(groups.Peek());
+                AnchorPosition position = GetAnchorPosition(anchor, outer, drawingPart, geometry, leavesOutHidden, defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells);
+                var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(GetOutline(anchor, outer, drawingPart, geometry, cells), outer);
+                OfficeTransform map = OfficeTransform.Identity;
+                foreach (OfficeXmlNode group in groups) {
+                    OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(group);
+                    map = MapGroup(transform, group == groups.Peek() ? box : FrameBox(transform), map);
+                    if (!IsInCoordinateRange(map)) return false;
+                }
+                if (!TryPlaceMember(frame.Child(Xdr, "xfrm"), map, geometry, position.Absolute.HasValue, out AnchorPosition at, out _, out _)) return false;
+                place = new ExcelGroupedFramePlace(at.Row, at.Column, at.OffsetXPixels, at.OffsetYPixels, at.WidthPixels, at.HeightPixels,
+                    at.Absolute, cells is { IsHidden: true });
+                return true;
+            } finally {
+                geometry.HidesUndefinedRows = shownRows;
+            }
+        }
+
+        /// <summary>The place of a drawing among the shown members of its outermost group, counted from one, or zero outside a group.</summary>
+        internal static int GetGroupMember(OfficeXmlNode frame) {
+            OfficeXmlNode outermost = default;
+            for (OfficeXmlNode parent = frame.Parent; parent.Exists; parent = parent.Parent) {
+                if (parent.Is(Xdr, "grpSp")) outermost = parent;
+            }
+            int member = 0;
+            if (outermost.Exists) Count(outermost);
+            return member;
+
+            bool Count(OfficeXmlNode group) {
+                foreach (OfficeXmlNode child in GroupMembers(group)) {
+                    if (child.Is(Xdr, "grpSp")) {
+                        if (Count(child)) return true;
+                        continue;
+                    }
+                    member++;
+                    if (child == frame) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>Whether a drawing is in a group and is hidden itself or through one of its groups.</summary>
+        internal static bool IsHiddenInGroup(OfficeXmlNode frame) {
+            bool hidden = IsHiddenDrawing(frame), grouped = false;
+            for (OfficeXmlNode parent = frame.Parent; parent.Exists; parent = parent.Parent) {
+                if (!parent.Is(Xdr, "grpSp")) continue;
+                grouped = true;
+                hidden |= IsHiddenDrawing(parent);
+            }
+            return grouped && hidden;
         }
 
         private static (int Row, int Column, int OffsetX, int OffsetY) ResolveAbsoluteOrigin(
@@ -361,8 +464,9 @@ namespace OfficeIMO.Excel.Utilities {
             var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((0L, 0L, width, height), frame.Child(Xdr, "xfrm"));
             if (!ExcelSmartArtDiagram.TryReadShapes(frame, workbookPart, drawingPart, box.Width, box.Height, out OfficeXmlNode group, out ExcelPartRef storedDrawing)) return info;
             var members = new List<ExcelWorksheetDrawingObjectInfo>();
+            int count = 0;
             AddGroupMembers(members, group, box, AbsolutePosition(box, geometry, absolute: true), order, workbookPart, storedDrawing, geometry,
-                OfficeTransform.Identity, smartArt: true);
+                OfficeTransform.Identity, ref count, smartArt: true);
             var shapes = new List<ExcelSmartArtDiagram.Shape>(members.Count);
             var omissions = new List<string>();
             foreach (ExcelWorksheetDrawingObjectInfo member in members) {
@@ -998,6 +1102,10 @@ namespace OfficeIMO.Excel.Utilities {
         }
     }
 
+    /// <summary>Where a group shows the frame of a chart: the cell and offset it starts at, and its size, in pixels.</summary>
+    internal readonly record struct ExcelGroupedFramePlace(int Row, int Column, int OffsetX, int OffsetY, int Width, int Height,
+        (int X, int Y)? Absolute, bool IsHidden);
+
     internal sealed class ExcelWorksheetDrawingObjectInfo {
         internal ExcelWorksheetDrawingObjectInfo(
             string name,
@@ -1127,6 +1235,9 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
         internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }
+
+        /// <summary>The place among the members of the outermost group, counted from one, or zero outside a group.</summary>
+        internal int GroupMember { get; set; }
 
         /// <summary>The shapes of a SmartArt diagram, which this drawing is the frame of.</summary>
         internal ExcelSmartArtDiagram? SmartArt { get; private set; }

@@ -832,6 +832,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The arrowhead drawn at the end of a line or connector.</summary>
         public OfficeLineMarkerKind EndArrow { get; internal set; }
 
+        /// <summary>The place among the members of the outermost group, counted from one, or zero outside a group.</summary>
+        internal int GroupMember { get; set; }
+
         /// <summary>The shapes to draw in the frame when the object is a SmartArt diagram.</summary>
         internal Utilities.ExcelSmartArtDiagram? SmartArt { get; set; }
 
@@ -889,6 +892,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Zero-based source drawing layer order.</summary>
         public int Order { get; }
+
+        internal int GroupMember => DrawingObject?.GroupMember ?? Chart?.GroupMember ?? 0;
 
         /// <summary>Overlay kind.</summary>
         public ExcelVisualDrawingLayerKind Kind { get; }
@@ -1038,6 +1043,9 @@ namespace OfficeIMO.Excel {
             Width = width;
             Height = height;
         }
+
+        /// <summary>The place among the members of the outermost group, counted from one, or zero outside a group.</summary>
+        internal int GroupMember { get; set; }
 
         // The chart's data, geometry and style as the PDF and image renderers read it.
         internal ExcelChartInfo Snapshot { get; }

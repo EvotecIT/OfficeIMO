@@ -25,7 +25,7 @@ Pivot table records: 3
 Chart records: 0
 Chart sheet metadata records: 0
 Chart sheet future metadata records: 0
-Drawing records: 10
+Drawing records: 9
 Theme records: 1
 Drawing OfficeArt records: 30
 Drawing group blocks: 1
@@ -487,7 +487,6 @@ Warnings: 0
 | Drawing | 4 |
 | DrawingGroup | 1 |
 | Object | 4 |
-| ShapePropertiesStream | 1 |
 
 ## Drawing Records By Name
 
@@ -496,7 +495,6 @@ Warnings: 0
 | MsoDrawing | 4 |
 | MsoDrawingGroup | 1 |
 | Obj | 4 |
-| ShapePropsStream | 1 |
 
 ## Drawing Records By Object Type
 
@@ -553,30 +551,6 @@ Warnings: 0
 | --- | --- |
 | Complete | 8 |
 | RequiresContinuation | 4 |
-
-## Drawing Future Record Wrapped Types
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|0x08A3 | 1 |
-
-## Drawing Future Record Flags
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|Flags:0x0000 | 1 |
-
-## Drawing Future Record Reference States
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|NoRange | 1 |
-
-## Drawing Future Record Stream Byte Counts
-
-| Key | Count |
-| --- | --- |
-| ShapePropsStream\|StreamBytes:12 | 1 |
 
 ## Drawing Records By Escher Record Type
 
@@ -831,7 +805,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| (workbook) | 2 |
+| (workbook) | 1 |
 | Filters | 8 |
 
 ## Calculation Settings By Kind

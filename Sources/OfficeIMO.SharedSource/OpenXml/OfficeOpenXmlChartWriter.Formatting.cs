@@ -289,8 +289,9 @@ namespace OfficeIMO.OpenXml.Internal {
             var used = new HashSet<OfficeXmlNode>();
             bool IsPercentAxis(OfficeXmlNode axis) {
                 uint? axisId = axis.Child(NsC, "axId").UIntVal();
-                return GetSharedNativeChartLayers(source).Where(layer => layer.Children(NsC, "axId").ToList().Any(id => id.UIntVal() == axisId))
-                    .All(layer => layer.ChildVal(NsC, "grouping") == "percentStacked");
+                List<OfficeXmlNode> layers = GetSharedNativeChartLayers(source)
+                    .Where(layer => layer.Children(NsC, "axId").ToList().Any(id => id.UIntVal() == axisId)).ToList();
+                return layers.Count > 0 && layers.All(layer => layer.ChildVal(NsC, "grouping") == "percentStacked");
             }
             foreach (OfficeXmlNode generated in generatedAxes) {
                 bool Compatible(OfficeXmlNode axis) => !used.Contains(axis) &&
