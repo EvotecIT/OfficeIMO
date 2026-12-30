@@ -456,7 +456,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode abstractNum = default;
                 if (instance.Child(W, "abstractNumId").WInt32("val") is int abstractId)
                     abstracts.TryGetValue(abstractId, out abstractNum);
-                abstractNum = FollowNumberingStyleLink(abstractNum, abstracts);
+                abstractNum = FollowNumberingStyleLink(abstractNum, abstracts.Values);
 
                 var startOverrides = new Dictionary<int, int>();
                 var levelOverrides = new Dictionary<int, OfficeXmlNode>();
@@ -488,10 +488,10 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>A definition that only names a numbering style takes its levels from the definition that style is linked to.</summary>
-        private static OfficeXmlNode FollowNumberingStyleLink(OfficeXmlNode definition, Dictionary<int, OfficeXmlNode> abstracts) {
+        internal static OfficeXmlNode FollowNumberingStyleLink(OfficeXmlNode definition, IEnumerable<OfficeXmlNode> definitions) {
             string? link = definition.Child(W, "numStyleLink").WVal();
             if (string.IsNullOrEmpty(link) || !definition.Child(W, "lvl").IsNone) return definition;
-            foreach (OfficeXmlNode candidate in abstracts.Values) {
+            foreach (OfficeXmlNode candidate in definitions) {
                 if (string.Equals(candidate.Child(W, "styleLink").WVal(), link, StringComparison.Ordinal)) return candidate;
             }
             return definition;

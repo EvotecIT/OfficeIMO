@@ -1340,7 +1340,7 @@ namespace OfficeIMO.Word {
         private static bool SameParagraphProperties(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode source = sourceParagraph.Child(W, "pPr"), target = targetParagraph.Child(W, "pPr");
             if (options.CompareEffectiveFormatting) {
-                return SameProperties(Without(source, "rPr", "sectPr", "pPrChange"), Without(target, "rPr", "sectPr", "pPrChange"));
+                return SameProperties(Without(source, "rPr", "sectPr", "pPrChange"), Without(target, "rPr", "sectPr", "pPrChange")) && !NamesAnotherList(source, target);
             }
             return !options.CompareParagraphStyleIds ||
                    string.Equals(source.Child(W, "pStyle").Attribute(W, "val"), target.Child(W, "pStyle").Attribute(W, "val"), StringComparison.Ordinal);
@@ -1395,12 +1395,8 @@ namespace OfficeIMO.Word {
                    string.Equals(finding.Message, "Paragraph effective formatting changed.", StringComparison.Ordinal);
         }
 
-        private static void CarryDeletedParagraphNumbering(WordPackageView targetDocument, OfficeXmlNode properties) {
-            OfficeXmlNode numbering = properties.Child(W, "numPr");
-            if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(targetDocument, numId)) {
-                numbering.Remove();
-            }
-        }
+        private static void CarryDeletedParagraphNumbering(WordPackageView targetDocument, OfficeXmlNode properties) =>
+            CarryNumberingReference(NumberingCarriedInto(targetDocument), properties);
 
         private static void ApplyParagraphFormattingFinding(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
@@ -1537,7 +1533,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static OfficeXmlNode CreatePropertiesChange(OfficeXmlNode properties, string changeName, OfficeXmlNode sourceProperties, WordComparisonOptions options) {
             OfficeXmlNode change = properties.CreateElement(W, changeName);
-            string previousName = changeName == "rPrChange" ? "rPr" : "pPr";
+            string previousName = changeName.Substring(0, changeName.Length - "Change".Length);
             OfficeXmlNode previousProperties = change.CreateElement(W, previousName);
             if (!sourceProperties.IsNone) {
                 OfficeXmlNode clonedProperties = sourceProperties.Clone();
@@ -1551,6 +1547,8 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode child in clonedProperties.Children().ToList()) {
                     previousProperties.Append(child.Clone());
                 }
+                if (previousProperties.Child(W, "numPr").Exists &&
+                    NumberingCarriedInto(WordPackageView.OwnedPartContaining(properties)?.Package) is { } carried) CarryNumberingReference(carried, previousProperties);
             }
 
             change.Append(previousProperties);
@@ -1675,11 +1673,6 @@ namespace OfficeIMO.Word {
                 return;
             }
             foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
-        }
-
-        private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
-            OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
-            return root.Exists && root.Children().ToList().Any(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);
         }
 
         private static OfficeXmlNode InsertDeletedParagraph(WordPackageView targetDocument, RedlineParagraphList targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options, string? moveName = null, OfficeXmlNode beforeTable = default) {

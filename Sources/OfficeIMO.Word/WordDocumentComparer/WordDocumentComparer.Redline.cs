@@ -106,7 +106,7 @@ namespace OfficeIMO.Word {
         // and deletions. Unchanged pairs have no finding of their own.
         private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
             int sourceCount, int targetCount) =>
-            RedlinePairs(result.Findings.Where(item => item.Scope == scope), sourceCount, targetCount);
+            RedlinePairs(result.Placements.Where(item => item.Scope == scope), sourceCount, targetCount);
 
         private static IEnumerable<MatchedIndexPair> RedlinePairs(IEnumerable<WordComparisonFinding> findings, int sourceCount, int targetCount) {
             var deleted = new HashSet<int>();
@@ -281,6 +281,8 @@ namespace OfficeIMO.Word {
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);
+            // Read before any row or cell is added.
+            var tablePlaces = new TablePlaces(targetTables, result);
             // Cell copies need to know which pictures will disappear with inserted rows.
             // Deleted rows must still wait until cells have used the original target indices.
             var trackedRows = new HashSet<OfficeXmlNode>();
@@ -341,8 +343,12 @@ namespace OfficeIMO.Word {
             }
             // Once it is settled which marks stay.
             foreach (RedlineParagraphEntry entry in sourceParagraphs) {
-                if (TargetForSourceParagraph(entry.Paragraph) is { Exists: true, IsAttached: true } kept) TrackKeptMarkFormatting(entry.Paragraph, kept, options);
+                if (TargetForSourceParagraph(entry.Paragraph) is not { Exists: true, IsAttached: true } kept) continue;
+                TrackKeptMarkFormatting(entry.Paragraph, kept, options);
+                TrackKeptList(entry.Paragraph, kept, options);
             }
+            foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) FormatTrackedEquationFrames(container.Container);
+            TrackTableFormatting(sourceTables, targetTables, result, options, stories.Boxes, tablePlaces);
             var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);
             KeepSourceBaseFormatting(source, target, editedStyleIds, options);
