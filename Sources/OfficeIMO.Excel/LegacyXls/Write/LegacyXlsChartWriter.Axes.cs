@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteAxisAppearance(values, 1, hasWalls: group.IsSolid);
             End();
             if (HasSeriesAxis(group)) WriteSeriesAxis(group);
+            else if (group.IsSolid && IsHorizontal(group) && group.SeriesAxis.Exists && group.Node.ChildVal(C, "grouping") == "standard") Lose("axis of series that stand behind each other in a horizontal 3-D bar chart");
 
             WriteAxisTitle(values, linkedObject: 2);
             WriteAxisTitle(categories, linkedObject: 3);

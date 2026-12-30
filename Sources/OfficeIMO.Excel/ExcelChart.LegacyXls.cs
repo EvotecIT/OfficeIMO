@@ -100,7 +100,11 @@ public sealed partial class ExcelChart {
                 axis.Child(C, "minorTickMark").SetVal(TickMark(tick.MinorTickLocation));
                 axis.Child(C, "tickLblPos").SetVal(tick.LabelLocation switch { 0 => "none", 1 => "low", 2 => "high", _ => "nextTo" });
             }
-            if (type == 2 && look.Categories is { Reversed: true }) axis.Child(C, "scaling").Child(C, "orientation").SetVal("maxMin");
+            if (type == 2 && look.Categories is { } depth) {
+                if (depth.Reversed) axis.Child(C, "scaling").Child(C, "orientation").SetVal("maxMin");
+                if (depth.LabelInterval > 1) OfficeChartXml.SetOrdered(axis, axis.NewVal(C, "tickLblSkip", depth.LabelInterval), CSerAxView.Order);
+                if (depth.TickInterval > 1) OfficeChartXml.SetOrdered(axis, axis.NewVal(C, "tickMarkSkip", depth.TickInterval), CSerAxView.Order);
+            }
             if (plot.Parent.Child(C, "view3D").Exists && type < 2 && look.Lines.TryGetValue(3, out LegacyXlsChartLineFormat? edge)) {
                 foreach (string name in type == 0 ? new[] { "sideWall", "backWall" } : new[] { "floor" }) {
                     OfficeXmlNode wall = plot.Parent.New(C, name);

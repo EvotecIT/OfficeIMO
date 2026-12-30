@@ -49,6 +49,7 @@ internal sealed partial class LegacyXlsEditableChart {
 
     internal sealed class Series {
         internal string? Name, NameFormula, Categories, Values, Sizes, Color;
+        internal bool HasNoFill;
         internal int Index;
         internal ushort? GroupIndex, Order, Parent;
         internal Group? Group;
@@ -521,6 +522,7 @@ internal sealed partial class LegacyXlsEditableChart {
         if (record.SeriesFormat?.SmoothLine == true) series.Smooth = true;
         if (record.SeriesFormat?.ThreeDimensionalBubbles == true) series.SolidBubbles = true;
         series.Color = FillColor(record) ?? series.Color;
+        if (record.AreaFormat is { } area) series.HasNoFill = area is { Pattern: 0, Automatic: false };
     }
 
     // A program that doesn't know the exact width can have changed the line since.

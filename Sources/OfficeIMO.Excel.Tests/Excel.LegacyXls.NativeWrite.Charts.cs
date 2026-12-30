@@ -555,6 +555,11 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using ExcelDocument document = EditPart(created, "charts/chart", chart => {
             chart.Descendants(C + "view3D").Remove();
             chart.Descendants(C + "plotArea").Single().AddBeforeSelf(added);
+            if (type is OfficeChartType.Line3D or OfficeChartType.Surface) {
+                XElement depth = chart.Descendants(C + "serAx").Single();
+                depth.Elements().Last(element => element.Name.LocalName is "crossAx" or "crosses").AddAfterSelf(
+                    new XElement(C + "tickLblSkip", new XAttribute("val", 2)), new XElement(C + "tickMarkSkip", new XAttribute("val", 3)));
+            }
             foreach (XElement shape in chart.Descendants(C + "shape")) shape.SetAttributeValue("val", "coneToMax");
             if (type is OfficeChartType.Line3D or OfficeChartType.Surface) chart.Descendants(C + "serAx").Single().Element(C + "axPos")!.AddAfterSelf(
                 new XElement(C + "title", new XElement(C + "tx", new XElement(C + "rich", new XElement(A + "bodyPr"), new XElement(A + "p", new XElement(A + "r", new XElement(A + "t", "Regions")))))));
@@ -568,6 +573,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         if (type is OfficeChartType.Line3D or OfficeChartType.Surface) {
             Assert.Equal(new[] { "Regions", "Sales" }, Titles(kept).OrderBy(title => title));
             // Without a size of its own the title of an axis has the 18 points of drawings, not the size of the chart's text.
+            Assert.Equal(new[] { "2", "3" }, Values(kept, "tickLblSkip").Concat(Values(kept, "tickMarkSkip")));
             Assert.Equal("1800", kept.Descendants(C + "serAx").Descendants(A + "rPr").Single().Attribute("sz")!.Value);
         }
     }
@@ -584,6 +590,14 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         });
         XElement kept = Assert.Single(ReadCharts(bordered, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
         Assert.Equal(look.Descendants().Attributes().Select(value => value.Value).OrderBy(value => value), kept.Descendants().Attributes().Where(value => !value.IsNamespaceDeclaration).Select(value => value.Value).OrderBy(value => value));
+
+        using ExcelDocument hidden = EditPart(lines, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "spPr").Remove();
+            series.Element(C + "tx")!.AddAfterSelf(new XElement(C + "spPr", new XElement(A + "noFill"), new XElement(A + "ln", new XElement(A + "noFill"))));
+        });
+        XElement empty = Assert.Single(ReadCharts(hidden, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
+        Assert.Equal(2, empty.Descendants(A + "noFill").Count());
 
         using ExcelDocument pie = CreateWorkbook(OfficeChartType.Pie3D, out _);
         using ExcelDocument framed = EditPart(pie, "charts/chart", chart => {
@@ -614,9 +628,11 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
         string Limit(string kind, string? at) {
             using ExcelDocument source = CreateWorkbook(OfficeChartType.PieOfPie, out _);
+            double[] amounts = { 70d, 12.25d, 12.75d, 5d };
+            for (int index = 0; index < amounts.Length; index++) source.Sheets[0].Cell(index + 2, 2).Value(amounts[index]);
             using ExcelDocument limited = EditPart(source, "charts/chart", chart => {
-                XElement[] amounts = chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v").ToArray();
-                for (int index = 0; index < amounts.Length; index++) amounts[index].Value = new[] { "70", "12.25", "12.75", "5" }[index];
+                // The stored values are older than the cells.
+                foreach (XElement stored in chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v")) stored.Value = "1";
                 chart.Descendants(C + "splitPos").Remove();
                 chart.Descendants(C + "splitType").Single().SetAttributeValue("val", kind);
                 if (at != null) chart.Descendants(C + "splitType").Single().AddAfterSelf(new XElement(C + "splitPos", new XAttribute("val", at)));
@@ -640,6 +656,11 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.True(colors.Length > 2);
         Assert.Equal(colors.Length, colors.Distinct().Count());
         Assert.Equal("C00000", colors[1]);
+
+        // The bands of a wireframe are drawn as lines, which take the color of a fill.
+        using ExcelDocument net = EditPart(surface, "charts/chart", chart => chart.Descendants(C + "wireframe").Single().SetAttributeValue("val", 1));
+        XElement line = Assert.Single(ReadCharts(net, strict: true, out _)).Descendants(C + "bandFmt").ElementAt(1).Descendants(A + "ln").Single();
+        Assert.Equal("C00000", line.Descendants(A + "srgbClr").Single().Attribute("val")!.Value);
     }
 
     [Theory]

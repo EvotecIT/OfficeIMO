@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(0x1006, band ?? 0xffff, index, index, 0);
                 Begin();
                 WriteRecord(0x105f, 0);
-                Line line = ReadLine(look, isNet ? automatic : null);
+                Line line = ReadLine(look, isNet ? ReadFill(look, null) ?? automatic : null);
                 byte[] lineRecord = WriteLine(line);
                 byte[]? areaRecord = null;
                 if (isNet) WriteAutomaticArea();
@@ -161,6 +161,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
+        // The cells can have changed since the chart stored their values.
+        private double[] ReadCurrentNumbers(Reference reference) =>
+            _source.TryGetSnapshot(OfficeChartFidelity.BestEffort, out ExcelChartInfo current) && current.Data.Series[0].Values is var values && values.Count == reference.Count
+                ? values.Select(static value => double.IsNaN(value) ? 0d : value).ToArray() : ReadNumbers(reference);
+
         /// <summary>Writes a pie-of-pie or bar-of-pie chart and which slices stand in its second plot.</summary>
         private void WriteSplitPie(OfficeXmlNode node) {
             int count = _series[0].Values.Count;
@@ -173,7 +178,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (split == 0) at = Math.Floor(at);
             if (split == 2 && at != Math.Floor(at)) {
                 // The limit is a whole percentage. Where none next to it chooses the same slices, they are named one by one.
-                double[] values = ReadNumbers(_series[0].Values);
+                double[] values = ReadCurrentNumbers(_series[0].Values);
                 int[] chosenSlices = Select(at);
                 double? same = new[] { Math.Floor(at), Math.Ceiling(at) }.Where(limit => limit is >= 0d and <= 100d && Select(limit).SequenceEqual(chosenSlices)).Select(limit => (double?)limit).FirstOrDefault();
                 if (same == null) (split, own) = (3, chosenSlices);

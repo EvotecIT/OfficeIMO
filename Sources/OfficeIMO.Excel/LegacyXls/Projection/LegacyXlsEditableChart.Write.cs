@@ -65,6 +65,8 @@ internal sealed partial class LegacyXlsEditableChart {
                 chart.SetSeriesMarker(index, OfficeOpenXmlChartAutomaticColors.ResolveMarker((uint)index));
             if (series.Marker is { MarkerType: not 0 } marker) chart.SetLegacyMarker(index, marker, MarkerShape(marker.MarkerType), series.MarkerBorderWidth);
             if (series.Smooth && type != OfficeChartType.Radar) chart.SetSeriesSmooth(index);
+        } else if (!IsSurface(type) && series.HasNoFill) {
+            chart.SetSeriesNoFill(index, noLine: series.Line.Line is { Style: 5 });
         } else if (!IsSurface(type) && OfficeColor.TryParse(series.Color, out OfficeColor color)) {
             chart.SetSeriesFillColor(index, color);
         }
