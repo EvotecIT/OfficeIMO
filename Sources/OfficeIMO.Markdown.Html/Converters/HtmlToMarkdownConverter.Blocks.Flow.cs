@@ -123,7 +123,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             if (child is IElement element && HasEffectiveTagName(element, context, "LI")) {
                 FlushStray();
                 items.Add((element, ConvertListItem(element, context)));
-            } else if (child is IElement || child is IText text && !string.IsNullOrWhiteSpace(text.Data)) {
+            } else if (child is IElement || child is IText text && (stray.Count > 0 || !string.IsNullOrWhiteSpace(text.Data))) {
                 stray.Add(child);
             }
         }

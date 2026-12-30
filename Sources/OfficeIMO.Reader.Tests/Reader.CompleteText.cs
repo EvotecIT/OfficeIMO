@@ -63,6 +63,80 @@ public sealed class ReaderCompleteTextTests {
         Assert.Equal(text, OfficeDocumentReadResult.Parse(result.ToJson()).GetText());
     }
 
+    [Theory]
+    [InlineData("<figure>Before<table><tr><th>Data</th></tr></table><div>Caption</div></figure>After", "Before|Data|Caption|After")]
+    [InlineData("<form>Intro<p>Question</p>Answer<ul><li>Option</li></ul><div>First</div><div>Second</div></form>", "Intro|Question|Answer|Option|First|Second")]
+    [InlineData("<figure><div>One</div><div>two</div></figure>", "One two")]
+    public void Html_TextAroundBlocksInFiguresAndForms_KeepsItsOrder(string html, string expected) {
+        OfficeDocumentReadResult result = Read(html, "order.html");
+
+        Assert.Equal(expected.Split('|'), result.GetText().Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public void Html_StrayInlineContentInAList_KeepsItsSpaces() {
+        OfficeDocumentReadResult result = Read("<ul><span>one</span> <span>two</span><li>three</li></ul>", "list.html");
+
+        Assert.Contains("one two", string.Join("\n", result.Chunks.Select(chunk => chunk.Markdown)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Html_TablesWithTooManyColumnsForTheirRows_StayWithinTheCellLimit() {
+        // Every cell reaches down to the last row, so each row starts one column further to the right.
+        OfficeDocumentReadResult staggered = Read(
+            "<table><tr><th>Name</th></tr>" + string.Concat(Enumerable.Range(1, 3_000).Select(row => "<tr><td rowspan=0>v" + row + "</td></tr>")) + "</table>", "staggered.html");
+        ReaderTable packed = Assert.Single(staggered.Tables);
+        Assert.Equal(new[] { "Name" }, packed.Columns);
+        Assert.False(packed.Truncated);
+        Assert.Equal(3_000, packed.Rows.Count);
+        Assert.Equal(new[] { "v3000" }, packed.Rows[2_999]);
+        Assert.Contains(staggered.Diagnostics, diagnostic => diagnostic.Message.Contains("merged cells", StringComparison.Ordinal));
+
+        OfficeDocumentReadResult wide = Read(
+            "<table><tr>" + string.Concat(Enumerable.Repeat("<td>w</td>", 2_000)) + "</tr>" + string.Concat(Enumerable.Repeat("<tr><td>1</td></tr>", 1_000)) + "</table>", "wide.html");
+        ReaderTable cut = Assert.Single(wide.Tables);
+        Assert.True(cut.Truncated);
+        Assert.Equal(1_001, cut.TotalRowCount);
+        Assert.InRange(cut.Rows.Count, 1, 1_000_000 / 2_000);
+        Assert.Contains(wide.Diagnostics, diagnostic => diagnostic.Message.Contains("were not read", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PageMarkdown_BlockThatRunsPastItsTable_ShowsTheTableOnce() {
+        const string tableText = "| Item | Total |\n| --- | --- |\n| Bolts | 12 |";
+        ReaderLocation At(int endLine) => new() { Path = "report.md", PageNumber = 1, BlockAnchor = "stock", StartLine = 1, EndLine = endLine };
+        ReaderTable Table() => new() { Columns = new[] { "Item", "Total" }, Rows = new[] { new[] { "Bolts", "12" } }, TotalRowCount = 1, Location = At(3) };
+        OfficeDocumentReadResult Page(string text, int endLine) => new() {
+            Pages = new[] {
+                new OfficeDocumentPage {
+                    Number = 1,
+                    Blocks = new[] { new OfficeDocumentBlock { Id = "stock", Kind = "table", Text = text, Location = At(endLine) } },
+                    Tables = new[] { Table() }
+                }
+            }
+        };
+
+        string extended = Assert.Single(Page(tableText + "\n\nText after the table.", 5).GetPageMarkdown()).Markdown;
+        Assert.Equal(1, Occurrences(extended, "Bolts"));
+        Assert.Contains("Text after the table.", extended, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(Assert.Single(Page(tableText, 3).GetPageMarkdown()).Markdown, "Bolts"));
+    }
+
+    [Fact]
+    public void JsonRoundTrip_KeepsEachChunkWithItsBlockWhenSourcesShareIdentifiers() {
+        ReaderChunk Chunk(string? path, bool continues) => new() {
+            Id = "csv-0000", Kind = ReaderInputKind.Text, Text = "same", ContinuesPreviousChunk = continues, Location = new ReaderLocation { Path = path }
+        };
+        ReaderChunk[] chunks = { Chunk("a.csv", false), Chunk("b.csv", true), Chunk("c.csv", false) };
+        OfficeDocumentBlock Block(string? path) => new() { Id = "csv-0000", Kind = "chunk", Text = "same", Location = new ReaderLocation { Path = path } };
+        var result = new OfficeDocumentReadResult { Chunks = chunks, Blocks = new[] { Block("c.csv"), Block("b.csv"), Block(null), Block("missing.csv") } };
+
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(result.ToJson());
+
+        Assert.Equal(new[] { "c.csv", "b.csv", "a.csv", null }, restored.Blocks.Select(block => block.ChunkProjection?.Location.Path));
+        Assert.True(restored.Blocks[1].ChunkProjection!.ContinuesPreviousChunk);
+    }
+
     [Fact]
     public void Html_LayoutTableContentIsReadAsOrdinaryBlocks() {
         OfficeDocumentReadResult result = Read(
@@ -140,6 +214,7 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("a;b\n1,5;2,5\n3,25;4\n", "1,5", "2,5")]
     [InlineData("sep=;\na;b\n1,x;2\n", "1,x", "2")]
     [InlineData("item,size\npipe,5\" pipe\nbolt,3\n", "pipe", "5\" pipe")]
+    [InlineData("\"0,5\", x;y\n\"1,5\", a;b\n\"2,5\", bolt;d\n", "1,5", " a;b")]
     [InlineData("item,note\npipe,\"open quote\nbolt,3\n", "pipe", "\"open quote")]
     [InlineData("item,note\npipe,\"two\nlines, kept\"\nbolt,3\n", "pipe", "two\nlines, kept")]
     public void Csv_KeepsRowsAndValues(string csv, params string[] firstRow) {
@@ -147,6 +222,16 @@ public sealed class ReaderCompleteTextTests {
 
         Assert.Equal(firstRow, table.Rows[0].Select(value => value.Replace("\r\n", "\n")));
         Assert.Equal(csv.Contains("3,25", StringComparison.Ordinal) || csv.Contains("bolt", StringComparison.Ordinal) ? 2 : 1, table.Rows.Count);
+    }
+
+    [Fact]
+    public void Csv_QuotedFieldLongerThanTheDetectionSample_DoesNotDecideTheDelimiter() {
+        string description = "Description,a,b,c\n" + new string('x', 70_000);
+
+        ReaderTable table = Assert.Single(Read("Name;\"" + description + "\"\nBolt;plain\n", "long.csv").Chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
+
+        Assert.Equal(new[] { "Name", description }, table.Columns.Select(value => value.Replace("\r\n", "\n")));
+        Assert.Equal(new[] { "Bolt", "plain" }, Assert.Single(table.Rows));
     }
 
     [Fact]
@@ -174,6 +259,31 @@ public sealed class ReaderCompleteTextTests {
 
             // Files that would not be read anyway do not make the read incomplete.
             Assert.Null(ReaderTestReaders.All.ReadFolderDetailed(folder, new ReaderFolderOptions { MaxFiles = 3 }).Warnings);
+
+            // A last document without chunks of its own still tells callers that receive only chunks.
+            File.WriteAllText(Path.Combine(folder, "b.md"), string.Empty);
+            ReaderChunk last = ReaderTestReaders.All.EnumerateFolder(folder, new ReaderFolderOptions { MaxFiles = 2 }).Last();
+            Assert.Contains("MaxFiles (2)", Assert.Single(last.Warnings!), StringComparison.Ordinal);
+            Assert.EndsWith("b.md", last.Location.Path, StringComparison.Ordinal);
+            ReaderSourceDocument[] documents = ReaderTestReaders.All.EnumerateFolderDocuments(folder, new ReaderFolderOptions { MaxFiles = 2 }).ToArray();
+            Assert.Contains(documents[1].Warnings!, warning => warning.Contains("MaxFiles (2)", StringComparison.Ordinal));
+        } finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void FolderRead_NamesTheTraversalLimitThatEndedTheSearchForFurtherFiles() {
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-reader-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(folder, "z"));
+        try {
+            File.WriteAllText(Path.Combine(folder, "a.txt"), "Text");
+            foreach (string name in new[] { "b.unsupported", "c.unsupported" }) File.WriteAllText(Path.Combine(folder, "z", name), "ignored");
+
+            ReaderIngestResult result = ReaderTestReaders.All.ReadFolderDetailed(folder, new ReaderFolderOptions { MaxFiles = 1, MaxTraversalEntries = 3 });
+
+            Assert.Equal(1, result.FilesParsed);
+            string warning = Assert.Single(result.Warnings!);
+            Assert.Contains("MaxTraversalEntries (3)", warning, StringComparison.Ordinal);
+            Assert.DoesNotContain("Raise MaxFiles", warning, StringComparison.Ordinal);
         } finally { Directory.Delete(folder, recursive: true); }
     }
 }

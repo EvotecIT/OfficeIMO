@@ -250,9 +250,15 @@ internal static partial class DocumentReaderEngine {
             }
             // Only a file that exists beyond the limit makes the read incomplete. The last document read carries the
             // warning, so consumers of documents, of chunks and of the summary all receive it.
-            if (state.FilesScanned == effectiveFolder.MaxFiles && HasFurtherFile(files)) {
-                limitWarning = $"The folder read stopped at MaxFiles ({effectiveFolder.MaxFiles}). Further files were not read. Raise MaxFiles to read them.";
-                AddDocumentWarning(document, limitWarning);
+            if (state.FilesScanned == effectiveFolder.MaxFiles) {
+                limitWarning = FindFolderLimitWarning(files, effectiveFolder);
+                if (limitWarning != null) {
+                    AddDocumentWarning(document, limitWarning);
+                    if (includeSkippedWarningChunks && document.Chunks.Count == 0) {
+                        document.Chunks = new[] { EnrichChunk(BuildFolderWarningChunk(file, 0, limitWarning), source, computeHashes: false) };
+                        document.ChunksProduced = 1;
+                    }
+                }
             }
             if (document.Parsed) {
                 state.FilesParsed++;
@@ -270,12 +276,14 @@ internal static partial class DocumentReaderEngine {
         NotifyProgress(onProgress, ReaderProgressEventKind.Completed, state, null, limitWarning, null);
     }
 
-    private static bool HasFurtherFile(IEnumerator<string> files) {
+    private static string? FindFolderLimitWarning(IEnumerator<string> files, ReaderFolderOptions options) {
         try {
-            return files.MoveNext();
+            return files.MoveNext()
+                ? $"The folder read stopped at MaxFiles ({options.MaxFiles}). Further files were not read. Raise MaxFiles to read them."
+                : null;
         } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ReaderFolderOptions.MaxTraversalEntries)) {
             // The requested files were read. Looking for one more must not turn that into a failure.
-            return true;
+            return $"The search for files beyond the {options.MaxFiles} read stopped at MaxTraversalEntries ({options.MaxTraversalEntries}). The folder may hold further files. Raise MaxTraversalEntries to include them.";
         }
     }
 
