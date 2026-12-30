@@ -16,11 +16,12 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<p><u style='text-decoration:line-through'>plain</u></p>", false, true)]
     [InlineData("<p><s style='text-decoration-color:red'>plain</s></p>", false, true)]
     public void HtmlRenderer_AuthoredTextDecorationReplacesTagDefaults(string html, bool underline, bool strikethrough) {
-        HtmlRenderText text = Assert.Single(JustificationVisuals(HtmlRenderTestDriver.Render(html, TextKeywordOptions).Pages[0].Visuals)
-            .OfType<HtmlRenderText>(), item => item.Text == "plain");
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TextKeywordOptions);
+        HtmlRenderShape[] lines = DecorationLines(rendered);
 
-        Assert.Equal(underline, text.Font.IsUnderline);
-        Assert.Equal(strikethrough, text.Font.IsStrikethrough);
+        Assert.Equal("plain", Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>()).Text);
+        Assert.Equal(underline, lines.Any(line => line.Source!.EndsWith(":underline", StringComparison.Ordinal)));
+        Assert.Equal(strikethrough, lines.Any(line => line.Source!.EndsWith(":line-through", StringComparison.Ordinal)));
     }
 
     [Theory]

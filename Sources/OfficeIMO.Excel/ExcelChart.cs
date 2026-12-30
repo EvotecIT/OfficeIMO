@@ -658,6 +658,19 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>The same chart over cells with the sizes of an output, which are known after the chart was read.</summary>
+        internal ExcelChartInfo PlaceOver(ExcelWorksheetGeometryIndex cellSizes, bool leavesOutHidden, bool defaultRowsHidden, ExcelChartInfo snapshot) {
+            if (IsGrouped) {
+                return TryGetGroupedPlace(cellSizes, leavesOutHidden, defaultRowsHidden, out ExcelGroupedFramePlace place) && !place.IsHidden ? snapshot.At(place) : snapshot;
+            }
+            OfficeXmlNode marker = GetFromMarker();
+            if (marker.IsNone) return snapshot;
+            (OfficeLength width, OfficeLength height) = GetAnchorSize(cellSizes);
+            ExcelVisibleDrawingAnchor anchor = ExcelVisibleDrawingAnchor.Read(marker.Parent, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef,
+                width, height, leavesOutHidden ? cellSizes : null, defaultRowsHidden);
+            return anchor.IsHidden ? snapshot : snapshot.At(anchor);
+        }
+
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {
             OfficeXmlNode twoCell = FrameNode.Ancestor(Xdr, "twoCellAnchor");
             if (twoCell.Child(Xdr, "from").Exists && twoCell.Child(Xdr, "to").Exists) {

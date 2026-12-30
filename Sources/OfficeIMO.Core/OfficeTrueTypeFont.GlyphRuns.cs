@@ -35,6 +35,17 @@ public sealed partial class OfficeTrueTypeFont : IOfficeGlyphRunFontProgram {
         return true;
     }
 
+    bool IOfficeGlyphRunFontProgram.TryGetGlyphContours(int glyphId, double fontSize, CancellationToken cancellationToken,
+        out List<List<OfficePoint>> contours) {
+        if (!TryGetGlyphOutline(glyphId, OfficePlacedGlyph.MaximumOutlinePoints, cancellationToken, out contours)) return false;
+        double scale = ScaleFor(fontSize);
+        foreach (List<OfficePoint> contour in contours) {
+            for (int index = 0; index < contour.Count; index++)
+                contour[index] = new OfficePoint(contour[index].X * scale, -contour[index].Y * scale);
+        }
+        return true;
+    }
+
     internal sealed partial class ShapedTextRun {
         internal bool TryPlaceGlyphs(OfficeTextShapingResult source, double fontSize, out OfficePlacedGlyph[] glyphs) {
             glyphs = Array.Empty<OfficePlacedGlyph>();

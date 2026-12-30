@@ -587,13 +587,15 @@ namespace OfficeIMO.Excel {
 
         private enum AxisKind {
             Category,
-            Value
+            Value,
+            Series
         }
 
         /// <summary>
         /// The category or value axis of a group; the primary category axis of a scatter chart is its bottom value axis.
         /// </summary>
         private static OfficeXmlNode ResolveAxis(OfficeXmlNode plotArea, OfficeChartAxisGroup axisGroup, AxisKind axisKind) {
+            if (axisKind == AxisKind.Series) return axisGroup == OfficeChartAxisGroup.Primary ? plotArea.Child(C, "serAx") : default;
             OfficeXmlNode axis = axisKind == AxisKind.Category
                 ? ResolveCategoryAxis(plotArea, axisGroup)
                 : ResolveValueAxis(plotArea, axisGroup);

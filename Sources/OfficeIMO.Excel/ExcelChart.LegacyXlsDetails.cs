@@ -42,9 +42,12 @@ public sealed partial class ExcelChart {
     }
 
     /// <summary>The border and fill of an area; what is automatic stays without formatting.</summary>
-    private static OfficeXmlNode CreateLegacyArea(OfficeXmlNode owner, LegacyXlsEditableChart.Look look) {
-        OfficeXmlNode properties = CreateLegacyLine(owner, look.Border.Line, look.Border.Width);
-        bool none = look.Area is { Pattern: 0, Automatic: false };
+    private static OfficeXmlNode CreateLegacyArea(OfficeXmlNode owner, LegacyXlsEditableChart.Look look) =>
+        CreateLegacyArea(owner, look, look.Border.Line, look.Border.Width);
+
+    private static OfficeXmlNode CreateLegacyArea(OfficeXmlNode owner, LegacyXlsEditableChart.Look look, LegacyXlsChartLineFormat? line, OfficeLength? width) {
+        OfficeXmlNode properties = CreateLegacyLine(owner, line, width);
+        bool none = look.HasNoFill;
         if (!none && !OfficeColor.TryParse(look.Fill, out _)) return properties;
         if (properties.IsNone) properties = owner.New(C, "spPr");
         if (none) ApplyNoFill(properties);
@@ -144,10 +147,14 @@ public sealed partial class ExcelChart {
         if (layer.LocalName == "ofPieChart" && group.Kind?.BopPopOptions is { } split) {
             Value("gapWidth", Number(Math.Min(Math.Max((int)split.GapPercent, 0), 500)));
             Value("secondPieSize", Number(Math.Min(Math.Max((int)split.SecondaryPieSizePercent, 5), 200)));
-            string kind = split.AutomaticSplit ? "auto" : split.Split switch { 0 => "pos", 1 => "val", 2 => "percent", _ => "auto" };
+            string kind = split.AutomaticSplit ? "auto" : split.Split switch { 0 => "pos", 1 => "val", 2 => "percent", 3 when group.Split != null => "cust", _ => "auto" };
             Value("splitType", kind);
-            if (kind == "auto") layer.RemoveChildren(C, "splitPos");
-            else Value("splitPos", OfficeXmlViewValues.Format(kind == "pos" ? split.SplitPosition : kind == "val" ? split.SplitValue : split.SplitPercent)!);
+            if (kind is "auto" or "cust") layer.RemoveChildren(C, "splitPos");
+            if (kind == "cust") {
+                OfficeXmlNode chosen = layer.New(C, "custSplit");
+                foreach (int point in group.Split!.SecondaryDataPointIndexes) chosen.Append(chosen.NewVal(C, "secondPiePt", (uint)point));
+                OfficeChartXml.SetOrdered(layer, chosen, COfPieChartView.Order);
+            } else if (kind != "auto") Value("splitPos", OfficeXmlViewValues.Format(kind == "pos" ? split.SplitPosition : kind == "val" ? split.SplitValue : split.SplitPercent)!);
         }
         if (layer.LocalName == "bubbleChart" && group.Kind?.ScatterOptions is { } sizes) {
             Value("bubbleScale", Number(Math.Min((int)sizes.BubbleSizeRatio, 300)));
@@ -185,17 +192,56 @@ public sealed partial class ExcelChart {
     }
 
     /// <summary>Shows the chart in depth with the angles and proportions of the workbook's records.</summary>
-    internal void ApplyLegacyView(LegacyXlsChart3DOptions options) {
+    internal void ApplyLegacyView(LegacyXlsChart3DOptions options, LegacyXlsEditableChart.Group group, bool isSurface) {
         OfficeXmlNode chart = ChartNode();
         OfficeXmlNode view = chart.New(C, "view3D");
         bool pie = !options.IsNotPieChart;
-        view.Append(view.NewVal(C, "rotX", Math.Min(Math.Max((int)options.ElevationDegrees, -90), 90)));
-        if (!options.UsesAutomaticScaling && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
-        view.Append(view.NewVal(C, "rotY", (options.RotationDegrees % 360 + 360) % 360));
+        // Named settings hold what the record has no room for. A pie is turned by the place of its first slice.
+        int elevation = Named(0x4e) ?? options.ElevationDegrees, perspective = Named(0x4d) ?? options.FieldOfViewDegrees;
+        int rotation = Named(0x4f) ?? (pie && group.Kind?.PieFirstAngle is > 0 and ushort first ? first : options.RotationDegrees);
+        view.Append(view.NewVal(C, "rotX", Math.Min(Math.Max(elevation, -90), 90)));
+        if (!options.UsesAutomaticScaling && Named(0x65) == null && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
+        view.Append(view.NewVal(C, "rotY", (rotation % 360 + 360) % 360));
         if (options.DepthPercent is >= 20 and <= 2000) view.Append(view.NewVal(C, "depthPercent", (int)options.DepthPercent));
-        view.Append(view.NewVal(C, "rAngAx", !pie && !options.UsesPerspective));
-        view.Append(view.NewVal(C, "perspective", Math.Min(Math.Max((int)options.FieldOfViewDegrees, 0), 240)));
+        // A contour is seen straight from above, which a view at right angles can't show.
+        view.Append(view.NewVal(C, "rAngAx", !pie && !options.UsesPerspective && !(isSurface && elevation == 90)));
+        view.Append(view.NewVal(C, "perspective", Math.Min(Math.Max(perspective, 0), 240)));
         OfficeChartXml.SetOrdered(chart, view, CChartView.Order);
+        Save();
+
+        int? Named(ushort tag) => group.View != null && group.View.TryGetValue(tag, out int value) ? value : null;
+    }
+
+    /// <summary>Gives the bands of a surface their own colors and lines, counted from the lowest.</summary>
+    internal void SetLegacyBands(IReadOnlyDictionary<int, LegacyXlsEditableChart.Look> looks) {
+        OfficeXmlNode layer = FindSeriesByPlotOrder(0).Parent;
+        if (layer.IsNone || looks.Count == 0) return;
+        OfficeXmlNode bands = layer.New(C, "bandFmts");
+        foreach (KeyValuePair<int, LegacyXlsEditableChart.Look> look in looks) {
+            OfficeXmlNode band = layer.New(C, "bandFmt");
+            band.Append(band.NewVal(C, "idx", (uint)look.Key));
+            OfficeXmlNode properties = CreateLegacyArea(band, look.Value);
+            if (properties.IsNone) continue;
+            band.Append(properties);
+            bands.Append(band);
+        }
+        layer.RemoveChildren(C, "bandFmts");
+        layer.InsertBefore(bands, layer.Child(C, "axId"));
+        Save();
+    }
+
+    /// <summary>Titles the axis along which the series of a 3-D chart stand behind each other.</summary>
+    internal void SetLegacySeriesAxisTitle(string title) => SetAxisTitle(title, OfficeChartAxisGroup.Primary, AxisKind.Series);
+
+    /// <summary>Leaves entries out of the legend.</summary>
+    internal void HideLegacyLegendEntries(IReadOnlyList<ushort> entries) {
+        OfficeXmlNode legend = ChartNode().Child(C, "legend"), previous = legend.Child(C, "legendPos");
+        if (previous.IsNone || entries.Count == 0) return;
+        foreach (ushort index in entries) {
+            OfficeXmlNode entry = legend.New(C, "legendEntry");
+            entry.With(entry.NewVal(C, "idx", (uint)index), entry.NewVal(C, "delete", true));
+            previous = previous.InsertAfterSelf(entry);
+        }
         Save();
     }
 

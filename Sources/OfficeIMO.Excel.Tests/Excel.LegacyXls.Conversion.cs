@@ -274,8 +274,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Quarter");
                 sheet.Cell(2, 1).Value("Q1");
                 sheet.Cell(2, 2).Value(10);
-                sheet.AddChart(OfficeChartType.Pie3D, new OfficeChartData(
-                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }) }),
+                sheet.AddChart(OfficeChartType.BarClustered, new OfficeChartData(
+                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }), new OfficeSeries("Share", new[] { 10D }) { AxisGroup = OfficeChartAxisGroup.Secondary } }),
                     new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
                 document.Save();
             }
@@ -301,8 +301,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Quarter");
                 sheet.Cell(2, 1).Value("Q1");
                 sheet.Cell(2, 2).Value(10);
-                sheet.AddChart(OfficeChartType.Pie3D, new OfficeChartData(
-                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }) }),
+                sheet.AddChart(OfficeChartType.BarClustered, new OfficeChartData(
+                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }), new OfficeSeries("Share", new[] { 10D }) { AxisGroup = OfficeChartAxisGroup.Secondary } }),
                     new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
                 File.WriteAllBytes(sourcePath, document.ToBytes(new ExcelSaveOptions { Password = "source-pass" }));
             }
@@ -594,9 +594,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(10);
                 sheet.Cell(3, 1).Value("Q2");
                 sheet.Cell(3, 2).Value(20);
-                sheet.AddChart(OfficeChartType.Pie3D, new OfficeChartData(
+                sheet.AddChart(OfficeChartType.BarClustered, new OfficeChartData(
                         new[] { "Q1", "Q2" },
-                        new[] { new OfficeSeries("Sales", new[] { 10D, 20D }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Quarterly sales" });
+                        new[] { new OfficeSeries("Sales", new[] { 10D, 20D }), new OfficeSeries("Share", new[] { 10D, 20D }) { AxisGroup = OfficeChartAxisGroup.Secondary } }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Quarterly sales" });
                 document.Save();
             }
 

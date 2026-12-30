@@ -95,6 +95,16 @@ public class ExcelDrawingsInHiddenCellsTests {
     }
 
     [Fact]
+    public void AHiddenPictureWithAnEndOutOfRangeDoesNotStopThePdf() {
+        using ExcelDocument authored = CreateGrid();
+        authored.Sheets[0].AddImage("A1:A1", Png);
+        authored.Sheets[0].ColumnHidden(1, true);
+        using ExcelDocument document = WithDrawingMarkup(authored, markup => Regex.Replace(markup, "(<\\w+:to>.*?rowOff>)-?\\d+", "${1}9223372036854775807"));
+
+        Assert.Empty(PdfPictureHeights(document));
+    }
+
+    [Fact]
     public void RowsHiddenByDefaultCountAsHidden() {
         using ExcelDocument authored = ExcelDocument.Create();
         ExcelSheet sheet = authored.AddSheet("Data");

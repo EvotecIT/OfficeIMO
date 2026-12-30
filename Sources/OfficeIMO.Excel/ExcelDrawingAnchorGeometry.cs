@@ -71,13 +71,14 @@ namespace OfficeIMO.Excel {
         /// The width and height of the drawing itself, before it is turned. A drawing in a group has its size in its own
         /// transform; the anchor belongs to the outermost group.
         /// </summary>
-        internal static (long Width, long Height) GetFrameSizeEmu(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart) {
+        internal static (long Width, long Height) GetFrameSizeEmu(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart,
+            ExcelWorksheetGeometryIndex? geometry = null) {
             if (IsGrouped(anchor, transform)) {
                 OfficeXmlNode extents = transform.Child(A, "ext");
                 return (extents.Int64Attribute("cx") ?? 0L, extents.Int64Attribute("cy") ?? 0L);
             }
-            long width = GetExtentCx(anchor, transform, drawingsPart);
-            long height = GetExtentCy(anchor, transform, drawingsPart);
+            long width = GetExtentCx(anchor, transform, drawingsPart, geometry);
+            long height = GetExtentCy(anchor, transform, drawingsPart, geometry);
             return IsQuarterTurned(transform) ? (height, width) : (width, height);
         }
 

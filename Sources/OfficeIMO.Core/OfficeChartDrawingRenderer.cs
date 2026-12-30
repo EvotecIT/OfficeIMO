@@ -26,7 +26,7 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>Renders a chart and reports approximated appearance to the caller's diagnostic sink.</summary>
     internal static OfficeDrawing Render(OfficeChartSnapshot snapshot, OfficeChartRenderOptions? options,
         ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default, Action<int>? bandsCounted = null) {
         ArgumentNullException.ThrowIfNull(snapshot);
         cancellationToken.ThrowIfCancellationRequested();
         bool flattened = options != null && LosesView(snapshot.Layout, options.Layout);
@@ -52,7 +52,7 @@ public static partial class OfficeChartDrawingRenderer {
         CultureInfo? previousCulture = _renderPassCulture;
         _renderPassCulture = options?.Culture;
         try {
-            return KeepInsideCanvas(FinishEffects(RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered), snapshot.Name), snapshot.Name);
+            return KeepInsideCanvas(FinishEffects(RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered, bandsCounted: bandsCounted), snapshot.Name), snapshot.Name);
         } finally {
             _renderPassLabels = previousLabels;
             _renderPassHiddenLabels = previousHiddenLabels;
@@ -77,7 +77,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static OfficeDrawing RenderCore(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered, IReadOnlyList<OfficeSeries>? surfaceBands = null, int pass = 0) {
+        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered, IReadOnlyList<OfficeSeries>? surfaceBands = null, int pass = 0, Action<int>? bandsCounted = null) {
         ArgumentNullException.ThrowIfNull(snapshot);
         snapshot = ApplyCalculation(ApplyWaterfall(snapshot));
         OfficeChartSnapshot source = snapshot;
@@ -434,9 +434,10 @@ public static partial class OfficeChartDrawingRenderer {
                 if (pass < 3 && !bands.Select(band => band.Name).SequenceEqual(legendSeries.Select(band => band.Name))) {
                     // What this pass reported is reported again by the next one.
                     foreach (OfficeDiagnostic repeated in diagnostics?.Skip(reported).ToArray() ?? Array.Empty<OfficeDiagnostic>()) diagnostics!.Remove(repeated);
-                    return RenderCore(source, useMinimumCanvas, diagnostics, pointRendered, bands, pass + 1);
+                    return RenderCore(source, useMinimumCanvas, diagnostics, pointRendered, bands, pass + 1, bandsCounted);
                 }
                 legendSeries = bands;
+                bandsCounted?.Invoke(bands.Count);
                 if (topLegendHeight > 0D && layout.LegendLayout == null)
                     AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
             }

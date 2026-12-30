@@ -85,13 +85,14 @@ namespace OfficeIMO.Excel.Pdf {
         private static string? GetWorksheetPrintArea(ExcelSheet? workbookSheet, ExcelPdfExportOptions options) =>
             options.Uses(ExcelPdfWorksheetFeatures.PrintAreas) && workbookSheet != null ? workbookSheet.PageSetup.PrintArea : null;
 
-        private static SheetExportData ReadSheetExportData(WorkbookTableSource tables, ExcelSheetReader sheet, ExcelSheet? workbookSheet, string exportRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily) {
+        private static SheetExportData ReadSheetExportData(WorkbookTableSource tables, ExcelSheetReader sheet, ExcelSheet? workbookSheet, string exportRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily,
+            IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) {
             string normalizedRange = NormalizeA1Range(exportRange);
             ExcelA1.TryParseRange(normalizedRange, out int rangeFirstRow, out int rangeFirstColumn, out _, out int rangeLastColumn);
             bool boundedRead = IsBoundedWorksheetRead(options);
             ExcelSheet? metadataSheet = boundedRead ? null : workbookSheet;
             IReadOnlyList<ExcelTableVisual> structuredTables = ReadStructuredTableVisuals(tables, sheet.Name, options);
-            RangeExportData bodyRange = ReadRangeWithPrintTitleColumns(sheet, metadataSheet, workbookSheet, normalizedRange, options, defaultFontFamily, boundedRead);
+            RangeExportData bodyRange = ReadRangeWithPrintTitleColumns(sheet, metadataSheet, workbookSheet, normalizedRange, options, defaultFontFamily, boundedRead, formulaValues);
             object?[,] values = bodyRange.Values;
             ExcelCellStyleInfo?[,]? styles = bodyRange.Styles;
             ExcelHyperlinkInfo?[,]? hyperlinks = bodyRange.Hyperlinks;
@@ -117,7 +118,7 @@ namespace OfficeIMO.Excel.Pdf {
             if (firstTitleRow < rangeFirstRow) {
                 int prependedLastTitleRow = Math.Min(lastTitleRow, rangeFirstRow - 1);
                 string titleRange = ToA1Range(firstTitleRow, rangeFirstColumn, prependedLastTitleRow, rangeLastColumn);
-                RangeExportData titleRangeData = ReadRangeWithPrintTitleColumns(sheet, metadataSheet, workbookSheet, titleRange, options, defaultFontFamily, boundedRead);
+                RangeExportData titleRangeData = ReadRangeWithPrintTitleColumns(sheet, metadataSheet, workbookSheet, titleRange, options, defaultFontFamily, boundedRead, formulaValues);
                 int prependedRowCount = titleRangeData.Values.GetLength(0);
                 int bodyRowCount = values.GetLength(0);
                 int columnCount = values.GetLength(1);
@@ -166,23 +167,31 @@ namespace OfficeIMO.Excel.Pdf {
             return new SheetExportData(values, styles, hyperlinks, cellReferences, mergedCells, columnWidths, rowHeights, headerRows, firstBodyRowNumber, structuredTables, conditionalFills, titleColumns, titleRows);
         }
 
+        /// <summary>Calculates the formulas in the exported ranges that store no result, once for the cells and for the heights of their rows.</summary>
+        private static IReadOnlyDictionary<(int Row, int Column), object?>? CalculateFormulaValues(ExcelSheet? sheet,
+            IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) => sheet == null || ranges.Count == 0 ? null
+                : sheet.EvaluateUncachedFormulaDisplayValues(ranges).Values;
+
         /// <summary>
         /// The reader returns a formula's text when the workbook stores no cached result.
         /// Excel shows the calculated value instead, so evaluate supported formulas here
         /// without changing the workbook, and report the ones that cannot be calculated.
         /// </summary>
-        private static void ApplyUncachedFormulaValues(ExcelSheet? metadataSheet, string normalizedRange, object?[,] values, ExcelPdfExportOptions options) {
-            if (metadataSheet == null || values.Length == 0 ||
-                !ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+        private static void ApplyUncachedFormulaValues(ExcelSheet? metadataSheet, string normalizedRange, object?[,] values, ExcelPdfExportOptions options,
+            IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) {
+            if (metadataSheet == null || formulaValues == null || values.Length == 0 ||
+                !ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out _, out _)) {
                 return;
             }
 
-            var (calculated, unsupported) = metadataSheet.EvaluateUncachedFormulaDisplayValues(firstRow, firstColumn, lastRow, lastColumn);
-            foreach (KeyValuePair<(int Row, int Column), object?> entry in calculated) {
+            var unsupported = new List<string>();
+            foreach (KeyValuePair<(int Row, int Column), object?> entry in formulaValues) {
                 int row = entry.Key.Row - firstRow;
                 int column = entry.Key.Column - firstColumn;
                 if (row >= 0 && column >= 0 && row < values.GetLength(0) && column < values.GetLength(1)) {
                     values[row, column] = entry.Value;
+                    // The calculator leaves out only the results it could not find.
+                    if (entry.Value == null) unsupported.Add(ExcelA1.CellReference(entry.Key.Row, entry.Key.Column));
                 }
             }
 
@@ -196,9 +205,10 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static RangeExportData ReadRangeExportData(ExcelSheetReader sheet, ExcelSheet? metadataSheet, ExcelSheet? styleSheet, string normalizedRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily, bool boundedRead) {
+        private static RangeExportData ReadRangeExportData(ExcelSheetReader sheet, ExcelSheet? metadataSheet, ExcelSheet? styleSheet, string normalizedRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily, bool boundedRead,
+            IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) {
             object?[,] rawValues = sheet.ReadRange(normalizedRange);
-            ApplyUncachedFormulaValues(metadataSheet, normalizedRange, rawValues, options);
+            ApplyUncachedFormulaValues(metadataSheet, normalizedRange, rawValues, options, formulaValues);
             VisibilityLayoutData? visibility = ReadVisibilityLayoutData(
                 metadataSheet,
                 normalizedRange,

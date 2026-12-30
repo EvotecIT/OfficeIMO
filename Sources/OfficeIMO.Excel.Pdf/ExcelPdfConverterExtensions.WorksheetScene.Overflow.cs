@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -46,7 +47,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelDateSystem dateSystem,
             ExcelPdfExportOptions options) {
             var result = new WorksheetSceneTextPlan();
-            WorksheetTextMeasurer? measurer = plan.TextMeasurer;
+            ExcelCellTextMeasurer? measurer = plan.TextMeasurer;
             if (measurer == null) return result;
             object?[,] values = data.Values;
             int rows = values.GetLength(0);
@@ -130,7 +131,7 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static double GetIndentWidth(ExcelCellStyleInfo? style, WorksheetTextMeasurer measurer) =>
+        private static double GetIndentWidth(ExcelCellStyleInfo? style, ExcelCellTextMeasurer measurer) =>
             style?.Indent is uint indent && indent > 0U ? indent * 3D * measurer.Measure(" ", style) : 0D;
 
         private static void TryAddTextOverflow(
@@ -232,7 +233,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// fills any other number or date that does not fit with "#".
         /// </summary>
         private static string? FitNumericText(object value, ExcelCellStyleInfo? style, string formatted, double available,
-            WorksheetTextMeasurer measurer, bool mustFit, CultureInfo? culture) {
+            ExcelCellTextMeasurer measurer, bool mustFit, CultureInfo? culture) {
             string? formatCode = style?.NumberFormatCode;
             bool general = string.IsNullOrWhiteSpace(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase);
             if (general && value is not DateTime && TryGetDouble(value, out double number)) {

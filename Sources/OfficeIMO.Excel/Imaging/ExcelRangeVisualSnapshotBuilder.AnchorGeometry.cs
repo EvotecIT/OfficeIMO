@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel {
                 return 0D;
             }
 
-            return ResolveRowHeight(geometry, definition);
+            return ResolveRowHeight(geometry, row, definition);
         }
 
         private static double ResolveVisualWidth(IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex) =>
@@ -284,9 +284,9 @@ namespace OfficeIMO.Excel {
             return geometry.GetShownLength(definition?.StartIndex ?? 0, horizontal: true).ToPixels();
         }
 
-        private static double ResolveRowHeight(ExcelWorksheetGeometryIndex geometry, ExcelRowInfo? definition) {
-            if (definition?.StoredHeight== null) {
-                return geometry.DefaultRowHeightPixels;
+        private static double ResolveRowHeight(ExcelWorksheetGeometryIndex geometry, int rowIndex, ExcelRowInfo? definition) {
+            if (definition?.StoredHeight == null) {
+                return geometry.GetUnstoredRowHeightPoints(rowIndex) * 96D / 72D;
             }
 
             return Math.Max(1D, OfficeRounding.Round(definition.StoredHeight.Value * 96D / 72D, 2));

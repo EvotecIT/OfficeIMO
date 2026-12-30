@@ -52,13 +52,22 @@ public sealed partial class ExcelChart {
         Save();
     }
 
-    /// <summary>Gives single columns, bars or slices of a series their own fill colors.</summary>
-    internal void SetLegacyPointColors(int seriesIndex, IReadOnlyDictionary<int, string> colors) {
-        if (colors.Count == 0) return;
+    /// <summary>Gives single columns, bars, slices or bubbles of a series their own fills and borders.</summary>
+    internal void SetLegacyPoints(int seriesIndex, LegacyXls.Projection.LegacyXlsEditableChart.Series source) {
+        if (source.PointLooks.Count == 0) return;
         ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
-            foreach (KeyValuePair<int, string> point in colors) {
-                if (OfficeColor.TryParse(point.Value, out OfficeColor color))
-                    OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fillColor: color));
+            foreach (KeyValuePair<int, LegacyXls.Projection.LegacyXlsEditableChart.Look> point in source.PointLooks) {
+                LegacyXls.Projection.LegacyXlsEditableChart.Look look = point.Value;
+                // A point without a fill can still hold an unused color.
+                OfficeColor? fill = !look.HasNoFill && OfficeColor.TryParse(look.Fill, out OfficeColor color) ? color : null;
+                LegacyXlsChartLineFormat? line = look.Border.Line;
+                // A point without a fill states its border, which is all that shows of it. Others follow the border of their series.
+                bool isBordered = line is { Style: not 5 } && (look.HasNoFill || !line.Automatic && !look.Border.LooksLike(source.Line)) && OfficeColor.TryParse(line.RgbHex, out _);
+                bool hidesBorder = line is { Style: 5 } && source.Line.Line is { Style: not 5 } border && (!border.Automatic || source.HasNoFill);
+                if (fill == null && !look.HasNoFill && !isBordered && !hidesBorder) continue;
+                OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fill, noFill: look.HasNoFill,
+                    outlineColor: isBordered ? OfficeColor.Parse(line!.RgbHex) : null, outlineWidth: isBordered ? look.Border.Width : null, showOutline: isBordered ? true : hidesBorder ? false : null));
+                if (isBordered) ApplyLegacyDash(series.Children(C, "dPt").ToList().Single(node => node.Child(C, "idx").UInt32Val() == (uint)point.Key).Child(C, "spPr").Child(A, "ln"), line!.Style);
             }
         });
         Save();
@@ -83,8 +92,8 @@ public sealed partial class ExcelChart {
         OfficeXmlNode plot = ChartNode().Child(C, "plotArea");
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
-            if (type > 1) continue;
-            OfficeXmlNode axis = FindLegacyAxis(plot, group, type), crossed = FindLegacyAxis(plot, group, (ushort)(1 - type));
+            if (type > 2) continue;
+            OfficeXmlNode axis = type == 2 ? ResolveAxis(plot, group, AxisKind.Series) : FindLegacyAxis(plot, group, type), crossed = type == 2 ? default : FindLegacyAxis(plot, group, (ushort)(1 - type));
             if (axis.IsNone) continue;
             var look = entry.Value;
             look.Lines.TryGetValue(0, out LegacyXlsChartLineFormat? line);
@@ -99,6 +108,20 @@ public sealed partial class ExcelChart {
                 axis.Child(C, "majorTickMark").SetVal(TickMark(tick.MajorTickLocation));
                 axis.Child(C, "minorTickMark").SetVal(TickMark(tick.MinorTickLocation));
                 axis.Child(C, "tickLblPos").SetVal(tick.LabelLocation switch { 0 => "none", 1 => "low", 2 => "high", _ => "nextTo" });
+            }
+            if (type == 2 && look.Categories is { } depth) {
+                if (depth.Reversed) axis.Child(C, "scaling").Child(C, "orientation").SetVal("maxMin");
+                if (depth.LabelInterval > 1) OfficeChartXml.SetOrdered(axis, axis.NewVal(C, "tickLblSkip", depth.LabelInterval), CSerAxView.Order);
+                if (depth.TickInterval > 1) OfficeChartXml.SetOrdered(axis, axis.NewVal(C, "tickMarkSkip", depth.TickInterval), CSerAxView.Order);
+            }
+            if (plot.Parent.Child(C, "view3D").Exists && type < 2 && look.Lines.TryGetValue(3, out LegacyXlsChartLineFormat? edge)) {
+                foreach (string name in type == 0 ? new[] { "sideWall", "backWall" } : new[] { "floor" }) {
+                    OfficeXmlNode wall = plot.Parent.New(C, name);
+                    OfficeXmlNode properties = CreateLegacyArea(wall, look.Wall, edge, look.ExactWidths.TryGetValue(3, out OfficeLength width) ? width : null);
+                    if (properties.IsNone) continue;
+                    wall.Append(properties);
+                    OfficeChartXml.SetOrdered(plot.Parent, wall, CChartView.Order);
+                }
             }
             if (crossed.IsNone) continue;
             // Each axis says where the other one crosses it.
@@ -140,16 +163,16 @@ public sealed partial class ExcelChart {
         if (Font(legend) is { } legendFont) SetLegendTextStyle(Size(legendFont), legendFont.Bold, legendFont.Italic, Color(legend!), legendFont.Name);
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
-            if (type > 1) continue;
+            if (type > 2) continue;
             if (Font(entry.Value.Labels) is { } labels) {
                 OfficeColor color = Color(entry.Value.Labels!);
                 if (type == 0) SetCategoryAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
-                else SetValueAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
+                else SetAxisLabelTextStyle(group, type == 2 ? AxisKind.Series : AxisKind.Value, Size(labels), labels.Bold, labels.Italic, color, labels.Name);
             }
             if (Font(entry.Value.Title) is { } caption) {
                 OfficeColor color = Color(entry.Value.Title!);
                 if (type == 0) SetCategoryAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
-                else SetValueAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
+                else SetAxisTitleTextStyle(group, type == 2 ? AxisKind.Series : AxisKind.Value, Size(caption), caption.Bold, caption.Italic, color, caption.Name);
             }
         }
         Save();

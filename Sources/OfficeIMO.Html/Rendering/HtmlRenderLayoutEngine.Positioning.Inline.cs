@@ -162,17 +162,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IDictionary<IElement, List<HtmlRenderVisual>> ownedVisuals,
         HtmlRenderVisual visual,
         IElement? ownerElement,
+        IElement? formattingContainer) =>
+        (ResolveInlineStackingVisuals(ownedVisuals, ownerElement, formattingContainer) ?? rootVisuals).Add(visual);
+
+    /// <summary>Returns the visuals of the stacking element that owns the content, or null when the root does.</summary>
+    private List<HtmlRenderVisual>? ResolveInlineStackingVisuals(
+        IDictionary<IElement, List<HtmlRenderVisual>> ownedVisuals,
+        IElement? ownerElement,
         IElement? formattingContainer) {
         IElement? stackingElement = FindNearestInlineStackingElement(ownerElement, formattingContainer);
-        if (stackingElement == null) {
-            rootVisuals.Add(visual);
-            return;
-        }
+        if (stackingElement == null) return null;
         if (!ownedVisuals.TryGetValue(stackingElement, out List<HtmlRenderVisual>? visuals)) {
             visuals = new List<HtmlRenderVisual>();
             ownedVisuals[stackingElement] = visuals;
         }
-        visuals.Add(visual);
+        return visuals;
     }
 
     private IElement? FindNearestInlineStackingElement(IElement? element, IElement? formattingContainer) {

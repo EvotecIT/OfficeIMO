@@ -9,6 +9,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal double ColumnDigitWidth { get; }
 
+        /// <summary>Whether pages without content print as well.</summary>
+        internal bool KeepsBlankPages { get; set; }
+
         /// <summary>The last row and column that print, for sheets where fills or borders run on beyond them.</summary>
         internal Dictionary<string, (int Row, int Column)> PrintedEnds { get; } = new(StringComparer.OrdinalIgnoreCase);
 

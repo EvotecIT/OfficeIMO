@@ -52,7 +52,12 @@ namespace OfficeIMO.Excel.Pdf {
             public bool ClipToExportRange { get; }
             public bool RightToLeft { get; set; }
             public bool LeavesOutBlankPages { get; set; }
-            public WorksheetTextMeasurer? TextMeasurer { get; set; }
+            /// <summary>The worksheet, or null when it was read within limits.</summary>
+            public ExcelSheet? Sheet { get; set; }
+            /// <summary>The calculated values of formulas that store no result, by row and column.</summary>
+            public IReadOnlyDictionary<(int Row, int Column), object?>? FormulaValues { get; set; }
+            public WorksheetDrawingFilter? DrawingFilter { get; set; }
+            public ExcelCellTextMeasurer? TextMeasurer { get; set; }
             public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
             public double[]? RowHeightPrefix { get; set; }
@@ -151,6 +156,8 @@ namespace OfficeIMO.Excel.Pdf {
             public byte[] Bytes { get; }
             public double WidthPoints { get; set; }
             public double HeightPoints { get; set; }
+            /// <summary>The picture on the sheet.</summary>
+            public ExcelImage? Source { get; set; }
             /// <summary>The cells of the object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
             public ExcelVisibleDrawingAnchor? ObjectCells { get; set; }
             public string CellReference { get; }
@@ -159,8 +166,8 @@ namespace OfficeIMO.Excel.Pdf {
             public (double X, double Y)? Absolute { get; set; }
             /// <summary>The order in the drawing layer. The picture of an embedded object lies below the drawings.</summary>
             public int Order { get; set; } = -1;
-            public double OffsetXPoints { get; }
-            public double OffsetYPoints { get; }
+            public double OffsetXPoints { get; set; }
+            public double OffsetYPoints { get; set; }
             public double RotationDegrees { get; }
             public bool HorizontalFlip { get; }
             public bool VerticalFlip { get; }
@@ -208,21 +215,26 @@ namespace OfficeIMO.Excel.Pdf {
             public double DefaultColumnWidth { get; }
             public bool HasExplicitDefaultColumnWidth { get; }
             public double BaseColumnWidth { get; }
-            private double? _digitWidth;
-            private Dictionary<int, double>? _autoHeights;
+            private double? _digitWidth, _knownDigitWidth;
+            private Func<int, double>? _automaticRowHeight;
             private List<double>? _columnEnds, _rowEnds;
 
             public double? MaximumDigitWidthPoints {
                 get => _digitWidth;
                 set { _digitWidth = value; _columnEnds = null; }
             }
+            /// <summary>The digit width of a known workbook font that the PDF has no program of, so its columns are as wide as with the font.</summary>
+            public double? KnownDigitWidthPoints {
+                get => _knownDigitWidth;
+                set { _knownDigitWidth = value; _columnEnds = null; }
+            }
             /// <summary>The digit width of the workbook font in pixels, for columns without a stated width when the PDF has no program of that font.</summary>
             public Lazy<double>? WorkbookDigitWidthPixels { get; set; }
 
-            /// <summary>Excel's automatic heights for rows without a stored height, keyed by source row.</summary>
-            public Dictionary<int, double>? AutoRowHeights {
-                get => _autoHeights;
-                set { _autoHeights = value; _rowEnds = null; }
+            /// <summary>Excel's automatic height for a source row without a stored height, or zero when it has the default height.</summary>
+            public Func<int, double>? AutomaticRowHeight {
+                get => _automaticRowHeight;
+                set { _automaticRowHeight = value; _rowEnds = null; }
             }
 
             // Resolve in PDF points, with the same hidden cells, widths and heights
@@ -294,7 +306,7 @@ namespace OfficeIMO.Excel.Pdf {
                 Snapshot = snapshot;
             }
 
-            public ExcelChartInfo Snapshot { get; }
+            public ExcelChartInfo Snapshot { get; set; }
             public ExcelChart? Source { get; set; }
             public int Order { get; set; }
             public int GroupMember { get; set; }

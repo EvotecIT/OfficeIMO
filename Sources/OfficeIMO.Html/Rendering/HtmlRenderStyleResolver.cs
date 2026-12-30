@@ -10,7 +10,6 @@ internal sealed partial class HtmlRenderStyleResolver {
     private readonly HtmlRenderingFontDefaults? _fontDefaults;
     private readonly HtmlDiagnosticReport _diagnostics;
     private readonly System.Threading.CancellationToken _cancellationToken;
-    private readonly HtmlRenderOperationBudget _operationBudget;
     private double _rootFontSize;
     private readonly HtmlComputedStyle? _rootStyle;
     private readonly Dictionary<IElement, HashSet<string>> _reportedUnsupportedColors = new Dictionary<IElement, HashSet<string>>();
@@ -24,14 +23,13 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     internal HtmlRenderStyleResolver(HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics,
         Func<HtmlRenderBoxStyle, double> measureCharacterAdvance,
-        System.Threading.CancellationToken cancellationToken = default, HtmlRenderOperationBudget? operationBudget = null) {
+        System.Threading.CancellationToken cancellationToken = default) {
         _computedStyles = computedStyles;
         _options = options;
         _fontDefaults = computedStyles.FontDefaults ?? HtmlRenderingFontDefaults.ForRendering(options);
         _diagnostics = diagnostics;
         _measureCharacterAdvance = measureCharacterAdvance;
         _cancellationToken = cancellationToken;
-        _operationBudget = operationBudget ?? new HtmlRenderOperationBudget();
         _viewportWidth = options.Mode == HtmlRenderMode.Paged ? options.PageWidth : options.ViewportWidth;
         _viewportHeight = options.Mode == HtmlRenderMode.Paged ? options.PageHeight : options.ViewportHeight ?? 1056D;
         _rootFontSize = options.DefaultFontSize;
@@ -553,7 +551,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyBookmark(computed, style);
         style.StringSet = computed.GetValue("string-set").Trim();
         CaptureIntrinsicWidths(element, physicalComputed, style, parent, pseudoElement, containingWidth, fontSize);
-        ResolveTextDecorationGeometry(element, computed, style, parent, propagatedUnderline && !ownsUnderline);
+        ResolveTextDecorationGeometry(element, computed, style, parent, ownsUnderline);
         ReportUnsupportedIntrinsicDimensions(element, physicalComputed, style, parent, pseudoElement);
         return style;
     }

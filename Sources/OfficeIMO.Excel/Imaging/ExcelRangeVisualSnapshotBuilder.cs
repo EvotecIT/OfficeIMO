@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                double height = ResolveRowHeight(geometry, definition);
+                double height = ResolveRowHeight(geometry, row, definition);
                 rows.Add(new ExcelVisualRow(row, y, height));
                 y += height;
             }
@@ -485,7 +485,7 @@ namespace OfficeIMO.Excel {
                 return drawingObjects;
             }
 
-            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns), drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options)) {
+            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns), drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options, automaticRowHeight: geometry.AutomaticRowHeight)) {
                 if (!drawing.IncludedIn(options)) continue;
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);

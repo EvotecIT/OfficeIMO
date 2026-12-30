@@ -95,7 +95,7 @@ internal static class SpreadsheetXmlGeometry {
         if (context.Options.RoundTripDigitWidth is double roundTrip) return (context.ResolvedDigitWidth = roundTrip).Value;
         double digit = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out bool resolved);
         context.ResolvedDigitWidth = digit;
-        if (!resolved) context.Approximate("Default font metrics are unavailable; column point conversion uses a seven-pixel digit width at 96 DPI.");
+        if (!resolved) context.Approximate($"Default font metrics are unavailable; column point conversion uses a digit width of {digit.ToString(System.Globalization.CultureInfo.InvariantCulture)} pixels at 96 DPI.");
         else context.Approximate("Column point conversion uses whole-pixel default-font metrics at 96 DPI. Native Excel can rasterize the font at a different window DPI, so physical column widths can differ.");
         return digit;
     }
