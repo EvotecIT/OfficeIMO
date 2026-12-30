@@ -555,6 +555,20 @@ namespace OfficeIMO.Excel {
             return categories.Count > 0;
         }
 
+        /// <summary>Gives series read from a range the names the chart states, whose cells need not stand beside the numbers.</summary>
+        internal static ExcelChartData? ApplySeriesNames(ExcelPartRef chartPart, ExcelChartData? data, ExcelSheet contextSheet) {
+            if (data == null) return null;
+            IReadOnlyList<OfficeXmlNode> elements = GetChartSeries(GetPlotArea(chartPart));
+            if (elements.Count != data.Series.Count) return data;
+            var series = new ExcelChartSeries[elements.Count];
+            for (int i = 0; i < series.Length; i++) {
+                ExcelChartSeries current = data.Series[i];
+                string name = TryReadSeriesName(elements[i], contextSheet, out string? resolved) && !string.IsNullOrWhiteSpace(resolved) ? resolved! : $"Series {i + 1}";
+                series[i] = name == current.Name ? current : ExcelChartSeries.CreateOwned(name, current.Values, current.ChartType, current.AxisGroup);
+            }
+            return new ExcelChartData(data.Categories, series);
+        }
+
         private static bool TryReadSeriesName(OfficeXmlNode seriesElement, ExcelSheet contextSheet, out string? name) {
             name = null;
             var nameBudget = new ChartDataPointBudget(1L);

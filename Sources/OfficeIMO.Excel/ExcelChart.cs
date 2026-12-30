@@ -214,7 +214,7 @@ namespace OfficeIMO.Excel {
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet, _maximumDataPoints)
-                    : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true, _maximumDataPoints);
+                    : ExcelChartUtils.ApplySeriesNames(chartPart, ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true, _maximumDataPoints), sheet);
                 if (chartData == null) {
                     data = null!;
                     return false;

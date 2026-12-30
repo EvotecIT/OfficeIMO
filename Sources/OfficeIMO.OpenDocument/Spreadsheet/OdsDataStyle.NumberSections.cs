@@ -17,10 +17,10 @@ public sealed partial class OdsDataStyle {
     };
 
     /// <summary>Writes a style and the styles it applies under conditions as the sections of one Excel format.</summary>
-    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode, ref bool changesPercentSign) {
+    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode, ref bool approximated) {
         formatCode = string.Empty;
         XElement[] maps = style.Elements(OdfNamespaces.Style + "map").ToArray();
-        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise, ref changesPercentSign)) return false;
+        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise, ref approximated)) return false;
         if (maps.Length == 0) {
             formatCode = otherwise;
             return true;
@@ -34,7 +34,7 @@ public sealed partial class OdsDataStyle {
             string? name = (string?)map.Attribute(OdfNamespaces.Style + "apply-style-name");
             XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name) ?? styles.FindCommonDataStyleElement(name);
             if (!match.Success || applied == null || applied.Elements(OdfNamespaces.Style + "map").Any()
-                || !TryBuildSection(applied, allowNoNumber: true, out string code, ref changesPercentSign)) return false;
+                || !TryBuildSection(applied, allowNoNumber: true, out string code, ref approximated)) return false;
             sections.Add((match.Groups[1].Value, match.Groups[2].Value, code));
         }
         string conditions = string.Join(" ", sections.Select(static section => section.Operator + section.Operand));
@@ -51,7 +51,7 @@ public sealed partial class OdsDataStyle {
         return formatCode.Length <= MaxExcelNumberFormatCodeLength;
     }
 
-    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code, ref bool changesPercentSign) {
+    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code, ref bool approximated) {
         code = string.Empty;
         bool isPercentage = style.Name == OdfNamespaces.Number + "percentage-style";
         bool isText = style.Name == OdfNamespaces.Number + "text-style";
@@ -79,13 +79,13 @@ public sealed partial class OdsDataStyle {
                         || !TryAppendExcelLiteral(builder, text.Substring(percent + 1))) return false;
                     wrotePercent = true;
                     // Excel knows one percent sign only.
-                    changesPercentSign |= text[percent] != '%';
+                    approximated |= text[percent] != '%';
                 }
             } else if (child.Name == OdfNamespaces.Number + "fill-character" || child.Name == OdfNamespaces.LoExt + "fill-character") {
                 if (child.Value.Length != 1 || !TryAppend(builder, "*" + child.Value)) return false;
             } else if (isText && child.Name == OdfNamespaces.Number + "text-content") {
                 if (!TryAppend(builder, "@")) return false;
-            } else if (!isText && !wroteNumber && TryBuildNumber(child, isPercentage || style.Name == OdfNamespaces.Number + "currency-style", out string number)) {
+            } else if (!isText && !wroteNumber && TryBuildNumber(child, isPercentage || style.Name == OdfNamespaces.Number + "currency-style", ref approximated, out string number)) {
                 if (!TryAppend(builder, number)) return false;
                 wroteNumber = true;
                 numberEnd = builder.Length;
@@ -96,7 +96,7 @@ public sealed partial class OdsDataStyle {
         if (isPercentage && wroteNumber && !wrotePercent) {
             if (builder.Length >= MaxExcelNumberFormatCodeLength) return false;
             builder.Insert(numberEnd, '%');
-            changesPercentSign = true;
+            approximated = true;
         }
         code = builder.ToString();
         return true;
@@ -137,7 +137,7 @@ public sealed partial class OdsDataStyle {
         return factor == 1;
     }
 
-    private static bool TryBuildNumber(XElement component, bool hasFixedDecimals, out string number) {
+    private static bool TryBuildNumber(XElement component, bool hasFixedDecimals, ref bool approximated, out string number) {
         number = string.Empty;
         bool OnlyHas(params string[] names) => component.Elements().All(child =>
                 component.Name == OdfNamespaces.Number + "number" && child.Name == OdfNamespaces.Number + "embedded-text") && component.Attributes().All(attribute =>
@@ -159,11 +159,17 @@ public sealed partial class OdsDataStyle {
             string? replacement = (string?)component.Attribute(OdfNamespaces.Number + "decimal-replacement");
             // Excel only leaves out decimals or puts blanks in their place.
             if (replacement != null && (replacement != " " || minimum == null)) return false;
-            if (replacement != null) decimalPart = decimalPart.Replace('#', '?');
+            if (replacement != null) {
+                decimalPart = decimalPart.Replace('#', '?');
+                // ODF shows the blank for whole numbers in place of all decimals. Excel keeps the required ones.
+                approximated |= required > 0;
+            }
             if (component.Attribute(OdfNamespaces.LoExt + "max-blank-integer-digits") is { } blank) {
                 if (!int.TryParse(blank.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int blanks)) return false;
-                blanks = Math.Min(blanks, integers);
-                integerPart = integerPart.Substring(0, integerPart.Length - integers) + new string('?', blanks) + new string('0', integers - blanks);
+                if (blanks > MaxExcelNumberFormatCodeLength) return false;
+                // LibreOffice widens the number to its blanks.
+                int width = Math.Max(integers, blanks);
+                if (blanks > 0) integerPart = (grouping ? "#," + (width < 3 ? new string('#', 3 - width) : string.Empty) : string.Empty) + new string('?', blanks) + new string('0', width - blanks);
             }
             if (component.HasElements && !TryEmbedText(component, ref integerPart)) return false;
             // Without a number of decimal places, the application shows as many as the value has.

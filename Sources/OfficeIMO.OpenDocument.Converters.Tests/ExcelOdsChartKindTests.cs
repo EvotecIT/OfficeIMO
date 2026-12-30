@@ -170,6 +170,35 @@ public sealed class ExcelOdsChartKindTests {
         }
     }
 
+    [Fact]
+    public void AutomaticTitlesUseTheNameOfTheSeriesWhereverItStands() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "Day", "Wrong", null, "Sales" }, { "Mon", 1d, null, null }, { "Tue", 2d, null, null } });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3");
+        XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        byte[] package = Rewrite(source.ToBytes(), "xl/drawings/charts/", xml => {
+            XElement chart = xml.Root!.Element(c + "chart")!, name = xml.Descendants(c + "tx").Last();
+            name.Descendants(c + "f").Single().Value = "Data!$D$1";
+            chart.Elements(c + "title").Remove();
+            chart.AddFirst(new XElement(c + "title", new XElement(c + "overlay", new XAttribute("val", 0))));
+            chart.Element(c + "autoTitleDeleted")!.SetAttributeValue("val", 0);
+        });
+
+        using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(package));
+        Assert.Equal("Sales", ConvertToOds(edited).Sheets.Single(static item => item.Name == "Data").Charts.Single().Title);
+    }
+
+    [Fact]
+    public void SeriesShareTheirCategoriesWithoutSheetCaching() {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.SheetCachingEnabled = false;
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "Day", "Sales", "Cost" }, { "Mon", 1d, 3d }, { "Tue", 2d, 4d } });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3");
+        Assert.Equal(2, ConvertToOds(source).Sheets.Single(static item => item.Name == "Data").Charts.Single().Series.Count);
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Pie, 90, "0")]
     [InlineData(OfficeChartType.Pie, 0, null)]

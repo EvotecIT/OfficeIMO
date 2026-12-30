@@ -517,7 +517,6 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     [InlineData("#,##0,")]
     [InlineData("0.0,,\"M\"")]
     [InlineData("[>=1000000]0.0,,\" M\";[>=1000]0,\" K\";0")]
-    [InlineData("0.0??")]
     [InlineData("0.??%")]
     [InlineData("0.0#")]
     [InlineData("0.00E+00")]

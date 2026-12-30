@@ -147,7 +147,8 @@ public static partial class ExcelOdsConverterExtensions {
                     ? (rule.TopBottomBottom ? "bottom-" : "top-") + (rule.TopBottomPercent ? "percent(" : "elements(") + rank.ToString(CultureInfo.InvariantCulture) + ")" : null;
             case ExcelConditionalFormatType.AboveAverage:
                 if (rule.AboveAverageStdDev is int and > 0) {
-                    if (translate(CreateDeviationFormula(rule, range)) is not { } deviation) return null;
+                    // A function takes up to 255 arguments, here one for each area.
+                    if (range.Areas.Count > 255 || translate(CreateDeviationFormula(rule, range)) is not { } deviation) return null;
                     map = "is-true-formula(" + deviation + ")";
                     return "formula-is(" + deviation + ")";
                 }

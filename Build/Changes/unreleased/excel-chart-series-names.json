@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel", "OfficeIMO.Excel.Pdf"],
+  "description": "Images and PDFs of Excel charts show the right series names and automatic titles when the names don't stand next to the numbers.",
+  "pr": 5184
+}

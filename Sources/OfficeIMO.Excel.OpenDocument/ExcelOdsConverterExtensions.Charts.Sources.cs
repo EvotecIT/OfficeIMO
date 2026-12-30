@@ -22,7 +22,7 @@ public static partial class ExcelOdsConverterExtensions {
             return true;
         }
 
-        internal bool Covers(ChartRange other) => ReferenceEquals(Source, other.Source) && Row == other.Row && Column == other.Column
+        internal bool Covers(ChartRange other) => string.Equals(Source.Name, other.Source.Name, StringComparison.OrdinalIgnoreCase) && Row == other.Row && Column == other.Column
             && Count == other.Count && IsRow == other.IsRow;
 
         /// <summary>Whether the converted cells hold the numbers that Excel shows, with <paramref name="empty"/> for an empty cell.</summary>

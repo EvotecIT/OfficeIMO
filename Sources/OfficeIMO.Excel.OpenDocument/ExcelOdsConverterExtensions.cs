@@ -1156,7 +1156,7 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "cell-format-details", unsupportedDataStyleFormats,
             $"ODF data styles with components Excel does not have, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
         if (approximatedDataStyleFormats > 0) report.Add("cell-format-details", OdfConversionMappingStatus.Approximated, approximatedDataStyleFormats,
-            "Percentages without a percent sign got one, because Excel shows the bare fraction otherwise. Names of months and days in a language Excel has no number for follow the language of the reader.");
+            "Percentages without a percent sign got one, because Excel shows the bare fraction otherwise. Whole numbers show the decimals that a format always has, where ODF puts a blank. Names of months and days in a language Excel has no number for follow the language of the reader.");
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,

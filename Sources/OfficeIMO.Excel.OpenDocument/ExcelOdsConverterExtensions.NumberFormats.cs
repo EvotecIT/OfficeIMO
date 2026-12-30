@@ -220,7 +220,8 @@ public static partial class ExcelOdsConverterExtensions {
         int required = decimalDigits.TrimEnd('#', '?').Length;
         string optionalDecimals = decimalDigits.Substring(required);
         bool blankDecimals = optionalDecimals.Length > 0 && optionalDecimals.Trim('?').Length == 0;
-        if (!blankDecimals && optionalDecimals.Contains('?')) exact = false;
+        // Whole numbers show the blank in place of all decimals, also of those that Excel always shows.
+        if ((!blankDecimals || required > 0) && optionalDecimals.Contains('?')) exact = false;
         if (shownDigits.Substring(blanks).Trim('0').Length > 0 || decimalDigits.Substring(0, required).Trim('0').Length > 0) return null;
         return new XElement(OdfNamespaces.Number + "number",
             Attribute("decimal-places", decimalDigits.Length), required < decimalDigits.Length ? Attribute("min-decimal-places", required) : null,
