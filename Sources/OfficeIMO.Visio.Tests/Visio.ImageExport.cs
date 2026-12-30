@@ -847,9 +847,20 @@ public class VisioImageExport {
 
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
-        Assert.Contains("@font-face", svgText, StringComparison.Ordinal);
-        Assert.Contains("Scoped Visio", svgText, StringComparison.Ordinal);
-        Assert.Contains(Convert.ToBase64String(File.ReadAllBytes(fontPath)), svgText, StringComparison.Ordinal);
+        Assert.Contains("@font-face{font-family:\"Scoped Visio\"", svgText, StringComparison.Ordinal);
+
+        // A font whose licence forbids embedding is only named.
+        byte[] restricted = File.ReadAllBytes(fontPath);
+        int tables = restricted[4] << 8 | restricted[5];
+        int os2 = Enumerable.Range(0, tables).Select(index => 12 + index * 16).First(entry => Encoding.ASCII.GetString(restricted, entry, 4) == "OS/2") + 8;
+        int fsType = (restricted[os2] << 24 | restricted[os2 + 1] << 16 | restricted[os2 + 2] << 8 | restricted[os2 + 3]) + 8;
+        restricted[fsType] = 0;
+        restricted[fsType + 1] = 2;
+        var restrictedOptions = new VisioImageExportOptions();
+        restrictedOptions.Fonts.Add("Scoped Visio", restricted);
+        string named = Encoding.UTF8.GetString(page.ToImage(restrictedOptions.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
+        Assert.DoesNotContain("@font-face", named, StringComparison.Ordinal);
+        Assert.Contains("Scoped Visio", named, StringComparison.Ordinal);
     }
 
     [Fact]

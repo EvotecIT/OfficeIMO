@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Shared cmap platform and encoding classification.</summary>
-internal static class OfficeOpenTypeCmap {
+internal static partial class OfficeOpenTypeCmap {
     internal const int MaximumSubtables = 64;
     // Format 4 has a ushort byte length, 16 fixed bytes and 8 bytes per segment.
     internal const int MaximumFormat4Segments = (ushort.MaxValue - 16) / 8;

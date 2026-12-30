@@ -33,7 +33,7 @@ public sealed class PdfCffSeacSubsettingTests {
         byte[] cff = ReadCff(ReadFixture(), out int glyphCount);
         OfficeCffFontData font = OfficeCffFontData.ParseNameKeyedCff1(cff, glyphCount);
         // GID 3 is Aacute. The allowance can reach its endchar but cannot draw both component paths.
-        Assert.Throws<InvalidDataException>(() => PdfCffSeacOutline.Flatten(font, 3, new OfficeCffOperationBudget(10)));
+        Assert.Throws<InvalidDataException>(() => OfficeCffSeacOutline.Flatten(font, 3, new OfficeCffOperationBudget(10)));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class PdfCffSeacSubsettingTests {
         OfficeCffFontData.CffSlice program = font.GetCharString(3);
         Assert.Equal(new byte[] { 247, 86, 14 }, cff.Skip(program.Offset + program.Length - 3).Take(3));
         cff[program.Offset + program.Length - 2] = 90; // 198 (breve), absent from the source charset.
-        Assert.Null(PdfCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
+        Assert.Null(OfficeCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public sealed class PdfCffSeacSubsettingTests {
         cff[program.Offset + program.Length - 1] = 14;
         cff.CopyTo(source, cffStart);
 
-        Assert.Null(PdfCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
+        Assert.Null(OfficeCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
         PdfOpenTypeCffFontProgram embedding = PdfOpenTypeCffFontProgram.Parse(source, "OfficeIMO Accent Proof");
         embedding.EncodeTextAsGlyphHex("Á");
         PdfOpenTypeCffCompactFontFile fallback = embedding.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);

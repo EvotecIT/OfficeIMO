@@ -715,7 +715,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.True(options.TryGetEmbeddedStandardOpenTypeCffFontProgram(PdfCore.PdfStandardFont.TimesRoman, out PdfCore.PdfOpenTypeCffFontProgram? cffProgram));
         Assert.NotNull(cffProgram);
         PdfCore.PdfOpenTypeCffCompactFontFile cffPlan = cffProgram!.BuildCompactOpenTypeFontFilePlan();
-        PdfCore.PdfCffCharStringSubset cffSubset = Assert.IsType<PdfCore.PdfCffCharStringSubset>(cffPlan.CharStringSubset);
+        OfficeIMO.Drawing.OfficeCffCharStringSubset cffSubset = Assert.IsType<OfficeIMO.Drawing.OfficeCffCharStringSubset>(cffPlan.CharStringSubset);
         Assert.True(cffPlan.Data.Length < cffBytes.Length);
         Assert.True(cffSubset.IsSubset);
         Assert.True(cffSubset.PrunedGlyphCount > 0);

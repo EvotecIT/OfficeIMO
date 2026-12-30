@@ -106,7 +106,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
                 string.Equals(table.Tag, PaintedNotdefTable, StringComparison.Ordinal)) continue;
             bodies.Add((table.Tag, program, table.Offset, table.Length));
         }
-        byte[] cmap = BuildUnicodeCmap(mappings);
+        byte[] cmap = OfficeOpenTypeCmap.BuildUnicodeCmap(mappings);
         bodies.Add(("cmap", cmap, 0, cmap.Length));
         int[] paintedNotdefScalars = mappings.Where(static pair => pair.Value == 0).Select(static pair => pair.Key).ToArray();
         if (paintedNotdefScalars.Length > 0) {
@@ -540,7 +540,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         var mappings = codeGlyphs.Where(static pair => pair.Key is >= 0 and <= 255 && pair.Value > 0)
             .Select(static pair => new KeyValuePair<int, int>(0xF000 | pair.Key, pair.Value))
             .OrderBy(static pair => pair.Key).ToList();
-        byte[] format4 = BuildFormat4(mappings);
+        byte[] format4 = OfficeOpenTypeCmap.BuildFormat4(mappings);
         using var output = new MemoryStream();
         WriteUInt16(output, 0);
         WriteUInt16(output, 1);
@@ -548,90 +548,6 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         WriteUInt16(output, 0);
         WriteUInt32(output, 12U);
         output.Write(format4, 0, format4.Length);
-        return output.ToArray();
-    }
-
-    internal static byte[] BuildUnicodeCmap(SortedList<int, int> mappings) {
-        var basic = mappings.Where(static mapping => mapping.Key < 0xFFFF).ToList();
-        // Reserve U+FFFF for format 4's sentinel; format 12 carries an explicit mapping.
-        // Keep synthesized format 4 tables compact; larger mappings use format 12.
-        byte[]? format4 = basic.Count < OfficeOpenTypeCmap.MaximumSubtables * 16 ? BuildFormat4(basic) : null;
-        bool needsFull = format4 == null || basic.Count != mappings.Count;
-        byte[]? format12 = needsFull ? BuildFormat12(mappings) : null;
-        using var output = new MemoryStream();
-        int records = (format4 == null ? 0 : 1) + (format12 == null ? 0 : 1);
-        WriteUInt16(output, 0);
-        WriteUInt16(output, (ushort)records);
-        int offset = 4 + records * 8;
-        if (format4 != null) {
-            WriteUInt16(output, 3);
-            WriteUInt16(output, 1);
-            WriteUInt32(output, (uint)offset);
-        }
-        int fullOffset = offset + (format4?.Length ?? 0);
-        if (format12 != null) {
-            WriteUInt16(output, 3);
-            WriteUInt16(output, 10);
-            WriteUInt32(output, (uint)fullOffset);
-        }
-        if (format4 != null) output.Write(format4, 0, format4.Length);
-        if (format12 != null) output.Write(format12, 0, format12.Length);
-        return output.ToArray();
-    }
-
-    // One segment per mapped character keeps the table simple; simple fonts map at most 256 codes.
-    private static byte[] BuildFormat4(List<KeyValuePair<int, int>> mappings) {
-        int segments = mappings.Count + 1;
-        int searchRange = 2;
-        int entrySelector = 0;
-        while (searchRange * 2 <= segments * 2) {
-            searchRange *= 2;
-            entrySelector++;
-        }
-        using var output = new MemoryStream();
-        WriteUInt16(output, 4);
-        WriteUInt16(output, (ushort)(16 + segments * 8));
-        WriteUInt16(output, 0);
-        WriteUInt16(output, (ushort)(segments * 2));
-        WriteUInt16(output, (ushort)searchRange);
-        WriteUInt16(output, (ushort)entrySelector);
-        WriteUInt16(output, (ushort)(segments * 2 - searchRange));
-        foreach (var mapping in mappings) WriteUInt16(output, (ushort)mapping.Key);
-        WriteUInt16(output, 0xFFFF);
-        WriteUInt16(output, 0);
-        foreach (var mapping in mappings) WriteUInt16(output, (ushort)mapping.Key);
-        WriteUInt16(output, 0xFFFF);
-        foreach (var mapping in mappings) WriteUInt16(output, unchecked((ushort)(mapping.Value - mapping.Key)));
-        WriteUInt16(output, 1);
-        for (int segment = 0; segment < segments; segment++) WriteUInt16(output, 0);
-        return output.ToArray();
-    }
-
-    private static byte[] BuildFormat12(SortedList<int, int> mappings) {
-        var groups = new List<(int Start, int End, int Glyph)>();
-        foreach (var mapping in mappings) {
-            if (groups.Count > 0) {
-                var previous = groups[groups.Count - 1];
-                if (mapping.Key == previous.End + 1 && mapping.Value == previous.Glyph + mapping.Key - previous.Start) {
-                    groups[groups.Count - 1] = (previous.Start, mapping.Key, previous.Glyph);
-                    continue;
-                }
-            }
-            groups.Add((mapping.Key, mapping.Key, mapping.Value));
-        }
-        if (groups.Count > OfficeOpenTypeCmap.MaximumFormat12Groups)
-            throw new InvalidOperationException("The synthesized cmap exceeds the format-12 group budget.");
-        using var output = new MemoryStream(16 + groups.Count * 12);
-        WriteUInt16(output, 12);
-        WriteUInt16(output, 0);
-        WriteUInt32(output, (uint)(16 + groups.Count * 12));
-        WriteUInt32(output, 0);
-        WriteUInt32(output, (uint)groups.Count);
-        foreach (var group in groups) {
-            WriteUInt32(output, (uint)group.Start);
-            WriteUInt32(output, (uint)group.End);
-            WriteUInt32(output, (uint)group.Glyph);
-        }
         return output.ToArray();
     }
 

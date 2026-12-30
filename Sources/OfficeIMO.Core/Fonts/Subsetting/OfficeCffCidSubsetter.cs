@@ -1,8 +1,7 @@
-using OfficeIMO.Drawing;
-using CffIndex = OfficeIMO.Pdf.PdfCffCharStringSubsetter.CffIndex;
-using CffObject = OfficeIMO.Pdf.PdfCffCharStringSubsetter.CffObject;
+using CffIndex = OfficeIMO.Drawing.OfficeCffCharStringSubsetter.CffIndex;
+using CffObject = OfficeIMO.Drawing.OfficeCffCharStringSubsetter.CffObject;
 
-namespace OfficeIMO.Pdf;
+namespace OfficeIMO.Drawing;
 
 /// <summary>
 /// Builds a compact CID-keyed CFF program (<c>/FontFile3 /Subtype /CIDFontType0C</c>) holding only the used glyphs.
@@ -13,7 +12,7 @@ namespace OfficeIMO.Pdf;
 /// local and global subroutines become a bare <c>return</c>. Name-keyed accent compositions are
 /// expanded into Type 2 paths before dropping their glyph names. Incomplete analysis keeps the OpenType embedding path.
 /// </remarks>
-internal static class PdfCffCidSubsetter {
+internal static class OfficeCffCidSubsetter {
     private const int TopDictOperatorCharset = 15;
     private const int TopDictOperatorEncoding = 16;
     private const int TopDictOperatorCharStrings = 17;
@@ -29,15 +28,22 @@ internal static class PdfCffCidSubsetter {
     private const int MaximumSubroutineDepth = 10;
     private const int AnalysisOperationBudget = 20_000_000;
     private static readonly byte[] ReturnProgram = { 11 };
+    private static readonly byte[] EmptyGlyphProgram = { 14 };
     private static readonly byte[] Header = { 1, 0, 4, 4 };
     private static readonly int[] NotDefGlyph = { 0 };
 
-    internal static PdfCffCharStringSubset? TryCreate(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount, bool allowAllGlyphs = false) {
-        Guard.NotNull(cff, nameof(cff));
-        Guard.NotNull(usedGlyphIds, nameof(usedGlyphIds));
+    /// <param name="cff">The CFF table.</param>
+    /// <param name="usedGlyphIds">Glyphs to keep.</param>
+    /// <param name="expectedGlyphCount">Number of glyphs in the font.</param>
+    /// <param name="allowAllGlyphs">Whether to convert a program whose glyphs are all used.</param>
+    /// <param name="keepGlyphIds">Whether unused glyphs stay in place as empty programs, for tables that refer to glyph ids.</param>
+    internal static OfficeCffCharStringSubset? TryCreate(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount,
+        bool allowAllGlyphs = false, bool keepGlyphIds = false) {
+        ArgumentNullException.ThrowIfNull(cff);
+        ArgumentNullException.ThrowIfNull(usedGlyphIds);
         try {
-            return Create(cff, usedGlyphIds, expectedGlyphCount, allowAllGlyphs);
-        } catch (Exception exception) when (exception is InvalidDataException || PdfCffCharStringSubsetter.IsCffDataException(exception)) {
+            return Create(cff, usedGlyphIds, expectedGlyphCount, allowAllGlyphs, keepGlyphIds);
+        } catch (Exception exception) when (exception is InvalidDataException || OfficeCffCharStringSubsetter.IsCffDataException(exception)) {
             return null;
         }
     }
@@ -52,8 +58,8 @@ internal static class PdfCffCidSubsetter {
         if (Find(top, TopDictOperatorSyntheticBase) != null) return false;
         DictEntry? charstringType = Find(top, TopDictOperatorCharstringType);
         if (charstringType != null && charstringType.Value.Integer(0) != 2) return false;
-        CffIndex strings = PdfCffCharStringSubsetter.ReadIndex(cff, topDictionaries.EndOffset);
-        CffIndex globalSubrs = PdfCffCharStringSubsetter.ReadIndex(cff, strings.EndOffset);
+        CffIndex strings = OfficeCffCharStringSubsetter.ReadIndex(cff, topDictionaries.EndOffset);
+        CffIndex globalSubrs = OfficeCffCharStringSubsetter.ReadIndex(cff, strings.EndOffset);
         FontDictionary font = ReadFontDictionary(cff, new List<DictEntry>(), Find(top, DictOperatorPrivate));
         var analyzer = new CharStringAnalyzer(cff, globalSubrs, new bool[globalSubrs.Count]);
         foreach (int glyph in retainedGlyphs) {
@@ -63,22 +69,22 @@ internal static class PdfCffCidSubsetter {
         return true;
     }
 
-    private static PdfCffCharStringSubset? Create(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount, bool allowAllGlyphs) {
+    private static OfficeCffCharStringSubset? Create(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount, bool allowAllGlyphs, bool keepGlyphIds) {
         if (cff.Length < 4 || cff[0] != 1) return null;
         int headerSize = cff[2];
         if (headerSize < 4 || headerSize > cff.Length) return null;
-        CffIndex names = PdfCffCharStringSubsetter.ReadIndex(cff, headerSize);
-        CffIndex topDictionaries = PdfCffCharStringSubsetter.ReadIndex(cff, names.EndOffset);
+        CffIndex names = OfficeCffCharStringSubsetter.ReadIndex(cff, headerSize);
+        CffIndex topDictionaries = OfficeCffCharStringSubsetter.ReadIndex(cff, names.EndOffset);
         if (topDictionaries.Count != 1) return null;
-        CffIndex strings = PdfCffCharStringSubsetter.ReadIndex(cff, topDictionaries.EndOffset);
-        CffIndex globalSubrs = PdfCffCharStringSubsetter.ReadIndex(cff, strings.EndOffset);
+        CffIndex strings = OfficeCffCharStringSubsetter.ReadIndex(cff, topDictionaries.EndOffset);
+        CffIndex globalSubrs = OfficeCffCharStringSubsetter.ReadIndex(cff, strings.EndOffset);
         List<DictEntry> top = ParseDict(cff, topDictionaries.GetObject(0));
         if (Find(top, TopDictOperatorSyntheticBase) != null) return null;
         DictEntry? charstringType = Find(top, TopDictOperatorCharstringType);
         if (charstringType != null && charstringType.Value.Integer(0) != 2) return null;
         DictEntry? charStringsEntry = Find(top, TopDictOperatorCharStrings);
         if (charStringsEntry == null) return null;
-        CffIndex charStrings = PdfCffCharStringSubsetter.ReadIndex(cff, charStringsEntry.Value.Integer(0));
+        CffIndex charStrings = OfficeCffCharStringSubsetter.ReadIndex(cff, charStringsEntry.Value.Integer(0));
         if (charStrings.Count != expectedGlyphCount || charStrings.Count == 0) return null;
 
         int[] glyphs = usedGlyphIds.Concat(NotDefGlyph).Distinct().OrderBy(static id => id).ToArray();
@@ -93,7 +99,7 @@ internal static class PdfCffCidSubsetter {
             DictEntry? fdArrayEntry = Find(top, TopDictOperatorFdArray);
             DictEntry? fdSelectEntry = Find(top, TopDictOperatorFdSelect);
             if (fdArrayEntry == null || fdSelectEntry == null) return null;
-            CffIndex fdArray = PdfCffCharStringSubsetter.ReadIndex(cff, fdArrayEntry.Value.Integer(0));
+            CffIndex fdArray = OfficeCffCharStringSubsetter.ReadIndex(cff, fdArrayEntry.Value.Integer(0));
             fdOfGlyph = ReadFdSelect(cff, fdSelectEntry.Value.Integer(0), charStrings.Count, fdArray.Count);
             var usedFds = new bool[fdArray.Count];
             foreach (int glyph in glyphs) usedFds[fdOfGlyph[glyph]] = true;
@@ -125,7 +131,7 @@ internal static class PdfCffCidSubsetter {
             if (cidKeyed) return null;
             sourceOutlines ??= OfficeCffFontData.ParseNameKeyedCff1(cff, expectedGlyphCount);
             outlineBudget ??= new OfficeCffOperationBudget();
-            byte[] program = PdfCffSeacOutline.Flatten(sourceOutlines, glyph, outlineBudget);
+            byte[] program = OfficeCffSeacOutline.Flatten(sourceOutlines, glyph, outlineBudget);
             expandedBytes = checked(expandedBytes + program.Length);
             if (expandedBytes >= cff.Length) return null;
             expandedAccents.Add(glyph, program);
@@ -150,19 +156,34 @@ internal static class PdfCffCidSubsetter {
         int registrySid = stringTable.Add(System.Text.Encoding.ASCII.GetBytes("Adobe"));
         int orderingSid = stringTable.Add(System.Text.Encoding.ASCII.GetBytes("Identity"));
 
+        // The glyphs written, in order: the used ones, or all of them with the unused ones left empty.
+        int[] written = glyphs;
+        int[] writtenFds = glyphs.Select(glyph => newFdOfOld[fdOfGlyph[glyph]]).ToArray();
+        if (keepGlyphIds) {
+            var usedFds = new int[charStrings.Count];
+            for (int glyph = 0, used = 0; glyph < usedFds.Length; glyph++) {
+                // An empty glyph takes the dictionary of the glyph before it, so ranges stay long.
+                if (used < glyphs.Length && glyphs[used] == glyph) usedFds[glyph] = writtenFds[used++];
+                else usedFds[glyph] = usedFds[glyph - 1];
+            }
+            written = Enumerable.Range(0, charStrings.Count).ToArray();
+            writtenFds = usedFds;
+        }
+        var retained = new HashSet<int>(glyphs);
+
         byte[] nameIndex = Slice(cff, names.StartOffset, names.TotalLength);
         // Dictionaries are built (and their strings registered) before the String INDEX is laid out.
         BuildTopDict(cff, top, stringTable, registrySid, orderingSid, 0, 0, 0, 0, 0);
         BuildFdArray(cff, fontDictionaries, keptFds, stringTable, new List<byte[]>(keptFds.Select(static _ => Array.Empty<byte>())), new int[keptFds.Count]);
         byte[] stringIndex = BuildIndex(stringTable.Strings);
         byte[] globalSubrIndex = BuildSubrIndex(cff, globalSubrs, usedGlobal);
-        byte[] charset = BuildCharset(glyphs);
-        byte[] fdSelect = BuildFdSelect(glyphs.Select(glyph => newFdOfOld[fdOfGlyph[glyph]]).ToArray());
-        var programs = new List<byte[]>(glyphs.Length);
+        byte[] charset = BuildCharset(written);
+        byte[] fdSelect = BuildFdSelect(writtenFds);
+        var programs = new List<byte[]>(written.Length);
         int subsetProgramBytes = 0;
-        foreach (int glyph in glyphs) {
-            byte[] program = expandedAccents.TryGetValue(glyph, out byte[]? expanded) ? expanded
-                : PdfCffCharStringSubsetter.CopyObject(cff, charStrings.GetObject(glyph));
+        foreach (int glyph in written) {
+            byte[] program = !retained.Contains(glyph) ? EmptyGlyphProgram : expandedAccents.TryGetValue(glyph, out byte[]? expanded) ? expanded
+                : OfficeCffCharStringSubsetter.CopyObject(cff, charStrings.GetObject(glyph));
             programs.Add(program);
             subsetProgramBytes = checked(subsetProgramBytes + program.Length);
         }
@@ -187,7 +208,7 @@ internal static class PdfCffCidSubsetter {
         }
 
         // Fixed-width offsets make the Top DICT and FDArray sizes independent of the layout they describe.
-        byte[] topDict = BuildTopDict(cff, top, stringTable, registrySid, orderingSid, glyphs[glyphs.Length - 1] + 1, 0, 0, 0, 0);
+        byte[] topDict = BuildTopDict(cff, top, stringTable, registrySid, orderingSid, written[written.Length - 1] + 1, 0, 0, 0, 0);
         byte[] topIndex = BuildIndex(new List<byte[]> { topDict });
         int charsetOffset = 4 + nameIndex.Length + topIndex.Length + stringIndex.Length + globalSubrIndex.Length;
         int fdSelectOffset = charsetOffset + charset.Length;
@@ -201,7 +222,7 @@ internal static class PdfCffCidSubsetter {
             cursor = checked(cursor + privates[index].Length + (localSubrIndexes[index]?.Length ?? 0));
         }
         fdArrayIndex = BuildFdArray(cff, fontDictionaries, keptFds, stringTable, privates, privateOffsets);
-        topDict = BuildTopDict(cff, top, stringTable, registrySid, orderingSid, glyphs[glyphs.Length - 1] + 1, charsetOffset, charStringsOffset, fdArrayOffset, fdSelectOffset);
+        topDict = BuildTopDict(cff, top, stringTable, registrySid, orderingSid, written[written.Length - 1] + 1, charsetOffset, charStringsOffset, fdArrayOffset, fdSelectOffset);
         topIndex = BuildIndex(new List<byte[]> { topDict });
 
         using var output = new MemoryStream(cursor);
@@ -220,7 +241,7 @@ internal static class PdfCffCidSubsetter {
         }
         if (output.Length != cursor) throw new NotSupportedException("The compact CFF layout is inconsistent.");
         byte[] data = output.ToArray();
-        return PdfCffCharStringSubset.Subset(data, charStrings.Count, glyphs.Length, charStrings.Count - glyphs.Length,
+        return OfficeCffCharStringSubset.Subset(data, charStrings.Count, glyphs.Length, charStrings.Count - glyphs.Length,
             charStrings.DataLength, subsetProgramBytes, charStrings.TotalLength, charStringIndex.Length);
     }
 
@@ -232,7 +253,7 @@ internal static class PdfCffCidSubsetter {
         if (size < 0 || offset < 0 || offset > cff.Length - size) throw new NotSupportedException("The CFF Private DICT range is invalid.");
         List<DictEntry> privateEntries = ParseDict(cff, new CffObject(offset, size));
         DictEntry? subrs = Find(privateEntries, PrivateDictOperatorSubrs);
-        CffIndex localSubrs = subrs == null ? EmptyIndex() : PdfCffCharStringSubsetter.ReadIndex(cff, checked(offset + subrs.Value.Integer(0)));
+        CffIndex localSubrs = subrs == null ? EmptyIndex() : OfficeCffCharStringSubsetter.ReadIndex(cff, checked(offset + subrs.Value.Integer(0)));
         return new FontDictionary(entries, privateEntries, localSubrs);
     }
 
@@ -357,7 +378,7 @@ internal static class PdfCffCidSubsetter {
     private static byte[] BuildSubrIndex(byte[] cff, CffIndex subrs, bool[] used) {
         var objects = new List<byte[]>(subrs.Count);
         for (int index = 0; index < subrs.Count; index++) {
-            objects.Add(used[index] ? PdfCffCharStringSubsetter.CopyObject(cff, subrs.GetObject(index)) : ReturnProgram);
+            objects.Add(used[index] ? OfficeCffCharStringSubsetter.CopyObject(cff, subrs.GetObject(index)) : ReturnProgram);
         }
         return BuildIndex(objects);
     }
@@ -366,7 +387,7 @@ internal static class PdfCffCidSubsetter {
         if (objects.Count == 0) return new byte[] { 0, 0 };
         int length = 0;
         foreach (byte[] value in objects) length = checked(length + value.Length);
-        return PdfCffCharStringSubsetter.BuildIndex(objects.ToArray(), length);
+        return OfficeCffCharStringSubsetter.BuildIndex(objects.ToArray(), length);
     }
 
     private static List<DictEntry> ParseDict(byte[] data, CffObject dictionary) {
@@ -379,7 +400,7 @@ internal static class PdfCffCidSubsetter {
         while (offset < end) {
             int value = data[offset++];
             if (value >= 32 || value == 28 || value == 29 || value == 30 || value == 255) {
-                operands.Add(PdfCffCharStringSubsetter.ReadDictionaryNumber(data, ref offset, end, value));
+                operands.Add(OfficeCffCharStringSubsetter.ReadDictionaryNumber(data, ref offset, end, value));
                 continue;
             }
             int dictionaryOperator = value;
@@ -478,7 +499,7 @@ internal static class PdfCffCidSubsetter {
         internal int Map(int sid) {
             if (sid < StandardStringCount) return sid;
             if (_mapped.TryGetValue(sid, out int mapped)) return mapped;
-            mapped = Add(PdfCffCharStringSubsetter.CopyObject(_cff, _source.GetObject(sid - StandardStringCount)));
+            mapped = Add(OfficeCffCharStringSubsetter.CopyObject(_cff, _source.GetObject(sid - StandardStringCount)));
             _mapped[sid] = mapped;
             return mapped;
         }
