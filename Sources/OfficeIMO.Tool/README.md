@@ -553,9 +553,18 @@ All `convert`, `read`, `reader` and `agent convert` destinations are protected f
 officeimo reader folder ./documents --output-directory ./extracted --target json --continue-on-error
 ```
 
-`--format` selects the files written to the output directory. With
-`--continue-on-error`, the command publishes readable files individually and
-writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
+`--target` selects the files written to the output directory. The command writes
+each readable file as soon as it is done, so a damaged file or an interruption
+never costs the finished ones. Failed files are named on stderr and the command
+returns exit code 5. There is no file limit unless you set `--max-files`; a
+warning tells you when it leaves files out.
+
+To continue an interrupted export, run the same command with `--skip-existing`.
+It reads only the files that have no output yet. An output is skipped because it
+exists, so use `--force` instead when sources changed.
+
+With `--continue-on-error`, the command applies the tighter limits for untrusted
+files and writes an `officeimo.reader.folder-report.v1` JSON report to stdout. The report
 lists skipped inputs, incomplete extraction, and per-file read or output errors.
 
 Output and asset roots must be outside the input tree, and planned destinations

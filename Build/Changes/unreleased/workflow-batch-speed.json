@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Workflows"],
+  "description": "Batches with many files start and save much faster, because selected files are looked up once instead of for every output."
+}

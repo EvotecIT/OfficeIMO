@@ -84,7 +84,11 @@ Add other format handlers when those attachments are supported. Tree execution p
 
 When native text is available only as chunks, enrichment captures it in `chunk` blocks before adding OCR blocks. The original chunks and their structured evidence remain available.
 
-Candidate selection, materialized input bytes, newly accepted text, spans and span characters share their limits across all visited documents. The total engine-call deadline also spans the tree; local normalization and projection can finish after that deadline. Concurrent raw responses are retained only within the in-flight window and normalized in source order. Limit diagnostics and unresolved candidates remain visible. Document/depth limits preserve skipped subtrees and report them through `SkippedDocumentCount`. These bounds do not replace Reader's decoding limits or a provider's own process-memory limits.
+Candidate selection, materialized input bytes, newly accepted text, spans and span characters share their limits across all visited documents. The total engine-call deadline also spans the tree; local normalization and projection can finish after that deadline. Concurrent raw responses are retained only within the in-flight window and normalized in source order. Limit diagnostics and unresolved candidates remain visible, and text recognized before a limit is always kept.
+
+The defaults allow 10,000 pictures and 24 hours, so an ordinary long scan finishes. `CandidateTimeout` ends a call that hangs, and after three such calls in a row the remaining pictures are reported without calling the engine again. Lower `MaxCandidates` to cap the bill of a paid service.
+
+ Document/depth limits preserve skipped subtrees and report them through `SkippedDocumentCount`. These bounds do not replace Reader's decoding limits or a provider's own process-memory limits.
 
 `OfficeDocumentOcrProcessor` remains a per-document Reader processor. Use `ApplyOcrTreeAsync` after reading a container when the whole operation needs a shared budget and refreshed parent text. Reader JSON excludes binary payloads: materialize asset bytes again before executing OCR on a transported result.
 

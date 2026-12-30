@@ -28,10 +28,10 @@ cat report.docx | officeimo read - --name report.docx --target markdown
 
 ```shell
 officeimo reader folder ./contracts --output-directory ./contracts-md --target markdown
-officeimo reader folder ./archive --output-directory ./archive-json --target json --concurrency 4 --max-files 5000
+officeimo reader folder ./archive --output-directory ./archive-json --target json --concurrency 4 --skip-existing
 ```
 
-Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
+Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Files are written as they are finished, and a damaged source is reported without stopping the others. Existing files in the output folder are refused unless you add `--force` to replace them or `--skip-existing` to continue an interrupted run. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
 
 ## Inspect and extract archives
 

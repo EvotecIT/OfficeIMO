@@ -257,8 +257,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 
 var chunks = reader.EnumerateFolder("KnowledgeBase", new ReaderFolderOptions {
     Recurse = true,
-    DeterministicOrder = true,
-    MaxFiles = 500
+    DeterministicOrder = true
 }).ToList();
 ```
 
