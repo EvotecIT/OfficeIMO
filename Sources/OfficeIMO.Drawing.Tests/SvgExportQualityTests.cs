@@ -115,7 +115,7 @@ public sealed class SvgExportQualityTests {
         drawing.SvgTextAsPaths = paths;
         XElement svg = XElement.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
         XElement paint = Assert.Single(svg.Descendants().Where(element =>
-            element.Name.LocalName == (paths ? "path" : "text")));
+            element.Name.LocalName == (paths ? "path" : "text") && element.Attribute("stroke") != null));
         Assert.Equal("3 2", paint.Attribute("stroke-dasharray")?.Value);
         Assert.Equal("1.5", paint.Attribute("stroke-dashoffset")?.Value);
     }
@@ -202,7 +202,7 @@ public sealed class SvgExportQualityTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GlyphPathsRetainPerCharacterFontFallback(bool painted) {
+    public void GlyphPathsKeepPerCharacterFontFallback(bool painted) {
         var drawing = new OfficeDrawing(100, 40);
         drawing.Fonts.Add("Primary", ManagedTextShapingTestAssets.CreateFont('A'));
         drawing.Fonts.Add("Fallback", ManagedTextShapingTestAssets.CreateFont('A', 'B'));
@@ -210,9 +210,10 @@ public sealed class SvgExportQualityTests {
         if (painted) drawing.MarkLastTextAsPaintedGlyphs();
         Assert.Equal(2, drawing.Fonts.PlanFallbackRuns("AB", "Primary, Fallback").Count);
         string svg = Encoding.UTF8.GetString(drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = !painted }).Bytes);
-        Assert.Contains("<text", svg);
-        Assert.DoesNotContain("<path", svg);
-        Assert.Contains("data:font", svg);
+        // The setting outlines each character in its own face; painted glyphs alone keep one text run.
+        Assert.Equal(painted, svg.Contains("<text"));
+        Assert.Equal(painted ? 0 : 2, XElement.Parse(svg).Descendants().Count(element => element.Name.LocalName == "path"));
+        Assert.Equal(painted, svg.Contains("data:font"));
     }
 
     [Fact]
@@ -228,17 +229,6 @@ public sealed class SvgExportQualityTests {
         XElement path = Assert.Single(svg.Descendants().Where(element => element.Name.LocalName == "path"));
         Assert.Contains(path.Ancestors(), element => element.Attribute("clip-path") != null);
         Assert.DoesNotContain("data:font", markup);
-    }
-
-    [Fact]
-    public void GlyphPathOptionRetainsUnsupportedWrappedTextAndItsFont() {
-        var drawing = new OfficeDrawing(100, 40);
-        drawing.Fonts.Add("FixtureFont", ManagedTextShapingTestAssets.CreateFont('A'));
-        drawing.AddText("A", 2, 2, 90, 30, new OfficeFontInfo("FixtureFont", 14), wrapText: true);
-
-        string markup = Encoding.UTF8.GetString(drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true }).Bytes);
-        Assert.Contains("<text", markup);
-        Assert.Contains("data:font", markup);
     }
 
     [Fact]

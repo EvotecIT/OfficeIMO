@@ -258,21 +258,21 @@ internal sealed partial class OfficeRasterCanvas {
                     : OfficeTextDecorationStyle.None;
             if (resolvedUnderlineStyle == OfficeTextDecorationStyle.Single) {
                 double underlineY = top + (font.LineHeight(size) * 0.86D);
-                DrawLine(textX, underlineY, textX + resolvedAdvance, underlineY, decorationColor ?? color, Math.Max(1D, size / 16D));
+                DrawTextRunLine(textX, underlineY, resolvedAdvance, decorationColor ?? color, size);
             } else if (resolvedUnderlineStyle != OfficeTextDecorationStyle.None) {
                 DrawTextLineDecorations(textX, resolvedAdvance, top, font.LineHeight(size), decorationColor ?? color, 0D, 0D, 0D, resolvedUnderlineStyle, OfficeTextDecorationStyle.None, false, false);
             }
 
             if (resolvedStrikethroughStyle == OfficeTextDecorationStyle.Single) {
                 double strikeY = top + (font.LineHeight(size) * 0.52D);
-                DrawLine(textX, strikeY, textX + resolvedAdvance, strikeY, decorationColor ?? color, Math.Max(1D, size / 16D));
+                DrawTextRunLine(textX, strikeY, resolvedAdvance, decorationColor ?? color, size);
             } else if (resolvedStrikethroughStyle != OfficeTextDecorationStyle.None) {
                 DrawTextLineDecorations(textX, resolvedAdvance, top, font.LineHeight(size), decorationColor ?? color, 0D, 0D, 0D, OfficeTextDecorationStyle.None, resolvedStrikethroughStyle, false, false);
             }
             return;
         }
 
-        if (_textInkObserver != null) { _textInkObserver(null); return; }
+        if (_textInkObserver != null) { ReportTextInk(null, color); return; }
         DrawFallbackText(
             value,
             x,
@@ -289,6 +289,12 @@ internal sealed partial class OfficeRasterCanvas {
             strikethroughStyle,
             decorationColor,
             baselineFontSize);
+    }
+
+    private void DrawTextRunLine(double x, double y, double width, OfficeColor color, double fontSize) {
+        double thickness = Math.Max(1D, fontSize / 16D);
+        if (!CaptureDecorationLine(new OfficePoint(x, y), new OfficePoint(x + width, y), color, thickness))
+            DrawLine(x, y, x + width, y, color, thickness);
     }
 
     private void DrawTextLineDecorations(
@@ -350,7 +356,7 @@ internal sealed partial class OfficeRasterCanvas {
                 double waveY = y + (Math.Sin(offset * Math.PI * 2D / wavelength) * Math.Max(1D, thickness));
                 points.Add(TransformFramePoint(new OfficePoint(x + offset, waveY), rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical));
             }
-            if (!CaptureDecorationWave(points, thickness)) DrawPolyline(points, color, thickness);
+            if (!CaptureDecorationWave(points, color, thickness)) DrawPolyline(points, color, thickness);
             return;
         }
 
@@ -358,11 +364,11 @@ internal sealed partial class OfficeRasterCanvas {
         OfficePoint end = TransformFramePoint(new OfficePoint(x + width, y), rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
         if (style == OfficeTextDecorationStyle.Dashed) {
             double dash = Math.Max(2D, fontHeight * 0.22D), gap = Math.Max(1D, fontHeight * 0.12D);
-            if (!CaptureDecorationLine(start, end, thickness, dash, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, dash, gap);
+            if (!CaptureDecorationLine(start, end, color, thickness, dash, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, dash, gap);
         } else if (style == OfficeTextDecorationStyle.Dotted) {
             double gap = Math.Max(thickness, fontHeight * 0.12D);
-            if (!CaptureDecorationLine(start, end, thickness, thickness, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, thickness, gap);
-        } else if (!CaptureDecorationLine(start, end, thickness)) {
+            if (!CaptureDecorationLine(start, end, color, thickness, thickness, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, thickness, gap);
+        } else if (!CaptureDecorationLine(start, end, color, thickness)) {
             DrawLine(start.X, start.Y, end.X, end.Y, color, thickness);
         }
     }

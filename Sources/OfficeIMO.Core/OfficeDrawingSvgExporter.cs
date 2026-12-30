@@ -133,10 +133,10 @@ internal static partial class OfficeDrawingSvgExporter {
                     AppendShape(sb, drawingShape, fillGradientId, strokeGradientId, shapeClipPathId, idPrefix, ref clipPathId);
                     break;
                 case OfficeDrawingText drawingText:
-                    AppendText(sb, drawingText, textMetrics, idPrefix, ref clipPathId, textAsPaths, fontUsage);
+                    AppendText(sb, drawingText, textMetrics, idPrefix, ref clipPathId, textAsPaths, fontUsage, rasterOptions);
                     break;
                 case OfficeDrawingRichText drawingRichText:
-                    AppendRichText(sb, drawingRichText, textMetrics, fontUsage);
+                    AppendRichText(sb, drawingRichText, textMetrics, textAsPaths, fontUsage, rasterOptions);
                     break;
                 case OfficeDrawingImage drawingImage:
                     string? imageClipPathId = drawingImage.Projection.HasCrop

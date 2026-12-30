@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Pictures of PDF pages draw the outline of stroked text whose width the PDF doesn't state. Before, such text was only filled.",
+  "pr": 5205
+}

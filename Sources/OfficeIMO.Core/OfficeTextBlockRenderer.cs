@@ -327,6 +327,7 @@ internal static partial class OfficeTextBlockRenderer {
                 if (segment.TabLinePaint != null) DrawRasterTabLineLeader(canvas, segment.TabLinePaint, cursor, renderedBaseline,
                     rotationDegrees, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
                 using var preparedScope = canvas.PushPreparedShaping(segment.PreparedShaping);
+                using var segmentScope = canvas.PushCapturedTextSegment(segment);
                 canvas.DrawTextLineWithFeatures(segment.KerningFeatures,
                     segment.Text,
                     cursor,
@@ -423,6 +424,12 @@ internal static partial class OfficeTextBlockRenderer {
         }
 
         double height = ResolveRichTextSegmentBackgroundHeight(segment);
+        if (canvas.CapturesTextPaint) {
+            canvas.FillTextShape(new[] {
+                CreateTransformedTextRectangle(x, top, segment.Width, height, rotationDegrees, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical)
+            }, segment.BackgroundColor.Value);
+            return;
+        }
         if (Math.Abs(rotationDegrees) <= 0.000001D && !flipHorizontal && !flipVertical) {
             canvas.FillRectangle(x, top, segment.Width, height, segment.BackgroundColor.Value);
             return;

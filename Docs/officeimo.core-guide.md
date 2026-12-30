@@ -1044,7 +1044,7 @@ Managed decoding accepts ASCII and binary PBM/PGM/PPM, including sixteen-bit PGM
 
 SVG keeps non-interpolated images as embedded rasters with pixelated sampling hints. Crop, placement, opacity, and source-decoder policy stay with the shared Drawing pipeline. Pixel dimensions use the raster rounding rule; mask transfer tables and text outline strokes retain their paint semantics.
 
-Use registered font bytes and `SvgTextAsPaths` when eligible text should travel as outlines:
+Use registered font bytes and `SvgTextAsPaths` when text should travel as outlines:
 
 ```csharp
 var drawing = new OfficeDrawing(400, 100);
@@ -1058,7 +1058,7 @@ var svg = drawing.ToImage(new OfficeImageExportOptions {
 File.WriteAllBytes("preview.svg", svg.Bytes);
 ```
 
-The option supports single-line horizontal ASCII text with one resolved outline face. Wrapped, decorated, vertical, complex-script, color-glyph, and mixed-font fallback runs retain `<text>` and their required fonts. Supported already-painted runs use outlines automatically. Outlines retain logical accessibility labels, but are not selectable SVG text. Fonts unused by retained text are omitted; retained font programs are not subsetted. Independent SVG and raster text placement and antialiasing can still differ.
+The outlines have the line breaks and positions of the raster output, also for wrapped, decorated, vertical, rich, mixed-font and complex-script text. A text block stays `<text>` with its required fonts when a character has no outline in a registered font, when it uses a picture glyph, or when its script cannot be shaped. Outlines retain logical accessibility labels and links, but are not selectable SVG text. Supported already-painted runs use outlines automatically. Fonts unused by retained text are omitted, and the others are reduced to the glyphs the text needs.
 
 ### Choose lossless or lossy WebP
 
