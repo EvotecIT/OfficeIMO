@@ -38,7 +38,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         OfficeImageExportResult result = sheet.ToImages(
             new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Png,
-                Scope = ExcelImageExportScope.Range, Range = "A1:D4", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4", DefaultColumnWidth = OfficeLength.Pixels(64), Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual,
                 TextShapingProvider = new RecordingShaper(), TextShapingLanguage = "ar-SA"
             })[0];
 

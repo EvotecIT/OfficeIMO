@@ -56,14 +56,17 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        internal bool TryReadDrawingAnchors(BiffRecord record, out LegacyXlsDrawingRecord? drawingRecord) {
+        /// <summary>Queues the anchors of a drawing record. Its images count only here when the caller keeps <paramref name="drawingRecord"/>.</summary>
+        internal bool TryReadDrawingAnchors(BiffRecord record, out LegacyXlsDrawingRecord? drawingRecord, bool countImages = false) {
             drawingRecord = null;
-            if (BiffDrawingMetadataReader.TryRead(record, _sheet.Name, out LegacyXlsDrawingRecord? parsedRecord, _decodedImageBudget) && parsedRecord!.AnchorEntries.Count > 0) {
+            LegacyXlsDecodedImageBudget? budget = _decodedImageBudget?.Copy();
+            if (BiffDrawingMetadataReader.TryRead(record, _sheet.Name, out LegacyXlsDrawingRecord? parsedRecord, budget) && parsedRecord!.AnchorEntries.Count > 0) {
                 if (!_drawingAnchorRecordOffsets.Add(record.Offset)) {
                     drawingRecord = parsedRecord;
                     return false;
                 }
 
+                if (countImages && budget != null) _decodedImageBudget!.Consume(_decodedImageBudget.RemainingBytes - budget.RemainingBytes);
                 drawingRecord = parsedRecord;
                 foreach (LegacyXlsDrawingAnchor anchor in parsedRecord.AnchorEntries) {
                     _pendingAnchors.Enqueue(anchor);

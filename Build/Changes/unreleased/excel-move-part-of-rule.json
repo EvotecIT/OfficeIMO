@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5170,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Moving a range that holds only some cells of a data validation or conditional format no longer fails. The moved cells and the cells that stay both keep the rule, and every cell keeps comparing with the same cells as before."
+}

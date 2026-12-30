@@ -1,0 +1,186 @@
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.Pdf;
+using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
+using X = DocumentFormat.OpenXml.Spreadsheet;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Columns and rows without a size of their own, in images and PDF files and under the drawings on them.</summary>
+public sealed class ExcelDefaultCellSizeTests {
+    // Excel shows these columns 64 pixels wide.
+    [Theory]
+    [InlineData("Calibri", 11, 15)]
+    [InlineData("Aptos Narrow", 11, 14.5)]
+    [InlineData("Arial", 10, 12.75)]
+    public void ColumnsAndRowsFollowTheFontAndTheSheet(string font, double size, double rowHeight) {
+        using ExcelDocument document = Workbook(font, size, rowHeight);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].Range("A1:C3").CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        Assert.All(image.Columns, column => Assert.Equal(64D, column.Width));
+        Assert.All(image.Rows, row => Assert.Equal(rowHeight * 96D / 72D, row.Height, 6));
+    }
+
+    [Theory]
+    [InlineData("Aptos", 11)]
+    [InlineData("Arial", 20)]
+    public void ADrawingFarToTheRightStaysOnItsCell(string font, double size) {
+        using ExcelDocument document = Workbook(font, size, 22.5);
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelShape first = sheet.AddShape("A1:B2", new ExcelShapeOptions { Name = "First" });
+        ExcelShape last = sheet.AddShape("Z30:AA31", new ExcelShapeOptions { Name = "Last" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { first, last }, "Both");
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:AB35").CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        ExcelVisualDrawingObject shape = image.DrawingObjects.Single(item => item.Name == "Last");
+        Assert.Equal(image.Columns.Single(column => column.Index == 26).X, shape.X, 0);
+        Assert.InRange(shape.Y - image.Rows.Single(row => row.Index == 30).Y, -1D, 1D);
+    }
+
+    // Excel for Mac stores a base width of ten characters: 80 pixels with digits of seven, the width used for a missing font.
+    // A width stored for the column comes first, also when Excel did not mark it as set by hand.
+    [Theory]
+    [InlineData(null, 80)]
+    [InlineData(12D, 84)]
+    public void ImagesAndPdfFilesUseTheStoredWidthsWithoutTheFont(double? columnWidth, double pixels) {
+        using ExcelDocument document = Workbook("Missing Font 28b06c8d", 11, 16, baseWidth: 10, columnWidth: columnWidth);
+
+        Assert.Equal(pixels, document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions { DefaultColumnWidth = OfficeLength.Pixels(30) }).Columns[0].Width);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(pixels * 72D / 96D, letters.Single(letter => letter.Value == "R").StartBaseLine.X - letters.Single(letter => letter.Value == "L").StartBaseLine.X, 1);
+    }
+
+    [Fact]
+    public void ASizeChosenForTheImageMovesCellsAndDrawingsTogether() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.AddShape("H10:I11", new ExcelShapeOptions { Name = "Shape" });
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:J12").CreateVisualSnapshot(new ExcelImageExportOptions {
+            DefaultColumnWidth = OfficeLength.Pixels(90), DefaultRowHeight = OfficeLength.Pixels(30)
+        });
+
+        ExcelVisualDrawingObject shape = Assert.Single(image.DrawingObjects);
+        Assert.Equal((7 * 90D, 9 * 30D, 180D, 60D), (shape.X, shape.Y, shape.Width, shape.Height));
+    }
+
+    [Fact]
+    public void GroupedShapesFollowTheFontsOfTheImage() {
+        const string family = "Missing Font 28b06c8d";
+        using ExcelDocument document = Workbook(family, 20, 26);
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelShape first = sheet.AddShape("A1:B2", new ExcelShapeOptions { Name = "First" });
+        ExcelShape last = sheet.AddShape("E3:F4", new ExcelShapeOptions { Name = "Last" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { first, last }, "Both");
+        var options = new ExcelImageExportOptions();
+        options.Fonts.Add(family, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:H8").CreateVisualSnapshot(options);
+
+        Assert.NotEqual(64D, image.Columns[0].Width);
+        ExcelVisualDrawingObject shape = image.DrawingObjects.Single(item => item.Name == "Last");
+        Assert.Equal((image.Columns[4].X, 2 * image.Columns[0].Width), (shape.X, shape.Width));
+    }
+
+    // Excel stores the height of a row it fitted without marking it as set by hand, and places drawings by it.
+    [Fact]
+    public void AChartIsAsHighAsTheRowsUnderItAndStaysInTheImage() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15, chartOverFittedRow: true);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions {
+            DefaultColumnWidth = OfficeLength.Pixels(150), DefaultRowHeight = OfficeLength.Pixels(60)
+        });
+
+        ExcelVisualChart shown = Assert.Single(image.Charts);
+        Assert.Equal((5 * 150D, 5 * 60D + 28D), (shown.Width, shown.Height));
+        Assert.True(image.Columns.Count >= 5 && image.Rows.Count >= 6);
+    }
+
+    // Turned by 40 degrees, the picture of 450 by 40 pixels reaches 160 pixels above and below its centre at 200 pixels.
+    [Fact]
+    public void ATurnedPictureStaysInTheImage() {
+        using ExcelDocument document = ExcelDocument.Load(TurnedPicture());
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions { DefaultColumnWidth = OfficeLength.Pixels(150) });
+
+        ExcelVisualImage picture = Assert.Single(image.Images);
+        Assert.Equal((450D, 40D), (picture.Width, picture.Height));
+        Assert.True(image.Rows[image.Rows.Count - 1].Y + image.Rows[image.Rows.Count - 1].Height >= 359D);
+    }
+
+    [Theory]
+    [InlineData("3", "2147483646")]
+    [InlineData("2147483646", "11")]
+    public void ATurnedPictureThatEndsOutsideTheSheetIsMeasuredByItsStoredSize(string endColumn, string endRow) {
+        MemoryStream stream = TurnedPicture();
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            Xdr.ToMarker end = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!.Descendants<Xdr.ToMarker>().Single();
+            end.ColumnId = new Xdr.ColumnId(endColumn);
+            end.RowId = new Xdr.RowId(endRow);
+        }
+        stream.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(stream);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions());
+
+        Assert.InRange(image.Rows.Count, 11, 100);
+        Assert.InRange(image.Columns.Count, 1, 100);
+    }
+
+    private static MemoryStream TurnedPicture() {
+        var stream = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.CellValue(1, 1, "L");
+            sheet.AddImage("A10:C11", Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="),
+                new ExcelImageOptions { Rotation = 40, Placement = ExcelDrawingPlacement.MoveAndSize });
+            created.Save(stream);
+        }
+        stream.Position = 0;
+        return stream;
+    }
+
+    private static ExcelDocument Workbook(string font, double size, double rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
+        var stream = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.CellValue(1, 1, "L");
+            sheet.CellValue(1, 2, "R");
+            if (chartOverFittedRow) {
+                sheet.CellValue(2, 1, "Heading");
+                sheet.CellValue(2, 2, 4);
+                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 1, Column = 1 });
+            }
+            created.Save(stream);
+        }
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            X.Font first = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
+            first.RemoveAllChildren();
+            first.Append(new X.FontSize { Val = size }, new X.FontName { Val = font });
+            X.Worksheet worksheet = package.WorkbookPart.WorksheetParts.First(part => part.Worksheet!.Descendants<X.Cell>().Any(cell => cell.CellReference == "B1")).Worksheet!;
+            worksheet.RemoveAllChildren<X.SheetFormatProperties>();
+            var format = new X.SheetFormatProperties { DefaultRowHeight = rowHeight };
+            if (baseWidth is uint characters) format.BaseColumnWidth = characters;
+            worksheet.InsertBefore(format, worksheet.GetFirstChild<X.SheetData>());
+            if (columnWidth is double width) worksheet.InsertBefore(new X.Columns(new X.Column { Min = 1U, Max = 1U, Width = width }), worksheet.GetFirstChild<X.SheetData>());
+            if (chartOverFittedRow) {
+                worksheet.Descendants<X.Row>().Single(row => row.RowIndex! == 2U).Height = 21D;
+                Xdr.WorksheetDrawing drawing = worksheet.WorksheetPart!.DrawingsPart!.WorksheetDrawing!;
+                var frame = drawing.Descendants<Xdr.GraphicFrame>().Single();
+                drawing.RemoveAllChildren();
+                frame.Remove();
+                drawing.Append(new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(new Xdr.ColumnId("5"), new Xdr.ColumnOffset("0"), new Xdr.RowId("6"), new Xdr.RowOffset("0")),
+                    frame, new Xdr.ClientData()));
+            }
+        }
+        stream.Position = 0;
+        return ExcelDocument.Load(stream);
+    }
+}

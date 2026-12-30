@@ -66,15 +66,40 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     continue;
                 }
 
-                batch.Add(new GoogleSheetsAddConditionalFormatRuleRequest {
-                    SheetName = sheet.Name,
-                    A1Range = rule.Range,
-                    Index = index++,
-                    ConditionType = conditionType,
-                    Values = values,
-                    Format = BuildConditionalFormat(rule, report, sheet.Name),
-                });
+                GoogleSheetsCellStyle format = BuildConditionalFormat(rule, report, sheet.Name);
+                foreach ((string range, IReadOnlyList<string> rangeValues) in SplitConditionalRule(sheet, rule.Range, conditionType, values)) {
+                    batch.Add(new GoogleSheetsAddConditionalFormatRuleRequest {
+                        SheetName = sheet.Name,
+                        A1Range = range,
+                        Index = index++,
+                        ConditionType = conditionType,
+                        Values = rangeValues,
+                        Format = format,
+                    });
+                }
             }
+        }
+
+        private static string[] SplitAreas(string range) => ExcelSheet.GetDisjointAreas(range);
+
+        /// <summary>
+        /// Gives the ranges and values to send for a rule. Excel's relative references count from the top left corner of the
+        /// rectangle around all areas. The area that starts there goes first; without one, each area gets a rule of its own.
+        /// </summary>
+        private static IEnumerable<(string Range, IReadOnlyList<string> Values)> SplitConditionalRule(
+            ExcelSheet sheet, string range, string conditionType, IReadOnlyList<string> values) {
+            string[] areas = SplitAreas(range);
+            range = string.Join(" ", areas);
+            if (areas.Length < 2 || !ExcelSheet.TryGetRuleOrigin(range, out var origin)) return new[] { (range, values) };
+            var starts = areas.Select(static area => ExcelSheet.TryGetRuleOrigin(area, out var start) ? start : default).ToArray();
+            int first = Array.IndexOf(starts, origin);
+            if (first >= 0) return new[] { (string.Join(" ", areas.Skip(first).Take(1).Concat(areas.Where((_, index) => index != first))), values) };
+            if (conditionType != "CUSTOM_FORMULA" && !conditionType.StartsWith("NUMBER_", StringComparison.Ordinal)) return new[] { (range, values) };
+            string[][] moved = starts.Select(start => values.Select(value => value.StartsWith("=", StringComparison.Ordinal)
+                ? "=" + sheet.RebaseRuleFormula(value.Substring(1), origin, start)
+                : sheet.RebaseRuleFormula(value, origin, start)).ToArray()).ToArray();
+            return moved.All(item => item.SequenceEqual(values)) ? new[] { (range, values) }
+                : areas.Select((area, index) => (area, (IReadOnlyList<string>)moved[index])).ToArray();
         }
 
         /// <summary>Native AARRGGBB text for a literal color; null for missing colors and unresolved theme roles.</summary>
@@ -123,12 +148,17 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 values = Array.Empty<string>();
             } else if (type.Equals("DuplicateValues", StringComparison.OrdinalIgnoreCase)) {
                 conditionType = "CUSTOM_FORMULA";
-                values = new[] { $"=COUNTIF({AbsoluteRange(rule.Range)},{FirstCell(rule.Range)})>1" };
+                values = new[] { $"={CountInAreas(rule.Range)}>1" };
             } else if (type.Equals("UniqueValues", StringComparison.OrdinalIgnoreCase)) {
                 conditionType = "CUSTOM_FORMULA";
-                values = new[] { $"=COUNTIF({AbsoluteRange(rule.Range)},{FirstCell(rule.Range)})=1" };
+                values = new[] { $"={CountInAreas(rule.Range)}=1" };
             }
             return conditionType.Length > 0;
+        }
+
+        private static string CountInAreas(string range) {
+            string cell = ExcelSheet.TryGetRuleOrigin(range, out var origin) ? ExcelA1.CellReference(origin.Row, origin.Column) : FirstCell(range);
+            return string.Join("+", SplitAreas(range).Select(area => $"COUNTIF({AbsoluteRange(area)},{cell})"));
         }
 
         private static string AbsoluteRange(string range) {
@@ -142,7 +172,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             string normalized = value.Replace("$", string.Empty);
             if (!ExcelA1.TryParseRange(normalized, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                return range;
+                (firstRow, firstColumn) = ExcelA1.ParseCellRef(normalized);
+                return firstRow > 0 && firstColumn > 0 ? prefix + "$" + ExcelA1.ColumnIndexToLetters(firstColumn) + "$" + firstRow.ToString(CultureInfo.InvariantCulture) : range;
             }
 
             return prefix

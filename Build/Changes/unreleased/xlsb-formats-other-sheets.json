@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5170,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Conditional formats that refer to another sheet can now be saved from XLSX as XLSB, including color scales, icon sets and data bars. They are written as Excel 2010 rules, as Excel does."
+}

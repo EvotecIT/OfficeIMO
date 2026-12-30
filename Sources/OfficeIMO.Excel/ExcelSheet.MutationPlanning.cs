@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
             ExcelCellShiftDirection? cellShiftDirection = null,
             Func<ExcelReference, ExcelReference?>? capacityTransform = null,
             ExcelFormulaAxisShift? plainFormulaShift = null,
-            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
+            Func<OfficeXmlNode, string, IReadOnlyList<(int Row, int Column)>>? firstRuleCell = null) {
             ValidateA1MutationReferenceMode(operation);
             _excelDocument.ValidateMutationReferencesCanBeRewritten(
                 this,

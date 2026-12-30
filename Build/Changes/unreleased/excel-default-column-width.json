@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "pr": 5180,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Worksheet images give columns without a stated width the width of the workbook font and rows the default height of the sheet, as Excel does, so shapes, pictures and charts stay on their cells. With Aptos 11 such a column is 72 instead of 64 pixels wide where the font is installed, while Calibri 11 and Aptos Narrow 11 stay at 64; set `DefaultColumnWidth` in `ExcelImageExportOptions` to keep a fixed width."
+}

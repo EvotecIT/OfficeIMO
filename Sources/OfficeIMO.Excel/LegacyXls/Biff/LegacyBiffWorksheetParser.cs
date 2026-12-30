@@ -65,6 +65,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var chartMetadataState = new BiffChartMetadataReaderState();
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
             var transientPayloads = new Dictionary<int, byte[]>();
+            // The images of a drawing count when it is complete, also where the file ends before that.
+            void CompletePendingDrawing() =>
+                drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             while (offset < workbookStream.Length) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > workbookStream.Length) {
@@ -74,6 +77,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         "The worksheet stream ended inside a record header.",
                         sheetName: sheet.Name,
                         recordOffset: offset));
+                    CompletePendingDrawing();
                     return;
                 }
 
@@ -88,6 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         sheetName: sheet.Name,
                         recordOffset: offset,
                         recordType: type));
+                    CompletePendingDrawing();
                     return;
                 }
 
@@ -749,7 +754,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             }
 
                             if (type == (ushort)BiffRecordType.Drawing
-                                && commentState.TryReadDrawingAnchors(record, out LegacyXlsDrawingRecord? commentDrawingRecord)) {
+                                && commentState.TryReadDrawingAnchors(record, out LegacyXlsDrawingRecord? commentDrawingRecord, countImages: true)) {
                                 drawingRecords.Add(commentDrawingRecord!);
                                 break;
                             }
