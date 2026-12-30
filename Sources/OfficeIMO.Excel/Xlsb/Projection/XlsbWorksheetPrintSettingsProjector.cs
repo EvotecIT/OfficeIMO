@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             return result;
         }
 
-        private static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbPageMargins source) {
+        internal static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbPageMargins source) {
             OfficeXmlNode result = XlsbWorksheetMarkup.Create(worksheet, Margins);
             result.SetDoubleAttribute("left", source.Left);
             result.SetDoubleAttribute("right", source.Right);
@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             return result;
         }
 
-        private static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbHeaderFooter source) {
+        internal static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbHeaderFooter source) {
             OfficeXmlNode result = XlsbWorksheetMarkup.Create(worksheet, Headers);
             result.SetBooleanAttribute("differentOddEven", source.DifferentOddEven);
             result.SetBooleanAttribute("differentFirst", source.DifferentFirst);

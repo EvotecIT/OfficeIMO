@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb;
@@ -41,14 +42,15 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
-    public void Changed_chart_sheets_are_rejected_before_destination_changes() {
+    public void A_changed_chart_sheet_is_written_over_its_native_records() {
         using var document = ExcelDocument.Load(Fixture);
         ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
-        byte[] sentinel = { 1, 2, 3, 4 };
-        using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
-        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
-        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-package-part");
-        Assert.Equal(sentinel, destination.ToArray());
+        document.Sheets[0].AddChart(OfficeChartType.Line, "A1:B3", new ExcelChartOptions { ChartSheetName = "Added" });
+        using var reloaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.Equal("ChangedHost", ChildNamed(ExcelPartRef.ChartsheetParts(reloaded).First().Root, "sheetPr").Attribute("codeName"));
+        // A chart sheet of a macro workbook has a document module, like a worksheet.
+        string? added = ChildNamed(reloaded.ChartSheets.Single(sheet => sheet.Name == "Added").Part.Root, "sheetPr").Attribute("codeName");
+        Assert.Contains(reloaded.GetVbaProject()!.Modules, module => module.Name == added);
     }
 
     [Fact]

@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static void WriteColor(Stream output, OfficeXmlNode color, string sheetName) {
+        internal static void WriteColor(Stream output, OfficeXmlNode color, string sheetName) {
             byte type = 0;
             // Excel stores 64 for the automatic color and 255 beside an RGB value.
             byte index = 64;

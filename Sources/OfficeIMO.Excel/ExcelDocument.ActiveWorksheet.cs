@@ -110,8 +110,9 @@ namespace OfficeIMO.Excel {
                         tab => tab.Attribute(OfficeXmlNamespaces.Relationships, "id") == entry.RelationshipId
                             && tab.UInt32Attribute("sheetId") == entry.SheetId, id => {
                         string? partName = package.GetRelationshipTarget(workbookPartName, id);
-                        if (partName == null || !string.Equals(package.GetContentType(partName), WorksheetContentType, StringComparison.OrdinalIgnoreCase))
-                            return default;
+                        if (partName == null) return default;
+                        if (string.Equals(package.GetContentType(partName), ChartsheetContentType, StringComparison.OrdinalIgnoreCase)) return SelectedChartSheet(ReadPartRoot(package, partName));
+                        if (!string.Equals(package.GetContentType(partName), WorksheetContentType, StringComparison.OrdinalIgnoreCase)) return default;
                         return ReadPartRoot(package, partName);
                     });
                     return true;
@@ -122,8 +123,9 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode sheetElement = sheet.SheetEntryMarkup;
                 ApplyActiveWorksheet(workbookPart.Root, tab => tab.Equals(sheetElement), id => {
                     ExcelPartRef part = workbookPart.GetPartById(id);
-                    if (part.Kind != ExcelPartKind.Worksheet) return default;
-                    OfficeXmlNode worksheet = part.Root;
+                    if (part.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.Chartsheet)) return default;
+                    OfficeXmlNode worksheet = part.Kind == ExcelPartKind.Chartsheet ? SelectedChartSheet(part.Root) : part.Root;
+                    if (worksheet.IsNone && part.Kind == ExcelPartKind.Chartsheet) return default;
                     if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
                     updatedWorksheets.Add(part);
                     return worksheet;
@@ -133,6 +135,12 @@ namespace OfficeIMO.Excel {
                 MarkPackageDirty();
             });
         }
+
+        private const string ChartsheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml";
+
+        // Only a selected chart sheet changes: left selected, it would form a group with the new active tab.
+        private static OfficeXmlNode SelectedChartSheet(OfficeXmlNode chartSheet) =>
+            chartSheet.Child(ActiveWorksheetNamespace, "sheetViews").Child(ActiveWorksheetNamespace, "sheetView").Attribute("tabSelected") is "1" or "true" ? chartSheet : default;
 
         private static void ApplyActiveWorksheet(OfficeXmlNode workbook, Predicate<OfficeXmlNode> isActive, Func<string, OfficeXmlNode> getWorksheet) {
             if (workbook.Child(ActiveWorksheetNamespace, "sheets").IsNone)

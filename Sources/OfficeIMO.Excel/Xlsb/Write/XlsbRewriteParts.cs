@@ -159,6 +159,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
+        /// <summary>Lets go of the parts that only the removed part <paramref name="owner"/> refers to. Parts that others use stay.</summary>
+        internal void Release(string owner) => ReleaseTargets(owner, XlsbWorksheetPackageParts.RelationshipPartName(owner), static _ => true);
+
         /// <summary>Deletes the parts that lost their last reference and declares the types of the new ones.</summary>
         internal void Complete() {
             string[] unreachable = FindUnreachable();

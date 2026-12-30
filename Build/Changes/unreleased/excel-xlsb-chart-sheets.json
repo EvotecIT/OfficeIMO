@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 5202,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving as XLSB keeps chart sheets, the newer chart types (waterfall, treemap, sunburst, histogram, box and whisker, funnel and map) and SmartArt, in new workbooks, XLSX files saved as XLSB and edited XLSB files. Chart sheets keep their tab color, zoom, protection, page setup, headers and names. Renaming a worksheet also updates the newer charts that use its cells, and removing a sheet from a loaded XLSB file removes its drawings, pictures and charts from the file."
+}

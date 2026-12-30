@@ -22,12 +22,10 @@ internal sealed class XlsbRelatedPartProjector {
         const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
         ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.Chartsheet);
-        string id = source.DrawingRelationshipId!;
-        var drawing = source.Relationships[id];
-        Copy(part, XlsbPackagePartReader.ResolveTarget(source.PartName!, drawing.Target), drawing.Type, id);
+        foreach ((string id, string partName, string type) in XlsbOwnedWorksheetMarkup.ChartSheetParts(source)) Copy(part, partName, type, id);
         OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "chartsheet");
         var chartsheet = new OfficeXmlNode(tree, tree.Root);
-        XlsbOwnedWorksheetMarkup.WriteChartSheetMarkup(chartsheet, source.ChartCodeName, tabSelected: false, id);
+        XlsbOwnedWorksheetMarkup.WriteChartSheetMarkup(chartsheet, source, source.TabSelected == true);
         part.Feed(chartsheet.OuterXmlPreservingMarkup());
 
         OfficeXmlNode root = workbook.Root;
@@ -68,6 +66,15 @@ internal sealed class XlsbRelatedPartProjector {
         foreach ((_, string type, string partName) in workbook.RichValueParts) {
             ExcelPartRef part = ExcelPartRef.Workbook(document).Parts.Select(static pair => pair.Part).FirstOrDefault(part => part.NormalizedRelationshipType == type);
             if (workbook.CarriedRichValues != null && part.Exists) MapGraph(workbook, partName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+        foreach ((string name, _, ExcelPartRef part) in Write.XlsbTabOrder.Read(document)) {
+            XlsbSheet? source = workbook.Sheets.FirstOrDefault(item => item.IsChartSheet && item.Name == name);
+            if (source == null || part.Kind != ExcelPartKind.Chartsheet) continue;
+            // The settings of the chart sheet name its parts by id; look them up in the document's own markup.
+            foreach ((_, string partName, string type) in XlsbOwnedWorksheetMarkup.ChartSheetParts(source)) {
+                ExcelPartRef target = part.Parts.Select(static pair => pair.Part).FirstOrDefault(item => item.NormalizedRelationshipType == type);
+                if (target.Exists) MapGraph(workbook, partName, target, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            }
         }
         foreach (XlsbSheet source in workbook.Worksheets) {
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
@@ -245,6 +252,8 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == OfficeRelationships + "chart" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chart+xml") return owner.AddNewPart(ExcelPartKind.Chart, id);
         if (type == OfficeRelationships + "chartUserShapes" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml") return owner.AddNewPart(ExcelPartKind.ChartDrawing, id);
         if (type == OfficeRelationships + "vmlDrawing" && contentType == "application/vnd.openxmlformats-officedocument.vmlDrawing") return owner.AddNewPart(ExcelPartKind.VmlDrawing, id);
+        if (type == ExcelPackagePartTypes.RelationshipTypeOf(ExcelPartKind.ExtendedChart) && contentType == "application/vnd.ms-office.chartex+xml") return owner.AddNewPart(ExcelPartKind.ExtendedChart, id);
+        if (type == Write.XlsbWorksheetPrinterSettings.RelationshipType) return owner.AddBinaryPart(ExcelPartKind.PrinterSettings, contentType, id!);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartStyle" && contentType == "application/vnd.ms-office.chartstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartStyle, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle" && contentType == "application/vnd.ms-office.chartcolorstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartColorStyle, id);
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);

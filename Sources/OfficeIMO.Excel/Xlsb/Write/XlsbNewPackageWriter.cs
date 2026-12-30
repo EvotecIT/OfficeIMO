@@ -44,7 +44,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var partNames = new XlsbPartNameAllocator(Enumerable.Range(0, sheets.Length).Select(WorksheetPartName)
                 .Concat(new[] { "xl/workbook.bin", "xl/styles.bin", "xl/sharedStrings.bin", "xl/theme/theme1.xml" }));
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
-            XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
+            // CreateWorkbookRelationships numbers its own ids from rId1: worksheets, styles, shared strings and theme.
+            var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
+                Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            XlsbTabOrder tabs = WriteChartSheets(document, sheets, workbookParts, Math.Max(1, remainingBytes), cancellationToken);
+            remainingBytes -= workbookParts.Parts.Sum(static part => part.Content.LongLength);
+            XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames, tabs);
             bool hasDynamicArrays = false;
             var richValues = new XlsbRichValueTable(document);
             XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
@@ -92,16 +97,33 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
-            // CreateWorkbookRelationships numbers its own ids from rId1: worksheets, styles, shared strings and theme.
-            var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
-                Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
             formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
             IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
             richValues.AppendParts(workbookParts, hasDynamicArrays);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList);
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList, tabs);
+        }
+
+        /// <summary>Adds the chart sheets to the workbook's parts. One whose drawing can't be written is left out with its tab.</summary>
+        private static XlsbTabOrder WriteChartSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, XlsbWorksheetPackageParts workbookParts,
+            long maximumBytes, CancellationToken cancellationToken) {
+            var relationships = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach ((string name, _, ExcelPartRef sheet) in XlsbTabOrder.Read(document)) {
+                if (sheet.Kind != ExcelPartKind.Chartsheet) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => {
+                    string partName = workbookParts.Names.Next("xl/chartsheets/sheet", ".bin");
+                    var parts = new XlsbWorksheetPackageParts(partName, workbookParts.Names, Array.Empty<string>());
+                    var part = new XlsbGeneratedPart(partName, XlsbChartSheetWriter.ContentType, XlsbChartSheetWriter.Create(sheet, name, parts, maximumBytes));
+                    part.Relationships.AddRange(parts.Relationships);
+                    workbookParts.AddPart(part);
+                    foreach (XlsbGeneratedPart related in parts.Parts) workbookParts.AddPart(related);
+                    relationships.Add(sheet.Name, workbookParts.AddRelationship(XlsbChartSheetWriter.RelationshipType, partName));
+                });
+            }
+            return new XlsbTabOrder(document, sheets, relationships);
         }
 
         private static OfficeXmlNode DefaultStylesheet() =>
@@ -310,7 +332,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArraySegment<byte>? sharedStringsPart,
             XlsbNewWorkbookFormulaContext formulas,
             WorkbookMarkup markup,
-            IReadOnlyList<XlsbGeneratedRecord> pivotCaches) {
+            IReadOnlyList<XlsbGeneratedRecord> pivotCaches,
+            XlsbTabOrder tabs) {
             ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
@@ -324,6 +347,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 documentProperties.WriteEntries((name, content) => WriteEntry(archive, name, content));
                 WriteEntry(archive, "xl/workbook.bin", XlsbWorkbookPartWriter.Create(
                     sheets,
+                    tabs,
                     document.DateSystem == ExcelDateSystem.NineteenFour,
                     markup.Reservation,
                     markup.Properties,
@@ -402,7 +426,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookView, null,
-                () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), sheets.Count));
+                () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), Math.Max(sheets.Count, XlsbTabOrder.Read(document).Count())));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
                 () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WriteReservation, null, () => XlsbWriteReservation.FromMarkup(workbook));
@@ -436,7 +460,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "calcChain"
-                    || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(richValues, part)) continue;
+                    || carriesRelatedParts && (part.Kind == ExcelPartKind.Chartsheet || XlsbWorkbookRelatedPartWriter.Carries(richValues, part))) continue;
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PackagePart, null, $"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }
@@ -445,8 +469,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Settles which defined names and tables the save keeps, before the first formula refers to one of them by position.
         /// A name the format can't hold is left out alone, together with the names that depend on it.
         /// </summary>
-        private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
-            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
+        private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook,
+            XlsbTabOrder tabs) {
+            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets, tabs), all = names;
             XlsbExternalLinkTable links = XlsbExternalLinkTable.Create(document);
             while (true) {
                 HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, links, all.Except(names));
