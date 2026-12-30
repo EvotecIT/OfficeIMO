@@ -539,13 +539,13 @@ public static partial class OfficeChartDrawingRenderer {
         AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - unitWidth, labelsAbovePlot ? labelY - unitRow : labelY + unitRow, unitWidth, style, layout, OfficeAlignment.Right);
     }
 
-    // The row of a display unit beyond the labels of a horizontal axis, and the room its name needs, bold or not.
     // How far the units label of a vertical axis reaches above the plot, and what that is beyond the room of 10-point labels.
     private static double GetUnitLabelRise(OfficeChartLayout layout) =>
         GetAxisLabelBoxHeight(layout) / 2D + Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D) + 3D) + 1D;
 
     private static double GetExtraUnitLabelHeight(OfficeChartLayout layout) => Math.Max(0D, GetUnitLabelRise(layout) - 20.3D);
 
+    // The row of a display unit beyond the labels of a horizontal axis, and the room its name needs, bold or not.
     private static double GetUnitRowHeight(double fontSize) => Math.Max(11D, 1.25D * fontSize);
 
     private static double GetUnitLabelWidth(string? unit, OfficeChartLayout layout) => unit == null ? 0D : 1.15D * MeasureAxisLabelWidth(unit, layout) + 4D;
