@@ -108,6 +108,16 @@ public sealed class DrawingSvgTextOutlinesTests {
         Assert.Equal(Pixels("A   B\nAB  C"), Pixels("A\tB\nAB\tC"));
     }
 
+    [Fact]
+    public void LinesWithTheirOwnBreaksKeepTheLayoutLimits() {
+        var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: CreateDrawing().Fonts);
+        OfficeTextBlockLayout Layout(string text) => OfficeDrawingTextLayout.CreateUnwrapped(
+            CreateDrawing().AddText(text, 10, 10, 200, 60, new OfficeFontInfo(Latin, 16)).Elements.OfType<OfficeDrawingText>().Single(), canvas, 1D);
+
+        Assert.Equal(OfficeTextLayoutEngine.MaximumLayoutLines, Layout(new string('\n', 5_000)).Lines.Count);
+        Assert.Equal(OfficeTextLayoutEngine.MaximumLayoutTextCharacters - 2, Layout("A\n" + new string('B', 100_001)).Lines[1].Text.Length);
+    }
+
     private static double[] Baselines(XDocument svg) {
         double Number(XElement element, string name) =>
             double.Parse(element.Attribute(name)!.Value, System.Globalization.CultureInfo.InvariantCulture);

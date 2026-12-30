@@ -60,19 +60,17 @@ internal static partial class OfficeDrawingTextLayout {
         double sourceFontSize = text.Font.Size > 0 ? text.Font.Size : 10D;
         double fontSize = sourceFontSize * text.BaselineScale;
         double lineHeight = text.LineHeight ?? sourceFontSize * 1.2D;
-        string[] values = OfficeTextLayoutEngine.ExpandTabs(text.RasterText).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         Func<string?, double, double> measure = (value, size) =>
             textMetrics.MeasureText(value, size * outputScale, text.Font.FamilyName, text.Font.Style) / outputScale;
+        IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(text.RasterText, fontSize, measure);
         // A single line obeys the overflow rule of the text; lines with breaks of their own stay whole.
-        if (values.Length == 1 && text.OverflowBehavior == OfficeTextOverflowBehavior.Ellipsis && measure(values[0], fontSize) > text.Width)
-            values[0] = OfficeTextLayoutEngine.FindFittingTextElementSlice(values[0], fontSize, text.Width, measure, trimStart: false, ellipsis: "...");
-        var lines = new OfficeTextLine[values.Length];
-        double width = 0D;
-        for (int i = 0; i < lines.Length; i++) {
-            lines[i] = new OfficeTextLine(values[i], measure(values[i], fontSize));
-            width = Math.Max(width, lines[i].Width);
+        if (lines.Count == 1 && text.OverflowBehavior == OfficeTextOverflowBehavior.Ellipsis && lines[0].Width > text.Width) {
+            string shortened = OfficeTextLayoutEngine.FindFittingTextElementSlice(lines[0].Text, fontSize, text.Width, measure, trimStart: false, ellipsis: "...");
+            lines = new[] { new OfficeTextLine(shortened, measure(shortened, fontSize)) };
         }
-        return new OfficeTextBlockLayout(lines, fontSize, lineHeight, width, lines.Length * lineHeight) {
+        double width = 0D;
+        foreach (OfficeTextLine line in lines) width = Math.Max(width, line.Width);
+        return new OfficeTextBlockLayout(lines, fontSize, lineHeight, width, lines.Count * lineHeight) {
             ContentOffsetY = sourceFontSize - fontSize * .84D
         };
     }

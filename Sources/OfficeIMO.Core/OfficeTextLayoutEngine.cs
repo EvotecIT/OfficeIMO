@@ -839,7 +839,7 @@ internal static partial class OfficeTextLayoutEngine {
     private static string NormalizeSingleLineText(string text) =>
         text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
 
-    internal static string ExpandTabs(string text, int tabSize = DefaultTabSize) {
+    private static string ExpandTabs(string text, int tabSize = DefaultTabSize) {
         if (string.IsNullOrEmpty(text) || text.IndexOf('\t') < 0) {
             return text;
         }
