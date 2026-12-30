@@ -7,9 +7,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly bool _allowsAddInFunctions;
         private ExcelStreamingFormulaReferences? _streaming;
 
-        /// <summary>Numbers a sheet without cells that names can belong to, or gives -1; the reference table lists worksheets only.</summary>
-        internal Func<string, int>? FindOtherSheet { get; init; }
-
         internal LegacyXlsFormulaNameIndex(
             Dictionary<string, uint> globalNames,
             Dictionary<string, uint> localNames)
@@ -47,7 +44,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// can't call add-in functions.
         /// </summary>
         internal LegacyXlsFormulaNameIndex WithoutAddInFunctions() =>
-            new(_globalNames, _localNames, _externSheetTable, _futureFunctions, allowsAddInFunctions: false) { FindOtherSheet = FindOtherSheet };
+            new(_globalNames, _localNames, _externSheetTable, _futureFunctions, allowsAddInFunctions: false);
 
         /// <summary>Names of the functions newer than Excel 2003 that the workbook calls, in the order of their name records.</summary>
         internal IEnumerable<string> FutureFunctionNames => _futureFunctions.OrderBy(pair => pair.Value).Select(pair => pair.Key);
@@ -100,12 +97,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (_externSheetTable.SheetNameReference is not ushort reference) return _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
             externSheetIndex = reference;
             return true;
-        }
-
-        /// <summary>Gets a name that belongs to a sheet without cells, such as a chart sheet.</summary>
-        internal bool TryGetOtherSheetNameIndex(string sheetName, string name, out uint oneBasedNameIndex) {
-            oneBasedNameIndex = 0;
-            return FindOtherSheet?.Invoke(sheetName) is >= 0 and int index && _localNames.TryGetValue(CreateLocalKey(index, name), out oneBasedNameIndex);
         }
 
         /// <summary>Gets a name of the workbook for a formula that states a sheet, unless a name of either sheet hides it.</summary>

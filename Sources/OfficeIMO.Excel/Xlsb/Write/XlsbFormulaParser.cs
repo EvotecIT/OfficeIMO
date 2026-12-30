@@ -653,8 +653,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string name = text.Substring(separator + 1);
             string sheet = ExcelReference.NormalizeQualifierForComparison(text.Substring(0, separator));
             // PtgName counts the names of every worksheet, and the name's record states its own one.
-            return _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex) || _names.TryGetOtherSheetNameIndex(sheet, name, out nameIndex)
-                || _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex)
+            return _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex) || _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex)
                 ? TryAddName(nameIndex, name)
                 : Fail($"The formula refers to '{text}', which this workbook does not define.");
         }

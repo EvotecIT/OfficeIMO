@@ -36,8 +36,7 @@ public sealed class ExcelXlsbChartSheetTests {
         Assert.Equal(new[] { 10D, 20D, 15D }, chart.Data.Series.Single().Values);
 
         // Names count every tab, and a 3-D range spans the chart sheet between its worksheets.
-        // A formula of the chart sheet means its own Rate, not the workbook's.
-        Assert.Equal(new[] { ("Doubled", (string?)"1", "Sales Chart!Rate*2"), ("Everything", null, "Data!$A$1:$B$4"), ("OnChart", "1", "Data!$B$2"), ("OnTotals", "2", "Totals!$A$1"), ("Rate", null, "5"), ("Rate", "1", "7"), ("Tripled", "1", "Sales Chart!Rate*3") }, Names(reloaded));
+        Assert.Equal(new[] { ("Everything", (string?)null, "Data!$A$1:$B$4"), ("OnTotals", "2", "Totals!$A$1") }, Names(reloaded));
         Assert.Equal("SUM(Data:Totals!B2)", FormulaOf(reloaded, 1));
         Assert.Equal("Data!B3*2", FormulaOf(reloaded, 2));
     }
@@ -86,6 +85,28 @@ public sealed class ExcelXlsbChartSheetTests {
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
         using ExcelDocument reloaded = Load(saved);
         Assert.Equal(new[] { "Data", "Totals" }, TabNames(reloaded));
+    }
+
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    [InlineData(ExcelFileFormat.Xls)]
+    public void A_name_of_a_chart_sheet_is_left_out_and_the_names_of_later_worksheets_stay_on_them(ExcelFileFormat format) {
+        // Excel removes all names of a workbook that has a name for a chart sheet.
+        using ExcelDocument document = CreateWorkbook();
+        OfficeXmlNode names = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
+        OfficeXmlNode name = names.Append(names.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "definedName"));
+        name.SetAttribute("name", "OnChart");
+        name.SetAttribute("localSheetId", "1");
+        name.SetInnerText("Data!$B$2");
+
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = format }));
+        OfficeConversionReport? report = null;
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report, OnReport = result => report = result });
+        Assert.Contains(report!.Diagnostics, static finding => finding.Message.Contains("chart sheet", StringComparison.Ordinal));
+        using ExcelDocument reloaded = Load(saved);
+        // XLS files are written without the chart sheet, so Totals moves up.
+        string totals = format == ExcelFileFormat.Xlsb ? "2" : "1";
+        Assert.Equal(new[] { ("OnTotals", (string?)totals, "Totals!$A$1") }, Names(reloaded).Where(static item => item.Item2 != null));
     }
 
     [Fact]
@@ -169,20 +190,7 @@ public sealed class ExcelXlsbChartSheetTests {
         totals.Cell(2, 1).Formula("Data!B3*2");
         document.SetNamedRange("Everything", "Data!$A$1:$B$4");
         document.SetNamedRange("OnTotals", "Totals!$A$1", totals);
-        OfficeXmlNode names = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
-        AddName("OnChart", "1", "Data!$B$2");
-        AddName("Rate", null, "5");
-        AddName("Rate", "1", "7");
-        AddName("Doubled", "1", "Rate*2");
-        AddName("Tripled", "1", "'Sales Chart'!Rate*3");
         return document;
-
-        void AddName(string text, string? scope, string formula) {
-            OfficeXmlNode name = names.Append(names.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "definedName"));
-            name.SetAttribute("name", text);
-            if (scope != null) name.SetAttribute("localSheetId", scope);
-            name.SetInnerText(formula);
-        }
     }
 
     private static ExcelSheet AddData(ExcelDocument document) {

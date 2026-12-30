@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             byte[]? vbaProject = XlsbWorkbookRelatedPartWriter.AddDocumentModules(document, codeNames);
             XlsbTabOrder tabs = WriteChartSheets(document, sheets, workbookParts, codeNames, Math.Max(1, remainingBytes), cancellationToken);
             remainingBytes -= workbookParts.Parts.Sum(static part => part.Content.LongLength);
-            XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames, tabs);
+            XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
             bool hasDynamicArrays = false;
             var richValues = new XlsbRichValueTable(document);
             XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
@@ -471,16 +471,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Settles which defined names and tables the save keeps, before the first formula refers to one of them by position.
         /// A name the format can't hold is left out alone, together with the names that depend on it.
         /// </summary>
-        private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook,
-            XlsbTabOrder tabs) {
-            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets, tabs), all = names;
+        private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
+            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
             XlsbExternalLinkTable links = XlsbExternalLinkTable.Create(document);
             while (true) {
-                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, tabs, names, links, all.Except(names));
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOutTables, all.Except(names));
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, links, all.Except(names));
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
-                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOutTables, all.Except(names));
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 names = kept;
             }
         }
@@ -489,7 +488,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Worksheets whose tables a collecting save will leave out. Formulas are encoded before the table writer runs, so
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
-        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, XlsbTabOrder tabs, IReadOnlyList<XlsbDefinedNameSource> names,
+        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
             XlsbExternalLinkTable links, IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
@@ -497,7 +496,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOut, leftOutNames);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;

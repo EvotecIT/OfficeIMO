@@ -14,8 +14,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int BrtSupSelf = 357;
         private const int BrtExternSheet = 362;
 
-        /// <summary>The names of a workbook, in the order of their records, with the scope as a sheet number of <paramref name="tabs"/>.</summary>
-        internal static IReadOnlyList<XlsbDefinedNameSource> Read(OfficeXmlNode workbook, IReadOnlyList<ExcelSheet> sheets, XlsbTabOrder tabs) {
+        /// <summary>The names of a workbook, in the order of their records, with the scope as an index into <paramref name="sheets"/>.</summary>
+        internal static IReadOnlyList<XlsbDefinedNameSource> Read(OfficeXmlNode workbook, IReadOnlyList<ExcelSheet> sheets) {
             var names = new List<XlsbDefinedNameSource>();
             var workbookSheets = new List<string>();
             foreach (OfficeXmlNode sheet in XlsbWorkbookMarkup.Child(workbook, "sheets").Children(OfficeXmlNamespaces.SpreadsheetML, "sheet")) {
@@ -24,22 +24,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (OfficeXmlNode node in XlsbDefinedNameProjector.Names(XlsbWorkbookMarkup.Child(workbook, XlsbDefinedNameProjector.CollectionName))) {
                 string name = node.Attribute("name") ?? string.Empty;
                 uint scope = uint.MaxValue;
-                string? chartSheet = null;
                 if (XlsbWorkbookMarkup.ReadUInt32(node, "localSheetId") is uint position) {
                     // The scope counts every sheet of the workbook, chart sheets included.
                     int index = position < workbookSheets.Count ? SheetNameLookup.IndexOf(sheets, workbookSheets[(int)position], static sheet => sheet.Name) : -1;
-                    if (index < 0 && position < workbookSheets.Count) {
-                        chartSheet = workbookSheets[(int)position];
-                        index = tabs.FindChartSheet(chartSheet);
-                    }
                     if (index < 0) {
-                        // The filter range of a sheet that isn't there has nothing to describe.
-                        if (!IsFilterDatabaseName(name)) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Defined name '{name}' belongs to a sheet that native XLSB generation can't write.");
+                        // Excel removes every name of a workbook that has one for a chart sheet.
+                        // The filter range of such a sheet, or of one that isn't there, has nothing to describe.
+                        if (!IsFilterDatabaseName(name)) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Defined name '{name}' belongs to a chart sheet or a sheet that isn't there, which Excel doesn't accept.");
                         continue;
                     }
                     scope = (uint)index;
                 }
-                names.Add(new XlsbDefinedNameSource(node, name, scope, chartSheet));
+                names.Add(new XlsbDefinedNameSource(node, name, scope));
             }
             return names;
         }
@@ -153,17 +149,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return XlsbDefinedNameRecord.FutureFunction(futureFunction);
             }
             byte[] formulaExtra = Array.Empty<byte>();
-            // A chart sheet has no cells that a reference without a sheet could mean.
-            uint formulaSheet = localSheetIndex < sheets.Count ? localSheetIndex : uint.MaxValue;
             if (!TryEncodeReferenceFormula(
                 formulaText,
-                formulaSheet,
+                localSheetIndex,
                 sheets,
                 sheetReference,
                 out byte[]? formulaTokens,
                 out string? reason,
                 keepRelative: !openXmlName.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase))
-                && !TryEncodeExpressionFormula(formulaText, source.ChartSheet ?? (formulaSheet == uint.MaxValue ? string.Empty : sheets[checked((int)formulaSheet)].Name), formulas, out formulaTokens, out formulaExtra, ref reason)) {
+                && !TryEncodeExpressionFormula(formulaText, localSheetIndex, sheets, formulas, out formulaTokens, out formulaExtra, ref reason)) {
                 throw new NotSupportedException($"Native XLSB generation cannot write defined name '{openXmlName}': {reason?.TrimEnd('.')}.");
             }
 
@@ -195,7 +189,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>Encodes a defined name that is an expression rather than a reference list, for example an array constant.</summary>
         private static bool TryEncodeExpressionFormula(
             string formulaText,
-            string scopeSheet,
+            uint localSheetIndex,
+            IReadOnlyList<ExcelSheet> sheets,
             IXlsbFormulaEncodingContext formulas,
             out byte[]? formulaTokens,
             out byte[] formulaExtra,
@@ -205,6 +200,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string text = formulaText.Trim();
             if (text.StartsWith("=", StringComparison.Ordinal)) text = text.Substring(1);
             if (text.Length == 0) return false;
+            string scopeSheet = localSheetIndex == uint.MaxValue ? string.Empty : sheets[checked((int)localSheetIndex)].Name;
             if (!formulas.TryEncode(text, scopeSheet, out byte[] payload, out string? expressionReason,
                     resultClass: ExcelNativeFormulaOperandTypes.Reference)) {
                 reason = expressionReason ?? reason;
@@ -571,20 +567,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal string? Comment { get; }
         }
     }
-    /// <summary>One defined name of the workbook being written; the scope is a worksheet index, a chart sheet number of <see cref="XlsbTabOrder"/>, or uint.MaxValue for the workbook.</summary>
+    /// <summary>One defined name of the workbook being written; the scope is a worksheet index, or uint.MaxValue for the workbook.</summary>
     internal sealed class XlsbDefinedNameSource {
-        internal XlsbDefinedNameSource(OfficeXmlNode node, string name, uint scope, string? chartSheet = null) {
+        internal XlsbDefinedNameSource(OfficeXmlNode node, string name, uint scope) {
             Node = node;
             Name = name;
             Scope = scope;
-            ChartSheet = chartSheet;
         }
 
         internal OfficeXmlNode Node { get; }
         internal string Name { get; }
         internal uint Scope { get; }
-
-        /// <summary>The chart sheet the name belongs to, whose own names its formula sees first.</summary>
-        internal string? ChartSheet { get; }
     }
 }

@@ -1304,6 +1304,15 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     && worksheetIndex < document.Sheets.Count
                     ? document.Sheets[worksheetIndex]
                     : null;
+                if (scope == null && definedName.LocalSheetIndex is >= 0 and int chartSheet
+                    && chartSheet < workbook.Worksheets.Count + workbook.ChartSheets.Count) {
+                    // Excel removes every name of a workbook that has one for a chart sheet.
+                    if (!definedName.BuiltIn && !string.Equals(definedName.Name, "_FilterDatabase", StringComparison.OrdinalIgnoreCase)) {
+                        workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-sheet-name-unprojected",
+                            $"The defined name '{definedName.Name}' belongs to a chart sheet, which Excel doesn't accept, and was left out."));
+                    }
+                    continue;
+                }
                 if (definedName.LocalSheetIndex.HasValue && scope == null) {
                     AppendRawDefinedName(document, definedName);
                     continue;
