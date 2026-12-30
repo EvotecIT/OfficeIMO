@@ -120,21 +120,30 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
+    // Pixels that don't compress, with their header and profile, stay within the encoded-size limit, and the single strip can be decoded again.
+    private const long MaximumUnbufferedPixels = 33_000_000L;
+
+    /// <summary>The most pixels a single page can have with these settings, whatever it shows.</summary>
+    internal static long GetMaximumPixelCount(OfficeTiffEncodeOptions options) =>
+        options.Compression is OfficeTiffCompression.None or OfficeTiffCompression.PackBits
+            ? MaximumUnbufferedPixels
+            : (OfficeRasterGuards.MaxDecodedBytes - 64L * 1024L - 64L) / (4L * (1L + GetCompressionWorkFactor(options)));
+
+    /// <summary>How many times the source size a buffered compression can allocate.</summary>
+    private static long GetCompressionWorkFactor(OfficeTiffEncodeOptions options) => options.Compression switch {
+        OfficeTiffCompression.CcittGroup4 => 5L,
+        OfficeTiffCompression.Lzw => UsesHorizontalPredictor(options) ? 6L : 5L,
+        OfficeTiffCompression.Deflate => UsesHorizontalPredictor(options) ? 5L : 4L,
+        _ => 0L
+    };
+
     internal static bool IsSinglePageTiffCompressionWorkingSetWithinLimit(
         long sourceBytes,
         OfficeTiffEncodeOptions options) {
         if (options == null || sourceBytes < 0L) return false;
         try {
-            long pendingAllocationBytes = options.Compression switch {
-                OfficeTiffCompression.None => 0L,
-                OfficeTiffCompression.PackBits => 0L,
-                OfficeTiffCompression.CcittGroup4 => checked(sourceBytes * 5L + 64L),
-                OfficeTiffCompression.Lzw => checked(sourceBytes *
-                    (UsesHorizontalPredictor(options) ? 6L : 5L)),
-                OfficeTiffCompression.Deflate => checked(sourceBytes *
-                    (UsesHorizontalPredictor(options) ? 5L : 4L)),
-                _ => throw new ArgumentOutOfRangeException(nameof(options.Compression))
-            };
+            long pendingAllocationBytes = checked(sourceBytes * GetCompressionWorkFactor(options) +
+                (options.Compression == OfficeTiffCompression.CcittGroup4 ? 64L : 0L));
             return CanBeginMultiPageStripEncoding(sourceBytes, 0L, pendingAllocationBytes);
         } catch (OverflowException) {
             return false;
@@ -155,13 +164,10 @@ internal static partial class OfficeTiffCodec {
         long sourceLength = page.PixelBuffer.LongLength;
         return options.Compression switch {
             OfficeTiffCompression.None => 0L,
-            OfficeTiffCompression.CcittGroup4 => checked(sourceLength * 5L + 64L),
+            OfficeTiffCompression.CcittGroup4 => checked(sourceLength * GetCompressionWorkFactor(options) + 64L),
             OfficeTiffCompression.PackBits => EncodePackBitsRows(
                 page.PixelBuffer, checked(page.Width * 4), page.Height, output: null, outputOffset: 0, cancellationToken),
-            OfficeTiffCompression.Lzw => checked(sourceLength *
-                (UsesHorizontalPredictor(options) ? 6L : 5L)),
-            OfficeTiffCompression.Deflate => checked(sourceLength *
-                (UsesHorizontalPredictor(options) ? 5L : 4L)),
+            OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate => checked(sourceLength * GetCompressionWorkFactor(options)),
             _ => throw new ArgumentOutOfRangeException(nameof(options.Compression))
         };
     }

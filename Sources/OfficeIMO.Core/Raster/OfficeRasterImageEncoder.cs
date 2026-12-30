@@ -33,11 +33,13 @@ internal static partial class OfficeRasterImageEncoder {
     };
 
     /// <summary>Returns the maximum source pixel count accepted by a raster encoder.</summary>
-    public static long GetMaximumPixelCount(OfficeImageExportFormat format) => format switch {
-        OfficeImageExportFormat.Png => long.MaxValue,
+    /// <param name="format">Raster output format.</param>
+    /// <param name="tiff">TIFF settings, whose compression decides how many pixels fit; the default settings when omitted.</param>
+    public static long GetMaximumPixelCount(OfficeImageExportFormat format, OfficeTiffEncodeOptions? tiff = null) => format switch {
+        OfficeImageExportFormat.Png => OfficeRasterGuards.MaxPixels,
         OfficeImageExportFormat.Jpeg => OfficeRasterGuards.MaxEncodedBytes / 4L,
-        OfficeImageExportFormat.Tiff => long.MaxValue,
-        OfficeImageExportFormat.Webp => long.MaxValue,
+        OfficeImageExportFormat.Tiff => OfficeTiffCodec.GetMaximumPixelCount(tiff ?? new OfficeTiffEncodeOptions()),
+        OfficeImageExportFormat.Webp => OfficeRasterGuards.MaxPixels,
         OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif => OfficeRasterGuards.MaxPixels,
         OfficeImageExportFormat.Avif => OfficeAvifWriter.MaximumPixels,
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not have a raster pixel limit.", nameof(format)),
@@ -164,7 +166,8 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         OfficeRasterEncodingOptions options) {
-        long retained = checked(image.PixelBuffer.LongLength + 24L);
+        // The pixels of a PNG or TIFF stay within the raster limit, and the limit here bounds what encoding adds to them.
+        long retained = format is OfficeImageExportFormat.Png or OfficeImageExportFormat.Tiff ? 24L : checked(image.PixelBuffer.LongLength + 24L);
         if (format == OfficeImageExportFormat.Webp) return checked(retained + options.Webp.RetainedManagedBytes);
         if (format != OfficeImageExportFormat.Jpeg) return retained;
 
