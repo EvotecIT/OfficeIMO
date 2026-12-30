@@ -305,6 +305,12 @@ public sealed partial class ExcelChart {
         Save();
     }
 
+    /// <summary>Counts the dates of the chart from 1904, like its workbook.</summary>
+    internal void SetLegacy1904Dates() {
+        ChartSpaceNode().Child(C, "date1904").SetVal("1");
+        Save();
+    }
+
     private static OfficeXmlNode FindLegacyAxis(OfficeXmlNode plot, OfficeChartAxisGroup group, ushort type) =>
         plot.Child(C, "catAx").IsNone && plot.Child(C, "dateAx").IsNone
             ? group == OfficeChartAxisGroup.Secondary ? OfficeXmlNode.None : type == 0 ? ResolveScatterXAxis(plot) : ResolveScatterYAxis(plot)

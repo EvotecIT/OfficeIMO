@@ -75,6 +75,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return writer._stream.ToArray();
         }
 
+        // A flag that names no value is on.
+        private static bool IsOn(OfficeXmlNode flag) => flag.Exists && flag.BoolVal() != false;
+
         private void Lose(string content) {
             if (!_lost.Contains(content)) _lost.Add(content);
         }
@@ -104,6 +107,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 _groups.Add(new Group(node, isSecondary, isPie ? default : axes[0], isPie ? default : axes[1]));
             }
             if (_groups.Count == 0) return "no chart type";
+            // A series names its group by its place in the file, where the groups of the secondary axes come last.
+            Group[] placed = _groups.OrderBy(group => group.IsSecondary).ToArray();
+            _groups.Clear();
+            _groups.AddRange(placed);
             if (_groups.Count > 1 && _groups.Any(group => group.IsRound || group.IsXY || group.Kind == "radarChart" || IsHorizontal(group))) return "a combination other than columns, lines and areas";
             if (_groups.GroupBy(group => (group.Kind == "stockChart" ? "lineChart" : group.Kind, group.IsSecondary)).Any(same => same.Count() > 1)) return "two groups of the same chart type on one axis";
             return null;
@@ -260,7 +267,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (_chart.Child(C, "title").Exists || OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(_chart, _series.Count == 1 ? _series[0].NameText : null) != null)
                 top = (int)Math.Min(1000d, 24d / _height * 4000d);
             OfficeXmlNode legend = _chart.Child(C, "legend");
-            if (legend.Exists && legend.Child(C, "overlay").BoolVal() != true) {
+            if (legend.Exists && !IsOn(legend.Child(C, "overlay"))) {
                 string position = legend.ChildVal(C, "legendPos") ?? "r";
                 (int x, int y, int width, int height) = EstimateLegend(position);
                 switch (position) {
@@ -305,7 +312,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
                 case "bubbleChart":
                     WriteRecord(0x101b, node.Child(C, "bubbleScale").Int32Val() ?? 100, node.ChildVal(C, "sizeRepresents") == "w" ? 2 : 1,
-                        1 | (node.Child(C, "showNegBubbles").BoolVal() == true ? 2 : 0));
+                        1 | (IsOn(node.Child(C, "showNegBubbles")) ? 2 : 0));
                     break;
                 default:
                     WriteRecord(0x101b, 100, 1, 0);
@@ -320,7 +327,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private bool ShowsLeaderLines(Group group) =>
-            _series.Any(series => _groups[series.Group] == group && LabelsOf(series.Node).Child(C, "showLeaderLines").BoolVal() == true);
+            _series.Any(series => _groups[series.Group] == group && IsOn(LabelsOf(series.Node).Child(C, "showLeaderLines")));
 
         // The bars between the first and last line, then the lines that connect the points of the group.
         private void WriteGroupLines(Group group) {
@@ -449,11 +456,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void ReportLostContent() {
             if (_plot.Child(C, "dTable").Exists) Lose("data table");
-            if (_chartSpace.Child(C, "roundedCorners").BoolVal() == true) Lose("rounded corners");
+            if (IsOn(_chartSpace.Child(C, "roundedCorners"))) Lose("rounded corners");
             foreach (OfficeXmlNode layout in new[] { _plot, _chart.Child(C, "title"), _chart.Child(C, "legend") }.Select(owner => owner.Child(C, "layout"))) {
                 if (layout.Child(C, "manualLayout").FirstChild.Exists) Lose("own position of its title, legend or plot area");
             }
-            if (_chart.Child(C, "title").Child(C, "overlay").BoolVal() == true || _chart.Child(C, "legend").Child(C, "overlay").BoolVal() == true) {
+            if (IsOn(_chart.Child(C, "title").Child(C, "overlay")) || IsOn(_chart.Child(C, "legend").Child(C, "overlay"))) {
                 Lose("title or legend over the plot area");
             }
             foreach (Series series in _series) {

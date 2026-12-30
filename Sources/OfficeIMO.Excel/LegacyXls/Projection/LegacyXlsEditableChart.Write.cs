@@ -14,6 +14,7 @@ internal sealed partial class LegacyXlsEditableChart {
             _series.Select(series => series.CountsCategories).ToArray());
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 
+        if (workbook.Uses1904DateSystem) chart.SetLegacy1904Dates();
         for (int index = 0; index < _series.Length; index++) WriteSeries(chart, index, _series[index]);
         foreach (Group group in _series.Select(series => series.Group!).Distinct()) WriteGroup(chart, group);
         for (int index = 0; index < _series.Length; index++) WriteLabels(chart, index, _series[index]);
@@ -96,13 +97,16 @@ internal sealed partial class LegacyXlsEditableChart {
         }
         foreach (var point in series.PointLabels) {
             PointLabel own = point.Value;
-            bool visible = !own.Deleted && (own.Shows is { } shows ? ShowsLabels(shows) || own.Text != null : shown);
+            bool visible = !own.Deleted && (own.Text != null || (own.Shows is { } shows ? ShowsLabels(shows) : shown));
             if (!visible) {
                 if (shown) chart.DeleteLegacyLabel(index, point.Key);
                 continue;
             }
             if (own.Shows == null && own.Position == 0 && own.Text == null) continue;
-            chart.SetSeriesDataLabels(index, point.Key, Labels(own.Shows ?? series.Labels!, own.Position, series));
+            // A label with its own words needs a part to stand for, which the words replace.
+            LegacyXlsChartAttachedLabel? parts = own.Shows ?? series.Labels;
+            if (parts == null || !ShowsLabels(parts)) parts = new LegacyXlsChartAttachedLabel(1);
+            chart.SetSeriesDataLabels(index, point.Key, Labels(parts, own.Position, series));
             if (own.Text != null) chart.SetLegacyLabelText(index, point.Key, own.Text);
         }
     }
@@ -201,11 +205,14 @@ internal sealed partial class LegacyXlsEditableChart {
         if (look.Values is not { } value) return;
         bool log = value.LogarithmicScale;
         double? minimum = value.AutoMinimum ? null : Scaled(value.Minimum), maximum = value.AutoMaximum ? null : Scaled(value.Maximum);
-        double? majorUnit = value.AutoMajorUnit || !(value.MajorUnit > 0) ? null : Scaled(value.MajorUnit), minorUnit = value.AutoMinorUnit || !(value.MinorUnit > 0) ? null : Scaled(value.MinorUnit);
+        double? majorUnit = value.AutoMajorUnit || !log && !(value.MajorUnit > 0) ? null : Scaled(value.MajorUnit), minorUnit = value.AutoMinorUnit || !log && !(value.MinorUnit > 0) ? null : Scaled(value.MinorUnit);
         if (minimum >= maximum) minimum = maximum = null;
         double? logarithm = log ? look.LogarithmBase ?? 10D : null;
         if (IsXY) {
-            if (group == OfficeChartAxisGroup.Secondary) return;
+            if (group == OfficeChartAxisGroup.Secondary) {
+                if (log || value.Reversed || (minimum ?? maximum ?? majorUnit ?? minorUnit) != null) Lose("the limits, units and order of its secondary axes");
+                return;
+            }
             if (axis == 0) chart.SetScatterXAxisScale(minimum, maximum, majorUnit, minorUnit, value.Reversed, log ? true : null, logarithm);
             else chart.SetScatterYAxisScale(minimum, maximum, majorUnit, minorUnit, value.Reversed, log ? true : null, logarithm);
         } else if (axis == 1) {

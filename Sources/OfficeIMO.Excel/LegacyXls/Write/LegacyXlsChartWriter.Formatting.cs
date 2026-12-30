@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             || properties.Child(A, "pattFill").Exists || properties.Child(A, "blipFill").Exists || properties.Child(A, "noFill").Exists;
 
         private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode filled, OfficeXmlNode outlined, OfficeColor automatic,
-            OfficeXmlNode marker, int explosion, OfficeXmlNode inverts) {
+            OfficeXmlNode marker, int explosion, OfficeXmlNode owner) {
             bool isLine = group.DrawsLines;
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
@@ -170,14 +170,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ReadFill(filled, null);
                 WriteAutomaticArea();
             } else {
-                areaRecord = WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind is "barChart" or "bubbleChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(inverts));
+                areaRecord = WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind is "barChart" or "bubbleChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(owner));
             }
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {
                 if (OfficeOpenXmlChartPlotDetails.IsSmoothed(series.Node)) WriteRecord(0x105d, 1);
                 markerRecord = WriteMarker(series, group, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic);
             }
-            if (series.Node.Child(C, "bubble3D").BoolVal() == true) WriteRecord(0x105d, 2);
+            // A point follows its series, and a series its chart.
+            if (group.Kind == "bubbleChart" && IsOn(new[] { owner, series.Node, group.Node }.Select(node => node.Child(C, "bubble3D")).FirstOrDefault(flag => flag.Exists))) WriteRecord(0x105d, 2);
             if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
             EnterBlock(DataFormatBlock, index, point ?? 0xffff);
             WriteExactLine(0, line, lineRecord, areaRecord);
@@ -244,7 +245,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private int ReadLabelFlags(Series series) {
             OfficeXmlNode labels = LabelsOf(series.Node);
             if (labels.Child(C, "dLbl").Exists) Lose("labels of single points");
-            if (labels.IsNone || labels.Child(C, "delete").BoolVal() == true) return 0;
+            if (labels.IsNone || IsOn(labels.Child(C, "delete"))) return 0;
             bool Shows(string name) => labels.Child(C, name) is var show && show.Exists && show.BoolVal() != false;
             bool isPie = _groups[series.Group].IsRound, category = Shows("showCatName"), percent = isPie && Shows("showPercent");
             return (Shows("showVal") ? 1 : 0) | (percent ? 2 : 0) | (percent && category ? 4 : 0) | (category ? 0x10 : 0) | (Shows("showSerName") ? 0x40 : 0)
@@ -257,7 +258,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (flags == 0) return;
             OfficeXmlNode labels = LabelsOf(series.Node), format = labels.Child(C, "numFmt");
             if (labels.Child(C, "separator").Exists) Lose("separator of label parts");
-            int textFlags = 0x10 | (labels.Child(C, "showLegendKey").BoolVal() == true ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
+            int textFlags = 0x10 | (IsOn(labels.Child(C, "showLegendKey")) ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
                 | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x20) != 0 ? 0x2000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
             int place = labels.ChildVal(C, "dLblPos") switch {
                 "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0

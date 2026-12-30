@@ -55,9 +55,14 @@ internal static partial class LegacyXlsWorkbookProjector {
     }
 
     private static void ReportChartLosses(LegacyXlsWorkbook workbook, LegacyXlsEditableChart chart, string sheet, int offset) {
-        foreach (string loss in chart.Losses)
+        foreach (string loss in chart.Losses) {
+            string message = $"A chart on '{sheet}' was read without {loss}.";
             workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-chart-detail-unprojected",
-                $"A chart on '{sheet}' was read without {loss}.", sheetName: sheet, recordOffset: offset, detailCode: "Chart:Detail"));
+                message, sheetName: sheet, recordOffset: offset, detailCode: "Chart:Detail"));
+            // Saving asks before it leaves the detail out for good.
+            workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart, "xls-chart-detail-unprojected",
+                message, sheet, offset, 0x0809, "Chart:Detail"));
+        }
     }
 
     private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {

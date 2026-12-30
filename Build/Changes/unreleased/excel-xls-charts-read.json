@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Charts in .xls files load with their trendlines, error bars, data tables, single labels, date and logarithmic axes, and chart sheets show their charts instead of an empty one. A detail that cannot be read is left out with a warning, and the chart stays."
+  "description": "Charts in .xls files load with their trendlines, error bars, data tables, single labels, date and logarithmic axes, and chart sheets show their charts instead of an empty one. A detail that cannot be read is left out with a warning, and the chart stays.",
+  "pr": 5173
 }
