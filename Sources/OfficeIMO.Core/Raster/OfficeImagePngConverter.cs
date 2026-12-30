@@ -34,7 +34,6 @@ internal static class OfficeImagePngConverter {
 
         if (image == null) return false;
         if (decodeInfo.UsedCallerCodec) deep.Rgba = null; // The codec returned eight-bit pixels.
-        if (decodeInfo.Format == OfficeImageFormat.Png && imageBytes!.Length > 24) deep.SourceBits = imageBytes[24];
         if (deep.SourceBits > 8) decodeInfo.DeepSourceBits = deep.SourceBits;
         decodeInfo.KeptDeepSamples = deep.Rgba != null;
         bool orientationSwapsAxes = false;
@@ -54,7 +53,6 @@ internal static class OfficeImagePngConverter {
         OfficeImageInfo? sourceInfo = null;
         if (imageBytes != null && OfficeImageReader.TryIdentify(imageBytes, null, cancellationToken, out OfficeImageInfo identified)) {
             sourceInfo = identified;
-            if (identified.JpegSampleBits > 8) decodeInfo.DeepSourceBits = identified.JpegSampleBits;
         }
 
         double? selectedDpiX = decodeInfo.Format == OfficeImageFormat.Tiff

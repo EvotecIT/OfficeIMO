@@ -31,6 +31,7 @@ internal static class OfficePortableMapCodec {
             }
             int samples = kind == 3 || kind == 6 ? 3 : 1;
             int sampleBytes = maximum > 255 ? 2 : 1;
+            if (options.DeepSamples != null) options.DeepSamples.SourceBits = (int)Math.Ceiling(Math.Log(maximum + 1D, 2D) - 1e-9);
             long expected = kind == 4 ? ((long)width + 7) / 8 * height : (long)count * samples * sampleBytes;
             if (kind >= 4 && expected != bytes.LongLength - cursor) return false;
             token.ThrowIfCancellationRequested();

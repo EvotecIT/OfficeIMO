@@ -20,6 +20,15 @@ internal sealed record OfficeChartSecondaryAxisLook(OfficeChartAxisLine Line, Of
 /// <summary>The label text of a primary value axis whose look differs from that of the category axis.</summary>
 internal sealed record OfficeChartAxisText(bool Horizontal, OfficeColor Color, OfficeLength FontSize, string? FontFamily, OfficeFontStyle? FontStyle);
 
+/// <summary>The unit shown beside a value axis read from a file, such as "Thousands", with its own text format.</summary>
+/// <param name="Text">The words shown.</param>
+/// <param name="Color">The text colour.</param>
+/// <param name="FontSize">The font size in points.</param>
+/// <param name="FontFamily">The font, or null for that of the chart.</param>
+/// <param name="FontStyle">The font style.</param>
+/// <param name="Degrees">How far the text is turned: -90, 0 or 90, or null for upright beside a horizontal axis and -90 beside a vertical one.</param>
+internal sealed record OfficeChartUnitLabel(string Text, OfficeColor Color, double FontSize, string? FontFamily, OfficeFontStyle FontStyle, int? Degrees);
+
 /// <summary>Independent numeric scale and label format for a chart value axis.</summary>
 public sealed class OfficeChartValueAxisLayout {
     /// <summary>Creates a linear axis scale with optional explicit bounds, tick units, and numeric formatting.</summary>
@@ -96,6 +105,16 @@ public sealed class OfficeChartValueAxisLayout {
         var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
         copy.DisplayUnitDivisor = divisor;
         copy.DisplayUnitLabel = label;
+        return copy;
+    }
+
+    /// <summary>The unit shown beside an axis read from a file, with its text format.</summary>
+    internal OfficeChartUnitLabel? Unit { get; private set; }
+
+    /// <summary>Copies the axis with the unit shown beside it.</summary>
+    internal OfficeChartValueAxisLayout WithUnit(OfficeChartUnitLabel? unit) {
+        var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
+        copy.Unit = unit;
         return copy;
     }
 

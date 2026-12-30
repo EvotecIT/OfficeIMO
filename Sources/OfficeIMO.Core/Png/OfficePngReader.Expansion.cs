@@ -16,7 +16,8 @@ internal static partial class OfficePngReader {
         OfficeRasterImage image,
         CancellationToken cancellationToken,
         int destinationStartX = 0,
-        int destinationStepX = 1) {
+        int destinationStepX = 1,
+        ushort[]? deep = null) {
         if (colorType == 6 && bitDepth == 8 && destinationStartX == 0 && destinationStepX == 1) {
             CopyBytes(current, 0, image.PixelBuffer, checked(y * width * 4), checked(width * 4),
                 cancellationToken);
@@ -58,8 +59,19 @@ internal static partial class OfficePngReader {
                     throw new InvalidDataException("Unsupported PNG color type.");
             }
 
-            image.SetPixel(destinationStartX + x * destinationStepX, y, color);
+            int destinationX = destinationStartX + x * destinationStepX;
+            image.SetPixel(destinationX, y, color);
+            if (deep != null) KeepSamples(current, x, colorType, color.A, deep, (y * image.Width + destinationX) * 4);
         }
+    }
+
+    /// <summary>Copies the 16-bit samples of one pixel. A color without an alpha channel is opaque or fully transparent.</summary>
+    private static void KeepSamples(byte[] current, int x, int colorType, byte opacity, ushort[] deep, int destination) {
+        bool colored = (colorType & 2) != 0, hasAlpha = (colorType & 4) != 0;
+        int colors = colored ? 3 : 1, source = x * (colors + (hasAlpha ? 1 : 0)) * 2;
+        for (int channel = 0; channel < 3; channel++)
+            deep[destination + channel] = (ushort)ReadBigEndianUInt16(current, source + (colored ? channel * 2 : 0));
+        deep[destination + 3] = hasAlpha ? (ushort)ReadBigEndianUInt16(current, source + colors * 2) : (ushort)(opacity * 257);
     }
 
     private static OfficeColor ExpandGrayscale(int sample, int bitDepth, byte[]? transparency) {
