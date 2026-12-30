@@ -346,6 +346,63 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     }
 
     [Fact]
+    public void Ordinary_conditional_formats_that_refer_to_another_sheet_are_saved_as_excel_2010_rules() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("Data");
+        source.AddSheet("Limits").Cell(1, 1).Value(4);
+        data.Range("A1:A9").ConditionalFormat().Formula("A1>5", OfficeColor.Blue);
+        data.Range("C4 B2").ConditionalFormat().Formula("B2>Limits!A1", OfficeColor.Red);
+        data.Range("D1:D9").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Between, "Limits!$A$1", "9", OfficeColor.Lime);
+        ExcelConditionalFormatThreshold limit = new() { Type = ExcelConditionalFormatThresholdType.Formula, Value = "Limits!$A$1" }, highest = new() { Type = ExcelConditionalFormatThresholdType.Maximum };
+        foreach (ExcelConditionalFormattingSource kind in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            string column = kind == ExcelConditionalFormattingSource.Standard ? "E" : "G";
+            var bar = new ExcelConditionalFormat { Range = column + "1:" + column + "9", Type = ExcelConditionalFormatType.DataBar, DataBarColor = OfficeColor.Blue, DataBarThresholds = new[] { limit, highest } };
+            if (kind == ExcelConditionalFormattingSource.Standard) data.AddConditionalFormattingRule(bar);
+            else data.AddConditionalDataBar(bar);
+        }
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "F1:F9", Type = ExcelConditionalFormatType.ColorScale,
+            ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime }, ColorScaleThresholds = new[] { limit, highest } });
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "J1:J9", Type = ExcelConditionalFormatType.IconSet, IconSet = ExcelIconSet.ThreeArrows, IconSetReverse = true,
+            IconSetThresholds = new[] { "0", "Limits!$A$1", "Limits!$A$1" }.Select(static value => new ExcelConditionalIconSetThreshold { Type = value == "0" ? ExcelConditionalFormatThresholdType.Percent : ExcelConditionalFormatThresholdType.Formula, Value = value }).ToArray() });
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat { Source = ExcelConditionalFormattingSource.Office2010Extension, Range = "I1:I9", Type = ExcelConditionalFormatType.Expression,
+            Formulas = new[] { "I1>Limits!$A$1" }, DifferentialFillColor = OfficeColor.Orange });
+
+        byte[] saved = source.ToBytes(ExcelFileFormat.Xlsb);
+        using ExcelDocument loaded = Load(saved);
+        AssertRules(loaded);
+        using ExcelDocument numbered = Load(WithoutOwnFormats(saved));
+        AssertRules(numbered);
+        Assert.Equal(new[] { "A1:A9" }, loaded["Data"].GetConditionalFormattingRules().Where(static rule => rule.Source == ExcelConditionalFormattingSource.Standard).Select(static rule => rule.Range));
+
+        // A rule added to a loaded XLSB takes the same way.
+        loaded["Data"].Range("H1:H9").ConditionalFormat().Formula("H1<Limits!$A$1", OfficeColor.Red);
+        saved = loaded.ToBytes(ExcelFileFormat.Xlsb);
+        using ExcelDocument changed = Load(saved);
+        AssertRules(changed, "H1:H9|H1<Limits!$A$1|FFFF0000");
+        using ExcelDocument renumbered = Load(WithoutOwnFormats(saved));
+        AssertRules(renumbered, "H1:H9|H1<Limits!$A$1|FFFF0000");
+
+        // Excel finds the fill of a rule by its number in the ordinary formats, so that has to be right without the copy behind the rule.
+        static byte[] WithoutOwnFormats(byte[] workbook) {
+            using var sheet = new MemoryStream();
+            int left = 0;
+            foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, "xl/worksheets/sheet1.bin")))) {
+                if (record.Type is >= 505 and <= 507) left++;
+                else XlsbRecordWriter.Write(sheet, record.Type, record.Data);
+            }
+            Assert.True(left >= 9);
+            return PackageEntries.Replace(workbook, "xl/worksheets/sheet1.bin", sheet.ToArray());
+        }
+
+        void AssertRules(ExcelDocument document, params string[] added) => Assert.Equal(
+            data.GetConditionalFormattingRules().Where(static rule => rule.Source == ExcelConditionalFormattingSource.Standard || rule.Type == ExcelConditionalFormatType.Expression).OrderBy(static rule => rule.Priority).Select(Describe).Concat(added),
+            document["Data"].GetConditionalFormattingRules().OrderBy(static rule => rule.Priority).Select(Describe));
+
+        static string Describe(ExcelConditionalFormat rule) => rule.Range + "|" + string.Join(";", rule.Formulas.Concat(rule.DataBarThresholds.Concat(rule.ColorScaleThresholds).Select(static item => item.Value ?? item.Type.ToString())).Concat(rule.IconSetThresholds.Select(static item => item.Value!))).Replace("'", string.Empty)
+            + "|" + rule.IconSet + (rule.IconSetReverse ? " reversed" : string.Empty) + (rule.DifferentialFillColor ?? rule.DataBarColor ?? rule.ColorScaleColors.FirstOrDefault())?.ToArgbHex();
+    }
+
+    [Fact]
     public void A_validation_that_cannot_be_read_leaves_the_others_and_the_sheet_usable() {
         // DVALS14 as MS-XLSB lays it out: BrtBeginDVals14 (FRTBlank, DVals), then rules of an FRTHeader, flags and four strings.
         byte[] none = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
@@ -406,35 +463,46 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         AssertSame(expected, changed);
     }
 
-    [Fact]
-    public void A_format_that_could_not_be_read_completely_is_not_shared_with_a_new_rule() {
+    [Theory]
+    [InlineData("rule")]
+    [InlineData("styles")]
+    [InlineData("styles only")]
+    public void A_rule_format_that_could_not_be_read_completely_is_not_written_again(string place) {
         using ExcelDocument source = Load(CreateWorkbook(string.Empty));
         source["Data"].AddConditionalFormattingRule(Rule("E1:E5", 8));
         byte[] workbook = source.ToBytes(ExcelFileFormat.Xlsb);
-        const int brtDxf14 = 1171;
-        byte[] styles = PackageEntries.ReadBytes(workbook, "xl/styles.bin");
-        using var changed = new MemoryStream();
-        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(styles))) {
-            byte[] data = record.Data;
-            if (record.Type == brtDxf14) {
-                // One more property, of a type without a meaning: header and flags, then the count of properties.
-                data = data.Concat(new byte[] { 0x7F, 0, 4, 0 }).ToArray();
-                data[8]++;
-            }
-            XlsbRecordWriter.Write(changed, record.Type, data);
-        }
+        const string sheetPart = "xl/worksheets/sheet1.bin", stylesPart = "xl/styles.bin";
+        if (place == "styles only") workbook = PackageEntries.Replace(workbook, sheetPart, Change(sheetPart, static record => record.Type is >= 505 and <= 507 ? null : record.Data));
+        string changedPart = place == "rule" ? sheetPart : stylesPart;
+        // One more property, of a type without a meaning. The count of properties follows the flags, and in a sheet also a header.
+        int count = place == "rule" ? 8 : 4;
+        workbook = PackageEntries.Replace(workbook, changedPart, Change(changedPart, record => {
+            if (record.Type != 507) return record.Data;
+            byte[] data = record.Data.Concat(new byte[] { 0x7F, 0, 4, 0 }).ToArray();
+            data[count]++;
+            return data;
+        }));
 
-        using ExcelDocument document = Load(PackageEntries.Replace(workbook, "xl/styles.bin", changed.ToArray()));
-        document["Limits"].AddConditionalFormattingRule(Rule("F1:F5", 9));
-        byte[] saved = PackageEntries.ReadBytes(document.ToBytes(ExcelFileFormat.Xlsb), "xl/styles.bin");
-        byte[][] formats = XlsbRecordReader.ReadAll(new MemoryStream(saved)).Where(static record => record.Type == brtDxf14).Select(static record => record.Data).ToArray();
-        Assert.Equal(2, formats.Length);
-        Assert.Equal(formats[0].Length - 4, formats[1].Length);
-
-        // Writing the rules of the first sheet again would lose the unread property.
+        using ExcelDocument document = Load(workbook);
+        // Writing the rules of the sheet again would lose the unread property.
         document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        if (place == "styles") {
+            // The rules know their own format, but in Excel they must not get the one with more in it.
+            workbook = document.ToBytes(ExcelFileFormat.Xlsb);
+            int differentialFormats = XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, stylesPart))).Count(static record => record.Type == 507);
+            Assert.Equal(2, differentialFormats);
+            return;
+        }
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-conditional-formatting");
+
+        byte[] Change(string part, Func<XlsbRecord, byte[]?> change) {
+            using var changed = new MemoryStream();
+            foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, part)))) {
+                if (change(record) is { } data) XlsbRecordWriter.Write(changed, record.Type, data);
+            }
+            return changed.ToArray();
+        }
 
         static ExcelConditionalFormat Rule(string range, int priority) => new() {
             Source = ExcelConditionalFormattingSource.Office2010Extension, Range = range, Type = ExcelConditionalFormatType.Expression, Priority = priority,

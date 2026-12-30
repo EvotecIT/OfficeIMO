@@ -53,7 +53,8 @@ internal sealed class XlsbKeptContent {
                 if (loaded == null) continue;
                 foreach (string code in XlsbWorksheetFeatureRewritePlan.FormulaFeatures) {
                     Check(sheet, code, () => XlsbWorksheetFeatureRewritePlan.FindRefusal(new XlsbWorksheetFeatureContext(document, sheet, formulas, parts: null) {
-                        ExtensionFormats = new XlsbExtensionFormats(source.Stylesheet)
+                        ExtensionFormats = new XlsbExtensionFormats(source.Stylesheet == null ? OfficeXmlNode.None : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
+                            source.Stylesheet?.PartialDifferentialFormats)
                     }, loaded, code));
                 }
             }

@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
                     count,
                     deleting),
                 plainFormulaShift: ExcelFormulaAxisShift.Columns(firstColumn, count, deleting),
-                firstRuleCell: references => FirstRuleCell(references, deleting ? ExcelDocument.WholeColumns(firstColumn, lastColumn) : null));
+                firstRuleCell: (_, references) => FirstRuleCells(references, deleting ? ExcelDocument.WholeColumns(firstColumn, lastColumn) : null));
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
             ValidateWorkbookSharedFormulasForStructuralEdit();
             ValidateStructuralVmlControlSafety(budget);
