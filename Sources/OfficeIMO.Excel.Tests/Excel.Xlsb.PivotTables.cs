@@ -86,28 +86,35 @@ public sealed class ExcelXlsbPivotTableTests {
         Assert.Equal("Added", Assert.Single(removed.GetPivotTables()).Name);
     }
 
-    [Fact]
-    public void The_parts_of_a_report_are_stored_as_positions_on_the_sheet() {
+    [Theory]
+    [InlineData("A1", 0, 0)]
+    [InlineData("B2", 1, 1)]
+    [InlineData("B3", 2, 1)]
+    [InlineData("L20", 19, 11)]
+    public void The_parts_of_a_report_are_stored_as_positions_on_the_sheet(string cell, int row, int column) {
         using ExcelDocument document = CreateReport();
-        document["Report"].AddPivotTable(document["Data"], "A1:C4", "L20", new ExcelPivotTableOptions { Name = "Lower", RowFields = { "Region" }, DataFields = { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) } });
+        // One header row and one with column items, so that the distances are 1, 2 and 1.
+        document.AddSheet("Other").AddPivotTable(document["Data"], "A1:C4", cell, new ExcelPivotTableOptions {
+            Name = "Second", RowFields = { "Region" }, ColumnFields = { "Product" }, DataFields = { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) }
+        });
         string[] expected = Describe(document.ToBytes(ExcelFileFormat.Xlsx));
         byte[] xlsb = document.ToBytes(ExcelFileFormat.Xlsb);
-        string lower = PackageEntries.Names(xlsb).Single(name => name.Contains("/pivotTable") && name.EndsWith(".bin", StringComparison.Ordinal) && Location(name)[0] == 19);
-        int[] Location(string part) {
-            byte[] data = XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, part))).Single(static record => record.Type == 314).Data;
-            return new[] { 0, 8, 16, 20, 24 }.Select(offset => BitConverter.ToInt32(data, offset)).ToArray();
-        }
+        byte[] Location(string name) => XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, name))).Single(static record => record.Type == 314).Data;
+        int[] Values(string name) => new[] { 0, 8, 16, 20, 24 }.Select(offset => BitConverter.ToInt32(Location(name), offset)).ToArray();
+        // The other report starts in A3.
+        string second = PackageEntries.Names(xlsb).Single(name => name.Contains("/pivotTables/") && name.EndsWith(".bin", StringComparison.Ordinal) && !Values(name).Take(2).SequenceEqual(new[] { 2, 0 }));
         // The first row and column of the report, then its header row, first data row and first data column.
-        Assert.Equal(new[] { 19, 11, 20, 20, 12 }, Location(lower));
+        Assert.Equal(new[] { row, column, row + 1, row + 2, column + 1 }, Values(second));
         AssertSame(expected, Load(xlsb), "positions");
 
-        // Version 4.1.0 wrote the distance from the corner of the report.
+        // Version 4.1.0 wrote the distances from the corner of the report, and the highest number for a missing number format.
         using var part = new MemoryStream();
-        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, lower)))) {
-            if (record.Type == 314) for (int offset = 16; offset < 28; offset += 4) BitConverter.GetBytes(1).CopyTo(record.Data, offset);
+        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, second)))) {
+            if (record.Type == 314) for (int index = 0; index < 3; index++) BitConverter.GetBytes(index == 1 ? 2 : 1).CopyTo(record.Data, 16 + index * 4);
+            if (record.Type == 285) BitConverter.GetBytes(uint.MaxValue).CopyTo(record.Data, 4);
             XlsbRecordWriter.Write(part, record.Type, record.Data);
         }
-        AssertSame(expected, Load(PackageEntries.Replace(xlsb, lower, part.ToArray())), "distances");
+        AssertSame(expected, Load(PackageEntries.Replace(xlsb, second, part.ToArray())), "distances");
     }
 
     [Fact]

@@ -141,6 +141,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     fields.Flag("InsertBlankRowDefault", false);
                     fields.Unused(5);
                 }));
+            if (_sheet == null) Positions(view);
         });
 
         /// <summary>A row or column of the report, which the record counts from the edge of the sheet and the element from the edge of the report.</summary>
@@ -150,15 +151,29 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 fields.Ignore(name);
                 return;
             }
-            uint position = fields.ReadUnsigned(4);
-            // Version 4.1.0 wrote the distance itself, which is less than any position in a report further down the sheet.
-            fields.Element.SetUInt32Attribute(name, position >= origin ? position - (uint)origin : position);
+            // Positions turns it into a distance once the fields are known.
+            fields.Element.SetUInt32Attribute(name, fields.ReadUnsigned(4));
         }
 
-        /// <summary>The number format of a field. Excel writes 0 for a field without one, version 4.1.0 wrote the highest number.</summary>
-        private static void NumberFormat(XlsbRecordFields field) {
-            field.Number("numFmtId", 4, 0);
-            if (field.Reading && field.Element.UInt32Attribute("numFmtId") == uint.MaxValue) field.Element.SetAttribute("numFmtId", null);
+        /// <summary>
+        /// Turns the stored positions of a report into distances from its corner. Version 4.1.0 stored the distances. It also gave
+        /// fields without a number format the highest number, where Excel writes 0, which tells its reports apart. In a report
+        /// without such a field, a value before the corner can only be a distance.
+        /// </summary>
+        private static void Positions(OfficeXmlNode view) {
+            bool distances = false;
+            foreach (string collection in new[] { "pivotFields", "dataFields" }) {
+                foreach (OfficeXmlNode field in view.Child(Spreadsheet, collection).Children()) {
+                    if (field.UInt32Attribute("numFmtId") != uint.MaxValue) continue;
+                    field.SetAttribute("numFmtId", null);
+                    distances = true;
+                }
+            }
+            OfficeXmlNode location = view.Child(Spreadsheet, "location");
+            if (distances || !XlsbPayloadWriter.TryParseRange(location.Attribute("ref") ?? string.Empty, out int row, out int column, out _, out _)) return;
+            (string Name, uint Origin)[] values = { ("firstHeaderRow", (uint)row - 1), ("firstDataRow", (uint)row - 1), ("firstDataCol", (uint)column - 1) };
+            if (values.Any(value => location.UInt32Attribute(value.Name) < value.Origin)) return;
+            foreach ((string name, uint origin) in values) location.SetUInt32Attribute(name, (location.UInt32Attribute(name) ?? origin) - origin);
         }
 
         private void Extensions(OfficeXmlNode element, params Extension[] known) => _tree.Extensions(element, XlsbWriteLoss.Codes.PivotTable, _sheet, known);
@@ -268,7 +283,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             field.HasFlag("name");
             field.HasFlag("subtotalCaption");
             field.Flag("dataSourceSort", false);
-            NumberFormat(field);
+            field.Number("numFmtId", 4, 0);
             field.Flag("dragToRow", true);
             field.Flag("dragToCol", true);
             field.Flag("dragToPage", true);
@@ -332,7 +347,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             field.Choice("showDataAs", 4, ShowDataAs, "normal");
             field.Number("baseField", 4, -1, signed: true);
             field.Number("baseItem", 4, PreviousItem);
-            NumberFormat(field);
+            field.Number("numFmtId", 4, 0);
             field.HasFlag("name");
             field.Unused(7);
             field.Text("name");
