@@ -41,6 +41,20 @@ Describe 'Inputs that share an output name' {
         $images.OutputPath | ForEach-Object { Test-Path -LiteralPath $_ | Should -BeTrue }
     }
 
+    It 'does not let a split part replace another selected document' {
+        $folder = Join-Path $TestDrive 'split-sources'
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        $source = Join-Path $folder 'report.pdf'
+        $other = Join-Path $folder 'report-1.pdf'
+        Copy-Item -LiteralPath $pdfs[0] -Destination $source
+        Copy-Item -LiteralPath $pdfs[1] -Destination $other
+        $before = (Get-FileHash -LiteralPath $other).Hash
+
+        Split-OfficeDocument -Path $source, $other -OutputDirectory $folder -ErrorAction SilentlyContinue -ErrorVariable failure | Out-Null
+        "$failure" | Should -BeLike '*would overwrite an input document*report-1.pdf*'
+        (Get-FileHash -LiteralPath $other).Hash | Should -Be $before
+    }
+
     It 'gives a conversion plan and its run the same answer' {
         $out = Join-Path $TestDrive 'converted'
         $plan = Convert-OfficeDocument -Path $notes -To Pdf -OutputDirectory $out -Plan -ErrorAction SilentlyContinue

@@ -20,7 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
 
         internal void AddSource(string location) {
             Add(location);
-            if (OfficeStorageIdentity.GetLocalPath(location) is { } local && !Path.Exists(local)) _missingSources.Add(local);
+            if (OfficeStorageIdentity.GetLocalPath(location) is { } local && !Exists(local)) _missingSources.Add(local);
         }
 
         internal void Add(string location) {
@@ -43,13 +43,15 @@ public sealed partial class OfficeWorkflowRunner {
         }
 
         internal bool IsSeparate(string path, bool isDirectory) {
-            if (_missingSources.Exists(Path.Exists)) throw new IOException("A selected source that was missing appeared while the batch was running.");
+            if (_missingSources.Exists(Exists)) throw new IOException("A selected source that was missing appeared while the batch was running.");
             if (OfficeStorageIdentity.GetLocalPath(path) is not { } local) return !_files.Contains(OfficeStorageIdentity.Normalize(path));
             string physical = OfficePathIdentity.ResolvePhysicalPath(local);
             string identity = OfficePathIdentity.GetPathIdentityKey(physical), place = PlaceKey(physical);
             if (_files.Contains(identity) || _files.Contains(place)) return false;
             return !isDirectory || !_folders.Contains(identity) && !_folders.Contains(place);
         }
+
+        private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
         private static string PlaceKey(string physicalPath) => "place:" + OfficePathIdentity.Normalize(physicalPath,
             caseInsensitive: !System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux));
