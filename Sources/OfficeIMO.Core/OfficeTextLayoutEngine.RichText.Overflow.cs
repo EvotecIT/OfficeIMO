@@ -107,4 +107,15 @@ internal static partial class OfficeTextLayoutEngine {
         return true;
     }
 
+    /// <summary>
+    /// The text of a block without what its frame hides. Layouts that clip keep the whole text to paint it past the frame.
+    /// </summary>
+    internal static string GetVisibleText(OfficeTextBlockLayout layout, string text, double width, Func<string?, double, double> measure) =>
+        !layout.Clipped ? text : string.Join(" ", layout.Lines.Select(line =>
+            line.Width <= width ? line.Text : TrimLineToWidth(line.Text, layout.FontSize, width, measure, out _).Text));
+
+    /// <inheritdoc cref="GetVisibleText(OfficeTextBlockLayout, string, double, Func{string?, double, double})"/>
+    internal static string GetVisibleText(OfficeRichTextBlockLayout layout, string text, double width, OfficeRichTextMeasurement measure) =>
+        !layout.Clipped ? text : string.Join(" ", layout.Lines.Select(line => string.Concat(
+            (line.Width <= width ? line : TrimRichTextLineToWidthWithEllipsis(line, width, measure)).Segments.Select(segment => segment.Text))));
 }

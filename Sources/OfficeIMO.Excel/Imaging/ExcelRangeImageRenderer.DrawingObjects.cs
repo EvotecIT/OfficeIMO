@@ -62,10 +62,11 @@ namespace OfficeIMO.Excel {
             double y = drawingObject.Y * scale;
             DrawingObjectScene scene = CreateOfficeDrawing(drawingObject, scale,
                 drawingObject.SmartArt == null ? null : OfficeDrawingTextLayout.CreateMetrics(options.Fonts).MeasureText);
-            if (drawingObject.SmartArt != null) {
+            if (options.SvgTextAsPaths) {
+                scene.Drawing.ApplyImageExportOptions(options);
+            } else if (drawingObject.SmartArt != null) {
                 // The lines of a diagram are laid out with the fonts that measured them.
                 scene.Drawing.Fonts.AddRange(options.Fonts);
-                scene.Drawing.SvgTextAsPaths = options.SvgTextAsPaths;
             }
             builder.AppendNestedSvg(
                 x - scene.OffsetX,

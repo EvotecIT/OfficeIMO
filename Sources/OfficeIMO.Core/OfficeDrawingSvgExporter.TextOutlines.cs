@@ -22,11 +22,12 @@ internal static partial class OfficeDrawingSvgExporter {
                 clipDefinition = definition.Append("/></clipPath></defs>").ToString();
             }
         }
-        bool written = TryAppendTextOutlines(output, text.Text, metrics, rasterOptions, clipDefinition, clipId, (canvas, scale) => {
+        bool written = TryAppendTextOutlines(output, metrics, rasterOptions, clipDefinition, clipId, (canvas, scale) => {
             bool preserve = canvas.PreservePaintedGlyphOrder;
             canvas.PreservePaintedGlyphOrder = text.PreservesPaintedGlyphs;
             try {
                 OfficeDrawingRasterRenderer.RenderText(canvas, text, scale, long.MaxValue);
+                return text.Text;
             } finally {
                 canvas.PreservePaintedGlyphOrder = preserve;
             }
@@ -37,12 +38,36 @@ internal static partial class OfficeDrawingSvgExporter {
 
     private static bool TryAppendTextOutlines(StringBuilder output, OfficeDrawingRichText text, OfficeRasterCanvas metrics,
         OfficeDrawingRasterRenderOptions rasterOptions) =>
-        TryAppendTextOutlines(output, text.PlainText, metrics, rasterOptions, null, null,
-            (canvas, scale) => OfficeDrawingRasterRenderer.RenderRichText(canvas, text, scale), null);
+        TryAppendTextOutlines(output, metrics, rasterOptions, null, null, (canvas, scale) => {
+            OfficeDrawingRasterRenderer.RenderRichText(canvas, text, scale);
+            return text.PlainText;
+        }, null);
 
-    private static bool TryAppendTextOutlines(StringBuilder output, string label, OfficeRasterCanvas metrics,
+    /// <summary>
+    /// Draws the text that <paramref name="paint"/> paints on a raster canvas as outlines, for SVG that isn't written from a drawing.
+    /// The painter clips to <paramref name="clip"/> and returns the text it painted, which describes the outlines.
+    /// Shapes wholly outside the clip are left out, and the SVG has the clip only when a shape crosses it.
+    /// </summary>
+    /// <param name="output">Receives the outlines.</param>
+    /// <param name="metrics">Canvas with the fonts and the shaper of the text.</param>
+    /// <param name="paint">Paints the text.</param>
+    /// <param name="clip">The frame that hides what lies outside it.</param>
+    /// <param name="clipId">Id for the clip, unique in the document.</param>
+    /// <param name="shapes">Defines repeated shapes once, or null to write every outline in place.</param>
+    /// <param name="diagnostics">Receives what the outlines approximate.</param>
+    /// <param name="diagnosticSource">Location to report.</param>
+    /// <returns><see langword="false"/> when some of the text has no outline. Nothing is written then.</returns>
+    internal static bool TryAppendTextOutlines(StringBuilder output, OfficeRasterCanvas metrics,
+        Func<OfficeRasterCanvas, string> paint, (double X, double Y, double Width, double Height) clip, string clipId,
+        OfficeSvgOutlineShapes? shapes = null, ICollection<OfficeDiagnostic>? diagnostics = null, string? diagnosticSource = null) =>
+        TryAppendTextOutlines(output, metrics,
+            new OfficeDrawingRasterRenderOptions { DiagnosticSink = diagnostics, DiagnosticSource = diagnosticSource }, null, clipId,
+            (canvas, _) => paint(canvas), null, clip, shapes);
+
+    private static bool TryAppendTextOutlines(StringBuilder output, OfficeRasterCanvas metrics,
         OfficeDrawingRasterRenderOptions rasterOptions, string? definitions, string? clipId,
-        Action<OfficeRasterCanvas, double> paint, OfficeDrawingText? stroked) {
+        Func<OfficeRasterCanvas, double, string> paint, OfficeDrawingText? stroked,
+        (double X, double Y, double Width, double Height)? inkClip = null, OfficeSvgOutlineShapes? shapes = null) {
         if (metrics.Fonts is not { Faces.Count: > 0 }) return false;
         // Raster output keeps text and lines at least one pixel high. SVG can be enlarged, so an export
         // smaller than its drawing doesn't thicken them.
@@ -57,20 +82,21 @@ internal static partial class OfficeDrawingSvgExporter {
 
         bool TryAppend(StringBuilder target, OfficeRasterCanvas canvas, out bool approximatedShaping) {
             int start = target.Length;
-            int role = -1;
+            int attributes = -1;
+            string label = string.Empty;
             OfficeRichTextSegment? link = null;
             bool linked = false;
             // Laid-out blocks have no pen in raster output. They stay text, which can be stroked.
             bool strokes = stroked?.OutlineStrokeColor == null;
             void Begin() {
-                if (role < 0) {
+                if (attributes < 0) {
                     // Whether vertical text could be shaped is known before its first glyph is painted.
-                    bool clipped = clipId != null && !canvas.CapturedVerticalFallback;
+                    bool clipped = definitions != null && !canvas.CapturedVerticalFallback;
                     if (clipped) target.Append(definitions);
                     target.Append("<g");
                     if (clipped) target.AppendClipPathReference(clipId!);
-                    role = target.Length;
-                    target.AppendAttribute("role", "img").AppendAttribute("aria-label", label).Append('>');
+                    attributes = target.Length;
+                    target.Append('>');
                 }
                 OfficeRichTextSegment? segment = canvas.CapturedTextSegment;
                 if (ReferenceEquals(segment, link)) return;
@@ -78,8 +104,14 @@ internal static partial class OfficeDrawingSvgExporter {
                 link = segment != null && OfficeTextBlockRenderer.AppendSvgRichTextLinkStart(target, segment.LinkUri, segment.Text) ? segment : null;
                 linked |= link != null;
             }
-            bool complete = canvas.TryCaptureTextPaint(() => paint(canvas, scale), (contours, color) => {
+            bool overflows = false;
+            bool complete = canvas.TryCaptureTextPaint(() => label = paint(canvas, scale), (contours, color) => {
+                if (inkClip is { } bounds && (contours = KeepVisible(contours, bounds, ref overflows)).Count == 0) return;
                 Begin();
+                if (shapes != null) {
+                    shapes.AppendFill(target, contours, scale, color, canvas.CancellationToken);
+                    return;
+                }
                 if (!AppendOutlinePath(target, contours, scale, canvas.CancellationToken)) return;
                 target.AppendAttribute("fill-rule", "nonzero").AppendPaintAttribute("fill", color).Append("/>");
             }, (contours, color) => {
@@ -92,16 +124,44 @@ internal static partial class OfficeDrawingSvgExporter {
                 target.Append("/>");
             }, out approximatedShaping);
             complete &= strokes;
-            if (!complete || role < 0) {
+            if (!complete || attributes < 0) {
                 target.Length = start;
                 return complete;
             }
             if (link != null) target.Append("</a>");
             target.Append("</g>");
             // An image has no parts for assistive technology, so a block with links is a group instead.
-            if (linked) target.Replace("role=\"img\"", "role=\"group\"", role, " role=\"img\"".Length);
+            target.Insert(attributes, new StringBuilder().AppendAttribute("role", linked ? "group" : "img").AppendAttribute("aria-label", label).ToString());
+            if (overflows && inkClip is { } clip) {
+                var opening = new StringBuilder().AppendRectClipPathDefinition(clipId!, clip.X, clip.Y, clip.Width, clip.Height);
+                target.Insert(start, opening.Append("<g").AppendClipPathReference(clipId!).Append('>').ToString()).Append("</g>");
+            }
             return true;
         }
+    }
+
+    // Leaves out the contours that a clip hides entirely, and tells whether the clip cuts any of the others.
+    private static IReadOnlyList<List<OfficePoint>> KeepVisible(IReadOnlyList<List<OfficePoint>> contours,
+        (double X, double Y, double Width, double Height) clip, ref bool crosses) {
+        List<List<OfficePoint>>? visible = null;
+        double clipRight = clip.X + clip.Width, clipBottom = clip.Y + clip.Height;
+        for (int index = 0; index < contours.Count; index++) {
+            double left = double.PositiveInfinity, top = double.PositiveInfinity;
+            double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
+            foreach (OfficePoint point in contours[index]) {
+                left = Math.Min(left, point.X);
+                right = Math.Max(right, point.X);
+                top = Math.Min(top, point.Y);
+                bottom = Math.Max(bottom, point.Y);
+            }
+            if (right <= clip.X || bottom <= clip.Y || left >= clipRight || top >= clipBottom) {
+                visible ??= contours.Take(index).ToList();
+                continue;
+            }
+            crosses |= left < clip.X || top < clip.Y || right > clipRight || bottom > clipBottom;
+            visible?.Add(contours[index]);
+        }
+        return visible ?? contours;
     }
 
     private static bool AppendOutlinePath(StringBuilder output, IReadOnlyList<List<OfficePoint>> contours, double scale, CancellationToken token) {

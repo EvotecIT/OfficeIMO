@@ -9,7 +9,8 @@ namespace OfficeIMO.Excel {
         private const double CellTextLineHeightFactor = 1.2D;
         private static readonly OfficeColor HyperlinkHintColor = OfficeColor.FromRgb(5, 99, 193);
 
-        private static void DrawRasterCellText(
+        /// <returns>When the paint is captured, the text that was drawn without what the cell hides.</returns>
+        private static string DrawRasterCellText(
             OfficeRasterCanvas canvas,
             ExcelVisualCell cell,
             ExcelRangeVisualInfo snapshot,
@@ -20,17 +21,17 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
             List<OfficeDiagnostic>? diagnostics) {
             if (string.IsNullOrEmpty(cell.Text)) {
-                return;
+                return string.Empty;
             }
 
             if (dataBars.TryGetValue(Key(cell.Row, cell.Column), out ExcelVisualConditionalDataBar? dataBar) && !dataBar.ShowValue) {
-                return;
+                return string.Empty;
             }
 
             CellTextViewport viewport = ResolveCellTextViewport(cell, snapshot, scale, cellsByAddress);
             if (conditionalIcons.TryGetValue(Key(cell.Row, cell.Column), out ExcelVisualConditionalIcon? conditionalIcon)) {
                 if (!conditionalIcon.ShowValue) {
-                    return;
+                    return string.Empty;
                 }
 
                 viewport = ReserveConditionalIconTextSpace(viewport, conditionalIcon, scale);
@@ -51,7 +52,7 @@ namespace OfficeIMO.Excel {
             CellTextInsets textInsets = ResolveCellTextInsets(cell, fontSize, paddingX, w, rotated || stacked);
             if (IsCellTextAnchorOccludedByDrawingLayer(cell, snapshot, viewport, textInsets, scale)) {
                 AddCellTextOccludedByDrawingDiagnostic(snapshot, cell, diagnostics);
-                return;
+                return string.Empty;
             }
 
             double availableWidth = Math.Max(1D, w - textInsets.Left - textInsets.Right);
@@ -71,7 +72,7 @@ namespace OfficeIMO.Excel {
                 (text, size) => canvas.MeasureText(text, size, fontFamily));
             OfficeTextBlockLayout layout = plan.Layout;
             if (layout.Lines.Count == 0) {
-                return;
+                return string.Empty;
             }
 
             using (canvas.PushClipRectangle(x, y, w, h)) {
@@ -83,7 +84,9 @@ namespace OfficeIMO.Excel {
                             AddRotatedTextApproximationDiagnostic(snapshot, cell, diagnostics);
                         }
 
-                        return;
+                        return canvas.CapturesTextPaint
+                            ? OfficeTextLayoutEngine.GetVisibleText(richLayout, cell.Text, availableWidth, new OfficeRichTextMeasurement(canvas.MeasureText))
+                            : string.Empty;
                     }
 
                     AddRichTextLayoutApproximationDiagnostic(snapshot, cell, diagnostics);
@@ -91,6 +94,9 @@ namespace OfficeIMO.Excel {
 
                 AddCellFontFamilyFallbackDiagnosticIfNeeded(snapshot, cell, options.Fonts, diagnostics);
                 AddTextClippingDiagnosticIfNeeded(layout, snapshot, cell, diagnostics);
+                string visibleText = canvas.CapturesTextPaint
+                    ? OfficeTextLayoutEngine.GetVisibleText(layout, cell.Text, plan.Width, (text, size) => canvas.MeasureText(text, size, fontFamily))
+                    : string.Empty;
                 if (stacked) {
                     AddRotatedTextApproximationDiagnostic(snapshot, cell, diagnostics);
                     OfficeTextBlockRenderer.DrawRasterTextBlock(
@@ -107,7 +113,7 @@ namespace OfficeIMO.Excel {
                         cell.Style.Italic,
                         ShouldUnderlineText(cell, options),
                         fontFamily: fontFamily);
-                    return;
+                    return visibleText;
                 }
 
                 OfficeColor color = ResolveCellTextColor(cell, options);
@@ -130,7 +136,7 @@ namespace OfficeIMO.Excel {
                         rotationCenterX: centerX,
                         rotationCenterY: centerY,
                         fontFamily: fontFamily);
-                    return;
+                    return visibleText;
                 }
 
                 OfficeTextBlockRenderer.DrawRasterTextBlock(
@@ -147,6 +153,7 @@ namespace OfficeIMO.Excel {
                     italic,
                     underline,
                     fontFamily: fontFamily);
+                return visibleText;
             }
         }
 
@@ -156,6 +163,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
             OfficeRasterCanvas textMeasurer,
+            OfficeSvgOutlineShapes? outlineShapes,
             IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
             IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
@@ -165,6 +173,10 @@ namespace OfficeIMO.Excel {
             }
 
             double scale = options.Scale;
+            if (outlineShapes != null && TryAppendSvgCellOutlines(builder, cell, snapshot, options, textMeasurer, outlineShapes, cellsByAddress, dataBars, conditionalIcons, diagnostics)) {
+                return;
+            }
+
             if (dataBars.TryGetValue(Key(cell.Row, cell.Column), out ExcelVisualConditionalDataBar? dataBar) && !dataBar.ShowValue) {
                 return;
             }
@@ -233,7 +245,7 @@ namespace OfficeIMO.Excel {
             AddCellFontFamilyFallbackDiagnosticIfNeeded(snapshot, cell, options.Fonts, diagnostics);
             AddTextClippingDiagnosticIfNeeded(layout, snapshot, cell, diagnostics);
             OfficeColor color = ResolveCellTextColor(cell, options);
-            string clipId = "xl-text-" + cell.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + cell.Column.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string clipId = CellTextClipId(cell);
 
             builder.AppendRectClipPathDefinition(clipId, x, y, w, h);
             builder.Append("<g").AppendClipPathReference(clipId).Append(">");
@@ -298,6 +310,43 @@ namespace OfficeIMO.Excel {
 
             builder.Append("</g>");
         }
+
+        // The raster painter lays out the cell, so the outlines wrap, spill and end where the PNG text does.
+        private static bool TryAppendSvgCellOutlines(
+            StringBuilder builder,
+            ExcelVisualCell cell,
+            ExcelRangeVisualInfo snapshot,
+            ExcelImageExportOptions options,
+            OfficeRasterCanvas textMeasurer,
+            OfficeSvgOutlineShapes outlineShapes,
+            IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
+            IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
+            IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
+            List<OfficeDiagnostic>? diagnostics) {
+            var reported = diagnostics == null ? null : new List<OfficeDiagnostic>();
+            CellTextViewport viewport = ResolveCellTextViewport(cell, snapshot, options.Scale, cellsByAddress);
+            if (conditionalIcons.TryGetValue(Key(cell.Row, cell.Column), out ExcelVisualConditionalIcon? icon)) {
+                viewport = ReserveConditionalIconTextSpace(viewport, icon, options.Scale);
+            }
+
+            bool written = OfficeDrawingSvgExporter.TryAppendTextOutlines(
+                builder,
+                textMeasurer,
+                canvas => {
+                    reported?.Clear();
+                    return DrawRasterCellText(canvas, cell, snapshot, options, options.Scale, cellsByAddress, dataBars, conditionalIcons, reported);
+                },
+                (viewport.X, viewport.Y, viewport.Width, viewport.Height),
+                CellTextClipId(cell),
+                outlineShapes,
+                diagnostics,
+                snapshot.SheetName + "!" + snapshot.Range);
+            if (written && reported != null) diagnostics!.AddRange(reported);
+            return written;
+        }
+
+        private static string CellTextClipId(ExcelVisualCell cell) =>
+            "xl-text-" + cell.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + cell.Column.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private static OfficeTextBlockRenderPlan CreateCellTextRenderPlan(
             ExcelVisualCell cell,
@@ -446,7 +495,7 @@ namespace OfficeIMO.Excel {
             double layoutWidth = rotated ? Math.Max(availableWidth, availableHeight) : availableWidth;
             double left = rotated ? centerX - (layoutWidth / 2D) : x + paddingX;
             double top = rotated ? centerY - (layout.Height / 2D) : y + paddingY;
-            string clipId = "xl-text-" + cell.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + cell.Column.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string clipId = CellTextClipId(cell);
 
             builder.AppendRectClipPathDefinition(clipId, x, y, w, h);
             builder.Append("<g").AppendClipPathReference(clipId);
