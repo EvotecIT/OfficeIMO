@@ -9,9 +9,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode categories = group.CategoryAxis, values = group.ValueAxis;
             bool hasTwoValueAxes = group.IsXY;
             WriteAxisStart(0);
+            byte[]? automaticUnits = null;
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
+            else if (categories.LocalName == "dateAx") automaticUnits = WriteDateRange(group);
             else WriteCategoryRange(categories, values);
-            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0);
+            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0, automaticUnits);
             End();
             WriteAxisStart(1);
             WriteValueRange(values, crossingAxis: categories);
@@ -33,15 +35,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool IsReversed(OfficeXmlNode axis) => axis.Child(C, "scaling").ChildVal(C, "orientation") == "maxMin";
 
         private void WriteCategoryRange(OfficeXmlNode axis, OfficeXmlNode valueAxis) {
-            if (axis.LocalName == "dateAx") Lose("time scale of its date axis, which becomes a category axis");
-            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
-            // Where the value axis crosses the categories is a property of this axis, and the other way round.
-            string? crosses = valueAxis.ChildVal(C, "crosses");
-            double crossing = Math.Round(valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
-            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (crosses == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
-            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(crossing, 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
+            WriteCategoryCrossing(axis, valueAxis, valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
             bool detectsDates = axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false;
             WriteRecord(0x1062, 0, 0, 1, 0, 1, 0, 0, 0, detectsDates ? 0x00ef : 0x006f);
+        }
+
+        // Where the value axis crosses the categories is a property of this axis, and the other way round.
+        private void WriteCategoryCrossing(OfficeXmlNode axis, OfficeXmlNode valueAxis, double crossing) {
+            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
+            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (valueAxis.ChildVal(C, "crosses") == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
+            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(Math.Round(crossing), 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
 
             int Interval(string name) => Math.Max(1, Math.Min(axis.Child(C, name).Int32Val() ?? 1, 31999));
         }
@@ -71,7 +74,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x101f, range.ToArray());
         }
 
-        private void WriteAxisAppearance(OfficeXmlNode axis, int number) {
+        private void WriteAxisAppearance(OfficeXmlNode axis, int number, byte[]? automaticUnits = null) {
             bool isDeleted = axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false;
             OfficeXmlNode format = axis.Child(C, "numFmt");
             if (format.Exists && format.BooleanAttribute("sourceLinked") != true) WriteRecord(0x104e, FindNumberFormat(format));
@@ -91,18 +94,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(0x1026, style.Font);
             WriteRecord(0x1021, 0);
-            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), Gray);
+            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), AutomaticLine);
             // Without this flag Excel removes the axis, not just its line.
             var lines = new List<(int Kind, Line Line, byte[] Record)> { (0, line, WriteLine(line, flags: isDeleted ? 0 : 4)) };
             for (int kind = 1; !isDeleted && kind <= 2; kind++) {
                 OfficeXmlNode gridlines = axis.Child(C, kind == 1 ? "majorGridlines" : "minorGridlines");
                 if (gridlines.IsNone) continue;
                 WriteRecord(0x1021, kind);
-                line = ReadLine(gridlines.Child(C, "spPr"), Gray);
+                line = ReadLine(gridlines.Child(C, "spPr"), AutomaticLine);
                 lines.Add((kind, line, WriteLine(line)));
             }
             EnterBlock(AxisBlock, 0, number);
             foreach ((int kind, Line exact, byte[] record) in lines) WriteExactLine(kind, exact, record);
+            if (automaticUnits != null) {
+                OpenBlocks();
+                WriteRecord(0x089e, automaticUnits);
+            }
             LeaveBlock();
         }
 

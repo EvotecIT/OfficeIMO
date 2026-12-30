@@ -161,7 +161,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 UpDownBarGap = record.Type == 0x103d && record.Payload.Length >= 2 ? BiffRecordReader.ReadInt16(record.Payload, 0) : null,
                 RadarLabels = record.Type is 0x103e or 0x1040 && record.Payload.Length >= 2 ? (record.Payload[0] & 1) != 0 : null,
                 Trendline = ReadTrendline(record),
-                LogarithmBase = ReadLogarithmBase(record)
+                LogarithmBase = ReadLogarithmBase(record),
+                AutomaticDateUnits = ReadAutomaticDateUnits(record)
             });
             return true;
         }
@@ -172,6 +173,29 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             double intercept = BiffRecordReader.ReadDouble(record.Payload, 2);
             return new LegacyXlsChartTrendline(record.Payload[0], record.Payload[1], double.IsNaN(intercept) || double.IsInfinity(intercept) ? null : intercept,
                 record.Payload[10] != 0, record.Payload[11] != 0, BiffRecordReader.ReadDouble(record.Payload, 12), BiffRecordReader.ReadDouble(record.Payload, 20));
+        }
+
+        // The chain of a category axis (4) names the units of a date axis that Excel chooses, and the format of its cells when the labels follow them.
+        private static LegacyXlsChartAutomaticDateUnits? ReadAutomaticDateUnits(BiffRecord record) {
+            byte[] bytes = record.Payload;
+            if (record.Type != 0x089e || bytes.Length < 20 || BiffRecordReader.ReadUInt16(bytes, 18) != 4) return null;
+            byte units = 0;
+            bool followsCells = false;
+            long end = Math.Min(bytes.Length, 16L + BiffRecordReader.ReadUInt32(bytes, 12)), offset = 20;
+            while (offset + 6 <= end) {
+                int position = (int)offset;
+                ushort tag = BiffRecordReader.ReadUInt16(bytes, position + 2);
+                units |= tag switch { 0x53 or 0x6a => 0x04, 0x54 or 0x6b => 0x08, 0x5f => 0x20, _ => (byte)0 };
+                followsCells |= tag == 0x64;
+                switch (bytes[position]) {
+                    case 2 or 6: offset += 6; break;
+                    case 3: offset += 16; break;
+                    case 4: offset += 8; break;
+                    case 5 when offset + 8 <= end: offset += 8L + BiffRecordReader.ReadUInt32(bytes, position + 4) * 2L; break;
+                    default: offset = end; break;
+                }
+            }
+            return units == 0 && !followsCells ? null : new LegacyXlsChartAutomaticDateUnits(units, followsCells);
         }
 
         // The chain of a value axis (1) holds its base as the number with tag 0, unless the base is 10.
@@ -383,6 +407,21 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadAttachedLabel(BiffRecord record, out LegacyXlsChartAttachedLabel? attachedLabel) {
             attachedLabel = null;
+            // Newer versions list the parts of a label in a record of its own.
+            if (record.Type == 0x086B && record.Payload.Length >= 16) {
+                byte[] payload = record.Payload;
+                int parts = BiffRecordReader.ReadUInt16(payload, 12), length = BiffRecordReader.ReadUInt16(payload, 14);
+                string? separator = null;
+                if (length > 0 && payload.Length > 16) {
+                    bool isWide = (payload[16] & 1) != 0;
+                    if (payload.Length >= 17 + (isWide ? length * 2 : length)) {
+                        separator = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(isWide ? System.Text.Encoding.Unicode.GetString(payload, 17, length * 2)
+                            : string.Concat(payload.Skip(17).Take(length).Select(static item => (char)item)));
+                    }
+                }
+                attachedLabel = new LegacyXlsChartAttachedLabel((ushort)((parts & 1) << 6 | (parts & 2) << 3 | (parts & 4) >> 2 | (parts & 8) >> 2 | (parts & 0x10) << 1), separator);
+                return true;
+            }
             if (record.Type != 0x100C || record.Payload.Length < 2) {
                 return false;
             }
@@ -1485,6 +1524,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1046: // AxesUsed
                 case 0x1062: // AxcExt
                     return XlsChartRecordKind.Axis;
+                case 0x086B: // DataLabExtContents
                 case 0x100C: // AttachedLabel
                 case 0x100D: // SeriesText
                 case 0x1024: // DefaultText

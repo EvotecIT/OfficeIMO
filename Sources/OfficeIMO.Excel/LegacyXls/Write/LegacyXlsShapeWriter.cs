@@ -22,14 +22,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly LegacyXlsFontTable _fonts;
         private readonly uint _shapeIdBase;
         private readonly List<ShapeRecordSet> _records;
+        private readonly ChartFrameWriter _writeChart;
 
-        internal LegacyXlsShapeWriter(ExcelSheet sheet, LegacyXlsImageStore images, LegacyXlsFontTable fonts, uint shapeIdBase, List<ShapeRecordSet> records) {
+        /// <summary>Writes the chart of a frame inside a group, or returns false for a frame without one.</summary>
+        internal delegate bool ChartFrameWriter(OfficeXmlNode frame, byte[] anchorRecord, double width, double height, OfficeXmlNode clientData);
+
+        internal LegacyXlsShapeWriter(ExcelSheet sheet, LegacyXlsImageStore images, LegacyXlsFontTable fonts, uint shapeIdBase, List<ShapeRecordSet> records, ChartFrameWriter writeChart) {
             _sheet = sheet;
             _workbookPart = ExcelPartRef.WorksheetForMetadata(sheet).ParentParts().FirstOrDefault(static parent => parent.Kind == ExcelPartKind.Workbook);
             _images = images;
             _fonts = fonts;
             _shapeIdBase = shapeIdBase;
             _records = records;
+            _writeChart = writeChart;
         }
 
         internal static bool IsShape(OfficeXmlNode element) => element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp") || element.Is(Xdr, "grpSp");
@@ -47,14 +52,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal void Write(OfficeXmlNode element, ExcelPartRef part, LegacyXlsShapeAnchor anchor, long width, long height, OfficeXmlNode clientData) {
             // The anchor of a quarter-turned drawing surrounds the turned outline.
             if (ExcelDrawingAnchorGeometry.IsQuarterTurned(ExcelDrawingAnchorGeometry.TransformOf(element))) (width, height) = (height, width);
-            Write(element, part, new Placement(BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), IsChild: false, width, height, clientData));
+            Write(element, part, new Placement(BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), IsChild: false, width, height, 1D, 1D, clientData));
         }
 
         private void Write(OfficeXmlNode element, ExcelPartRef part, Placement placement) {
             if (element.Is(Xdr, "grpSp")) WriteGroup(element, part, placement);
             else if (element.Is(Xdr, "pic")) WritePicture(element, part, placement);
             else if (IsShape(element)) WriteShape(element, part, placement);
-            else LegacyXlsPictureWriter.Omit(_sheet, "charts and other graphic frames inside groups");
+            else if (!element.Is(Xdr, "graphicFrame") || !_writeChart(element, placement.Record, placement.Width * placement.ScaleX / EmusPerPoint, placement.Height * placement.ScaleY / EmusPerPoint, placement.ClientData))
+                LegacyXlsPictureWriter.Omit(_sheet, "SmartArt diagrams, newer charts and other graphic frames inside groups");
         }
 
         private static IEnumerable<OfficeXmlNode> GroupMembers(OfficeXmlNode group) => ExcelDrawingMarkup.Children(group)
@@ -86,7 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     Width: Math.Max(0L, childExtents.Int64Attribute("cx") ?? 0L), Height: Math.Max(0L, childExtents.Int64Attribute("cy") ?? 0L));
                 var outline = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(frame, childTransform);
                 Write(child, part, new Placement(BuildOfficeArtRecord(0xf00f, instance: 0, version: 0x00, Rectangle(outline.X, outline.Y, outline.Width, outline.Height)),
-                    IsChild: true, frame.Width, frame.Height, placement.ClientData));
+                    IsChild: true, frame.Width, frame.Height, placement.ScaleX * placement.Width / width, placement.ScaleY * placement.Height / height, placement.ClientData));
             }
             if (_records.Count == index + 1) {
                 // Nothing in it could be written.
@@ -277,7 +283,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void Approximate(string content) => LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Drawing, _sheet, $"The .xls format doesn't hold {content}.");
 
-        /// <summary>Where a drawing goes: its anchor record, and its size before it is turned.</summary>
-        private readonly record struct Placement(byte[] Record, bool IsChild, long Width, long Height, OfficeXmlNode ClientData);
+        /// <summary>Where a drawing goes: its anchor record, its size before it is turned, and how much the groups around it stretch it.</summary>
+        private readonly record struct Placement(byte[] Record, bool IsChild, long Width, long Height, double ScaleX, double ScaleY, OfficeXmlNode ClientData);
     }
 }

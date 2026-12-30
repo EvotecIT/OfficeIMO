@@ -376,6 +376,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the base of a logarithmic axis when a CrtMlFrt record names one other than 10.</summary>
         public double? LogarithmBase { get; init; }
 
+        /// <summary>Gets the units of a date axis that a CrtMlFrt record leaves to Excel.</summary>
+        public LegacyXlsChartAutomaticDateUnits? AutomaticDateUnits { get; init; }
+
         internal void AddExactLine(LegacyXlsChartExactLine line) => (_exactLines ??= new()).Add(line);
 
         /// <summary>Gets decoded data-label display metadata from AttachedLabel records, when present.</summary>

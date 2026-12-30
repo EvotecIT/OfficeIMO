@@ -61,6 +61,35 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void ChartInAGroupKeepsItsPlaceBesideTheOtherShapes() {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "drawings/drawing", drawing => {
+            XElement frame = drawing.Descendants(xdr + "graphicFrame").Single();
+            XElement Transform(XNamespace ns, int x, int width, params XElement[] inner) => new(ns + "xfrm", new XElement(A + "off", new XAttribute("x", x), new XAttribute("y", 0)),
+                new XElement(A + "ext", new XAttribute("cx", width), new XAttribute("cy", 2000000)), inner);
+            var group = new XElement(xdr + "grpSp",
+                new XElement(xdr + "nvGrpSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", 20), new XAttribute("name", "Board")), new XElement(xdr + "cNvGrpSpPr")),
+                new XElement(xdr + "grpSpPr", Transform(A, 0, 4000000, new XElement(A + "chOff", new XAttribute("x", 0), new XAttribute("y", 0)),
+                    new XElement(A + "chExt", new XAttribute("cx", 4000000), new XAttribute("cy", 2000000)))),
+                new XElement(xdr + "sp", new XElement(xdr + "nvSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", 21), new XAttribute("name", "Note")), new XElement(xdr + "cNvSpPr")),
+                    new XElement(xdr + "spPr", Transform(A, 0, 900000), new XElement(A + "prstGeom", new XAttribute("prst", "rect"), new XElement(A + "avLst")))));
+            frame.ReplaceWith(group);
+            frame.Element(xdr + "xfrm")!.ReplaceWith(Transform(xdr, 1000000, 3000000));
+            group.Add(frame);
+        });
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail })));
+        using var archive = new ZipArchive(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
+        using Stream part = archive.Entries.Single(entry => entry.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
+        XElement board = Assert.Single(XElement.Load(part).Elements()).Element(xdr + "grpSp")!;
+        XElement chart = Assert.Single(board.Elements(xdr + "graphicFrame"));
+        Assert.Single(board.Elements(xdr + "sp"));
+        Assert.Equal(new[] { "1000000", "3000000" }, new[] { chart.Descendants(A + "off").Single().Attribute("x")!.Value, chart.Descendants(A + "ext").First().Attribute("cx")!.Value });
+        Assert.Equal(Describe(Assert.Single(ReadCharts(document))), Describe(Assert.Single(ReadCharts(loaded))));
+    }
+
+    [Fact]
     public void LogarithmicAxisKeepsItsLimits() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
         chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, minorUnit: 1, logScale: true);
@@ -377,7 +406,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
-    public void SettingsOfTheChartGroupAndHiddenFramesAreKeptOrReported() {
+    public void SettingsOfTheChartGroupAndHiddenFramesAreKept() {
         XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
         using ExcelDocument visible = EditPart(created, "charts/chart", chart => {
@@ -400,7 +429,13 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
             group.Elements(C + "ser").Last().AddAfterSelf(new XElement(C + "dLbls", new XElement(C + "dLbl", new XElement(C + "idx", new XAttribute("val", 0)), new XElement(C + "delete", new XAttribute("val", 1))),
                 new XElement(C + "showVal", new XAttribute("val", 1))));
         });
-        Assert.Throws<OfficeConversionException>(() => labeled.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail }));
+        // Labels of the group belong to each series, without the one that is hidden.
+        XElement[] kept = Assert.Single(ReadCharts(labeled, strict: true, out _)).Descendants(C + "ser").ToArray();
+        Assert.Equal(2, kept.Length);
+        Assert.All(kept, series => {
+            Assert.Equal(new[] { "0", "1" }, series.Descendants(C + "dLbl").Single().Elements().Select(item => (string?)item.Attribute("val")));
+            Assert.Equal("1", (string?)series.Element(C + "dLbls")!.Element(C + "showVal")!.Attribute("val"));
+        });
     }
 
     [Fact]
@@ -487,17 +522,165 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Contains("3-D", lost.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, "ser", "trendline", "<name>Trend</name>LINE<trendlineType val='poly'/><order val='3'/><forward val='2'/><backward val='0.5'/><intercept val='4'/><dispRSqr val='0'/><dispEq val='1'/>")]
+    [InlineData(OfficeChartType.Line, "ser", "trendline", "LINE<trendlineType val='movingAvg'/><period val='2'/><dispRSqr val='0'/><dispEq val='0'/>")]
+    [InlineData(OfficeChartType.Scatter, "ser", "errBars", "<errDir val='x'/><errBarType val='both'/><errValType val='percentage'/><noEndCap val='1'/><val val='12.5'/>LINE")]
+    [InlineData(OfficeChartType.Scatter, "ser", "errBars", "<errDir val='y'/><errBarType val='both'/><errValType val='cust'/><noEndCap val='0'/><plus><numRef><f>'Sales'!$C$2:$C$5</f></numRef></plus>"
+        + "<minus><numLit><ptCount val='2'/><pt idx='0'><v>1</v></pt><pt idx='1'><v>2.5</v></pt></numLit></minus>LINE")]
+    [InlineData(OfficeChartType.ColumnClustered, "plotArea", "dTable", "<showHorzBorder val='1'/><showVertBorder val='0'/><showOutline val='1'/><showKeys val='0'/>LINE")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/><delete val='1'/></dLbl><dLbl><idx val='2'/><tx><rich><bodyPr/><p><r><t>Best</t></r></p></rich></tx><dLblPos val='t'/>SHOWN</dLbl><dLbl><idx val='3'/><dLblPos val='t'/>SHOWN<separator> | </separator></dLbl><dLblPos val='b'/>SHOWN")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "<dLbl><idx val='1'/>KEY</dLbl>SHOWN")]
+    [InlineData(OfficeChartType.Line, "ser", "dLbls", "KEY")]
+    public void PartsOfAChartAreKept(OfficeChartType type, string owner, string part, string content) {
+        const string Shown = "<showLegendKey val='0'/><showVal val='1'/><showCatName val='1'/><showSerName val='0'/><showPercent val='0'/><showBubbleSize val='0'/>";
+        const string Key = "<showLegendKey val='1'/><showVal val='0'/><showCatName val='0'/><showSerName val='0'/><showPercent val='0'/><showBubbleSize val='0'/>";
+        const string Line = "<spPr><ln w='28575'><solidFill><srgbClr val='C00000'/></solidFill><prstDash val='dash'/></ln></spPr>";
+        XElement added = XElement.Parse($"<{part}>{content.Replace("LINE", Line).Replace("SHOWN", Shown).Replace("KEY", Key)}</{part}>");
+        foreach (XElement element in added.DescendantsAndSelf())
+            element.Name = (element.AncestorsAndSelf().Any(item => item.Name.LocalName is "ln" or "bodyPr" or "p") ? A : C) + element.Name.LocalName;
+        string expected = Describe(added);
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement parent = chart.Descendants(C + owner).First();
+            parent.Elements(C + part).Remove();
+            // The number of amounts may be left out.
+            added.Descendants(C + "numLit").Elements(C + "ptCount").Remove();
+            if (owner == "plotArea") parent.Elements(C + "valAx").Last().AddAfterSelf(added);
+            else (parent.Element(C + "cat") ?? parent.Element(C + "xVal"))!.AddBeforeSelf(added);
+        });
+
+        XElement kept = Assert.Single(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + owner).First().Elements(C + part));
+        Assert.Equal(expected, Describe(kept));
+
+        // The values of the elements in order, without the fonts and copies of cell values that loading states.
+        static string Describe(XElement element) {
+            foreach (XName name in new[] { C + "txPr", C + "numCache", C + "formatCode", A + "rPr", A + "pPr", A + "endParaRPr", A + "lstStyle" }) element.Descendants(name).Remove();
+            return string.Join("\n", element.Descendants().Where(item => item.HasAttributes || !item.HasElements)
+                .Select(item => string.Join("/", item.AncestorsAndSelf().TakeWhile(owner => owner != element).Reverse().Select(owner => owner.Name.LocalName)) + " " + string.Join(" ", item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Value)) + (item.HasElements ? "" : item.Value)));
+        }
+    }
+
+    [Fact]
+    public void EquationOfATrendlineHasTheTextThatExcelShowsItIn() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "cat").First().AddBeforeSelf(
+            new XElement(C + "trendline", new XElement(C + "trendlineType", new XAttribute("val", "linear")))));
+        int series = ReadCharts(document).Single().Descendants(C + "ser").Count();
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+        var link = Assert.Single(import.Workbook.ChartRecords, record => record.ObjectLink?.LinkedObject == 4).ObjectLink!;
+        Assert.Equal((series, 0xFFFF), (link.SeriesIndex, link.DataPointIndex));
+    }
+
+    [Fact]
+    public void AutomaticUnitsOfADateAxisAreNamedTheWayExcelNamesThem() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        for (int row = 2; row <= 5; row++) created.Sheets[0].Cell(row, 1).Value(new DateTime(2024, row, 1));
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            foreach ((XElement point, int index) in chart.Descendants(C + "cat").SelectMany(item => item.Descendants(C + "pt").Select((point, index) => (point, index))))
+                point.Element(C + "v")!.Value = new DateTime(2024, index + 2, 1).ToOADate().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(new XElement(C + "min", new XAttribute("val", 45292)));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(new XElement(C + "majorUnit", new XAttribute("val", 2)), new XElement(C + "majorTimeUnit", new XAttribute("val", "months")));
+        });
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        var stored = Assert.Single(import.Workbook.ChartRecords, record => record.AxisExtension != null).AxisExtension!;
+        // Excel reads the automatic flags of the record as chosen units, and looks for the later record instead.
+        Assert.Equal((false, false, false, (ushort)1, (ushort)1488), (stored.AutoBase, stored.AutoMajor, stored.AutoMinor, stored.BaseUnit, stored.MinimumDate));
+        Assert.Equal(0x28, Assert.Single(import.Workbook.ChartRecords, record => record.AutomaticDateUnits != null).AutomaticDateUnits!.Units);
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single();
+        Assert.Equal(new[] { "45292", "2", "months" }, new[] { "min", "majorUnit", "majorTimeUnit" }.Select(name => Values(kept, name).Single()));
+        Assert.Empty(new[] { "baseTimeUnit", "minorUnit", "minorTimeUnit" }.SelectMany(name => Values(kept, name)));
+        Assert.Equal("1", kept.Element(C + "numFmt")!.Attribute("sourceLinked")!.Value);
+    }
+
+    [Fact]
+    public void DateAxisKeepsItsUnitsAndLimits() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        for (int row = 2; row <= 5; row++) created.Sheets[0].Cell(row, 1).Value(new DateTime(2024, row, 1));
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(Value("max", 45658), Value("min", 45292));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(Value("auto", 0), Value("lblOffset", 100), Value("baseTimeUnit", "days"), Value("majorUnit", 2), Value("majorTimeUnit", "months"), Value("minorUnit", 7), Value("minorTimeUnit", "days"));
+        });
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single();
+        Assert.Equal(new[] { "45292", "45658", "days", "2", "months", "7", "days" },
+            new[] { "min", "max", "baseTimeUnit", "majorUnit", "majorTimeUnit", "minorUnit", "minorTimeUnit" }.Select(name => Values(kept, name).Single()));
+
+        static XElement Value(string name, object value) => new(C + name, new XAttribute("val", value));
+    }
+
+    [Theory]
+    [InlineData(ExcelDateSystem.NineteenHundred, 45292, 1488)]
+    [InlineData(ExcelDateSystem.NineteenFour, 45291, 1488)]
+    public void MonthLimitsOfADateAxisAreCountedInTheDateSystemOfTheWorkbook(ExcelDateSystem system, int serial, int months) {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        created.DateSystem = system;
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(new XElement(C + "min", new XAttribute("val", serial)));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(new XElement(C + "baseTimeUnit", new XAttribute("val", "months")), new XElement(C + "majorUnit", new XAttribute("val", 2)));
+        });
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.Equal(months, Assert.Single(import.Workbook.ChartRecords, record => record.AxisExtension != null).AxisExtension!.MinimumDate);
+        // A step without a unit counts in that of the axis.
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single();
+        Assert.Equal(new[] { serial.ToString(), "2", "months" }, new[] { "min", "majorUnit", "majorTimeUnit" }.Select(name => Values(kept, name).Single()));
+    }
+
+    [Fact]
+    public void PointLabelTakesWhatItLeavesOutFromItsSeriesAndKeepsItsWords() {
+        XElement Value(string name, object value) => new(C + name, new XAttribute("val", value));
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "dLbls").Remove();
+            chart.Descendants(C + "cat").First().AddBeforeSelf(new XElement(C + "dLbls",
+                new XElement(C + "dLbl", Value("idx", 1), Value("dLblPos", "t")),
+                new XElement(C + "dLbl", Value("idx", 2), new XElement(C + "tx", new XElement(C + "rich", new XElement(A + "bodyPr"), new XElement(A + "p", new XElement(A + "r", new XElement(A + "t", "Best"))))),
+                    Value("showLegendKey", 0), Value("showVal", 0), Value("showCatName", 0), Value("showSerName", 0), Value("showPercent", 0), Value("showBubbleSize", 0)),
+                Value("showLegendKey", 0), Value("showVal", 1), Value("showCatName", 0), Value("showSerName", 0), Value("showPercent", 0), Value("showBubbleSize", 0)));
+        });
+
+        XElement[] labels = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dLbl").ToArray();
+        Assert.Equal(new[] { "1", "2" }, labels.Select(label => (string?)label.Element(C + "idx")!.Attribute("val")));
+        Assert.Equal(("t", "1"), ((string?)labels[0].Element(C + "dLblPos")!.Attribute("val"), (string?)labels[0].Element(C + "showVal")!.Attribute("val")));
+        Assert.Equal("Best", labels[1].Element(C + "tx")!.Value);
+    }
+
+    [Fact]
+    public void ErrorBarAmountsFromTooManyCellsAreReported() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "cat").First().AddBeforeSelf(new XElement(C + "errBars",
+            new XElement(C + "errBarType", new XAttribute("val", "plus")), new XElement(C + "errValType", new XAttribute("val", "cust")),
+            new XElement(C + "plus", new XElement(C + "numRef", new XElement(C + "f", "'Sales'!$C$1:$C$65536"))))));
+
+        Assert.Empty(Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report)).Descendants(C + "errBars"));
+        Assert.Contains("error bar amounts", Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart")).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ChartDetailsWithoutSupportAreReported() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
-        chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
+        chart.SetValueAxisScale(logScale: true, logBase: 2);
 
         Assert.Throws<OfficeConversionException>(() => ReadCharts(document, strict: true, out _));
         Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report));
 
         OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
         Assert.Equal(OfficeConversionLossKind.Approximation, lost.LossKind);
-        Assert.Contains("trendlines", lost.Message, StringComparison.Ordinal);
+        Assert.Contains("base of a logarithmic axis", lost.Message, StringComparison.Ordinal);
     }
 
     [Fact]

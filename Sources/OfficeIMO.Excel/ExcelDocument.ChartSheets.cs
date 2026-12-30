@@ -88,6 +88,16 @@ namespace OfficeIMO.Excel {
             RemoveWorksheetChartAnchor(worksheet, frame, drawing, source);
         }
 
+        /// <summary>Puts a chart into a frame of the same drawing, which has none yet, and removes the frame and anchor it was added with.</summary>
+        internal static void MoveChartToFrame(ExcelChart chart, OfficeXmlNode target) {
+            (OfficeXmlNode frame, ExcelPartRef drawing) = chart.DrawingLocation;
+            OfficeXmlNode graphic = frame.Child(A, "graphic");
+            graphic.Remove();
+            target.Append(graphic);
+            frame.Parent.Remove();
+            drawing.SaveRoot();
+        }
+
         // Removes a moved chart's anchor and relationship from its worksheet drawing, and the drawing once it is empty.
         private static void RemoveWorksheetChartAnchor(ExcelSheet worksheet, OfficeXmlNode frame, ExcelPartRef drawing, ExcelPartRef chartPart) {
             OfficeXmlNode anchor = frame.Parent;

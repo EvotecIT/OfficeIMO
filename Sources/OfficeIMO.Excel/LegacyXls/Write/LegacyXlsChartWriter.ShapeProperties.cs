@@ -7,8 +7,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     // What the BIFF8 records only approximate, such as the width of a line, follows them as DrawingML. Excel uses it while its
     // checksum agrees with the records, and older programs skip it.
     internal sealed partial class LegacyXlsChartWriter {
-        private const ushort SheetBlock = 0x0d, AxisGroupBlock = 0x00, AxisBlock = 0x04, ChartGroupBlock = 0x05, FrameBlock = 0x07,
-            LegendBlock = 0x09, SeriesBlock = 0x0c, DataFormatBlock = 0x0e, DropBarBlock = 0x0f;
+        private const ushort SheetBlock = 0x0d, AxisGroupBlock = 0x00, AxisBlock = 0x04, DataTableBlock = 0x06, ChartGroupBlock = 0x05, FrameBlock = 0x07,
+            LegendBlock = 0x09, TextBlock = 0x02, SeriesBlock = 0x0c, DataFormatBlock = 0x0e, DropBarBlock = 0x0f;
         private static readonly uint[] ChecksumTable = BuildChecksumTable();
         private readonly List<Block> _blocks = new();
 
