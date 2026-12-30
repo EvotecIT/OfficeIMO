@@ -42,7 +42,7 @@ internal sealed class OfficeImageLayer {
     public static OfficeImageLayer FromRaster(OfficeRasterImage rasterImage, double x, double y, double width, double height) {
         System.ArgumentNullException.ThrowIfNull(rasterImage);
 
-        return new OfficeImageLayer(x, y, width, height, rasterImage, null);
+        return new OfficeImageLayer(x, y, width, height, rasterImage.ToSrgb(), null);
     }
 
     /// <summary>

@@ -184,6 +184,9 @@ public sealed class OfficeImageIOCodecTests {
         }
     }
 
+    /// <summary>A loaded picture has the colors of its profile. TGA has no place for one, so saving converts them.</summary>
+    private static OfficeRasterImage InSrgb(OfficeRasterImage image) => OfficeRasterImage.Load(image.ToBytes(OfficeImageExportFormat.Tga));
+
     [SkippableTheory]
     [InlineData("basic-8bit-srgb.heic")]
     [InlineData("generic-mif1-brand.heif")]
@@ -198,7 +201,8 @@ public sealed class OfficeImageIOCodecTests {
         byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Heic", fixture));
         var actual = OfficeRasterImage.Load(bytes, new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() });
         var expected = AppleImageIOReference.DecodeFullFile(bytes, 16_000_000);
-        AssertEquivalent(fixture, actual!, expected);
+        Assert.Equal(fixture == "display-p3-10bit.heic", actual.Metadata?.IccProfile != null && !actual.GetPixels().AsSpan().SequenceEqual(InSrgb(actual).GetPixels()));
+        AssertEquivalent(fixture, InSrgb(actual), expected);
     }
 
     [SkippableFact]
@@ -222,7 +226,7 @@ public sealed class OfficeImageIOCodecTests {
                 _output.WriteLine($"{name}: {AppleImageIOReference.DescribeStoredImage(bytes)}");
                 var actual = OfficeRasterImage.Load(bytes, new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() });
                 var expected = AppleImageIOReference.DecodeFullFile(bytes, 16_000_000);
-                AssertEquivalent(name, actual!, expected);
+                AssertEquivalent(name, InSrgb(actual), expected);
             } catch (Exception error) {
                 failures.Add($"{name}: {error.Message}");
                 _output.WriteLine($"Mismatch: {failures[failures.Count - 1]}");

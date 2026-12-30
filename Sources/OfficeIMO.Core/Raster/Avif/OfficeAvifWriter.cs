@@ -20,13 +20,13 @@ internal static class OfficeAvifWriter {
 
     internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, long maximumBytes, CancellationToken cancellation) {
         if (options.Quality < 1 || options.Quality > 100) throw new ArgumentOutOfRangeException(nameof(options), "AVIF quality must be from 1 through 100.");
-        return Encode(image, options.Lossless ? 0 : Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), maximumBytes, cancellation);
+        return Encode(image, options.Lossless ? 0 : Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), maximumBytes, cancellation, options.ColorProfile);
     }
 
     /// <summary>Follows the quality steps of JPEG: photos of equal quality have about the same structural similarity.</summary>
     internal static int Quantizer(int quality) => Math.Max(4, (int)Math.Round(255D * Math.Pow(1D - quality / 100D, 0.65D)));
 
-    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, long maximumBytes, CancellationToken cancellation) {
+    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, long maximumBytes, CancellationToken cancellation, byte[]? colorProfile = null) {
         if (maximumBytes < 32) throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), 32, maximumBytes);
         int width = image.Width, height = image.Height;
         bool lossless = quantizer == 0;
@@ -46,7 +46,7 @@ internal static class OfficeAvifWriter {
             alpha = OfficeAv1StillEncoder.Encode(coverage, width, height, lossless ? 0 : Math.Max(1, quantizer / 2), settings, options, out _, maximumBytes - color.LongLength);
         }
         return Container(width, height, color, planes.Length == 1 ? MonochromeConfiguration : lossless ? FullColorConfiguration : MainConfiguration,
-            alpha, level, null, null, null, maximumBytes);
+            alpha, level, null, null, colorProfile, maximumBytes);
     }
 
     /// <summary>Rebuilds a file from this writer with an Exif item, an XMP item and an ICC profile, where given.</summary>

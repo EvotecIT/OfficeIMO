@@ -61,8 +61,9 @@ public sealed partial class OfficeRasterImage {
     /// <summary>EXIF, XMP, IPTC and ICC profiles and resolution read from the loaded file, or null.</summary>
     /// <remarks>
     /// Loading fills this when the source carries readable metadata that fits the remaining memory budget. When loading applied the EXIF orientation to the pixels,
-    /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes it only when
-    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value.
+    /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes the color profile, and
+    /// the rest only when <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value. The pixels have the colors of the profile, not sRGB. From AVIF and HEIC
+    /// files only the color profile is read.
     /// </remarks>
     public OfficeImageMetadata? Metadata { get; set; }
 
@@ -105,8 +106,8 @@ public sealed partial class OfficeRasterImage {
         return new OfficeRasterImage(width, height, (byte[])pixels.Clone());
     }
 
-    /// <summary>Returns an independent image with the same dimensions and RGBA samples.</summary>
-    public OfficeRasterImage Clone() => FromRgba32(Width, Height, _pixels);
+    /// <summary>Returns an independent image with the same dimensions, RGBA samples and <see cref="Metadata"/>.</summary>
+    public OfficeRasterImage Clone() => WithMetadata(FromRgba32(Width, Height, _pixels));
 
     /// <summary>Creates an image by taking ownership of a newly allocated decoder buffer.</summary>
     internal static OfficeRasterImage FromOwnedRgba32(int width, int height, byte[] pixels) {
@@ -120,7 +121,7 @@ public sealed partial class OfficeRasterImage {
         _pixels = ownedPixels;
     }
 
-    /// <summary>Gets the color of a pixel.</summary>
+    /// <summary>Gets the color of a pixel, as stored. In an image with a color profile it is a color of that profile, not of sRGB.</summary>
     public OfficeColor GetPixel(int x, int y) {
         ValidateCoordinates(x, y);
         int offset = ((y * Width) + x) * 4;
@@ -128,6 +129,7 @@ public sealed partial class OfficeRasterImage {
     }
 
     /// <summary>Sets a pixel without alpha blending. Coordinates outside the canvas are ignored.</summary>
+    /// <remarks>The color is stored as it is, the way <see cref="GetPixel"/> reads it. <see cref="FillRectangle"/> takes sRGB colors for images with a color profile.</remarks>
     public void SetPixel(int x, int y, OfficeColor color) {
         if ((uint)x >= (uint)Width || (uint)y >= (uint)Height) {
             return;
@@ -141,6 +143,7 @@ public sealed partial class OfficeRasterImage {
     }
 
     /// <summary>Alpha blends a pixel over the current pixel. Coordinates outside the canvas are ignored.</summary>
+    /// <remarks>Like <see cref="SetPixel"/>, this takes a color as the image stores it.</remarks>
     public void BlendPixel(int x, int y, OfficeColor color) {
         if ((uint)x >= (uint)Width || (uint)y >= (uint)Height || color.A == 0) {
             return;
@@ -169,8 +172,9 @@ public sealed partial class OfficeRasterImage {
         _pixels[offset + 3] = (byte)Math.Round(outputAlpha * 255D);
     }
 
-    /// <summary>Fills the whole image with a color.</summary>
+    /// <summary>Fills the whole image with an sRGB color. A color profile of the old pixels is removed unless the color is black or white.</summary>
     public void Fill(OfficeColor color) {
+        if (Metadata?.IccProfileData != null && DependsOnProfile(color)) RemoveProfile();
 #if NET8_0_OR_GREATER
         if (_pixels.Length == 0) return;
         _pixels[0] = color.R; _pixels[1] = color.G; _pixels[2] = color.B; _pixels[3] = color.A;

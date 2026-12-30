@@ -695,10 +695,17 @@ rendering. Manually constructed metadata and other image formats leave these
 fields null. Use the decoder and explicit profile APIs for their separate checks.
 
 `OfficeRasterImage.Load` preserves encoded color channels and applies supported image orientation.
-It does not normalize embedded ICC profiles, PNG gamma, or chromaticities; AVIF and HEIC pictures are the
-exception and load as sRGB. The profile of the file is in `image.Metadata.IccProfile`: pass the metadata on
-when saving, or convert the pixels explicitly with the profile APIs above. Documents, drawings and format
-conversions need neither step, because they apply the embedded profile of a picture and report one they cannot apply.
+It does not normalize embedded ICC profiles, PNG gamma, or chromaticities. The profile of the file is in
+`image.Metadata.IccProfile`, and saving keeps the colors:
+
+- PNG, JPEG, WebP, TIFF and AVIF files get an RGB profile together with the unchanged pixels. EXIF, XMP and IPTC data is written only when you pass it in `OfficeRasterEncodingOptions.Metadata`.
+- GIF, BMP, TGA, PBM and icon files get pixels converted to sRGB. So does every format when the picture has a gray profile, and AVIF for a picture of gray pixels only.
+- A CMYK or damaged profile, and an RGB profile in a gray file, doesn't describe the loaded pixels and is left out.
+- Own metadata in the options is written as it is, and only a profile in it is used. Set `image.Metadata = null` to save the stored values without a profile.
+
+Processing methods keep the profile. Colors passed to drawing methods are sRGB, so an image with another profile is converted to sRGB
+when you draw a color other than black or white, or an image with a different profile, onto it. AVIF and HEIC pictures with only color codes, HDR ones included, load as sRGB.
+Documents, drawings and format conversions apply the embedded profile of a picture and report one they cannot apply.
 
 For already unpacked, tightly packed 8-bit RGB, CMYK, or supported multichannel device samples, use the explicit raster
 converter with the corresponding embedded profile bytes:
@@ -1084,7 +1091,7 @@ image.Save("photo.avif", new OfficeRasterEncodingOptions {
 });
 ```
 
-Quality ranges from 1 through 100 and defaults to 80; its steps are close to JPEG quality for photos. Encoding takes far longer than JPEG, typically seconds per million pixels. `Effort = Fast` takes about half the time of `Balanced` for slightly larger files, and `Smallest` takes about three times as long. Color is lossy YUV 4:2:0, and pictures with text or flat graphics keep their hard edges through palettes. Set `Lossless = true` to store every sample exactly, as RGB or gray, with `Quality` ignored; lossless WebP is usually smaller for the same picture and much faster, so choose lossless AVIF when the format is given. Sizes, metadata and other limits are in the [capability matrix](officeimo.image-export-capability-matrix.md#avif-still-image-output).
+Quality ranges from 1 through 100 and defaults to 80; its steps are close to JPEG quality for photos. Encoding takes far longer than JPEG, typically seconds per million pixels. `Effort = Fast` takes about half the time of `Balanced` for slightly larger files, and `Smallest` takes about three times as long. Color is lossy YUV 4:2:0, and pictures with text or flat graphics keep their hard edges through palettes. Set `Lossless = true` to store every sample exactly, as RGB or gray, with `Quality` ignored. Lossless WebP is usually smaller for the same picture and much faster, so choose lossless AVIF when the format is given. Sizes, metadata and other limits are in the [capability matrix](officeimo.image-export-capability-matrix.md#avif-still-image-output).
 
 ### Inspect and select frames or pages
 
