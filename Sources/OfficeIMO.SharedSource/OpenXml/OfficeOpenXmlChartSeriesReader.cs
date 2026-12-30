@@ -146,8 +146,11 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         // A caller that reads longer series than the shared limit gets four times its own limit for the whole chart.
+        private static long TotalPointLimit(int maximumPoints) => maximumPoints > OfficeOpenXmlChartWriter.MaximumSharedChartPoints
+            ? 4L * maximumPoints : OfficeOpenXmlChartWriter.MaximumSharedChartPoints;
+
         private static void ValidateTotalPoints(long total, int maximumPoints) {
-            if (total > (maximumPoints > OfficeOpenXmlChartWriter.MaximumSharedChartPoints ? 4L * maximumPoints : OfficeOpenXmlChartWriter.MaximumSharedChartPoints))
+            if (total > TotalPointLimit(maximumPoints))
                 throw new InvalidDataException("The chart series exceed the supported aggregate point limit.");
         }
 

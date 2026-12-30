@@ -115,7 +115,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var result = new Result(categories, series) { Visibility = visibility };
 
             // The same authoring contract declares supported family/axis combinations.
-            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true);
+            OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true, TotalPointLimit(maximumPoints));
             return result;
         }
 

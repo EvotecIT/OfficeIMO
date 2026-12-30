@@ -131,12 +131,14 @@ public sealed class WordSharedChartPdfTests {
 
     [Fact]
     public void LongLineChartWithAFixedAxisStaysInThePdf() {
-        const int points = 200_000;
+        const int points = 2_000;
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(
             Enumerable.Range(0, points).Select(index => "P" + index).ToArray(),
             new[] { new OfficeSeries("Long", Enumerable.Range(0, points).Select(index => (double)(index % 7)).ToArray()) }));
         WordChartXml.Edit(document, chart, space => {
+            // The file declares a longer cache than a new chart may have.
+            foreach (C.PointCount count in space.Descendants<C.LineChartSeries>().Single().Descendants<C.PointCount>().Where(item => item.Val! == points)) count.Val = 200_000;
             C.Scaling scaling = space.Descendants<C.ValueAxis>().First().GetFirstChild<C.Scaling>()!;
             scaling.AddChild(new C.MaxAxisValue { Val = 10D }, true);
         });
