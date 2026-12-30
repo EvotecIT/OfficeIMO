@@ -155,6 +155,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             .OrderBy(static candidateId => candidateId, StringComparer.Ordinal)
             .ToArray();
         OfficeDocumentBlock[] enrichedBlocks = applied.Select(item => BuildOcrBlock(result.Source, item, effectiveOptions)).ToArray();
+        var replacedBlocks = new Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>>();
+        IReadOnlyList<OfficeDocumentBlock> blocks = enrichedBlocks.Length == 0 ? result.Blocks ?? Array.Empty<OfficeDocumentBlock>()
+            : PlaceBlocks(PreserveFallbackBlocks(result), enrichedBlocks, result.Chunks, replacedBlocks);
         ReaderChunk[] enrichedChunks = applied.Select(item => BuildOcrChunk(result, item)).ToArray();
         OfficeDocumentReadResult enriched = new OfficeDocumentReadResult {
             SchemaId = string.IsNullOrWhiteSpace(result.SchemaId) ? OfficeDocumentReadResultSchema.Id : result.SchemaId,
@@ -167,8 +170,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Json = result.Json,
             Chunks = PlaceChunks(result.Chunks, enrichedChunks),
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
-            Blocks = Append(enrichedBlocks.Length == 0 ? result.Blocks : PreserveFallbackBlocks(result), enrichedBlocks),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
+            Blocks = blocks,
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
             Links = result.Links ?? Array.Empty<OfficeDocumentLink>(),
@@ -259,7 +262,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     private static ReaderLocation BuildOcrLocation(OfficeDocumentSource source, AppliedOcrText applied, string sourceBlockKind) {
-        ReaderLocation location = CloneLocation(applied.Candidate.Location);
+        ReaderPicturePlace? place = applied.Candidate.Location?.PicturePlace;
+        ReaderLocation location = CloneLocation(place?.Owner ?? applied.Candidate.Location);
         if (location.Path == null) {
             location.Path = source.Path;
         }
@@ -269,7 +273,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return location;
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
+    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks,
+        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replacedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
         if (pages == null || pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
@@ -290,7 +295,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 Height = page.Height,
                 RotationDegrees = page.RotationDegrees,
                 Location = page.Location,
-                Blocks = Append(page.Blocks, pageBlocks),
+                Blocks = PlaceBlocks(page.Blocks, pageBlocks, replacedBlocks),
                 Tables = page.Tables ?? Array.Empty<ReaderTable>(),
                 Assets = page.Assets ?? Array.Empty<OfficeDocumentAsset>(),
                 Links = page.Links ?? Array.Empty<OfficeDocumentLink>(),
@@ -460,6 +465,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Path = location.Path,
             BlockIndex = location.BlockIndex,
             LogicalOrder = location.LogicalOrder,
+            PicturePlace = location.PicturePlace,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,

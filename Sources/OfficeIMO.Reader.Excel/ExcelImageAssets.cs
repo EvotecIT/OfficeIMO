@@ -9,7 +9,8 @@ internal static class ExcelImageAssets {
     private const string Svg = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
 
     internal static IReadOnlyList<OfficeDocumentAsset> Collect(ExcelDocument document, string sourceName,
-        ReaderOptions options, string? sheetNameFilter, string? a1Range, CancellationToken cancellationToken) {
+        ReaderOptions options, string? sheetNameFilter, string? a1Range, IReadOnlyList<ReaderChunk> chunks, CancellationToken cancellationToken) {
+        ILookup<string?, (int Top, ReaderChunk Chunk)>? rows = null;
         cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.Excel, options);
         ExcelPartRef workbook = ExcelPartRef.Workbook(document);
@@ -28,14 +29,28 @@ internal static class ExcelImageAssets {
             ExcelPartRef drawing = worksheet.Drawings;
             var placements = ReadWorksheetPlacements(drawing, images, cancellationToken);
             var visited = new HashSet<ExcelPartRef>();
-            CollectParts(worksheet, drawing, placements, images, sheetNumber, sheetName, range, visited, cancellationToken);
+            CollectParts(worksheet, drawing, placements, images, sheetNumber, sheetName, range, visited, PlaceInRows, cancellationToken);
         }
         return images.Results;
+
+        // A sheet with many rows has several chunks. The picture belongs to the last one that starts at or above it.
+        void PlaceInRows(ReaderLocation picture, int row) {
+            rows ??= chunks.Where(static chunk => chunk.Location.BlockIndex != null)
+                .Select(static chunk => (Top: ParseRange(chunk.Location.A1Range)?.Item1 ?? 1, Chunk: chunk))
+                .ToLookup(static item => item.Chunk.Location.Sheet, StringComparer.Ordinal);
+            ReaderChunk? owner = null;
+            foreach ((int top, ReaderChunk chunk) in rows[picture.Sheet]) {
+                if (owner == null || top <= row) owner = chunk;
+            }
+            if (owner == null) return;
+            ReaderPicturePlace.SetChunk(picture, owner);
+            picture.SourceBlockIndex = owner.Location.SourceBlockIndex;
+        }
     }
 
     private static void CollectParts(ExcelPartRef container, ExcelPartRef drawing, Dictionary<string, List<Placement>> placements,
         ReaderImageAssets images, int sheetNumber, string? sheetName, (int Top, int Left, int Bottom, int Right)? range,
-        HashSet<ExcelPartRef> visited, CancellationToken cancellationToken) {
+        HashSet<ExcelPartRef> visited, Action<ReaderLocation, int> placeInRows, CancellationToken cancellationToken) {
         if (!visited.Add(container)) return;
         foreach ((string id, ExcelPartRef part) in container.Parts) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -55,11 +70,12 @@ internal static class ExcelImageAssets {
                         (placement.Row == null || placement.Column == null ||
                          placement.Row < bounds.Top || placement.Row > bounds.Bottom ||
                          placement.Column < bounds.Left || placement.Column > bounds.Right)) continue;
-                    images.Add(part.Uri!, part.ContentType, id, part.OpenRead, placement.AltText, placement.Title, placement.Crop,
+                    OfficeDocumentAsset asset = images.Add(part.Uri!, part.ContentType, id, part.OpenRead, placement.AltText, placement.Title, placement.Crop,
                         sheetNumber: sheetNumber, sheetName: sheetName);
+                    if (placement.Row is int row) placeInRows(asset.Location, row);
                 }
             } else {
-                CollectParts(part, drawing, placements, images, sheetNumber, sheetName, range, visited, cancellationToken);
+                CollectParts(part, drawing, placements, images, sheetNumber, sheetName, range, visited, placeInRows, cancellationToken);
             }
         }
     }

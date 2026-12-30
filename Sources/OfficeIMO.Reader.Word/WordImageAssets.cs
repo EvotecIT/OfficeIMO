@@ -9,18 +9,18 @@ internal static class WordImageAssets {
     private const string Svg = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
 
     internal static IReadOnlyList<OfficeDocumentAsset> Collect(WordDocument document, string sourceName,
-        ReaderOptions options, bool includeNotes, CancellationToken cancellationToken) {
+        ReaderOptions options, bool includeNotes, WordPicturePlaces places, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.Word, options);
         if (WordPackageView.For(document).Main is WordPartView main) {
             var visited = new HashSet<WordPartView>();
-            CollectParts(main, images, visited, includeNotes, cancellationToken);
+            CollectParts(main, images, visited, includeNotes, places, cancellationToken);
         }
         return images.Results;
     }
 
     private static void CollectParts(WordPartView container, ReaderImageAssets images, HashSet<WordPartView> visited,
-        bool includeNotes, CancellationToken cancellationToken) {
+        bool includeNotes, WordPicturePlaces places, CancellationToken cancellationToken) {
         if (!visited.Add(container)) return;
         foreach (WordPartRelationship relationship in container.Relationships) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -28,27 +28,28 @@ internal static class WordImageAssets {
             WordPartView? part = container.GetPartById(relationship.Id);
             if (part == null) continue;
             if (relationship.Type == WordPackageView.ImageRelationshipType) {
-                ReadPlacements(container.Root, part, relationship.Id, images, cancellationToken);
+                ReadPlacements(container.Root, part, relationship.Id, images, places, cancellationToken);
             } else {
-                CollectParts(part, images, visited, includeNotes, cancellationToken);
+                CollectParts(part, images, visited, includeNotes, places, cancellationToken);
             }
         }
     }
 
-    private static void ReadPlacements(OfficeXmlNode root, WordPartView image, string relationship, ReaderImageAssets images, CancellationToken cancellationToken) {
+    private static void ReadPlacements(OfficeXmlNode root, WordPartView image, string relationship, ReaderImageAssets images,
+        WordPicturePlaces places, CancellationToken cancellationToken) {
         if (image.ContentType is not string contentType) return;
         var uri = new Uri(image.PartName, UriKind.Relative);
-        var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop)>();
-        bool hasVisibleVmlImage = false;
+        var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop, OfficeXmlNode Node)>();
+        OfficeXmlNode vmlImage = default;
         OfficeImageSourceCrop vmlCrop = default;
         foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsVmlImageReference(node, relationship)) {
                 OfficeImageSourceCrop part = ReadVmlCrop(node);
                 // The references share one asset, so what any of them shows is visible.
-                vmlCrop = hasVisibleVmlImage ? new OfficeImageSourceCrop(Math.Min(vmlCrop.Left, part.Left), Math.Min(vmlCrop.Top, part.Top),
+                vmlCrop = vmlImage.Exists ? new OfficeImageSourceCrop(Math.Min(vmlCrop.Left, part.Left), Math.Min(vmlCrop.Top, part.Top),
                     Math.Min(vmlCrop.Right, part.Right), Math.Min(vmlCrop.Bottom, part.Bottom)) : part;
-                hasVisibleVmlImage = true;
+                if (vmlImage.IsNone) vmlImage = node;
             }
             if (!IsDrawingImageReference(node, relationship)) continue;
             images.CheckPlacementCount(placements.Count + 1, relationship);
@@ -60,17 +61,18 @@ internal static class WordImageAssets {
             OfficeXmlNode crop = WordMarkupSelection.Child(node.Parent, A, "srcRect");
             placements.Add((drawing.Attribute("descr") ?? picture.Attribute("descr"),
                 drawing.Attribute("title") ?? picture.Attribute("title"),
-                ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b"))));
+                ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b")), node));
         }
         if (placements.Count == 0) {
             // Retain relationship-only assets and VML images. An image referenced
             // only by ignored markup is neither a visible placement nor an orphan.
-            if (!hasVisibleVmlImage && HasImageReference(root, relationship, cancellationToken)) return;
-            placements.Add((null, null, vmlCrop));
+            if (vmlImage.IsNone && HasImageReference(root, relationship, cancellationToken)) return;
+            placements.Add((null, null, vmlCrop, vmlImage));
         }
         images.CheckPlacementCount(placements.Count, relationship);
-        foreach ((string? altText, string? title, OfficeImageSourceCrop crop) in placements) {
-            images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
+        foreach ((string? altText, string? title, OfficeImageSourceCrop crop, OfficeXmlNode node) in placements) {
+            OfficeDocumentAsset asset = images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
+            if (node.Exists) places.AddPicture(node, asset.Location);
         }
     }
 

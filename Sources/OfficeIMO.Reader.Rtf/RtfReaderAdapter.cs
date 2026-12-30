@@ -79,7 +79,8 @@ internal static partial class RtfReaderAdapter {
         }
     }
 
-    private static IEnumerable<ReaderChunk> Read(RtfDocument document, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(RtfDocument document, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken,
+        List<RtfReaderBlock>? combined = null) {
         rtfOptions.Report.Merge(document.GetStyleConversionDiagnostics());
         if (readerOptions.Projection == ReaderProjection.TextAndMetadata) {
             foreach (ReaderChunk chunk in ReadTextAndMetadataChunks(document, source, readerOptions, rtfOptions, diagnostics, cancellationToken)) yield return chunk;
@@ -92,6 +93,7 @@ internal static partial class RtfReaderAdapter {
         }
 
         if (!rtfOptions.ChunkByBlock) {
+            combined?.AddRange(blocks);
             blocks = new List<RtfReaderBlock> {
                 CombineBlocks(blocks)
             };

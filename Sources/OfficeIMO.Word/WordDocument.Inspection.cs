@@ -210,7 +210,7 @@ namespace OfficeIMO.Word {
                 BookmarkName = bookmarkStart.WAttr("name"),
                 BookmarkId = bookmarkStart.WInt32("id"),
             };
-            if (expansionContext.KeepSource) snapshot.Source = paragraphNode;
+            if (expansionContext.KeepSource || expansionContext.ReaderStyles.HasValue) snapshot.Source = paragraphNode;
             snapshot.StyleName = ResolveParagraphStyleName(paragraphNode, snapshot.StyleId, expansionContext);
             if (WordListNumberingResolver.TryResolve(paragraphNode, this, out WordListNumberingResolver.ResolvedNumbering numbering)) {
                 WordParagraph listParagraph = WordParagraph.Wrap(this, paragraphNode);
@@ -511,7 +511,7 @@ namespace OfficeIMO.Word {
             Height = image.Height,
             IsInline = image.WrapText == WordTextWrapping.InLineWithText,
             WrapText = image.WrapText?.ToString(),
-            Source = context.KeepSource ? image : null,
+            Source = context.KeepSource || context.ReaderStyles.HasValue ? image : null,
         };
 
         private IReadOnlyDictionary<string, string?> BuildParagraphStyleNameLookup() {

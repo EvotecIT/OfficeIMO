@@ -89,6 +89,22 @@ internal static partial class OdfTextCodec {
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Returns the length of the displayed text before each frame of a paragraph. The result is empty when the text is not read
+    /// in one piece.
+    /// </summary>
+    internal static IReadOnlyDictionary<XElement, int> ReadFrameOffsets(XElement paragraph) {
+        var offsets = new Dictionary<XElement, int>();
+        if (paragraph.Descendants().Any(static item => OdfTextTraversal.IsParagraph(item) || item.Name == FieldMark)) return offsets;
+        Dictionary<XNode, int> lengths = DecodeNodes(paragraph.Nodes(), MaximumDecodedCharacters).Parts.ToDictionary(static part => part.Node, static part => part.Text.Length);
+        int length = 0;
+        foreach (XNode node in paragraph.DescendantNodes()) {
+            if (node is XElement element && element.Name == OdfNamespaces.Draw + "frame") offsets[element] = length;
+            if (lengths.TryGetValue(node, out int part)) length += part;
+        }
+        return offsets;
+    }
+
     /// <summary>A check box or drop-down form field of Word, whose state LibreOffice keeps beside the text.</summary>
     private static readonly XName FieldMark = OdfNamespaces.Field + "fieldmark";
 

@@ -91,6 +91,8 @@ internal static partial class EpubReaderAdapter {
     }
 
     private static void ApplyEpubOccurrenceMetadata(OfficeDocumentAsset packageAsset, OfficeDocumentAsset occurrenceAsset) {
+        // The package holds the picture once, so its text is read where the first chapter shows it.
+        if (packageAsset.Location.PicturePlace == null) packageAsset.Location.PicturePlace = new ReaderPicturePlace { Owner = occurrenceAsset.Location };
         if (string.IsNullOrWhiteSpace(packageAsset.AltText)
             && !string.IsNullOrWhiteSpace(occurrenceAsset.AltText)) {
             packageAsset.AltText = occurrenceAsset.AltText;

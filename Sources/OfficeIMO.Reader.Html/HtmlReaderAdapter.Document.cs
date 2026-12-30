@@ -101,6 +101,7 @@ internal static partial class HtmlReaderAdapter {
         ReaderChunk[] chunks = ChunkMarkdown(markdown, source, readerOptions, effectiveHtmlOptions, cancellationToken).ToArray();
         HtmlProjection projection = ProjectHtml(logical, source.Path, readerOptions.MaxTableRows, projectionOptions, cancellationToken);
         ShareHtmlTables(chunks, projection.Tables);
+        PlacePictures(chunks, projection.Assets, projection.Blocks);
         if (projection.Warnings.Count > 0 && chunks.Length > 0) {
             chunks[0].Warnings = (chunks[0].Warnings ?? Array.Empty<string>()).Concat(projection.Warnings).ToArray();
         }
@@ -194,6 +195,9 @@ internal static partial class HtmlReaderAdapter {
             ownerBlockIndex = projection.OpenBlock?.Block.Location.SourceBlockIndex;
         }
         ReaderTable? mappedTable = null;
+        // The block that shows a picture: the open text, or the table or preformatted text around it.
+        int? pictureBlockIndex = scope is HtmlTextScope.Captured or HtmlTextScope.Preformatted ? ownerBlockIndex : null;
+        HtmlTextBlock? pictureText = null;
         if (emitsBlock) {
             if (node.Kind == HtmlLogicalNodeKind.Table) {
                 foreach (HtmlLogicalNode caption in node.Children.Where(static child => child.Kind == HtmlLogicalNodeKind.TableCaption)) {
@@ -215,6 +219,8 @@ internal static partial class HtmlReaderAdapter {
                 // The text around an inline picture holds its alternative text, at the picture's position.
                 projection.OpenBlock.Text.AppendSeparated(text);
                 text = string.Empty;
+                pictureText = projection.OpenBlock;
+                pictureBlockIndex = pictureText.Block.Location.SourceBlockIndex;
             }
             ownerBlockIndex = blockIndex;
             var block = new OfficeDocumentBlock {
@@ -257,6 +263,8 @@ internal static partial class HtmlReaderAdapter {
                 assetIndex++;
                 projection.Assets.Add(asset);
                 projection.Visuals.Add(MapHtmlVisual(node, asset.Location, asset.PayloadHash, asset.MediaType, htmlOptions, asset.SourceObjectId));
+                asset.Location.SourceBlockIndex = pictureBlockIndex ?? ownerBlockIndex;
+                pictureText?.Pictures.Add((asset.Location, pictureText.Text.Length));
             } else if (!HasHtmlImageSourceCandidate(node)
                 && !string.IsNullOrWhiteSpace(node.AccessibleName)) {
                 string anchor = "html-image-visual-" + projection.Visuals.Count.ToString("D4", CultureInfo.InvariantCulture);
@@ -570,6 +578,7 @@ internal static partial class HtmlReaderAdapter {
             if (OpenBlock == null) return;
             string text = OpenBlock.Text.ToString();
             OpenBlock.Block.Text = text.Length > 0 ? text : OpenBlock.Container?.AccessibleName ?? string.Empty;
+            foreach ((ReaderLocation location, int offset) in OpenBlock.Pictures) ReaderPicturePlace.SetBlock(location, offset, OpenBlock.Block.Text.Length);
             OpenBlock = null;
         }
 
