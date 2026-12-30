@@ -7,7 +7,7 @@ public static partial class HtmlComputedStyleEngine {
     // Properties without an effect on a static page: interaction, scrolling, motion, speech and engine hints.
     private static readonly HashSet<string> StaticallyInertProperties = new(StringComparer.OrdinalIgnoreCase) {
         "appearance", "caret", "caret-color", "caret-shape", "caret-animation", "color-adjust", "contain", "cursor", "font-display",
-        "font-optical-sizing", "font-smooth", "font-synthesis", "forced-color-adjust", "ime-mode", "interactivity",
+        "font-optical-sizing", "font-smooth", "forced-color-adjust", "ime-mode", "interactivity",
         "interpolate-size", "outline-offset", "overflow-anchor", "pointer-events", "print-color-adjust",
         "reading-flow", "reading-order", "resize", "speak", "speak-as", "text-rendering", "text-size-adjust", "touch-action",
         "user-select", "will-change", "word-boundary-detection"

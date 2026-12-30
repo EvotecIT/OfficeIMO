@@ -68,7 +68,6 @@ internal static partial class HtmlPdfRenderedConverter {
                     cancellationToken,
                     baselineFontSize.Value,
                     suppressLink,
-                    preservePositionedFrame,
                     logicalClip)) {
                 return;
             }
@@ -202,8 +201,12 @@ internal static partial class HtmlPdfRenderedConverter {
                 visual.FontDescriptor,
                 allowInstalledFace,
                 webFonts.Options);
-            foreach (NamedFaceStyleRun faceRun in PlanNamedFaceStyleRuns(
-                         fallbackRun.Text, family, visual.Font.IsBold, visual.Font.IsItalic, webFonts.Options)) {
+            // A missing bold or italic face of a web font shares the data of another one, which is embedded only once this way.
+            OfficeFontStyle style = webFonts.Slots.ContainsKey(fallbackRun.FamilyName) && !webFonts.CompletedFamilies.Contains(fallbackRun.FamilyName)
+                && webFonts.Faces.TryResolveFaceForText(fallbackRun.Text, fallbackRun.FamilyRequest, out OfficeFontFace? face, visual.FontDescriptor)
+                && face != null ? requestedStyle & face.Style : requestedStyle;
+            foreach (NamedFaceStyleRun faceRun in PlanNamedFaceStyleRuns(fallbackRun.Text, family,
+                         (style & OfficeFontStyle.Bold) != 0, (style & OfficeFontStyle.Italic) != 0, webFonts.Options)) {
                 parts.Add(new RunPlanPart(faceRun.Text, faceRun.Bold, faceRun.Italic, family,
                     MapFont(family, faceRun.Text, visual.FontDescriptor, webFonts)));
             }

@@ -27,7 +27,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 IOfficeFontProgram? program = _fonts.ResolveForText(run.Text, run.FamilyName, style.FontDescriptor, size, out OfficeFontStyle resolved);
                 if (program is not IOfficeGlyphRunFontProgram placing
                     || !placing.TryPlaceGlyphs(run.Text, null, size, _cancellationToken, out OfficePlacedGlyph[] glyphs)) return null;
-                Collect(program, glyphs, style.Font.Style & ~resolved);
+                Collect(program, glyphs, style.Font.Style & ~resolved & ~style.UnsynthesizedStyles);
             }
         }
         if (ink.Count == 0 || cursor <= 0D) return null;
@@ -38,13 +38,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         void Collect(IOfficeFontProgram program, OfficePlacedGlyph[] glyphs, OfficeFontStyle synthesized) {
             bool slanted = (synthesized & OfficeFontStyle.Italic) != 0;
-            double boldOffset = (synthesized & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D;
+            double growth = (synthesized & OfficeFontStyle.Bold) != 0 ? size * HtmlRenderText.SyntheticBoldWeight / 2D : 0D;
             foreach (OfficePlacedGlyph glyph in glyphs) {
                 // Unless CSS asks for all gaps, lines pass under ideographs, kana, hangul and emoji without any, as in browsers.
                 if (glyph.Text.Length > 0 && (style.DecorationInkSkipping == HtmlDecorationInkSkipping.All || !OfficeUnicodeTextData.IsEastAsianWide(
                         char.IsSurrogatePair(glyph.Text, 0) ? char.ConvertToUtf32(glyph.Text, 0) : glyph.Text[0]))
                     && ResolveGlyphInk(program, glyph.GlyphId, size, top + glyph.OffsetY, bottom + glyph.OffsetY, slanted) is { } span)
-                    ink.Add((cursor + glyph.OffsetX + span.Left, cursor + glyph.OffsetX + span.Right + boldOffset));
+                    ink.Add((cursor + glyph.OffsetX + span.Left - growth, cursor + glyph.OffsetX + span.Right + growth));
                 cursor += glyph.Advance;
             }
         }
@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
                 void Include(double y) {
                     double x = end.Y > start.Y ? start.X + (end.X - start.X) * (y - start.Y) / (end.Y - start.Y) : start.X;
-                    if (slanted) x += OfficeSyntheticTextStyle.ItalicOffset(0D, y);
+                    if (slanted) x -= y * HtmlRenderText.SyntheticItalicShear;
                     left = Math.Min(left, x);
                     right = Math.Max(right, x);
                 }

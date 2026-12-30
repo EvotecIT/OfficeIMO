@@ -4,7 +4,6 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf;
 
 internal static partial class HtmlPdfRenderedConverter {
-    private const double SyntheticItalicShear = 0.22D;
     private static bool TryAddOutlinedText(
         PdfCore.PdfPageCanvas canvas,
         HtmlRenderText visual,
@@ -16,13 +15,12 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken,
         double baselineFontSize,
         bool suppressLink,
-        bool preservePositionedFrame,
         ClipBounds? logicalClip) {
         cancellationToken.ThrowIfCancellationRequested();
         if (visual.PreparedShaping is OfficePreparedTextShaping prepared) {
             return TryAddPreparedOutlinedText(canvas, visual, prepared, webFonts, conversionReport,
                 frameWidth, asSpan, logicalTextOwned, cancellationToken, baselineFontSize,
-                suppressLink, preservePositionedFrame, logicalClip);
+                suppressLink, logicalClip);
         }
         OfficeFontStyle requestedStyle = (visual.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
             | (visual.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
@@ -49,16 +47,19 @@ internal static partial class HtmlPdfRenderedConverter {
                 || face == null) {
                 return false;
             }
-            bool simulateBold = (requestedStyle & OfficeFontStyle.Bold) == OfficeFontStyle.Bold &&
-                (face.Style & OfficeFontStyle.Bold) != OfficeFontStyle.Bold;
-            bool simulateItalic = (requestedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic &&
-                (face.Style & OfficeFontStyle.Italic) != OfficeFontStyle.Italic;
+            OfficeFontStyle simulated = requestedStyle & ~face.Style & ~visual.UnsynthesizedStyles;
+            bool simulateBold = (simulated & OfficeFontStyle.Bold) != 0;
+            bool simulateItalic = (simulated & OfficeFontStyle.Italic) != 0;
             resolvedRuns.Add(new OutlinedFontRun(run.Text, face, simulateBold, simulateItalic));
+            // Placed glyphs are written as text that is thickened or slanted. Text of a family whose own bold or italic
+            // face is installed gets that face, and a line too long for this path keeps the regular one.
+            requiresOutlines |= simulated != OfficeFontStyle.Regular && !string.IsNullOrWhiteSpace(run.Text)
+                && visual.Text.Length <= webFonts.OutlineBudget.MaximumCharactersPerRun
+                && !webFonts.CompletedFamilies.Contains(run.FamilyName);
             // The managed PDF shaper can retain features in static embedded fonts. Keep
             // synthetic styles, configured providers and color fonts on their outline route;
             // substitutions can select color glyphs absent from the source character map.
-            requiresOutlines |= (preservePositionedFrame && (simulateBold || simulateItalic)) ||
-                !face.CanEmbedAsStaticPdfFont ||
+            requiresOutlines |= !face.CanEmbedAsStaticPdfFont ||
                 (!visual.FeatureSettings.IsDefault &&
                     (simulateBold || simulateItalic || webFonts.TextShapingProvider != null ||
                         face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true } ||
@@ -114,7 +115,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         return TryPaintOutlinedText(canvas, visual, webFonts, conversionReport, frameWidth,
             asSpan, logicalTextOwned, cancellationToken, baselineFontSize, suppressLink,
-            preservePositionedFrame, logicalClip, runs, out _);
+            logicalClip, runs, out _);
     }
 
     // Both freshly shaped and retained runs use the existing bounded contour,
@@ -130,7 +131,6 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken,
         double baselineFontSize,
         bool suppressLink,
-        bool preservePositionedFrame,
         ClipBounds? logicalClip,
         IReadOnlyList<OutlinedFontRun> runs,
         out bool outlined) {
@@ -164,8 +164,8 @@ internal static partial class HtmlPdfRenderedConverter {
         // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths, and so is one
         // next to color artwork, which the text writer paints without strokes, or one on synthetic bold, which needs the
         // stroke of the text for its weight.
-        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork && !runs.Any(run => run.SimulateBold)) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
-                resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
+        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork && !runs.Any(run => run.SimulateBold)) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, frameWidth, textX, scaleX,
+                resolvedAdvance, asSpan, logicalTextOwned, suppressLink, logicalClip, cancellationToken)) return true;
         outlined = true;
         if (webFonts.OutlineBudget.IsPathLimitReached)
             throw OutlinedTextBudget.PathLimitExceeded();
@@ -185,8 +185,6 @@ internal static partial class HtmlPdfRenderedConverter {
                 throw OutlinedTextBudget.PathLimitExceeded();
             }
             double runTop = lineMetrics.Baseline - baselineOffsets[runIndex];
-            double runLineHeight = lineHeights[runIndex];
-            double italicBottomFor(double top) => top + (preservePositionedFrame ? visual.Font.Size : runLineHeight);
             var sourcePaintGroups = new List<OutlinedPaintContours>();
             if (run.PreparedShaping is OfficePreparedTextShaping prepared) {
                 sourcePaintGroups.Add(new OutlinedPaintContours(textColor,
@@ -220,7 +218,7 @@ internal static partial class HtmlPdfRenderedConverter {
                         // Synthetic italic shears outlines and vector artwork; a PNG keeps its upright box.
                         bool slants = run.SimulateItalic && bitmap.Drawing != null;
                         OfficePoint Place(double x, double y) => TransformOutlinedPoint(new OfficePoint(x, y),
-                            textX, scaleX, italicBottomFor(runTop), slants, 0D, preservePositionedFrame);
+                            textX, scaleX, lineMetrics.Baseline, slants, 0D);
                         double right = layer.BitmapLeft + layer.BitmapWidth, bottom = layer.BitmapTop + layer.BitmapHeight;
                         var box = new List<OfficePoint> {
                             Place(layer.BitmapLeft, layer.BitmapTop), Place(right, layer.BitmapTop), Place(right, bottom), Place(layer.BitmapLeft, bottom)
@@ -275,9 +273,7 @@ internal static partial class HtmlPdfRenderedConverter {
             }
             cancellationToken.ThrowIfCancellationRequested();
             int runPointCount = 0;
-            double italicBottom = italicBottomFor(runTop);
-            double boldOffset = preservePositionedFrame
-                ? OfficeSyntheticTextStyle.BoldOffset(visual.Font.Size) : Math.Max(1D, visual.Font.Size / 22D);
+            double boldOffset = visual.Font.Size * HtmlRenderText.SyntheticBoldWeight / 2D;
             int copies = run.SimulateBold ? 2 : 1;
             foreach (OutlinedPaintContours sourceGroup in sourcePaintGroups) {
                 if (sourceGroup.Bitmap != null) {
@@ -297,9 +293,9 @@ internal static partial class HtmlPdfRenderedConverter {
                         point,
                         textX,
                         scaleX,
-                        italicBottom,
+                        lineMetrics.Baseline,
                         run.SimulateItalic,
-                        0D, preservePositionedFrame)).ToList();
+                        run.SimulateBold ? -boldOffset : 0D)).ToList();
                     transformedGroup.Add(transformed);
                     allContours.Add(transformed);
                     if (run.SimulateBold) {
@@ -307,9 +303,9 @@ internal static partial class HtmlPdfRenderedConverter {
                             point,
                             textX,
                             scaleX,
-                            italicBottom,
+                            lineMetrics.Baseline,
                             run.SimulateItalic,
-                            boldOffset, preservePositionedFrame)).ToList();
+                            boldOffset)).ToList();
                         transformedGroup.Add(bold);
                         allContours.Add(bold);
                     }
@@ -671,17 +667,12 @@ internal static partial class HtmlPdfRenderedConverter {
         OfficePoint point,
         double originX,
         double scaleX,
-        double bottom,
+        double baseline,
         bool simulateItalic,
-        double boldOffset, bool preservePositionedFrame) {
-        if (preservePositionedFrame) {
-            double positionedX = originX + ((point.X - originX) * scaleX) + boldOffset;
-            if (simulateItalic) positionedX += OfficeSyntheticTextStyle.ItalicOffset(bottom, point.Y);
-            return new OfficePoint(positionedX, point.Y);
-        }
-        double x = point.X + boldOffset;
-        if (simulateItalic) x += (bottom - point.Y) * SyntheticItalicShear;
-        return new OfficePoint(originX + ((x - originX) * scaleX), point.Y);
+        double boldOffset) {
+        double x = originX + ((point.X - originX) * scaleX) + boldOffset;
+        if (simulateItalic) x += (baseline - point.Y) * HtmlRenderText.SyntheticItalicShear;
+        return new OfficePoint(x, point.Y);
     }
 
     private static OfficePoint TranslatePoint(OfficePoint point, double offsetX, double offsetY) =>

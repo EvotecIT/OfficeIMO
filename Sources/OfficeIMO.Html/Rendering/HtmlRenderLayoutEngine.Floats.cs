@@ -628,7 +628,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 textPaintWidth: Math.Max(0.01D, count * unitWidth),
                 featureSettings: run.Style.TextFeatureSettings,
                 fontPalette: run.Style.FontPalette,
-                fontDescriptor: run.Style.FontDescriptor));
+                fontDescriptor: run.Style.FontDescriptor).SetUnsynthesizedStyles(run.Style.UnsynthesizedStyles));
         }
 
         return new HtmlRenderSemanticGroup(

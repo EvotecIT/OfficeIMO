@@ -165,7 +165,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             fontDescriptor: text.FontDescriptor,
             paintTopOverflow: text.PaintTopOverflow,
             paintOnly: true, estimatedFontMetrics: text.EstimatedFontMetrics)
-            .SetOutline(text.Outline == null ? null : text.Outline with { Color = color }).WithPreparedShaping(text.PreparedShaping);
+            .SetOutline(text.Outline == null ? null : text.Outline with { Color = color }).SetUnsynthesizedStyles(text.UnsynthesizedStyles).WithPreparedShaping(text.PreparedShaping);
 
     private static string TextShadowSource(string source, int index, int count) =>
         count == 1

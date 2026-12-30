@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 public static partial class HtmlComputedStyleEngine {
     private static readonly string[] TextStrokeLonghands = { "-webkit-text-stroke-width", "-webkit-text-stroke-color" };
     private static readonly string[] TextEmphasisLonghands = { "text-emphasis-style", "text-emphasis-color" };
+    private static readonly string[] FontSynthesisLonghands = { "font-synthesis-weight", "font-synthesis-style" };
     internal static readonly string[] MaskLonghands = {
         "mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode"
     };
@@ -34,6 +35,7 @@ public static partial class HtmlComputedStyleEngine {
     private static string[]? GetPaintShorthandLonghands(string propertyName) => propertyName switch {
         "-webkit-text-stroke" => TextStrokeLonghands,
         "text-emphasis" => TextEmphasisLonghands,
+        "font-synthesis" => FontSynthesisLonghands,
         "mask" => MaskLonghands,
         "corner-shape" => CornerShapeLonghands,
         _ => null
@@ -51,6 +53,7 @@ public static partial class HtmlComputedStyleEngine {
             : propertyName switch {
                 "-webkit-text-stroke" => ExpandTextStroke(trimmed),
                 "text-emphasis" => ExpandTextEmphasis(trimmed),
+                "font-synthesis" => ExpandFontSynthesis(trimmed),
                 "mask" => HtmlCssMaskParser.ExpandShorthand(trimmed),
                 _ => HtmlCssCornerShapeParser.ExpandShorthand(trimmed)
             };
@@ -81,6 +84,15 @@ public static partial class HtmlComputedStyleEngine {
             ? null : new[] { mark, color ?? "currentcolor" };
     }
 
+    // Synthesized small capitals and superscripts are not controlled here, but their names keep the declaration valid.
+    private static string[]? ExpandFontSynthesis(string value) {
+        IReadOnlyList<string> tokens = HtmlRenderCssValues.SplitWhitespace(value.ToLowerInvariant());
+        if (tokens.Count == 0 || tokens.Distinct(StringComparer.Ordinal).Count() != tokens.Count
+            || tokens.Any(token => token is not ("weight" or "style" or "small-caps" or "position")) && !(tokens.Count == 1 && tokens[0] == "none"))
+            return null;
+        return new[] { tokens.Contains("weight") ? "auto" : "none", tokens.Contains("style") ? "auto" : "none" };
+    }
+
     private static bool IsColorSyntax(string value) =>
         value.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) || HtmlRenderCssValues.TryColor(value, out _);
 
@@ -93,6 +105,7 @@ public static partial class HtmlComputedStyleEngine {
         switch (propertyName) {
             case "-webkit-text-stroke":
             case "text-emphasis":
+            case "font-synthesis":
             case "mask":
             case "corner-shape":
                 return TryExpandPaintShorthand(propertyName, value, out _);
@@ -102,6 +115,9 @@ public static partial class HtmlComputedStyleEngine {
             case "-webkit-text-fill-color":
             case "text-emphasis-color":
                 return IsColorSyntax(value.Trim());
+            case "font-synthesis-weight":
+            case "font-synthesis-style":
+                return IsKnownKeyword(normalized, "auto", "none");
             case "paint-order":
                 return normalized == "normal"
                     || HtmlRenderCssValues.SplitWhitespace(normalized) is { Count: > 0 and <= 3 } order

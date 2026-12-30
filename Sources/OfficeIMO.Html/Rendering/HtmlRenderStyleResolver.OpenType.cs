@@ -32,6 +32,16 @@ internal sealed partial class HtmlRenderStyleResolver {
             value.Length == 0 || string.Equals(value, keyword, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static OfficeFontStyle ResolveUnsynthesizedStyles(HtmlComputedStyle computed, HtmlRenderBoxStyle? parent) {
+        return Resolve("font-synthesis-weight", OfficeFontStyle.Bold) | Resolve("font-synthesis-style", OfficeFontStyle.Italic);
+
+        OfficeFontStyle Resolve(string property, OfficeFontStyle style) {
+            string value = computed.GetValue(property).Trim();
+            return value.Length == 0 ? (parent?.UnsynthesizedStyles ?? OfficeFontStyle.Regular) & style
+                : value.Equals("none", StringComparison.OrdinalIgnoreCase) ? style : OfficeFontStyle.Regular;
+        }
+    }
+
     private static string ResolveInheritedKeyword(string value, string? inherited, string fallback) {
         string normalized = value.Trim().ToLowerInvariant();
         return normalized.Length == 0 ? inherited ?? fallback : normalized;

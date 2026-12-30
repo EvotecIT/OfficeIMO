@@ -185,8 +185,12 @@ public sealed partial class HtmlRenderingTests {
         OfficeRasterImage nativeRaster = OfficeDrawingRasterRenderer.Render(math.Drawing, scale: 3D);
         int expected = CountBlackInk(nativeRaster), actual = CountBlackInk(pdfRaster);
         // Four PDF pixels per point equal three pixels per CSS drawing unit. The
-        // independent reread must retain synthetic bold ink from the regular-only face.
-        Assert.InRange(actual, (int)(expected * .98D), (int)(expected * 1.02D));
+        // independent reread must retain synthetic bold ink from the regular-only face,
+        // which the PDF thickens on both sides and the drawing on one.
+        Assert.InRange(actual, (int)(expected * .97D), (int)(expected * 1.03D));
+
+        pdf = HtmlConversionDocument.Parse(html.Replace("<body style='", "<body style='font-synthesis:none;", StringComparison.Ordinal)).ToPdf(pdfOptions).ToBytes();
+        Assert.True(CountBlackInk(OfficeDrawingRasterRenderer.Render(PdfCore.PdfPageImageRenderer.RenderPage(pdf), scale: 4D)) < expected * .97D);
     }
 
     private static int CountBlackInk(OfficeRasterImage raster) {

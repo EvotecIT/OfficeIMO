@@ -4,9 +4,8 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        // A stroke thickens every edge, while outlined synthetic bold widens a glyph sideways only. Averaged over all edge
-        // directions, a stroke of 2/pi of that widening adds the same ink.
-        private const double HorizontalBoldInkRatio = 2D / Math.PI;
+        // Browsers thicken a regular face by a 32nd of the font size, half of it on each side of the outline.
+        private const double PlacedBoldScale = 24D / 32D;
 
         private void RenderCanvasGlyphRuns(PdfCanvasGlyphRunsItem item) {
             EnsurePage();
@@ -28,7 +27,7 @@ internal static partial class PdfWriter {
 
         private void WriteCanvasGlyphRuns(PdfCanvasGlyphRunsItem item, OfficeColor color, string? opacityState) {
             double baseline = currentOpts.PageHeight.ToPoints() - item.Baseline;
-            var content = new ContentStreamBuilder(sb) { SyntheticBoldScale = HorizontalBoldInkRatio }.SaveState();
+            var content = new ContentStreamBuilder(sb) { SyntheticBoldScale = PlacedBoldScale }.SaveState();
             if (opacityState != null) content.GraphicsState(opacityState);
             // The graphics state or the group applies the alpha, so color artwork must not find it in the fill too.
             content.FillColor(color.A == 0 ? OfficeColor.Black : OfficeColor.FromRgb(color.R, color.G, color.B));
