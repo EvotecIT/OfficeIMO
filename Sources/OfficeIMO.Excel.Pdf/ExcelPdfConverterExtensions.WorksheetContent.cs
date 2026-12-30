@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel.Pdf {
                     image.VerticalFlip,
                     alternativeText,
                     ReadWorksheetImageCrop(image, options, sheetName),
-                    ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute });
+                    ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute, Order = image.DrawingOrder });
             }
 
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
@@ -250,7 +250,7 @@ namespace OfficeIMO.Excel.Pdf {
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
                     if (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout))
                         approximationWarnings.Add((OfficeDiagnosticCodes.ChartFlattened, OfficeChartDrawingRenderer.ReplacedViewNotice));
-                    charts.Add(new WorksheetChartExportData(snapshot) { Source = chart });
+                    charts.Add(new WorksheetChartExportData(snapshot) { Source = chart, Order = chart.DrawingOrder, GroupMember = chart.GroupMember });
                     IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
                     if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",
                         $"{undrawn.Count.ToString(CultureInfo.InvariantCulture)} custom label(s) or text box(es) of worksheet chart '{GetChartDisplayName(snapshot)}' are not drawn in the PDF.",

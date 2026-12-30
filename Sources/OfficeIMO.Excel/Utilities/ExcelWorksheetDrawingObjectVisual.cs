@@ -44,7 +44,8 @@ namespace OfficeIMO.Excel.Utilities {
                 Fill = drawing.Paint,
                 StartArrow = drawing.StartArrow,
                 EndArrow = drawing.EndArrow,
-                SmartArt = drawing.SmartArt
+                SmartArt = drawing.SmartArt,
+                GroupMember = drawing.GroupMember
             };
     }
 }

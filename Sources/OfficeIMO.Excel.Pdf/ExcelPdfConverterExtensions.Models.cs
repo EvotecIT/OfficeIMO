@@ -143,6 +143,8 @@ namespace OfficeIMO.Excel.Pdf {
             public int RowIndex { get; }
             public int ColumnIndex { get; }
             public (double X, double Y)? Absolute { get; set; }
+            /// <summary>The order in the drawing layer. The picture of an embedded object lies below the drawings.</summary>
+            public int Order { get; set; } = -1;
             public double OffsetXPoints { get; }
             public double OffsetYPoints { get; }
             public double RotationDegrees { get; }
@@ -277,6 +279,8 @@ namespace OfficeIMO.Excel.Pdf {
 
             public ExcelChartInfo Snapshot { get; }
             public ExcelChart? Source { get; set; }
+            public int Order { get; set; }
+            public int GroupMember { get; set; }
         }
 
         private sealed class RangeExportData {

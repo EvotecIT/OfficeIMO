@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets this image anchor's zero-based order in the worksheet drawing layer.
         /// </summary>
-        public int DrawingOrder => GetDrawingOrder(AnchorNode, DrawingsPartRef);
+        public int DrawingOrder => ExcelDrawingMarkup.AnchorOrder(DrawingsPartRef.Root, AnchorNode);
 
         /// <summary>
         /// Gets the image content type, such as image/png or image/jpeg. An SVG picture reports its SVG, not the PNG fallback.
@@ -565,23 +565,6 @@ namespace OfficeIMO.Excel {
         private void Save() {
             DrawingsPartRef.SaveRoot();
             _document.MarkPackageDirty();
-        }
-
-        private static int GetDrawingOrder(OfficeXmlNode anchor, ExcelPartRef drawingsPart) {
-            OfficeXmlNode worksheetDrawing = drawingsPart.Root;
-            if (worksheetDrawing.IsNone) {
-                return 0;
-            }
-
-            int index = 0;
-            foreach (OfficeXmlNode child in worksheetDrawing.Children()) {
-                if (child == anchor) {
-                    return index;
-                }
-                index++;
-            }
-
-            return 0;
         }
 
         private static double GetCropRatio(int? percentage) {

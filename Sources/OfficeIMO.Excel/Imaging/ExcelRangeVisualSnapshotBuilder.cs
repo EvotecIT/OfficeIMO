@@ -900,7 +900,7 @@ namespace OfficeIMO.Excel {
                     out double height);
                 if (!shown) continue;
 
-                charts.Add(new ExcelVisualChart(chartSnapshot, chart.DrawingOrder, x, y, width, height));
+                charts.Add(new ExcelVisualChart(chartSnapshot, chart.DrawingOrder, x, y, width, height) { GroupMember = chart.GroupMember });
             }
 
             return charts;
@@ -932,6 +932,7 @@ namespace OfficeIMO.Excel {
 
             return layers
                 .OrderBy(layer => layer.Order)
+                .ThenBy(layer => layer.GroupMember)
                 .ThenBy(layer => (int)layer.Kind)
                 .ToList();
         }
