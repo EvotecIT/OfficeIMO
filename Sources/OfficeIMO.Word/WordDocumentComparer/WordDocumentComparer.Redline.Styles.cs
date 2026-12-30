@@ -54,11 +54,6 @@ namespace OfficeIMO.Word {
             }
 
             KeepSourceLayoutSettings(sourceSettings, targetSettings);
-            // The setting has no tracked change, and the redline shows even pages of their own when either document does.
-            if (targetSettings.Exists && IsOnOffEnabled(sourceSettings.Child(W, "evenAndOddHeaders")) && !IsOnOffEnabled(targetSettings.Child(W, "evenAndOddHeaders"))) {
-                WordSettingsXml.SetChild(targetSettings, targetSettings.CreateElement(W, "evenAndOddHeaders"), WordSettingsXml.SettingsOrder);
-            }
-
             KeepSourceFonts(sourceMain, targetMain);
 
             // Only between parts written alike: a theme read from a strict document keeps its own namespaces.
@@ -205,7 +200,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Whether the default paragraph style keeps the original's look. It does when both documents give it the same settings of
-        /// its own, whatever their document defaults say; a document without that style counts as having one without settings.
+        /// its own and base it on the same style, whatever their document defaults say; a document without that style counts as
+        /// having one without settings.
         /// </summary>
         private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles, HashSet<string> editedStyleIds) {
             OfficeXmlNode original = DefaultParagraphStyle(sourceStyles);
@@ -214,7 +210,14 @@ namespace OfficeIMO.Word {
             if (original.IsNone) return edited.IsNone;
             // A language only the original names isn't a change of the edited document's style.
             bool ignoreLanguage = edited.Child(W, "rPr").Child(W, "lang").IsNone;
-            return Settings(original) == Settings(edited);
+            return BaseName(sourceStyles, original) == BaseName(targetStyles, edited) && Settings(original) == Settings(edited);
+
+            // By name, as the same style can have another id in the other document.
+            static string? BaseName(OfficeXmlNode styles, OfficeXmlNode style) {
+                if (style.Child(W, "basedOn").Attribute(W, "val") is not { Length: > 0 } id) return null;
+                OfficeXmlNode parent = styles.Children(W, "style").ToList().FirstOrDefault(candidate => candidate.Attribute(W, "styleId") == id);
+                return parent.Exists && StyleType(parent) == "paragraph" ? StyleNameKey(parent) : null;
+            }
 
             string Settings(OfficeXmlNode style) {
                 string paragraph = Markup(style.Child(W, "pPr")), run = Markup(style.Child(W, "rPr"));

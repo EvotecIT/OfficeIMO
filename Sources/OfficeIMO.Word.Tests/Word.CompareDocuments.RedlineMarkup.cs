@@ -1125,6 +1125,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineTracksADefaultStyleBasedOnAnotherStyle() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_default_style_base");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (var document = WordDocument.Create(path)) {
+                    document.AddParagraph(path == source ? "Original" : "Edited");
+                    document.Save();
+                }
+                using var package = WordprocessingDocument.Open(path, true);
+                Style normal = DefaultParagraphStyle(package);
+                normal.StyleParagraphProperties?.Remove();
+                normal.StyleRunProperties?.Remove();
+                normal.BasedOn = new BasedOn { Val = path == source ? "PlainBase" : "TypewriterBase" };
+                foreach ((string id, string font) in new[] { ("PlainBase", "Arial"), ("TypewriterBase", "Courier New") }) {
+                    package.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(new StyleName { Val = id },
+                        new StyleRunProperties(new RunFonts { Ascii = font, HighAnsi = font })) { Type = StyleValues.Paragraph, StyleId = id, CustomStyle = true });
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            RunPropertiesChange change = Assert.Single(DefaultParagraphStyle(redline).Descendants<RunPropertiesChange>());
+            Assert.Equal("Arial", change.Descendants<RunFonts>().Single().Ascii!.Value);
+        }
+
+        [Fact]
         public void CompareRedlineReadsAStyleNamedNormalAsTheDefaultStyle() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_unmarked_normal");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";

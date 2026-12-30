@@ -293,15 +293,21 @@ namespace OfficeIMO.Word {
                 if (TracksStories) RestoreRemovedSectionBreaks(placed);
                 List<RedlineSection> sections = ReadSections(placed);
                 bool sameSections = !TracksStories || HaveSameSections(sections);
+                bool separatesEvenPages = TracksStories && IsHeaderFooterTypeVisible(_source.Main!, "even", default) &&
+                    !IsHeaderFooterTypeVisible(_target.Main!, "even", default);
                 // Headers and footers go first: a note reference they copy reserves its note for the note pass.
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
+                    List<WordPartView?>? defaults = separatesEvenPages ? ShownDefaultStories(kind, sections) : null;
                     if (sameSections) WriteRunningStories(kind);
                     else WriteSectionStories(kind, sections);
                     if (!TracksStories) continue;
-                    KeepHiddenStories(kind, sections);
+                    KeepHiddenStories(kind, "first", sections);
+                    if (defaults != null) WriteSeparateEvenStories(kind, sections, defaults);
+                    else KeepHiddenStories(kind, "even", sections);
                     AddEmptyDefaultStory(kind, sections);
                     CloseTableStories(kind, sections);
                 }
+                if (separatesEvenPages) SeparateEvenPages();
                 if (TracksStories) TrackAddedSectionBreaks(sections, placed);
                 foreach (RedlineSection section in sections) {
                     if (section.Target.Exists) TrackSectionProperties(section.Source, section.Target, _options);

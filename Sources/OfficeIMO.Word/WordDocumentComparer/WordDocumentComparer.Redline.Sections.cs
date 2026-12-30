@@ -298,26 +298,69 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>
-            /// Keeps, as removed, the original's first-page and even-page stories the edited document has no counterpart for
+            /// Keeps, as removed, the original's first-page or even-page stories the edited document has no counterpart for
             /// and doesn't show, as Word's compare does: rejecting the changes gives them back.
             /// </summary>
-            private void KeepHiddenStories(RunningStoryKind kind, List<RedlineSection> sections) {
-                WordPartView sourceMain = _source.Main!, targetMain = _target.Main!;
-                RunningStoryKeys sourceKeys = _keys[kind].Source;
-                foreach (string type in new[] { "first", "even" }) {
-                    foreach (RedlineSection section in sections) {
-                        // From here on the sections show a story of the edited document.
-                        if (OwnPart(targetMain, section.Properties, kind, type, out _) != null) break;
-                        if (section.Source.IsNone || section.Target.Exists && IsHeaderFooterTypeVisible(targetMain, type, section.Target) ||
-                            OwnPart(sourceMain, section.Source, kind, type, out _) is not { } story) continue;
-                        OfficeXmlNode root = story.RootNamed(W, kind.RootName);
-                        // A removal the caller left out of the comparison stays out.
-                        if (root.IsNone || sourceKeys.KeyOf.TryGetValue(story, out string? key) && !_trackedDeletedParts.Contains(key) &&
-                            (InnerText(root).Trim().Length != 0 || HasPicture(root))) continue;
-                        AddRunningStory(kind, section.Properties, type, story, null);
-                        break;
-                    }
+            private void KeepHiddenStories(RunningStoryKind kind, string type, List<RedlineSection> sections) {
+                WordPartView? kept = null;
+                foreach (RedlineSection section in sections) {
+                    // From here on the sections show a story of the edited document.
+                    if (OwnPart(_target.Main!, section.Properties, kind, type, out _) != null) break;
+                    if (section.Source.IsNone || section.Target.Exists && IsHeaderFooterTypeVisible(_target.Main!, type, section.Target) ||
+                        OwnPart(_source.Main!, section.Source, kind, type, out _) is not { } story ||
+                        ReferenceEquals(story, kept) || !KeepsRemovedStory(kind, story)) continue;
+                    AddRunningStory(kind, section.Properties, type, story, null);
+                    kept = story;
                 }
+            }
+
+            // A removal the caller left out of the comparison stays out.
+            private bool KeepsRemovedStory(RunningStoryKind kind, WordPartView story) {
+                OfficeXmlNode root = story.RootNamed(W, kind.RootName);
+                return root.Exists && (!_keys[kind].Source.KeyOf.TryGetValue(story, out string? key) || _trackedDeletedParts.Contains(key) || !HasStoryContent(root));
+            }
+
+            private static bool HasStoryContent(OfficeXmlNode root) => InnerText(root).Trim().Length != 0 || HasPicture(root);
+
+            /// <summary>The default story each section of the edited document shows, its own or an earlier section's.</summary>
+            private List<WordPartView?> ShownDefaultStories(RunningStoryKind kind, List<RedlineSection> sections) {
+                var stories = new List<WordPartView?>();
+                WordPartView? shown = null;
+                foreach (RedlineSection section in sections) {
+                    if (section.Target.Exists) shown = OwnPart(_target.Main!, section.Target, kind, "default", out _) ?? shown;
+                    stories.Add(shown);
+                }
+                return stories;
+            }
+
+            /// <summary>
+            /// Writes the even-page stories of a redline that takes separate even pages over from the original. The edited
+            /// document shows its default story on those pages, so that one is added there, and accepting the changes keeps it.
+            /// </summary>
+            private void WriteSeparateEvenStories(RunningStoryKind kind, List<RedlineSection> sections, List<WordPartView?> defaults) {
+                WordPartView? shown = null, writtenSource = null, writtenTarget = null;
+                for (int index = 0; index < sections.Count; index++) {
+                    RedlineSection section = sections[index];
+                    // An even-page story the edited document holds but doesn't show stays, unless it is empty.
+                    if (OwnPart(_target.Main!, section.Properties, kind, "even", out _)?.RootNamed(W, kind.RootName) is { Exists: true } own && HasStoryContent(own)) break;
+                    if (section.Source.Exists) shown = OwnPart(_source.Main!, section.Source, kind, "even", out _) ?? shown;
+                    WordPartView? source = shown != null && KeepsRemovedStory(kind, shown) ? shown : null;
+                    OfficeXmlNode original = default;
+                    WordPartView? target = defaults[index] is { } story && _targetOriginals.TryGetValue(story, out original) && HasStoryContent(original) ? story : null;
+                    if (ReferenceEquals(source, writtenSource) && ReferenceEquals(target, writtenTarget)) continue;
+                    if (source != null && target != null && HaveSameStory(source, source.RootNamed(W, kind.RootName), target, original)) {
+                        ShowPlainStory(kind, section.Properties, "even", target, original);
+                    } else {
+                        AddRunningStory(kind, section.Properties, "even", source, target);
+                    }
+                    (writtenSource, writtenTarget) = (source, target);
+                }
+            }
+
+            /// <summary>Gives even pages headers and footers of their own. The setting has no tracked change.</summary>
+            private void SeparateEvenPages() {
+                OfficeXmlNode settings = _target.Main!.EnsureSettingsPart().RootNamed(W, "settings");
+                if (settings.Exists) WordSettingsXml.SetChild(settings, settings.CreateElement(W, "evenAndOddHeaders"), WordSettingsXml.SettingsOrder);
             }
 
             /// <summary>

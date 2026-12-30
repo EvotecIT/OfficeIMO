@@ -838,6 +838,48 @@ namespace OfficeIMO.Tests {
             Assert.Contains(last.Elements<FooterReference>(), reference => reference.Type!.Value == HeaderFooterValues.Default);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsEachSectionsHeadersOnEvenPages(bool settingsPart) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_even_sections_" + settingsPart);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                bool edited = path == target;
+                using var package = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+                MainDocumentPart main = package.AddMainDocumentPart();
+                string Header(string text) {
+                    HeaderPart part = main.AddNewPart<HeaderPart>();
+                    part.Header = new Header(new Paragraph(new Run(new Text(text))));
+                    return main.GetIdOfPart(part);
+                }
+                SectionProperties Section(string even, string normal) {
+                    var section = new SectionProperties(new HeaderReference { Type = HeaderFooterValues.Default, Id = Header(normal) });
+                    if (!edited) section.PrependChild(new HeaderReference { Type = HeaderFooterValues.Even, Id = Header(even) });
+                    return section;
+                }
+                main.Document = new Document(new Body(
+                    new Paragraph(new ParagraphProperties(Section("Even one", edited ? "New one" : "Odd one")), new Run(new Text("First"))),
+                    new Paragraph(new Run(new Text("Second"))), Section("Even two", edited ? "New two" : "Odd two")));
+                if (!edited) main.AddNewPart<DocumentSettingsPart>().Settings = new Settings(new EvenAndOddHeaders());
+                else if (settingsPart) main.AddNewPart<DocumentSettingsPart>().Settings = new Settings();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            // Separate even pages stay on, so accepting leaves the edited header there and rejecting brings back the original's.
+            Assert.Equal(new[] { "New one", "New two" }, EvenHeaders(ResolveRedline(output, prefix, true)));
+            Assert.Equal(new[] { "Even one", "Even two" }, EvenHeaders(ResolveRedline(output, prefix, false)));
+
+            static string[] EvenHeaders(string path) {
+                using var package = WordprocessingDocument.Open(path, false);
+                MainDocumentPart main = package.MainDocumentPart!;
+                Assert.Single(main.DocumentSettingsPart!.Settings!.Elements<EvenAndOddHeaders>());
+                return main.Document.Body!.Descendants<SectionProperties>().Select(section => ((HeaderPart)main.GetPartById(section.Elements<HeaderReference>()
+                    .Single(reference => reference.Type!.Value == HeaderFooterValues.Even).Id!)).Header!.InnerText).ToArray();
+            }
+        }
+
         [Fact]
         public void CompareRedlineShowsRemovedTextInTheOriginalsThemeAndFonts() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_redline_original_fonts");

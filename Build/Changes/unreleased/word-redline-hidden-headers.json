@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Word comparison redlines keep the original's first-page and even-page headers and footers as removed, and its separate even pages, when the edited document has none. As in Word, a redline of documents with any header, footer or note has both a default header and a default footer, which can be empty, and a header that ends in a table is closed with an empty line.",
+  "description": "Word comparison redlines keep the original's first-page and even-page headers and footers as removed, and its separate even pages, when the edited document has none. The edited document's own header and footer stay on even pages after the changes are accepted. As in Word, a redline of documents with any header, footer or note has both a default header and a default footer, which can be empty, and a header that ends in a table is closed with an empty line.",
   "pr": 5197
 }

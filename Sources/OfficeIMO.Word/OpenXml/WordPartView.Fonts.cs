@@ -6,6 +6,7 @@ internal sealed partial class WordPartView {
     private const string FontRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "font";
     private const string FontTableContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml";
     private const string ThemeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
+    private const string SettingsContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml";
 
     internal WordPartView EnsureFontTablePart() =>
         FirstPart(WordPackageView.FontTableRelationshipType) ??
@@ -14,6 +15,10 @@ internal sealed partial class WordPartView {
     /// <summary>Adds an empty theme part, for the caller to fill.</summary>
     internal WordPartView AddThemePart() =>
         AddXmlPart("theme/theme", ThemeContentType, WordPackageView.ThemeRelationshipType, WordXml.A, "theme");
+
+    internal WordPartView EnsureSettingsPart() =>
+        FirstPart(WordPackageView.SettingsRelationshipType) ??
+        AddXmlPart("settings", SettingsContentType, WordPackageView.SettingsRelationshipType, WordXml.W, "settings");
 
     private WordPartView AddXmlPart(string partName, string contentType, string relationshipType, int namespaceId, string rootName) {
         OfficeOpcEditablePackage package = Package.OwnedPackage;
