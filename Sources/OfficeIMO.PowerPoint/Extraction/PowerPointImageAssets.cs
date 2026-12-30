@@ -28,7 +28,8 @@ internal static class PowerPointImageAssets {
         }
     }
 
-    internal static IEnumerable<(string? Alt, string? Title, bool Hidden)> Placements(
+    /// <summary>Finds where a part shows an image, with the source rectangle that crops it there.</summary>
+    internal static IEnumerable<(string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop)> Placements(
         PowerPointPartRef owner, string relationshipId) {
         foreach (OfficeXmlNode blip in ImageBlips(owner.Root)) {
             if (blip.Attribute(Relationships, "embed") != relationshipId && blip.Attribute(Relationships, "link") != relationshipId) continue;
@@ -49,7 +50,7 @@ internal static class PowerPointImageAssets {
                 if (properties.IsNone) properties = drawing;
                 hidden |= drawing.BooleanAttribute("hidden") == true;
             }
-            yield return (Normalize(properties.Attribute("descr")), Normalize(properties.Attribute("title")), hidden);
+            yield return (Normalize(properties.Attribute("descr")), Normalize(properties.Attribute("title")), hidden, blip.Parent.Child(Drawing, "srcRect"));
         }
     }
 

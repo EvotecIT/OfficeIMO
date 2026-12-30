@@ -539,35 +539,49 @@ internal static class WordStreamedBodyText {
         return null;
     }
 
-    // Whether the form field that starts at this mark is a ticked check box, or null when it is no check box.
-    private static bool? ReadLegacyCheckBox(OfficeXmlPullReader reader) {
+    // What WordReaderText.ReadLegacyFormField returns for the form field that starts at this mark.
+    private static string? ReadLegacyFormField(OfficeXmlPullReader reader) {
         if (reader.IsEmptyElement) return null;
         OfficeXmlPullReader ahead = reader.Fork();
         int depth = ahead.Depth;
-        bool? set = null, byDefault = null;
-        bool box = false;
+        bool box = false, inBox = false;
+        bool? ticked = null, tickedByDefault = null;
+        string? chosen = null, chosenByDefault = null;
+        List<string?>? entries = null;
         while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
             if (ahead.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-            if (ahead.Depth <= depth + 2) {
-                bool leads = ahead.NamespaceId == W && ahead.LocalNameEquals(ahead.Depth == depth + 1 ? "ffData" : "checkBox");
-                box |= leads && ahead.Depth == depth + 2;
-                if (!leads) ahead.SkipElement();
+            if (ahead.Depth == depth + 1) {
+                if (ahead.NamespaceId != W || !ahead.LocalNameEquals("ffData")) ahead.SkipElement();
+            } else if (ahead.Depth == depth + 2) {
+                inBox = ahead.NamespaceId == W && ahead.LocalNameEquals("checkBox");
+                box |= inBox;
+                if (inBox) continue;
+                if (ahead.NamespaceId == W && ahead.LocalNameEquals("ddList")) entries ??= new List<string?>();
+                else ahead.SkipElement();
             } else if (ahead.Depth == depth + 3 && ahead.NamespaceId == W) {
-                if (ahead.LocalNameEquals("checked")) set ??= IsOn(ahead);
-                else if (ahead.LocalNameEquals("default")) byDefault ??= IsOn(ahead);
+                if (inBox) {
+                    if (ahead.LocalNameEquals("checked")) ticked ??= IsOn(ahead);
+                    else if (ahead.LocalNameEquals("default")) tickedByDefault ??= IsOn(ahead);
+                    continue;
+                }
+                string? value = ahead.TryGetAttribute(W, "val", out string text) ? text : null;
+                if (ahead.LocalNameEquals("listEntry")) entries!.Add(value);
+                else if (ahead.LocalNameEquals("result")) chosen ??= value;
+                else if (ahead.LocalNameEquals("default")) chosenByDefault ??= value;
             }
         }
-        return box ? set ?? byDefault ?? false : null;
+        if (box) return WordReaderText.CheckBoxText(ticked ?? tickedByDefault ?? false);
+        return entries == null ? null : WordReaderText.SelectEntry(entries, chosen, chosenByDefault);
     }
 
-    // Reads a field character as WordReaderText does: a check box shows its state, and the result the field stores goes when the
-    // field ends in the same paragraph.
+    // Reads a field character as WordReaderText does: a check box shows its state and a drop-down its choice, and the result
+    // the field stores goes when the field ends in the same paragraph.
     private static void AppendFieldMark(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, bool visible) {
         if (!reader.TryGetAttribute(W, "fldCharType", out string mark)) return;
         if (mark == "begin") {
-            bool? state = visible ? ReadLegacyCheckBox(reader) : null;
-            if (state is bool ticked) AppendCheckBox(builder, ticked);
-            context.Fields.Add((state.HasValue ? builder.Length : -1, context.BoxEnd));
+            string? shown = visible ? ReadLegacyFormField(reader) : null;
+            foreach (char character in shown ?? string.Empty) builder.Append(character);
+            context.Fields.Add((shown != null ? builder.Length : -1, context.BoxEnd));
         } else if (mark == "end" && context.Fields.Count > 0) {
             (int start, int boxEnd) = context.Fields[context.Fields.Count - 1];
             context.Fields.RemoveAt(context.Fields.Count - 1);

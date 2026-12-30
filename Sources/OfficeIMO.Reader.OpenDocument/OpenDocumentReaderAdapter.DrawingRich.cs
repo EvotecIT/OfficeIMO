@@ -52,7 +52,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (!string.IsNullOrEmpty(shape.Text)) blocks.Add(shape.Text, "paragraph", location, region);
                 foreach (OfficeDocumentModelLink link in shape.InspectHyperlinks())
                     resources.AddLink(link.Uri ?? string.Empty, link.Text ?? string.Empty, location);
-                if (shape.ImagePath != null) resources.AddImage(shape.ImagePath, location, region);
+                if (shape.ImagePath != null) resources.AddImage(shape.ImagePath, shape.ReadImageClip(), location, region);
             }
         }
     }

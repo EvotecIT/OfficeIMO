@@ -478,6 +478,23 @@ public sealed partial class ReaderOcrCoreTests {
     }
 
     [Fact]
+    public async Task ApplyOcrAsync_ContinuesAfterATimedOutCallThatStops() {
+        int calls = 0;
+        var engine = new DelegateOcrEngine("cooperative-fixture", async (_, cancellationToken) => {
+            if (Interlocked.Increment(ref calls) == 1) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new OcrResult { Text = "read" };
+        });
+
+        OfficeDocumentOcrExecutionResult execution = await CreateDocument(3).ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions {
+            CandidateTimeout = TimeSpan.FromSeconds(2),
+            ContinueOnError = true
+        });
+
+        Assert.Equal(1, execution.Report.FailedCandidateCount);
+        Assert.Equal(2, execution.Report.RecognizedCandidateCount);
+    }
+
+    [Fact]
     public async Task ApplyOcrAsync_DoesNotStartAnotherCandidateWhileTimedOutSerialCallRuns() {
         var engine = new NonCooperativeSerialOcrEngine();
 

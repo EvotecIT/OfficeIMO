@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Reader.Ocr",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Text recognition reads PDF pages whose scan is stored as several strips, as some scanners and fax drivers write them. The strips are joined into one picture first, so a line of text on their boundary is read too."
+}

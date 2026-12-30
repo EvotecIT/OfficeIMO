@@ -71,7 +71,8 @@ internal static partial class RtfReaderAdapter {
         }
     }
 
-    private static IEnumerable<ReaderChunk> Read(RtfDocument document, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(RtfDocument document, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken,
+        List<RtfReaderBlock>? combined = null) {
         rtfOptions.Report.Merge(document.GetStyleConversionDiagnostics());
         if (readerOptions.Projection == ReaderProjection.TextAndMetadata) {
             foreach (ReaderChunk chunk in ReadTextAndMetadataChunks(document, source, readerOptions, rtfOptions, diagnostics, cancellationToken)) yield return chunk;
@@ -84,6 +85,7 @@ internal static partial class RtfReaderAdapter {
         }
 
         if (!rtfOptions.ChunkByBlock) {
+            combined?.AddRange(blocks);
             blocks = new List<RtfReaderBlock> {
                 CombineBlocks(blocks)
             };
@@ -140,6 +142,9 @@ internal static partial class RtfReaderAdapter {
                     break;
                 case RtfTable table:
                     yield return BuildTableBlock(table, index++);
+                    break;
+                case RtfImage { IsDeleted: true }:
+                    index++;
                     break;
                 case RtfImage image when options.IncludeImagePlaceholders:
                     yield return BuildImageBlock(image, sourcePath, index++);

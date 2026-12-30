@@ -32,7 +32,7 @@ public sealed class OdpPowerPointTextTests {
             "<office:annotation svg:x=\"1cm\" svg:y=\"1cm\"><dc:creator>Ann</dc:creator><dc:date>2026-01-02T03:04:05Z</dc:date><text:p>Check</text:p></office:annotation>", out _);
         PowerPointSlide slide = target.Slides.Single();
 
-        Assert.Equal(new[] { "Rounded", "Grouped", "Linked", "Arrow", "Agree", "x" }, slide.TextBoxes.Select(box => box.Text));
+        Assert.Equal(new[] { "Rounded", "Grouped", "Linked", "Arrow", "\u2610 Agree", "x" }, slide.TextBoxes.Select(box => box.Text));
         PowerPointTextBox circle = slide.TextBoxes.ElementAt(2);
         Assert.Equal("A dot", circle.AltText);
         Assert.Equal(4D, circle.Left.ToCentimeters(), 3);

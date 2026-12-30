@@ -44,6 +44,15 @@ public sealed class OdtImage {
         set { EnsureMaterialized().SetAttributeValue(OdfNamespaces.Text + "anchor-type", value == OdtImageAnchor.Paragraph ? "paragraph" : "as-char"); Dirty(); }
     }
 
+    /// <summary>Reads the stored crop of the frame style, which can be invalid.</summary>
+    internal string? ReadImageClip() {
+        OdfStyle? style = (string?)Element.Attribute(OdfNamespaces.Draw + "style-name") is string name
+            ? _document.Styles.FindInPart(OdfStyleFamily.Graphic, name, _partPath) : null;
+        return _document.Styles.ResolveWithDefault(style, OdfStyleFamily.Graphic)
+            .Select(static candidate => (string?)candidate.Element.Element(OdfNamespaces.Style + "graphic-properties")?.Attribute(OdfNamespaces.Fo + "clip"))
+            .FirstOrDefault(static value => value != null);
+    }
+
     /// <summary>Returns a defensive copy of the embedded image bytes.</summary>
     public byte[] ToBytes() => _document.GetPackageEntryBytes(Path.Length > 0 ? Path : throw new InvalidDataException("The frame names no image."));
     /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>

@@ -368,6 +368,17 @@ public sealed class ReaderWordTextProjectionTests {
         + "<w:r><w:t>\u2610</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>", "Body|\u2612 Agree")]
     // A field without an end keeps its text, since nothing tells where its result stops.
     [InlineData("<w:p>" + FormBoxOpen + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
+    // A drop-down form field keeps its choice beside the field, and the chosen entry replaces a result stored earlier.
+    [InlineData("<w:p>" + DropDownStart + "<w:result w:val=\"1\"/><w:default w:val=\"2\"/>" + DropDownEnd + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t xml:space=\"preserve\"> pie</w:t></w:r></w:p>", "Pear pie")]
+    [InlineData("<w:p>" + DropDownStart + "<w:default w:val=\"2\"/>" + DropDownEnd + "<w:r><w:t>Pear</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>", "Plum")]
+    [InlineData("<w:p>" + DropDownStart + DropDownEnd + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>", "Apple")]
+    // A choice that is not in the list leaves the stored result.
+    [InlineData("<w:p>" + DropDownStart + "<w:result w:val=\"9\"/>" + DropDownEnd + "<w:r><w:t>Stored</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>", "Stored")]
+    // Text form fields and content controls hold what they show.
+    [InlineData("<w:p><w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"T\"/><w:textInput><w:default w:val=\"Default\"/></w:textInput></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMTEXT </w:instrText></w:r>"
+        + "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t xml:space=\"preserve\">Typed </w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+        + "<w:sdt><w:sdtPr><w:dropDownList w:lastValue=\"2\"><w:listItem w:displayText=\"High\" w:value=\"1\"/><w:listItem w:displayText=\"Low\" w:value=\"2\"/></w:dropDownList></w:sdtPr><w:sdtContent><w:r><w:t xml:space=\"preserve\">Low </w:t></w:r></w:sdtContent></w:sdt>"
+        + "<w:sdt><w:sdtPr><w:date w:fullDate=\"2026-05-04T00:00:00Z\"><w:dateFormat w:val=\"d MMMM yyyy\"/></w:date></w:sdtPr><w:sdtContent><w:r><w:t>4 May 2026</w:t></w:r></w:sdtContent></w:sdt></w:p>", "Typed Low 4 May 2026")]
     public void EveryProjectionReadsCheckBoxesSymbolsAndShapeText(string paragraph, string expected) {
         byte[] package = CreateDocumentWithParagraph(paragraph.Replace("<w:pict>", "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\">"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
@@ -387,6 +398,8 @@ public sealed class ReaderWordTextProjectionTests {
 
     private const string TickedBox = "<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val=\"1\"/></w14:checkbox></w:sdtPr><w:sdtContent><w:r><w:t>\u2612</w:t></w:r></w:sdtContent></w:sdt>";
     private const string FormBoxStart = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Agree\"/><w:enabled/><w:checkBox><w:sizeAuto/>";
+    private const string DropDownStart = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Fruit\"/><w:enabled/><w:ddList>";
+    private const string DropDownEnd = "<w:listEntry w:val=\"Apple\"/><w:listEntry w:val=\"Pear\"/><w:listEntry w:val=\"Plum\"/></w:ddList></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMDROPDOWN </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>";
     private const string FormBoxOpen = FormBoxStart + "<w:checked/></w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>";
     private const string FormBoxEnd = "</w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 

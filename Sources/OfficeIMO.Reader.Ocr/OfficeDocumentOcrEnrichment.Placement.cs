@@ -4,25 +4,83 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     private const int MarkdownSearchSlack = 1024;
     private const int MaximumUnlocatedChunks = 64;
 
-    /// <summary>Inserts every recognized chunk after the last chunk of its page, slide or sheet.</summary>
+    /// <summary>
+    /// Inserts every recognized chunk where its picture stands, or after the last chunk of its page, slide or sheet when only that
+    /// is known. A chunk with text on both sides of a picture is split.
+    /// </summary>
     internal static IReadOnlyList<ReaderChunk> PlaceChunks(IReadOnlyList<ReaderChunk>? existing, IReadOnlyList<ReaderChunk> recognized) {
         IReadOnlyList<ReaderChunk> source = existing ?? Array.Empty<ReaderChunk>();
         if (recognized.Count == 0) return source;
-        var anchors = new List<Anchor>(source.Count);
-        for (int index = 0; index < source.Count; index++) anchors.Add(new Anchor(source[index], index + 1));
+        IReadOnlyList<Anchor> anchors = AnchorChunks(source);
         var result = new List<ReaderChunk>(source.Count + recognized.Count);
-        int copied = 0;
-        foreach (var (position, chunk) in OrderByPosition(recognized, static chunk => chunk.Location, anchors, source.Count)) {
-            while (copied < position) result.Add(source[copied++]);
+        int copied = 0, textStart = 0, markdownStart = 0, part = 0;
+        bool followsRecognized = false;
+        foreach ((int position, ChunkSplit split, ReaderChunk chunk) in recognized.Select(Find).OrderBy(static entry => entry.Position).ThenBy(static entry => entry.Split.IsInside ? entry.Split.Markdown : int.MaxValue).ThenBy(static entry => entry.Split.Text)) {
+            while (copied < (split.IsInside ? position - 1 : position)) CopyRest();
+            if (split.IsInside) {
+                Copy(CutChunk(source[copied], textStart, split.Text, markdownStart, split.Markdown, ref part));
+                (textStart, markdownStart) = (split.Text, split.Markdown);
+            }
             result.Add(chunk);
+            followsRecognized = true;
         }
-        while (copied < source.Count) result.Add(source[copied++]);
+        while (copied < source.Count) CopyRest();
         return result;
+
+        (int Position, ChunkSplit Split, ReaderChunk Chunk) Find(ReaderChunk chunk) {
+            int host = FindHost(chunk.Location, anchors, out bool precedes);
+            if (host < 0) return (FindPosition(chunk.Location, anchors, source.Count), ChunkSplit.AfterChunk(), chunk);
+            // Chunks and blocks can count their source blocks differently.
+            chunk.Location.SourceBlockIndex = source[host].Location.SourceBlockIndex;
+            return precedes ? (host, ChunkSplit.AfterChunk(), chunk) : (host + 1, FindSplit(source[host], chunk.Location.PicturePlace), chunk);
+        }
+
+        void CopyRest() {
+            ReaderChunk chunk = source[copied++];
+            Copy(textStart == 0 && markdownStart == 0 ? chunk
+                : CutChunk(chunk, textStart, chunk.Text.Length, markdownStart, chunk.Markdown?.Length ?? 0, ref part));
+            textStart = markdownStart = part = 0;
+        }
+
+        void Copy(ReaderChunk? chunk) {
+            if (chunk == null) return;
+            if (followsRecognized && chunk.ContinuesPreviousChunk) {
+                // It continued the text before the recognized text.
+                chunk = chunk.CopyForContainer();
+                chunk.ContinuesPreviousChunk = false;
+            }
+            result.Add(chunk);
+            followsRecognized = false;
+        }
+    }
+
+    private static IReadOnlyList<Anchor> AnchorChunks(IReadOnlyList<ReaderChunk>? chunks) {
+        var anchors = new List<Anchor>(chunks?.Count ?? 0);
+        for (int index = 0; index < chunks?.Count; index++) anchors.Add(new Anchor(chunks[index], index, index + 1));
+        return anchors;
     }
 
     /// <summary>
-    /// Inserts recognized text into Markdown after the content of its page, slide or sheet. Text whose place cannot be
-    /// found follows the last located content before it, or the whole document.
+    /// Finds the chunk that shows a picture whose location names it: the last one up to that index, because pictures without a
+    /// text of their own have no chunk. When <paramref name="precedes"/> is true, the picture stands before the returned chunk.
+    /// </summary>
+    private static int FindHost(ReaderLocation location, IReadOnlyList<Anchor> anchors, out bool precedes) {
+        precedes = false;
+        if (location.BlockIndex is not int block) return -1;
+        int next = -1;
+        for (int index = anchors.Count - 1; index >= 0; index--) {
+            Anchor anchor = anchors[index];
+            if (anchor.Occurrence is not null || anchor.Location?.BlockIndex is not int other || !IsSamePath(location, anchor.Location) || !IsSameContainer(location, anchor.Location)) continue;
+            if (other <= block) return index;
+            next = index;
+        }
+        precedes = next >= 0;
+        return next;
+    }
+
+    /// <summary>
+    /// Inserts recognized text into Markdown where its picture stands, or after the content of its page, slide or sheet when only
+    /// that is known. Text whose place cannot be found follows the last located content before it, or the whole document.
     /// </summary>
     internal static string PlaceMarkdown(string? markdown, IReadOnlyList<ReaderChunk>? chunks,
         IReadOnlyList<(ReaderLocation Location, string Text)> recognized) {
@@ -30,7 +88,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         if (recognized.Count == 0) return source;
         var builder = new System.Text.StringBuilder();
         int copied = 0;
-        foreach (var (position, item) in OrderByPosition(recognized, static item => item.Location, LocateChunks(source, chunks), source.Length)) {
+        IReadOnlyList<Anchor> anchors = LocateChunks(source, chunks);
+        foreach (var (position, item) in recognized.Select(item => (Position: FindMarkdownPosition(source, item.Location, anchors), Item: item))
+            .OrderBy(static entry => entry.Position)) {
             AppendParagraph(builder, source.Substring(copied, position - copied));
             copied = position;
             AppendParagraph(builder, item.Text);
@@ -43,7 +103,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     internal static void InheritLogicalOrder(IReadOnlyList<ReaderChunk>? chunks, IEnumerable<ReaderLocation> recognized) {
         var anchors = new List<Anchor>();
         foreach (ReaderChunk chunk in chunks ?? Array.Empty<ReaderChunk>()) {
-            if (chunk?.Location?.LogicalOrder is not null) anchors.Add(new Anchor(chunk, anchors.Count));
+            if (chunk?.Location?.LogicalOrder is not null) anchors.Add(new Anchor(chunk, -1, anchors.Count));
         }
         if (anchors.Count == 0) return;
         foreach (ReaderLocation location in recognized) {
@@ -61,9 +121,19 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         builder.Append(part);
     }
 
-    private static IEnumerable<(int Position, T Item)> OrderByPosition<T>(IReadOnlyList<T> items, Func<T, ReaderLocation> location,
-        IReadOnlyList<Anchor> anchors, int end) =>
-        items.Select(item => (Position: FindPosition(location(item), anchors, end), Item: item)).OrderBy(static entry => entry.Position);
+    private static int FindMarkdownPosition(string markdown, ReaderLocation location, IReadOnlyList<Anchor> anchors) {
+        int host = FindHost(location, anchors, out bool precedes);
+        if (host < 0) return FindPosition(location, anchors, markdown.Length);
+        Anchor anchor = anchors[host];
+        if (precedes) {
+            int previous = host == 0 ? 0 : anchors[host - 1].End;
+            return anchor.Start <= 0 ? previous : Math.Max(previous, markdown.LastIndexOf('\n', anchor.Start - 1) + 1);
+        }
+        if (!anchor.IsExact || FindSplit(anchor.Chunk!, location.PicturePlace) is not { IsInside: true } split) return anchor.End;
+        string text = anchor.Chunk!.Markdown!;
+        int leading = text.Length - text.TrimStart().Length;
+        return Math.Max(anchor.Start, Math.Min(anchor.End, anchor.Start + split.Markdown - leading));
+    }
 
     private static int FindPosition(ReaderLocation location, IReadOnlyList<Anchor> anchors, int end, bool atFollowing = false) {
         for (int index = anchors.Count - 1; index >= 0; index--) {
@@ -85,17 +155,27 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return atFollowing ? anchors[later].End : later == 0 ? 0 : anchors[later - 1].End;
     }
 
-    /// <summary>A chunk of the document and the position that text placed after it takes.</summary>
+    /// <summary>A chunk of the document and the positions that text placed before and after it takes.</summary>
     private readonly struct Anchor {
-        internal Anchor(ReaderChunk? chunk, int end) {
+        internal Anchor(ReaderChunk? chunk, int start, int end, bool isExact = false) {
+            Chunk = chunk;
             Location = chunk?.Location;
+            Start = start;
             End = end;
+            IsExact = isExact;
             // A PDF page can be selected more than once. Its chunks and OCR candidates carry the index of the selection there;
             // elsewhere the index counts blocks.
             Occurrence = chunk?.Kind == ReaderInputKind.Pdf && Location?.PageNumber is not null ? Location.SourceBlockIndex : null;
         }
+        internal ReaderChunk? Chunk { get; }
         internal ReaderLocation? Location { get; }
+
+        /// <summary>The position of the chunk itself, or -1 when it is unknown.</summary>
+        internal int Start { get; }
         internal int End { get; }
+
+        /// <summary>The Markdown between the positions is that of the chunk, word for word.</summary>
+        internal bool IsExact { get; }
         internal int? Occurrence { get; }
     }
 
@@ -140,13 +220,13 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             AddUnlocated(lineStart);
             cursor = end;
             skipped = 0;
-            located.Add(new Anchor(chunk, cursor));
+            located.Add(new Anchor(chunk, start, cursor, isExact: end - start == text!.Length));
         }
         AddUnlocated(markdown.Length);
         return located;
 
         void AddUnlocated(int position) {
-            foreach (ReaderChunk chunk in unlocated) located.Add(new Anchor(chunk, position));
+            foreach (ReaderChunk chunk in unlocated) located.Add(new Anchor(chunk, -1, position));
             unlocated.Clear();
         }
     }

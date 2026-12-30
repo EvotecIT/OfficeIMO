@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Image",
+    "OfficeIMO.Reader.Ocr",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "JPEG photos taken with a turned camera are turned upright before their text is recognized."
+}

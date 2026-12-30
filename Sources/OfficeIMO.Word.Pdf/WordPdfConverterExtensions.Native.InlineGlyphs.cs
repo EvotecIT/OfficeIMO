@@ -41,17 +41,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static string? GetNativeLegacyFormFieldText(OfficeXmlNode fieldBegin) {
         if (!fieldBegin.IsW("fldChar") || fieldBegin.WAttr("fldCharType") != "begin") return null;
-        OfficeXmlNode data = fieldBegin.WChild("ffData");
-        if (data.IsNone || HasNativeResultBeyondParagraph(fieldBegin)) return null;
-
-        if (WordReaderText.ReadLegacyCheckBox(fieldBegin) is bool isChecked) return isChecked ? NativeCheckedBoxGlyph : NativeUncheckedBoxGlyph;
-
-        OfficeXmlNode list = data.WChild("ddList");
-        if (list.IsNone) return null;
-        List<string> entries = list.WElements("listEntry").Select(entry => entry.WAttr("val") ?? string.Empty).ToList();
-        int selected = WordXml.ParseInt32(list.WChild("result").WAttr("val")) ??
-            WordXml.ParseInt32(list.WChild("default").WAttr("val")) ?? 0;
-        return selected >= 0 && selected < entries.Count && entries[selected].Length > 0 ? entries[selected] : null;
+        return HasNativeResultBeyondParagraph(fieldBegin) ? null : WordReaderText.ReadLegacyFormField(fieldBegin);
     }
 
     /// <summary>

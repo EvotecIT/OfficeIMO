@@ -131,7 +131,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         OfficeDocumentOcrEnrichmentOptions effectiveOptions = options ?? new OfficeDocumentOcrEnrichmentOptions();
         OfficeDocumentOcrTextResult[] suppliedResults = ocrResults
             .Where(static item => item != null)
-            .Where(static item => !string.IsNullOrWhiteSpace(item.CandidateId) && !string.IsNullOrWhiteSpace(item.Text))
+            .Where(static item => !string.IsNullOrWhiteSpace(item.CandidateId) && !string.IsNullOrWhiteSpace(KeepTextCharacters(item.Text)))
             .ToArray();
         Dictionary<string, OfficeDocumentOcrTextResult> suppliedByCandidate = suppliedResults
             .GroupBy(static item => item.CandidateId, StringComparer.Ordinal)
@@ -155,6 +155,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             .OrderBy(static candidateId => candidateId, StringComparer.Ordinal)
             .ToArray();
         OfficeDocumentBlock[] enrichedBlocks = applied.Select(item => BuildOcrBlock(result.Source, item, effectiveOptions)).ToArray();
+        var replacedBlocks = new Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>>();
+        IReadOnlyList<OfficeDocumentBlock> blocks = enrichedBlocks.Length == 0 ? result.Blocks ?? Array.Empty<OfficeDocumentBlock>()
+            : PlaceBlocks(PreserveFallbackBlocks(result), enrichedBlocks, result.Chunks, replacedBlocks);
         ReaderChunk[] enrichedChunks = applied.Select(item => BuildOcrChunk(result, item)).ToArray();
         OfficeDocumentReadResult enriched = new OfficeDocumentReadResult {
             SchemaId = string.IsNullOrWhiteSpace(result.SchemaId) ? OfficeDocumentReadResultSchema.Id : result.SchemaId,
@@ -167,8 +170,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Json = result.Json,
             Chunks = PlaceChunks(result.Chunks, enrichedChunks),
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
-            Blocks = Append(enrichedBlocks.Length == 0 ? result.Blocks : PreserveFallbackBlocks(result), enrichedBlocks),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
+            Blocks = blocks,
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
             Links = result.Links ?? Array.Empty<OfficeDocumentLink>(),
@@ -200,20 +203,42 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Candidate = candidate;
             Result = result;
             Index = index;
+            Text = KeepTextCharacters(result.Text).Trim();
         }
 
         public OfficeDocumentOcrCandidate Candidate { get; }
 
         public OfficeDocumentOcrTextResult Result { get; }
 
+        public string Text { get; }
+
         public int Index { get; }
+    }
+
+    /// <summary>
+    /// Keeps the characters that document text can hold. A form feed or vertical tab becomes a line break; other control
+    /// characters except tab and line breaks, unpaired surrogates and U+FFFE and U+FFFF are removed. Clean text is returned as it is.
+    /// </summary>
+    internal static string KeepTextCharacters(string? text) {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        System.Text.StringBuilder? builder = null;
+        for (int index = 0; index < text!.Length; index++) {
+            char character = text[index];
+            int length = char.IsHighSurrogate(character) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1;
+            bool kept = length == 2 || character is >= ' ' and < '\uFFFE' and not (>= '\uD800' and <= '\uDFFF') or '\t' or '\r' or '\n';
+            if (!kept) builder ??= new System.Text.StringBuilder(text.Length).Append(text, 0, index);
+            if (kept) builder?.Append(text, index, length);
+            else if (character is '\f' or '\v') builder!.Append('\n');
+            index += length - 1;
+        }
+        return builder?.ToString() ?? text;
     }
 
     private static OfficeDocumentBlock BuildOcrBlock(OfficeDocumentSource source, AppliedOcrText applied, OfficeDocumentOcrEnrichmentOptions options) {
         return new OfficeDocumentBlock {
             Id = BuildOcrObjectId(applied.Candidate.Id, "block"),
             Kind = string.IsNullOrWhiteSpace(options.BlockKind) ? "ocr-text" : options.BlockKind.Trim(),
-            Text = applied.Result.Text.Trim(),
+            Text = applied.Text,
             Location = BuildOcrLocation(source, applied, "ocr-text"),
             Recognition = BuildRecognitionEvidence(applied.Result),
             Region = CloneRegion(applied.Candidate.Region)
@@ -221,7 +246,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     private static ReaderChunk BuildOcrChunk(OfficeDocumentReadResult result, AppliedOcrText applied) {
-        string text = applied.Result.Text.Trim();
+        string text = applied.Text;
         return new ReaderChunk {
             Id = BuildOcrObjectId(applied.Candidate.Id, "chunk"),
             Kind = result.Kind,
@@ -237,7 +262,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     private static ReaderLocation BuildOcrLocation(OfficeDocumentSource source, AppliedOcrText applied, string sourceBlockKind) {
-        ReaderLocation location = CloneLocation(applied.Candidate.Location);
+        ReaderPicturePlace? place = applied.Candidate.Location?.PicturePlace;
+        ReaderLocation location = CloneLocation(place?.Owner ?? applied.Candidate.Location);
         if (location.Path == null) {
             location.Path = source.Path;
         }
@@ -247,7 +273,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return location;
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
+    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks,
+        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replacedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
         if (pages == null || pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
@@ -268,7 +295,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 Height = page.Height,
                 RotationDegrees = page.RotationDegrees,
                 Location = page.Location,
-                Blocks = Append(page.Blocks, pageBlocks),
+                Blocks = PlaceBlocks(page.Blocks, pageBlocks, replacedBlocks),
                 Tables = page.Tables ?? Array.Empty<ReaderTable>(),
                 Assets = page.Assets ?? Array.Empty<OfficeDocumentAsset>(),
                 Links = page.Links ?? Array.Empty<OfficeDocumentLink>(),
@@ -362,7 +389,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         !options.AppendRecognizedTextToMarkdown || applied.Count == 0
             ? result.Markdown
             : PlaceMarkdown(result.Markdown, result.Chunks,
-                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Result.Text.Trim())).ToArray());
+                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Text)).ToArray());
 
     private static IReadOnlyList<string> AppendCapability(IReadOnlyList<string>? capabilities, string capability) {
         string[] existing = capabilities == null || capabilities.Count == 0 ? Array.Empty<string>() : capabilities.ToArray();
@@ -438,6 +465,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Path = location.Path,
             BlockIndex = location.BlockIndex,
             LogicalOrder = location.LogicalOrder,
+            PicturePlace = location.PicturePlace,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,
