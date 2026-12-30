@@ -263,9 +263,14 @@ internal static partial class RtfReaderAdapter {
     private static OfficeImageSourceCrop ReadCrop(RtfImage image) {
         if (image.CropLeft == null && image.CropTop == null && image.CropRight == null && image.CropBottom == null) return OfficeImageSourceCrop.None;
         // The crop counts in the size that the picture has before scaling. Pixel sizes use 96 DPI when the picture states none.
-        double width = image.DesiredWidth?.ToPoints() ?? (image.SourceWidth ?? 0) * 0.75D, height = image.DesiredHeight?.ToPoints() ?? (image.SourceHeight ?? 0) * 0.75D;
-        return OfficeImageSourceCrop.FromClampedFractions((image.CropLeft?.ToPoints() ?? 0D) / width, (image.CropTop?.ToPoints() ?? 0D) / height,
-            (image.CropRight?.ToPoints() ?? 0D) / width, (image.CropBottom?.ToPoints() ?? 0D) / height);
+        double width = Size(image.DesiredWidthTwips, image.SourceWidth), height = Size(image.DesiredHeightTwips, image.SourceHeight);
+        int left = Math.Max(image.CropLeftTwips ?? 0, 0), top = Math.Max(image.CropTopTwips ?? 0, 0);
+        int right = Math.Max(image.CropRightTwips ?? 0, 0), bottom = Math.Max(image.CropBottomTwips ?? 0, 0);
+        // Without a size it is unknown what an edge hides, so nothing counts as visible.
+        if (width == 0D && (left > 0 || right > 0) || height == 0D && (top > 0 || bottom > 0)) return OfficeImageSourceCrop.FromClampedFractions(1D, 1D, 1D, 1D);
+        return OfficeImageSourceCrop.FromClampedFractions(left / width, top / height, right / width, bottom / height);
+
+        static double Size(int? twips, int? pixels) => twips > 0 ? twips.Value : pixels > 0 ? pixels.Value * 15D : 0D;
     }
 
     private static OfficeDocumentAsset BuildRtfObjectAsset(RtfObject value, ReaderLocation owner, int index) {

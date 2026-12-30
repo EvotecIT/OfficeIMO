@@ -62,6 +62,26 @@ public sealed class ReaderOcrPreparedImageTests {
         Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-visible-part-unavailable");
     }
 
+    [Theory]
+    [InlineData(@"\picw10\pich4")]
+    // A size of zero or less says nothing.
+    [InlineData(@"\picw10\pich4\picwgoal0")]
+    [InlineData(@"\picw10\pich4\picwgoal-150")]
+    [InlineData("")]
+    public async Task AnRtfPictureWhoseCropHasNoSizeToRelateToIsNotRecognizedAsAWhole(string size) {
+        string png = string.Concat(new OfficeRasterImage(10, 4).ToBytes(OfficeImageExportFormat.Png).Select(static value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
+        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            Encoding.ASCII.GetBytes(@"{\rtf1\ansi Text {\pict\pngblip" + size + @"\piccropl30 " + png + @"}\par}"), "document.rtf");
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(
+            new DelegateOcrEngine("fixture", (request, _) => Task.FromResult(new OcrResult { Text = "Width " + request.PixelWidth })));
+
+        // 30 twips are 2 of the 10 pixels.
+        if (size.Length > 0) Assert.Equal("Width 8", Assert.Single(result.Recognitions).Result.Text);
+        else Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-visible-part-unavailable");
+        Assert.Equal(size.Length > 0 ? 1 : 0, result.Report.RecognizedCandidateCount);
+    }
+
     /// <summary>A camera stores the pixels as its sensor saw them, with the direction beside them.</summary>
     [Theory]
     [InlineData(1, 0, 0)]
