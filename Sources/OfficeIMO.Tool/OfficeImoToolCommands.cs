@@ -163,7 +163,8 @@ internal static class OfficeImoToolCommands {
                 new("--assets", "Directory for extracted images."),
                 new("--name", "Source name used to choose a handler when reading standard input."),
                 new("--concurrency", "Number of documents extracted at once in folder mode."),
-                new("--max-files", "Stop folder extraction after this many files.")
+                new("--max-files", "Stop folder extraction after this many files. Without it every file is read."),
+                new("--skip-existing", "Finish an interrupted folder extraction: read only files without output.")
             ],
             InputFormats = ReaderCommand.SupportedExtensions,
             OutputFormats = static () => ["md", "json"],

@@ -26,11 +26,12 @@ internal sealed class ReaderToolArguments {
     private bool OutputDirectorySpecified { get; set; }
     internal string? AssetsPath { get; private set; }
     internal int Concurrency { get; private set; } = 4;
-    internal int MaxFiles { get; private set; } = 500;
+    internal int MaxFiles { get; private set; } = int.MaxValue;
     internal long? MaxTotalBytes { get; private set; }
     internal long MaxInputBytes { get; private set; } = DefaultMaxInputBytes;
     internal bool Recurse { get; private set; } = true;
     internal bool Force { get; private set; }
+    internal bool SkipExisting { get; private set; }
     internal bool ContinueOnError { get; private set; }
     private bool ConcurrencySpecified { get; set; }
     private bool FolderLimitSpecified { get; set; }
@@ -83,7 +84,7 @@ internal sealed class ReaderToolArguments {
                     parsed.ConcurrencySpecified = true;
                     break;
                 case "--max-files":
-                    parsed.MaxFiles = ParseBoundedInt(NextValue(args, ref index, token), token, 1, 100_000);
+                    parsed.MaxFiles = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
                     parsed.FolderLimitSpecified = true;
                     break;
                 case "--max-total-bytes":
@@ -100,6 +101,9 @@ internal sealed class ReaderToolArguments {
                     break;
                 case "--continue-on-error":
                     parsed.ContinueOnError = true;
+                    break;
+                case "--skip-existing":
+                    parsed.SkipExisting = true;
                     break;
                 case "--force":
                     parsed.Force = true;
@@ -127,7 +131,7 @@ internal sealed class ReaderToolArguments {
     private void Validate() {
         if (Command == ReaderToolCommand.Capabilities) {
             if (InputPath != null || SourceName != null || AssetsPath != null || OutputPath != null || Force ||
-                ConcurrencySpecified || FolderLimitSpecified || InputLimitSpecified || RecursionSpecified || ContinueOnError) {
+                ConcurrencySpecified || FolderLimitSpecified || InputLimitSpecified || RecursionSpecified || ContinueOnError || SkipExisting) {
                 throw new ReaderToolUsageException("The capabilities command does not accept input or output paths.");
             }
             if (FormatOption == "--target") {
@@ -155,7 +159,7 @@ internal sealed class ReaderToolArguments {
             } else if (InputPath != "-" && SourceName != null) {
                 throw new ReaderToolUsageException("--name is only valid when reading standard input.");
             }
-            if (ConcurrencySpecified || FolderLimitSpecified || RecursionSpecified || ContinueOnError) {
+            if (ConcurrencySpecified || FolderLimitSpecified || RecursionSpecified || ContinueOnError || SkipExisting) {
                 throw new ReaderToolUsageException("Folder traversal options are only valid with the folder command.");
             }
             if (OutputDirectorySpecified) {
@@ -164,6 +168,9 @@ internal sealed class ReaderToolArguments {
             return;
         }
 
+        if (SkipExisting && Force) {
+            throw new ReaderToolUsageException("Use either --skip-existing, to keep earlier output, or --force, to replace it.");
+        }
         if (InputPath == "-") {
             throw new ReaderToolUsageException("The folder command does not read from standard input.");
         }
