@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5155,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelChart.DataRange` finds the cells of a reopened scatter chart with its own X values, so removing the chart also frees the data stored for it."
+}

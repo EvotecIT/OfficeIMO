@@ -1,9 +1,11 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -156,6 +158,122 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
                 Assert.Equal(weight, bytes[line + 10] | bytes[line + 11] << 8);
             }
         }
+    }
+
+    [Fact]
+    public void XlsChartsKeepExactLineWidths() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(1.75D));
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(2.25D));
+
+        XElement read = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal("28575", read.Descendants(C + "ser").First().Element(C + "spPr")!.Element(A + "ln")!.Attribute("w")!.Value);
+        Assert.Equal("22225", read.Descendants(C + "valAx").Single().Element(C + "majorGridlines")!.Descendants(A + "ln").Single().Attribute("w")!.Value);
+    }
+
+    [Fact]
+    public void XlsAxisKeepsItsWidthBesideThePlotBorder() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "valAx").Single().Elements(C + "spPr").Remove();
+            chart.Descendants(C + "valAx").Single().Element(C + "crossAx")!.AddBeforeSelf(Border(15875));
+            XElement plot = chart.Descendants(C + "plotArea").Single();
+            plot.Elements(C + "spPr").Remove();
+            plot.Add(Border(22225));
+        });
+
+        XElement read = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal("15875", read.Descendants(C + "valAx").Single().Element(C + "spPr")!.Element(A + "ln")!.Attribute("w")!.Value);
+
+        static XElement Border(int width) => new(C + "spPr", new XElement(A + "ln", new XAttribute("w", width),
+            new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "123456")))));
+    }
+
+    /// <summary>Excel cannot open a workbook whose newer chart records come undeclared or outside the block of their part.</summary>
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    [InlineData(OfficeChartType.Line, false)]
+    [InlineData(OfficeChartType.Scatter, false)]
+    public void XlsChartsDeclareTheirNewerRecordsAndNameTheirParts(OfficeChartType type, bool hasSecondaryAxis) {
+        using ExcelDocument created = CreateWorkbook(type, out ExcelChart chart);
+        if (hasSecondaryAxis) {
+            created.Sheets.Single().Charts.Single().Remove();
+            chart = created.Sheets.Single().AddChart(type, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
+                new OfficeSeries("Count", new[] { 100D, 140D }),
+                new OfficeSeries("Ratio", new[] { 0.2D, 0.5D }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }
+            }), new ExcelChartOptions { Title = "Sales", Row = 2, Column = 5 });
+        }
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(4.5D));
+        using ExcelDocument document = EditPart(created, "charts/chart", content => {
+            XElement border = new(C + "spPr", new XElement(A + "ln", new XAttribute("w", 22225),
+                new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "123456")))));
+            foreach (XElement axis in content.Descendants().Where(item => item.Name == C + "catAx" || item.Name == C + "valAx").ToArray()) {
+                axis.Elements(C + "spPr").Remove();
+                (axis.Element(C + "txPr") ?? axis.Element(C + "crossAx"))!.AddBeforeSelf(border);
+            }
+            XElement legend = content.Descendants(C + "legend").Single();
+            legend.Elements(C + "spPr").Remove();
+            if (legend.Element(C + "txPr") is { } text) text.AddBeforeSelf(border); else legend.Add(border);
+        });
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        Assert.True(OfficeCompoundFileReader.TryRead(workbook, out OfficeCompoundFile? file, out string? error), error);
+        BiffRecord[] records = BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new())
+            .SkipWhile(record => record.Type != 0x0809 || record.Payload[2] != 0x20).TakeWhile(record => record.Type != 0x000a).Skip(1).ToArray();
+
+        // As in the files Excel saves: the declaration first, then every newer record in the block of the part it describes.
+        BiffRecord[] newer = records.Where(record => record.Type >= 0x0800 && record.Type < 0x0900).ToArray();
+        Assert.Equal("500800000E0E040050085A08610861086A086B089D08A608", BitConverter.ToString(newer[0].Payload).Replace("-", string.Empty));
+        var open = new Stack<(int Kind, int Depth)>();
+        var parts = new List<string>();
+        int depth = 0;
+        foreach (BiffRecord record in records) {
+            int Value(int index) => record.Payload[index] | record.Payload[index + 1] << 8;
+            if (record.Type == 0x1033) depth++;
+            else if (record.Type == 0x1034) depth--;
+            else if (record.Type == 0x0852) {
+                open.Push((Value(4), depth));
+                parts.Add($"{Value(4)}/{Value(6)}/{Value(8)}/{Value(10)}");
+            } else if (record.Type == 0x0853) Assert.Equal(Value(4), open.Pop().Kind);
+            else if (record.Type == 0x08a4) Assert.Equal(depth, open.Peek().Depth);
+            else if (record.Type == 0x08a7) Assert.Equal((0x0d, 1), (Assert.Single(open).Kind, depth));
+        }
+        Assert.Empty(open);
+
+        string category = type == OfficeChartType.Scatter ? "4/0/3/0" : "4/0/0/0";
+        string[] axes = { category, "4/0/1/0" };
+        // The second category axis is hidden, so it has no line.
+        string[] secondary = hasSecondaryAxis ? new[] { "0/0/1/0", "4/0/1/0" } : Array.Empty<string>();
+        Assert.Equal(new[] { "0/0/0/0" }.Concat(axes).Concat(new[] { "5/0/0/0", "9/1/0/0", "7/0/0/0" }).Concat(secondary),
+            parts.Where(part => part[0] is '0' or '4' or '5' or '9' || part == "7/0/0/0"));
+    }
+
+    /// <summary>Excel uses the exact line and marker border only with an automatic fill and the checksums it stores itself.</summary>
+    [Fact]
+    public void XlsLineSeriesStoreTheirWidthsAsExcelDoes() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x00, 0x66, 0xcc), OfficeLength.Points(4.5D));
+        chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle);
+        Assert.True(OfficeCompoundFileReader.TryRead(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }), out OfficeCompoundFile? file, out string? error), error);
+        BiffRecord[] series = BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new())
+            .SkipWhile(record => record.Type != 0x1006).TakeWhile(record => record.Type != 0x0853).ToArray();
+
+        // From a workbook saved by Excel with the same line.
+        Assert.Equal("0066CC00000002000000" + "1E00", Hex(series.First(record => record.Type == 0x1007).Payload));
+        Assert.Equal("00000000000000000000" + "01004D004D00", Hex(series.First(record => record.Type == 0x100a).Payload));
+        BiffRecord[] exact = series.Where(record => record.Type == 0x08a4).ToArray();
+        Assert.Equal(new[] { "00000000CA53763B", "0100000000000000" }, exact.Select(record => Hex(record.Payload.Skip(12).Take(8).ToArray())));
+
+        static string Hex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty);
+    }
+
+    [Fact]
+    public void XlsMarkersKeepTheirBorderWidthWhenLoaded() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, lineWidth: OfficeLength.Points(1.5D));
+
+        XElement marker = Assert.Single(ReadCharts(document, strict: false, out _)).Descendants(C + "ser").First().Element(C + "marker")!;
+        Assert.Equal("19050", marker.Element(C + "spPr")!.Element(A + "ln")!.Attribute("w")!.Value);
     }
 
     [Fact]

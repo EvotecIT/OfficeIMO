@@ -39,6 +39,31 @@ public sealed class ExcelChartAppearanceIntegrityTests {
         Assert.Empty(document.ValidateDocument());
     }
 
+    [Fact]
+    public void PointLabel_KeepsTheLookOfTheSeriesLabels() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) }), new ExcelChartOptions { Row = 1, Column = 1 });
+        chart.SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true, FillColor = OfficeColor.Parse("FFF2CC"), Italic = true, NumberFormat = "0.0" });
+        chart.SetSeriesDataLabels(0, 1, new OfficeChartDataLabelTemplate { Bold = true });
+
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        C.DataLabel label = snapshot.WorkbookPart.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.DataLabel>().Single();
+        Assert.Contains("FFF2CC", label.GetFirstChild<C.ChartShapeProperties>()!.OuterXml);
+        Assert.Equal("0.0", label.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
+        var font = label.Descendants<DocumentFormat.OpenXml.Drawing.DefaultRunProperties>().Single();
+        Assert.True(font.Bold!.Value && font.Italic!.Value);
+        Assert.Empty(document.ValidateDocument());
+    }
+
+    [Fact]
+    public void ContourChart_LeavesTheValueAxisWithoutLabels() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Low", new[] { 1d, 2d }), new OfficeSeries("High", new[] { 3d, 4d }) }), new ExcelChartOptions { Row = 1, Column = 1 });
+        Assert.Matches("<c:valAx>.*<c:tickLblPos val=\"none\" ?/>.*</c:valAx>", ChartXml(document));
+    }
+
     private static string ChartXml(ExcelDocument document) {
         using var snapshot = SdkPackageSnapshot.Open(document);
         return snapshot.WorkbookPart.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.OuterXml;

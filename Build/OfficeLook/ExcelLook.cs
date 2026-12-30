@@ -102,7 +102,7 @@ internal static class ExcelLook {
         Page("Logarithmic axis", "Columns for 10, 100, 1,000 and 10,000 that grow in equal steps. The axis reads 1, 10, 100, 1000, 10000.", sheet =>
             sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B", "C", "D" }, new[] { new OfficeSeries("Count", new[] { 10d, 100, 1000, 10000 }) }), At("Logarithmic"))
                 .ValueAxisScale(logScale: true, logBase: 10));
-        Page("Thousands on the axis", "The value axis reads 0, 10, 20, 30 and so on with the text Thousands beside it, not 10000 and 20000.", sheet =>
+        Page("Thousands on the axis", "The value axis reads 0, 5, 10 and so on up to 45 with the text Thousands beside it, not 10000 and 20000.", sheet =>
             sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Sales", new[] { 24000d, 41000 }) }), At("Thousands"))
                 .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands));
         Page("Reversed and turned labels", "The quarters run from Q4 at the left to Q1 at the right, their names are turned by 45 degrees, and the value axis is at the right.", sheet =>

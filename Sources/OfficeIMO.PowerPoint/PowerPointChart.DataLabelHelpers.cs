@@ -234,6 +234,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 label = InsertBeforeOrAppend(labels, labels.CreateElement(CNs, "dLbl"), insertBefore);
                 AppendNew(label, CNs, "idx").SetUInt32Attribute("val", index);
+                OfficeOpenXmlChartDataLabels.CopySeriesLook(labels, label);
             }
 
             return label;
