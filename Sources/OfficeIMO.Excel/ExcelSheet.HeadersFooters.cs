@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
             var namespaces = new XmlNamespaceManager(nameTable);
             namespaces.AddNamespace("r", HeaderFooterRelationshipNamespace.NamespaceName);
             var context = new XmlParserContext(nameTable, namespaces, null, XmlSpace.None);
-            using XmlReader reader = XmlReader.Create(stream, VmlXmlReaderSettings, context);
+            using XmlReader reader = XmlReader.Create(stream, CreateVmlReaderSettings(MaxVmlXmlPartBytes), context);
             return XDocument.Load(reader, LoadOptions.None);
         }
 

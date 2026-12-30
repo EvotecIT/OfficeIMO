@@ -6,6 +6,37 @@ namespace OfficeIMO.Excel.Xlsb {
         internal XlsbImportOptions Snapshot() => (XlsbImportOptions)MemberwiseClone();
 
         /// <summary>
+        /// Limits of a data reader. Raising its byte and cell limits also raises the ones it has no option for.
+        /// </summary>
+        internal static XlsbImportOptions ForReader(ExcelReaderOptions options, CancellationToken cancellationToken) {
+            var limits = new XlsbImportOptions {
+                MaxPackageBytes = options.MaxInputBytes,
+                MaxWorksheets = options.MaxWorksheets,
+                MaxCells = options.MaxXlsbCells,
+                MaxLogicalRows = options.MaxXlsbLogicalRows,
+                MaxSharedStrings = options.MaxSharedStringItems,
+                MaxSharedStringItemCharacters = options.MaxSharedStringItemCharacters,
+                MaxSharedStringCharacters = options.MaxSharedStringCharacters,
+                ReportPreservedRecords = false,
+                CancellationToken = cancellationToken
+            };
+            long records = 2L * options.MaxXlsbCells + options.MaxXlsbLogicalRows + options.MaxSharedStringItems;
+            limits.MaxPartBytes = (int)Math.Min(int.MaxValue, Math.Max(limits.MaxPartBytes, options.MaxInputBytes));
+            limits.MaxRecordCount = (int)Math.Min(int.MaxValue, Math.Max(limits.MaxRecordCount, records));
+            return limits;
+        }
+
+        /// <summary>Package checks of a data reader. A larger input limit widens them; links are read in one linear pass.</summary>
+        internal static OfficePackageSecurityOptions CreateReaderSecurity(ExcelReaderOptions options) {
+            OfficePackageSecurityOptions security = OfficePackageSecurityOptions.SecureDefaults;
+            security.MaxPackageBytes = Math.Max(security.MaxPackageBytes, options.MaxInputBytes);
+            security.MaxPartUncompressedBytes = Math.Max(security.MaxPartUncompressedBytes, options.MaxInputBytes / 2);
+            security.MaxTotalUncompressedBytes = Math.Max(security.MaxTotalUncompressedBytes, options.MaxInputBytes);
+            security.MaxRelationships = new XlsbImportOptions().MaxHyperlinks;
+            return security;
+        }
+
+        /// <summary>
         /// Options for reading back a package this library has just written. The package is in memory and holds what the
         /// open workbook holds, so its own size is the limit; one set for loading files must not stop the save.
         /// </summary>

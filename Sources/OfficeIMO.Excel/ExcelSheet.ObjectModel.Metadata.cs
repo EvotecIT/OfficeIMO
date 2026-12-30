@@ -8,9 +8,23 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool ClearCommentsInRange(int firstRow, int firstColumn, int lastRow, int lastColumn) {
-            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef part = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments);
             OfficeXmlNode comments = part.Root.Child(WorksheetMarkup, "commentList");
             bool changed = false;
+            // Without the notes behind them, Excel would hide the threads.
+            foreach (ExcelPartRef threads in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
+                bool removed = false;
+                foreach (OfficeXmlNode message in ThreadedChildren(threads.Root, "threadedComment").ToList()) {
+                    if (!ExcelA1.TryParseCellReferenceFast(message.Attribute("ref"), out int row, out int column)
+                        || row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) continue;
+                    message.RemoveKeepingLeadingMarkup();
+                    removed = true;
+                }
+                if (!removed) continue;
+                SaveOrDeleteThreads(worksheet, threads);
+                changed = true;
+            }
             foreach (OfficeXmlNode comment in comments.Children(WorksheetMarkup, "comment").ToList()) {
                 if (comment.Attribute("ref") is not string reference) continue;
                 (int row, int column) = ExcelA1.ParseCellRef(reference);

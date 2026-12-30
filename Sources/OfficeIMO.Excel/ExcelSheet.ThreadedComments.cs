@@ -70,6 +70,7 @@ namespace OfficeIMO.Excel {
         /// Adds a threaded comment or threaded reply to the worksheet while maintaining workbook person metadata.
         /// </summary>
         /// <param name="options">Threaded comment options.</param>
+        /// <exception cref="InvalidOperationException">The cell has a note, beside which Excel does not show a thread.</exception>
         public ExcelThreadedCommentResult AddThreadedComment(ExcelThreadedCommentOptions options) {
             ArgumentNullException.ThrowIfNull(options);
             return AddThreadedComments(new[] { options })[0];
@@ -81,6 +82,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="options">Comment options, captured before package mutation.</param>
         /// <returns>Results in input order.</returns>
+        /// <exception cref="InvalidOperationException">A cell has a note, beside which Excel does not show a thread.</exception>
         public IReadOnlyList<ExcelThreadedCommentResult> AddThreadedComments(IEnumerable<ExcelThreadedCommentOptions> options) {
             ArgumentNullException.ThrowIfNull(options);
             var prepared = new List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)>();
@@ -97,13 +99,18 @@ namespace OfficeIMO.Excel {
             }
             if (prepared.Count == 0) return Array.Empty<ExcelThreadedCommentResult>();
             var results = new List<ExcelThreadedCommentResult>(prepared.Count);
+            string[] cells = prepared.Select(item => item.Address).ToArray();
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
+                    if (package.GetRelatedPartName(worksheet.PartName, CommentsRelationship) is string notes && package.PartExists(notes)) {
+                        RequireRoomForThreads(cells, OwnedThreadedRoot(package, notes), Name);
+                    }
                     AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options));
-                    WriteOwnedThreadNotes(package, worksheet, prepared.Select(item => item.Address));
+                    WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase));
                     return true;
                 })) return;
-                RequireDrawingForThreadNotes(prepared.Select(item => item.Address));
+                RequireRoomForThreads(cells, GetCommentsPart().Root, Name);
+                RequireDrawingForThreadNotes(cells);
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 var workbook = ExcelPartRef.Workbook(_excelDocument);
                 var roots = ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(part =>
@@ -117,7 +124,7 @@ namespace OfficeIMO.Excel {
                     prepared, results, nameof(options));
                 commentsPart.SaveRoot();
                 foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.WorkbookPeople)) part.SaveRoot();
-                WriteBoundThreadNotes(prepared.Select(item => item.Address));
+                WriteBoundThreadNotes(cells, new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase));
                 _excelDocument.MarkPackageDirty();
             });
             return results.AsReadOnly();
@@ -126,6 +133,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds a threaded comment or threaded reply to the worksheet.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The cell has a note, beside which Excel does not show a thread.</exception>
         public ExcelThreadedCommentResult AddThreadedComment(string address, string text, string author = "OfficeIMO", string? parentId = null, bool done = false) {
             return AddThreadedComment(new ExcelThreadedCommentOptions {
                 Address = address,

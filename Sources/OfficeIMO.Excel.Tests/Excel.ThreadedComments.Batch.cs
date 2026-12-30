@@ -43,6 +43,44 @@ namespace OfficeIMO.Tests {
             Assert.Single(first.GetThreadedComments());
         }
 
+        /// <summary>Excel shows only the first thread of a cell and drops the others when it saves.</summary>
+        [Fact]
+        public void ThreadedComments_ACellTakesOneThreadButKeepsTheOnesItWasLoadedWith() {
+            using var workbook = new MemoryStream();
+            string first;
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                first = sheet.AddThreadedComment("A1", "First").Id;
+                sheet.AddThreadedComment("B1", "Second");
+                InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => sheet.AddThreadedComments(new[] {
+                    new ExcelThreadedCommentOptions { Address = "C1", Text = "Not added" },
+                    new ExcelThreadedCommentOptions { Address = "A1", Text = "Beside the first" }
+                }));
+                Assert.Contains("Cell A1 on worksheet 'Review'", error.Message);
+                Assert.Equal(2, sheet.GetThreadedComments().Count);
+                document.Save(workbook);
+            }
+            using (var package = new System.IO.Compression.ZipArchive(workbook, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                using Stream part = Assert.Single(package.Entries, item => item.FullName.StartsWith("xl/threadedcomments/", StringComparison.OrdinalIgnoreCase)).Open();
+                System.Xml.Linq.XDocument threads = System.Xml.Linq.XDocument.Load(part);
+                threads.Root!.Elements().Single(message => message.Value == "Second").SetAttributeValue("ref", "A1");
+                part.SetLength(0);
+                threads.Save(part);
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (var document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                Assert.Throws<InvalidOperationException>(() => sheet.AddThreadedComment("A1", "Third"));
+                sheet.ReplyToThreadedComment(first, "Answer");
+                document.Save(saved);
+            }
+            saved.Position = 0;
+            using var reopened = ExcelDocument.Load(saved);
+            Assert.Equal(new[] { "First", "Second", "Answer" }, reopened["Review"].GetThreadedComments().Select(message => message.Text));
+        }
+
         [Fact]
         public void ThreadedComments_BatchRejectsReplyToAnotherCellBeforePackageMutation() {
             using var document = ExcelDocument.Create();
