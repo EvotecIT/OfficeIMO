@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "AVIF images of text, screens and flat graphics are smaller and keep sharper edges, AVIF files carry the ICC profile from the metadata, and the new `OfficeAvifEncodeOptions.Lossless` option stores every sample exactly."
+  "description": "AVIF images of text, screens and flat graphics are smaller and keep sharper edges, AVIF files carry the ICC profile from the metadata, and the new `OfficeAvifEncodeOptions.Lossless` option stores every sample exactly.",
+  "pr": 5188
 }
