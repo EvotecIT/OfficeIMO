@@ -83,6 +83,8 @@ public static partial class OfficeChartDrawingRenderer {
         var openStart = new OfficeChartSpacePoint(space.OpenSide, 0D, front);
         var openEnd = new OfficeChartSpacePoint(space.OpenSide, 0D, back);
         double fontSize = layout.AxisLabelFontSize.ToPoints();
+        OfficeChartLayout valueLayout = WithValueAxisText(layout, space.Horizontal);
+        OfficeChartStyle valueStyle = WithValueAxisText(style, layout, space.Horizontal);
         double uprightLength = Distance(space.Project(new OfficeChartSpacePoint(axisSide, 0D, upright)), space.Project(new OfficeChartSpacePoint(axisSide, height, upright)));
 
         // The value axis of horizontal bars moves up with its crossing: in front of the bars, or to the top of the back wall.
@@ -158,14 +160,14 @@ public static partial class OfficeChartDrawingRenderer {
                         : new OfficeChartSpacePoint(at, labelEdge.Start.Y, labelEdge.Start.Z)));
             }).ToList();
             string? units = space.Horizontal ? layout.HorizontalAxisDisplayUnitLabel : layout.VerticalAxisDisplayUnitLabel;
-            if (space.Horizontal) AddEdgeLabels(values, valueLabelsHigh ? -4D - GetAxisLabelBoxHeight(layout) : 4D, labelEdge.Start, labelEdge.End);
+            if (space.Horizontal) AddEdgeLabels(values, valueLabelsHigh ? -4D - GetAxisLabelBoxHeight(valueLayout) : 4D, labelEdge.Start, labelEdge.End, valueLayout, valueStyle);
             // Seen from above the values lie on top of each other.
-            else if (uprightLength > fontSize) AddSideLabels(values, GetOutward(labelSide, labelDepth));
+            else if (uprightLength > fontSize) AddSideLabels(values, GetOutward(labelSide, labelDepth), valueLayout, valueStyle);
             if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
-                double unitWidth = MeasureAxisLabelWidth(units, layout) + 4D;
+                double unitWidth = MeasureAxisLabelWidth(units, valueLayout) + 4D;
                 AddAxisDisplayUnitLabel(space.Drawing, units, space.Horizontal ? last.X - unitWidth : Math.Max(0D, last.X - unitWidth / 2D),
-                    space.Horizontal && !valueLabelsHigh ? last.Y + 4D + GetAxisLabelBoxHeight(layout) : space.Horizontal ? last.Y - 4D - 2D * GetAxisLabelBoxHeight(layout) : last.Y - 1.5D * GetAxisLabelBoxHeight(layout), unitWidth, style, layout, OfficeAlignment.Center);
+                    space.Horizontal && !valueLabelsHigh ? last.Y + 4D + GetAxisLabelBoxHeight(valueLayout) : space.Horizontal ? last.Y - 4D - 2D * GetAxisLabelBoxHeight(valueLayout) : last.Y - 1.5D * GetAxisLabelBoxHeight(valueLayout), unitWidth, valueStyle, valueLayout, OfficeAlignment.Center);
             }
         }
 
@@ -186,8 +188,8 @@ public static partial class OfficeChartDrawingRenderer {
             }
             int stride = GetCategoryLabelStride(count, space.Horizontal, layout);
             if (stride > 1 && layout.PlotDetails?.DateSlots == null) names = names.Where((_, index) => index % stride == 0).ToList();
-            if (space.Horizontal) AddSideLabels(names, at >= 1D ? 1D : inside && at > 0D ? -1D : outward);
-            else AddEdgeLabels(names, 7D, floorStart, floorEnd);
+            if (space.Horizontal) AddSideLabels(names, at >= 1D ? 1D : inside && at > 0D ? -1D : outward, layout, style);
+            else AddEdgeLabels(names, 7D, floorStart, floorEnd, layout, style);
         }
 
         if (seriesNames.Count > 0 && !below) {
@@ -196,7 +198,7 @@ public static partial class OfficeChartDrawingRenderer {
                 int slot = space.View.SeriesAxis?.Reversed == true ? seriesNames.Count - 1 - index : index;
                 double share = points ? slot / (seriesNames.Count - 1D) : (slot + 0.5D) / seriesNames.Count;
                 return (name, space.Project(new OfficeChartSpacePoint(space.OpenSide, 0D, share * space.Depth)));
-            }).ToList(), 7D, openStart, openEnd);
+            }).ToList(), 7D, openStart, openEnd, layout, style);
         }
 
         OfficePoint CategoryPoint(double category, double value) => space.Project(space.Horizontal
@@ -212,7 +214,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         // Labels along an edge of the floor: below a flat one, beside a steep one.
-        void AddEdgeLabels(List<(string Text, OfficePoint Point)> items, double distance, OfficeChartSpacePoint start, OfficeChartSpacePoint end) {
+        void AddEdgeLabels(List<(string Text, OfficePoint Point)> items, double distance, OfficeChartSpacePoint start, OfficeChartSpacePoint end, OfficeChartLayout text, OfficeChartStyle look) {
             items.RemoveAll(item => string.IsNullOrWhiteSpace(item.Text));
             if (items.Count == 0) return;
             OfficePoint first = items[0].Point, last = items[items.Count - 1].Point;
@@ -220,29 +222,29 @@ public static partial class OfficeChartDrawingRenderer {
             OfficePoint from = space.Project(start), to = space.Project(end);
             if (Math.Abs(to.Y - from.Y) >= Math.Abs(to.X - from.X) * FlatEdgeSlope) {
                 OfficePoint center = space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D));
-                AddSideLabels(items, (first.X + last.X) / 2D >= center.X ? 1D : -1D);
+                AddSideLabels(items, (first.X + last.X) / 2D >= center.X ? 1D : -1D, text, look);
                 return;
             }
             double step = items.Count > 1 ? x / (items.Count - 1) : space.Drawing.Width;
-            double widest = items.Max(item => MeasureAxisLabelWidth(item.Text, layout)) + 4D;
+            double widest = items.Max(item => MeasureAxisLabelWidth(item.Text, text)) + 4D;
             int stride = layout.PreventLabelOverlap && items.Count > 1 ? EnsureLabelStride(1, Math.Max(step, 1E-3D * widest), Math.Min(layout.CategoryAxisLabelWidth.ToPoints(), widest) + 2D) : 1;
             double room = Math.Max(Math.Min(layout.CategoryAxisLabelWidth.ToPoints(), widest), Math.Min(widest, step * stride - 2D));
             for (int index = 0; index < items.Count; index += stride)
-                AddChartText(space.Drawing, items[index].Text, items[index].Point.X - room / 2D, items[index].Point.Y + distance, room, GetAxisLabelBoxHeight(layout), fontSize,
-                    style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+                AddChartText(space.Drawing, items[index].Text, items[index].Point.X - room / 2D, items[index].Point.Y + distance, room, GetAxisLabelBoxHeight(text), text.AxisLabelFontSize.ToPoints(),
+                    look.MutedTextColor, OfficeAlignment.Center, look, text.AxisTextFontFamily, text.AxisTextFontStyle);
         }
 
-        void AddSideLabels(List<(string Text, OfficePoint Point)> items, double direction) {
+        void AddSideLabels(List<(string Text, OfficePoint Point)> items, double direction, OfficeChartLayout text, OfficeChartStyle look) {
             items.RemoveAll(item => string.IsNullOrWhiteSpace(item.Text));
             if (items.Count == 0) return;
-            double box = GetAxisLabelBoxHeight(layout);
+            double box = GetAxisLabelBoxHeight(text), fontSize = text.AxisLabelFontSize.ToPoints();
             double step = items.Count > 1 ? Math.Abs(items[items.Count - 1].Point.Y - items[0].Point.Y) / (items.Count - 1) : double.MaxValue;
             int stride = items.Count > 1 ? EnsureLabelStride(1, Math.Max(step, 1E-3D * fontSize), LeastLabelDistance * fontSize) : 1;
             for (int index = 0; index < items.Count; index += stride) {
                 OfficePoint point = items[index].Point;
-                double width = Math.Max(1D, Math.Min(MeasureAxisLabelWidth(items[index].Text, layout) + 4D, direction < 0D ? point.X - ThreeDLabelGap : space.Drawing.Width - point.X - ThreeDLabelGap));
+                double width = Math.Max(1D, Math.Min(MeasureAxisLabelWidth(items[index].Text, text) + 4D, direction < 0D ? point.X - ThreeDLabelGap : space.Drawing.Width - point.X - ThreeDLabelGap));
                 AddChartText(space.Drawing, items[index].Text, direction < 0D ? point.X - ThreeDLabelGap - width : point.X + ThreeDLabelGap, point.Y - box / 2D, width, box, fontSize,
-                    style.MutedTextColor, direction < 0D ? OfficeAlignment.Right : OfficeAlignment.Left, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+                    look.MutedTextColor, direction < 0D ? OfficeAlignment.Right : OfficeAlignment.Left, look, text.AxisTextFontFamily, text.AxisTextFontStyle);
             }
         }
     }

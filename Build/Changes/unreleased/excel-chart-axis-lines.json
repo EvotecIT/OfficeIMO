@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel charts added with a style preset have the thin gray axis lines and gridlines of that style. Excel drew them heavy and black."
+}

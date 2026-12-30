@@ -26,7 +26,8 @@ internal static class OfficeOpenXmlChartPlotSemantics {
             };
         if (!TryGetPhysicalAxes(plot, out OfficeXmlNode horizontal, out OfficeXmlNode vertical))
             return layout;
-        layout = (layout with { HorizontalAxisLogBase = ReadLogBase(horizontal), VerticalAxisLogBase = ReadLogBase(vertical) }) with { ReverseHorizontalValueAxis = IsReversedValueAxis(horizontal), ReverseVerticalValueAxis = IsReversedValueAxis(vertical) };
+        OfficeXmlNode horizontalScale = OfficeOpenXmlChartSecondaryAxis.ResolveScale(plot, horizontal), verticalScale = OfficeOpenXmlChartSecondaryAxis.ResolveScale(plot, vertical);
+        layout = (layout with { HorizontalAxisLogBase = ReadLogBase(horizontalScale), VerticalAxisLogBase = ReadLogBase(verticalScale) }) with { ReverseHorizontalValueAxis = IsReversedValueAxis(horizontal), ReverseVerticalValueAxis = IsReversedValueAxis(vertical) };
         // An axis's c:crosses or c:crossesAt places that axis on the perpendicular one: a category axis with
         // crosses="autoZero" runs along the value axis's zero line, and a value axis with crosses="max" sits after
         // the last category.

@@ -12,6 +12,7 @@ g.SLIDES = []
 
 IDS, SECOND = '<c:axId val="5001"/><c:axId val="5002"/>', '<c:axId val="5003"/><c:axId val="5004"/>'
 NAMES = ['One', 'Two', 'Three', 'Four']
+VALUES = ('<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>')
 NONE = '<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>'
 
 
@@ -30,12 +31,16 @@ def title(value):
     return ('<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>%s</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>' % value)
 
 
-def value_axis(first, look='', ticks='none', minor='none', labels='nextTo', letters='', delete=0, grid='', name='', horizontal=False, crosses='autoZero'):
+def value_axis(first, look='', ticks='none', minor='none', labels='nextTo', letters='', delete=0, grid='', name='', horizontal=False, crosses='autoZero', scale='<c:orientation val="minMax"/>', units=''):
     ids = (5002, 5001) if first else (5004, 5003)
     place = ('b' if first else 't') if horizontal else ('l' if first else 'r')
-    return ('<c:valAx><c:axId val="%d"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="%d"/><c:axPos val="%s"/>%s%s<c:numFmt formatCode="General" sourceLinked="1"/>'
-            '<c:majorTickMark val="%s"/><c:minorTickMark val="%s"/><c:tickLblPos val="%s"/>%s%s<c:crossAx val="%d"/><c:crosses val="%s"/><c:crossBetween val="between"/></c:valAx>'
-            % (ids[0], delete, place, grid, name, ticks, minor, labels, look, letters, ids[1], crosses if first else 'max'))
+    return ('<c:valAx><c:axId val="%d"/><c:scaling>%s</c:scaling><c:delete val="%d"/><c:axPos val="%s"/>%s%s<c:numFmt formatCode="General" sourceLinked="1"/>'
+            '<c:majorTickMark val="%s"/><c:minorTickMark val="%s"/><c:tickLblPos val="%s"/>%s%s<c:crossAx val="%d"/><c:crosses val="%s"/><c:crossBetween val="between"/>%s</c:valAx>'
+            % (ids[0], scale, delete, place, grid, name, ticks, minor, labels, look, letters, ids[1], crosses if first else 'max', units))
+
+
+def display_units(name, label=True):
+    return '<c:dispUnits><c:builtInUnit val="%s"/>%s</c:dispUnits>' % (name, '<c:dispUnitsLbl/>' if label else '')
 
 
 def category_axis(first, horizontal=False, look=''):
@@ -55,9 +60,11 @@ def lines(index, values, ids):
             % (g.series(index, values, NAMES).replace('</c:ser>', '<c:smooth val="0"/></c:ser>'), ids))
 
 
-def add(name, primary=None, secondary=None, horizontal=False):
+def add(name, primary=None, secondary=None, horizontal=False, numbers=((4, 7, 3, 6), (40, 25, 90, 60)), values=False):
     first, second = value_axis(True, horizontal=horizontal, **(primary or {})), value_axis(False, horizontal=horizontal, **(secondary or {}))
-    group = columns(0, [4, 7, 3, 6], IDS, 'bar') + columns(1, [40, 25, 90, 60], SECOND, 'bar') if horizontal else columns(0, [4, 7, 3, 6], IDS) + lines(1, [40, 25, 90, 60], SECOND)
+    group = columns(0, numbers[0], IDS, 'bar') + columns(1, numbers[1], SECOND, 'bar') if horizontal else columns(0, numbers[0], IDS) + lines(1, numbers[1], SECOND)
+    if values:
+        group = group.replace('<c:cat>', VALUES + '<c:cat>')
     g.SLIDES.append((name, g.chart_xml(name, group, category_axis(True, horizontal) + first + second + category_axis(False, horizontal), legend=False), None, None))
 
 
@@ -81,4 +88,28 @@ for horizontal, kind in ((False, 'Columns and line'), (True, 'Bars')):
     add(kind + ', titles', dict(name=title('Primary')), dict(name=title('Secondary'), look=NONE, letters=text(18, None, 'C00000')), horizontal)
 
 g.build_presentation(HERE / 'secondary-axes.pptx')
+print(len(g.SLIDES))
+
+# Scales and display units, one chart per page of a Word document.
+g.SLIDES = []
+SMALL, LARGE, WIDE = (4, 7, 3, 6), (4000, 2500, 9000, 6000), (4, 250, 9000, 60)
+LOG, REVERSED = '<c:logBase val="10"/><c:orientation val="minMax"/>', '<c:orientation val="maxMin"/>'
+LOG_REVERSED = LOG.replace('minMax', 'maxMin')
+for horizontal, kind in ((False, 'Columns and line'), (True, 'Bars')):
+    add(kind + ', secondary units', None, dict(units=display_units('thousands')), horizontal, (SMALL, LARGE), True)
+    add(kind + ', units without a label', None, dict(units=display_units('hundreds', False)), horizontal, (SMALL, LARGE), True)
+    add(kind + ', units on both axes', dict(units=display_units('hundreds')), dict(units=display_units('thousands'), letters=text(14, 1, 'C00000')), horizontal, (WIDE, LARGE), True)
+    add(kind + ', logarithmic secondary', None, dict(scale=LOG), horizontal, (SMALL, WIDE))
+    add(kind + ', reversed secondary', None, dict(scale=REVERSED), horizontal)
+    add(kind + ', reversed logarithmic secondary', None, dict(scale=LOG_REVERSED, units=display_units('hundreds')), horizontal, (SMALL, WIDE))
+    add(kind + ', logarithmic, primary deleted', dict(delete=1), dict(scale=LOG), horizontal, (SMALL, WIDE))
+    add(kind + ', logarithmic, secondary deleted', dict(scale=LOG), dict(delete=1), horizontal, (WIDE, SMALL))
+    add(kind + ', reversed, primary deleted', dict(delete=1), dict(scale=REVERSED), horizontal)
+    add(kind + ', reversed, secondary deleted', dict(scale=REVERSED), dict(delete=1), horizontal)
+    add(kind + ', units, primary deleted', dict(delete=1), dict(units=display_units('thousands')), horizontal, (LARGE, WIDE), True)
+    add(kind + ', units, secondary deleted', dict(units=display_units('thousands')), dict(delete=1), horizontal, (LARGE, WIDE), True)
+    add(kind + ', logarithmic beside a deleted reversed', dict(scale=LOG), dict(delete=1, scale=REVERSED), horizontal, (WIDE, SMALL))
+
+g.build_document(HERE / 'secondary-scales.docx')
+g.build_presentation(HERE / 'secondary-scales.pptx')
 print(len(g.SLIDES))

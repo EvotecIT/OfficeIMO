@@ -36,7 +36,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     [InlineData("zeroUnit")]
     [InlineData("invertedBounds")]
     [InlineData("malformedNumber")]
-    [InlineData("displayUnits")]
+    [InlineData("crossesAt")]
     public void SecondaryValueAxis_InvalidImportedSettingsRejectSnapshot(string setting) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Results");
@@ -55,9 +55,10 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
             else if (setting == "invertedBounds") {
                 secondary.Scaling!.AddChild(new C.MinAxisValue { Val = 2 }, true);
                 secondary.Scaling.AddChild(new C.MaxAxisValue { Val = 1 }, true);
-            } else if (setting == "displayUnits") secondary.AddChild(new C.DisplayUnits(
-                new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
-            else secondary.Scaling!.AddChild(new C.MaxAxisValue { Val = new DocumentFormat.OpenXml.DoubleValue { InnerText = "invalid" } }, true);
+            } else if (setting == "crossesAt") {
+                secondary.RemoveAllChildren<C.Crosses>();
+                secondary.AddChild(new C.CrossesAt { Val = 1D }, true);
+            } else secondary.Scaling!.AddChild(new C.MaxAxisValue { Val = new DocumentFormat.OpenXml.DoubleValue { InnerText = "invalid" } }, true);
         });
         Assert.False(edited["Results"].Charts.Single().TryGetSnapshot(out _));
     }
@@ -115,6 +116,34 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
         // The secondary axis spans the powers 1, 10, 100 and 1000 around the values.
         Assert.Contains(">10<", svg);
         Assert.Contains(">100<", svg);
+    }
+
+    [Fact]
+    public void ValueAxes_KeepTheirOwnTextAndDisplayUnits() {
+        using var document = ExcelDocument.Create();
+        var chart = document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Count", new[] { 1d, 3d }),
+                new OfficeSeries("Volume", new[] { 2000d, 7000d }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        chart.SetValueAxisLabelTextStyle(OfficeLength.Points(16), color: OfficeColor.FromRgb(192, 0, 0));
+        using ExcelDocument edited = EditChart(document, native => native.Descendants<C.ValueAxis>()
+            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).AddChild(
+                new C.DisplayUnits(new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }, new C.DisplayUnitsLabel()), true));
+
+        OfficeImageExportResult image = edited["Results"].Charts.Single().ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        string svg = System.Text.Encoding.UTF8.GetString(image.Bytes);
+        Assert.Contains(">Thousands<", svg);
+        Assert.DoesNotContain(">8000<", svg);
+        string[] red = System.Text.RegularExpressions.Regex.Matches(svg, "<text[^>]*#C00000[^>]*>([^<]*)<", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value).ToArray();
+        Assert.Contains("0", red);
+        Assert.DoesNotContain("A", red);
+        Assert.DoesNotContain("Thousands", red);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]

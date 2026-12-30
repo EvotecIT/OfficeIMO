@@ -499,6 +499,8 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
+        style = WithValueAxisText(style, layout, horizontal: false);
+        layout = WithValueAxisText(layout, horizontal: false);
         IReadOnlyList<double> ticks = GetValueAxisLabelTicks(range, layout.VerticalAxisMajorUnit);
         for (int i = ticks.Count - 1; i >= 0; i--) {
             double tick = ticks[i];
@@ -507,13 +509,18 @@ public static partial class OfficeChartDrawingRenderer {
             AddChartText(drawing, FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: false), layout, percentDefault, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), labelLeft, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
-        // The units label sits just clear of the top tick label.
+        // The units label sits just clear of the top tick label. Beside the right edge it ends inside the chart.
+        double unitWidth = Math.Max(labelWidth + 34D, GetUnitLabelWidth(layout.VerticalAxisDisplayUnitLabel, layout));
+        if (alignment == OfficeAlignment.Left && layout.VerticalAxisDisplayUnitLabel is { } units)
+            labelLeft = Math.Max(0D, Math.Min(labelLeft, drawing.Width - GetUnitLabelWidth(units, layout)));
         double unitHeight = Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D) + 3D);
         AddAxisDisplayUnitLabel(drawing, layout.VerticalAxisDisplayUnitLabel, labelLeft,
-            Math.Max(0D, plotTop - GetAxisLabelBoxHeight(layout) / 2D - unitHeight - 1D), labelWidth + 34D, style, layout, alignment);
+            Math.Max(0D, plotTop - GetAxisLabelBoxHeight(layout) / 2D - unitHeight - 1D), unitWidth, style, layout, alignment);
     }
 
     private static void AddHorizontalValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotLeft, double labelY, double plotWidth, double labelWidth, bool labelsAbovePlot, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
+        style = WithValueAxisText(style, layout, horizontal: true);
+        layout = WithValueAxisText(layout, horizontal: true);
         foreach (double tick in GetValueAxisLabelTicks(range, layout.HorizontalAxisMajorUnit)) {
             double x = ToPlotX(tick, range.Min, range.Max, plotLeft, plotWidth);
             OfficeAlignment alignment = tick <= range.Min
@@ -529,8 +536,14 @@ public static partial class OfficeChartDrawingRenderer {
             AddChartText(drawing, FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor), textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
-        AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - 58D, labelsAbovePlot ? labelY - 11D : labelY + 11D, 58D, style, layout, OfficeAlignment.Right);
+        double unitWidth = Math.Max(58D, GetUnitLabelWidth(layout.HorizontalAxisDisplayUnitLabel, layout)), unitRow = GetUnitRowHeight(layout.AxisLabelFontSize.ToPoints());
+        AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - unitWidth, labelsAbovePlot ? labelY - unitRow : labelY + unitRow, unitWidth, style, layout, OfficeAlignment.Right);
     }
+
+    // The row of a display unit beyond the labels of a horizontal axis, and the room its name needs, bold or not.
+    private static double GetUnitRowHeight(double fontSize) => Math.Max(11D, 1.25D * fontSize);
+
+    private static double GetUnitLabelWidth(string? unit, OfficeChartLayout layout) => unit == null ? 0D : 1.15D * MeasureAxisLabelWidth(unit, layout) + 4D;
 
     private static void AddAxisDisplayUnitLabel(OfficeDrawing drawing, string? label, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, OfficeAlignment alignment) {
         if (string.IsNullOrWhiteSpace(label)) {
@@ -837,7 +850,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (!IsOfficeChart(layout))
             return TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
                 ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat);
-        double? divisor = series.AxisGroup == OfficeChartAxisGroup.Secondary ? null
+        double? divisor = series.AxisGroup == OfficeChartAxisGroup.Secondary ? layout.SecondaryValueAxis?.DisplayUnitDivisor
             : layout.VerticalAxisDisplayUnitDivisor ?? (series.XValues == null ? layout.HorizontalAxisDisplayUnitDivisor : null);
         // Beside a percentage the label's own format belongs to that percentage.
         string? own = layout.ShowDataLabelPercentages ? null : layout.DataLabelNumberFormat;

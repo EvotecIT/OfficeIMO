@@ -137,7 +137,7 @@ public static partial class OfficeChartDrawingRenderer {
         ThreeDSpace space = CreateThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, layout, view, left, top, width, height);
         (double side, double at) = GetUprightAxis(space, crossings);
         double length = Distance(space.Project(new OfficeChartSpacePoint(side, 0D, at)), space.Project(new OfficeChartSpacePoint(side, space.Height, at)));
-        double fontSize = layout.AxisLabelFontSize.ToPoints();
+        double fontSize = WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints();
         // An axis that is seen from its end has no labels to make room for, and only bands to tell apart.
         return length <= fontSize ? layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals = 5 } }
             : layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals = FitIntervals(length / (fontSize * ThreeDIntervalFontHeights)) } };
