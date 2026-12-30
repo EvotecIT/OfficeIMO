@@ -298,8 +298,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
 
         OfficeTextBlockLayout layout = (unwrapped
-            ? OfficeDrawingTextLayout.CreateUnwrapped(text, canvas)
-            : OfficeDrawingTextLayout.CreateWithRasterMetrics(text, contentWidth / scale, contentHeight / scale, canvas)).Scale(scale);
+            ? OfficeDrawingTextLayout.CreateUnwrapped(text, canvas, scale)
+            : OfficeDrawingTextLayout.CreateWithRasterMetrics(text, contentWidth / scale, contentHeight / scale, canvas, scale)).Scale(scale);
         OfficeTextBlockRenderer.DrawRasterTextBlock(
             canvas,
             layout,

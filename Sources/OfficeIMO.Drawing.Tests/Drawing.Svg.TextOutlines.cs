@@ -101,6 +101,13 @@ public sealed class DrawingSvgTextOutlinesTests {
         for (int i = 0; i < expected.Length; i++) Assert.InRange(actual[i] - expected[i], -0.75D / scale, 0.75D / scale);
     }
 
+    [Fact]
+    public void TabsInLinesWithTheirOwnBreaksReachTheNextTabStop() {
+        byte[] Pixels(string text) => Render(CreateDrawing().AddText(text, 10, 10, 200, 60, new OfficeFontInfo(Latin, 16), OfficeColor.Black), 2D).GetPixels();
+
+        Assert.Equal(Pixels("A   B\nAB  C"), Pixels("A\tB\nAB\tC"));
+    }
+
     private static double[] Baselines(XDocument svg) {
         double Number(XElement element, string name) =>
             double.Parse(element.Attribute(name)!.Value, System.Globalization.CultureInfo.InvariantCulture);
