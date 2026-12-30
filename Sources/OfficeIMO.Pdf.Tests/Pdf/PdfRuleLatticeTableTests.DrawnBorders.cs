@@ -230,6 +230,20 @@ public sealed partial class PdfRuleLatticeTableTests {
         Assert.All(tables, table => Assert.Equal(CellTexts(3), table.Rows.Select(row => row.ToArray())));
     }
 
+    [Theory]
+    [InlineData(2, "ll")]
+    // The second letter is the shadow of the first.
+    [InlineData(0.5, "l")]
+    public void DoubledLetterKeepsBothWhenTheFontStatesTooLargeWidths(double step, string expected) {
+        StringBuilder content = Ruled(GridX, GridY);
+        for (int column = 1; column < 3; column++) Write(content, GridX[column] + 3, GridY[0] - 14, "R0C" + column);
+        for (int row = 1; row < 3; row++) Write(content, GridX[0] + 3, GridY[row] - 14, "R" + row + "C0");
+        Write(content, GridX[0] + 3, GridY[0] - 14, "l");
+        Write(content, GridX[0] + 3 + step, GridY[0] - 14, "l");
+
+        Assert.Equal(expected, DrawnGrid(content).First()[0]);
+    }
+
     private static void AssertDrawnGrid(StringBuilder content) {
         WriteCells(content);
         Assert.Equal(CellTexts(3), DrawnGrid(content));
