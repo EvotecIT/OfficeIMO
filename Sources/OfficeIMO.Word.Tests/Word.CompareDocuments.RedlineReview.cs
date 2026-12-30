@@ -272,6 +272,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal(("FF0000", "0000FF"), (FillOf("First item name"), FillOf("Second total amount")));
         }
 
+        [Fact]
+        public void CompareRedlineSharesAListWhoseLevelsAreOverriddenInAnotherOrder() {
+            string Write(string name, params int[] levels) {
+                string path = WriteRedlineBody(name, "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Shared entry</w:t></w:r></w:p>");
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                MainDocumentPart main = package.MainDocumentPart!;
+                (main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>()).Numbering = new Numbering(
+                    new AbstractNum(new Level(new NumberingFormat { Val = NumberFormatValues.Decimal }, new LevelText { Val = "%1." }) { LevelIndex = 0 }) { AbstractNumberId = 0 },
+                    new NumberingInstance(levels.Select(level => (OpenXmlElement)new LevelOverride(new StartOverrideNumberingValue { Val = 5 + level }) { LevelIndex = level }).Prepend(new AbstractNumId { Val = 0 })) { NumberID = 1 });
+                return path;
+            }
+            string source = Write("override_order_source", 0, 1), output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, Write("override_order_target", 1, 0), output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Empty(redline.MainDocumentPart!.Document!.Descendants<ParagraphPropertiesChange>());
+            Assert.Single(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>());
+        }
+
         // The original's list only names a numbering style; the levels are in that style's own definition.
         [Theory]
         [InlineData(false, ")")]

@@ -95,8 +95,9 @@ namespace OfficeIMO.Word {
                 return definition.Exists ? WordDocumentTraversal.FollowNumberingStyleLink(definition, definitions) : default;
             }
 
-            /// <summary>What a list changes in its definition, such as the number it starts at.</summary>
-            private static string Overrides(OfficeXmlNode num) => GetPropertySetSignature("num", num.Children(W, "lvlOverride").ToList());
+            /// <summary>What a list changes in its definition, such as the number it starts at, level by level.</summary>
+            private static string Overrides(OfficeXmlNode num) => GetPropertySetSignature("num",
+                num.Children(W, "lvlOverride").ToList().OrderBy(level => level.Attribute(W, "ilvl"), StringComparer.Ordinal).ToList());
 
             /// <summary>
             /// Whether two definitions are the same list: they share the list id Word gave it, or the levels both have look the
