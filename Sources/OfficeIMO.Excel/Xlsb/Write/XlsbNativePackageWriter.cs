@@ -80,7 +80,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
                     if (binding.Original == null) {
                         var newCells = XlsbWorksheetCellExtractor.ExtractNew(document, sheet, richValues, formulas, textFonts, textRuns,
-                            dynamicArrayIndex: sourceWorkbook.DynamicArrayBlocks.FirstOrDefault());
+                            dynamicArrayIndex: richValues.DynamicArrayIndex);
+                        richValues.NoteDynamicArrays(newCells);
                         var hyperlinks = XlsbWorksheetHyperlinkPlan.Create(sheet, pruneOrphanedRelationships: true);
                         if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Name])] = hyperlinks.CreateRelationshipPart();
                         structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName);
@@ -106,7 +107,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         document,
                         sheet,
                         sourceSheet,
-                        stylesheetPlan.CellFormatCount, richValues, formulas, textRuns, sourceWorkbook.DynamicArrayBlocks.FirstOrDefault(), textFonts);
+                        stylesheetPlan.CellFormatCount, richValues, formulas, textRuns, richValues.DynamicArrayIndex, textFonts);
+                    richValues.NoteDynamicArrays(cells);
                     XlsbMovedCellCheck.CheckWorksheet(document, sheet, sourceSheet, sourceWorkbook, textRuns, originalPart, ReadPart);
                     XlsbWorksheetLayoutRewrite layout = XlsbWorksheetLayoutRewrite.Create(sheet, sourceSheet, reboundPart, stylesheetPlan.CellFormatCount);
                     bool rewriteHyperlinks = !XlsbWorksheetHyperlinkProjector.Matches(sheet, sourceSheet);
@@ -164,15 +166,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     string stylesName = stylesheetPlan.PartName!;
                     replacements[stylesName] = extensionFormats.Apply(replacements.TryGetValue(stylesName, out byte[]? styles) ? styles : sourceStylesPart!, maximumBytes);
                 }
-                // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => relatedParts.RewriteThemeAndMacros(document, workbookPart));
+                // A change to retained chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
                 XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes, MaxPackageBytes = sourceWorkbook.MaxPackageBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
                     relationship => ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart, relationship.Target)));
                 richValues.RewriteParts(relatedParts, workbookPart, ReadPart, replacements);
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
-                byte[] completedWorkbook = RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystem(document, sourceWorkbook,
-                    RewriteCalculationProperties(document, sourceWorkbook, pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
+                byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystem(document, sourceWorkbook,
+                    RewriteCalculationProperties(document, sourceWorkbook, pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
                 if (formulaCellsChanged) relatedParts.RemovePositionList(workbookPart, "calcChain");
@@ -263,7 +266,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode workbook = XlsbWorkbookMarkup.Root(document);
             foreach (OfficeXmlNode element in workbook.Children()) {
                 if (element.NamespaceId == Spreadsheet &&
-                    (element.LocalName is "sheets" or "externalReferences" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr" or XlsbPivotCacheTable.ElementName
+                    (element.LocalName is "sheets" or "externalReferences" or XlsbWriteReservation.ElementName or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr" or XlsbPivotCacheTable.ElementName
                     || element.LocalName == "extLst" && XlsbEditorMarkup.IsIgnorableWorkbookChild(element)
                     || element.LocalName == "bookViews"
                     && (ExcelDocument.IsNeutralWorkbookViews(element) || HasOnlyActiveTabChanges(element, sourceWorkbook.Window)))) continue;

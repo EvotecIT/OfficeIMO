@@ -16,8 +16,8 @@ internal static class XlsbMovedCellCheck {
     // Records about the cells of their own worksheet.
     private static readonly Dictionary<int, string> OwnCellRecords = new() {
         [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [500] = "scenarios",
-        [536] = "protected ranges", [554] = "ranges published as web pages", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects",
-        [680] = "protected ranges", [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors"
+        [554] = "ranges published as web pages", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects",
+        [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors"
     };
 
     // Records that can also name the cells of other worksheets.
@@ -53,6 +53,7 @@ internal static class XlsbMovedCellCheck {
         if (source.HasOtherLegacyDrawing && (moved || HasLinkedControls(source, readPart))) kept.Add(FormControls);
         if (moved) {
             if (source.HasUnprojectedSortState) kept.Add("a sort order");
+            if (source.HasUnprojectedProtectedRanges) kept.Add("protected ranges");
             foreach (XlsbPackageRelationship relationship in source.Relationships.Values) {
                 string type = Kind(relationship);
                 if (type == "tableSingleCells") kept.Add("cells mapped to XML");

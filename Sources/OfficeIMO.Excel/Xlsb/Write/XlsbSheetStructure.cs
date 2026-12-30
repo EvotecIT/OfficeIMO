@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -96,7 +97,9 @@ internal sealed class XlsbSheetStructure {
         replacements[workbookPartName] = RewriteWorkbook(workbookBytes, bundles, maximumBytes);
         replacements[RelationshipPartName(workbookPartName)] = XmlBytes(relationships);
         replacements["[Content_Types].xml"] = XmlBytes(types);
-        if (_source.VbaProjectPartName != null) {
+        // Macros that were removed or replaced are written as they are.
+        if (_source.VbaProjectPartName != null && ExcelPartRef.Workbook(document).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } macros
+            && document.NativeXlsbPreservation.MatchesCapturedGraph(macros)) {
             byte[] bytes = _source.RelatedParts[_source.VbaProjectPartName].Bytes;
             byte[] edited = ExcelLegacyVbaHostEditor.Reconcile(bytes, Bindings,
                 _source.Worksheets.ToDictionary(sheet => sheet.Name, sheet => (string?)sheet.Properties?.CodeName, StringComparer.Ordinal),

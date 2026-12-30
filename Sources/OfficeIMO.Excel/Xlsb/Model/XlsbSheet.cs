@@ -117,6 +117,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>True when the native sort order holds conditions the projection leaves out.</summary>
         internal bool HasUnprojectedSortState { get; set; }
 
+        /// <summary>True when an allowed edit range is for named users or can't be read.</summary>
+        internal bool HasUnprojectedProtectedRanges { get; set; }
+
         /// <summary>The pivot tables that could be decoded.</summary>
         internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
 

@@ -9,12 +9,13 @@ namespace OfficeIMO.Excel.Utilities;
 /// <summary>Fingerprints part content and relationship identities without materializing another XML string.</summary>
 internal static class ExcelPackagePartFingerprint {
     internal static string Compute(ExcelPartRef part, bool includeContent = true, Action<XmlWriter>? writeContent = null,
-        Func<ExcelPartRef, bool>? includeChildPart = null) {
+        Func<ExcelPartRef, bool>? includeChildPart = null, bool includeContentType = true) {
         const string sharedStrings = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings";
         using var hash = SHA256.Create();
         using (var stream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
             using (var text = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true)) {
-                text.Write(part.ContentType); text.Write('\n');
+                if (includeContentType) text.Write(part.ContentType);
+                text.Write('\n');
                 foreach (var pair in part.Parts.Where(item => item.Part.RelationshipType != sharedStrings && (includeChildPart == null || includeChildPart(item.Part)))
                     .OrderBy(item => item.Id, StringComparer.Ordinal))
                     text.Write(pair.Id + "|" + pair.Part.RelationshipType + "|" + pair.Part.Name + "\n");

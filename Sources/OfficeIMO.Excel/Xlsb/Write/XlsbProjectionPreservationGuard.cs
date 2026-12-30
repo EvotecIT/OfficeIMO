@@ -5,7 +5,7 @@ using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
-/// <summary>Protects retained chart/VBA graphs and detects direct worksheet DOM edits before unchanged-source copying.</summary>
+/// <summary>Protects retained chart sheet and custom XML graphs and detects direct worksheet DOM edits before unchanged-source copying.</summary>
 internal sealed class XlsbProjectionPreservationGuard {
     private readonly Dictionary<string, string> _preservedParts;
     private readonly Dictionary<string, string> _worksheets;
@@ -39,7 +39,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
             && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
                 : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)));
-        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify retained VBA, chart sheet, custom XML or theme parts.");
+        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify chart sheet or custom XML parts.");
     }
 
     internal IReadOnlyList<ExcelLegacySheetBindings.Binding> ReadCurrent(ExcelDocument document) => _bindings.ReadCurrent(document);
@@ -66,15 +66,15 @@ internal sealed class XlsbProjectionPreservationGuard {
         return true;
     }
 
-    // Drawings, header pictures, pictures and linked data in cells, threaded comments, pivot tables and links to other workbooks have writers for both formats, so the rewrite can write them again.
+    // Drawings, header pictures, pictures and linked data in cells, threaded comments, pivot tables, links to other workbooks, the theme and the VBA project have writers for both formats, so the rewrite can write them again.
     private static HashSet<ExcelPartRef> FindRewrittenGraphs(ExcelDocument document, RichValueParts richValues) {
         var result = new HashSet<ExcelPartRef>();
         var queue = new Queue<ExcelPartRef>(ExcelPartRef.WorksheetParts(document).SelectMany(worksheet => worksheet.Parts)
-            .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => pair.Part.Kind is ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition))
+            .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => IsRewrittenWorkbookPart(pair.Part.Kind)))
             .Select(pair => pair.Part)
             .Concat(richValues.IsCarried ? richValues.Written : Enumerable.Empty<ExcelPartRef>())
-            .Where(part => richValues.Written.Contains(part) || part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPeople
-                or ExcelPartKind.ExternalWorkbook or ExcelPartKind.Pivot or ExcelPartKind.PivotCacheDefinition));
+            .Where(part => richValues.Written.Contains(part) || part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.Pivot
+                || IsRewrittenWorkbookPart(part.Kind)));
         while (queue.Count > 0) {
             ExcelPartRef part = queue.Dequeue();
             if (!result.Add(part)) continue;
@@ -82,6 +82,9 @@ internal sealed class XlsbProjectionPreservationGuard {
         }
         return result;
     }
+
+    private static bool IsRewrittenWorkbookPart(ExcelPartKind kind) => kind is ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook
+        or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.Theme or ExcelPartKind.VbaProject;
 
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
@@ -122,7 +125,8 @@ internal sealed class XlsbProjectionPreservationGuard {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
             writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
-            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => richValues?.Contains(child) != true && child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition) : null);
+            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => richValues?.Contains(child) != true && child.Kind != ExcelPartKind.Worksheet && !IsRewrittenWorkbookPart(child.Kind) : null,
+            includeContentType: part.Kind != ExcelPartKind.Workbook); // Macros give the workbook another type, except in an XLSB file.
     }
 
 }

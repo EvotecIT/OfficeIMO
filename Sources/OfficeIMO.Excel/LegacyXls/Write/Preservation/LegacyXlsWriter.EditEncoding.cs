@@ -115,9 +115,10 @@ internal static partial class LegacyXlsWriter {
             var calculation = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
             WriteWorksheet(output, calculation, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts, LegacyXlsDrawingTable.SheetDrawing.Empty);
             var generated = BiffRecordReader.ReadRecords(output.ToArray(), new(), token).ToList();
-            if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && !generated.Any(record => record.Type == 0x01ba)
-                && BuildCodeNamePayload(sheet, codeName) is byte[] codeNamePayload)
+            if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && BuildCodeNamePayload(sheet, codeName) is byte[] codeNamePayload) {
+                generated.RemoveAll(static record => record.Type == 0x01ba);
                 generated.Insert(generated.Count - 1, new BiffRecord(0x01ba, -1, codeNamePayload));
+            }
             result.NewWorksheets.Add(binding.Name, generated);
         }
         if (fonts.PaletteRecord is byte[] palette) {

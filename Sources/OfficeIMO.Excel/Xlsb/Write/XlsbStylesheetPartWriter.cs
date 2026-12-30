@@ -418,8 +418,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void WriteCellStyles(Stream output, OfficeXmlNode styles, int styleFormatCount) {
             List<OfficeXmlNode> items = Children(styles, "cellStyle");
             if (items.Count == 0) items.Add(default); // Built-in Normal when no cell styles were declared.
+            IReadOnlyList<XlsbGeneratedRecord> records = CreateCellStyleRecords(items, styleFormatCount);
+            WriteUInt32Record(output, BrtBeginStyles, checked((uint)records.Count));
+            foreach (XlsbGeneratedRecord record in records) XlsbRecordWriter.Write(output, record.Type, record.Payload);
+            XlsbRecordWriter.Write(output, BrtEndStyles);
+        }
+
+        /// <summary>Encodes a complete collection of cell styles, one record for each.</summary>
+        internal static IReadOnlyList<XlsbGeneratedRecord> CreateCellStyleRecords(IReadOnlyList<OfficeXmlNode> items, int styleFormatCount) {
             var formatIds = new HashSet<uint>();
-            var payloads = new List<byte[]>(items.Count);
+            var records = new List<XlsbGeneratedRecord>(items.Count);
             foreach (OfficeXmlNode style in items) {
                 if (style.FirstChild.Exists) {
                     throw new NotSupportedException($"Native XLSB generation does not yet encode extensions on cell style '{style.Attribute("name")}'.");
@@ -456,12 +464,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 payload.WriteByte((byte)(builtInId ?? 0U));
                 payload.WriteByte(builtInId is 1U or 2U ? (byte)level : (byte)0);
                 WriteWideString(payload, name);
-                payloads.Add(payload.ToArray());
+                records.Add(new XlsbGeneratedRecord(BrtStyle, payload.ToArray()));
             }
-
-            WriteUInt32Record(output, BrtBeginStyles, checked((uint)payloads.Count));
-            foreach (byte[] payload in payloads) XlsbRecordWriter.Write(output, BrtStyle, payload);
-            XlsbRecordWriter.Write(output, BrtEndStyles);
+            return records;
         }
 
         private static void ValidateStyleName(string value, string description) {

@@ -26,11 +26,12 @@ internal static class ExcelLegacyVbaHostEditor {
             string uri = binding.Part.Name;
             string? name = binding.CodeName;
             if (string.IsNullOrEmpty(name) && allocatedNames.TryGetValue(uri, out string? allocated)) name = allocated;
-            if (string.IsNullOrEmpty(name)) {
+            // A copied sheet has the code name of its original.
+            if (string.IsNullOrEmpty(name) || used.Contains(name!)) {
                 int index = 1;
                 do { name = "Sheet" + (index++).ToString(System.Globalization.CultureInfo.InvariantCulture); } while (used.Contains(name));
             }
-            if (!used.Add(name!)) throw new NotSupportedException("The new worksheet code name collides with an existing VBA module.");
+            used.Add(name!);
             project.AddDocumentModule(name!, string.Empty, WorksheetClass);
             allocatedNames[uri] = name!; newCodeNames[binding.Name] = name!;
         }
