@@ -1,7 +1,12 @@
 {
   "kind": "fixed",
   "packages": [
-    "OfficeIMO.Core"
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio"
   ],
   "description": "Pages, slides and worksheets with several large photos export to PNG, JPEG, WebP, AVIF and TIFF. The pixels of all pictures on a page used to add up against the limit for one image, so four 12-megapixel photos stopped the export.",
   "pr": 5217
