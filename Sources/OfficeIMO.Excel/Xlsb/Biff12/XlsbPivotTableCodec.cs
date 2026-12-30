@@ -17,10 +17,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         internal const string Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
         private const string PivotDefaults = "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout";
         // FRTProductVersion as Excel writes it around records of the version that introduced them.
-        internal const ushort Version2010 = 0x0E02, Version2013 = 0x0F03, Version2016 = 0x1100;
+        internal const ushort Version2010 = 0x0E02, Version2013 = 0x0F03, Version2016 = 0x1100, Version2016Pivot = 0x1103;
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BrtBeginAFilter = 161, BrtEndAFilter = 162, BrtBeginFilterColumn = 163, BrtEndFilterColumn = 164, BrtBeginFilters = 165, BrtEndFilters = 166, BrtFilter = 167, BrtSxFilter15 = 2079;
-        private const uint DefaultNumberFormat = 0xFFFFFFFF, AllItems = 0x001000FE, PreviousItem = 0x00100100;
+        private const uint AllItems = 0x001000FE, PreviousItem = 0x00100100;
 
         private static readonly string[] ItemTypes = {
             "data", "default", "sum", "countA", "avg", "max", "min", "product", "count", "stdDev", "stdDevP", "var", "varP", "grand", "blank"
@@ -76,10 +76,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         private void Definition(OfficeXmlNode definition) => _tree.Root(definition, 280, 315, ViewFields, view => {
             _tree.Each(view, "location", 314, 313, static fields => {
-                fields.Range("ref");
-                fields.Number("firstHeaderRow", 4);
-                fields.Number("firstDataRow", 4);
-                fields.Number("firstDataCol", 4);
+                (int row, int column) = fields.Range("ref");
+                Offset(fields, "firstHeaderRow", row);
+                Offset(fields, "firstDataRow", row);
+                Offset(fields, "firstDataCol", column);
                 fields.Number("rowPageCount", 4, 0);
                 fields.Number("colPageCount", 4, 0);
             });
@@ -126,13 +126,55 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     fields.OptionalText("altTextSummary");
                     fields.OptionalText("weightExpression");
                 }),
+                new Extension(ExcelExtensionUris.PivotTableDefaults, PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016Pivot, 5000, 5001, static fields => {
+                    fields.Flag("EnabledSubtotalsDefault", true);
+                    fields.Unused(7);
+                    fields.Flag("SubtotalsOnTopDefault", true);
+                    fields.Unused(7);
+                    fields.Flag("InsertBlankRowDefault", false);
+                    fields.Unused(7);
+                }, hasHeader: false),
+                // The specification has these numbers and one byte of flags. Excel writes the records above.
                 new Extension(ExcelExtensionUris.PivotTableDefaults, PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016, 1064, 1065, static fields => {
                     fields.Flag("EnabledSubtotalsDefault", true);
                     fields.Flag("SubtotalsOnTopDefault", true);
                     fields.Flag("InsertBlankRowDefault", false);
                     fields.Unused(5);
                 }));
+            if (_sheet == null) Positions(view);
         });
+
+        /// <summary>A row or column of the report, which the record counts from the edge of the sheet and the element from the edge of the report.</summary>
+        private static void Offset(XlsbRecordFields fields, string name, int origin) {
+            if (!fields.Reading) {
+                fields.WriteUnsigned(checked((uint)((fields.Element.UInt32Attribute(name) ?? throw fields.Unsupported(name)) + origin)), 4);
+                fields.Ignore(name);
+                return;
+            }
+            // Positions turns it into a distance once the fields are known.
+            fields.Element.SetUInt32Attribute(name, fields.ReadUnsigned(4));
+        }
+
+        /// <summary>
+        /// Turns the stored positions of a report into distances from its corner. Version 4.1.0 stored the distances. It also gave
+        /// fields without a number format the highest number, where Excel writes 0, which tells its reports apart. In a report
+        /// without such a field, a value before the corner can only be a distance.
+        /// </summary>
+        private static void Positions(OfficeXmlNode view) {
+            bool distances = false;
+            foreach (string collection in new[] { "pivotFields", "dataFields" }) {
+                foreach (OfficeXmlNode field in view.Child(Spreadsheet, collection).Children()) {
+                    if (field.UInt32Attribute("numFmtId") != uint.MaxValue) continue;
+                    field.SetAttribute("numFmtId", null);
+                    distances = true;
+                }
+            }
+            OfficeXmlNode location = view.Child(Spreadsheet, "location");
+            if (distances || !XlsbPayloadWriter.TryParseRange(location.Attribute("ref") ?? string.Empty, out int row, out int column, out _, out _)) return;
+            (string Name, uint Origin)[] values = { ("firstHeaderRow", (uint)row - 1), ("firstDataRow", (uint)row - 1), ("firstDataCol", (uint)column - 1) };
+            if (values.Any(value => location.UInt32Attribute(value.Name) < value.Origin)) return;
+            foreach ((string name, uint origin) in values) location.SetUInt32Attribute(name, (location.UInt32Attribute(name) ?? origin) - origin);
+        }
 
         private void Extensions(OfficeXmlNode element, params Extension[] known) => _tree.Extensions(element, XlsbWriteLoss.Codes.PivotTable, _sheet, known);
 
@@ -241,7 +283,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             field.HasFlag("name");
             field.HasFlag("subtotalCaption");
             field.Flag("dataSourceSort", false);
-            field.Number("numFmtId", 4, DefaultNumberFormat);
+            field.Number("numFmtId", 4, 0);
             field.Flag("dragToRow", true);
             field.Flag("dragToCol", true);
             field.Flag("dragToPage", true);
@@ -305,7 +347,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             field.Choice("showDataAs", 4, ShowDataAs, "normal");
             field.Number("baseField", 4, -1, signed: true);
             field.Number("baseItem", 4, PreviousItem);
-            field.Number("numFmtId", 4, DefaultNumberFormat);
+            field.Number("numFmtId", 4, 0);
             field.HasFlag("name");
             field.Unused(7);
             field.Text("name");
@@ -369,7 +411,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         private void Style(OfficeXmlNode view) {
             static void Fields(XlsbRecordFields style) {
-                style.Unused(1);
+                // Excel sets the flag for the first column, which the element doesn't have.
+                style.Unused(1, 1U);
                 style.Flag("showLastColumn", false);
                 style.Flag("showRowStripes", false);
                 style.Flag("showColStripes", false);
@@ -425,8 +468,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             filter.Number("fld", 4, signed: true);
             filter.Number("mpFld", 4, -1, signed: true);
             filter.Choice("type", 4, FilterTypes, string.Empty, firstCode: 1U);
-            filter.Unused(16);
-            filter.Unused(16);
+            filter.Number("evalOrder", 4, 0, signed: true);
             filter.Number("id", 4);
             filter.Number("iMeasureFld", 4, -1, signed: true);
             filter.Number("iMeasureHier", 4, -1, signed: true);
@@ -439,9 +481,6 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             filter.Text("description");
             filter.Text("stringValue1");
             filter.Text("stringValue2");
-            // Excel evaluates filters in the order of the list and writes -1.
-            filter.Ignore("evalOrder");
-            if (filter.Reading) filter.Element.SetAttribute("evalOrder", "-1");
         }
 
         private void FilterContent(OfficeXmlNode filter) {

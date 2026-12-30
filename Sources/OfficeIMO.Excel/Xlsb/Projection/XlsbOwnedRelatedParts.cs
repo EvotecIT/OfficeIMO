@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 target = "/xl/officeimo-native/part" + (++_nextGeneratedName).ToString(CultureInfo.InvariantCulture)
                     + (extension.Length == 0 ? ".bin" : extension);
             }
-            _package.CreateBinaryPart(target, part.ContentType, part.Bytes);
+            _package.CreateBinaryPart(target, part.ContentType, part.ProjectedBytes ?? part.Bytes);
             Register(source, target, relationshipType, pending);
             return target;
         }

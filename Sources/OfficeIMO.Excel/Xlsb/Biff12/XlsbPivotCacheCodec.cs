@@ -114,7 +114,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     fields.Flag("supportAddCalcMems", false);
                     fields.Unused(4);
                     fields.Number("pivotCacheId", 4, 0);
-                }));
+                }),
+                new Extension(ExcelExtensionUris.PivotCacheVersionInfo, "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotVersionInfo", "xxpvi", "cacheVersionInfo", 0x0002_0041, 5111, 5112, static _ => { }, hasHeader: false) {
+                    Texts = new[] { ("requiredFeature", 5113), ("lastRefreshFeature", 5114) }
+                });
         });
 
         private static void RefreshedDate(XlsbRecordFields cache) {

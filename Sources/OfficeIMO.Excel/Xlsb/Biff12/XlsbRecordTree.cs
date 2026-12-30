@@ -131,17 +131,20 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         /// <summary>Settings of newer Excel versions: an element inside <c>extLst</c>, or a record between future-record boundaries.</summary>
         internal sealed class Extension {
-            internal Extension(string uri, string namespaceUri, string prefix, string name, ushort version, int begin, int end, Action<XlsbRecordFields> fields, bool hasHeader = true) {
+            internal Extension(string uri, string namespaceUri, string prefix, string name, uint version, int begin, int end, Action<XlsbRecordFields> fields, bool hasHeader = true) {
                 HasHeader = hasHeader;
                 Uri = uri;
                 NamespaceUri = namespaceUri;
                 Prefix = prefix;
                 Name = name;
-                Version = new byte[] { (byte)version, (byte)(version >> 8), 0, 0 };
+                Version = new byte[] { (byte)version, (byte)(version >> 8), (byte)(version >> 16), (byte)(version >> 24) };
                 Begin = begin;
                 End = end;
                 Fields = fields;
             }
+
+            /// <summary>Child elements with nothing but text, each with the record that holds it.</summary>
+            internal (string Name, int Record)[] Texts { get; init; } = Array.Empty<(string, int)>();
 
             internal string Uri { get; }
             internal string NamespaceUri { get; }
@@ -157,7 +160,11 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         /// <summary>Reads or writes the extensions of an element. One without a record is a loss of its own, not of the whole part.</summary>
-        internal void Extensions(OfficeXmlNode parent, string lossCode, ExcelSheet? sheet, params Extension[] known) {
+        internal void Extensions(OfficeXmlNode parent, string lossCode, ExcelSheet? sheet, params Extension[] known) =>
+            Extensions(parent, lossCode, sheet, known, OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.SpreadsheetML)!);
+
+        /// <summary>Reads or writes the extensions in a list element of the namespace <paramref name="listNamespace"/>.</summary>
+        internal void Extensions(OfficeXmlNode parent, string lossCode, ExcelSheet? sheet, Extension[] known, string listNamespace) {
             if (Reading) {
                 OfficeXmlNode list = default;
                 while (NextType == BrtFRTBegin) {
@@ -170,7 +177,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         while (depth != 0) depth += Take().Type switch { BrtFRTBegin => 1, BrtFRTEnd => -1, _ => 0 };
                         continue;
                     }
-                    if (list.IsNone) list = XlsbWorksheetMarkup.Append(parent, "extLst");
+                    if (list.IsNone) list = parent.Append(parent.CreateElement(listNamespace, "extLst", string.Empty));
                     OfficeXmlNode holder = XlsbWorksheetMarkup.Append(list, "ext");
                     holder.SetAttribute("uri", extension.Uri);
                     OfficeXmlNode content = holder.Append(holder.CreateElement(extension.NamespaceUri, extension.Name, extension.Prefix));
@@ -178,17 +185,26 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     if (extension.HasHeader) fields.ReadUnsigned(4); // FRTBlank
                     extension.Fields(fields);
                     fields.Complete();
+                    while (Array.Find(extension.Texts, item => item.Record == NextType) is { Name: { } name }) {
+                        var cursor = new XlsbBinaryCursor(Take().Data);
+                        cursor.ReadUInt32(); // FRTBlank
+                        content.Append(content.CreateElement(extension.NamespaceUri, name, extension.Prefix)).SetInnerText(cursor.ReadWideString(Options!));
+                        if (cursor.Remaining != 0) throw new InvalidDataException($"The {extension.Name} extension has unexpected bytes.");
+                    }
                     if (extension.End != 0 && Take().Type != extension.End || Take().Type != BrtFRTEnd) throw new InvalidDataException($"The {extension.Name} extension is not closed.");
                 }
                 return;
             }
             Declare("extLst");
-            foreach (OfficeXmlNode list in parent.Children(Spreadsheet, "extLst")) {
+            foreach (OfficeXmlNode list in parent.Children().ToList().Where(child => child.Is(listNamespace, "extLst"))) {
                 foreach (OfficeXmlNode holder in list.Children()) {
                     OfficeXmlNode content = holder.FirstChild;
                     Extension? extension = Array.Find(known, item => content.Exists && content.LocalName == item.Name && content.NamespaceUri == item.NamespaceUri);
+                    // Says only that a timeline uses the cache, which the timeline itself says too. It has no record.
+                    if (content.LocalName == "timelinePivotCacheDefinition" && content.NextSibling.IsNone) continue;
                     XlsbWriteLoss.TryWrite(lossCode, sheet, () => {
-                        if (extension == null || content.NextSibling.Exists || content.FirstChild.Exists) {
+                        if (extension == null || content.NextSibling.Exists || !content.Children().ToList().All(child => child.NamespaceUri == extension.NamespaceUri
+                            && child.FirstChild.IsNone && !child.HasAttributes && Array.Exists(extension.Texts, item => item.Name == child.LocalName))) {
                             throw new NotSupportedException($"Native XLSB generation cannot encode the extension '{(content.Exists ? content.LocalName : holder.Attribute("uri"))}' of a {parent.LocalName} element.");
                         }
                         var fields = new XlsbRecordFields(content);
@@ -197,6 +213,12 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         byte[] payload = fields.Complete();
                         Write(BrtFRTBegin, extension.Version);
                         Write(extension.Begin, payload);
+                        foreach (OfficeXmlNode child in content.Children()) {
+                            using var text = new MemoryStream();
+                            XlsbPayloadWriter.WriteUInt32(text, 0U); // FRTBlank
+                            XlsbPayloadWriter.WriteWideString(text, child.InnerText);
+                            Write(Array.Find(extension.Texts, item => item.Name == child.LocalName).Record, text.ToArray());
+                        }
                         if (extension.End != 0) Write(extension.End, Array.Empty<byte>());
                         Write(BrtFRTEnd, Array.Empty<byte>());
                     });

@@ -42,6 +42,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The colors element with a changed palette or recent colors, or None.</summary>
         internal OfficeXmlNode Colors { get; set; }
 
+        /// <summary>The extLst element with custom slicer and timeline styles, or None.</summary>
+        internal OfficeXmlNode FilterStyles { get; set; }
+
         internal void AddNumberFormat(ushort id, string code) => _numberFormats.Add(id, code);
 
         internal void AddFont(XlsbFont font) => _fonts.Add(font);

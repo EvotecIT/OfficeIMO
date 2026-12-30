@@ -74,6 +74,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
             }
             if (source.Colors.Exists) sheet.Append(source.Colors);
+            if (source.FilterStyles.Exists) sheet.Append(source.FilterStyles);
         }
 
         private static void WriteGradient(OfficeXmlNode node, XlsbFill source) {

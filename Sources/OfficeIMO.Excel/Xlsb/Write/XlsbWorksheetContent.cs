@@ -21,6 +21,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static bool IsSupportedExtensionList(OfficeXmlNode extensionList) {
             foreach (OfficeXmlNode extension in extensionList.Children()) {
                 if (!extension.Is(Spreadsheet, "ext")) return false;
+                if (Biff12.XlsbFilterControlKind.IsList(extension, Biff12.XlsbFilterControlKind.Worksheet)) continue;
                 if (!ExcelSheet.IsDataValidationOnlyExtension(extension) && !extension.Children().ToList().All(static child => child.NamespaceUri == Biff12.XlsbFutureRecord.Excel2010
                     && child.LocalName is XlsbExtendedConditionalFormattingWriter.ElementName or Biff12.XlsbSparklineCodec.ElementName)) return false;
             }
@@ -65,6 +66,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.PrinterSettings:
                     case ExcelPartKind.ThreadedComments:
                     case ExcelPartKind.Pivot:
+                    case ExcelPartKind.Slicers:
+                    case ExcelPartKind.Timeline:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;

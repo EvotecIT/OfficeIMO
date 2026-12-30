@@ -22,6 +22,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode calculationProperties,
             (uint WarnBelow, uint Set)? compatibilityVersion,
             IReadOnlyList<XlsbGeneratedRecord> pivotCaches,
+            IReadOnlyList<XlsbGeneratedRecord> filterControls,
             XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(sheets);
             if (sheets.Count == 0) throw new NotSupportedException("Native XLSB generation requires at least one worksheet.");
@@ -41,6 +42,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbDefinedNameWriter.Write(output, sheets, formulas, tabs);
             XlsbCalculationPropertiesWriter.Write(output, calculationProperties);
             foreach (XlsbGeneratedRecord record in pivotCaches) XlsbRecordWriter.Write(output, record.Type, record.Payload);
+            foreach (XlsbGeneratedRecord record in filterControls) XlsbRecordWriter.Write(output, record.Type, record.Payload);
             XlsbCompatibilityVersionCodec.Write(output, compatibilityVersion);
             XlsbRecordWriter.Write(output, BrtEndBook);
             return output.ToArray();

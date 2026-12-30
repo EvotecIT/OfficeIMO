@@ -35,6 +35,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         internal bool Reading => _input != null;
 
+        /// <summary>The bytes that are still to be decoded.</summary>
+        internal int Remaining => _input?.Remaining ?? 0;
+
         /// <summary>A flag that equals a boolean attribute.</summary>
         internal void Flag(string name, bool omitted) => Flag(name, omitted, inverted: false);
 
@@ -180,8 +183,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             }
         }
 
-        /// <summary>A cell range, as first row, last row, first column and last column.</summary>
-        internal void Range(string name) {
+        /// <summary>A cell range, as first row, last row, first column and last column. Returns its first cell, counted from zero.</summary>
+        internal (int FirstRow, int FirstColumn) Range(string name) {
             if (Reading) {
                 int[] edges = new int[4];
                 for (int index = 0; index < edges.Length; index++) {
@@ -190,11 +193,12 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     edges[index] = (int)edge + 1;
                 }
                 Element.SetAttribute(name, new XlsbCellRange(edges[0], edges[1], edges[2], edges[3]).ToA1Reference());
-                return;
+                return (edges[0] - 1, edges[2] - 1);
             }
             if (!XlsbPayloadWriter.TryParseRange(Attribute(name) ?? throw Missing(name), out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) throw Unsupported(name);
             Align();
             XlsbPayloadWriter.WriteRfX(_output, firstRow, firstColumn, lastRow, lastColumn);
+            return (firstRow - 1, firstColumn - 1);
         }
 
         /// <summary>An attribute that says nothing about content of the supported kind, or that is stored elsewhere.</summary>

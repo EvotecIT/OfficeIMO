@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
                     ShowHorizontalScrollbar = options.ShowHorizontalScrollbar,
                     Level = (uint)options.Level,
                     SelectionLevel = (uint)options.Level,
-                    Style = ValidateBuiltInInteractionStyle(options.Style, "TimelineStyle", 6)
+                    Style = ValidateBuiltInInteractionStyle(NormalizeTimelineStyle(options.Style), "TimeSlicerStyle", 6)
                 });
                 timelinesPart.WritePivotXml(views);
                 EnsureWorksheetTimelineReference(ExcelPartRef.Worksheet(targetSheet), timelinesPart);
@@ -325,6 +325,10 @@ namespace OfficeIMO.Excel {
             if (width < OfficeLength.Pixels(1)) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < OfficeLength.Pixels(1)) throw new ArgumentOutOfRangeException(nameof(height));
         }
+
+        // Earlier versions used names that Excel doesn't know.
+        internal static string NormalizeTimelineStyle(string style) =>
+            style != null && style.Trim().StartsWith("TimelineStyle", StringComparison.Ordinal) ? "TimeSlicerStyle" + style.Trim().Substring("TimelineStyle".Length) : style!;
 
         private static string ValidateBuiltInInteractionStyle(string style, string prefix, int maximum) {
             if (string.IsNullOrWhiteSpace(style)) return prefix + "Light2";

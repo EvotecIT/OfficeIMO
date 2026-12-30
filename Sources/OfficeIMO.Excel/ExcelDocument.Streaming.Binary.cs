@@ -98,7 +98,7 @@ public partial class ExcelDocument {
 
         internal byte[] XlsbStylesPart {
             get {
-                lock (_gate) return _xlsbStylesPart ??= XlsbStylesheetPartWriter.CreateFromMarkup(_stylesXml);
+                lock (_gate) return _xlsbStylesPart ??= XlsbStylesheetPartWriter.CreateFromMarkup(_stylesXml, ThemeXml);
             }
         }
 
