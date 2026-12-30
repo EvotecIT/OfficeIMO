@@ -621,12 +621,11 @@ public static partial class OfficeChartDrawingRenderer {
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;
         if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType) || IsHierarchyChart(snapshot.ChartType))
             return false;
-        // Blanks drawn as zero widen the axis, as they do when the chart is drawn.
-        snapshot = ApplyBlankDisplay(snapshot);
         bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
         // Beside a deleted axis the ranges of both groups are put together as they are plotted.
         bool shared = hasSecondary && GetOnlyValueAxis(snapshot.Layout).HasValue;
-        if (shared) snapshot = ApplyValueAxisScales(snapshot);
+        // Blanks drawn as zero widen that range too.
+        if (shared) snapshot = ApplyValueAxisScales(ApplyBlankDisplay(snapshot));
         OfficeChartLayout layout = snapshot.Layout;
         bool barChart = IsBarChart(snapshot.ChartType);
         ValueRange primary = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondary);

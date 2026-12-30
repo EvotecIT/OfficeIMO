@@ -124,6 +124,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode label = OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex);
                     ApplyDataLabelOverrides(label, showLegendKey, showValue, showCategoryName, showSeriesName,
                         showPercent, showBubbleSize, position, numberFormat, numberFormat != null ? sourceLinked : (bool?)null);
+                    ExcelChartStyleWriter.Format(ChartPartRef(), label);
                 }
             });
 

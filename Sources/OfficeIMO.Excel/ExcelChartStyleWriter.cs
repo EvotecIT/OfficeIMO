@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
                 edit(series);
                 return;
             }
-            if (!HasSlices(series.Parent) || !VariesByPoint(series)) {
+            if (!FormatsPoints(series)) {
                 edit(series);
                 FormatSeriesParts(style, series);
                 return;
@@ -190,10 +190,10 @@ namespace OfficeIMO.Excel {
                     if (series.Child(C, "dPt").Exists && VariesByPoint(series)) FormatSeries(style, series);
                     continue;
                 }
-                foreach (OfficeXmlNode owner in new[] { series, series.Child(C, "marker") }) {
+                foreach (OfficeXmlNode owner in new[] { series, series.Child(C, "marker") }.Concat(series.Children(C, "trendline").ToList())) {
                     OfficeXmlNode look = owner.Child(C, "spPr");
                     if (look.IsNone) continue;
-                    string? entry = owner == series ? SeriesEntry(series) : "dataPointMarker";
+                    string? entry = owner == series ? SeriesEntry(series) : owner.Is(C, "trendline") ? "trendline" : "dataPointMarker";
                     foreach (string index in existing) {
                         if (entry == null || !int.TryParse(index.Substring(index.IndexOf(' ') + 1), out int slot)) continue;
                         OfficeXmlNode styled = owner.New(C, "spPr");
@@ -251,7 +251,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool VariesByPoint(OfficeXmlNode series) => series.Parent.ChildBoolVal(C, "varyColors") == true;
+        // Every slice has its own color. Other charts vary the colors of their points only for a single series.
+        private static bool VariesByPoint(OfficeXmlNode series) => series.Parent.ChildBoolVal(C, "varyColors") == true &&
+            (HasSlices(series.Parent) || !series.Parent.LocalName.StartsWith("area", StringComparison.Ordinal) && series.Parent.Children(C, "ser").ToList().Count == 1);
+
+        // The look of points that differ in color is stored with the points. The segments of a line are left to Excel.
+        private static bool FormatsPoints(OfficeXmlNode series) =>
+            VariesByPoint(series) && (HasSlices(series.Parent) || series.Parent.LocalName is "barChart" or "bar3DChart" or "bubbleChart");
 
         private static bool HasSlices(OfficeXmlNode group) => group.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
 
@@ -280,16 +286,19 @@ namespace OfficeIMO.Excel {
                 _ => CPieSerView.Order
             };
             if (VariesByPoint(series)) {
-                bool slices = HasSlices(series.Parent);
-                int points = slices ? Math.Min(CountValues(series.Child(C, "val")), 255) : 0;
+                OfficeXmlNode values = series.Child(C, "val");
+                int points = FormatsPoints(series) ? Math.Min(CountValues(values.Exists ? values : series.Child(C, "yVal")), 255) : 0;
                 Dictionary<int, OfficeXmlNode> stored = series.Children(C, "dPt").ToList()
                     .GroupBy(point => point.Child(C, "idx").Int32Val() ?? -1).ToDictionary(group => group.Key, group => group.First());
-                for (int point = 0; point < points; point++) {
+                // Points beyond the current values come back when the data grows again.
+                foreach (int point in Enumerable.Range(0, points).Concat(stored.Keys.Where(point => points > 0 && point >= points)).ToList()) {
                     if (!stored.TryGetValue(point, out OfficeXmlNode slice)) {
                         slice = series.New(C, "dPt");
-                        slice.With(slice.NewVal(C, "idx", point), slice.NewVal(C, "bubble3D", false));
+                        slice.Append(slice.NewVal(C, "idx", point));
+                        if (series.ChildBoolVal(C, "invertIfNegative") is { } invert) slice.Append(slice.NewVal(C, "invertIfNegative", invert));
+                        slice.Append(slice.NewVal(C, "bubble3D", false));
                         OfficeXmlNode next = series.Children(C, "dPt").ToList().FirstOrDefault(other => other.Child(C, "idx").Int32Val() > point);
-                        slice = next.Exists ? series.InsertBefore(slice, next) : series.AddOrdered(slice, CPieSerView.Order);
+                        slice = next.Exists ? series.InsertBefore(slice, next) : series.AddOrdered(slice, order);
                     }
                     if (series.Child(C, "spPr") is { Exists: true } own) {
                         OfficeXmlNode look = slice.Child(C, "spPr");
@@ -458,7 +467,7 @@ namespace OfficeIMO.Excel {
             if (reference.Attribute("idx") is not ("minor" or "major") || run.Child(A, "latin").Exists) return;
             string font = reference.Attribute("idx") == "major" ? "+mj-" : "+mn-";
             foreach ((string name, string script) in new[] { ("latin", "lt"), ("ea", "ea"), ("cs", "cs") })
-                run.SetOrdered(run.New(A, name).Attr("typeface", font + script), DmlTextCharacterPropertiesView.Order);
+                if (run.Child(A, name).IsNone) run.AddOrdered(run.New(A, name).Attr("typeface", font + script), DmlTextCharacterPropertiesView.Order);
         }
 
         // ---- Default look ---------------------------------------------------------------------------------------

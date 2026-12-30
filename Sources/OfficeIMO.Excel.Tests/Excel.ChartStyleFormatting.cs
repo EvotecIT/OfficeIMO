@@ -216,17 +216,67 @@ public sealed class ExcelChartStyleFormattingTests {
 
     [Fact]
     public void AnAddedSeriesGetsItsOwnColorBesideAChangedOne() {
-        C.ChartSpace space = Save(chart => chart.SetSeriesLineColor(1, OfficeColor.FromRgb(192, 0, 0)).UpdateData(Data(3)), OfficeChartType.ColumnClustered, preset: true);
+        C.ChartSpace space = Save(chart => chart.SetSeriesLineColor(1, OfficeColor.FromRgb(192, 0, 0)).SetSeriesTrendline(1, new OfficeChartTrendline(OfficeChartTrendlineType.Linear)).UpdateData(Data(3)), OfficeChartType.ColumnClustered, preset: true);
 
         Assert.Equal(new[] { "accent1", "accent2", "accent3" }, space.Descendants<C.BarChartSeries>()
             .Select(series => series.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+        Assert.Equal(new[] { "accent2", "accent3" }, space.Descendants<C.Trendline>().Select(line => line.Descendants<A.SchemeColor>().Single().Val!.InnerText));
+    }
+
+    [Fact]
+    public void ColumnsThatVaryInColorGetTheColorsOfTheStyle() {
+        C.ChartSpace space = SaveEdited(native => {
+            native.Descendants<C.VaryColors>().First().Val = true;
+            native.Descendants<C.BarChartSeries>().Last().Remove();
+        });
+
+        Assert.Equal(new[] { "accent1", "accent2", "accent3" }, space.Descendants<C.DataPoint>()
+            .Select(point => point.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+    }
+
+    [Fact]
+    public void OwnFontsOfOtherScriptsStay() {
+        C.ChartSpace space = SaveEdited(native => native.Descendants<C.Legend>().Single().AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+            new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(new A.EastAsianFont { Typeface = "MS Gothic" })))), true));
+
+        A.DefaultRunProperties run = space.Descendants<C.Legend>().Single().Descendants<A.DefaultRunProperties>().Single();
+        Assert.Equal("MS Gothic", run.GetFirstChild<A.EastAsianFont>()!.Typeface!.Value);
+        Assert.Equal("+mn-lt", run.GetFirstChild<A.LatinFont>()!.Typeface!.Value);
+    }
+
+    [Fact]
+    public void SlicesOutsideTheDataGetTheColorsOfAnotherPreset() {
+        OfficeChartData Slices(int count) => new(Enumerable.Range(1, count).Select(index => "S" + index).ToArray(), new[] { new OfficeSeries("A", Enumerable.Range(1, count).Select(index => (double)index).ToArray()) });
+        const string names = "xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+        var other = new ExcelChartStylePreset("<cs:chartStyle " + names + " id=\"900\"><cs:dataPoint><cs:lnRef idx=\"0\"/><cs:fillRef idx=\"1\"><cs:styleClr val=\"auto\"/></cs:fillRef><cs:effectRef idx=\"0\"/><cs:fontRef idx=\"minor\"/></cs:dataPoint></cs:chartStyle>",
+            "<cs:colorStyle " + names + " meth=\"cycle\" id=\"11\"><a:schemeClr val=\"accent6\"/></cs:colorStyle>", 900, 11);
+
+        C.ChartSpace space = Save(chart => chart.UpdateData(Slices(2)).ApplyStylePreset(other).UpdateData(Slices(3)), OfficeChartType.Pie, preset: true);
+
+        Assert.Equal(new[] { "accent6", "accent6", "accent6" }, space.Descendants<C.DataPoint>().Select(slice => slice.Descendants<A.SchemeColor>().First().Val!.InnerText));
+    }
+
+    [Fact]
+    public void ClassicWaterfallLabelsGetTheTextOfTheStyle() {
+        using var document = ExcelDocument.Create();
+        document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
+        document.AddSheet("Results").AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Change", new[] { 5D, -2D }) }),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, UseClassicChart = true });
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        C.DataLabel[] labels = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.DataLabel>().ToArray();
+
+        Assert.True(labels.Length >= 2);
+        Assert.All(labels, label => Assert.Equal(900, label.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value));
     }
 
     [Fact]
     public void ARefusedChangeKeepsTheLookOfTheSlices() {
         C.ChartSpace space = Save(chart => Assert.ThrowsAny<Exception>(() => chart.SetSeriesErrorBars(0, new OfficeChartErrorBars(OfficeChartErrorBarValueType.Fixed))), OfficeChartType.Pie, preset: true);
 
-        Assert.All(space.Descendants<C.DataPoint>(), slice => Assert.Single(slice.GetFirstChild<C.ChartShapeProperties>()!.Elements<A.SolidFill>()));
+        Assert.Equal(new[] { "accent1", "accent2", "accent3" }, space.Descendants<C.DataPoint>()
+            .Select(slice => slice.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
     }
 
     [Fact]
@@ -242,6 +292,7 @@ public sealed class ExcelChartStyleFormattingTests {
         Assert.Equal("C00000", line.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal(50800, line.Width!.Value);
         Assert.Equal(A.PresetLineDashValues.Dash, line.GetFirstChild<A.PresetDash>()!.Val!.Value);
+        Assert.Equal(2, space.Descendants<C.Marker>().Count());
         Assert.All(space.Descendants<C.Marker>(), marker => {
             Assert.Equal((byte)9, marker.Size!.Val!.Value);
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
@@ -269,6 +320,20 @@ public sealed class ExcelChartStyleFormattingTests {
 
     private static OfficeChartData Data(int series) => new(new[] { "1", "2", "3" },
         Enumerable.Range(1, series).Select(index => new OfficeSeries("Series " + index, new[] { index * 2D, index * 3D, index + 4D })).ToArray());
+
+    // Changes the XML of a column chart without a preset, applies the preset and returns what is saved.
+    private static C.ChartSpace SaveEdited(Action<C.ChartSpace> edit) {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, Data(2), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Results" });
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorksheetParts
+            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!));
+        edited["Results"].Charts.Single().ApplyStylePreset();
+        using var stream = new MemoryStream();
+        edited.Save(stream);
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(saved).Select(error => error.Path?.XPath + ": " + error.Description));
+        return (C.ChartSpace)saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!.CloneNode(true);
+    }
 
     private static C.ChartSpace Save(Action<ExcelChart> edit, OfficeChartType type, bool preset) {
         using var document = ExcelDocument.Create();

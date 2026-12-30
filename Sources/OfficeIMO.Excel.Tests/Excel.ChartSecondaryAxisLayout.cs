@@ -215,6 +215,26 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     }
 
     [Fact]
+    public void LogarithmicAxis_WithBlanksAsZeroIsStillDrawn() {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Count", new[] { 1000d, 1005d, 1010d }) }),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = EditChart(document, native => {
+            C.ValueAxis axis = native.Descendants<C.ValueAxis>().Single();
+            axis.Scaling!.AddChild(new C.LogBase { Val = 10D }, true);
+            axis.AddChild(new C.MajorUnit { Val = 5D }, true);
+            C.Values values = native.Descendants<C.Values>().Single();
+            values.RemoveAllChildren();
+            values.Append(new C.NumberLiteral(new C.FormatCode("General"), new C.PointCount { Val = 3 },
+                new C.NumericPoint(new C.NumericValue("1000")) { Index = 0 }, new C.NumericPoint(new C.NumericValue("1010")) { Index = 2 }));
+            native.Descendants<C.DisplayBlanksAs>().Single().Val = C.DisplayBlanksAsValues.Zero;
+        });
+
+        OfficeImageExportResult image = edited["Results"].Range("A1:J20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported);
+    }
+
+    [Fact]
     public void ValueAxisText_OfARadarDoesNotReachTheCategories() {
         using var document = ExcelDocument.Create();
         var chart = document.AddSheet("Results").AddChart(OfficeChartType.Radar, new OfficeChartData(new[] { "Alpha", "Beta", "Gamma" },
