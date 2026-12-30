@@ -88,10 +88,10 @@ internal static class WordStreamedBodyText {
         internal int BoxEnd { get; set; }
 
         /// <summary>
-        /// The open fields of the current paragraph: where the result of a check box starts and the text box end before it, or -1 for
-        /// another field.
+        /// The open fields of the current paragraph: where the result of a check box or drop-down starts, how much text shows its
+        /// choice before that, and the text box end before it, or -1 for another field.
         /// </summary>
-        internal List<(int Start, int BoxEnd)> Fields { get; set; } = new();
+        internal List<(int Start, int Choice, int BoxEnd)> Fields { get; set; } = new();
 
         /// <summary>Field state of the document story, which spans body paragraphs and table cells.</summary>
         internal ParagraphState BodyFields { get; } = new();
@@ -407,6 +407,7 @@ internal static class WordStreamedBodyText {
             }
             if (!closed) return context.Decline("unclosed paragraph");
         }
+        CloseFields(context, builder);
         // The model keeps an empty paragraph, a lone run or properties, and properties followed by one run as they are.
         bool kept = !canDrop || children == 0 || hasPart
             || fieldPartDepth > 0 && (builder.Length > 0 || context.NoteReferences.Count > noteMark)
@@ -539,40 +540,68 @@ internal static class WordStreamedBodyText {
         return null;
     }
 
-    // Whether the form field that starts at this mark is a ticked check box, or null when it is no check box.
-    private static bool? ReadLegacyCheckBox(OfficeXmlPullReader reader) {
+    // What WordReaderText.ReadLegacyFormField returns for the form field that starts at this mark.
+    private static string? ReadLegacyFormField(OfficeXmlPullReader reader) {
         if (reader.IsEmptyElement) return null;
         OfficeXmlPullReader ahead = reader.Fork();
         int depth = ahead.Depth;
-        bool? set = null, byDefault = null;
-        bool box = false;
+        bool box = false, inBox = false;
+        bool? ticked = null, tickedByDefault = null;
+        string? chosen = null, chosenByDefault = null;
+        List<string?>? entries = null;
         while (ahead.Read() && !(ahead.NodeKind == OfficeXmlNodeKind.EndElement && ahead.Depth == depth)) {
             if (ahead.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-            if (ahead.Depth <= depth + 2) {
-                bool leads = ahead.NamespaceId == W && ahead.LocalNameEquals(ahead.Depth == depth + 1 ? "ffData" : "checkBox");
-                box |= leads && ahead.Depth == depth + 2;
-                if (!leads) ahead.SkipElement();
+            if (ahead.Depth == depth + 1) {
+                if (ahead.NamespaceId != W || !ahead.LocalNameEquals("ffData")) ahead.SkipElement();
+            } else if (ahead.Depth == depth + 2) {
+                inBox = ahead.NamespaceId == W && ahead.LocalNameEquals("checkBox");
+                box |= inBox;
+                if (inBox) continue;
+                if (ahead.NamespaceId == W && ahead.LocalNameEquals("ddList")) entries ??= new List<string?>();
+                else ahead.SkipElement();
             } else if (ahead.Depth == depth + 3 && ahead.NamespaceId == W) {
-                if (ahead.LocalNameEquals("checked")) set ??= IsOn(ahead);
-                else if (ahead.LocalNameEquals("default")) byDefault ??= IsOn(ahead);
+                if (inBox) {
+                    if (ahead.LocalNameEquals("checked")) ticked ??= IsOn(ahead);
+                    else if (ahead.LocalNameEquals("default")) tickedByDefault ??= IsOn(ahead);
+                    continue;
+                }
+                string? value = ahead.TryGetAttribute(W, "val", out string text) ? text : null;
+                if (ahead.LocalNameEquals("listEntry")) entries!.Add(value);
+                else if (ahead.LocalNameEquals("result")) chosen ??= value;
+                else if (ahead.LocalNameEquals("default")) chosenByDefault ??= value;
             }
         }
-        return box ? set ?? byDefault ?? false : null;
+        if (box) return WordReaderText.CheckBoxText(ticked ?? tickedByDefault ?? false);
+        return entries == null ? null : WordReaderText.SelectEntry(entries, chosen, chosenByDefault);
     }
 
-    // Reads a field character as WordReaderText does: a check box shows its state, and the result the field stores goes when the
-    // field ends in the same paragraph.
+    // Reads a field character as WordReaderText does: a check box shows its state and a drop-down its choice, and the result
+    // the field stores goes when the field ends in the same paragraph.
     private static void AppendFieldMark(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, bool visible) {
         if (!reader.TryGetAttribute(W, "fldCharType", out string mark)) return;
         if (mark == "begin") {
-            bool? state = visible ? ReadLegacyCheckBox(reader) : null;
-            if (state is bool ticked) AppendCheckBox(builder, ticked);
-            context.Fields.Add((state.HasValue ? builder.Length : -1, context.BoxEnd));
+            string? shown = visible ? ReadLegacyFormField(reader) : null;
+            foreach (char character in shown ?? string.Empty) builder.Append(character);
+            context.Fields.Add((shown != null ? builder.Length : -1, shown?.Length ?? 0, context.BoxEnd));
         } else if (mark == "end" && context.Fields.Count > 0) {
-            (int start, int boxEnd) = context.Fields[context.Fields.Count - 1];
+            (int start, _, int boxEnd) = context.Fields[context.Fields.Count - 1];
             context.Fields.RemoveAt(context.Fields.Count - 1);
             if (start >= 0) RollBack(context, builder, start, boxEnd);
         }
+    }
+
+    // Does what WordReaderText does at the end of a paragraph with fields that end in a later one.
+    private static void CloseFields(Context context, OfficeCharBuffer builder) {
+        for (int index = context.Fields.Count - 1; index >= 0; index--) {
+            (int start, int choice, _) = context.Fields[index];
+            if (start < 0 || start >= builder.Length) continue;
+            (int from, int count) = WordReaderText.FindRepeatedChoice(new string(builder.Chars, start - choice, builder.Length - start + choice), choice);
+            if (count == 0) continue;
+            from += start - choice;
+            builder.Remove(from, count);
+            if (context.BoxEnd >= from + count) context.BoxEnd -= count;
+        }
+        context.Fields.Clear();
     }
 
     // Takes back text, with the text box end it moved. The end of a check box field may already have taken back more.
@@ -833,9 +862,10 @@ internal static class WordStreamedBodyText {
                     return AppendVisibleRun(reader, context, builder);
                 case "p":
                     BreakLine(builder);
-                    List<(int Start, int BoxEnd)> outerFields = context.Fields;
-                    context.Fields = new List<(int Start, int BoxEnd)>();
+                    List<(int Start, int Choice, int BoxEnd)> outerFields = context.Fields;
+                    context.Fields = new List<(int Start, int Choice, int BoxEnd)>();
                     if (!AppendVisibleChildren(reader, context, builder)) return false;
+                    CloseFields(context, builder);
                     context.Fields = outerFields;
                     return true;
                 case "txbxContent":

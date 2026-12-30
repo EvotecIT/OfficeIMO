@@ -443,6 +443,27 @@ public sealed class OfficeDocumentAsset {
     public int? Height { get; set; }
 
     /// <summary>
+    /// What the document hides at the edges of the image. The payload stays the whole image, but its text is recognized
+    /// only in the visible part.
+    /// </summary>
+    internal OfficeImageSourceCrop Crop { get; set; }
+
+    /// <summary>The crop in JSON, which leaves out the binary image but lets a reader of it restore the image and its visible part.</summary>
+    [JsonInclude]
+    [JsonPropertyName("crop")]
+    internal OfficeDocumentAssetCrop? TransportCrop {
+        get => Crop.HasCrop ? new OfficeDocumentAssetCrop { Left = Crop.Left, Top = Crop.Top, Right = Crop.Right, Bottom = Crop.Bottom } : null;
+        set => Crop = value == null ? default : OfficeImageSourceCrop.FromClampedFractions(value.Left, value.Top, value.Right, value.Bottom);
+    }
+
+    /// <summary>
+    /// Whether the orientation that a camera recorded tells how the photo is seen. A page or slide places its pictures itself.
+    /// </summary>
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    internal bool UsesRecordedOrientation { get; set; }
+
+    /// <summary>
     /// Asset byte length when known.
     /// </summary>
     [System.Text.Json.Serialization.JsonPropertyName("lengthBytes")]
@@ -664,6 +685,9 @@ public sealed class OfficeDocumentOcrCandidate {
     /// </summary>
     public string Kind { get; set; } = string.Empty;
 
+    /// <summary>The place among the candidates of the document before any of them was recognized, when that is known.</summary>
+    internal int? Order { get; set; }
+
     /// <summary>
     /// Human-readable reason why OCR should be considered.
     /// </summary>
@@ -774,3 +798,10 @@ public enum OfficeDocumentDiagnosticCategory {
     Adapter
 }
 
+/// <summary>The fractions of an image that the document hides at each edge, as JSON holds them.</summary>
+internal sealed class OfficeDocumentAssetCrop {
+    public double Left { get; set; }
+    public double Top { get; set; }
+    public double Right { get; set; }
+    public double Bottom { get; set; }
+}

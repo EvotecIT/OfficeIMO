@@ -47,8 +47,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const uint MinimumVersion = 120000;
 
         /// <summary>
-        /// A Metadata part with everything <paramref name="source"/> holds, the block of <see cref="CreatedIndex"/> when a new
-        /// part has a <paramref name="dynamicArray"/>, and a value-metadata block for each of <paramref name="richValues"/>.
+        /// A Metadata part with everything <paramref name="source"/> holds, another cell-metadata block for a
+        /// <paramref name="dynamicArray"/>, and a value-metadata block for each of <paramref name="richValues"/>.
         /// </summary>
         internal static byte[] Create(bool dynamicArray, IReadOnlyList<uint> richValues, IReadOnlyList<XlsbRecord>? source = null) {
             var records = source?.Select(static record => (record.Type, Data: record.Data)).ToList()
@@ -128,8 +128,14 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         /// order, the zero-based rich value it names, or null when it names none. A part with missing boundaries, wrong counts or
         /// references to entries it doesn't have is damaged and throws; the blocks read before that stay added.
         /// </summary>
+        /// <param name="records">The records of the part.</param>
+        /// <param name="options">The limits for its strings.</param>
+        /// <param name="dynamicArrays">Receives the blocks that mark a dynamic array.</param>
+        /// <param name="richValues">Receives the rich values.</param>
+        /// <param name="cellBlocks">The number of cell-metadata blocks.</param>
         /// <returns>Whether a value-metadata block names something besides a rich value, such as a cube value.</returns>
-        internal static bool Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
+        internal static bool Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues, out uint cellBlocks) {
+            cellBlocks = 0U;
             if (records.Count < 2 || records[0].Type != BrtBeginMetadata || records[records.Count - 1].Type != BrtEndMetadata) throw Damaged("has no boundaries");
             var typeNames = new List<string>();
             var dynamicValues = new HashSet<uint>();
@@ -176,6 +182,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         uint kind = cursor.ReadUInt32();
                         if (!kinds.Add(kind)) throw Damaged("repeats a collection");
                         inCellBlocks = kind == 1U;
+                        if (inCellBlocks) cellBlocks = declared;
                         break;
                     case BrtMdb:
                         CountEntry(BrtEndEsmdb);

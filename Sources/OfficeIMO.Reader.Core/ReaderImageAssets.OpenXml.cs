@@ -26,8 +26,8 @@ internal sealed class ReaderImageAssets {
         }
     }
 
-    internal void Add(Uri partName, string contentType, string relationshipId, Func<Stream> openRead,
-        string? altText, string? title, int? slideNumber = null, int? sheetNumber = null, string? sheetName = null) {
+    internal OfficeDocumentAsset Add(Uri partName, string contentType, string relationshipId, Func<Stream> openRead,
+        string? altText, string? title, OfficeImageSourceCrop crop, int? slideNumber = null, int? sheetNumber = null, string? sheetName = null) {
         if (_options.MaxOpenXmlImageAssets is int max && _assets.Count >= max) {
             throw ReaderLimit.Document("MaxOpenXmlImageAssets", _options.MaxOpenXmlImageAssets, FormattableString.Invariant(
                 $"OpenXML image asset extraction exceeds MaxOpenXmlImageAssets ({_assets.Count + 1} > {max})."));
@@ -38,7 +38,7 @@ internal sealed class ReaderImageAssets {
         if (slideNumber.HasValue) stem += "-slide-" + slideNumber.Value.ToString("D4", CultureInfo.InvariantCulture);
         if (sheetNumber.HasValue) stem += "-sheet-" + sheetNumber.Value.ToString("D4", CultureInfo.InvariantCulture);
         string assetId = stem + "-image-" + _assets.Count.ToString("D4", CultureInfo.InvariantCulture);
-        _assets.Add(new OfficeDocumentAsset {
+        var asset = new OfficeDocumentAsset {
             Id = assetId,
             Kind = "image",
             MediaType = contentType,
@@ -48,6 +48,7 @@ internal sealed class ReaderImageAssets {
             Title = OptionalText(title),
             Width = payload.Width,
             Height = payload.Height,
+            Crop = crop,
             Length = payload.Bytes.Length,
             PayloadHash = payload.Hash,
             PayloadBytes = payload.Bytes,
@@ -55,7 +56,9 @@ internal sealed class ReaderImageAssets {
             Location = new ReaderLocation {
                 Path = _sourceName, Slide = slideNumber, Sheet = sheetName, SourceBlockKind = "image", BlockAnchor = assetId
             }
-        });
+        };
+        _assets.Add(asset);
+        return asset;
     }
 
     internal static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

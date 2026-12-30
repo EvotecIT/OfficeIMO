@@ -18,6 +18,9 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     /// <see cref="OfficeImageFormat.Unknown"/> for a picture type RTF readers may not recognize.</summary>
     public OfficeImageFormat Format { get; set; }
 
+    /// <summary>Whether a tracked change deleted the picture when it was read.</summary>
+    internal bool IsDeleted { get; set; }
+
     /// <summary>Returns a copy of the encoded image bytes.</summary>
     public byte[] ToBytes() => (byte[])Data.Clone();
 

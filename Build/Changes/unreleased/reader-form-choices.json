@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "The Reader shows the chosen entry of drop-down form fields in Word files, which it left out before.",
+  "pr": 5183
+}

@@ -262,20 +262,9 @@ public static partial class WordOdtConverterExtensions {
 
     /// <summary>Reads what a form control shows on the page.</summary>
     private static string ReadControlText(XElement control) {
-        XNamespace form = OdfNamespaces.Form;
-        string? Value(string name) => (string?)control.Attribute(form + name);
-        bool Is(XElement element, string name) => OdfBoolean.ReadCompatible((string?)element.Attribute(form + name), false);
-        string? text = control.Name.LocalName switch {
-            "text" or "textarea" or "formatted-text" or "number" or "date" or "time" or "combobox" or "file" => Value("current-value") ?? Value("value") ??
-                (control.Elements(OdfNamespaces.Text + "p").Any() ? OdfTextCodec.ReadJoined(control.Elements(OdfNamespaces.Text + "p")) : null),
-            "button" or "fixed-text" or "frame" => Value("label"),
-            "checkbox" => ((Value("current-state") ?? Value("state")) == "checked" ? "\u2612 " : "\u2610 ") + Value("label"),
-            "radio" => (Is(control, control.Attribute(form + "current-selected") != null ? "current-selected" : "selected") ? "\u25C9 " : "\u25CB ") + Value("label"),
-            "listbox" => string.Join(", ", control.Elements(form + "option")
-                .Where(option => Is(option, option.Attribute(form + "current-selected") != null ? "current-selected" : "selected"))
-                .Select(option => (string?)option.Attribute(form + "label") ?? (string?)option.Attribute(form + "value"))),
-            _ => null
-        };
+        string? text = control.Name.LocalName == "listbox"
+            ? string.Join(", ", control.Elements(OdfNamespaces.Form + "option").Select(OdfTextOutsideBlocks.ReadFormField).Where(static option => option != null))
+            : OdfTextOutsideBlocks.ReadFormField(control);
         return text?.Trim() ?? string.Empty;
     }
 }

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -17,6 +18,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorksheetGeometryMarkup.WriteBeforeGrid(worksheet, source, tabSelected);
             XlsbWorksheetMarkup.Append(worksheet, "sheetData");
             if (source.Protection != null) XlsbWorksheetProtectionProjector.Apply(worksheet, source.Protection);
+            WriteFeatures(worksheet, source, XlsbProtectedRangeCodec.ElementName);
             if (source.AutoFilter != null) XlsbWorksheetAutoFilterProjector.Append(worksheet, source.AutoFilter);
             WriteFeatures(worksheet, source, "sortState");
             XlsbWorksheetGeometryMarkup.WriteMerges(worksheet, source.MergedRanges);

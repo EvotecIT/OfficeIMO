@@ -27,6 +27,8 @@ namespace OfficeIMO.Excel {
 
         private bool TrySetDeferredWorkbookThemeXml(string themeXml) => TryEditOwnedPackage((package, workbookPartName) => {
             WriteOwnedTheme(package, workbookPartName, Encoding.UTF8.GetBytes(themeXml));
+            OfficeXmlTree workbook = package.GetXml(workbookPartName);
+            ClearDefaultThemeVersion(new OfficeXmlNode(workbook, workbook.Root));
             EnsureOwnedDefaultStyles(package, workbookPartName);
             return true;
         }, canRewriteAsTabular: true, preserveCalculationChain: true);

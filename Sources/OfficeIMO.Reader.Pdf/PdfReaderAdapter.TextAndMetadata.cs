@@ -27,11 +27,11 @@ internal static partial class PdfReaderAdapter {
             IReadOnlyList<string> documentParts = DocumentReaderEngine.SplitAdapterProjection(documentText, options.MaxChars);
             for (int index = 0; index < documentParts.Count; index++) {
                 token.ThrowIfCancellationRequested();
-                yield return EnrichChunk(new ReaderChunk {
+                yield return source.Enrich(new ReaderChunk {
                     Id = "pdf-document-text-" + index.ToString("D4", CultureInfo.InvariantCulture),
                     Kind = ReaderInputKind.Pdf, Text = documentParts[index], ContinuesPreviousChunk = index > 0,
                     Location = new ReaderLocation { Path = source.Path, SourceBlockIndex = 0, SourceBlockKind = "document", BlockAnchor = "document" }
-                }, source, options.ComputeHashes);
+                }, options.ComputeHashes);
             }
             yield break;
         }
@@ -44,11 +44,11 @@ internal static partial class PdfReaderAdapter {
             for (int index = 0; index < parts.Count; index++) {
                 token.ThrowIfCancellationRequested();
                 string anchor = "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture);
-                yield return EnrichChunk(new ReaderChunk {
+                yield return source.Enrich(new ReaderChunk {
                     Id = "pdf-text-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-part-" + index.ToString("D4", CultureInfo.InvariantCulture),
                     Kind = ReaderInputKind.Pdf, Text = parts[index], ContinuesPreviousChunk = index > 0,
                     Location = BuildLocation(source, page.PageNumber, selectionIndex, "page", anchor)
-                }, source, options.ComputeHashes);
+                }, options.ComputeHashes);
             }
         }
     }

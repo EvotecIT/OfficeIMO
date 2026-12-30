@@ -162,14 +162,9 @@ internal sealed class WordImageOptimizationInventory {
     }
 
     private static bool TryVmlCrop(OfficeXmlNode image, string name, out double value) {
-        string? text = image.Attribute(name);
         value = 0;
-        if (string.IsNullOrEmpty(text)) return true;
-        bool fixedPoint = text!.EndsWith("f", StringComparison.OrdinalIgnoreCase);
-        if (fixedPoint) text = text.Substring(0, text.Length - 1);
-        if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) return false;
-        if (fixedPoint) value /= 65536D;
-        return value >= 0 && value < 1;
+        string? text = image.Attribute(name);
+        return string.IsNullOrEmpty(text) || WordVmlImageGeometry.TryReadFraction(text!, out value) && value >= 0 && value < 1;
     }
 
     private static bool TryPixels(double inches, double dpi, out int pixels) {

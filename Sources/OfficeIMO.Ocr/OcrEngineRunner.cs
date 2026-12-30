@@ -223,7 +223,16 @@ public static partial class OcrEngineRunner {
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        throw new OcrEngineTimeoutException(engineId, timeout, invocation.HasStarted);
+        throw new OcrEngineTimeoutException(engineId, timeout, invocation.HasStarted) { Settlement = SettleAsync(providerTask, invocation.CancellationTask) };
+    }
+
+    /// <summary>Ends when a call that timed out has stopped, whatever its outcome.</summary>
+    private static async Task SettleAsync(Task providerTask, Task? cancellationTask) {
+        try {
+            await Task.WhenAll(providerTask, cancellationTask ?? Task.CompletedTask).ConfigureAwait(false);
+        } catch (Exception) {
+            // The timeout was reported already.
+        }
     }
 
     private static async Task<OcrResult> AwaitProviderResultAsync(Task<OcrResult> task, CancellationToken cancellationToken) {
@@ -232,7 +241,7 @@ public static partial class OcrEngineRunner {
             throw new OperationCanceledException(cancellationToken);
         }
         catch (CaptureDeadlineException error) {
-            throw new OcrEngineTimeoutException(error.EngineId, error.Timeout, providerCallStarted: true);
+            throw new OcrEngineTimeoutException(error.EngineId, error.Timeout, providerCallStarted: true) { Settlement = Task.CompletedTask };
         }
         catch (Exception error) when (error is not OutOfMemoryException && error is not StackOverflowException) {
             throw new OcrEngineExecutionException(OcrEngineFailureKind.ProviderFailure);
@@ -432,4 +441,7 @@ public sealed class OcrEngineTimeoutException : TimeoutException {
 
     /// <summary>Whether the provider method had started before the timeout expired.</summary>
     public bool ProviderCallStarted { get; }
+
+    /// <summary>Ends when the call that timed out has stopped, or null when it never started.</summary>
+    internal Task? Settlement { get; set; }
 }

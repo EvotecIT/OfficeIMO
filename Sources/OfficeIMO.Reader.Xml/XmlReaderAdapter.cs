@@ -13,7 +13,7 @@ internal static partial class XmlReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(path, effectiveReaderOptions.ComputeHashes);
+        var source = ReaderSource.FromPath(path, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         foreach (var chunk in Read(fs, source, effectiveReaderOptions, xmlOptions, cancellationToken)) {
@@ -30,11 +30,10 @@ internal static partial class XmlReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var options = Normalize(xmlOptions);
-        var sourcePath = BuildLogicalSourcePath(sourceName, "document.xml");
-        return Read(stream, new SourceMetadata { Path = sourcePath, SourceId = BuildSourceId(sourcePath) }, effectiveReaderOptions, options, cancellationToken);
+        return Read(stream, ReaderSource.FromName(sourceName, "document.xml", effectiveReaderOptions), effectiveReaderOptions, options, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderXmlOptions? xmlOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(Stream stream, ReaderSource source, ReaderOptions effectiveReaderOptions, ReaderXmlOptions? xmlOptions, CancellationToken cancellationToken) {
         var options = Normalize(xmlOptions);
         var sourcePath = source.Path;
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
@@ -42,10 +41,10 @@ internal static partial class XmlReaderAdapter {
             effectiveReaderOptions.MaxInputBytes,
             out var ownsParseStream,
             cancellationToken);
-        UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
 
-        long start = parseStream.Position;
         try {
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
+            long start = parseStream.Position;
             List<StructuredRow>? rows = null;
             string? parseError = null;
             try {
@@ -54,7 +53,7 @@ internal static partial class XmlReaderAdapter {
                 parseError = "XML parse error: " + ex.GetType().Name + ".";
             }
             if (parseError != null) {
-                yield return EnrichChunk(BuildWarningChunk(sourcePath, "xml-warning-0000", parseError), source, effectiveReaderOptions.ComputeHashes);
+                yield return source.Enrich(BuildWarningChunk(sourcePath, "xml-warning-0000", parseError), effectiveReaderOptions.ComputeHashes);
                 parseStream.Position = start;
                 ReaderOptions textOptions = effectiveReaderOptions;
                 if (textOptions.TextEncoding == null && DetectEncoding(parseStream) is { } encoding) {
@@ -63,12 +62,12 @@ internal static partial class XmlReaderAdapter {
                 }
                 parseStream.Position = start;
                 foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, sourcePath, ReaderInputKind.Xml, "xml", textOptions, cancellationToken)) {
-                    yield return EnrichChunk(chunk, source, effectiveReaderOptions.ComputeHashes);
+                    yield return source.Enrich(chunk, effectiveReaderOptions.ComputeHashes);
                 }
                 yield break;
             }
             if (rows!.Count == 0) {
-                yield return EnrichChunk(BuildWarningChunk(sourcePath, "xml-warning-0001", "XML document does not contain a root element."), source, effectiveReaderOptions.ComputeHashes);
+                yield return source.Enrich(BuildWarningChunk(sourcePath, "xml-warning-0001", "XML document does not contain a root element."), effectiveReaderOptions.ComputeHashes);
                 yield break;
             }
 
@@ -110,7 +109,7 @@ internal static partial class XmlReaderAdapter {
     }
 
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(
-        SourceMetadata source,
+        ReaderSource source,
         IReadOnlyList<StructuredRow> rows,
         ReaderXmlOptions options,
         bool computeHashes,
@@ -145,7 +144,7 @@ internal static partial class XmlReaderAdapter {
                 Truncated = false
             };
 
-            yield return EnrichChunk(new ReaderChunk {
+            yield return source.Enrich(new ReaderChunk {
                 Id = "xml-" + chunkIndex.ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Xml,
                 Location = new ReaderLocation {
@@ -156,7 +155,7 @@ internal static partial class XmlReaderAdapter {
                 Text = BuildPlain(slice),
                 Markdown = options.IncludeMarkdown ? BuildMarkdown(slice) : null,
                 Tables = new[] { table }
-            }, source, computeHashes);
+            }, computeHashes);
 
             index += take;
             chunkIndex++;
@@ -298,164 +297,6 @@ internal static partial class XmlReaderAdapter {
         return normalized;
     }
 
-    private static string BuildLogicalSourcePath(string? sourceName, string defaultName) {
-        if (sourceName != null) {
-            var trimmedSourceName = sourceName.Trim();
-            if (trimmedSourceName.Length > 0) {
-                return trimmedSourceName;
-            }
-        }
-
-        return defaultName;
-    }
-
-    private static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
-        ArgumentNullException.ThrowIfNull(chunk);
-        ArgumentNullException.ThrowIfNull(source);
-
-        chunk.SourceId ??= source.SourceId;
-        chunk.SourceHash ??= source.SourceHash;
-        chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLength ??= source.Length;
-        if (!chunk.TokenEstimate.HasValue) {
-            chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        }
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
-        }
-
-        return chunk;
-    }
-
-    private static int EstimateTokenCount(string? text) {
-        var safeText = text ?? string.Empty;
-        if (safeText.Length == 0) return 0;
-        return Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    private static string ComputeChunkHash(ReaderChunk chunk) => DocumentReaderEngine.ComputeChunkHash(chunk);
-
-    private static SourceMetadata BuildSourceMetadataFromPath(string path, bool computeHash) {
-        var normalizedPath = NormalizePathForId(path);
-        var sourceId = BuildSourceId(normalizedPath);
-
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        return new SourceMetadata {
-            Path = path,
-            SourceId = sourceId,
-            SourceHash = computeHash ? TryComputeFileSha256(path) : null,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    private static void UpdateSourceMetadataFromSeekableStream(SourceMetadata source, Stream stream, bool computeHash) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(stream);
-
-        try {
-            if (stream.CanSeek) {
-                source.Length = stream.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        if (computeHash) {
-            source.SourceHash ??= TryComputeStreamSha256(stream);
-        }
-    }
-
-    private static string? TryComputeFileSha256(string path) {
-        try {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(fs);
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryComputeStreamSha256(Stream stream) {
-        if (stream == null || !stream.CanSeek) return null;
-
-        long position;
-        try {
-            position = stream.Position;
-        } catch {
-            return null;
-        }
-
-        try {
-            stream.Position = 0;
-            var hash = ComputeSha256Hex(stream);
-            stream.Position = position;
-            return hash;
-        } catch {
-            try {
-                stream.Position = position;
-            } catch {
-                // ignore
-            }
-
-            return null;
-        }
-    }
-
-    private static string ComputeSha256Hex(string value) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
-        var hash = sha.ComputeHash(bytes);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(Stream stream) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(stream);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var sb = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-
-        return sb.ToString();
-    }
-
-    private static string BuildSourceId(string sourceKey) {
-        var normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar == '\\') {
-            normalized = normalized.ToLowerInvariant();
-        }
-
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    private static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-
-        string fullPath;
-        try {
-            fullPath = Path.GetFullPath(path);
-        } catch {
-            fullPath = path;
-        }
-
-        return fullPath.Replace('\\', '/');
-    }
-
     private sealed class StructuredRow {
         public StructuredRow(string path, string type, string value) {
             Path = path;
@@ -466,13 +307,5 @@ internal static partial class XmlReaderAdapter {
         public string Path { get; }
         public string Type { get; }
         public string Value { get; }
-    }
-
-    private sealed class SourceMetadata {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
     }
 }

@@ -23,6 +23,8 @@ internal static class OdfNamespaces {
     internal static readonly XNamespace Smil = "urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0";
     internal static readonly XNamespace Script = "urn:oasis:names:tc:opendocument:xmlns:script:1.0";
     internal static readonly XNamespace Form = "urn:oasis:names:tc:opendocument:xmlns:form:1.0";
+    /// <summary>Word form fields that LibreOffice keeps in the text.</summary>
+    internal static readonly XNamespace Field = "urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0";
     internal static readonly XNamespace CalcExt = "urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0";
     internal static readonly XNamespace LoExt = "urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0";
 }

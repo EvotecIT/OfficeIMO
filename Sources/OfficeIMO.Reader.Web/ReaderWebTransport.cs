@@ -387,7 +387,7 @@ internal sealed class ReaderWebDownload : IDisposable {
         if (string.IsNullOrWhiteSpace(sourceKey)) {
             throw new InvalidOperationException("The web source key selector returned an empty identity key.");
         }
-        string sourceId = DocumentReaderEngine.BuildPortableSourceId("web:" + sourceKey);
+        string sourceId = ReaderSource.IdForKey("web:" + sourceKey);
         foreach (ReaderChunk chunk in result.Chunks) {
             chunk.Id = sourceId + ":" + chunk.Id;
         }

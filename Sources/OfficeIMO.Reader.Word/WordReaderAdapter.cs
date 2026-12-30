@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Reader.FormatInternals;
 using OfficeIMO.Reader.Internal.IO;
 using OfficeIMO.Word;
@@ -130,8 +131,10 @@ internal static class WordReaderAdapter {
         }
         IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var chunks = new List<ReaderChunk>(snapshot.Sections.Sum(static section => section.Elements.Count));
+        var places = new WordPicturePlaces();
         IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : WordImageAssets.Collect(
-            document, sourceName, readerOptions, options.IncludeFootnotes, cancellationToken);
+            document, sourceName, readerOptions, options.IncludeFootnotes, places, cancellationToken);
+        List<PictureMark>? marks = places.HasPictures ? new() : null;
         string chunkIdPrefix = "word:" + Path.GetFileName(sourceName) + ":";
         string blockIdPrefix = chunkIdPrefix + "b";
         var representations = new List<ParagraphRepresentation>();
@@ -152,6 +155,8 @@ internal static class WordReaderAdapter {
                         headings.Enter(level, paragraph.Text);
                     IReadOnlyList<string>? projectionWarnings = null;
                     representations.Clear();
+                    marks?.Clear();
+                    int firstChunk = chunks.Count;
                     if (lean) BuildPlainParagraphRepresentations(paragraph, readerOptions.MaxChars, representations);
                     else BuildParagraphRepresentations(
                         paragraph,
@@ -159,6 +164,7 @@ internal static class WordReaderAdapter {
                         ref imageIndex,
                         readerOptions.MaxChars,
                         representations,
+                        marks,
                         out projectionWarnings);
                     int representationIndex = 0;
                     foreach (ParagraphRepresentation representation in representations) {
@@ -182,6 +188,13 @@ internal static class WordReaderAdapter {
                         blockIndex++;
                         representationIndex++;
                     }
+                    if (marks != null) {
+                        places.AddParagraph(paragraph, chunks.Count > 0 ? chunks[chunks.Count - 1] : null, richBlockIndex);
+                        foreach (PictureMark mark in marks) {
+                            places.AddRunPicture(mark.Node, new WordPicturePlaces.RunPlace(chunks[firstChunk + mark.Part], mark.Text, mark.Markdown,
+                                richBlockIndex, mark.BlockOffset, paragraph.Text?.Length ?? 0));
+                        }
+                    }
                 } else if (block is WordTableInfo table) {
                     ReaderTable readerTable = MapTable(
                         table,
@@ -203,6 +216,10 @@ internal static class WordReaderAdapter {
                         Warnings = Combine(blockIndex == 0 ? legacyWarnings : null, WordTableWarnings(readerTable, markdown, readerOptions.MaxChars))
                     });
                     blockIndex++;
+                    if (marks != null) {
+                        foreach (WordParagraphInfo cellParagraph in WordRichMapping.EnumerateWordParagraphs(new[] { table }))
+                            places.AddParagraph(cellParagraph, chunks[chunks.Count - 1], richBlockIndex);
+                    }
                 }
                 richBlockIndex++;
             }
@@ -217,6 +234,7 @@ internal static class WordReaderAdapter {
                 }
             }
         }
+        places.Apply();
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateResultToEnrich(
             chunks.ToArray(),
             ReaderInputKind.Word,
@@ -252,11 +270,13 @@ internal static class WordReaderAdapter {
         ref int imageIndex,
         int maxChars,
         List<ParagraphRepresentation> result,
+        List<PictureMark>? pictures,
         out IReadOnlyList<string>? warnings) {
         int limit = Math.Max(256, maxChars);
         var fragments = new List<ParagraphRepresentation>();
         var warningList = new List<string>();
         string prefix = string.Empty;
+        int textLength = 0;
         if (paragraph.AuthoredHeadingLevel is int level) prefix = new string('#', Math.Min(level, 6)) + " ";
         else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? "1. " : "- ";
 
@@ -318,6 +338,10 @@ internal static class WordReaderAdapter {
                 prefix = string.Empty;
                 imageIndex++;
             }
+            if (pictures != null) {
+                foreach (WordPositionedImageSnapshot image in run.PositionedImages) MarkPicture(image, firstRunFragmentIndex, textLength, runText.Length);
+            }
+            textLength += runText.Length;
         }
 
         if (fragments.Count == 0) {
@@ -340,7 +364,24 @@ internal static class WordReaderAdapter {
 
         if (prefix.Length > 0) AddAtomicMarkdownFragment(fragments, prefix, limit, warningList);
         warnings = warningList.Count == 0 ? null : warningList.Distinct(StringComparer.Ordinal).ToArray();
-        CombineParagraphFragments(fragments, limit, result);
+        CombineParagraphFragments(fragments, limit, result, pictures);
+        if (textLength != (paragraph.Text?.Length ?? 0)) {
+            // The paragraph holds other text than its runs, so their offsets do not count in it.
+            for (int index = 0; index < pictures?.Count; index++) pictures[index] = pictures[index] with { BlockOffset = -1 };
+        }
+
+        // Finds the part of the run that a picture stands in or next to.
+        void MarkPicture(WordPositionedImageSnapshot image, int firstFragment, int runStart, int runLength) {
+            if (image.Image.Source == null || firstFragment >= fragments.Count) return;
+            int offset = image.Offset, fragment = firstFragment;
+            while (fragment < fragments.Count - 1 && offset > fragments[fragment].Text.Length) offset -= fragments[fragment++].Text.Length;
+            ParagraphRepresentation part = fragments[fragment];
+            int start = offset == 0 ? 0 : part.Markdown.IndexOf(part.Text, StringComparison.Ordinal);
+            // Text that Markdown writes differently stays together.
+            offset = start < 0 ? part.Text.Length : Math.Min(offset, part.Text.Length);
+            int markdown = offset == part.Text.Length ? part.Markdown.Length : start + offset;
+            pictures!.Add(new PictureMark(image.Image.Source.OccurrenceNode, fragment, offset, markdown, runStart + Math.Min(image.Offset, runLength)));
+        }
     }
 
     private static string RenderRunText(WordRunInfo run, string sourceText, bool renderHyperlink) {
@@ -423,7 +464,7 @@ internal static class WordReaderAdapter {
         fragments[lastIndex] = new ParagraphRepresentation(source.Text, combinedMarkdown);
     }
 
-    private static void CombineParagraphFragments(List<ParagraphRepresentation> fragments, int limit, List<ParagraphRepresentation> combined) {
+    private static void CombineParagraphFragments(List<ParagraphRepresentation> fragments, int limit, List<ParagraphRepresentation> combined, List<PictureMark>? pictures) {
         if (fragments.Count == 0) return;
         if (fragments.Count == 1) {
             if (fragments[0].Text.Length > 0 || fragments[0].Markdown.Length > 0) combined.Add(fragments[0]);
@@ -431,7 +472,9 @@ internal static class WordReaderAdapter {
         }
         var text = new StringBuilder();
         var markdown = new StringBuilder();
-        foreach (ParagraphRepresentation fragment in fragments) {
+        int picture = 0;
+        for (int index = 0; index < fragments.Count; index++) {
+            ParagraphRepresentation fragment = fragments[index];
             bool exceedsLimit = text.Length > 0 || markdown.Length > 0
                 ? text.Length + fragment.Text.Length > limit || markdown.Length + fragment.Markdown.Length > limit
                 : false;
@@ -441,6 +484,10 @@ internal static class WordReaderAdapter {
                 markdown.Clear();
             }
 
+            for (; picture < pictures?.Count && pictures[picture].Part == index; picture++) {
+                PictureMark mark = pictures[picture];
+                pictures[picture] = mark with { Part = combined.Count, Text = text.Length + mark.Text, Markdown = markdown.Length + mark.Markdown };
+            }
             text.Append(fragment.Text);
             markdown.Append(fragment.Markdown);
         }
@@ -526,6 +573,9 @@ internal static class WordReaderAdapter {
         warnings[15] = "WORD_SOURCE_WARNINGS_TRUNCATED: Additional source warnings were omitted; only the first 15 are shown.";
         return warnings;
     }
+
+    /// <summary>The place of a picture in a part of its paragraph, and in the text of the paragraph when that is known.</summary>
+    private readonly record struct PictureMark(OfficeXmlNode Node, int Part, int Text, int Markdown, int BlockOffset);
 
     private readonly struct ParagraphRepresentation {
         internal ParagraphRepresentation(string text, string markdown) {

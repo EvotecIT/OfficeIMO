@@ -8,7 +8,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>
 /// The text of a paragraph as the Reader returns it. <see cref="WordParagraph.Text"/> is what an edit replaces, so it leaves
-/// out what the text setter keeps beside the text. This adds those parts: the state of check boxes, the characters of
+/// out what the text setter keeps beside the text. This adds those parts: the state of check boxes, the choice of drop-down form fields, the characters of
 /// <c>w:sym</c> symbols and the words of grouped shapes, with each text box and each of its paragraphs on lines of their own.
 /// </summary>
 /// <remarks><see cref="WordStreamedBodyText"/> reads the same text without the model.</remarks>
@@ -21,8 +21,9 @@ internal sealed class WordReaderText {
     // Where the text of each run starts, in order; it goes up to the start of the next one.
     private readonly List<(WordRunInfo? Run, int Start)> _runs = new();
     private int _boxEnd = -1;
-    // The open fields of the current paragraph: where the result of a check box starts, or -1 for another field.
-    private List<(int Start, int BoxEnd)> _fields = new();
+    // The open fields of the current paragraph: where the stored result starts of a check box or drop-down and how much text shows
+    // its choice before that, or -1 for another field.
+    private List<(int Start, int Choice, int BoxEnd)> _fields = new();
 
     internal int Length => _text.Length;
 
@@ -50,6 +51,7 @@ internal sealed class WordReaderText {
 
     /// <summary>Returns the text of the paragraph and gives each run its part, once the whole paragraph was read.</summary>
     internal string Complete() {
+        CloseFields();
         // Nothing follows the paragraph's last text box, so its closing line break goes.
         if (_boxEnd == _text.Length && _text[_boxEnd - 1] == '\n') RemoveSince(_boxEnd - 1);
         for (int index = 0; index < _runs.Count; index++) {
@@ -74,21 +76,45 @@ internal sealed class WordReaderText {
         }
     }
 
-    // A check box shows its state, and the result the field stores goes when the field ends in the same paragraph.
+    // A check box shows its state and a drop-down its choice. The result the field stores goes when the field ends in the same paragraph.
     private void AppendFieldMark(OfficeXmlNode mark, bool visible) {
         switch (mark.WAttr("fldCharType")) {
             case "begin":
-                bool? state = visible ? ReadLegacyCheckBox(mark) : null;
-                if (state is bool ticked) _text.Append(ticked ? CheckedBox : UncheckedBox);
-                _fields.Add((state.HasValue ? _text.Length : -1, _boxEnd));
+                string? shown = visible ? ReadLegacyFormField(mark) : null;
+                _text.Append(shown);
+                _fields.Add((shown != null ? _text.Length : -1, shown?.Length ?? 0, _boxEnd));
                 break;
             case "end" when _fields.Count > 0:
-                (int start, int boxEnd) = _fields[_fields.Count - 1];
+                (int start, _, int boxEnd) = _fields[_fields.Count - 1];
                 _fields.RemoveAt(_fields.Count - 1);
                 if (start >= 0) Cut(start, boxEnd);
                 break;
         }
     }
+
+    // A field that ends in a later paragraph keeps its stored result, so its choice must not stand beside it.
+    private void CloseFields() {
+        for (int index = _fields.Count - 1; index >= 0; index--) {
+            (int start, int choice, _) = _fields[index];
+            if (start < 0 || start >= _text.Length) continue;
+            (int from, int count) = FindRepeatedChoice(_text.ToString(start - choice, _text.Length - start + choice), choice);
+            if (count == 0) continue;
+            from += start - choice;
+            _text.Remove(from, count);
+            if (_boxEnd >= from + count) _boxEnd -= count;
+            for (int run = _runs.Count - 1; run >= 0 && _runs[run].Start > from; run--) _runs[run] = (_runs[run].Run, Math.Max(from, _runs[run].Start - count));
+        }
+        _fields.Clear();
+    }
+
+    /// <summary>
+    /// Finds what to remove from the choice of a form field and the stored result behind it. The state of a check box replaces the
+    /// box that Word stored; a stored drop-down entry replaces the choice.
+    /// </summary>
+    internal static (int Start, int Length) FindRepeatedChoice(string text, int choice) =>
+        string.IsNullOrWhiteSpace(text.Substring(choice)) ? default
+            : text[0] is not (CheckedBox or UncheckedBox) ? (0, choice)
+            : text[choice] is CheckedBox or UncheckedBox ? (choice, 1) : default;
 
     internal void Append(string text) => _text.Append(text);
 
@@ -119,9 +145,10 @@ internal sealed class WordReaderText {
                     return;
                 case "p":
                     BreakLine();
-                    List<(int Start, int BoxEnd)> outerFields = _fields;
-                    _fields = new List<(int Start, int BoxEnd)>();
+                    List<(int Start, int Choice, int BoxEnd)> outerFields = _fields;
+                    _fields = new List<(int Start, int Choice, int BoxEnd)>();
                     AppendChildren(element, depth);
+                    CloseFields();
                     _fields = outerFields;
                     return;
                 case "txbxContent":
@@ -160,13 +187,29 @@ internal sealed class WordReaderText {
 
     internal static bool IsTicked(string? value) => value == null || WordXml.ParseOnOff(value) == true;
 
-    /// <summary>Whether the FORMCHECKBOX field that starts at a mark is ticked, or null for another field.</summary>
-    internal static bool? ReadLegacyCheckBox(OfficeXmlNode fieldBegin) {
+    /// <summary>
+    /// What Word shows for the FORMCHECKBOX or FORMDROPDOWN field that starts at a mark, whatever result the field stores, or
+    /// null for another field and for a drop-down without a choice.
+    /// </summary>
+    internal static string? ReadLegacyFormField(OfficeXmlNode fieldBegin) {
         if (fieldBegin.WAttr("fldCharType") != "begin") return null;
-        OfficeXmlNode box = fieldBegin.WChild("ffData").WChild("checkBox");
-        if (box.IsNone) return null;
-        OfficeXmlNode state = box.WChild("checked");
-        if (state.IsNone) state = box.WChild("default");
-        return state.OnOff() == true;
+        OfficeXmlNode data = fieldBegin.WChild("ffData");
+        OfficeXmlNode box = data.WChild("checkBox");
+        if (box.Exists) {
+            OfficeXmlNode state = box.WChild("checked");
+            if (state.IsNone) state = box.WChild("default");
+            return CheckBoxText(state.OnOff() == true);
+        }
+        OfficeXmlNode list = data.WChild("ddList");
+        return list.IsNone ? null : SelectEntry(list.WElements("listEntry").Select(static entry => entry.WAttr("val")),
+            list.WChild("result").WAttr("val"), list.WChild("default").WAttr("val"));
+    }
+
+    internal static string CheckBoxText(bool ticked) => (ticked ? CheckedBox : UncheckedBox).ToString();
+
+    /// <summary>The entry a drop-down form field shows: the chosen one, else the default one, else the first.</summary>
+    internal static string? SelectEntry(IEnumerable<string?> entries, string? chosen, string? byDefault) {
+        int index = WordXml.ParseInt32(chosen) ?? WordXml.ParseInt32(byDefault) ?? 0;
+        return index >= 0 && entries.ElementAtOrDefault(index) is { Length: > 0 } entry ? entry : null;
     }
 }

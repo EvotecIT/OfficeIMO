@@ -8,6 +8,7 @@ internal static partial class OpenDocumentReaderAdapter {
         // The metadata pass revisits materialized cells without charging them twice.
         var resourceBudget = new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters));
         var projected = new HashSet<XElement>();
+        ILookup<int?, ReaderChunk>? chunks = null;
         ProjectStory(document.ContentBlocks, "body", null, false);
         foreach (OdtHeaderFooter story in document.HeaderFooters) {
             token.ThrowIfCancellationRequested();
@@ -51,16 +52,40 @@ internal static partial class OpenDocumentReaderAdapter {
                         var cells = row.Cells;
                         resourceBudget.ReserveTableCells(Math.Max(1, cells.Count));
                         foreach (OdtTableCell cell in cells)
-                            projection.VisitParagraphs(cell, paragraph => ProjectParagraph(paragraph, location, false));
+                            projection.VisitParagraphs(cell, paragraph => ProjectParagraph(paragraph, location, false, isCell: true));
                     }
                 }
             }
         }
-        void ProjectParagraph(OdtParagraph paragraph, ReaderLocation location, bool retainText) {
+        // The picture stands in the chunk of its paragraph or table, or between chunks when its paragraph has no text.
+        ReaderLocation PlaceImage(OdtImage image, OdtParagraph paragraph, ReaderLocation location, IReadOnlyDictionary<XElement, int>? offsets) {
+            var place = new ReaderLocation { Path = location.Path, SourceBlockIndex = location.SourceBlockIndex,
+                SourceBlockKind = location.SourceBlockKind, BlockIndex = location.SourceBlockIndex };
+            if (offsets == null || !offsets.TryGetValue(image.Element, out int offset)) return place;
+            chunks ??= result.Chunks.ToLookup(static chunk => chunk.Location.BlockIndex);
+            // Parts of a long paragraph have the same number.
+            ReaderChunk[] owners = chunks[place.BlockIndex].Take(2).ToArray();
+            if (owners.Length != 1) return place;
+            // The chunk leaves out white space at the start of the paragraph.
+            if (offset > 0) {
+                string text = OdfTextCodec.ReadDisplayed(paragraph.Element);
+                offset = Math.Max(0, offset - (text.Length - text.TrimStart().Length));
+            }
+            offset = Math.Min(offset, owners[0].Text.Length);
+            ReaderPicturePlace.SetPart(place, owners, offset);
+            ReaderPicturePlace.SetBlock(place, offset, owners[0].Text.Length);
+            return place;
+        }
+        void ProjectParagraph(OdtParagraph paragraph, ReaderLocation location, bool retainText, bool isCell = false) {
             projected.Add(paragraph.Element);
             if (retainText) blocks.Add(OdfTextCodec.ReadDisplayed(paragraph.Element), paragraph.IsHeading ? "heading" : "paragraph", location);
             foreach (OdtHyperlink link in paragraph.Hyperlinks) resources.AddLink(link.Href, link.Text, location);
-            foreach (OdtImage image in paragraph.Images) resources.AddImage(image.Path, location);
+            IReadOnlyList<OdtImage> images = paragraph.Images;
+            // The blocks of a header or footer are counted on their own and are not chunks of the body.
+            bool isStory = location.BlockAnchor != null;
+            IReadOnlyDictionary<XElement, int>? offsets = images.Count == 0 || isStory || isCell ? null : OdfTextCodec.ReadFrameOffsets(paragraph.Element);
+            foreach (OdtImage image in images)
+                resources.AddImage(image.Path, image.ReadImageClip(), isStory ? location : PlaceImage(image, paragraph, location, offsets));
             var pending = new Stack<OdtNote>(paragraph.Notes.Reverse());
             while (pending.Count > 0) {
                 token.ThrowIfCancellationRequested();
@@ -72,7 +97,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     projected.Add(child.Element);
                     blocks.Add(OdfTextCodec.ReadDisplayed(child.Element), "note", noteLocation);
                     foreach (OdtHyperlink link in child.Hyperlinks) resources.AddLink(link.Href, link.Text, noteLocation);
-                    foreach (OdtImage image in child.Images) resources.AddImage(image.Path, noteLocation);
+                    foreach (OdtImage image in child.Images) resources.AddImage(image.Path, image.ReadImageClip(), noteLocation);
                     foreach (OdtNote nested in child.Notes.Reverse()) pending.Push(nested);
                 }
                 if (!note.HasOnlyParagraphs) ProjectRemainder(note.Element, "note", noteLocation, isNote: true);

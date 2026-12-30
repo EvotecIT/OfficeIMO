@@ -65,7 +65,7 @@ internal static partial class ExcelReaderAdapter {
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
-            document, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+            document, path, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
@@ -91,7 +91,7 @@ internal static partial class ExcelReaderAdapter {
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
-            document, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+            document, logicalName, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
@@ -118,7 +118,7 @@ internal static partial class ExcelReaderAdapter {
         ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
             warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
-            document, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+            document, sourceName, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,

@@ -23,7 +23,7 @@ internal static partial class EpubReaderAdapter {
                 Extension = string.IsNullOrWhiteSpace(extension) ? null : extension,
                 FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension),
                 Length = resource.Length,
-                PayloadHash = resource.Bytes == null ? null : ComputeEpubPayloadHash(resource.Bytes),
+                PayloadHash = resource.Bytes == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(resource.Bytes),
                 PayloadBytes = resource.Bytes,
                 SourceObjectId = resource.Id,
                 Location = new ReaderLocation {
@@ -91,6 +91,8 @@ internal static partial class EpubReaderAdapter {
     }
 
     private static void ApplyEpubOccurrenceMetadata(OfficeDocumentAsset packageAsset, OfficeDocumentAsset occurrenceAsset) {
+        // The package holds the picture once, so its text is read where the first chapter shows it.
+        if (packageAsset.Location.PicturePlace == null) packageAsset.Location.PicturePlace = new ReaderPicturePlace { Owner = occurrenceAsset.Location };
         if (string.IsNullOrWhiteSpace(packageAsset.AltText)
             && !string.IsNullOrWhiteSpace(occurrenceAsset.AltText)) {
             packageAsset.AltText = occurrenceAsset.AltText;
@@ -140,10 +142,5 @@ internal static partial class EpubReaderAdapter {
     private static string RemoveEpubUrlFragment(string value) {
         int fragment = value.IndexOf('#');
         return fragment < 0 ? value : value.Substring(0, fragment);
-    }
-
-    private static string ComputeEpubPayloadHash(byte[] bytes) {
-        using var stream = new MemoryStream(bytes, writable: false);
-        return ComputeSha256Hex(stream);
     }
 }

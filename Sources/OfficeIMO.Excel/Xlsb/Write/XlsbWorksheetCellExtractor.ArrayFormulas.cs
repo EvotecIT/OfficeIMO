@@ -43,7 +43,7 @@ internal static partial class XlsbWorksheetCellExtractor {
             bool dynamic = arrayState?.Dynamic == true;
             if (dynamic && arrayState!.Value.Collapsed) throw new NotSupportedException("Native XLSB generation does not support a collapsed dynamic array.");
             if (dynamic && dynamicArrayIndex == 0U)
-                throw new NotSupportedException("The source XLSB workbook has no dynamic-array metadata, so a rewrite cannot add a dynamic array formula.");
+                throw new NotSupportedException("The cell metadata of the source XLSB workbook can't be read or changed, so a rewrite cannot add a dynamic array formula.");
             string text = anchor.Formula.InnerText; byte[] payload; string? reason;
             bool encoded = formulas == null ? XlsbFormulaEncoder.TryEncode(text, out payload, out reason, arrayFormula: true)
                 : formulas.TryEncode(text, sheet.Name, out payload, out reason, arrayFormula: true);

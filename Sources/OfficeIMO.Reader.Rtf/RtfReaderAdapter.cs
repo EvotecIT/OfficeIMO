@@ -15,7 +15,7 @@ internal static partial class RtfReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
+        var source = ReaderSource.FromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
         RtfDocument readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
         IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
@@ -29,16 +29,12 @@ internal static partial class RtfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.rtf", effectiveReaderOptions);
 
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             long parseStartPosition = parseStream.CanSeek ? parseStream.Position : 0L;
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, parseStartPosition, cancellationToken);
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken, parseStartPosition);
             if (parseStream.CanSeek) {
                 parseStream.Position = parseStartPosition;
             }
@@ -60,17 +56,13 @@ internal static partial class RtfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.rtf", effectiveReaderOptions);
 
         IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(document, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
         return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
     }
 
-    private static IEnumerable<ReaderChunk> ReadRtfResultCore(RtfDocument readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> ReadRtfResultCore(RtfDocument readResult, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(readResult);
         rtfOptions.Report.AddReadDiagnostics(readResult.Diagnostics, source.Path);
         IReadOnlyList<RtfDiagnostic> diagnostics = rtfOptions.IncludeDiagnostics ? readResult.Diagnostics : Array.Empty<RtfDiagnostic>();
@@ -79,7 +71,8 @@ internal static partial class RtfReaderAdapter {
         }
     }
 
-    private static IEnumerable<ReaderChunk> Read(RtfDocument document, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(RtfDocument document, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, IReadOnlyList<RtfDiagnostic> diagnostics, CancellationToken cancellationToken,
+        List<RtfReaderBlock>? combined = null) {
         rtfOptions.Report.Merge(document.GetStyleConversionDiagnostics());
         if (readerOptions.Projection == ReaderProjection.TextAndMetadata) {
             foreach (ReaderChunk chunk in ReadTextAndMetadataChunks(document, source, readerOptions, rtfOptions, diagnostics, cancellationToken)) yield return chunk;
@@ -92,6 +85,7 @@ internal static partial class RtfReaderAdapter {
         }
 
         if (!rtfOptions.ChunkByBlock) {
+            combined?.AddRange(blocks);
             blocks = new List<RtfReaderBlock> {
                 CombineBlocks(blocks)
             };
@@ -115,7 +109,7 @@ internal static partial class RtfReaderAdapter {
                         : null);
                 string id = BuildChunkId(block.Kind, block.SourceBlockIndex, partIndex, parts.Count);
                 string markdown = parts[partIndex].Markdown;
-                yield return EnrichChunk(new ReaderChunk {
+                yield return source.Enrich(new ReaderChunk {
                     Id = id,
                     Kind = ReaderInputKind.Rtf,
                     Location = new ReaderLocation {
@@ -131,7 +125,7 @@ internal static partial class RtfReaderAdapter {
                     Visuals = partIndex == 0 ? block.Visuals : null,
                     Diagnostics = BuildDiagnostics(block, documentLinkCount, documentFormFieldCount),
                     Warnings = warnings
-                }, source, readerOptions.ComputeHashes);
+                }, readerOptions.ComputeHashes);
 
                 emittedIndex++;
             }
@@ -148,6 +142,9 @@ internal static partial class RtfReaderAdapter {
                     break;
                 case RtfTable table:
                     yield return BuildTableBlock(table, index++);
+                    break;
+                case RtfImage { IsDeleted: true }:
+                    index++;
                     break;
                 case RtfImage image when options.IncludeImagePlaceholders:
                     yield return BuildImageBlock(image, sourcePath, index++);
@@ -302,7 +299,7 @@ internal static partial class RtfReaderAdapter {
             Kind = "image",
             Language = "rtf-image",
             Content = text,
-            PayloadHash = ComputeSha256Hex(image.Data),
+            PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(image.Data),
             SourceName = Path.GetFileName(sourcePath),
             MimeType = GetImageMimeType(image.Format),
             Width = image.SourceWidth,

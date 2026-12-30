@@ -52,11 +52,11 @@ internal static partial class DocumentReaderEngine {
         ReaderOptions effective,
         ReaderHandlerDescriptor handler,
         CancellationToken cancellationToken,
-        out SourceInfo source,
-        SourceInfo? sourceOverride = null) {
+        out ReaderSource source,
+        ReaderSource? sourceOverride = null) {
         long position = readStream.Position;
-        source = sourceOverride ?? BuildSourceInfoFromStream(readStream, logicalName,
-            ShouldComputeSourceHash(handler, effective), cancellationToken);
+        source = sourceOverride ?? ReaderSource.FromStream(readStream, logicalName, "memory", effective,
+            ShouldComputeSourceHash(handler, effective), cancellationToken, reuseHash: false);
         readStream.Position = position;
         IEnumerable<ReaderChunk> chunks;
         if (handler.ReadStream != null) {
@@ -73,9 +73,9 @@ internal static partial class DocumentReaderEngine {
             throw new NotSupportedException($"Reader handler '{handler.Id}' does not support stream input.");
         }
 
-        SourceInfo chunkSource = source;
+        ReaderSource chunkSource = source;
         return chunks
-            .Select(chunk => EnrichChunk(chunk, chunkSource, effective.ComputeHashes))
+            .Select(chunk => chunkSource.Enrich(chunk, effective.ComputeHashes))
             .ToArray();
     }
 

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -21,6 +22,8 @@ internal sealed class XlsbSheetStructure {
     internal Dictionary<string, string> NewCodeNames { get; } = new(StringComparer.Ordinal);
     internal bool Changed { get; }
     internal XlsbKeptContent Kept { get; }
+    /// <summary>A VBA project set after loading, with the modules of added and removed worksheets, or null when it needs no change.</summary>
+    internal byte[]? ReplacedVbaProject { get; private set; }
     internal XlsbDefinedNameRewrite Names { get; }
     internal XlsbExternalLinkTable ExternalLinks { get; }
     internal XlsbSourceFormulas SourceFormulas { get; }
@@ -96,16 +99,19 @@ internal sealed class XlsbSheetStructure {
         replacements[workbookPartName] = RewriteWorkbook(workbookBytes, bundles, maximumBytes);
         replacements[RelationshipPartName(workbookPartName)] = XmlBytes(relationships);
         replacements["[Content_Types].xml"] = XmlBytes(types);
-        if (_source.VbaProjectPartName != null) {
-            byte[] bytes = _source.RelatedParts[_source.VbaProjectPartName].Bytes;
+        if (ExcelPartRef.Workbook(document).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } macros) {
+            bool isReplaced = _source.VbaProjectPartName == null || !document.NativeXlsbPreservation.MatchesCapturedGraph(macros);
+            byte[] bytes = isReplaced ? macros.ReadAllBytes() : _source.RelatedParts[_source.VbaProjectPartName!].Bytes;
             byte[] edited = ExcelLegacyVbaHostEditor.Reconcile(bytes, Bindings,
                 _source.Worksheets.ToDictionary(sheet => sheet.Name, sheet => (string?)sheet.Properties?.CodeName, StringComparer.Ordinal),
-                document.NativeXlsbPreservation.AllocatedCodeNames, NewCodeNames);
+                document.NativeXlsbPreservation.AllocatedCodeNames, NewCodeNames, isReplaced);
             if (!ReferenceEquals(bytes, edited)) {
-                var project = _source.RelatedParts[_source.VbaProjectPartName];
-                if (project.Relationships.Values.Any(relationship => relationship.Type.IndexOf("vbaProjectSignature", StringComparison.OrdinalIgnoreCase) >= 0))
+                IEnumerable<string?> related = isReplaced ? macros.Parts.Select(static pair => pair.Part.RelationshipType)
+                    : _source.RelatedParts[_source.VbaProjectPartName!].Relationships.Values.Select(static relationship => relationship.Type);
+                if (related.Any(static type => type?.IndexOf("vbaProjectSignature", StringComparison.OrdinalIgnoreCase) >= 0))
                     throw new NotSupportedException("Native XLSB worksheet host changes cannot invalidate a signed VBA project. Remove its signatures explicitly before editing the worksheet collection.");
-                replacements[_source.VbaProjectPartName] = edited;
+                if (isReplaced) ReplacedVbaProject = edited;
+                else replacements[_source.VbaProjectPartName!] = edited;
             }
         }
     }

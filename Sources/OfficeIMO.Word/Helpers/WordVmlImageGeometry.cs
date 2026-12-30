@@ -20,6 +20,18 @@ internal static class WordVmlImageGeometry {
     internal static double? ReadPoints(string? value) =>
         value == null || !TryRead(value, out double number, out double factor) ? null : factor == PixelsPerPoint ? number : number * factor / PixelsPerPoint;
 
+    /// <summary>Reads a crop value: a part of 65536 with the suffix <c>f</c>, a percentage or a plain fraction.</summary>
+    internal static bool TryReadFraction(string text, out double value) {
+        string number = text.Trim();
+        double divisor = 1;
+        if (number.EndsWith("f", StringComparison.OrdinalIgnoreCase)) divisor = 65536;
+        else if (number.EndsWith("%", StringComparison.Ordinal)) divisor = 100;
+        if (divisor > 1) number = number.Substring(0, number.Length - 1);
+        bool valid = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        value /= divisor;
+        return valid;
+    }
+
     private const double PixelsPerPoint = 96d / 72d;
 
     // Word reads a length without a unit as pixels.

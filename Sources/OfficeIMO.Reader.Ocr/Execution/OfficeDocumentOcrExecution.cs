@@ -56,6 +56,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             OcrResult engineResult = outcome.Result ?? new OcrResult();
             int diagnosticStart = diagnostics.Count;
             NormalizeEngineResult(engineResult, engineId, effective, budget, outcome.Job.Candidate, diagnostics, cancellationToken);
+            if (outcome.Job.Prepared != null) MapSpansToSource(engineResult, outcome.Job.Prepared);
             bool normalizationLoss = diagnostics.Skip(diagnosticStart).Any(item => item.Severity != OfficeDiagnosticSeverity.Information);
             budget.Consume(engineResult);
             recognitions.Add(new OfficeDocumentOcrRecognition {
@@ -182,7 +183,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         string? documentPath, CancellationToken cancellationToken) {
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            if (timedOutOperations.HasTimedOutOperation) {
+            if (!await timedOutOperations.WaitUntilSettledAsync(budget.RemainingTime, cancellationToken).ConfigureAwait(false)) {
                 return CandidateOutcome.Skipped(job, BuildDiagnostic(
                     job.Candidate,
                     job.Asset,
@@ -190,20 +191,20 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     OfficeDiagnosticSeverity.Error,
                     OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-engine-timeout",
-                    "OCR was not started because an earlier provider call exceeded its execution timeout.",
+                    "OCR was not started because an earlier provider call exceeded its execution timeout and is still running.",
                     true));
             }
             var request = new OcrRequest {
                 Payload = job.Payload,
-                MediaType = job.Asset.MediaType ?? string.Empty,
-                FileName = job.Asset.FileName,
+                MediaType = job.Prepared?.MediaType ?? job.Asset.MediaType ?? string.Empty,
+                FileName = job.Prepared == null ? job.Asset.FileName : Path.ChangeExtension(job.Asset.FileName, job.Prepared.Extension),
                 SourceId = document.Source?.SourceId,
                 SourceName = documentPath,
                 CandidateId = job.Candidate.Id,
                 CandidateKind = job.Candidate.Kind,
                 PageNumber = job.Candidate.Location?.PageNumber,
-                PixelWidth = job.Asset.Width,
-                PixelHeight = job.Asset.Height,
+                PixelWidth = job.Prepared?.Width ?? job.Asset.Width,
+                PixelHeight = job.Prepared?.Height ?? job.Asset.Height,
                 Region = ToOcrRegion(job.Candidate.Region),
                 RegionCoordinateUnit = OcrCoordinateUnit.Points,
                 Language = options.Language,
@@ -223,7 +224,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     cancellationToken).ConfigureAwait(false);
                 return CandidateOutcome.Success(job, result);
             } catch (OcrEngineTimeoutException exception) {
-                timedOutOperations.MarkTimedOut();
+                timedOutOperations.MarkTimedOut(exception.Settlement);
                 if (totalDeadline) budget.MarkDeadlineExpired();
                 if (options.ContinueOnError) {
                     OfficeDocumentDiagnostic diagnostic = BuildDiagnostic(
@@ -317,17 +318,21 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
     }
 
     private sealed class CandidateJob {
-        internal CandidateJob(int index, OfficeDocumentOcrCandidate candidate, OfficeDocumentAsset asset, byte[] payload) {
+        internal CandidateJob(int index, OfficeDocumentOcrCandidate candidate, OfficeDocumentAsset asset, byte[] payload, ReaderRecognitionImage? prepared) {
             Index = index;
             Candidate = candidate;
             Asset = asset;
             Payload = payload;
+            Prepared = prepared;
         }
 
         internal int Index { get; }
         internal OfficeDocumentOcrCandidate Candidate { get; }
         internal OfficeDocumentAsset Asset { get; }
         internal byte[] Payload { get; }
+
+        /// <summary>The picture in the payload when it is not the asset itself.</summary>
+        internal ReaderRecognitionImage? Prepared { get; }
     }
 
     private sealed class CandidateOutcome {

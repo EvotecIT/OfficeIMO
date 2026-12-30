@@ -43,7 +43,7 @@ public partial class Excel {
                   <cellStyleXfs count="1"><xf numFmtId="164" fontId="0" fillId="2" borderId="0"/></cellStyleXfs>
                   <cellXfs count="2"><xf xfId="0"/><xf xfId="0" numFmtId="164" fontId="0" fillId="2" borderId="0">
                     <s:alignment horizontal="right"/></xf></cellXfs>
-                  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+                  <cellStyles count="1"><cellStyle name="Theirs" xfId="0"/></cellStyles>
                   <dxfs count="1"><dxf><font><b/></font></dxf></dxfs>
                 </styleSheet>
                 """);

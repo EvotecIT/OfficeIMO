@@ -48,7 +48,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (item.InGroup || !string.IsNullOrWhiteSpace(shape.NativeTransform))
                     resources.AddDiagnostic("ODF_GEOMETRY_TRANSFORM_NOT_APPLIED", "Shape geometry belongs to a group or authored transform; no computed absolute region was assigned.", location);
                 foreach (OdpParagraph paragraph in shape.TextParagraphs) { read.Add(paragraph.Element); ProjectParagraph(paragraph, location, region); }
-                if (shape is OdpImage image) resources.AddImage(image.Path, location, region);
+                if (shape is OdpImage image) resources.AddImage(image.Path, image.ReadImageClip(), location, region);
                 if (shape is OdpTable table) {
                     read.Add(table.Element.Element(OdfNamespaces.Table + "table")!);
                     int maximumRows = options.MaxTableRows;

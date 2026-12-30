@@ -23,13 +23,13 @@ internal static partial class DocumentReaderEngine {
             throw CreateUnsupportedInputException(path, detection);
         }
         if (handler.ReadDocumentPath != null) {
-            SourceInfo source = BuildSourceInfoFromPath(path, ShouldComputeSourceHash(handler, opt), cancellationToken);
+            ReaderSource source = ReaderSource.FromPath(path, ShouldComputeSourceHash(handler, opt), cancellationToken, reuseHash: false);
             OfficeDocumentReadResult result = ValidateDocumentResult(handler.ReadDocumentPath(path, opt, cancellationToken), handler.Id);
             ValidateUnchangedPathSource(source, cancellationToken);
             return ReaderReadScope.Complete(ApplyDetectionDiagnostics(FinalizeHandlerDocumentResult(result, source, opt.ComputeHashes), detection));
         }
 
-        ReaderChunk[] chunks = ReadResolvedPath(path, opt, handler, cancellationToken, out SourceInfo chunkSource);
+        ReaderChunk[] chunks = ReadResolvedPath(path, opt, handler, cancellationToken, out ReaderSource chunkSource);
         return ReaderReadScope.Complete(BuildChunkDocumentResult(
             chunks, path, handler.Kind, BuildDocumentSource(chunkSource, chunks), detection: detection));
     }
@@ -69,12 +69,12 @@ internal static partial class DocumentReaderEngine {
                 throw CreateUnsupportedInputException(logicalSourceName, detection);
             }
             if (customStreamHandler.ReadDocumentStream != null) {
-                SourceInfo source = BuildSourceInfoFromStream(readStream, logicalSourceName,
-                    ShouldComputeSourceHash(customStreamHandler, opt), cancellationToken);
+                ReaderSource source = ReaderSource.FromStream(readStream, logicalSourceName, "memory", opt,
+                    ShouldComputeSourceHash(customStreamHandler, opt), cancellationToken, reuseHash: false);
                 OfficeDocumentReadResult result = ValidateDocumentResult(
                     customStreamHandler.ReadDocumentStream(readStream, logicalSourceName, opt, cancellationToken),
                     customStreamHandler.Id);
-                if (readInPlace) ValidateUnchangedOpenedSource(source, readStream, cancellationToken);
+                if (readInPlace) ValidateUnchangedOpenedSource(source, readStream, opt, cancellationToken);
                 return ReaderReadScope.Complete(ApplyDetectionDiagnostics(FinalizeHandlerDocumentResult(result, source, opt.ComputeHashes), detection));
             }
 
@@ -85,8 +85,8 @@ internal static partial class DocumentReaderEngine {
                 opt,
                 customStreamHandler,
                 cancellationToken,
-                out SourceInfo chunkSource);
-            if (readInPlace) ValidateUnchangedOpenedSource(chunkSource, readStream, cancellationToken);
+                out ReaderSource chunkSource);
+            if (readInPlace) ValidateUnchangedOpenedSource(chunkSource, readStream, opt, cancellationToken);
             if (readStream.CanSeek) readStream.Position = position;
             return ReaderReadScope.Complete(BuildChunkDocumentResult(
                 chunks,
@@ -113,7 +113,7 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static OfficeDocumentReadResult FinalizeHandlerDocumentResult(OfficeDocumentReadResult result, SourceInfo source, bool computeHashes) {
+    private static OfficeDocumentReadResult FinalizeHandlerDocumentResult(OfficeDocumentReadResult result, ReaderSource source, bool computeHashes) {
         result.Source ??= new OfficeDocumentSource();
         result.Source.Path ??= source.Path;
         result.Source.SourceId ??= source.SourceId;
@@ -122,7 +122,7 @@ internal static partial class DocumentReaderEngine {
         result.Source.Length ??= source.Length;
 
         IReadOnlyList<ReaderChunk> chunks = result.Chunks ?? Array.Empty<ReaderChunk>();
-        for (int index = 0; index < chunks.Count; index++) EnrichChunk(chunks[index], source, computeHashes);
+        for (int index = 0; index < chunks.Count; index++) source.Enrich(chunks[index], computeHashes);
         return result;
     }
 
@@ -192,17 +192,13 @@ internal static partial class DocumentReaderEngine {
         };
     }
 
-    private static OfficeDocumentSource BuildDocumentSource(SourceInfo source, IReadOnlyList<ReaderChunk> chunks) {
+    private static OfficeDocumentSource BuildDocumentSource(ReaderSource source, IReadOnlyList<ReaderChunk> chunks) {
         // A container's root is the input itself. Child metadata belongs only to child chunks.
         ReaderChunk? rootChunk = chunks.FirstOrDefault(chunk =>
             string.Equals(chunk.SourceId, source.SourceId, StringComparison.Ordinal));
-        return new OfficeDocumentSource {
-            Path = source.Path,
-            SourceId = source.SourceId,
-            SourceHash = source.SourceHash ?? rootChunk?.SourceHash,
-            LastWriteUtc = source.LastWriteUtc,
-            Length = source.Length
-        };
+        OfficeDocumentSource result = source.ToDocumentSource();
+        result.SourceHash ??= rootChunk?.SourceHash;
+        return result;
     }
 
     private static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
@@ -563,7 +559,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     // A file name can end in a space, so the path of an opened file stays as it is.
-    private static string NormalizeLogicalSourceName(string? sourceName, string fallback, string? localPath = null) {
+    internal static string NormalizeLogicalSourceName(string? sourceName, string fallback, string? localPath = null) {
         if (localPath != null && localPath == sourceName) return localPath;
         if (!string.IsNullOrWhiteSpace(sourceName)) {
             return sourceName!.Trim();

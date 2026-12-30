@@ -6,7 +6,9 @@ namespace OfficeIMO.Rtf;
 /// boxes, and puts the text box of an inline shape on lines of its own.
 /// </summary>
 internal static class RtfCurrentText {
-    internal static string Read(RtfParagraph paragraph) {
+    /// <param name="paragraph">The paragraph to read.</param>
+    /// <param name="offsets">Receives the offset at which the text of each inline starts.</param>
+    internal static string Read(RtfParagraph paragraph, Dictionary<IRtfInline, int>? offsets) {
         var text = new StringBuilder();
         bool afterShape = false;
         foreach (IRtfInline inline in paragraph.Inlines) {
@@ -19,14 +21,20 @@ internal static class RtfCurrentText {
                 RtfBreak lineBreak => RtfParagraph.GetBreakText(lineBreak.Kind),
                 _ => string.Empty
             };
-            if (part.Length == 0) continue;
+            if (part.Length == 0) {
+                if (offsets != null) offsets[inline] = text.Length;
+                continue;
+            }
             bool isShape = inline is RtfShape;
             if ((isShape || afterShape) && text.Length > 0 && text[text.Length - 1] != '\n' && part[0] is not ('\r' or '\n')) text.AppendLine();
+            if (offsets != null) offsets[inline] = text.Length;
             text.Append(part);
             afterShape = isShape;
         }
         return text.ToString();
     }
+
+    internal static string Read(RtfParagraph paragraph) => Read(paragraph, null);
 
     /// <summary>The state of a check box replaces the result its field stores.</summary>
     internal static string Read(RtfField field) =>

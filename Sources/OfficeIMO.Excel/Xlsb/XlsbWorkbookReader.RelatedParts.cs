@@ -144,7 +144,8 @@ internal static partial class XlsbWorkbookReader {
             if (Find(XlsbCellMetadata.RelationshipType) is string metadata) {
                 if (parts.GetContentType(metadata) != XlsbCellMetadata.ContentType) throw new InvalidDataException("The XLSB metadata part has an invalid content type.");
                 workbook.MetadataPartName = metadata;
-                workbook.HasOtherValueMetadata = XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(metadata, options.CancellationToken), options, recordBudget), options, workbook.DynamicArrayBlocks, richValues);
+                workbook.HasOtherValueMetadata = XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(metadata, options.CancellationToken), options, recordBudget), options, workbook.DynamicArrayBlocks, richValues, out uint cellBlocks);
+                workbook.CellMetadataBlocks = cellBlocks;
             }
             workbook.RichValuesPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValues).RelationshipType);
             workbook.RichStructuresPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValueStructures).RelationshipType);
@@ -183,6 +184,7 @@ internal static partial class XlsbWorkbookReader {
             if (workbook.CarriedRichValues == null) workbook.RichValueParts.RemoveAll(part => part.PartName != workbook.RichValuesPartName && part.PartName != workbook.RichStructuresPartName);
         } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or System.Xml.XmlException) {
             workbook.HasUnreadableRichValues = true;
+            workbook.CellMetadataBlocks = null;
             workbook.RichErrors.Clear();
             workbook.CarriedRichValues = null;
             workbook.RichValueParts.Clear();

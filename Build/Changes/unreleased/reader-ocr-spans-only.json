@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Ocr",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Text recognition reads the text from the recognized lines or words when an engine returns only these. Before, such a result counted as empty.",
+  "pr": 5183
+}

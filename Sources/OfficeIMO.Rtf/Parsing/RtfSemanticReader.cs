@@ -635,6 +635,7 @@ internal static partial class RtfSemanticReader {
 
             RtfImage image = deferred == null ? new RtfImage(format, data!.ToArray()) : new RtfImage(format, deferred);
             image.AltText = description;
+            image.IsDeleted = characters.RevisionKind == RtfRevisionKind.Deleted;
             image.SourceWidth = sourceWidth; image.SourceHeight = sourceHeight;
             image.DesiredWidthTwips = desiredWidth; image.DesiredHeightTwips = desiredHeight;
             image.ScaleXPercent = scaleX; image.ScaleYPercent = scaleY;
