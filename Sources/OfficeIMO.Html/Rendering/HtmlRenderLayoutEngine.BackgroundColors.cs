@@ -12,11 +12,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             BackgroundPaintBox colorBox = ResolveBackgroundBox(
                 style.BackgroundColorClip, x, y, width, height, borderInsets, style, radii);
             if (colorBox.Width > 0D && colorBox.Height > 0D) {
-                OfficeShape fill = CreateBoxShape(colorBox.Width, colorBox.Height, colorBox.Radii);
-                fill.FillColor = style.BackgroundColor;
-                fill.StrokeWidth = 0D;
+                var key = new BoxShapeKey(BoxShapeKind.Fill, colorBox.Width, colorBox.Height, style.BackgroundColor.Value);
+                if (!SharesBoxShape(colorBox.Radii) || !_boxShapes.TryGetValue(key, out OfficeShape? fill)) {
+                    fill = CreateBoxShape(colorBox.Width, colorBox.Height, colorBox.Radii);
+                    fill.FillColor = style.BackgroundColor;
+                    fill.StrokeWidth = 0D;
+                    if (SharesBoxShape(colorBox.Radii)) KeepBoxShape(key, fill);
+                }
                 bool canExtend = CanExtendBoxBackgroundThroughFragmentSlack(style, fill);
-                visuals.Add(new HtmlRenderShape(fill, colorBox.X, colorBox.Y, visuals.Count, source: visualSourceDescription,
+                visuals.Add(HtmlRenderShape.CreateShared(fill, colorBox.X, colorBox.Y, visuals.Count, visualSourceDescription,
                     canExtendFragmentBackground: canExtend,
                     fragmentSideBorders: canExtend && (style.Display == "table" && style.BorderCollapse == "separate"
                         || CanExtendOrdinarySliceSides(style))

@@ -411,6 +411,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 trailingHeight += row.Height + verticalSpacing;
             }
 
+            // Everything the rest of the table needs from this row is in its visuals and heights now.
+            foreach (TableCellLayout cell in row.Cells) cell.ReleaseContent();
             rowY += row.Height + verticalSpacing;
             HtmlPageBreakTarget forcedTarget = ApplicableForcedFlowBreak(row.Style.BreakAfter);
             if (forcedTarget == HtmlPageBreakTarget.None && rowIndex + 1 < rowLayouts.Count) {

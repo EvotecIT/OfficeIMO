@@ -650,16 +650,33 @@ internal sealed class PdfCanvasBlock : IPdfBlock {
         _compose = compose;
     }
 
-    private readonly IReadOnlyList<PdfCanvasItem>? _items;
-    private readonly Func<IReadOnlyList<PdfCanvasItem>>? _compose;
+    private IReadOnlyList<PdfCanvasItem>? _items;
+    private Func<IReadOnlyList<PdfCanvasItem>>? _compose;
 
-    public IReadOnlyList<PdfCanvasItem> Items => _items ?? _compose!();
+    public IReadOnlyList<PdfCanvasItem> Items => _items ?? (_compose
+        ?? throw new InvalidOperationException("The content of this page was released when the page was laid out."))();
+
+    /// <summary>
+    /// Set for a document that is written once and dropped: releases what the content was made from. Layout then lets go of
+    /// the page as soon as it is laid out, and the content cannot be read again.
+    /// </summary>
+    internal Action? ReleaseSource { get; init; }
+
+    internal void ReleaseLaidOutContent() {
+        if (ReleaseSource == null) return;
+        ReleaseSource();
+        _items = null;
+        _compose = null;
+    }
 
     /// <summary>
     /// Whether layout still has to check the text of this deferred canvas. The check before output leaves such a canvas out, so
     /// its content is not composed only for that.
     /// </summary>
     internal bool AwaitsTextCheck { get; set; }
+
+    /// <summary>Whether the text was checked without a finding when the canvas was added, so no later check composes it.</summary>
+    internal bool HasCheckedText { get; init; }
 
     /// <summary>Space the producer reserved above the anchoring paragraph itself, in points.</summary>
     internal double SpaceAbove { get; init; }

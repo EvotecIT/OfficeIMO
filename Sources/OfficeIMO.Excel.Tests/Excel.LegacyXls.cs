@@ -2415,9 +2415,9 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x089d, BuildFutureRecordPayload(0x089d, 12));
                 WriteRecord(stream, 0x089e, BuildFutureRecordPayload(0x089e, 12));
                 WriteRecord(stream, 0x089f, BuildFutureRecordPayload(0x089f, 12));
-                WriteRecord(stream, 0x08a3, new byte[12]);
                 WriteRecord(stream, 0x08a4, new byte[12]);
                 WriteRecord(stream, 0x08a5, new byte[12]);
+                WriteRecord(stream, 0x08a6, new byte[12]);
                 WriteRecord(stream, 0x08a7, new byte[12]);
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 

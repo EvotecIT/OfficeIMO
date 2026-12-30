@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines show the last paragraph with the edited document's formatting when removed text ends the document.",
+  "pr": 5174
+}

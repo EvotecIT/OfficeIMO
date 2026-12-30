@@ -228,14 +228,14 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     private ReadOnlyCollection<HtmlRenderVisual> MaterializeVisuals() {
         PendingVisuals? pending = Volatile.Read(ref _pending);
         if (pending == null) return Volatile.Read(ref _visuals)!;
-        var translated = new List<HtmlRenderVisual>(pending.Source.Count);
-        for (int index = 0; index < pending.Source.Count; index++) {
+        var translated = new HtmlRenderVisual[pending.Source.Count];
+        for (int index = 0; index < translated.Length; index++) {
             HtmlRenderVisual source = pending.Source[index];
-            translated.Add(pending.Offsets.Length == 1
+            translated[index] = pending.Offsets.Length == 1
                 ? pending.Offsets[0].Apply(source, index)
-                : source.TranslateThrough(pending.Offsets, index));
+                : source.TranslateThrough(pending.Offsets, index);
         }
-        ReadOnlyCollection<HtmlRenderVisual> result = translated.AsReadOnly();
+        ReadOnlyCollection<HtmlRenderVisual> result = new(translated);
         ReadOnlyCollection<HtmlRenderVisual> published = Interlocked.CompareExchange(ref _visuals, result, null) ?? result;
         Volatile.Write(ref _pending, null);
         return published;
@@ -270,15 +270,13 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
 
     private static ReadOnlyCollection<HtmlRenderVisual> OrderVisuals(IEnumerable<HtmlRenderVisual> visuals) {
         ArgumentNullException.ThrowIfNull(visuals);
-        var materialized = new List<HtmlRenderVisual>(visuals);
+        HtmlRenderVisual[] materialized = visuals.ToArray();
         bool ordered = true;
-        for (int index = 1; index < materialized.Count; index++) {
+        for (int index = 1; index < materialized.Length; index++) {
             if (materialized[index - 1].PaintOrder <= materialized[index].PaintOrder) continue;
             ordered = false;
             break;
         }
-        return (ordered
-            ? materialized
-            : materialized.OrderBy(item => item.PaintOrder).ToList()).AsReadOnly();
+        return new(ordered ? materialized : materialized.OrderBy(item => item.PaintOrder).ToArray());
     }
 }
