@@ -65,6 +65,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                 !((tag.StartsWith("ss", StringComparison.Ordinal) || tag.StartsWith("cv", StringComparison.Ordinal)) && char.IsDigit(tag[2]) && char.IsDigit(tag[3]));
         }
         for (int feature = 0; feature < featureCount; feature++) {
+            Work();
             if (!Applies(feature)) continue;
             foreach (int lookup in ReadFeature(featureList + UInt16(gsub, featureList + 2 + feature * 6 + 4))) yield return lookup;
         }
@@ -192,7 +193,10 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                     int ligature = set + UInt16(gsub, set + 2 + item * 2);
                     int components = UInt16(gsub, ligature + 2);
                     int component = 1;
-                    while (component < components && _glyphs.Contains(UInt16(gsub, ligature + 2 + component * 2))) component++;
+                    while (component < components && _glyphs.Contains(UInt16(gsub, ligature + 2 + component * 2))) {
+                        Work();
+                        component++;
+                    }
                     if (component >= components) added.Add(UInt16(gsub, ligature));
                 }
             }
