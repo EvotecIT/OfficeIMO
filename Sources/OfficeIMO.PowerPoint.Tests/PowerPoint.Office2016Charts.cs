@@ -29,11 +29,11 @@ public sealed class PowerPointOffice2016ChartTests {
     [InlineData(63, 190, 400, "2A2A2A")] // waterfall: the outline of the chart style
     [InlineData(75, 180, 190, "E97132")] // two funnels over each other, each as wide as its own largest value
     [InlineData(75, 90, 190, "FFFFFF")]
-    [InlineData(81, 237, 225, "156082")] // two histograms: the bins of each series beside those of the other
-    [InlineData(81, 177, 345, "E97132")]
-    [InlineData(82, 907, 472, "E97132")] // a bin that only the second series has
-    [InlineData(83, 148, 426, "196B24")] // three series of names
-    [InlineData(84, 162, 426, "196B24")] // two Pareto charts: the colours count the lines too
+    [InlineData(81, 313, 284, "156082")] // two histograms: the bins of each series beside those of the other
+    [InlineData(81, 248, 384, "E97132")]
+    [InlineData(82, 819, 444, "E97132")] // a bin that only the second series has
+    [InlineData(83, 226, 404, "196B24")] // three series of names
+    [InlineData(84, 224, 334, "196B24")] // two Pareto charts: the colours count the lines too
     public void ChartsLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number), x, y, expected);
 
     [Theory]

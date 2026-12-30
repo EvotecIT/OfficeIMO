@@ -11,11 +11,17 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>
     /// Turns the stored values of a funnel, histogram, Pareto or box and whisker chart into bars, a line or boxes, so axes,
-    /// labels and legends need no special cases. A funnel without a calculation, a treemap and a sunburst chart are drawn on their own.
+    /// labels and legends need no special cases. A single funnel without a calculation, a treemap and a sunburst chart are drawn on their own.
     /// </summary>
     private static OfficeChartSnapshot ApplyCalculation(OfficeChartSnapshot snapshot) {
         OfficeChartCalculation? calculation = snapshot.Layout.PlotDetails?.Calculation;
         if (calculation == null) {
+            // One funnel keeps its slanted stages. Several lie over each other as in Office.
+            if (snapshot.ChartType == OfficeChartType.Funnel && snapshot.Data.Series.Count > 1)
+                return CreateFunnelBars(snapshot with { Style = snapshot.Style with { ShowGridlines = false } }, snapshot.Layout with {
+                    BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false, BarGapWidthPercent = GapOr(snapshot.Layout, 6), ReverseCategoryAxis = true,
+                    DataLabelPosition = OfficeChartDataLabelPosition.Center, ShowValueAxis = false, ShowCategoryAxisLine = false, PlotDetails = snapshot.Layout.PlotDetails ?? new OfficeChartPlotDetails()
+                });
             if (snapshot.ChartType is not (OfficeChartType.Histogram or OfficeChartType.Pareto or OfficeChartType.BoxWhisker)) return snapshot;
             calculation = new OfficeChartCalculation(snapshot.ChartType) {
                 Binning = snapshot.ChartType == OfficeChartType.Histogram ? new OfficeChartBinning() : null

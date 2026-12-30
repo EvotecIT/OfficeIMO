@@ -33,8 +33,12 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         OfficeDrawing drawing = Render(OfficeChartType.Funnel, categories, new OfficeSeries("Pipeline", new[] { 100d, 0d, 25d }));
 
         Assert.Equal(2, Stages(drawing).Length);
-        Assert.Equal(6, Stages(Render(OfficeChartType.Funnel, categories,
-            new OfficeSeries("A", new[] { 1d, 2d, 3d }), new OfficeSeries("B", new[] { 10d, 20d, 30d }))).Length);
+        // Several series are bars over each other, each as wide as its own largest value.
+        OfficeChartPointPlacement[] bars = Place(OfficeChartType.Funnel, categories, new OfficeSeries("A", new[] { 1d, 2d, 4d }), new OfficeSeries("B", new[] { 40d, 20d, 10d }));
+        Assert.Equal(6, bars.Length);
+        Assert.Equal(bars[2].Width, bars[3].Width, 6);
+        Assert.Equal(bars[0].Y, bars[3].Y, 6);
+        Assert.True(bars[0].Y < bars[2].Y);
     }
 
     [Theory]
@@ -130,11 +134,15 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [InlineData(OfficeChartType.Pareto)]
     [InlineData(OfficeChartType.Treemap)]
     [InlineData(OfficeChartType.Sunburst)]
-    public void SeriesThatAreNotDrawnAreReported(OfficeChartType kind) {
+    public void EverySeriesIsDrawn(OfficeChartType kind) {
+        OfficeColor red = OfficeColor.Parse("#C00000");
         var diagnostics = new List<OfficeDiagnostic>();
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) })), null, diagnostics);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) { Color = red } })) {
+            Layout = new OfficeChartLayout { ShowLegend = false }
+        }, null, diagnostics);
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.Empty(diagnostics);
+        Assert.Contains(drawing.Shapes, shape => shape.Shape.FillColor == red);
     }
 
     [Fact]
@@ -173,6 +181,12 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
 
     private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
         drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
+
+    private static OfficeChartPointPlacement[] Place(OfficeChartType kind, string[] categories, params OfficeSeries[] series) {
+        var places = new List<OfficeChartPointPlacement>();
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, series)), null, null, places.Add);
+        return places.ToArray();
+    }
 
     private static OfficeDrawing Render(OfficeChartType kind, string[] categories, params OfficeSeries[] series) =>
         Render(kind, categories, new OfficeChartLayout() { ShowLegend = false }, series);

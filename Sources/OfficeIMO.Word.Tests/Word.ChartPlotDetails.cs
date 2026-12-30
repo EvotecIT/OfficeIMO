@@ -58,7 +58,7 @@ public sealed class WordChartPlotDetailsTests {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SecondaryAxes", "secondary-scales");
 
         string text = System.Text.RegularExpressions.Regex.Match(svg, "<text[^>]*>" + unit + "</text>").Value;
-        Assert.Contains("bold", text);
+        Assert.Contains("font-weight=\"700\"", text);
         Assert.Equal(turned, text.Contains("rotate(-90"));
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }

@@ -337,6 +337,7 @@ internal static class OfficeOpenXmlChartExReader {
             ["dataPt"] = "idx spPr",
             ["dataLabels"] = "pos numFmt spPr txPr visibility separator dataLabel dataLabelHidden",
             ["dataLabel"] = "idx pos numFmt spPr txPr visibility separator",
+            ["dataLabelHidden"] = "idx",
             ["visibility"] = "connectorLines meanLine meanMarker nonoutliers outliers seriesName categoryName value",
             ["layoutPr"] = "visibility subtotals binning aggregation statistics parentLabelLayout",
             ["parentLabelLayout"] = "val",

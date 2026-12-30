@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Updated Funnel", chart.Title);
                 Assert.NotNull(chart.DataRange);
                 Assert.Throws<NotSupportedException>(() => chart.Legend(OfficeChartLegendPosition.Bottom));
-                Assert.False(chart.TryGetOfficeSnapshot(out _));
+                Assert.True(chart.TryGetOfficeSnapshot(out _));
                 chart.UpdateData(new OfficeChartData(
                     new[] { "East", "West" },
                     new[] {
