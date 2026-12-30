@@ -9,9 +9,8 @@ internal static partial class HtmlPdfRenderedConverter {
     /// without painting when a run has a font that a PDF cannot embed, or no glyph of its own.
     /// </summary>
     private static bool TryAddGlyphRuns(PdfCore.PdfPageCanvas canvas, HtmlRenderText visual, RegisteredWebFonts webFonts,
-        IReadOnlyList<OutlinedFontRun> runs, OutlinedLineMetrics lineMetrics, IReadOnlyList<double> lineHeights,
-        IReadOnlyList<double> baselineOffsets, double frameWidth, double textX, double scaleX, double resolvedAdvance,
-        bool asSpan, bool logicalTextOwned, bool suppressLink, bool preservePositionedFrame, ClipBounds? logicalClip,
+        IReadOnlyList<OutlinedFontRun> runs, OutlinedLineMetrics lineMetrics, double frameWidth, double textX, double scaleX, double resolvedAdvance,
+        bool asSpan, bool logicalTextOwned, bool suppressLink, ClipBounds? logicalClip,
         CancellationToken cancellationToken) {
         double size = visual.Font.Size, pointSize = size * PointsPerCssPixel;
         if (global::OfficeIMO.OfficeLength.Points(pointSize) <= global::OfficeIMO.OfficeLength.Zero
@@ -33,18 +32,9 @@ internal static partial class HtmlPdfRenderedConverter {
             string text = RunText(run);
             sourceText.Append(text);
 
-            double shear = 0D, shift = 0D;
-            if (run.SimulateItalic) {
-                double runTop = lineMetrics.Baseline - baselineOffsets[index];
-                double pivot = runTop + (preservePositionedFrame ? size : lineHeights[index]) - lineMetrics.Baseline;
-                shear = preservePositionedFrame ? OfficeSyntheticTextStyle.ItalicOffset(1D, 0D) : SyntheticItalicShear * scaleX;
-                shift = pivot * shear;
-            }
-            // The writer thickens a glyph on both sides of its outline.
-            if (run.SimulateBold) shift += OfficeSyntheticTextStyle.BoldOffset(size) / 2D;
-            pdfRuns.Add(new PdfCore.PdfCanvasGlyphRun(face, (visual.X + textX + cursor * scaleX + shift) * PointsPerCssPixel, text,
-                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold, shear,
-                shift * PointsPerCssPixel, visual.FontPalette));
+            pdfRuns.Add(new PdfCore.PdfCanvasGlyphRun(face, (visual.X + textX + cursor * scaleX) * PointsPerCssPixel, text,
+                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold,
+                run.SimulateItalic ? HtmlRenderText.SyntheticItalicShear : 0D, palette: visual.FontPalette));
             cursor += run.Advance;
         }
 

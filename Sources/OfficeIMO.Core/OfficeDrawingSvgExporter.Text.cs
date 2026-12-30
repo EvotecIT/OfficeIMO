@@ -11,7 +11,12 @@ internal static partial class OfficeDrawingSvgExporter {
         ref int clipPathId,
         bool textAsPaths, SvgFontUsage fontUsage) {
         int start = sb.Length;
+        // Viewers imitate missing bold and italic faces unless the text says otherwise.
+        OfficeFontStyle fixedStyles = text.UnsynthesizedStyles & text.Font.Style;
+        if (fixedStyles != OfficeFontStyle.Regular) sb.Append("<g style=\"font-synthesis:").Append(
+            fixedStyles == OfficeFontStyle.Bold ? "style" : fixedStyles == OfficeFontStyle.Italic ? "weight" : "none").Append("\">");
         AppendTextCore(sb, text, textMetrics, idPrefix, ref clipPathId, textAsPaths);
+        if (fixedStyles != OfficeFontStyle.Regular) sb.Append("</g>");
         CollectSvgTextFonts(sb, start, fontUsage, textMetrics.CancellationToken);
     }
 

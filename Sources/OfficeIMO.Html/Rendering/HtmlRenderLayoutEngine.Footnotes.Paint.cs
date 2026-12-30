@@ -50,7 +50,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         logicalTextOrder: _nextLogicalTextOrder++,
                         featureSettings: entry.MarkerStyle.TextFeatureSettings,
                         fontPalette: entry.MarkerStyle.FontPalette,
-                        fontDescriptor: entry.MarkerStyle.FontDescriptor) { SemanticSourceOrder = sourceOrder });
+                        fontDescriptor: entry.MarkerStyle.FontDescriptor) { SemanticSourceOrder = sourceOrder }
+                    .SetUnsynthesizedStyles(entry.MarkerStyle.UnsynthesizedStyles));
                 }
             } else if (entry.MarkerStyle.Font.Size > 0D) {
                 AddTextMetricVisual(children, new HtmlRenderText(
@@ -73,7 +74,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     logicalTextOrder: _nextLogicalTextOrder++,
                     featureSettings: entry.MarkerStyle.TextFeatureSettings,
                     fontPalette: entry.MarkerStyle.FontPalette,
-                    fontDescriptor: entry.MarkerStyle.FontDescriptor) { SemanticSourceOrder = sourceOrder });
+                    fontDescriptor: entry.MarkerStyle.FontDescriptor) { SemanticSourceOrder = sourceOrder }
+                    .SetUnsynthesizedStyles(entry.MarkerStyle.UnsynthesizedStyles));
             }
         }
         foreach (HtmlRenderVisual visual in body) {

@@ -356,7 +356,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             decorationColor: style.DecorationColor,
             featureSettings: style.TextFeatureSettings,
             fontPalette: style.FontPalette,
-            fontDescriptor: style.FontDescriptor));
+            fontDescriptor: style.FontDescriptor).SetUnsynthesizedStyles(style.UnsynthesizedStyles));
     }
 
     private void AddMultilineControlText(
@@ -404,7 +404,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 decorationColor: style.DecorationColor,
                 featureSettings: style.TextFeatureSettings,
                 fontPalette: style.FontPalette,
-                fontDescriptor: style.FontDescriptor));
+                fontDescriptor: style.FontDescriptor).SetUnsynthesizedStyles(style.UnsynthesizedStyles));
         }
     }
 

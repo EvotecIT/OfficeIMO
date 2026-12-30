@@ -540,8 +540,9 @@ namespace OfficeIMO.Tests {
                 if (scenario == "deletedBoxLogo") Assert.Equal(original.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Select(x => x.Ancestors<TextBoxContent>().Any()),
                     actual.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Select(x => x.Ancestors<TextBoxContent>().Any()));
                 if (scenario.StartsWith("section", System.StringComparison.Ordinal)) {
-                    static string[] Stories(MainDocumentPart main) => main.Document.Descendants<SectionProperties>().Select(section => {
-                        var id = section.GetFirstChild<HeaderReference>()?.Id ?? section.GetFirstChild<FooterReference>()!.Id!;
+                    // A redline has an empty default header beside the footer.
+                    string[] Stories(MainDocumentPart main) => main.Document.Descendants<SectionProperties>().Select(section => {
+                        var id = scenario == "sectionFooter" ? section.GetFirstChild<FooterReference>()!.Id! : section.GetFirstChild<HeaderReference>()!.Id!;
                         var part = main.GetPartById(id.Value!);
                         var root = part.RootElement!;
                         var pictures = root.Descendants<V.ImageData>().Select(image => {

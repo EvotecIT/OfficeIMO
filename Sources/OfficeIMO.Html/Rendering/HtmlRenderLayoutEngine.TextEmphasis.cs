@@ -72,7 +72,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (double center in centers) {
                 marks.Add(new HtmlRenderText(mark.Text, center - width / 2D, top, width, size, font, color, OfficeAlignment.Left, size,
                     marks.Count, null, EmphasisSource(), null, layoutY: text.LayoutY, semanticNodeId: null, textAdvanceWidth: width, layoutHeight: text.LayoutHeight,
-                    fontDescriptor: style.FontDescriptor, paintOnly: true));
+                    fontDescriptor: style.FontDescriptor, paintOnly: true)
+                    .SetUnsynthesizedStyles(style.UnsynthesizedStyles));
             }
             // Marks are decoration: copied and searched text consists of the marked characters only.
             double left = marks.Min(item => item.X);

@@ -680,7 +680,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 decorationColor: style.DecorationColor,
                 featureSettings: style.TextFeatureSettings,
                 fontPalette: style.FontPalette,
-                fontDescriptor: style.FontDescriptor) { SemanticSourceOrder = sourceOrder });
+                fontDescriptor: style.FontDescriptor) { SemanticSourceOrder = sourceOrder }.SetUnsynthesizedStyles(style.UnsynthesizedStyles));
         }
         if (wrappedLength < normalized.Length) {
             AddTextMetricVisual(textVisuals, new HtmlRenderText(

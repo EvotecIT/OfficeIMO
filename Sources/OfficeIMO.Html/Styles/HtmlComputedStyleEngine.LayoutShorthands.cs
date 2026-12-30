@@ -21,6 +21,7 @@ public static partial class HtmlComputedStyleEngine {
         "mask", "mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode",
         "text-emphasis", "text-emphasis-style", "text-emphasis-color", "text-emphasis-position",
         "-webkit-text-stroke", "-webkit-text-stroke-width", "-webkit-text-stroke-color", "-webkit-text-fill-color",
+        "font-synthesis", "font-synthesis-weight", "font-synthesis-style",
         "corner-shape", "corner-top-left-shape", "corner-top-right-shape", "corner-bottom-right-shape", "corner-bottom-left-shape",
         "perspective", "perspective-origin", "transform-style", "backface-visibility", "transform", "transform-origin",
         "translate", "rotate", "scale"

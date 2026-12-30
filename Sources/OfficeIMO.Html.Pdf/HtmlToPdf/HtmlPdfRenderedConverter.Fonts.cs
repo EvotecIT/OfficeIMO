@@ -275,10 +275,12 @@ internal static partial class HtmlPdfRenderedConverter {
             }
         }
 
+        var installedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string family in orderedFamilies) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (RegisterNamedFamily(pdfOptions, family, byFamily[family], cancellationToken)) {
+            if (RegisterNamedFamily(pdfOptions, family, byFamily[family], cancellationToken, out bool installed)) {
                 mappings[family] = MapStandardFont(family);
+                if (installed) installedFamilies.Add(family);
             }
         }
 
@@ -289,7 +291,7 @@ internal static partial class HtmlPdfRenderedConverter {
             diagnostics,
             outlineBudget,
             textShapingProvider,
-            textShapingLanguage);
+            textShapingLanguage) { InstalledFamilies = installedFamilies };
     }
 
     private static void ReserveUsedStandardFontSlots(
@@ -627,17 +629,20 @@ internal static partial class HtmlPdfRenderedConverter {
         PdfCore.PdfCreateOptions pdfOptions,
         string family,
         IReadOnlyList<OfficeFontFace> faces,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        out bool isInstalled) {
         OfficeFontFace regular = FindFace(faces, OfficeFontStyle.Regular) ?? faces[0];
         OfficeFontFace bold = FindFace(faces, OfficeFontStyle.Bold) ?? regular;
-        OfficeFontFace italic = FindFace(faces, OfficeFontStyle.Italic) ?? regular;
-        OfficeFontFace boldItalic = FindFace(faces, OfficeFontStyle.Bold | OfficeFontStyle.Italic) ?? bold;
+        OfficeFontFace? ownItalic = FindFace(faces, OfficeFontStyle.Italic);
+        OfficeFontFace italic = ownItalic ?? regular;
+        OfficeFontFace boldItalic = FindFace(faces, OfficeFontStyle.Bold | OfficeFontStyle.Italic) ?? ownItalic ?? bold;
         cancellationToken.ThrowIfCancellationRequested();
         // Margin boxes can retain only the installed regular face. Registering that as the
         // whole family would paint all bold text regular, so take the family's real faces.
-        var embedded = (ReferenceEquals(bold, regular) || ReferenceEquals(italic, regular)
-                ? TryCompleteInstalledFamily(family, regular.DataSnapshot) : null)
-            ?? PdfCore.PdfEmbeddedFontFamily.FromImmutableFaces(
+        PdfCore.PdfEmbeddedFontFamily? installed = ReferenceEquals(bold, regular) || ReferenceEquals(italic, regular)
+            ? TryCompleteInstalledFamily(family, regular.DataSnapshot) : null;
+        isInstalled = installed != null;
+        var embedded = installed ?? PdfCore.PdfEmbeddedFontFamily.FromImmutableFaces(
                 family,
                 regular.DataSnapshot,
                 bold.DataSnapshot,
@@ -721,6 +726,8 @@ internal static partial class HtmlPdfRenderedConverter {
 
         internal IReadOnlyDictionary<string, PdfCore.PdfStandardFont> Slots { get; }
         internal bool AllowInstalledFontFaces { get; set; }
+        /// <summary>Families registered with all their installed faces, of which <see cref="Faces"/> has only some.</summary>
+        internal HashSet<string> InstalledFamilies { get; init; } = new(StringComparer.OrdinalIgnoreCase);
         internal OfficeFontFaceCollection Faces { get; }
         internal PdfCore.PdfCreateOptions Options { get; }
         internal OfficeLossPolicy LossPolicy { get; set; }

@@ -293,6 +293,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal string ListStyleImage { get => _typography.ListStyleImage; set { if (!(string.Equals(_typography.ListStyleImage, value, StringComparison.Ordinal))) MutableTypography().ListStyleImage = value; } }
     internal string FontVariant { get => _typography.FontVariant; set { if (!(string.Equals(_typography.FontVariant, value, StringComparison.Ordinal))) MutableTypography().FontVariant = value; } }
     internal string FontPalette { get => _typography.FontPalette; set { if (!(string.Equals(_typography.FontPalette, value, StringComparison.Ordinal))) MutableTypography().FontPalette = value; } }
+    /// <summary>The bold and italic styles that CSS forbids to imitate when the font has no face for them.</summary>
+    internal OfficeFontStyle UnsynthesizedStyles { get => _typography.UnsynthesizedStyles; set { if (_typography.UnsynthesizedStyles != value) MutableTypography().UnsynthesizedStyles = value; } }
     internal string TextTransform { get => _typography.TextTransform; set { if (!(string.Equals(_typography.TextTransform, value, StringComparison.Ordinal))) MutableTypography().TextTransform = value; } }
     internal bool ApproximateSmallCaps { get => _typography.ApproximateSmallCaps; set { if (!(_typography.ApproximateSmallCaps == value)) MutableTypography().ApproximateSmallCaps = value; } }
     internal string UnicodeBidi { get => _typography.UnicodeBidi; set { if (!(string.Equals(_typography.UnicodeBidi, value, StringComparison.Ordinal))) MutableTypography().UnicodeBidi = value; } }
@@ -590,6 +592,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal string ListStyleImage = "none";
         internal string FontVariant = "normal";
         internal string FontPalette = "normal";
+        internal OfficeFontStyle UnsynthesizedStyles;
         internal string TextTransform = "none";
         internal bool ApproximateSmallCaps;
         internal string UnicodeBidi = "normal";

@@ -130,6 +130,8 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     /// <summary>Exact painted glyph names used by the raster renderer when a PDF scene preserves editable source text.</summary>
     internal string RasterText { get; private set; } = string.Empty;
     internal OfficePreparedTextShaping? PreparedShaping { get; set; }
+    /// <summary>The bold and italic styles that must not be imitated for characters whose face lacks them.</summary>
+    internal OfficeFontStyle UnsynthesizedStyles { get; set; }
     // Math density scales drawing geometry without changing the authored font size.
     internal double FontMetricScale { get; set; } = 1D;
     internal void SetPaintedText(string logicalText, string paintedText) {
@@ -277,6 +279,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
         target.PreparedShaping = string.Equals(target.Font.FamilyName, Font.FamilyName, StringComparison.OrdinalIgnoreCase)
             && target.Font.Face.Equals(Font.Face) ? PreparedShaping : null;
         target.FontMetricScale = FontMetricScale;
+        target.UnsynthesizedStyles = UnsynthesizedStyles;
         target.ClipToFrame = ClipToFrame;
         target.GlyphTransform = GlyphTransform;
         target.OutlineStrokeColor = OutlineStrokeColor;

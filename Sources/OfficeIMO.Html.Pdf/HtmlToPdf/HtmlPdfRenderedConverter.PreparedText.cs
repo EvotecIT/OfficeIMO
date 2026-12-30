@@ -8,7 +8,7 @@ internal static partial class HtmlPdfRenderedConverter {
         PdfCore.PdfPageCanvas canvas, HtmlRenderText visual, OfficePreparedTextShaping prepared,
         RegisteredWebFonts webFonts, PdfCore.PdfConversionReport report, double frameWidth,
         bool asSpan, bool logicalTextOwned, CancellationToken cancellationToken,
-        double baselineFontSize, bool suppressLink, bool preservePositionedFrame,
+        double baselineFontSize, bool suppressLink,
         ClipBounds? logicalClip) {
         cancellationToken.ThrowIfCancellationRequested();
         webFonts.OutlineBudget.ValidateTextLength(prepared.Text.Length);
@@ -23,7 +23,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         bool painted = TryPaintOutlinedText(canvas, visual, webFonts, report, frameWidth,
             asSpan, logicalTextOwned, cancellationToken, baselineFontSize, suppressLink,
-            preservePositionedFrame, logicalClip, new[] { new OutlinedFontRun(prepared, advance) }, out bool outlined);
+            logicalClip, new[] { new OutlinedFontRun(prepared, advance) }, out bool outlined);
         if (!painted) {
             ReportPreparedShapingFallback(report, visual, "selected-outlines-unavailable");
             return false;

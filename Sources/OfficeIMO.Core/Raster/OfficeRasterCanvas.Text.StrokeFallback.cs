@@ -131,6 +131,8 @@ internal sealed partial class OfficeRasterCanvas {
         double rotationCenterY,
         bool flipHorizontal,
         bool flipVertical) {
+        bold &= (_unsynthesizedStyles & OfficeFontStyle.Bold) == 0;
+        italic &= (_unsynthesizedStyles & OfficeFontStyle.Italic) == 0;
         string[] rows = GlyphRows(c);
         var strokes = new List<OfficeFlattenedPathContour>();
         double strokeWidth = Math.Max(1D, bold ? cell * 0.38D : cell * 0.26D);
@@ -189,6 +191,8 @@ internal sealed partial class OfficeRasterCanvas {
         double bottom,
         OfficeTransform transform,
         double strokeScale) {
+        bold &= (_unsynthesizedStyles & OfficeFontStyle.Bold) == 0;
+        italic &= (_unsynthesizedStyles & OfficeFontStyle.Italic) == 0;
         string[] rows = GlyphRows(c);
         var strokes = new List<OfficeFlattenedPathContour>();
         double strokeWidth = Math.Max(1D, (bold ? cell * 0.38D : cell * 0.26D) * strokeScale);

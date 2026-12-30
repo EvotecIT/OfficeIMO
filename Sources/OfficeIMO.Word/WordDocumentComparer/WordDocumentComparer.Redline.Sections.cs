@@ -297,6 +297,133 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            /// <summary>
+            /// Keeps, as removed, the original's first-page or even-page stories the edited document has no counterpart for
+            /// and doesn't show, as Word's compare does: rejecting the changes gives them back.
+            /// </summary>
+            private void KeepHiddenStories(RunningStoryKind kind, string type, List<RedlineSection> sections) {
+                WordPartView? kept = null;
+                foreach (RedlineSection section in sections) {
+                    // From here on the sections show a story of the edited document.
+                    if (OwnPart(_target.Main!, section.Properties, kind, type, out _) != null) break;
+                    if (section.Source.IsNone || section.Target.Exists && IsHeaderFooterTypeVisible(_target.Main!, type, section.Target) ||
+                        OwnPart(_source.Main!, section.Source, kind, type, out _) is not { } story ||
+                        ReferenceEquals(story, kept) || !KeepsRemovedStory(kind, story)) continue;
+                    AddRunningStory(kind, section.Properties, type, story, null);
+                    kept = story;
+                }
+            }
+
+            // A removal the caller left out of the comparison stays out.
+            private bool KeepsRemovedStory(RunningStoryKind kind, WordPartView story) {
+                OfficeXmlNode root = story.RootNamed(W, kind.RootName);
+                return root.Exists && (!_keys[kind].Source.KeyOf.TryGetValue(story, out string? key) || _trackedDeletedParts.Contains(key) ||
+                    InnerText(root).Trim().Length == 0 && !HasPicture(root));
+            }
+
+            // Whether a story shows anything: an empty table can have borders, and a field gets its text later.
+            private static bool HasStoryContent(OfficeXmlNode root) =>
+                InnerText(root).Trim().Length != 0 || HasPicture(root) ||
+                new[] { "tbl", "pBdr", "shd", "instrText", "fldSimple", "sym", "object" }.Any(name => root.DescendantElements(W, name).Any());
+
+            /// <summary>
+            /// What each section of the edited document shows on even pages before the redline changes it: its default story, own
+            /// or an earlier section's. Also whether it holds an even-page story of its own that it doesn't show.
+            /// </summary>
+            private List<(WordPartView? Default, bool HidesEven)> ReadEvenPageStories(RunningStoryKind kind, List<RedlineSection> sections) {
+                var stories = new List<(WordPartView?, bool)>();
+                WordPartView? shown = null;
+                foreach (RedlineSection section in sections) {
+                    bool hidesEven = false;
+                    if (section.Target.Exists) {
+                        shown = OwnPart(_target.Main!, section.Target, kind, "default", out _) ?? shown;
+                        OfficeXmlNode even = OwnPart(_target.Main!, section.Target, kind, "even", out _)?.RootNamed(W, kind.RootName) ?? default;
+                        hidesEven = even.Exists && HasStoryContent(even);
+                    }
+                    stories.Add((shown, hidesEven));
+                }
+                return stories;
+            }
+
+            /// <summary>
+            /// Writes the even-page stories of a redline that takes separate even pages over from the original. The edited
+            /// document shows its default story on those pages, so that one is added there, and accepting the changes keeps it.
+            /// </summary>
+            private void WriteSeparateEvenStories(RunningStoryKind kind, List<RedlineSection> sections, List<(WordPartView? Default, bool HidesEven)> edited) {
+                WordPartView? shown = null, writtenSource = null, writtenTarget = null;
+                for (int index = 0; index < sections.Count; index++) {
+                    RedlineSection section = sections[index];
+                    // An even-page story the edited document holds but doesn't show stays, unless it is empty.
+                    if (edited[index].HidesEven) break;
+                    if (section.Source.Exists) shown = OwnPart(_source.Main!, section.Source, kind, "even", out _) ?? shown;
+                    WordPartView? source = shown != null && KeepsRemovedStory(kind, shown) ? shown : null;
+                    OfficeXmlNode original = default;
+                    WordPartView? target = edited[index].Default is { } story && _targetOriginals.TryGetValue(story, out original) && HasStoryContent(original) ? story : null;
+                    // The section takes over what an earlier one was given, or shows nothing yet.
+                    foreach (OfficeXmlNode reference in section.Properties.Children(W, kind.ReferenceName).ToList()) {
+                        if (reference.Attribute(W, "type") == "even") reference.Remove();
+                    }
+                    if (ReferenceEquals(source, writtenSource) && ReferenceEquals(target, writtenTarget)) continue;
+                    if (source != null && target != null && source.RootNamed(W, kind.RootName) is var sourceRoot &&
+                        HaveSameStory(source, sourceRoot, target, original) && HaveSameContent(sourceRoot, original)) {
+                        ShowPlainStory(kind, section.Properties, "even", target, original);
+                    } else {
+                        AddRunningStory(kind, section.Properties, "even", source, target);
+                    }
+                    (writtenSource, writtenTarget) = (source, target);
+                }
+            }
+
+            /// <summary>Gives even pages headers and footers of their own. The setting has no tracked change.</summary>
+            private void SeparateEvenPages() {
+                OfficeXmlNode settings = _target.Main!.EnsureSettingsPart().RootNamed(W, "settings");
+                if (settings.Exists) WordSettingsXml.SetChild(settings, settings.CreateElement(W, "evenAndOddHeaders"), WordSettingsXml.SettingsOrder);
+            }
+
+            /// <summary>
+            /// Gives the first section an empty default header or footer when either document has any header, footer or notes
+            /// part, as Word's compare does. It takes room on the page where the margin is narrower than its line.
+            /// </summary>
+            private void AddEmptyDefaultStory(RunningStoryKind kind, List<RedlineSection> sections) {
+                WordPartView sourceMain = _source.Main!, targetMain = _target.Main!;
+                if (sections.Count == 0 || OwnPart(targetMain, sections[0].Properties, kind, "default", out _) != null) return;
+                bool hasStories = new[] { sourceMain, targetMain }.Any(main => new[] {
+                    WordPackageView.HeaderRelationshipType, WordPackageView.FooterRelationshipType,
+                    WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType
+                }.Any(type => main.FirstPart(type) != null));
+                if (!hasStories) return;
+
+                AppendEmptyStoryParagraph(kind, CreateRunningStory(kind, out _, out string id));
+                AddStoryReference(kind, sections[0].Properties, "default", id);
+            }
+
+            /// <summary>Closes the stories that end in a table with the empty paragraph Word gives them.</summary>
+            private void CloseTableStories(RunningStoryKind kind, List<RedlineSection> sections) {
+                foreach (RedlineSection section in sections) {
+                    foreach (string type in HeaderFooterTypes) {
+                        OfficeXmlNode root = OwnPart(_target.Main!, section.Properties, kind, type, out _)?.RootNamed(W, kind.RootName) ?? default;
+                        if (root.Exists && root.Elements().LastOrDefault().Is(W, "tbl")) AppendEmptyStoryParagraph(kind, root);
+                    }
+                }
+            }
+
+            /// <summary>Adds an empty paragraph in the document's header or footer style, or with that style's spacing.</summary>
+            private void AppendEmptyStoryParagraph(RunningStoryKind kind, OfficeXmlNode root) {
+                OfficeXmlNode properties = root.Append(root.CreateElement(W, "p")).Append(root.CreateElement(W, "pPr"));
+                string name = "paragraph\n" + kind.Name;
+                string? style = new[] { _target.Main!, _source.Main! }.Select(main => StylesOf(main).Children(W, "style").ToList()
+                    .FirstOrDefault(candidate => StyleNameKey(candidate) == name).Attribute(W, "styleId")).FirstOrDefault(value => !string.IsNullOrEmpty(value));
+                if (style != null) {
+                    properties.Append(properties.CreateElement(W, "pStyle")).SetAttribute(W, "val", style);
+                } else {
+                    // What Word's own header and footer styles set.
+                    OfficeXmlNode spacing = properties.Append(properties.CreateElement(W, "spacing"));
+                    spacing.SetAttribute(W, "after", "0");
+                    spacing.SetAttribute(W, "line", "240");
+                    spacing.SetAttribute(W, "lineRule", "auto");
+                }
+            }
+
             private static bool HaveSameStory(WordPartView source, OfficeXmlNode sourceRoot, WordPartView target, OfficeXmlNode targetRoot) =>
                 string.Equals(GetHeaderFooterPartSignature(source, sourceRoot), GetHeaderFooterPartSignature(target, targetRoot), StringComparison.Ordinal);
 
