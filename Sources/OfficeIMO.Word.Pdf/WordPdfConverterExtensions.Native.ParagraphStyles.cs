@@ -657,7 +657,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (element is not WordParagraph paragraph ||
                     !string.IsNullOrWhiteSpace(GetNativeHeaderFooterParagraphText(paragraph, listMarkers, out _)) ||
                     paragraph.EnumerateImages().Any() || paragraph.PictureControl?.Image != null ||
-                    paragraph.Shape != null || GetNativeChart(paragraph) != null || paragraph.TextBox != null) {
+                    paragraph.NativeShape() != null || GetNativeChart(paragraph) != null || paragraph.NativeTextBox() != null) {
                     whitespaceOnly = false;
                     break;
                 }

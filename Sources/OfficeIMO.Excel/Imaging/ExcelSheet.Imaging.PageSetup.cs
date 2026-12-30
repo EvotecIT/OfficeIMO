@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
             var diagnostics = new List<OfficeDiagnostic>(content.Diagnostics.Count + 2);
             diagnostics.AddRange(content.Diagnostics);
             if (contentScaleRatio < 1D && plan?.Diagnostic != null) {
-                diagnostics.Add(plan.Value.Diagnostic);
+                diagnostics.Add(ExcelRangeImageRenderer.DescribeReducedPage(plan.Value.Diagnostic));
             }
             AddPageSetupPaperSizeDiagnostic(pageSetup, diagnostics);
 
