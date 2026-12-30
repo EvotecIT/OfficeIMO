@@ -135,7 +135,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
     /// <summary>
     /// Whether a table inferred from aligned text is not one: its cells lie in different columns of running text, its rows
-    /// are a line and its raised or lowered marks, it skips rows, or its cells swallowed whole lists of short lines.
+    /// are a line and its raised or lowered marks, it is the page's running header or footer, it skips rows, or its cells swallowed whole lists of short lines.
     /// </summary>
     internal static bool IsAccidentalTable(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table, IReadOnlyList<PdfUnderstandingLine> pageLines,
         bool[] runningText, List<ColumnGutter> gutters) {
@@ -158,7 +158,68 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (gutter.Covers(middle) && left < gutter.Start - 1.5D && right > gutter.End + 1.5D && !HasHeadedEntries(context, table, gutter, top)) return true;
         }
         if (table.Rows.Count == 2 && top - bottom < fontSize * 0.8D) return true;
+        if (IsPageHeaderOrFooter(context, table, pageLines, top, bottom)) return true;
+        if (IsNumberedHeadings(context, table)) return true;
         return table.Rows.Count <= 3 && lines.Count > table.Rows.Count * table.Columns.Count * 6 && lines.Count(IsRunningText) * 4 < lines.Count;
+    }
+
+    // Headings stand after their section numbers as values do beside their labels. A single row besides them is a line of text.
+    private static bool IsNumberedHeadings(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table) {
+        if (table.Columns.Count != 2) return false;
+        int headings = 0;
+        foreach (IReadOnlyList<string> row in table.Rows) {
+            context.ConsumeWork(table.SourceLines.Count + 1L);
+            if (row.Count == 2 && row[1].Length > 0 && char.IsLetter(row[1][0]) && IsSectionNumber(row[0]) && table.SourceLines.Any(line =>
+                line.Words[0].Text == row[0] && line.Words.All(static word => word.SourceRuns.All(static run => run.Bold)))) headings++;
+        }
+        return headings > 0 && table.Rows.Count - headings < 2;
+
+        // Two levels or more: 5.2, 10.0 or 6.1.1.3.
+        static bool IsSectionNumber(string text) {
+            string[] levels = text.TrimEnd('.').Split('.');
+            return levels.Length >= 2 && levels.All(static level => level.Length is 1 or 2 && level.All(char.IsDigit));
+        }
+    }
+
+    // Lines of a running header or footer pair a title at the left margin with text set against the right one. Figures
+    // against that margin can be the last rows of a table from the page before.
+    private static bool IsPageHeaderOrFooter(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table,
+        IReadOnlyList<PdfUnderstandingLine> pageLines, double top, double bottom) {
+        const double MarginShare = 0.12D;
+        const int MaximumLines = 3;
+        if (table.Columns.Count != 2 || table.Rows.Count > MaximumLines || table.Rows.All(static row => IsFigure(row[1])) ||
+            bottom < context.Height * (1D - MarginShare) && top > context.Height * MarginShare) return false;
+        // A table with nothing before or after it is all the page has.
+        bool outermost = true, hasBody = false;
+        double pageLeft = double.MaxValue, pageRight = double.MinValue;
+        context.ConsumeWork(pageLines.Count);
+        bool atTop = bottom >= context.Height * (1D - MarginShare);
+        foreach (PdfUnderstandingLine line in pageLines) {
+            pageLeft = Math.Min(pageLeft, line.XStart);
+            pageRight = Math.Max(pageRight, line.XEnd);
+            if (atTop ? line.BaselineY > top + 1.5D : line.BaselineY < bottom - 1.5D) outermost = false;
+            hasBody |= atTop ? line.BaselineY < bottom - 1.5D : line.BaselineY > top + 1.5D;
+        }
+        if (!outermost || !hasBody) return false;
+        double leftEnd = double.MinValue, rightStart = double.MaxValue, rightEnd = double.MaxValue, firstStart = double.MinValue;
+        foreach (PdfUnderstandingWord word in table.SourceLines.SelectMany(static line => line.Words)) {
+            context.ConsumeWork();
+            if ((word.XStart + word.XEnd) / 2D < (pageLeft + pageRight) / 2D) leftEnd = Math.Max(leftEnd, word.XEnd);
+            else rightStart = Math.Min(rightStart, word.XStart);
+        }
+        // Every row reaches the right margin; the starts of the right-hand lines differ.
+        foreach (PdfUnderstandingLine line in table.SourceLines) {
+            PdfUnderstandingWord last = line.Words[line.Words.Count - 1];
+            if (last.XEnd <= rightStart) continue;
+            rightEnd = Math.Min(rightEnd, last.XEnd);
+            foreach (PdfUnderstandingWord word in line.Words) {
+                if (word.XStart < rightStart - 1.5D) continue;
+                firstStart = Math.Max(firstStart, word.XStart);
+                break;
+            }
+        }
+        return rightEnd != double.MaxValue && rightEnd >= pageRight - 3D && rightStart - leftEnd >= (pageRight - pageLeft) / 4D &&
+            firstStart - rightStart > 3D;
     }
 
     // Bold headings on both sides of the gutter, above entries that each start anew, make a table. The lines of a
@@ -194,6 +255,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (text[index] is ',' or '.' or ';' && (index + 1 == text.Length || char.IsWhiteSpace(text[index + 1]))) return true;
         }
         return false;
+    }
+
+    private static bool IsFigure(string text) {
+        PdfUnicodeScalarAnalysis.CountCharacters(text, out int letters, out int digits, out _);
+        return digits > 0 && letters <= digits;
     }
 
     private static bool IsNearBaseline(double[] sorted, double baseline, double tolerance) {
@@ -274,11 +340,6 @@ internal static partial class PdfAdvancedUnderstandingStages {
             context.ConsumeWork(gutters.Count);
             return string.Concat(gutters.Select(gutter => !gutter.Covers(line.BaselineY) ? "-" :
                 line.XEnd <= gutter.Start + 1.5D ? "l" : line.XStart >= gutter.End - 1.5D ? "r" : "-"));
-        }
-
-        private static bool IsFigure(string text) {
-            PdfUnicodeScalarAnalysis.CountCharacters(text, out int letters, out int digits, out _);
-            return digits > 0 && letters <= digits;
         }
 
         private static bool SharesColumns(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines, int[] above, int[] below) {

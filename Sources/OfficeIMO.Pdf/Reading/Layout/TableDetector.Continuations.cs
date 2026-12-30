@@ -142,7 +142,8 @@ internal static partial class TableDetector {
             double left = table.Columns[0].From - 4D;
             double right = table.Columns[table.Columns.Count - 1].To + Math.Max(24D, fontSize * 2D);
             // A wrapped cell line sits clearly closer to the line above than the table's row pitch.
-            double lineGap = Math.Min(fontSize * 1.6D, EstimateRowPitch(table, table) * 0.75D);
+            double tablePitch = EstimateRowPitch(table, table);
+            double lineGap = Math.Min(fontSize * 1.6D, tablePitch * 0.75D);
             // Wrapped cell text the band detector already folded into a row is owned through its runs.
             var tableRuns = new HashSet<PdfTextSpan>(table.SourceRuns);
             double cursor = Math.Min(table.SourceLines.Min(static line => line.Y),
@@ -165,10 +166,11 @@ internal static partial class TableDetector {
                     line.Y < cursor - 0.5D && line.Y > rowY + 1.5D && !string.IsNullOrWhiteSpace(line.Text));
                 if (interrupted) break;
                 TextLayoutEngine.TextLine[] baseline = below.Where(line => Math.Abs(line.Y - rowY) <= 1.5D).ToArray();
-                // Text outside the table's horizontal span ends the table.
-                if (baseline.Any(line => line.XStart < left || line.XEnd > right)) break;
+                // Text left of the table ends it. Text can run past its right edge only as a longer last cell of a row.
+                if (baseline.Any(line => line.XStart < left)) break;
                 TextLayoutEngine.TextLine? row = baseline.Length == 1 ? baseline[0] : TryCombineSameBaselineLines(baseline.ToList());
                 if (row is null) break;
+                if (row.XEnd > right && !StartsWithTableColumns(table, lines, row)) break;
                 // A list or a heading under the table is the next block, not a row.
                 if (ContentStructureExtractor.IsListItemText(row.Text.Trim())) break;
                 if (row.Spans.Any(span => span.FontSize > fontSize * 1.15D)) break;
@@ -179,7 +181,9 @@ internal static partial class TableDetector {
                 int filled = cells.Count(static cell => !string.IsNullOrWhiteSpace(cell));
                 if (!AlignsWithTableColumns(table, lines, row, fontSize)) break;
                 if (table.Rows.Count > 0 && cells.SequenceEqual(table.Rows[0], StringComparer.Ordinal)) break;
-                bool continuation = cursor - rowY <= lineGap;
+                // A line that leaves the first column empty continues a longer cell, unless it is a full row pitch down.
+                bool continuation = cursor - rowY <= lineGap ||
+                    string.IsNullOrWhiteSpace(cells[0]) && cursor - rowY <= Math.Min(fontSize * 1.6D, tablePitch * 0.9D);
                 if (continuation) {
                     string[] previous = table.Rows[table.Rows.Count - 1];
                     for (int column = 0; column < cells.Length && column < previous.Length; column++) {
@@ -191,6 +195,11 @@ internal static partial class TableDetector {
                     // unless it is a figure in a later column one row pitch down, such as a total.
                     if (filled < 2 && !IsSparseFigureRow(cells, cursor - rowY, pitch)) break;
                     table.MutableRows.Add(cells);
+                }
+                if (row.XEnd > right) {
+                    table.Columns[table.Columns.Count - 1].To = row.XEnd;
+                    table.Columns[table.Columns.Count - 1].VisualBounds = null;
+                    right = row.XEnd + Math.Max(24D, fontSize * 2D);
                 }
                 foreach (TextLayoutEngine.TextLine line in baseline) {
                     owned.Add(line);
@@ -257,9 +266,34 @@ internal static partial class TableDetector {
             if (starts.Count == 0) continue;
             bool leftAligned = starts.Any(value => Math.Abs(value - start) <= tolerance);
             bool rightAligned = ends.Any(value => Math.Abs(value - end) <= tolerance);
-            if (!leftAligned && !rightAligned) return false;
+            bool centered = starts.Where((value, index) => Math.Abs(value + ends[index] - start - end) <= tolerance).Any();
+            if (!leftAligned && !rightAligned && !centered) return false;
         }
         return true;
+    }
+
+    /// <summary>Whether a line fills every column of the table with text that starts where most rows start theirs.</summary>
+    private static bool StartsWithTableColumns(PdfStructuredTable table, List<TextLayoutEngine.TextLine> rows,
+        TextLayoutEngine.TextLine candidate) {
+        for (int column = 0; column < table.Columns.Count; column++) {
+            double from = column == 0 ? double.MinValue : table.Columns[column].From;
+            double to = column + 1 == table.Columns.Count ? double.MaxValue : table.Columns[column].To;
+            double? start = FirstStart(candidate, from, to);
+            if (!start.HasValue) return false;
+            // Only the last column has to begin at one position; labels before it can be centred.
+            if (column + 1 < table.Columns.Count) continue;
+            int aligned = rows.Count(row => FirstStart(row, from, to) is double other && Math.Abs(other - start.Value) <= 1D);
+            if (aligned * 2 < rows.Count) return false;
+        }
+        return true;
+
+        static double? FirstStart(TextLayoutEngine.TextLine line, double from, double to) {
+            double start = double.PositiveInfinity;
+            foreach (PdfTextSpan span in line.Spans) {
+                if (span.X >= from && span.X < to && !string.IsNullOrWhiteSpace(span.Text)) start = Math.Min(start, span.X);
+            }
+            return double.IsPositiveInfinity(start) ? null : start;
+        }
     }
 
     /// <summary>Splits a line at the table's column boundaries, or returns null when a span straddles one.</summary>

@@ -37,6 +37,11 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (taggedRoles is not null && taggedRoles.HasContentsOnPage(pageNumber)) {
                 AddTaggedContentsEntries(pageNumber, readPage, lines, taggedRoles, entries, claimed, budget);
             }
+            // Contents laid out in a drawn grid stay the table they are, like those a tagged table holds.
+            var gridRuns = new HashSet<PdfTextSpan>(tableCandidates[pageIndex]
+                .Where(static table => table.DetectionKind is "closed-ruling-cells" or "ruling-lattice")
+                .SelectMany(static table => table.NativeSourceRuns));
+            if (gridRuns.Count > 0) claimed.UnionWith(lines.Where(line => line.Words.Any(word => word.SourceRuns.Any(gridRuns.Contains))));
             knownTitles ??= CollectKnownTitles(document, elements, budget);
             if (pageIndex > 0 && pageNumbers[pageIndex - 1] != pageNumber - 1) continuation = null;
             AddPatternContentsEntries(document, readPage, pageNumber, lines, taggedRoles, knownTitles, entries, claimed, ref continuation, budget);

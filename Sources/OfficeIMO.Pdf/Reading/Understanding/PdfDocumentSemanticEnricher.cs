@@ -32,7 +32,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         IReadOnlyList<PdfUnderstandingImageRegion>[] imageRegions = pages
             .Select(static page => page.ImageRegions)
             .ToArray();
-        ApplyRepeatedPageEdgeEvidence(document, pageNumbers, pages, elements, workBudget);
+        ApplyRepeatedPageEdgeEvidence(document, pageNumbers, pages, elements, tableCandidates, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
         ApplyOutlineEvidence(document.Bookmarks, pages, elements, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
@@ -202,8 +202,10 @@ internal static partial class PdfDocumentSemanticEnricher {
         int[] pageNumbers,
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         List<PdfUnderstandingSemanticElement>[] elements,
+        IReadOnlyList<PdfUnderstandingTableCandidate>[] tableCandidates,
         PdfUnderstandingWorkBudget workBudget) {
         var candidates = new List<PageEdgeCandidate>();
+        int uniquePageCount = pageNumbers.Distinct().Count();
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             PdfReadPage readPage = document.Pages[pageNumbers[pageIndex] - 1];
             (double width, double height) = readPage.GetInteractionPageSize();
@@ -216,7 +218,10 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfUnderstandingSemanticKind.Unknown or
                     PdfUnderstandingSemanticKind.Header or
                     PdfUnderstandingSemanticKind.Footer or
-                    PdfUnderstandingSemanticKind.Footnote;
+                    PdfUnderstandingSemanticKind.Footnote ||
+                    // Two pages with the same small table can be copies of one document.
+                    element.Kind == PdfUnderstandingSemanticKind.Table && uniquePageCount >= 3 &&
+                    FindAlignedTextTable(tableCandidates[pageIndex], element.Region, workBudget) is not null;
                 PdfUnderstandingRegion region = element.Region;
                 PdfVisualBounds visual = readPage.TransformBoundsToVisual(
                     region.XStart,
@@ -263,7 +268,6 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         if (candidates.Count < 2) return;
 
-        int uniquePageCount = pageNumbers.Distinct().Count();
         int minimumPages = Math.Max(2, (int)Math.Ceiling(uniquePageCount * 0.5D));
         bool[] outermost = FindOutermostPageEdgeCandidates(candidates, minimumPages, workBudget);
         bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
@@ -275,6 +279,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             PdfUnderstandingSemanticKind kind = candidate.Edge == PageEdge.Header
                 ? PdfUnderstandingSemanticKind.Header
                 : PdfUnderstandingSemanticKind.Footer;
+            if (current.Kind == PdfUnderstandingSemanticKind.Table) {
+                PdfUnderstandingTableCandidate? running = FindAlignedTextTable(tableCandidates[candidate.PageIndex], current.Region, workBudget);
+                tableCandidates[candidate.PageIndex] = tableCandidates[candidate.PageIndex].Where(table => !ReferenceEquals(table, running)).ToArray();
+            }
             elements[candidate.PageIndex][candidate.ElementIndex] = WithEvidence(
                 current,
                 kind,
@@ -284,6 +292,16 @@ internal static partial class PdfDocumentSemanticEnricher {
                     "Text at the page edge repeats across document pages, with nothing but its page or chapter numbers changing.",
                     0.95D));
         }
+    }
+
+    /// <summary>The table read from this region by the alignment of its text alone, without rules or tags.</summary>
+    private static PdfUnderstandingTableCandidate? FindAlignedTextTable(IReadOnlyList<PdfUnderstandingTableCandidate> tables,
+        PdfUnderstandingRegion region, PdfUnderstandingWorkBudget workBudget) {
+        foreach (PdfUnderstandingTableCandidate table in tables) {
+            workBudget.Consume();
+            if (table.TaggedSegment is null && table.DetectionKind is not (null or "leaders" or "closed-ruling-cells" or "ruling-lattice") && table.SourceLines.Contains(region.Lines[0])) return table;
+        }
+        return null;
     }
 
     /// <summary>

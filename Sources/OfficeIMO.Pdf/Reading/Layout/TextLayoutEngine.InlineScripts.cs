@@ -237,8 +237,11 @@ internal static partial class TextLayoutEngine {
     // Project the transformed em across the baseline so anisotropic scaling and shear stay consistent.
     private static bool TryGetInlineScriptEm(PdfTextSpan span, out double alongEm, out double normalEm) {
         span.GetTextToPageScales(out double alongScale, out double normalScale);
-        alongEm = span.FontSize * alongScale;
-        normalEm = span.FontSize * normalScale;
+        // The scales apply to the size in text space. Layout can already hold the size on the page, as for a font set at
+        // one point under a matrix that enlarges it.
+        double size = span.FontSize > 0D ? Math.Abs(span.TextSpaceFontSize) : span.FontSize;
+        alongEm = size * alongScale;
+        normalEm = size * normalScale;
         return alongEm > 0D && normalEm > 0D &&
             !double.IsNaN(alongEm) && !double.IsNaN(normalEm) &&
             !double.IsInfinity(alongEm) && !double.IsInfinity(normalEm);
