@@ -196,6 +196,7 @@ internal static partial class OfficeTextBlockRenderer {
                 flipHorizontal,
                 flipVertical);
             using var preparedScope = canvas.PushPreparedShaping(token.Segment.PreparedShaping);
+            using var segmentScope = canvas.PushCapturedTextSegment(token.Segment);
             canvas.DrawTextLineWithFeatures(token.Segment.KerningFeatures,
                 token.Text,
                 cursor,

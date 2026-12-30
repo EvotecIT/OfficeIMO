@@ -17,7 +17,7 @@ internal static partial class OfficeTextBlockRenderer {
         }
         // One non-zero union prevents overlapping wave outline pieces from blending
         // translucent color more than once.
-        canvas.FillContourPaint(contours, OfficeFillRule.NonZero, OfficeRasterCanvas.SolidPaint(paint.Color));
+        canvas.FillTextShape(contours, paint.Color);
     }
 
     private static StringBuilder AppendSvgTabLineLeader(StringBuilder builder, OfficeTextTabLineLeaderPaint paint,

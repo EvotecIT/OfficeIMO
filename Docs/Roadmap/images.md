@@ -18,5 +18,4 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 
 ## SVG text
 
-- **More SVG text as outlines**: Extend `SvgTextAsPaths` to wrapped, decorated, vertical and complex-script text. It handles single-line horizontal ASCII text today and keeps fonts for the rest.
 - **Matching text placement in SVG and raster images**: Compare text position and logical text in SVG and raster output drawn with the same registered fonts, and fix the differences.

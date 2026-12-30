@@ -72,10 +72,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>
-    /// Exports eligible SVG text as bounded glyph outlines instead of embedding its font.
-    /// The default is false. Single-line horizontal ASCII text with a registered outline face is
-    /// supported; decorated, wrapped, vertical, mixed-fallback and unsupported shaping runs
-    /// retain SVG text and embed the part of the referenced font that it needs.
+    /// Draws SVG text as outlines of the registered fonts instead of embedding them, with the layout of the raster output.
+    /// The default is false. Text with a character that no registered font has an outline for, a picture glyph or a
+    /// script that can't be shaped stays text, and the part of its font that it needs is embedded.
     /// Formats whose SVG writer cannot draw text as paths reject true.
     /// </summary>
     public bool SvgTextAsPaths { get; set; }

@@ -1,0 +1,14 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Publisher",
+    "OfficeIMO.Word",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "`SvgTextAsPaths` now also outlines wrapped, decorated, vertical, rich, mixed-font and complex-script text, with the line breaks and positions of the raster output. Only text without an outline in a registered font stays text. In Excel sheets this applies to charts and SmartArt, and in Word to charts.",
+  "pr": 5205
+}
