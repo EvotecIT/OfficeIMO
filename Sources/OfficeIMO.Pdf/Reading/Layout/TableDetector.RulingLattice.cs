@@ -11,7 +11,6 @@ internal static partial class TableDetector {
     // neighbouring cells drawn as boxes of their own.
     private const double LatticeMinimumCellSize = 3D;
     private const double LatticeBaselineTolerance = 2D;
-    private const int MaximumLatticeHeaderLabelLength = 48;
     private const int MaximumLatticeIntersectionChecks = 1 << 20;
 
     /// <summary>
