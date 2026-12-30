@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 5201,
   "packages": ["OfficeIMO.Pdf.Ocr", "OfficeIMO.Workflows"],
   "description": "Scans of up to 10,000 pages are recognized with the default limits, and one unreadable page no longer discards the others. A searchable PDF is saved with a warning for each missing page.",
   "breaking": ["pdf/pdf-ocr-incomplete"]

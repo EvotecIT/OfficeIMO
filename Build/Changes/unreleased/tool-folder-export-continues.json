@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 5201,
   "packages": ["OfficeIMO.Tool"],
   "description": "`officeimo reader folder` writes each file as soon as it is read, goes on after a damaged file and has no file limit by default. `--skip-existing` continues an interrupted export."
 }

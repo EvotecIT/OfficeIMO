@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5201,
   "packages": ["OfficeIMO.Reader.Core", "OfficeIMO.Reader.PowerPoint", "OfficeIMO.Reader.Excel"],
   "description": "Presentations and workbooks with a missing or infinite chart value are read, and the value is written to JSON as null."
 }
