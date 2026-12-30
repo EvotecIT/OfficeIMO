@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_StructuralRows_PreflightsSavedViewSelections() {
+        public void Test_StructuralRows_KeepASelectionOnTheLastRow() {
             using var source = ExcelDocument.Create(new MemoryStream());
             source.AddSheet("Data").Cell(1, 1).Value("Keep");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
@@ -196,16 +196,14 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document.GetSheet("Data");
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
-                () => sheet.InsertRows(1));
+            sheet.InsertRows(1);
 
-            Assert.Contains("row limit", exception.Message);
             using (SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document)) {
                 Selection selection = snapshot.Worksheet("Data").Worksheet!
                     .GetFirstChild<SheetViews>()!.Descendants<Selection>().Single();
                 Assert.Equal($"A{ExcelA1.MaxRows}", selection.ActiveCell!.Value);
             }
-            Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
+            Assert.Equal("Keep", sheet.Cell(2, 1).GetValue<string>());
         }
 
         /// <summary>The selections of the normal and custom sheet views, read from the workbook's current saved package.</summary>

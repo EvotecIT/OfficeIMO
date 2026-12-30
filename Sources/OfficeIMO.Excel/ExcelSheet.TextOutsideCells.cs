@@ -20,10 +20,11 @@ public partial class ExcelSheet {
         if (messages.Count == 0) return notes;
         var threads = messages.GroupBy(message => message.CellReference, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, CreateThreadNote, StringComparer.OrdinalIgnoreCase);
+        Func<ExcelCommentInfo, bool> isBehindThread = NotesBehind(messages);
         var displayed = new List<ExcelCommentInfo>(notes.Count);
         foreach (ExcelCommentInfo note in notes) {
             if (!threads.TryGetValue(note.CellReference, out ExcelCommentInfo? thread)) displayed.Add(note);
-            else if (threads.Remove(note.CellReference)) displayed.Add(IsThreadPlaceholder(note) ? thread
+            else if (threads.Remove(note.CellReference)) displayed.Add(isBehindThread(note) ? thread
                 : new ExcelCommentInfo(note.CellReference, note.Row, note.Column, note.Author,
                     note.Text + "\n" + (string.IsNullOrWhiteSpace(thread.Author) ? string.Empty : thread.Author + ": ") + thread.Text));
         }
@@ -31,8 +32,8 @@ public partial class ExcelSheet {
         return displayed;
     }
 
-    internal static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
-        || note.Author?.StartsWith("tc=", StringComparison.OrdinalIgnoreCase) == true
+    private static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
+        || note.Author?.StartsWith(ThreadNoteAuthorPrefix, StringComparison.OrdinalIgnoreCase) == true
         || note.Text.StartsWith("[Threaded comment]", StringComparison.OrdinalIgnoreCase)
             && note.Text.IndexOf(ThreadNoteLink, StringComparison.OrdinalIgnoreCase) >= 0;
 

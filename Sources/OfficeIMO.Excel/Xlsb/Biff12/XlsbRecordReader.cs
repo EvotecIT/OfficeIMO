@@ -55,10 +55,24 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRecordBytes", maxRecordBytes, message: $"The BIFF12 record at offset {offset} declares {size} payload bytes, exceeding the configured limit of {maxRecordBytes} bytes.");
             }
 
-            byte[] data = new byte[size];
-            ReadExactly(stream, data, offset);
+            byte[] data = ReadPayload(stream, size, offset);
             record = new XlsbRecord(offset, headerSize, type, data);
             return true;
+        }
+
+        // A size is only a claim until its bytes are there, so a large one gets its memory as they arrive.
+        private static byte[] ReadPayload(Stream stream, int size, long offset) {
+            byte[] data = new byte[Math.Min(size, 1024 * 1024)];
+            int filled = 0;
+            while (true) {
+                while (filled < data.Length) {
+                    int read = stream.Read(data, filled, data.Length - filled);
+                    if (read == 0) throw new EndOfStreamException($"The BIFF12 record at offset {offset} ended after {filled} of {size} payload bytes.");
+                    filled += read;
+                }
+                if (filled == size) return data;
+                Array.Resize(ref data, (int)Math.Min(size, 2L * filled));
+            }
         }
 
         private static int ReadVariableLengthValue(Stream stream, ref int headerSize) {
@@ -82,18 +96,6 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             }
 
             return value;
-        }
-
-        private static void ReadExactly(Stream stream, byte[] data, long recordOffset) {
-            int read = 0;
-            while (read < data.Length) {
-                int count = stream.Read(data, read, data.Length - read);
-                if (count == 0) {
-                    throw new EndOfStreamException($"The BIFF12 record at offset {recordOffset} ended after {read} of {data.Length} payload bytes.");
-                }
-
-                read += count;
-            }
         }
     }
 }

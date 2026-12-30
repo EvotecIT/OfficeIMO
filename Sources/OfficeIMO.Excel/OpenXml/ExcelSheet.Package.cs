@@ -131,14 +131,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Attaches the package's sheet entry and part to a sheet the load read before the package opened.</summary>
         internal void BindToPackage(ExcelPartRef workbook, OfficeXmlNode sheet, ExcelPartRef part) {
+            // Every handle of the sheet shares the state gathered before binding, also one that has not used it yet.
+            // With a state of its own, that handle would save without the note drawings the others keep.
+            WorksheetPersistenceState state = Persistence;
             ReplaceWorksheetPackageBinding(workbook, sheet, part);
             BindDeferredPageBreakHandles(part);
-            if (_worksheetPersistence != null) {
-                // State gathered before binding belongs to the part from now on, as it would have from the start.
-                WorksheetPersistenceStates.Remove(part.Identity!);
-                WorksheetPersistenceStates.Add(part.Identity!, _worksheetPersistence);
-                BindSparklineHandlesToNodes();
-            }
+            // The state belongs to the part from now on, as it would have from the start.
+            WorksheetPersistenceStates.Remove(part.Identity!);
+            WorksheetPersistenceStates.Add(part.Identity!, state);
+            BindSparklineHandlesToNodes();
         }
 
         /// <summary>The targets of the package's root relationships, without exposing the package to callers.</summary>

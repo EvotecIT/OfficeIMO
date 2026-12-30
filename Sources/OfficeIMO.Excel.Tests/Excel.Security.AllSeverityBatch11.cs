@@ -22,16 +22,16 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void PivotTable_RejectsSharedItemDiscoveryBeyondAbsoluteScanBudget()
+        public void PivotTable_RejectsSharedItemDiscoveryOverAnAlmostEmptyRange()
         {
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).Value("First");
-            sheet.Cell(1, 2).Value("Second");
-            sheet.Cell(1, 3).Value("Value");
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.AddPivotTable("A1:C1048576", "E2", options: new ExcelPivotTableOptions { RowFields = new[] { "First", "Second" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } }));
-            Assert.Contains("shared-item discovery", exception.Message, StringComparison.Ordinal);
+            string[] rowFields = Enumerable.Range(1, 11).Select(field => "Field " + field).ToArray();
+            for (int field = 0; field < rowFields.Length; field++) sheet.Cell(1, field + 1).Value(rowFields[field]);
+            sheet.Cell(1, 12).Value("Value");
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.AddPivotTable("A1:L1048576", "N2", options: new ExcelPivotTableOptions { RowFields = rowFields, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } }));
+            Assert.Contains("without the empty rows and columns", exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]

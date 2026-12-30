@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.Pdf {
             // and precision that a DateTime carrier cannot preserve.
             using ExcelDocumentReader reader = document.CreateReader(new ExcelReaderOptions {
                 TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles),
-                MaxRangeCells = options.MaxMaterializedWorksheetCells
+                MaxRangeCells = GetMaximumWorksheetPositions(options)
             });
             bool hasExplicitSheetSelection = HasExplicitSheetSelection(options);
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans = BuildWorksheetExportPlans(document, reader, sheetNames, options, hasExplicitSheetSelection, defaultFontFamily);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                             if (plan.HasTable) {
                                 IReadOnlyList<TableChunk> chunks = CreateTableChunks(plan, options, columns,
-                                    maximumProjectedCells: options.MaxMaterializedWorksheetCells);
+                                    maximumProjectedCells: GetMaximumProjectedCells(plan, options));
                                 for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++) {
                                     cancellationToken.ThrowIfCancellationRequested();
                                     TableChunk chunk = chunks[chunkIndex];
