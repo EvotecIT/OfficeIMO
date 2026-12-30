@@ -52,13 +52,21 @@ public sealed partial class ExcelChart {
         Save();
     }
 
-    /// <summary>Gives single columns, bars or slices of a series their own fill colors.</summary>
-    internal void SetLegacyPointColors(int seriesIndex, IReadOnlyDictionary<int, string> colors) {
-        if (colors.Count == 0) return;
+    /// <summary>Gives single columns, bars, slices or bubbles of a series their own fills and borders.</summary>
+    internal void SetLegacyPoints(int seriesIndex, LegacyXls.Projection.LegacyXlsEditableChart.Series source) {
+        if (source.PointLooks.Count == 0) return;
         ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
-            foreach (KeyValuePair<int, string> point in colors) {
-                if (OfficeColor.TryParse(point.Value, out OfficeColor color))
-                    OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fillColor: color));
+            foreach (KeyValuePair<int, LegacyXls.Projection.LegacyXlsEditableChart.Look> point in source.PointLooks) {
+                LegacyXls.Projection.LegacyXlsEditableChart.Look look = point.Value;
+                OfficeColor? fill = OfficeColor.TryParse(look.Fill, out OfficeColor color) ? color : null;
+                LegacyXlsChartLineFormat? line = look.Border.Line;
+                // A point without a fill states its border, which is all that shows of it. Others follow the border of their series.
+                bool isBordered = line is { Style: not 5 } && (look.HasNoFill || !line.Automatic && !look.Border.LooksLike(source.Line)) && OfficeColor.TryParse(line.RgbHex, out _);
+                bool hidesBorder = line is { Style: 5 } && source.Line.Line is { Style: not 5, Automatic: false };
+                if (fill == null && !look.HasNoFill && !isBordered && !hidesBorder) continue;
+                OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fill, noFill: look.HasNoFill,
+                    outlineColor: isBordered ? OfficeColor.Parse(line!.RgbHex) : null, outlineWidth: isBordered ? look.Border.Width : null, showOutline: isBordered ? true : hidesBorder ? false : null));
+                if (isBordered) ApplyLegacyDash(series.Children(C, "dPt").ToList().Single(node => node.Child(C, "idx").UInt32Val() == (uint)point.Key).Child(C, "spPr").Child(A, "ln"), line!.Style);
             }
         });
         Save();

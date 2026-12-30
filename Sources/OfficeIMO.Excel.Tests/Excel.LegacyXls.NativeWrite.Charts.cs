@@ -578,19 +578,46 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         }
     }
 
-    [Fact]
-    public void BorderOfA3DLineIsKeptAndPlotAreaOfA3DPieIsReported() {
-        XElement look = new(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF"))),
+    [Theory]
+    [InlineData(OfficeChartType.Line3D, true)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
+    public void BorderOfASeriesIsKeptWithAndWithoutAFill(OfficeChartType type, bool isFilled) {
+        XElement look = new(C + "spPr", isFilled ? new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF"))) : new XElement(A + "noFill"),
             new XElement(A + "ln", new XAttribute("w", 28575), new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000"))), new XElement(A + "prstDash", new XAttribute("val", "dash"))));
-        using ExcelDocument lines = CreateWorkbook(OfficeChartType.Line3D, out _);
-        using ExcelDocument bordered = EditPart(lines, "charts/chart", chart => {
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument bordered = EditPart(created, "charts/chart", chart => {
             XElement series = chart.Descendants(C + "ser").First();
             series.Elements(C + "spPr").Remove();
             series.Element(C + "tx")!.AddAfterSelf(look);
         });
         XElement kept = Assert.Single(ReadCharts(bordered, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
         Assert.Equal(look.Descendants().Attributes().Select(value => value.Value).OrderBy(value => value), kept.Descendants().Attributes().Where(value => !value.IsNamespaceDeclaration).Select(value => value.Value).OrderBy(value => value));
+        Assert.Equal(isFilled ? 0 : 1, kept.Elements(A + "noFill").Count());
+    }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Pie)]
+    public void PointWithOnlyABorderIsKept(OfficeChartType type) {
+        XElement look = new(C + "spPr", new XElement(A + "noFill"), new XElement(A + "ln", new XAttribute("w", 28575),
+            new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000"))), new XElement(A + "prstDash", new XAttribute("val", "dash"))));
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument hollow = EditPart(created, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "dPt").Remove();
+            series.Elements().First(node => node.Name.LocalName is "dLbls" or "cat").AddBeforeSelf(new XElement(C + "dPt", new XElement(C + "idx", new XAttribute("val", 1)), look));
+        });
+        XElement kept = Assert.Single(ReadCharts(hollow, strict: true, out _)).Descendants(C + "ser").First().Elements(C + "dPt")
+            .Single(point => point.Element(C + "idx")!.Attribute("val")!.Value == "1").Element(C + "spPr")!;
+        Assert.Single(kept.Elements(A + "noFill"));
+        XElement line = kept.Element(A + "ln")!;
+        Assert.Equal(new[] { "28575", "C00000", "dash" }, new[] { line.Attribute("w")!.Value, line.Descendants(A + "srgbClr").Single().Attribute("val")!.Value, line.Element(A + "prstDash")!.Attribute("val")!.Value });
+    }
+
+    [Fact]
+    public void HiddenRibbonOfA3DLineStaysHiddenAndPlotAreaOfA3DPieIsReported() {
+        using ExcelDocument lines = CreateWorkbook(OfficeChartType.Line3D, out _);
         using ExcelDocument hidden = EditPart(lines, "charts/chart", chart => {
             XElement series = chart.Descendants(C + "ser").First();
             series.Elements(C + "spPr").Remove();
@@ -602,7 +629,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using ExcelDocument pie = CreateWorkbook(OfficeChartType.Pie3D, out _);
         using ExcelDocument framed = EditPart(pie, "charts/chart", chart => {
             chart.Descendants(C + "plotArea").Elements(C + "spPr").Remove();
-            chart.Descendants(C + "plotArea").Single().Add(look);
+            chart.Descendants(C + "plotArea").Single().Add(new XElement(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF")))));
         });
         ReadCharts(framed, strict: false, out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, item => item.Message.Contains("behind a 3-D plot area", StringComparison.Ordinal));

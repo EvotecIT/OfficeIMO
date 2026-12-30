@@ -47,7 +47,7 @@ public sealed partial class ExcelChart {
 
     private static OfficeXmlNode CreateLegacyArea(OfficeXmlNode owner, LegacyXlsEditableChart.Look look, LegacyXlsChartLineFormat? line, OfficeLength? width) {
         OfficeXmlNode properties = CreateLegacyLine(owner, line, width);
-        bool none = look.Area is { Pattern: 0, Automatic: false };
+        bool none = look.HasNoFill;
         if (!none && !OfficeColor.TryParse(look.Fill, out _)) return properties;
         if (properties.IsNone) properties = owner.New(C, "spPr");
         if (none) ApplyNoFill(properties);

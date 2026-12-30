@@ -70,12 +70,12 @@ internal sealed partial class LegacyXlsEditableChart {
         } else if (!IsSurface(type) && OfficeColor.TryParse(series.Color, out OfficeColor color)) {
             chart.SetSeriesFillColor(index, color);
         }
-        // The ribbons of a 3-D line have a border beside their fill.
-        if (type == OfficeChartType.Line3D && series.Line.Line is { Automatic: false, Style: not 5 } border && OfficeColor.TryParse(border.RgbHex, out OfficeColor borderColor))
+        // Without a fill the border is all that shows of a series, so an automatic one is stated too.
+        if (!HasLines(type) && !IsSurface(type) && series.Line.Line is { Style: not 5 } border && (!border.Automatic || series.HasNoFill) && OfficeColor.TryParse(border.RgbHex, out OfficeColor borderColor))
             chart.SetSeriesLineColor(index, borderColor, series.Line.Width).SetLegacySeriesDash(index, border.Style);
         if (IsRound(type) || type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.BarStacked100 or OfficeChartType.Bubble
                 or >= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100) {
-            chart.SetLegacyPointColors(index, series.PointColors);
+            chart.SetLegacyPoints(index, series);
         }
         if (series.BarShape is var shape && shape != _series.First(item => item.Group == series.Group).BarShape
             && type is >= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100) chart.SetLegacySeriesShape(index, shape);

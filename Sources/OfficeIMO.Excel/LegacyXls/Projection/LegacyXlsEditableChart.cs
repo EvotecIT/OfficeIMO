@@ -14,6 +14,7 @@ internal sealed partial class LegacyXlsEditableChart {
             set => _line = value;
         }
         internal OfficeLength? Width => Exact is { } exact && IsWidthOf(exact.Width, _line) ? exact.Width : _line?.Width;
+        internal bool LooksLike(Stroke other) => Line?.Style == other.Line?.Style && Line?.RgbHex == other.Line?.RgbHex && Line?.Automatic == other.Line?.Automatic && Width == other.Width;
     }
 
     /// <summary>The border and fill of an area of the chart.</summary>
@@ -21,6 +22,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal readonly Stroke Border = new();
         internal LegacyXlsChartAreaFormat? Area;
         internal string? Fill;
+        internal bool HasNoFill => Area is { Pattern: 0, Automatic: false };
 
         internal void Read(LegacyXlsChartRecord record) {
             Border.Line ??= record.LineFormat;
@@ -66,7 +68,6 @@ internal sealed partial class LegacyXlsEditableChart {
         internal bool Smooth, SolidBubbles, CountsCategories, HasMorePoints;
         internal int? Point;
         internal short Explosion;
-        internal readonly SortedDictionary<int, string> PointColors = new();
         internal readonly SortedDictionary<int, Look> PointLooks = new();
         internal readonly SortedDictionary<int, short> PointExplosions = new();
         internal readonly SortedDictionary<int, PointLabel> PointLabels = new();
@@ -505,7 +506,6 @@ internal sealed partial class LegacyXlsEditableChart {
             if (record.AttachedLabel is { } pointLabels) LabelOf(series, point).Shows = pointLabels;
             if (!series.PointLooks.TryGetValue(point, out Look? look)) series.PointLooks[point] = look = new Look();
             look.Read(record);
-            if (FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
             if (record.PieFormat is { } slice) series.PointExplosions[point] = slice.ExplosionPercentage;
             return;
         }
