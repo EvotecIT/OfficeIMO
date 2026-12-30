@@ -2,10 +2,12 @@
   "kind": "fixed",
   "packages": [
     "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
     "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
     "OfficeIMO.Word",
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "The slice that stands for the second plot of a pie-of-pie or bar-of-pie chart has the color Office gives it in images and PDF files, also when the chart has five points.",
+  "description": "Pie-of-pie and bar-of-pie charts have the colors of Excel in images and PDF files. The slice that stands for the second plot was too dark in charts with five points.",
   "pr": 0
 }
