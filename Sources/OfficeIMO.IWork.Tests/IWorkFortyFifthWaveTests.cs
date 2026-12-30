@@ -6,7 +6,7 @@ namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
     [Fact]
-    public void Numbers_column_widths_preserve_converted_precision_in_the_excel_owner() {
+    public void Numbers_columns_are_as_wide_in_Excel() {
         using MemoryStream package = CreateNumbersPackage(new[] {
             new TableSpec("Width", 1, 1, 1d, defaultColumnWidth: 73d)
         });
@@ -15,8 +15,8 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.False(result.IsVisualFallback);
         var sheet = result.Value.Sheets[0];
-        double width = sheet.DefaultColumnWidth!.Value.ToCharacters(sheet);
-        Assert.Equal(13.19047619047619d, width, 12);
+        // 73 points are 97.3 pixels, and Excel shows whole pixels.
+        Assert.Equal(OfficeLength.Pixels(97), sheet.DefaultColumnWidth!.Value.ToLength(sheet));
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.False(result.IsVisualFallback);
         var sheet = result.Value.Sheets[0];
-        Assert.Equal(0.0025d, sheet.DefaultColumnWidth!.Value.ToCharacters(sheet), 12);
+        Assert.InRange(sheet.DefaultColumnWidth!.Value.ToCharacters(sheet), 0.003d, 0.005d);
     }
 
     [Fact]

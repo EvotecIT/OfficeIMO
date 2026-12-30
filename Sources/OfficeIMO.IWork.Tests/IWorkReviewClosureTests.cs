@@ -138,8 +138,8 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, result.Value.Sheets.Count);
         Assert.Equal(1d, result.Value.Sheets[0].Cell(1, 1).GetValue<double>(), 10);
         Assert.Equal(2d, result.Value.Sheets[1].Cell(1, 1).GetValue<double>(), 10);
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(12.619047619047619d), result.Value.Sheets[0].DefaultColumnWidth);
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(25.952380952380953d), result.Value.Sheets[1].DefaultColumnWidth);
+        Assert.Equal(OfficeLength.Pixels(93), result.Value.Sheets[0].DefaultColumnWidth!.Value.ToLength(result.Value.Sheets[0]));
+        Assert.Equal(OfficeLength.Pixels(187), result.Value.Sheets[1].DefaultColumnWidth!.Value.ToLength(result.Value.Sheets[1]));
         Assert.Empty(result.Value.Sheets[0].GetColumnDefinitions());
         Assert.Empty(result.Value.Sheets[1].GetColumnDefinitions());
     }
