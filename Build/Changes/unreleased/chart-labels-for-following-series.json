@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5175,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Labels, number formats and callouts set for a whole chart also reach a series with a label for one point. A series set to show something else keeps its choice."
+}

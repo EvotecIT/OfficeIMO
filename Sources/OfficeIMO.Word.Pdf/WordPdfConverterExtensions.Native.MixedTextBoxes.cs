@@ -75,7 +75,7 @@ public static partial class WordPdfConverterExtensions {
                                 "A sibling shape could not be mapped by the shared drawing renderer.");
                         continue;
                     }
-                    if (view.Chart is WordChart chart) {
+                    if (GetNativeChart(view) is WordChart chart) {
                         Flush();
                         if (PrepareNativeChart(chart, options, "mixed text-box paragraph chart") is { } drawing)
                             pdf.Drawing(drawing, ResolveNativeParagraphAlign(paragraph, allowJustify: false), spacingAfter: 0D,
@@ -150,7 +150,7 @@ public static partial class WordPdfConverterExtensions {
                         paragraph, new[] { view }, options)) return true;
                     continue;
                 }
-                if (view.Shape != null || view.Chart != null) continue;
+                if (view.Shape != null || GetNativeChart(view) != null) continue;
                 if (IsNativeRenderableTextRun(view, paragraph)) return true;
                 if (child.IsW("footnoteReference") && paragraph._document.FindFootnoteNode(WordXml.ParseInt64(child.WAttr("id"))).Exists ||
                     child.IsW("endnoteReference") && paragraph._document.FindEndnoteNode(WordXml.ParseInt64(child.WAttr("id"))).Exists) return true;

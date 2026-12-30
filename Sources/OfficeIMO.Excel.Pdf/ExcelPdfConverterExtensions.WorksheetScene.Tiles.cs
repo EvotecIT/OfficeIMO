@@ -47,8 +47,7 @@ namespace OfficeIMO.Excel.Pdf {
             int cellAndImageRects = rects.Count;
             foreach (WorksheetChartExportData chart in plan.Charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
-                if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
-                        (snapshot.OffsetX.ToPoints() + snapshot.Width.ToPoints()), (snapshot.OffsetY.ToPoints() + snapshot.Height.ToPoints()))) {
+                if (TryGetWorksheetChartOffset(plan, chunk, columnWidths, rowHeights, snapshot, out double x, out double y)) {
                     rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + snapshot.OffsetX.ToPoints(), snapshot.Width.ToPoints()), y + snapshot.OffsetY.ToPoints(),
                         snapshot.Width.ToPoints(), snapshot.Height.ToPoints()));
                 }

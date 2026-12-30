@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             var lines = new Lazy<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>(measureLines);
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
-                foreach (WordChart chart in run.EnumerateCharts()) {
+                foreach (WordChart chart in EnumerateNativeCharts(run)) {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
@@ -93,7 +93,7 @@ namespace OfficeIMO.Word.Pdf {
             WordParagraph run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> objects) {
             objects = new List<(OfficeXmlNode, PdfCore.PdfTextRun)>();
             if (inlineObjects == null || inlineObjects.Count == 0) return false;
-            foreach (OfficeXmlNode node in run.EnumerateCharts().Select(chart => chart.DrawingNode())
+            foreach (OfficeXmlNode node in EnumerateNativeCharts(run).Select(chart => chart.DrawingNode())
                 .Concat(EnumerateNativeInlineGroups(run)).Concat(run.EnumerateShapes().Select(GetNativeInlineShapeKey)))
                 if (node.Exists && inlineObjects.TryGetValue(node, out PdfCore.PdfTextRun? inline)) objects.Add((node, inline));
             if (objects.Count > 1) {

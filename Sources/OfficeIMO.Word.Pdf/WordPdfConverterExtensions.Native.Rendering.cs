@@ -140,7 +140,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? GetNativeRuns(paragraph, includeInlineContentControls: true)
                 : GetNativeRunningContentRuns(paragraph, nativeDefaults.RunningContentContext);
             WordParagraph? currentChartRun = runs.FirstOrDefault(run =>
-                run.RunNode() == paragraph.RunNode() && run.Chart != null);
+                run.RunNode() == paragraph.RunNode() && GetNativeChart(run) != null);
             RecordNativeBodyParagraphDiagnostics(paragraph, options, "body paragraph", mapsCheckBoxes: true, mapsFormFields: true, mapsPictureControls: true, mapsRepeatingSections: true, mapsSmartArt: true);
             IReadOnlyList<OfficeXmlNode> checkboxControls = nativeDefaults.RunningContentContext == null
                 ? GetNativeCheckBoxControls(paragraph)
@@ -213,7 +213,7 @@ namespace OfficeIMO.Word.Pdf {
                 supported: !hasEquationContent &&
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text)),
                 () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap));
-            if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
+            if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
             List<WordShape> blockShapes = runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)).SelectMany(run => run.EnumerateShapes())
                 .Where(shape => !inlineObjects.ContainsKey(GetNativeInlineShapeKey(shape))).ToList();
@@ -226,7 +226,7 @@ namespace OfficeIMO.Word.Pdf {
                         .Select(run => MeasureNativeInlineObjectLine(run, paragraph, nativeDefaults, nativeFontMap).Leading).DefaultIfEmpty().Max())
                 : null;
             bool currentChartFollowsText = currentChartRun != null && IsNativeRunAfterVisibleText(runs, currentChartRun, paragraph);
-            OfficeDrawing? directChartDrawing = PrepareNativeChart(currentChartRun?.Chart, options, "body paragraph chart");
+            OfficeDrawing? directChartDrawing = PrepareNativeChart(GetNativeChart(currentChartRun), options, "body paragraph chart");
             List<OfficeDrawing> runChartDrawings = PrepareNativeRunCharts(runs, options, currentChartRun, paragraph,
                 inlineObjects, out List<OfficeDrawing> followingChartDrawings);
             if (directChartDrawing != null && currentChartFollowsText) {
@@ -1055,8 +1055,8 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (run.Chart is { } chart && inlineObjects.ContainsKey(chart.DrawingNode())) continue;
-                OfficeDrawing? drawing = PrepareNativeChart(run.Chart, options, "body paragraph chart run");
+                if (GetNativeChart(run) is { } chart && inlineObjects.ContainsKey(chart.DrawingNode())) continue;
+                OfficeDrawing? drawing = PrepareNativeChart(GetNativeChart(run), options, "body paragraph chart run");
                 if (drawing != null) {
                     (afterText ? followingText : drawings).Add(drawing);
                 }
@@ -1074,11 +1074,11 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Whether a chart run's own visible text comes before its drawing, so the chart follows that text.</summary>
         private static bool HasNativeOwnTextBeforeDrawing(WordParagraph run, WordParagraph paragraph) =>
-            run.Chart != null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text) &&
+            GetNativeChart(run) != null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text) &&
             IsNativeRunTextBeforeDrawing(run);
 
         private static bool IsNativeVisibleTextRun(WordParagraph run, WordParagraph paragraph) =>
-            run.Chart == null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text);
+            GetNativeChart(run) == null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text);
 
         private static void RenderNativeRunCharts(INativePdfFlow pdf, IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingBefore, double spacingAfter, NativeObjectParagraphSpacing? paragraphSpacing,
             bool lastKeepsWithNext = false) {

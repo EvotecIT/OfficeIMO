@@ -158,6 +158,17 @@ namespace OfficeIMO.Excel {
 
         internal bool HasAbsoluteAnchor => FrameNode.Ancestor(Xdr, "absoluteAnchor").Exists;
 
+        private bool IsGrouped => _chartSheet == null && FrameNode.Ancestor(Xdr, "grpSp").Exists;
+
+        internal bool IsHiddenInGroup => IsGrouped && ExcelWorksheetDrawingObjectResolver.IsHiddenInGroup(FrameNode);
+
+        /// <summary>The chart's place among the members of its outermost group, counted from one, or zero for a chart that is not in a group.</summary>
+        internal int GroupMember => IsGrouped ? ExcelWorksheetDrawingObjectResolver.GetGroupMember(FrameNode) : 0;
+
+        private bool TryGetGroupedPlace(ExcelWorksheetGeometryIndex? geometry, bool leavesOutHidden, bool defaultRowsHidden, out ExcelGroupedFramePlace place) =>
+            ExcelWorksheetDrawingObjectResolver.TryPlaceGroupedFrame(FrameNode, DrawingsPartRef,
+                geometry ?? ExcelPartRef.CreateGeometryIndex(DrawingsPartRef.ParentWorksheet), leavesOutHidden, defaultRowsHidden, out place);
+
         internal bool TryGetAbsoluteAnchorBounds(out int xPixels, out int yPixels, out int widthPixels, out int heightPixels) {
             xPixels = 0;
             yPixels = 0;
@@ -166,6 +177,11 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode absoluteAnchor = FrameNode.Ancestor(Xdr, "absoluteAnchor");
             if (absoluteAnchor.IsNone) {
                 return false;
+            }
+            if (IsGrouped) {
+                if (!TryGetGroupedPlace(null, false, false, out ExcelGroupedFramePlace place) || place.Absolute is not { } corner) return false;
+                (xPixels, yPixels, widthPixels, heightPixels) = (corner.X, corner.Y, Math.Max(1, place.Width), Math.Max(1, place.Height));
+                return true;
             }
 
             OfficeXmlNode position = absoluteAnchor.Child(Xdr, "pos");
@@ -325,6 +341,14 @@ namespace OfficeIMO.Excel {
                     layout,
                     diagnostics,
                     RadialLayout, bubble.Scale, bubble.Mode, bubble.ShowNegative);
+                if (IsGrouped) {
+                    if (!TryGetGroupedPlace(geometry, false, false, out ExcelGroupedFramePlace place)) {
+                        snapshot = null!;
+                        unsupportedReason = "The group places the chart outside the coordinate range.";
+                        return false;
+                    }
+                    snapshot = snapshot.At(place);
+                }
                 return true;
             } catch (Exception exception) when (exception is ArgumentException || exception is FormatException ||
                 exception is OverflowException || exception is NotSupportedException) {
@@ -639,6 +663,11 @@ namespace OfficeIMO.Excel {
         internal bool TryPlaceInVisibleCells(ExcelWorksheetGeometryIndex geometry, bool defaultRowsHidden, ref ExcelChartInfo snapshot) {
             OfficeXmlNode marker = GetFromMarker();
             if (marker.IsNone) return true;
+            if (IsGrouped) {
+                if (!TryGetGroupedPlace(geometry, true, defaultRowsHidden, out ExcelGroupedFramePlace place) || place.IsHidden) return false;
+                snapshot = snapshot.At(place);
+                return true;
+            }
             ExcelVisibleDrawingAnchor anchor = ExcelVisibleDrawingAnchor.Read(marker.Parent, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef,
                 snapshot.Width, snapshot.Height, geometry, defaultRowsHidden);
             if (anchor.IsHidden) return false;
@@ -700,20 +729,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode anchor = FrameNode.Ancestor(Xdr, "oneCellAnchor");
             if (anchor.IsNone) anchor = FrameNode.Ancestor(Xdr, "twoCellAnchor");
             if (anchor.IsNone) anchor = FrameNode.Ancestor(Xdr, "absoluteAnchor");
-            OfficeXmlNode worksheetDrawing = DrawingsPartRef.Root;
-            if (anchor.IsNone || worksheetDrawing.IsNone) {
-                return 0;
-            }
-
-            int index = 0;
-            for (OfficeXmlNode child = worksheetDrawing.FirstChild; !child.IsNone; child = child.NextSibling) {
-                if (child == anchor) {
-                    return index;
-                }
-                index++;
-            }
-
-            return 0;
+            return ExcelDrawingMarkup.AnchorOrder(DrawingsPartRef.Root, anchor);
         }
 
         private static bool TryGetTwoCellAnchorSizePixels(OfficeXmlNode anchor, ExcelPartRef worksheetPart, ExcelWorksheetGeometryIndex geometry, bool horizontal, out int pixels) {

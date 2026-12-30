@@ -28,9 +28,8 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void ApplyDataLabels(OfficeXmlNode chartElement, bool showLegendKey, bool showValue,
+        private static void ApplyDataLabels(OfficeXmlNode labels, bool showLegendKey, bool showValue,
             bool showCategoryName, bool showSeriesName, bool showPercent) {
-            OfficeXmlNode labels = EnsureDataLabels(chartElement);
             ReplaceValChild(labels, "showLegendKey", showLegendKey);
             ReplaceValChild(labels, "showVal", showValue);
             ReplaceValChild(labels, "showCatName", showCategoryName);
@@ -38,8 +37,6 @@ namespace OfficeIMO.PowerPoint {
             ReplaceValChild(labels, "showPercent", showPercent);
             ReplaceValChild(labels, "showBubbleSize", false);
             NormalizeDataLabelsOrder(labels);
-            if (showLegendKey || showValue || showCategoryName || showSeriesName || showPercent)
-                OfficeOpenXmlChartDataLabels.ShowInSeries(labels);
         }
 
         private static void SetDataLabelPosition(OfficeXmlNode labels, OfficeChartDataLabelPosition? position) {
@@ -210,8 +207,8 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode EnsureDataLabel(OfficeXmlNode series, int pointIndex) =>
             OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex);
 
-        private static void RemoveDataLabels(OfficeXmlNode chartElement) {
-            OfficeXmlNode labels = chartElement.Child(CNs, "dLbls");
+        private static void RemoveDataLabels(OfficeXmlNode series) {
+            OfficeXmlNode labels = series.Child(CNs, "dLbls");
             if (labels.Exists) labels.Remove();
         }
 

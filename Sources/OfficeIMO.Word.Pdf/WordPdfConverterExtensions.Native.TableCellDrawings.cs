@@ -171,13 +171,13 @@ public static partial class WordPdfConverterExtensions {
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items);
             return true;
         }
-        if (view.Image is { } picture && view.Chart == null)
+        if (view.Image is { } picture && GetNativeChart(view) == null)
             // The cell aligns a picture of its first paragraph together with the text.
             return ResolveNativeTableCellImageAnchor(cell, drawing, picture.Rotation ?? 0D) == null &&
                 TryPrepareNativeBodyImage(picture, options, "table cell image", out byte[] bytes) &&
                 TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
                     style, null, paragraph, options, "table cell image", section, runningStory);
-        return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
+        return view.Shape is { } shape && GetNativeChart(view) == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
     }
 
     /// <summary>The runs without the drawings that float beside them.</summary>

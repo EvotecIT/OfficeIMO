@@ -22,7 +22,14 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Places a chart at its frame size, scaled as a whole when the frame is wider than the text column.</summary>
         private static PdfCore.PdfDrawingStyle NativeChartDrawingStyle() => new() { ConstrainToContentWidth = true, ConstrainToContentHeight = true };
 
-        private static OfficeDrawing? PrepareNativeChart(WordChart? chart, WordPdfExportOptions? options, string source) {
+        /// <summary>The charts of a run that stand on their own. A chart in a shape group is drawn with its group.</summary>
+        private static IEnumerable<WordChart> EnumerateNativeCharts(WordParagraph run) =>
+            run.EnumerateCharts().Where(chart => !IsNativeShapeGroupDrawing(chart.DrawingNode()));
+
+        private static WordChart? GetNativeChart(WordParagraph? run) => run == null ? null : EnumerateNativeCharts(run).FirstOrDefault();
+
+        private static OfficeDrawing? PrepareNativeChart(WordChart? chart, WordPdfExportOptions? options, string source,
+            (double Width, double Height)? groupSize = null) {
             if (chart == null) {
                 return null;
             }
@@ -44,8 +51,10 @@ namespace OfficeIMO.Word.Pdf {
                         warning ?? "Word chart data is not mapped by the OfficeIMO PDF engine yet.");
                 }
 
-                return CreateNativeChartPlaceholder(chart);
+                return CreateNativeChartPlaceholder(chart, groupSize);
             }
+            if (groupSize is { } size)
+                snapshot = snapshot with { Width = OfficeLength.Points(size.Width), Height = OfficeLength.Points(size.Height) };
 
             if (options != null) {
                 foreach (string approximation in approximations)
@@ -68,7 +77,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var renderDiagnostics = new List<OfficeDiagnostic>();
-            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, options?.ChartRendering, renderDiagnostics);
+            OfficeChartRenderOptions? rendering = options?.ChartRendering;
+            if (groupSize != null) {
+                // A larger canvas of other proportions would squeeze the chart into its place in the group.
+                rendering = rendering?.Clone() ?? new OfficeChartRenderOptions();
+                rendering.ExpandToMinimumCanvas = false;
+            }
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, rendering, renderDiagnostics);
             if (options != null) {
                 foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
                     AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);
@@ -96,14 +111,17 @@ namespace OfficeIMO.Word.Pdf {
         /// A chart the renderer cannot draw keeps its frame on the page as a labelled box,
         /// so the layout matches the document and the reader can see a chart belongs there.
         /// </summary>
-        private static OfficeDrawing CreateNativeChartPlaceholder(WordChart chart) {
-            (double width, double height) = GetNativeWordChartSizePoints(chart);
+        private static OfficeDrawing CreateNativeChartPlaceholder(WordChart chart, (double Width, double Height)? groupSize) {
+            (double width, double height) = groupSize ?? GetNativeWordChartSizePoints(chart);
+            (width, height) = (Math.Max(2D, width), Math.Max(2D, height));
             var drawing = new OfficeDrawing(width, height);
-            OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, 4D);
+            OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, Math.Min(4D, (Math.Min(width, height) - 1D) / 2D));
             frame.FillColor = OfficeColor.FromRgb(0xF6, 0xF8, 0xFB);
             frame.StrokeColor = OfficeColor.FromRgb(0xC9, 0xD2, 0xDE);
             frame.StrokeWidth = 0.75D;
             drawing.AddShape(frame, 0.5D, 0.5D);
+            // A group can show the chart too thin for the words.
+            if (width <= 24D || height < 40D) return drawing;
             string? title = GetNativeWordChartElement(chart.ChartSpaceNode()) is { IsNone: false } openXmlChart
                 ? GetNativeWordChartTitle(openXmlChart)
                 : null;
