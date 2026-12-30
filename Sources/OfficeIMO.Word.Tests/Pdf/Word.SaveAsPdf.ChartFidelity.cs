@@ -100,7 +100,7 @@ public sealed class WordChartFidelityPdfTests {
     }
 
     [Fact]
-    public void BestEffortDrawsAxesWhoseLabelColoursDiffer() {
+    public void AxesKeepLabelColoursThatDiffer() {
         using WordDocument document = CreateChart(gradientFill: false);
         WordChartXml.Edit(document, document.Charts[0], space => {
             C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
@@ -108,7 +108,12 @@ public sealed class WordChartFidelityPdfTests {
             plot.GetFirstChild<C.ValueAxis>()!.AddChild(AxisText("0070C0"), true);
         });
 
-        AssertStrictSkipsAndBestEffortDraws(document);
+        string svg = System.Text.Encoding.UTF8.GetString(document.Charts[0].ToImage(new OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
+            ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.Strict }
+        }).Bytes);
+        Assert.Contains("#C00000", svg, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("#0070C0", svg, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

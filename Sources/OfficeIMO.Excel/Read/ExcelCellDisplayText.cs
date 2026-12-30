@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
             }
             ExcelNumberFormatPlan plan = _plans[styleIndex!.Value]!;
             string? formatted = ExcelNumberFormatDisplay.FormatDateTimeText(date, plan.NumberFormatId, plan.FormatCode,
-                serial, Provider);
+                serial, _dateSystem, Provider);
             if (formatted == null) return false;
             text = formatted;
             return true;

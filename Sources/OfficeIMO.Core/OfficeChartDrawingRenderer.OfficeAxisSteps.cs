@@ -32,15 +32,15 @@ public static partial class OfficeChartDrawingRenderer {
             plotWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, 0D, plotWidth).Item2);
             plotHeight = Math.Max(1D, placed.Resolve(horizontal: false, height, 0D, plotHeight).Item2);
         }
-        double interval = layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights;
+        double horizontalSize = WithValueAxisText(layout, horizontal: true).AxisLabelFontSize.ToPoints(), verticalSize = WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints();
         details = WithOfficeBubbles(details, snapshot, width - legendWidth, height - contentTop - topLegendHeight - bottomLegendHeight -
             (contentTop > 0D ? OfficeTitleExtraHeight : 0D) - (topLegendHeight + bottomLegendHeight > 0D ? OfficeLegendExtraHeight : 0D));
         layout = layout with {
             PlotDetails = details with {
                 MaximumHorizontalIntervals = details.BubbleAxisMargin.HasValue
-                    ? FitIntervals(bubblePlotWidth / (layout.AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights), MaximumBubbleAxisIntervals)
-                    : FitIntervals(plotWidth / interval),
-                MaximumVerticalIntervals = FitIntervals(plotHeight / interval)
+                    ? FitIntervals(bubblePlotWidth / (horizontalSize * BubbleIntervalFontHeights), MaximumBubbleAxisIntervals)
+                    : FitIntervals(plotWidth / (horizontalSize * AxisIntervalFontHeights)),
+                MaximumVerticalIntervals = FitIntervals(plotHeight / (verticalSize * AxisIntervalFontHeights))
             }
         };
         if (layout.SecondaryValueAxis?.Look is { } look && snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary))
@@ -63,7 +63,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static OfficeChartLayout WithSecondaryAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, double plotWidth, double plotHeight, double fontSize) {
         // Two horizontal value axes leave their labels as much room as the one of a bubble chart.
-        if (barChart) layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = FitIntervals(plotWidth / (layout.AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights)) } };
+        if (barChart) layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = FitIntervals(plotWidth / (WithValueAxisText(layout, horizontal: true).AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights)) } };
         // The series of a deleted axis follow the steps of the other one.
         if (GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary) return layout;
         for (int limit = FitIntervals(barChart ? plotWidth / (fontSize * BubbleIntervalFontHeights) : plotHeight / (fontSize * AxisIntervalFontHeights)); limit >= 2; limit--) {
@@ -82,7 +82,7 @@ public static partial class OfficeChartDrawingRenderer {
         double low = !range.MayStartAtZero || range.Min <= 0D ? range.Min : span / range.Max > 1D / 6D ? 0D : range.Min - span / 2D;
         double high = !range.MayStartAtZero || range.Max >= 0D ? range.Max : span / -range.Min > 1D / 6D ? 0D : range.Max + span / 2D;
         return ResolveOfficeScale(low, high, low, high, automaticMin: true, automaticMax: true,
-            FitIntervals(radius / (layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights)), range.IsFixed);
+            FitIntervals(radius / (WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights)), range.IsFixed);
     }
 
     private static int FitIntervals(double count, int maximum = MaximumOfficeAxisIntervals) => (int)Math.Max(2D, Math.Min(maximum, Math.Floor(count)));

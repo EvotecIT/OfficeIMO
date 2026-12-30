@@ -120,7 +120,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>
         /// Gives the secondary value axis of a layout its own line, text and gridlines. When one of the two value axes is
-        /// deleted, both take the scale of the other, as Office then draws all series against it. A tolerant caller also draws an
+        /// deleted, both take the bounds and logarithmic base of the other, as Office then draws all series against it. Each keeps its own direction and display units. A tolerant caller also draws an
         /// axis that cannot be read like the primary one, with a notice, in a strict projection.
         /// </summary>
         internal static OfficeChartLayout WithSecondaryAxisLook(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool tolerant = false) {
@@ -133,6 +133,41 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeOpenXmlChartFidelityScope.Record("The secondary value axis is drawn " + (layout.ShowValueAxis ? "like the primary one: " : "with its automatic look: ") + exception.Message);
                 return layout.ShowValueAxis ? layout : ReadSecondaryAxisLook(layout, plot, scheme, plain: true);
             }
+        }
+
+        /// <summary>
+        /// Gives the labels of the primary value axis their own text when it differs from that of the category axis. A tolerant
+        /// caller draws text that cannot be read like that of the category axis.
+        /// </summary>
+        internal static OfficeChartLayout WithValueAxisText(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool tolerant = false) {
+            OfficeXmlNode axis = OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(plot);
+            if (axis.IsNone) return layout;
+            OfficeXmlNode chart = plot.Parent;
+            NativeText text, category;
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+            try {
+                text = ReadTextOrApproximate(() => ReadNativeText(chart, axis, scheme), "value axis label");
+            } catch (NotSupportedException exception) when (tolerant) {
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+                OfficeOpenXmlChartFidelityScope.Record("The value axis labels are drawn like those of the category axis: " + exception.Message);
+                return layout;
+            }
+            try {
+                category = ReadNativeText(chart, OfficeOpenXmlChartSecondaryAxis.ResolvePrimary(plot).Category, scheme);
+            } catch (NotSupportedException) {
+                // Its labels are drawn with the default formatting.
+                category = default;
+            }
+            if (text.SameAs(category)) return layout;
+            IOfficeChartPart? part = ChartPartOf(chart);
+            OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
+            bool horizontal = plot.Children(NsC, "barChart").ToList().Concat(plot.Children(NsC, "bar3DChart").ToList()).Any(bar => bar.ChildVal(NsC, "barDir") == "bar");
+            // Without a font of its own the axis follows the theme, not the category axis.
+            string? family = text.Family ?? (category.Family == null ? null : SchemeTypeface(scheme.Parent.Child(NsA, "fontScheme"), "minorFont"));
+            return layout with {
+                ValueAxisText = new OfficeChartAxisText(horizontal, text.Color ?? OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap).Text,
+                    OfficeLength.Points(text.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize), family, text.Style)
+            };
         }
 
         private static OfficeChartLayout ReadSecondaryAxisLook(OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool plain) {
@@ -167,6 +202,7 @@ namespace OfficeIMO.OpenXml.Internal {
             });
             bool bars = plot.Children(NsC, "barChart").ToList().Any(bar => bar.ChildVal(NsC, "barDir") == "bar");
             if (deleted) {
+                own = own.WithLogarithmicScale(OfficeOpenXmlChartPlotSemantics.ReadLogBase(OfficeOpenXmlChartSecondaryAxis.ResolveScale(plot, axis)));
                 return layout with { SecondaryValueAxis = bars
                     ? own.WithPlottingScale(layout.HorizontalAxisMinimum, layout.HorizontalAxisMaximum, layout.HorizontalAxisMajorUnit, layout.HorizontalAxisMinorUnit)
                     : own.WithPlottingScale(layout.VerticalAxisMinimum, layout.VerticalAxisMaximum, layout.VerticalAxisMajorUnit, layout.VerticalAxisMinorUnit) };
