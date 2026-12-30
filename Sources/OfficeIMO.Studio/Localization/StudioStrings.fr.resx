@@ -3271,7 +3271,7 @@
     <value>Comparer le document actuel à ce PDF. Les pages sont appariées dans l’ordre de sélection.</value>
   </data>
   <data name="Comparison.PageLimit" xml:space="preserve">
-    <value>La comparaison est limitée à 100 pages par document. Extrayez une plage plus petite pour l'examiner.</value>
+    <value>La comparaison est limitée à 1 000 pages par document. Extrayez une plage plus petite pour l'examiner.</value>
   </data>
   <data name="PrintPreview.Resolution" xml:space="preserve">
     <value>Résolution matricielle (DPI)</value>
@@ -6057,7 +6057,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>Toutes les pages ou p. ex. 5-8,last</value>
   </data>
   <data name="Comparison.RangeDescription" xml:space="preserve">
-    <value>Jusqu’à 100 pages sélectionnées par document, appariées dans l’ordre indiqué. Sans détection des changements sémantiques ni des pages déplacées.</value>
+    <value>Jusqu’à 1 000 pages sélectionnées par document, appariées dans l’ordre indiqué. Sans détection des changements sémantiques ni des pages déplacées.</value>
   </data>
   <data name="Comparison.ExportReport" xml:space="preserve">
     <value>Exporter le rapport</value>

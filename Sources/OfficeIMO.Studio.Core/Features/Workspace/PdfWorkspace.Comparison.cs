@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Pdf;
 using OfficeIMO.Internal;
 
@@ -23,12 +22,10 @@ internal sealed partial class PdfWorkspace {
                 !string.Equals(await _storage.FingerprintAsync(comparisonPath, token).ConfigureAwait(false), report.ActualSha256, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("A source PDF changed after comparison. Open it again and compare before exporting.");
         }
-        byte[] bytes = await RunNonDetachableCpuWorkAsync(() => {
-            string gallery = report.ToHtmlGallery("OfficeIMO document comparison", 96L * 1024 * 1024, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            return new UTF8Encoding(false).GetBytes(gallery);
-        }, cancellationToken).ConfigureAwait(false);
-        await WriteWorkspaceOutputAsync(destination, (stream, token) => stream.WriteAsync(bytes.AsMemory(), token).AsTask(),
+        await WriteWorkspaceOutputAsync(destination, (stream, token) => RunNonDetachableCpuWorkAsync(() => {
+            report.WriteHtmlGallery(stream, "OfficeIMO document comparison", Infrastructure.StudioDocumentStorage.MaximumDocumentBytes, token);
+            return true;
+        }, token),
             cancellationToken, VerifyAsync).ConfigureAwait(false);
     }
 }

@@ -405,7 +405,7 @@ public sealed partial class PdfDocument {
             OfficeDrawing vector = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
             normalizedPng = OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
                 Background = OfficeColor.Transparent,
-                MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
+                MaxRasterPixels = OfficeImagePdfCompatibility.MaxVectorRasterPixels,
                 ThrowOnImageDecodeFailure = true,
                 LimitRasterPaintWork = true,
                 CancellationToken = cancellationToken
@@ -414,7 +414,7 @@ public sealed partial class PdfDocument {
                 new OfficeRasterDecodeOptions {
                     ApplyExifOrientation = false, KeepDeepSamples = keepDeepSamples,
                     MaxDecodedPixels = sourceInfo.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf
-                        ? OfficeImagePdfCompatibility.DefaultMaxTranscodePixels : OfficeRasterGuards.MaxPixels
+                        ? OfficeImagePdfCompatibility.MaxVectorRasterPixels : OfficeRasterGuards.MaxPixels
                 },
                 out normalizedPng, out decodeInfo, cancellationToken)) {
             throw new NotSupportedException(

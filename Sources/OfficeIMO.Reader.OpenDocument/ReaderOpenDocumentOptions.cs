@@ -18,8 +18,15 @@ public sealed class ReaderOpenDocumentOptions {
     /// <summary>Maximum Draw pages accepted before reading any page text, including blank pages. Defaults to no additional limit.</summary>
     public int MaxDrawingPages { get; set; } = int.MaxValue;
 
-    /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser.</summary>
-    public long? MaxXmlCharacters { get; set; } = 10_000_000L;
+    /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser. Default: 256 Mi, or 10,000,000 with
+    /// <see cref="ReaderOptions.CreateSafeIngestion"/>.</summary>
+    public long? MaxXmlCharacters {
+        get => _maxXmlCharacters;
+        set { _maxXmlCharacters = value; HasExplicitXmlLimit = true; }
+    }
+
+    private long? _maxXmlCharacters = ReaderOptions.DefaultOpenXmlMaxCharactersInPart;
+    internal bool HasExplicitXmlLimit { get; private set; }
 
     /// <summary>Maximum text characters extracted across the document before building joined text or Markdown. Repeated cells consume this budget for each logical occurrence.</summary>
     public long MaxExtractedCharacters { get; set; } = 16_000_000L;
@@ -49,7 +56,8 @@ public sealed class ReaderOpenDocumentOptions {
         MaxLinks = MaxLinks,
         MaxLinkCharacters = MaxLinkCharacters,
         MaxRichBlocks = MaxRichBlocks,
-        MaxXmlCharacters = MaxXmlCharacters,
+        _maxXmlCharacters = _maxXmlCharacters,
+        HasExplicitXmlLimit = HasExplicitXmlLimit,
         MaxExtractedCharacters = MaxExtractedCharacters
     };
 }

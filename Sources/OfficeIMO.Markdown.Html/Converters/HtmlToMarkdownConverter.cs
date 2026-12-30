@@ -16,7 +16,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     internal HtmlToMarkdownConverter(System.Threading.CancellationToken cancellationToken = default,
         HtmlUrlPolicy? newlyParsedResourcePolicy = null, HtmlConversionLimits? limits = null) {
-        _limits = limits ?? HtmlConversionLimits.UntrustedDefaults;
+        _limits = limits ?? HtmlConversionLimits.Default;
         _cancellationToken = cancellationToken;
         _newlyParsedResourcePolicy = newlyParsedResourcePolicy;
     }
@@ -26,7 +26,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     internal sealed class ConversionContext {
         public ConversionContext(HtmlMarkdownExportOptions options, System.Threading.CancellationToken cancellationToken = default,
             HtmlUrlPolicy? newlyParsedResourcePolicy = null, HtmlConversionLimits? limits = null) {
-            Limits = limits ?? HtmlConversionLimits.UntrustedDefaults;
+            Limits = limits ?? HtmlConversionLimits.Default;
             Options = options ?? throw new ArgumentNullException(nameof(options));
             CancellationToken = cancellationToken;
             NewlyParsedResourcePolicy = newlyParsedResourcePolicy;

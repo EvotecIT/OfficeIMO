@@ -46,9 +46,9 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $formatInputDirectory 'document.html'), '<!doctype html><html><body><p>HTML contract</p></body></html>')
     [System.IO.File]::WriteAllText((Join-Path $formatInputDirectory 'document.rtf'), '{\rtf1\ansi RTF contract}')
 
-    $deepRtf = '{\rtf1\ansi ' + ('{}' * 250001) + '}'
+    $crowdedRtf = '{\rtf1\ansi ' + ('{\pict\pngblip 00}' * 10001) + '}'
     $deepHtml = '<!doctype html><html><body>' + ('<b>' * 300) + 'limit' + ('</b>' * 300) + '</body></html>'
-    [System.IO.File]::WriteAllText((Join-Path $policyInputDirectory 'deep.rtf'), $deepRtf)
+    [System.IO.File]::WriteAllText((Join-Path $policyInputDirectory 'crowded.rtf'), $crowdedRtf)
     [System.IO.File]::WriteAllText((Join-Path $policyInputDirectory '![image](target).html'), $deepHtml)
 
     $compressedPackage = Join-Path $packagePolicyInputDirectory 'compressed.docx'

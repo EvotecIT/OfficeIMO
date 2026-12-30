@@ -3271,7 +3271,7 @@
     <value>Vergleichen Sie das aktuelle Dokument mit dieser PDF. Seiten werden in der ausgewählten Reihenfolge gepaart.</value>
   </data>
   <data name="Comparison.PageLimit" xml:space="preserve">
-    <value>Der Vergleich ist auf 100 Seiten pro Dokument begrenzt. Extrahieren Sie einen kleineren Bereich zur Prüfung.</value>
+    <value>Der Vergleich ist auf 1.000 Seiten pro Dokument begrenzt. Extrahieren Sie einen kleineren Bereich zur Prüfung.</value>
   </data>
   <data name="PrintPreview.Resolution" xml:space="preserve">
     <value>Rasterauflösung (DPI)</value>
@@ -6057,7 +6057,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>Alle Seiten oder z. B. 5-8,last</value>
   </data>
   <data name="Comparison.RangeDescription" xml:space="preserve">
-    <value>Bis zu 100 ausgewählte Seiten je Dokument, der Reihenfolge nach gepaart. Keine Erkennung semantischer Änderungen oder verschobener Seiten.</value>
+    <value>Bis zu 1.000 ausgewählte Seiten je Dokument, der Reihenfolge nach gepaart. Keine Erkennung semantischer Änderungen oder verschobener Seiten.</value>
   </data>
   <data name="Comparison.ExportReport" xml:space="preserve">
     <value>Bericht exportieren</value>

@@ -16,7 +16,7 @@ internal enum ReaderToolOutputFormat {
 }
 
 internal sealed class ReaderToolArguments {
-    internal const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    internal const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
 
     internal ReaderToolCommand Command { get; private set; }
     internal ReaderToolOutputFormat Format { get; private set; }

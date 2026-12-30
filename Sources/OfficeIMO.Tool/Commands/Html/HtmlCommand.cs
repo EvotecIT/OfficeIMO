@@ -139,7 +139,7 @@ claim conformance without passing external validator evidence.
             options.BaseUri = bundle.BaseUri;
             conversion = await bundle.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
-            MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, CreateMhtmlOptions(arguments), cancellationToken).ConfigureAwait(false);
             conversion = await document.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else {
             var documentOptions = new HtmlLoadOptions {
@@ -223,7 +223,7 @@ claim conformance without passing external validator evidence.
             htmlDocument = bundle.HtmlDocument;
             options.BaseUri = bundle.BaseUri;
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
-            MhtmlDocument mhtml = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            MhtmlDocument mhtml = await MhtmlDocument.LoadAsync(inputStream, CreateMhtmlOptions(arguments), cancellationToken).ConfigureAwait(false);
             mhtml.ConfigureRenderOptions(options);
             htmlDocument = mhtml.HtmlDocument;
             inputDiagnostics = mhtml.MimeDiagnostics.Select(MapMhtmlDiagnostic).ToArray();
@@ -267,6 +267,15 @@ claim conformance without passing external validator evidence.
                    .Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
             ? (int)OfficeImoToolExitCode.OutputFailed
             : (int)OfficeImoToolExitCode.Success;
+    }
+
+    private static MhtmlLoadOptions CreateMhtmlOptions(HtmlArguments arguments) {
+        var options = new MhtmlLoadOptions { MimeOptions = new() { MaxInputBytes = arguments.MaxInputBytes } };
+        // The parts of an archive cannot be larger than the archive.
+        options.MimeOptions.MaxAttachmentBytes = Math.Max(options.MimeOptions.MaxAttachmentBytes, arguments.MaxInputBytes);
+        options.MimeOptions.MaxTotalAttachmentBytes = Math.Max(options.MimeOptions.MaxTotalAttachmentBytes, arguments.MaxInputBytes);
+        options.HtmlOptions.Limits.MaxInputCharacters = (int)Math.Min(arguments.MaxInputBytes, int.MaxValue);
+        return options;
     }
 
     private static async Task<HtmlSiteBundle> LoadBundleInputAsync(Stream source, HtmlArguments arguments,

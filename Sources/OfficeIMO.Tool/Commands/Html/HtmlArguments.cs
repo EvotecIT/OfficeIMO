@@ -18,7 +18,7 @@ internal enum HtmlInputFormat {
 }
 
 internal sealed class HtmlArguments {
-    internal const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    internal const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
     internal const long MaxStylesheetBytes = 4L * 1024L * 1024L;
     internal const long MaxFontBytes = 32L * 1024L * 1024L;
     internal const int MaxStylesheetCount = 16;

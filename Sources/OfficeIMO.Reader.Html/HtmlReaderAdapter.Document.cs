@@ -81,6 +81,7 @@ internal static partial class HtmlReaderAdapter {
         HtmlConversionDocument conversionDocument = ParseConversionDocument(
             html,
             effectiveHtmlOptions,
+            readerOptions.StrictFormatLimits,
             projectionOptions.BaseUri,
             cancellationToken);
         sourceNodeCount = countSourceNodes ? conversionDocument.CountSourceNodes(cancellationToken) : 0;
