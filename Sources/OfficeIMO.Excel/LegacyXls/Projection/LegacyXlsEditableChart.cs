@@ -58,6 +58,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartTrendline? Trendline;
         internal LegacyXlsChartErrorBarOptions? ErrorBars;
         internal LegacyXlsChart3DBarShapeOptions? Shape;
+        internal string BarShape => (Shape?.Riser, Shape?.Taper) switch { (0, 1) => "pyramid", (0, 2) => "pyramidToMax", (1, 0) => "cylinder", (1, 1) => "cone", (1, 2) => "coneToMax", _ => "box" };
         internal bool Smooth, SolidBubbles, CountsCategories, HasMorePoints;
         internal int? Point;
         internal short Explosion;

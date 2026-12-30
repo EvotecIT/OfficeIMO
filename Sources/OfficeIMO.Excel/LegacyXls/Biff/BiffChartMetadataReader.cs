@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         /// <summary>Remembers where the values a chart showed last start, which only few charts need.</summary>
         internal static void NoteCachedValue(ushort type, int offset, byte[] stream, List<LegacyXlsChartRecord> records) {
-            if (type is 0x0201 or 0x0203 or 0x0204 && records.Count > 0 && records[records.Count - 1] is { SeriesDataCacheIndex: not null } cache) cache.NoteCachedValues(stream, offset);
+            if (type is 0x0201 or 0x0203 or 0x0204 or 0x0205 && records.Count > 0 && records[records.Count - 1] is { SeriesDataCacheIndex: not null } cache) cache.NoteCachedValues(stream, offset);
         }
 
         /// <summary>Reads the cells of a chart's data cache by series and point.</summary>
@@ -203,6 +203,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     Add(""); // An empty cell keeps its place.
                 } else if (type == 0x0203 && length >= 14) {
                     Add(BiffRecordReader.ReadDouble(stream, offset + 6));
+                } else if (type == 0x0205 && length >= 8 && stream[offset + 7] == 1) {
+                    Add(BiffErrorValue.ToText(stream[offset + 6])); // No number, and the text of a category.
                 } else if (type == 0x0204 && length >= 9) {
                     var text = new byte[length - 6];
                     Buffer.BlockCopy(stream, offset + 6, text, 0, text.Length);

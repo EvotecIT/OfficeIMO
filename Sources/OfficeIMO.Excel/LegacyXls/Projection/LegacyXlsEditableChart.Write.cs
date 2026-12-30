@@ -55,10 +55,13 @@ internal sealed partial class LegacyXlsEditableChart {
             if (type == OfficeChartType.Stock && series.Line.Line is not { Style: 5 }) chart.ClearLegacySeriesLook(index, series.Marker is not { MarkerType: 0 });
             if (series.Line.Line is { Style: 5 }) chart.SetSeriesNoFill(index);
             else if (series.Line.Line is { Automatic: false } stroke && OfficeColor.TryParse(stroke.RgbHex, out OfficeColor lineColor))
-                chart.SetSeriesLineColor(index, lineColor, series.Line.Width);
+                chart.SetSeriesLineColor(index, lineColor, series.Line.Width).SetLegacySeriesDash(index, stroke.Style);
             if (type != OfficeChartType.Line3D) {
                 if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
-                else if (series.Marker is { } marker) chart.SetLegacyMarker(index, marker, MarkerShape(marker.MarkerType), series.MarkerBorderWidth);
+                // A stock chart in .xlsx shows no marker without a shape.
+                else if (type == OfficeChartType.Stock && series.Marker is not { Automatic: false })
+                    chart.SetSeriesMarker(index, OfficeOpenXmlChartAutomaticColors.ResolveMarker((uint)index));
+                if (series.Marker is { MarkerType: not 0 } marker) chart.SetLegacyMarker(index, marker, MarkerShape(marker.MarkerType), series.MarkerBorderWidth);
             }
             if (series.Smooth && type is not (OfficeChartType.Radar or OfficeChartType.Line3D)) chart.SetSeriesSmooth(index);
         } else if (OfficeColor.TryParse(series.Color, out OfficeColor color)) {
@@ -68,6 +71,8 @@ internal sealed partial class LegacyXlsEditableChart {
                 or >= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100) {
             chart.SetLegacyPointColors(index, series.PointColors);
         }
+        if (series.BarShape is var shape && shape != _series.First(item => item.Group == series.Group).BarShape
+            && type is >= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100) chart.SetLegacySeriesShape(index, shape);
         if (IsRound(type)) chart.SetLegacyExplosions(index, series.Explosion, series.PointExplosions);
         if (type == OfficeChartType.Bubble && series.SolidBubbles) chart.SetLegacySeriesFlag(index, "bubble3D");
     }
@@ -166,6 +171,8 @@ internal sealed partial class LegacyXlsEditableChart {
                 || options.ValueSource is 1 or 2 or 3 && minus.ErrorBars.Value != options.Value)) {
             Lose($"the lower error bars of the series '{SeriesName(index)}', which differ from the upper ones");
             minus = null;
+        } else if (plus != null && minus != null && minus.ErrorBars!.HasTeeTop != options.HasTeeTop) {
+            Lose($"the ends of the lower error bars of the series '{SeriesName(index)}', which differ from the upper ones");
         }
         OfficeChartErrorBarValueType? source = options.ValueSource switch {
             1 => OfficeChartErrorBarValueType.Percentage,
