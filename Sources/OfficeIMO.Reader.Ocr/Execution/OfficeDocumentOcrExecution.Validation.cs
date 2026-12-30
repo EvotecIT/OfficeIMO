@@ -425,7 +425,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             ? raw
             : TruncateText(raw, consumedCharacters);
         remainingCharacters -= consumedCharacters;
-        string normalized = bounded.Trim();
+        string normalized = OfficeDocumentOcrEnrichmentExtensions.KeepTextCharacters(bounded).Trim();
         return normalized.Length == 0 ? null : normalized;
     }
 

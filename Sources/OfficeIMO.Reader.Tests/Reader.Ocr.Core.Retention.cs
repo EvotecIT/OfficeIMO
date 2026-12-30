@@ -126,6 +126,25 @@ public sealed partial class ReaderOcrCoreTests {
     }
 
     [Fact]
+    public async Task ApplyOcrAsync_KeepsOnlyCharactersThatDocumentTextCanHold() {
+        const string Raw = "A\0B\u0001\tC\fD\vE\r\nF\uD800G\uDC00\uD83D\uDE00";
+        const string Clean = "AB\tC\nD\nE\r\nFG\uD83D\uDE00";
+        OfficeDocumentReadResult source = CreateDocument(1);
+
+        OfficeDocumentOcrExecutionResult execution = await source.ApplyOcrAsync(new DelegateOcrEngine("characters-fixture",
+            (_, _) => Task.FromResult(new OcrResult { Text = Raw, Spans = new[] { new OcrTextSpan { Level = OcrTextSpanLevel.Line, Text = Raw } } })));
+
+        OcrResult result = Assert.Single(execution.Recognitions).Result;
+        Assert.Equal(Clean, result.Text);
+        Assert.Equal(Clean, Assert.Single(result.Spans).Text);
+        Assert.Equal(Clean, Assert.Single(execution.Document.Chunks, static chunk => chunk.Location.SourceBlockKind == "ocr-text").Text);
+
+        // Text recognized elsewhere is applied without an engine.
+        OfficeDocumentReadResult applied = source.ApplyOcrResults(new[] { new OfficeDocumentOcrTextResult { CandidateId = source.OcrCandidates[0].Id, Text = Raw } }).Document;
+        Assert.Equal(Clean, Assert.Single(applied.Blocks, static block => block.Recognition != null).Text);
+    }
+
+    [Fact]
     public async Task ApplyOcrAsync_BoundsRawProviderStringsBeforeTrimmingThem() {
         OfficeDocumentReadResult source = CreateDocument(1);
         string padded = new string(' ', 1024) + "unbounded-tail";

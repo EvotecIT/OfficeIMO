@@ -131,7 +131,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         OfficeDocumentOcrEnrichmentOptions effectiveOptions = options ?? new OfficeDocumentOcrEnrichmentOptions();
         OfficeDocumentOcrTextResult[] suppliedResults = ocrResults
             .Where(static item => item != null)
-            .Where(static item => !string.IsNullOrWhiteSpace(item.CandidateId) && !string.IsNullOrWhiteSpace(item.Text))
+            .Where(static item => !string.IsNullOrWhiteSpace(item.CandidateId) && !string.IsNullOrWhiteSpace(KeepTextCharacters(item.Text)))
             .ToArray();
         Dictionary<string, OfficeDocumentOcrTextResult> suppliedByCandidate = suppliedResults
             .GroupBy(static item => item.CandidateId, StringComparer.Ordinal)
@@ -200,20 +200,42 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Candidate = candidate;
             Result = result;
             Index = index;
+            Text = KeepTextCharacters(result.Text).Trim();
         }
 
         public OfficeDocumentOcrCandidate Candidate { get; }
 
         public OfficeDocumentOcrTextResult Result { get; }
 
+        public string Text { get; }
+
         public int Index { get; }
+    }
+
+    /// <summary>
+    /// Keeps the characters that document text can hold. A form feed or vertical tab becomes a line break; other control
+    /// characters except tab and line breaks, unpaired surrogates and U+FFFE and U+FFFF are removed. Clean text is returned as it is.
+    /// </summary>
+    internal static string KeepTextCharacters(string? text) {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        System.Text.StringBuilder? builder = null;
+        for (int index = 0; index < text!.Length; index++) {
+            char character = text[index];
+            int length = char.IsHighSurrogate(character) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1;
+            bool kept = length == 2 || character is >= ' ' and < '\uFFFE' and not (>= '\uD800' and <= '\uDFFF') or '\t' or '\r' or '\n';
+            if (!kept) builder ??= new System.Text.StringBuilder(text.Length).Append(text, 0, index);
+            if (kept) builder?.Append(text, index, length);
+            else if (character is '\f' or '\v') builder!.Append('\n');
+            index += length - 1;
+        }
+        return builder?.ToString() ?? text;
     }
 
     private static OfficeDocumentBlock BuildOcrBlock(OfficeDocumentSource source, AppliedOcrText applied, OfficeDocumentOcrEnrichmentOptions options) {
         return new OfficeDocumentBlock {
             Id = BuildOcrObjectId(applied.Candidate.Id, "block"),
             Kind = string.IsNullOrWhiteSpace(options.BlockKind) ? "ocr-text" : options.BlockKind.Trim(),
-            Text = applied.Result.Text.Trim(),
+            Text = applied.Text,
             Location = BuildOcrLocation(source, applied, "ocr-text"),
             Recognition = BuildRecognitionEvidence(applied.Result),
             Region = CloneRegion(applied.Candidate.Region)
@@ -221,7 +243,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     private static ReaderChunk BuildOcrChunk(OfficeDocumentReadResult result, AppliedOcrText applied) {
-        string text = applied.Result.Text.Trim();
+        string text = applied.Text;
         return new ReaderChunk {
             Id = BuildOcrObjectId(applied.Candidate.Id, "chunk"),
             Kind = result.Kind,
@@ -362,7 +384,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         !options.AppendRecognizedTextToMarkdown || applied.Count == 0
             ? result.Markdown
             : PlaceMarkdown(result.Markdown, result.Chunks,
-                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Result.Text.Trim())).ToArray());
+                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Text)).ToArray());
 
     private static IReadOnlyList<string> AppendCapability(IReadOnlyList<string>? capabilities, string capability) {
         string[] existing = capabilities == null || capabilities.Count == 0 ? Array.Empty<string>() : capabilities.ToArray();
