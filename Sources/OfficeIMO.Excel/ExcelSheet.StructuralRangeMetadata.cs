@@ -331,6 +331,7 @@ namespace OfficeIMO.Excel {
 
         private static void RemapShiftedSelection(
             OfficeXmlNode selection, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            if (rowDelta > 0 && WorksheetViewReferences(selection).Any(reference => FindOverflowingReference(reference, firstAffectedRow, rowDelta) != null)) return;
             string? activeCell = selection.Attribute("activeCell");
             if (!string.IsNullOrWhiteSpace(activeCell)
                 && TryRemapShiftedReferenceListRows(

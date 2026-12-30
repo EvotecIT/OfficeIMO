@@ -1,3 +1,4 @@
+using System.Text;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -85,6 +86,7 @@ namespace OfficeIMO.Excel {
             foreach (string name in package.PartNames.ToList()) {
                 if (!string.Equals(package.GetContentType(name), pivotCaches, StringComparison.OrdinalIgnoreCase)) continue;
                 try {
+                    if (!NamesEarlierPivotCacheId(package, name)) continue;
                     OfficeXmlTree tree = package.GetXml(name);
                     foreach (OfficeXmlNode extension in new OfficeXmlNode(tree, tree.Root)
                         .Child(OfficeXmlNamespaces.SpreadsheetML, "extLst").Children(OfficeXmlNamespaces.SpreadsheetML, "ext")) {
@@ -93,6 +95,26 @@ namespace OfficeIMO.Excel {
                 } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
                     // A part that cannot be read is saved as it is, or reported when the save needs it.
                 }
+            }
+            return false;
+        }
+
+        // Looks at the stored text first, because a cache can be large and hardly any workbook needs the repair.
+        private static bool NamesEarlierPivotCacheId(OfficeOpcEditablePackage package, string name) {
+            // Without their braces, which a file may hold as character references.
+            byte[][] ids = new[] { ExcelExtensionUris.PivotCacheId.ToUpperInvariant(), MisplacedTimelineMarkerUri }
+                .Select(id => Encoding.ASCII.GetBytes(id.Trim('{', '}'))).ToArray();
+            int kept = 0, longest = ids.Max(id => id.Length);
+            var buffer = new byte[64 * 1024];
+            using Stream part = package.OpenPartContentStream(name, CancellationToken.None);
+            for (int read; (read = part.Read(buffer, kept, buffer.Length - kept)) > 0;) {
+                int length = kept + read;
+                // Text with two bytes for each character is read in full.
+                if (length > 1 && (buffer[0] == 0 || buffer[1] == 0 || buffer[0] >= 0xfe)) return true;
+                if (ids.Any(id => new ReadOnlySpan<byte>(buffer, 0, length).IndexOf(id) >= 0)) return true;
+                // The end may hold the first part of an id.
+                kept = Math.Min(length, longest - 1);
+                Buffer.BlockCopy(buffer, length - kept, buffer, 0, kept);
             }
             return false;
         }

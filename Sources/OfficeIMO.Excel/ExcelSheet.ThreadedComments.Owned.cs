@@ -99,9 +99,12 @@ namespace OfficeIMO.Excel {
             List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)> prepared,
             List<ExcelThreadedCommentResult> results, string parameterName) {
             var identities = new Dictionary<string, (string Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
+            var cellsWithThreads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var part in roots) {
                 foreach (OfficeXmlNode comment in ThreadedChildren(part.Root, "threadedComment")) {
                     string? id = PresentThreadedValue(comment.Attribute("id"));
+                    if (string.Equals(part.Worksheet, worksheetPartName, StringComparison.OrdinalIgnoreCase)
+                        && PresentThreadedValue(comment.Attribute("parentId")) == null && comment.Attribute("ref") is string cell) cellsWithThreads.Add(cell);
                     if (id != null && !identities.ContainsKey(id)) {
                         identities.Add(id, (part.Worksheet, comment.Attribute("ref"), PresentThreadedValue(comment.Attribute("parentId")) != null));
                     }
@@ -116,6 +119,9 @@ namespace OfficeIMO.Excel {
                         || !string.Equals(parent.Address, item.Address, StringComparison.OrdinalIgnoreCase))
                         throw new ArgumentException("A threaded reply must use the same worksheet and cell as its parent comment.", parameterName);
                     if (parent.IsReply) throw new ArgumentException("A threaded reply must reference the root comment rather than another reply.", parameterName);
+                } else if (!cellsWithThreads.Add(item.Address)) {
+                    throw new InvalidOperationException($"Cell {item.Address} on worksheet '{sheetName}' has a threaded comment, and Excel shows only one thread on a cell. "
+                        + "Add to that thread with ReplyToThreadedComment instead.");
                 }
                 identities.Add(item.Id, (worksheetPartName, item.Address, item.ParentId != null));
             }

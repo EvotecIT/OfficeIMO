@@ -16,3 +16,17 @@ sheet.Range("B2:B100").Validation().List("Office", "Remote"); // other values we
 sheet.Range("B2:B100").Validation().List("Office", "Remote");
 sheet.UpdateDataValidations("B2:B100", rule => rule.ShowErrorMessage = false);
 ```
+
+## A cell takes either a note or one thread
+
+Excel hides a thread on a cell that also has a note, shows only the first of several threads on a cell, and drops the hidden ones when it saves. Adding a thread to a cell with a note or a thread, or a note to a cell with a thread, now throws `InvalidOperationException`. Add to an existing thread with `ReplyToThreadedComment`. For a cell with a note, use another cell, or remove the note with `ClearComment` and add its text as the first message of the thread. `ClearComment`, `ClearComments` and `UpdateComments` leave the note behind a thread alone; remove a thread with `RemoveThreadedComment` or `RemoveThreadedCommentsAt`. Clearing the comments of a range removes its threads too.
+
+```csharp
+// Before
+sheet.AddComment("B2", "Check the total", "Anna");
+sheet.AddThreadedComment("B2", "Corrected", "Ben");
+
+// After
+ExcelThreadedCommentResult thread = sheet.AddThreadedComment("B2", "Check the total", "Anna");
+sheet.ReplyToThreadedComment(thread.Id, "Corrected", "Ben");
+```

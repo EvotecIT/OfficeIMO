@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "pr": 5149,
+  "packages": [
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "`ExcelPdfExportOptions.MaxMaterializedWorksheetCells` counts used cells instead of every position, so mostly empty sheets export without raising it. Ranges can span up to eight times the limit. A bounded worksheet read still counts every position."
+}

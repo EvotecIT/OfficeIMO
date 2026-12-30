@@ -598,6 +598,22 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>Splits the areas of a rule so that each cell is in one of them, with whole rows and columns as cells.</summary>
+        internal static string[] GetDisjointAreas(string references) {
+            var areas = new List<string>();
+            foreach (ReferenceListPart part in SplitReferenceList(references)) {
+                if (!ExcelReference.TryParse(part.ToString(), out ExcelReference? reference)) continue;
+                reference!.GetBounds(out int r1, out int c1, out int r2, out int c2);
+                string rest = ToReference(r1, c1, r2, c2);
+                foreach (string area in areas.ToArray()) {
+                    ExcelReference.Parse(area).GetBounds(out r1, out c1, out r2, out c2);
+                    if (TryRemoveReferenceOverlap(rest, (r1, c1, r2, c2), out List<string> remaining)) rest = string.Join(" ", remaining);
+                }
+                areas.AddRange(rest.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            }
+            return areas.ToArray();
+        }
+
         private static bool TryRemoveReferenceOverlap(string referenceList, (int r1, int c1, int r2, int c2) filter, out List<string> remaining) {
             foreach (ReferenceListPart part in SplitReferenceList(referenceList)) {
                 if (TryParseReference(part, out var bounds) && RangesOverlapInclusive(bounds, filter)) {

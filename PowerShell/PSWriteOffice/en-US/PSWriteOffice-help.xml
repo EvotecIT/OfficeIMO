@@ -3646,7 +3646,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds a note or a threaded comment (or reply) to a cell.</maml:para>
+      <maml:para>As in Excel, a cell takes either a note or one thread. The command fails when the cell already has the other kind, or a thread that the message does not reply to with -ParentId.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Note">
@@ -3813,7 +3813,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParentId</maml:name>
           <maml:description>
-            <maml:para>Optional parent threaded-comment id when adding a reply.</maml:para>
+            <maml:para>Id of the threaded comment to reply to. Required when the cell already has a thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -3861,7 +3861,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Threaded</maml:name>
           <maml:description>
-            <maml:para>Creates a threaded comment instead of a note.</maml:para>
+            <maml:para>Creates a threaded comment instead of a note. The cell must not have a note.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -3960,7 +3960,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParentId</maml:name>
         <maml:description>
-          <maml:para>Optional parent threaded-comment id when adding a reply.</maml:para>
+          <maml:para>Id of the threaded comment to reply to. Required when the cell already has a thread.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -4008,7 +4008,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Threaded</maml:name>
         <maml:description>
-          <maml:para>Creates a threaded comment instead of a note.</maml:para>
+          <maml:para>Creates a threaded comment instead of a note. The cell must not have a note.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

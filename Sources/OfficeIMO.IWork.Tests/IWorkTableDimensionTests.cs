@@ -84,9 +84,7 @@ public sealed partial class IWorkBoundaryTests {
             XDocument sheet = XDocument.Load(xml);
             Assert.Equal(20.25d, double.Parse(sheet.Descendants(SpreadsheetNs + "row")
                 .Single(row => row.Attribute("r")!.Value == "1").Attribute("ht")!.Value, CultureInfo.InvariantCulture));
-            Assert.Equal((40.5d * 96d / 72d - 5d) / 7d,
-                double.Parse(sheet.Descendants(SpreadsheetNs + "col").Single().Attribute("width")!.Value,
-                    CultureInfo.InvariantCulture), 10);
+            Assert.Equal(OfficeLength.Points(40.5), reopened.Sheets[0].GetColumnDefinitions().Single().Width!.Value.ToLength(reopened.Sheets[0]));
         } else if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord();
             Assert.False(result.IsVisualFallback);

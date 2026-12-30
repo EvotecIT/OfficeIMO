@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel.Pdf {
             var plans = new List<WorksheetPdfExportPlan>();
             // Every plan retains its drawing payload until the entire document is rendered.
             var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
-            long materializedCells = 0;
+            var cellBudget = new WorksheetCellBudget(options);
             var sharedStringsMayHaveRuns = new Lazy<bool>(document.SharedStringsMayHaveRuns);
             var tables = new WorkbookTableSource(document);
             if (!hasExplicitSheetSelection) {
@@ -399,19 +399,22 @@ namespace OfficeIMO.Excel.Pdf {
                 // Cell-anchored omissions are reported only for the cells the export covers.
                 var omissionCells = new HashSet<string>(StringComparer.Ordinal);
                 bool wholeSheetExported = false;
+                var materializedRanges = new List<string>(exportRanges.Count);
+                var admittedRanges = new List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)>(exportRanges.Count);
                 foreach (string exportRange in exportRanges) {
-                    string normalizedExportRange = NormalizeA1Range(exportRange);
-                    int sourceRows = GetRangeRowCount(normalizedExportRange);
-                    string materializedRange = options.MaxRowsPerSheet.HasValue
-                        ? LimitRangeRows(normalizedExportRange, options.MaxRowsPerSheet.Value)
-                        : normalizedExportRange;
-                    if (!ExcelA1.TryParseRange(materializedRange, out int firstRow, out int firstColumn,
-                            out int lastRow, out int lastColumn))
+                    string range = NormalizeA1Range(exportRange);
+                    if (options.MaxRowsPerSheet.HasValue) range = LimitRangeRows(range, options.MaxRowsPerSheet.Value);
+                    if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn))
                         throw new InvalidDataException("Worksheet PDF export range is invalid.");
-                    long rangeCells = (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
-                    if (rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
-                    materializedCells += rangeCells;
+                    materializedRanges.Add(range);
+                    admittedRanges.Add((firstRow, firstColumn, lastRow, lastColumn));
+                }
+                AddRepeatedTitleRanges(metadataSheet, admittedRanges, options);
+                cellBudget.Admit(metadataSheet, admittedRanges);
+                for (int rangeIndex = 0; rangeIndex < exportRanges.Count; rangeIndex++) {
+                    string normalizedExportRange = NormalizeA1Range(exportRanges[rangeIndex]);
+                    int sourceRows = GetRangeRowCount(normalizedExportRange);
+                    string materializedRange = materializedRanges[rangeIndex];
                     SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
@@ -423,12 +426,6 @@ namespace OfficeIMO.Excel.Pdf {
                     object?[,] values = exportData.Values;
                     int rows = values.GetLength(0);
                     int columns = values.GetLength(1);
-                    long retainedCells = (long)rows * columns;
-                    if (retainedCells > rangeCells) {
-                        if (retainedCells - rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
-                        materializedCells += retainedCells - rangeCells;
-                    }
                     bool hasTable = rows > 0 && columns > 0 && HasWorksheetTableContent(exportData);
                     int exportedRows = options.MaxRowsPerSheet.HasValue
                         ? Math.Min(rows, options.MaxRowsPerSheet.Value)
@@ -602,6 +599,7 @@ namespace OfficeIMO.Excel.Pdf {
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
                 options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
                 options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns), workbookSheet?.DefaultRowsHidden == true);
+            if (workbookSheet != null) geometry.WorkbookDigitWidthPixels = new Lazy<double>(() => ExcelPartRef.GetMaximumDigitWidth(ExcelPartRef.WorksheetForMetadata(workbookSheet)));
             if (workbookSheet?.Document.SourceLayout is { } layout) geometry.MaximumDigitWidthPoints = layout.ColumnDigitWidth * 72D / 96D;
             return geometry;
         }

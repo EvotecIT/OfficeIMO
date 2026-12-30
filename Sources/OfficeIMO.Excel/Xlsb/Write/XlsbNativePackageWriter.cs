@@ -68,11 +68,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 var relatedParts = new XlsbRewriteParts(document, sourceWorkbook, archive.Entries.Select(entry => entry.FullName).Concat(structure.PartNames.Values),
                     path => FindEntry(archive, path) is { } entry ? ReadEntry(entry, sourceWorkbook.MaxPartBytes) : null, replacements, deletions);
                 // Notes and formatted cell text refer to fonts by position, after the workbook's own.
-                XlsbRichTextFontTable? textFonts = sourceWorkbook.Stylesheet == null ? null : new XlsbRichTextFontTable(
-                    keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
-                    textRuns);
+                OfficeXmlNode writtenStyles = sourceWorkbook.Stylesheet == null ? OfficeXmlNode.None
+                    : keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+                XlsbRichTextFontTable? textFonts = writtenStyles.IsNone ? null : new XlsbRichTextFontTable(writtenStyles, textRuns);
                 XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, maximumBytes, CancellationToken.None, relatedParts, sourceWorkbook);
-                var extensionFormats = new XlsbExtensionFormats(sourceWorkbook.Stylesheet);
+                var extensionFormats = new XlsbExtensionFormats(writtenStyles, sourceWorkbook.Stylesheet?.PartialDifferentialFormats);
                 var richValues = new XlsbRichValueTable(document, sourceWorkbook, relatedParts);
                 bool formulaCellsChanged = structure.Bindings.Count(static item => item.Original != null) != sourceWorkbook.Sheets.Count;
                 foreach (var sheet in sheets) {
@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
-                XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
+                XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes, MaxPackageBytes = sourceWorkbook.MaxPackageBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
                     relationship => ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart, relationship.Target)));
                 richValues.RewriteParts(relatedParts, workbookPart, ReadPart, replacements);
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);

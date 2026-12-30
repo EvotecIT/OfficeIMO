@@ -91,6 +91,7 @@ namespace OfficeIMO.Excel {
         /// <param name="text">Comment text.</param>
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
+        /// <exception cref="InvalidOperationException">The cell has a thread, beside which Excel does not show a note.</exception>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelComment AddComment(int row, int column, string text, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
@@ -109,6 +110,7 @@ namespace OfficeIMO.Excel {
         /// <param name="runs">Rich text runs that make up the comment text.</param>
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
+        /// <exception cref="InvalidOperationException">The cell has a thread, beside which Excel does not show a note.</exception>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelComment AddComment(int row, int column, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
@@ -136,6 +138,7 @@ namespace OfficeIMO.Excel {
                 string reference = ExcelA1.CellReference(row, column);
                 string authorDisplay = NormalizeAuthor(author, initials);
 
+                RequireNoThreadAt(reference);
                 RequireReadableCommentDrawing();
                 ExcelPartRef commentsPart = GetOrCreateCommentsPart();
                 OfficeXmlNode comments = commentsPart.Root;
@@ -190,6 +193,7 @@ namespace OfficeIMO.Excel {
         /// <param name="text">Comment text.</param>
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
+        /// <exception cref="InvalidOperationException">The cell has a thread, beside which Excel does not show a note.</exception>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelComment AddComment(string a1, string text, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
@@ -205,6 +209,7 @@ namespace OfficeIMO.Excel {
         /// <param name="runs">Rich text runs that make up the comment text.</param>
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
+        /// <exception cref="InvalidOperationException">The cell has a thread, beside which Excel does not show a note.</exception>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelComment AddComment(string a1, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
@@ -240,6 +245,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 if (comment.IsNone) throw new InvalidOperationException($"{Name}!{reference} has no comment.");
+                if (CreateCommentInfo(comment, ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"))) is { } info && NotesBehindThreads()(info)) RequireNoThreadAt(reference);
                 if (text.HasValue) {
                     OfficeXmlNode previous = comment.Child(WorksheetMarkup, "text");
                     // The text comes first in a comment; any comment properties follow it.
@@ -255,7 +261,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Removes a comment from the specified cell (if present).
+        /// Removes a note from the specified cell (if present). The note Excel keeps behind a threaded comment stays with its
+        /// thread; <see cref="RemoveThreadedCommentsAt"/> removes both.
         /// </summary>
         /// <param name="row">1-based row index.</param>
         /// <param name="column">1-based column index.</param>
@@ -273,6 +280,8 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
+                bool hasThread = HasThreadAt(reference);
+                if (hasThread && BoundThreadNoteCells(new[] { reference }).Count > 0) return;
                 if (HasNotesIn(row, column, row, column)) RequireReadableCommentDrawing();
                 bool removedComment = RemoveCommentInternal(list, reference);
                 if (removedComment) {
@@ -280,12 +289,15 @@ namespace OfficeIMO.Excel {
                 }
 
                 RemoveCommentVmlShape(row, column);
+                // Without the other note, the thread can show again.
+                if (hasThread) WriteBoundThreadNotes(new[] { reference }, new HashSet<string>());
                 CleanupCommentArtifacts();
             });
         }
 
         /// <summary>
-        /// Removes a comment from the specified A1 cell reference (if present).
+        /// Removes a note from the specified A1 cell reference (if present). The note Excel keeps behind a threaded comment stays
+        /// with its thread; <see cref="RemoveThreadedCommentsAt"/> removes both.
         /// </summary>
         /// <param name="a1">A1 cell reference (e.g., "B5").</param>
         public void ClearComment(string a1) {
@@ -357,7 +369,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Replaces the text, and optionally author, for comments that match the supplied filter.
+        /// Replaces the text, and optionally author, for comments that match the supplied filter. Leaves out the notes Excel keeps
+        /// behind threaded comments, which follow their thread.
         /// </summary>
         /// <param name="filter">Author, text, and/or A1 range filter used to choose comments.</param>
         /// <param name="text">Replacement comment text.</param>
@@ -372,7 +385,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Replaces rich text, and optionally author, for comments that match the supplied filter.
+        /// Replaces rich text, and optionally author, for comments that match the supplied filter. Leaves out the notes Excel keeps
+        /// behind threaded comments, which follow their thread.
         /// </summary>
         /// <param name="filter">Author, text, and/or A1 range filter used to choose comments.</param>
         /// <param name="runs">Replacement rich text runs.</param>
@@ -401,9 +415,10 @@ namespace OfficeIMO.Excel {
                     ? null
                     : EnsureAuthorId(authorList, NormalizeAuthor(author!, initials));
 
+                Func<ExcelCommentInfo, bool> isBehindThread = NotesBehindThreads();
                 foreach (var comment in list.Children(WorksheetMarkup, "comment")) {
                     var info = CreateCommentInfo(comment, authors);
-                    if (info == null || !CommentMatchesFilter(info, filter)) {
+                    if (info == null || !CommentMatchesFilter(info, filter) || isBehindThread(info)) {
                         continue;
                     }
 
@@ -424,7 +439,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Removes comments that match the supplied filter.
+        /// Removes comments that match the supplied filter. Leaves out the notes Excel keeps behind threaded comments, which go
+        /// with their thread.
         /// </summary>
         /// <param name="filter">Author, text, and/or A1 range filter used to choose comments.</param>
         /// <returns>Number of comments removed.</returns>
@@ -441,10 +457,11 @@ namespace OfficeIMO.Excel {
                 }
 
                 List<string> authors = ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"));
+                Func<ExcelCommentInfo, bool> isBehindThread = NotesBehindThreads();
                 var removals = new List<(OfficeXmlNode Comment, int Row, int Column)>();
                 foreach (var comment in list.Children(WorksheetMarkup, "comment")) {
                     var info = CreateCommentInfo(comment, authors);
-                    if (info != null && CommentMatchesFilter(info, filter)) {
+                    if (info != null && CommentMatchesFilter(info, filter) && !isBehindThread(info)) {
                         removals.Add((comment, info.Row, info.Column));
                     }
                 }
@@ -458,6 +475,8 @@ namespace OfficeIMO.Excel {
                 removed = removals.Count;
                 if (removed > 0) {
                     DeferPartSave(commentsPart);
+                    string[] threads = removals.Select(removal => ExcelA1.CellReference(removal.Row, removal.Column)).Where(HasThreadAt).ToArray();
+                    if (threads.Length > 0) WriteBoundThreadNotes(threads, new HashSet<string>());
                     CleanupCommentArtifacts();
                 }
             });
@@ -503,7 +522,16 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private OfficeXmlNode BuildCommentText(string text) => BuildCommentText(new[] { new ExcelRichTextRun(text) });
+        private static OfficeXmlNode BuildCommentText(string text) {
+            ArgumentException.ThrowIfNullOrEmpty(text);
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), WorksheetMarkup, "text", 8);
+            var note = new OfficeXmlNode(tree, tree.Root);
+            OfficeXmlNode run = note.Append(note.CreateElement(WorksheetMarkup, "r"));
+            OfficeXmlNode value = run.Append(run.CreateElement(WorksheetMarkup, "t"));
+            value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            value.SetInnerText(NormalizeCommentText(text));
+            return note;
+        }
 
         private OfficeXmlNode BuildCommentText(IEnumerable<ExcelRichTextRun> runs) {
             IReadOnlyList<ExcelRichTextRun> normalizedRuns = NormalizeCommentRuns(runs);

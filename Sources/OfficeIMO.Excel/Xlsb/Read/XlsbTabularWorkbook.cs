@@ -72,15 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _cancellationToken = cancellationToken;
             _maxSharedStringItemCharacters = readOptions.MaxSharedStringItemCharacters;
             _maxSharedStringCharacters = readOptions.MaxSharedStringCharacters;
-            _limits = new XlsbImportOptions {
-                MaxPackageBytes = readOptions.MaxInputBytes,
-                MaxWorksheets = readOptions.MaxWorksheets,
-                MaxSharedStrings = readOptions.MaxSharedStringItems,
-                MaxCells = readOptions.MaxXlsbCells,
-                MaxLogicalRows = readOptions.MaxXlsbLogicalRows,
-                ReportPreservedRecords = false,
-                CancellationToken = cancellationToken
-            };
+            _limits = XlsbImportOptions.ForReader(readOptions, cancellationToken);
             if (metadataOnly) {
                 _limits.MaxRecordBytes = readOptions.MaxMetadataPartBytes;
             }
@@ -964,7 +956,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             bool metadataOnly = false) {
             ZipArchive? archive = null;
             try {
-                OfficePackageSecurityInspector.Validate(packageStream, OfficePackageSecurityOptions.SecureDefaults);
+                OfficePackageSecurityInspector.Validate(packageStream, XlsbImportOptions.CreateReaderSecurity(readOptions));
                 archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: true);
                 bool foundWorkbook = metadataOnly
                     ? XlsbPackageDetector.TryFindWorkbookPart(

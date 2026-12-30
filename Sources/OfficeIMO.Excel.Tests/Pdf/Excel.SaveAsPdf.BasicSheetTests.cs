@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests;
 public partial class Excel {
 
     [Fact]
-    public void SaveAsPdf_BoundsAggregateDenseWorksheetPositionsBeforePlanningTheNextSheet() {
+    public void SaveAsPdf_BoundsAggregateUsedCellsAcrossSheets() {
         using var document = ExcelDocument.Create();
         ExcelSheet first = document.AddSheet("First");
         first.Cell(1, 1).Value("A");
@@ -24,12 +24,12 @@ public partial class Excel {
         second.Cell(1, 1).Value("C");
         second.Cell(2, 2).Value("D");
 
-        var options = new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 7 };
+        var options = new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 3 };
         OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(options));
         Assert.Contains("MaxMaterializedWorksheetCells", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 0 }));
 
-        options.MaxMaterializedWorksheetCells = 8;
+        options.MaxMaterializedWorksheetCells = 4;
         Assert.Equal(2, PdfCore.PdfInspector.Inspect(document.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).Pages.Count);
     }
 

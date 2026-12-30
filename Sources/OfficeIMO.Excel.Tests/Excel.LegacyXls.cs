@@ -39,6 +39,16 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_ImagesOfCutOffWorksheetDrawingsCountOnce() {
+            (byte[] drawing, int imageLength) = LegacyXlsTestWorkbookBuilder.CreateCutOffDrawingWithPng();
+            byte[] workbook = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(LegacyXlsTestWorkbookBuilder.CreateWorksheetSplitDrawingContainerWorkbookStream(drawing, drawing));
+            foreach (int images in new[] { 1, 2 }) {
+                LegacyXlsWorkbook legacy = LegacyXlsWorkbook.Load(workbook, new LegacyXlsImportOptions { MaxDecodedImageBytes = images * imageLength + 1 });
+                Assert.Equal(images, legacy.DrawingRecords.Count(static record => record.BlipStoreEntries.Any(static entry => entry.HasEmbeddedBlipPayloadBytes)));
+            }
+        }
+
+        [Fact]
         public void LegacyXls_BiffRecordReader_ReadsRecordsAndReportsTruncation() {
             var diagnostics = new List<XlsImportDiagnostic>();
             byte[] bytes = {
@@ -2116,7 +2126,7 @@ namespace OfficeIMO.Tests {
                 return bytes;
             }
 
-            internal static byte[] CreateWorksheetSplitDrawingContainerWorkbookStream() {
+            internal static byte[] CreateWorksheetSplitDrawingContainerWorkbookStream(params byte[][] drawings) {
                 using var stream = new MemoryStream();
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 long boundSheetPosition = stream.Position;
@@ -2125,7 +2135,7 @@ namespace OfficeIMO.Tests {
 
                 int sheetOffset = checked((int)stream.Position);
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
-                WriteRecord(stream, 0x00ec, BuildSplitDrawingContainerPayload());
+                foreach (byte[] drawing in drawings.Length != 0 ? drawings : new[] { BuildSplitDrawingContainerPayload() }) WriteRecord(stream, 0x00ec, drawing);
                 WriteRecord(stream, 0x005d, BuildObjectPayload(0x0005, 1));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
