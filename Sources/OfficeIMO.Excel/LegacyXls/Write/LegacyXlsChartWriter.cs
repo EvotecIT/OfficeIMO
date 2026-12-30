@@ -348,6 +348,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // Leader lines that look as usual need only the flag of the group.
             if (ShowsLeaderLines(group) && _series.Where(series => _groups[series.Group] == group).Select(series => LabelsOf(series.Node).Child(C, "leaderLines"))
                     .FirstOrDefault(lines => lines.Exists) is var leaders && leaders.Exists) WriteStroke(leaders, 3, 2);
+            if (group.Kind == "stockChart") {
+                // Excel takes lines for a stock chart when the look that the series start from has neither lines nor markers.
+                WriteRecord(0x1006, 0, 0, 0xfffd, 0);
+                Begin();
+                WriteRecord(0x105f, 0);
+                WriteLine(new Line(null, 5, -1));
+                WriteAutomaticArea();
+                WriteRecord(0x100b, 0);
+                WriteRecord(0x1009, 0, 0, 0, 0, 0, 0, 0x4d, 0x4d, 60, 0);
+                End();
+            }
             foreach ((int context, Line line, byte[] record) in exact) WriteExactLine(context, line, record);
 
             void Write(string name, int id, int context) {

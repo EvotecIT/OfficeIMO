@@ -54,6 +54,13 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void StockChartHasTheMarkThatExcelRecognizesItBy() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Stock, out _);
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.Single(import.Workbook.ChartRecords, record => record.DataFormatOrder == 0xFFFD);
+    }
+
+    [Fact]
     public void LogarithmicAxisKeepsItsLimits() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
         chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, logScale: true);
