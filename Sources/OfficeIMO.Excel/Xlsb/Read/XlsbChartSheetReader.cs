@@ -145,7 +145,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 End(record, cursor);
                 if (paper >= int.MaxValue || copies > 32_767U) throw new InvalidDataException("A chart sheet has invalid page settings.");
                 OfficeXmlNode element = XlsbWorksheetMarkup.Create(root, XlsbWorksheetPrintSettingsProjector.Setup);
-                if (paper != 0U) element.SetUInt32Attribute("paperSize", paper);
+                // 0 is a size that the printer defines; without the attribute the size would be Letter.
+                element.SetUInt32Attribute("paperSize", paper);
                 if ((flags & 0x0010) != 0 && firstPage >= 0) element.SetUInt32Attribute("firstPageNumber", (uint)firstPage);
                 element.SetAttribute("orientation", (flags & 0x0008) != 0 ? "default" : (flags & 0x0001) != 0 ? "landscape" : "portrait");
                 if ((flags & 0x0004) != 0) element.SetBooleanAttribute("blackAndWhite", true);

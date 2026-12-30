@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal int Position(int sheet) => _positions[sheet];
 
         /// <summary>The number of the chart sheet called <paramref name="name"/>, or -1.</summary>
-        internal int FindChartSheet(string name) => _chartSheets.IndexOf(name) is >= 0 and int index ? _worksheets + index : -1;
+        internal int FindChartSheet(string name) => SheetNameLookup.IndexOf(_chartSheets, name) is >= 0 and int index ? _worksheets + index : -1;
 
         internal static IEnumerable<(string Name, uint State, ExcelPartRef Part)> Read(ExcelDocument document) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(document);

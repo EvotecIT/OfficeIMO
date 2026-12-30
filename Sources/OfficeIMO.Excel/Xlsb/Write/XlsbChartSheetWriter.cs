@@ -59,7 +59,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (string element in Elements) {
                 ids.TryGetValue(element, out string? id);
                 IReadOnlyList<XlsbGeneratedRecord> records = Array.Empty<XlsbGeneratedRecord>();
-                XlsbWriteLoss.TryWrite(Records[element].Code, null, () => records = Encode(root, element, name, id, codeName));
+                // Without its drawing the whole chart sheet is left out, which is up to the caller.
+                if (element == "drawing") records = Encode(root, element, name, id);
+                else XlsbWriteLoss.TryWrite(Records[element].Code, null, () => records = Encode(root, element, name, id, codeName));
                 // Every chart sheet has a view.
                 if (records.Count == 0 && element == Views) records = EncodeViews(default, name);
                 foreach (XlsbGeneratedRecord record in records) XlsbRecordWriter.Write(output, record.Type, record.Payload);

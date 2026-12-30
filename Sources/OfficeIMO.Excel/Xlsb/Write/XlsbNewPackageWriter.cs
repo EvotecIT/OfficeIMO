@@ -47,7 +47,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // CreateWorkbookRelationships numbers its own ids from rId1: worksheets, styles, shared strings and theme.
             var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
                 Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            XlsbTabOrder tabs = WriteChartSheets(document, sheets, workbookParts, Math.Max(1, remainingBytes), cancellationToken);
+            var codeNames = new Dictionary<string, string>(StringComparer.Ordinal);
+            byte[]? vbaProject = XlsbWorkbookRelatedPartWriter.AddDocumentModules(document, codeNames);
+            XlsbTabOrder tabs = WriteChartSheets(document, sheets, workbookParts, codeNames, Math.Max(1, remainingBytes), cancellationToken);
             remainingBytes -= workbookParts.Parts.Sum(static part => part.Content.LongLength);
             XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames, tabs);
             bool hasDynamicArrays = false;
@@ -78,7 +80,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     cells,
                     cellFormatCount,
                     hyperlinkPlans[index].Records,
-                    sharedStrings, Math.Max(1, remainingBytes), features: features);
+                    sharedStrings, Math.Max(1, remainingBytes), codeNames.TryGetValue(sheets[index].Name, out string? codeName) ? codeName : null, features);
                 remainingBytes -= worksheetParts[index].LongLength;
                 if (remainingBytes < 0) throw ExcelDocument.CreatePackageMaterializationLimitException("Native XLSB intermediate parts exceed the in-memory save limit.");
             }
@@ -97,7 +99,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
-            XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
+            XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts, vbaProject);
             formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
             IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
             richValues.AppendParts(workbookParts, hasDynamicArrays);
@@ -108,7 +110,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Adds the chart sheets to the workbook's parts. One whose drawing can't be written is left out with its tab.</summary>
         private static XlsbTabOrder WriteChartSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, XlsbWorksheetPackageParts workbookParts,
-            long maximumBytes, CancellationToken cancellationToken) {
+            IReadOnlyDictionary<string, string> codeNames, long maximumBytes, CancellationToken cancellationToken) {
             var relationships = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach ((string name, _, ExcelPartRef sheet) in XlsbTabOrder.Read(document)) {
                 if (sheet.Kind != ExcelPartKind.Chartsheet) continue;
@@ -116,7 +118,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => {
                     string partName = workbookParts.Names.Next("xl/chartsheets/sheet", ".bin");
                     var parts = new XlsbWorksheetPackageParts(partName, workbookParts.Names, Array.Empty<string>());
-                    var part = new XlsbGeneratedPart(partName, XlsbChartSheetWriter.ContentType, XlsbChartSheetWriter.Create(sheet, name, parts, maximumBytes));
+                    var part = new XlsbGeneratedPart(partName, XlsbChartSheetWriter.ContentType, XlsbChartSheetWriter.Create(sheet, name, parts, maximumBytes, codeNames.TryGetValue(name, out string? codeName) ? codeName : null));
                     part.Relationships.AddRange(parts.Relationships);
                     workbookParts.AddPart(part);
                     foreach (XlsbGeneratedPart related in parts.Parts) workbookParts.AddPart(related);
@@ -474,11 +476,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets, tabs), all = names;
             XlsbExternalLinkTable links = XlsbExternalLinkTable.Create(document);
             while (true) {
-                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, links, all.Except(names));
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, tabs, names, links, all.Except(names));
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
-                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOutTables, all.Except(names));
                 names = kept;
             }
         }
@@ -487,7 +489,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Worksheets whose tables a collecting save will leave out. Formulas are encoded before the table writer runs, so
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
-        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
+        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, XlsbTabOrder tabs, IReadOnlyList<XlsbDefinedNameSource> names,
             XlsbExternalLinkTable links, IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
@@ -495,7 +497,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOut, leftOutNames);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, tabs, names, links, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;

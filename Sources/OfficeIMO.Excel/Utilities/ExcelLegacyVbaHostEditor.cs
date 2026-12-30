@@ -7,6 +7,21 @@ internal static class ExcelLegacyVbaHostEditor {
     private static readonly Guid WorksheetClass = new("00020820-0000-0000-C000-000000000046");
     private static readonly Guid ChartClass = new("00020821-0000-0000-C000-000000000046");
 
+    /// <summary>
+    /// Adds a document module for each sheet that has no code name of its own, or returns null when there is nothing to add.
+    /// A project whose modules belong to none of the sheets was made for another workbook and stays as it is.
+    /// </summary>
+    internal static byte[]? AddMissing(byte[] bytes, IReadOnlyList<ExcelLegacySheetBindings.Binding> sheets, IDictionary<string, string> newCodeNames) {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // A copied sheet has the code name of its original.
+        var bindings = sheets.Select(sheet => sheet.CodeName is { Length: > 0 } name && names.Add(name)
+            ? sheet with { Original = new ExcelLegacySheetBindings.OriginalSheet(sheet.Name, sheet.Index, sheet.Part.Kind == ExcelPartKind.Worksheet, name, sheet.Index) } : sheet).ToArray();
+        if (names.Count == 0 || names.Count == bindings.Length) return null;
+        var project = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxProjectBytes = new OfficeVbaEditOptions().MaxProjectBytes + bytes.LongLength });
+        if (!project.Modules.Any(module => module.Kind == OfficeVbaModuleKind.Document && names.Contains(module.Name))) return null;
+        return Reconcile(bytes, bindings, new Dictionary<string, string?>(), new Dictionary<string, string>(), newCodeNames, isReplaced: true);
+    }
+
     /// <summary>Adds and removes document modules together with their sheets.</summary>
     /// <param name="bytes">The VBA project.</param>
     /// <param name="bindings">The sheets that are saved.</param>

@@ -54,6 +54,21 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
+    public void New_sheets_of_a_macro_workbook_saved_as_XLSB_get_document_modules() {
+        byte[] macroWorkbook;
+        using (var source = ExcelDocument.Load(Fixture)) macroWorkbook = source.ToBytes();
+        using var document = ExcelDocument.Load(new MemoryStream(macroWorkbook));
+        int modules = document.GetVbaProject()!.Modules.Count;
+        document.AddSheet("Added cells").Cell(1, 1).Value("Added");
+        document.Sheets[0].AddChart(OfficeChartType.Line, "A1:B3", new ExcelChartOptions { ChartSheetName = "Added chart" });
+        using var reloaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        var names = reloaded.GetVbaProject()!.Modules.Select(module => module.Name).ToArray();
+        Assert.Equal(modules + 2, names.Length);
+        Assert.Contains(ChildNamed(ExcelPartRef.Worksheet(reloaded["Added cells"]).Root, "sheetPr").Attribute("codeName"), names);
+        Assert.Contains(ChildNamed(reloaded.ChartSheets.Single(sheet => sheet.Name == "Added chart").Part.Root, "sheetPr").Attribute("codeName"), names);
+    }
+
+    [Fact]
     public void A_picture_is_added_while_the_macro_project_is_removed() {
         using var document = ExcelDocument.Load(Fixture);
         var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);

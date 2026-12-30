@@ -253,7 +253,7 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == OfficeRelationships + "chartUserShapes" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml") return owner.AddNewPart(ExcelPartKind.ChartDrawing, id);
         if (type == OfficeRelationships + "vmlDrawing" && contentType == "application/vnd.openxmlformats-officedocument.vmlDrawing") return owner.AddNewPart(ExcelPartKind.VmlDrawing, id);
         if (type == ExcelPackagePartTypes.RelationshipTypeOf(ExcelPartKind.ExtendedChart) && contentType == "application/vnd.ms-office.chartex+xml") return owner.AddNewPart(ExcelPartKind.ExtendedChart, id);
-        if (type == Write.XlsbWorksheetPrinterSettings.RelationshipType) return owner.AddBinaryPart(ExcelPartKind.PrinterSettings, contentType, id!);
+        if (type == Write.XlsbWorksheetPrinterSettings.RelationshipType && contentType == Write.XlsbWorksheetPrinterSettings.ContentType) return owner.AddNewPart(ExcelPartKind.PrinterSettings, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartStyle" && contentType == "application/vnd.ms-office.chartstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartStyle, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle" && contentType == "application/vnd.ms-office.chartcolorstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartColorStyle, id);
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);

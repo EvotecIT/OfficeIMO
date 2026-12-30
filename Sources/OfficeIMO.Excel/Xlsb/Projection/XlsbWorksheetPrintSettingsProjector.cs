@@ -68,7 +68,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             });
             if (source.PrinterSettingsRelationshipId != null)
                 result.SetAttribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id", source.PrinterSettingsRelationshipId);
-            if (source.PaperSize != 0U) result.SetUInt32Attribute("paperSize", source.PaperSize);
+            // 0 is a size that the printer defines; without the attribute the size would be Letter.
+            result.SetUInt32Attribute("paperSize", source.PaperSize);
             if (source.Scale != 0U) result.SetUInt32Attribute("scale", source.Scale);
             if (source.HorizontalDpi != 0U) result.SetUInt32Attribute("horizontalDpi", source.HorizontalDpi);
             if (source.VerticalDpi != 0U) result.SetUInt32Attribute("verticalDpi", source.VerticalDpi);

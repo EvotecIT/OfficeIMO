@@ -22,17 +22,20 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private XlsbTableReferenceIndex? _tables;
     private readonly IReadOnlyCollection<string>? _leftOutTableSheets;
     private readonly IEnumerable<XlsbDefinedNameSource> _leftOutNames;
+    private readonly XlsbTabOrder _tabs;
 
     /// <param name="document">The workbook being written.</param>
     /// <param name="sheets">Its worksheets, in output order.</param>
+    /// <param name="tabs">Its tabs, which number the chart sheets.</param>
     /// <param name="names">The defined names the save keeps, in the order of their records.</param>
     /// <param name="links">The links to other workbooks that the save writes.</param>
     /// <param name="leftOutTableSheets">Names of worksheets whose tables the save leaves out; formulas can't name those tables.</param>
     /// <param name="leftOutNames">Defined names the save leaves out; a formula that means one of them is left out too.</param>
-    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
+    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, XlsbTabOrder tabs, IReadOnlyList<XlsbDefinedNameSource> names,
         XlsbExternalLinkTable links, IReadOnlyCollection<string>? leftOutTableSheets = null, IEnumerable<XlsbDefinedNameSource>? leftOutNames = null) {
         _document = document;
         _sheets = sheets;
+        _tabs = tabs;
         Names = names;
         _leftOutTableSheets = leftOutTableSheets;
         _leftOutNames = leftOutNames ?? Array.Empty<XlsbDefinedNameSource>();
@@ -70,6 +73,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         for (int index = 0; index < _sheets.Count; index++) {
             if (string.Equals(_sheets[index].Name, sheetName, StringComparison.Ordinal)) { sheetIndex = index; break; }
         }
+        // The name of a chart sheet sees the other names of that sheet first, like a name of a worksheet.
+        if (sheetIndex < 0) sheetIndex = _tabs.FindChartSheet(sheetName);
         _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
             ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
         return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
@@ -122,7 +127,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         foreach (XlsbDefinedNameSource name in _leftOutNames) {
             if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = LeftOutName;
         }
-        return new LegacyXlsFormulaNameIndex(global, local, _links!);
+        return new LegacyXlsFormulaNameIndex(global, local, _links!) { FindOtherSheet = _tabs.FindChartSheet };
     }
 
     private ushort MapReference(ushort generated) {
