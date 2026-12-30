@@ -35,6 +35,59 @@ public partial class Excel {
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code.Contains("pivot-table", StringComparison.Ordinal));
     }
 
+    // The formula at C6 owns D6:E6, which only the write of the pivot table notices, after its first rows.
+    [Fact]
+    public void SaveAsPdf_PivotThatFailsWhileItIsWrittenLeavesNoCellsAndKeepsTheOthers() {
+        using var input = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet data = created.AddSheet("Data");
+            data.Cell(1, 1).Value("Region");
+            data.Cell(1, 2).Value("Revenue");
+            string[] regions = { "North", "South", "West", "East", "North" };
+            for (int index = 0; index < regions.Length; index++) {
+                data.Cell(index + 2, 1).Value(regions[index]);
+                data.Cell(index + 2, 2).Value(100d * (index + 1));
+            }
+            foreach (string name in new[] { "First", "Blocked", "Last" }) {
+                created.AddSheet(name).AddPivotTable(data, "A1:B6", "D3", new ExcelPivotTableOptions {
+                    Name = name + "Pivot", RowFields = new[] { "Region" },
+                    DataFields = new[] { new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, name + "Sum") }
+                });
+            }
+            created["Blocked"].Cell(1, 1).Value("Heading");
+            created["Blocked"].SetDynamicArrayFormula("C6", "SEQUENCE(1,3)");
+            created.Save(input);
+        }
+        using (var package = new System.IO.Compression.ZipArchive(input, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = package.Entries.Single(item => {
+                using var reader = new StreamReader(item.Open());
+                return item.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal) && reader.ReadToEnd().Contains("SEQUENCE", StringComparison.Ordinal);
+            });
+            System.Xml.Linq.XDocument sheet;
+            using (Stream read = entry.Open()) sheet = System.Xml.Linq.XDocument.Load(read);
+            System.Xml.Linq.XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            sheet.Descendants(main + "f").Single().SetAttributeValue("ref", "C6:E6");
+            using Stream write = entry.Open();
+            write.SetLength(0);
+            sheet.Save(write);
+        }
+        input.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(input);
+
+        using var stream = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(stream);
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(stream.ToArray());
+        string text = string.Join(" ", Enumerable.Range(1, pdf.NumberOfPages).SelectMany(page => pdf.GetPage(page).GetWords()).Select(word => word.Text));
+        Assert.Contains("FirstSum", text);
+        Assert.Contains("Heading", text);
+        Assert.DoesNotContain("BlockedSum", text);
+        Assert.Contains("LastSum", text);
+        OfficeDiagnostic failure = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code.Contains("pivot-table", StringComparison.Ordinal));
+        Assert.Contains("'BlockedPivot'", failure.Message);
+        Assert.Contains("dynamic array", failure.Message);
+    }
+
     [Fact]
     public void BuiltInMediumTableStylesDrawHorizontalRulesOnly() {
         using ExcelDocument document = ExcelDocument.Create();
