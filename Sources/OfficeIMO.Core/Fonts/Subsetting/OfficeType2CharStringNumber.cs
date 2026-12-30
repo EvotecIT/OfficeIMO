@@ -1,6 +1,6 @@
-namespace OfficeIMO.Pdf;
+namespace OfficeIMO.Drawing;
 
-internal static class PdfType2CharStringNumber {
+internal static class OfficeType2CharStringNumber {
     internal static void Write(Stream output, double value, double maximum = 32767.99D) {
         if (value == Math.Truncate(value) && value >= -32768D && value <= 32767D) {
             int integer = (int)value;

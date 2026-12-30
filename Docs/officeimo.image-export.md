@@ -114,7 +114,9 @@ PNG optimal encoding selects exact grayscale, grayscale-alpha, RGB, RGBA, or ind
 
 SVG embeds non-interpolated rasters as `<image>` with pixelated sampling hints instead of expanding each pixel into rectangles. Output pixel dimensions follow the raster rounding rule. Soft-mask transfer tables and text outline strokes retain their Drawing paint semantics.
 
-Set `OfficeImageExportOptions.SvgTextAsPaths = true` to export eligible single-line horizontal ASCII text through registered font outlines. Already-painted runs use that path when supported. The SVG keeps logical text as an accessibility label and omits fonts no longer used by `<text>`. Wrapped, decorated, vertical, mixed-fallback, complex-script and color-glyph configurations retain text and the required font. This mode does not subset retained fonts and is not an editable-text export.
+Set `OfficeImageExportOptions.SvgTextAsPaths = true` to export eligible single-line horizontal ASCII text through registered font outlines. Already-painted runs use that path when supported. The SVG keeps logical text as an accessibility label and omits fonts no longer used by `<text>`. Wrapped, decorated, vertical, mixed-fallback, complex-script and color-glyph configurations retain text and the required font. This is not an editable-text export.
+
+SVG files whose text stays text embed the registered fonts it uses, each once and reduced to the glyphs the text needs. The subset keeps the font's own shaping tables and includes the ligatures, joined letters, conjuncts, marks and color layers that the text can reach, so a browser draws the same page as with the whole font, also when the font isn't installed, and the text can still be selected and searched. A few fonts are embedded whole: those whose licence forbids subsetting, font collections, symbol fonts, fonts with Apple or Graphite shaping tables, and any other font that cannot be made smaller this way. Fonts whose licence forbids embedding are only named. When you change the text of an exported SVG, characters that weren't in it before may be missing from its fonts.
 
 ## Current Limits
 

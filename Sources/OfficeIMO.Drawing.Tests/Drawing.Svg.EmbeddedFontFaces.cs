@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-// Every @font-face rule carries a whole font program, so SVG export embeds only the faces its text can select.
+// SVG export embeds only the faces its text can select.
 public sealed class DrawingSvgEmbeddedFontFaceTests {
     private const OfficeFontStyle BoldItalic = OfficeFontStyle.Bold | OfficeFontStyle.Italic;
     private static readonly OfficeFontStyle[] FourFaces = { OfficeFontStyle.Regular, OfficeFontStyle.Bold, OfficeFontStyle.Italic, BoldItalic };
@@ -84,19 +84,15 @@ public sealed class DrawingSvgEmbeddedFontFaceTests {
     }
 
     [Fact]
-    public void RangedFaceKeepsItsResourceAndFamilyRules() {
+    public void RangedFaceIsEmbeddedUnderTheFamilyItsTextNames() {
         byte[] font = ManagedTextShapingTestAssets.CreateFont('A');
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0000-007F", out OfficeFontUnicodeRangeSet? latin));
         var drawing = new OfficeDrawing(120, 30);
         drawing.Fonts.Add("Scoped", font, OfficeFontFaceDescriptor.Regular, latin!)
             .Add("Scoped", font, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold), latin!);
         drawing.AddText("A", 0, 0, 120, 30, new OfficeFontInfo("Scoped", 12));
-        string resourceFamily = drawing.Fonts.Faces[0].ResourceFamilyName;
 
-        string[] faces = EmbeddedFaces(OfficeDrawingSvgExporter.ToSvg(drawing));
-
-        Assert.NotEqual("Scoped", resourceFamily);
-        Assert.Equal(new[] { resourceFamily + " 400 normal", "Scoped 400 normal U+0-7F" }, faces);
+        Assert.Equal(new[] { "Scoped 400 normal U+0-7F" }, EmbeddedFaces(OfficeDrawingSvgExporter.ToSvg(drawing)));
     }
 
     [Fact]

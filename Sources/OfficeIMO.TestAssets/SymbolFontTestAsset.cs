@@ -13,7 +13,7 @@ internal static class SymbolFontTestAsset {
             if (!font.TryGetGlyphMetrics(code, out int glyph, out _)) throw new ArgumentException("The font has no glyph for " + code + ".", nameof(codes));
             glyphs[0xF000 + code] = glyph;
         }
-        byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(glyphs);
+        byte[] cmap = OfficeOpenTypeCmap.BuildUnicodeCmap(glyphs);
         cmap[7] = 0; // The encoding of the single Windows record: symbol instead of Unicode.
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         for (int record = 12; record < 12 + (data[4] << 8 | data[5]) * 16; record += 16) {

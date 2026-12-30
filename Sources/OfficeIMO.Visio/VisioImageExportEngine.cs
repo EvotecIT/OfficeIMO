@@ -141,6 +141,7 @@ internal static class VisioImageExportEngine {
             RenderConnectorLabels = (options.Content & VisioImageContent.ConnectorLabels) != 0,
             ResolveConnectorLabelOverlaps = options.ResolveConnectorLabelOverlaps,
             IncludeXmlDeclaration = options.IncludeSvgXmlDeclaration,
+            ResourceIdPrefix = options.SvgResourceIdPrefix,
             ImageCodec = options.ImageCodec,
             ImageDiagnostics = diagnostics,
             ImageDiagnosticSource = source,

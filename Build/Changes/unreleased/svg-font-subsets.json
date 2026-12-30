@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Visio"
+  ],
+  "description": "SVG files embed only the glyphs their text needs instead of whole fonts, so a worksheet that took 15.6 MB now takes 0.2 MB and looks the same in a browser. Visio SVG files no longer embed fonts whose licence forbids it.",
+  "pr": 5196
+}

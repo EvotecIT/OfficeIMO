@@ -125,6 +125,10 @@ internal sealed class OfficeOpenTypeReader {
         }
     }
 
+    /// <summary>The tags of all tables, in no particular order.</summary>
+    internal IEnumerable<string> TableTags => _tables.Keys.Select(static tag =>
+        new string(new[] { (char)(tag >> 24), (char)(tag >> 16 & 0xFF), (char)(tag >> 8 & 0xFF), (char)(tag & 0xFF) }));
+
     internal bool TryGetTable(string tag, out int offset, out int length) => TryGetTable(Tag(tag), out offset, out length);
 
     internal bool TryGetTable(uint tag, out int offset, out int length) {
