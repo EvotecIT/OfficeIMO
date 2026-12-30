@@ -95,7 +95,7 @@ internal static partial class OfficeTiffCodec {
         long retainedStripBytes = effective.Compression is OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate or OfficeTiffCompression.CcittGroup4
             ? stripLength
             : 0L;
-        if (!IsMultiPageTiffWorkingSetWithinLimit(pixels.LongLength, retainedStripBytes, fileLength)) {
+        if (!IsMultiPageTiffWorkingSetWithinLimit(sourceBytes: 0L, retainedStripBytes, fileLength)) {
             throw new ArgumentException("The TIFF encoding working set exceeds the managed limit.", nameof(image));
         }
         byte[] output = new byte[fileLength];

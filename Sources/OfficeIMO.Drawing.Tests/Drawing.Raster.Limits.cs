@@ -27,7 +27,24 @@ public sealed class DrawingRasterLimitTests {
     [Fact]
     public void JpegPixelLimitMatchesTheSharedEncoderByteCeiling() {
         Assert.Equal(33_554_432L, OfficeRasterImageEncoder.GetMaximumPixelCount(OfficeImageExportFormat.Jpeg));
-        Assert.Equal(long.MaxValue, OfficeRasterImageEncoder.GetMaximumPixelCount(OfficeImageExportFormat.Png));
+    }
+
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Png, OfficeTiffCompression.PackBits)]
+    [InlineData(OfficeImageExportFormat.Tiff, OfficeTiffCompression.None)]
+    [InlineData(OfficeImageExportFormat.Tiff, OfficeTiffCompression.PackBits)]
+    [InlineData(OfficeImageExportFormat.Tiff, OfficeTiffCompression.Lzw)]
+    [InlineData(OfficeImageExportFormat.Tiff, OfficeTiffCompression.Deflate)]
+    [InlineData(OfficeImageExportFormat.Tiff, OfficeTiffCompression.CcittGroup4)]
+    public void ADrawingBeyondThePixelLimitsIsReducedInsteadOfRefused(OfficeImageExportFormat format, OfficeTiffCompression compression) {
+        var drawing = new OfficeDrawing(800D, 100_000D);
+        var options = new OfficeImageExportOptions { Format = format, MaxRasterPixels = 1_000_000_000L };
+        options.RasterEncoding.Tiff.Compression = compression;
+
+        OfficeImageExportResult result = drawing.ToImage(options);
+
+        Assert.InRange((long)result.Width * result.Height, 1L, 50_000_000L);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
     }
 
     [Fact]
