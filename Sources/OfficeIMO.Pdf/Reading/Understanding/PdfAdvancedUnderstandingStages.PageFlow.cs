@@ -168,9 +168,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (table.Columns.Count != 2) return false;
         int headings = 0;
         foreach (IReadOnlyList<string> row in table.Rows) {
-            context.ConsumeWork(table.SourceLines.Count + 1L);
-            if (row.Count == 2 && row[1].Length > 0 && char.IsLetter(row[1][0]) && IsSectionNumber(row[0]) && table.SourceLines.Any(line =>
-                line.Words[0].Text == row[0] && line.Words.All(static word => word.SourceRuns.All(static run => run.Bold)))) headings++;
+            context.ConsumeWork(table.SourceLines.Count * 2L + 1L);
+            if (row.Count != 2 || row[1].Length == 0 || !char.IsLetter(row[1][0]) || !IsSectionNumber(row[0])) continue;
+            // A wide gap leaves the number and its title in lines of their own.
+            PdfUnderstandingLine? number = table.SourceLines.FirstOrDefault(line => line.Words[0].Text == row[0]);
+            if (number is not null && table.SourceLines.All(line => Math.Abs(line.BaselineY - number.BaselineY) > 1.5D ||
+                line.Words.All(static word => word.SourceRuns.All(static run => run.Bold)))) headings++;
         }
         return headings > 0 && table.Rows.Count - headings < 2;
 

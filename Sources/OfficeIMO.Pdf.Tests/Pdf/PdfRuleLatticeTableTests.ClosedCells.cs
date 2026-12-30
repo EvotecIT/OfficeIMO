@@ -122,6 +122,21 @@ public sealed partial class PdfRuleLatticeTableTests {
         Assert.Equal(new[] { new[] { "Item", "Amounts of the last two years", "" }, new[] { "Paper", "10", "12" }, new[] { "Ink", "20", "24" } }, GridRows(content));
     }
 
+    /// <summary>The first column holds a paragraph, the second two values on its lines, without a rule between the rows.</summary>
+    [Fact]
+    public void ValuesBesideAMergedParagraphKeepTheirRows() {
+        double[] x = { 72, 172, 272, 372 }, y = { 720, 700, 680, 660 };
+        var content = new StringBuilder();
+        foreach (double boundary in new[] { y[0], y[1], y[3] }) Line(content, x[0], boundary, x[3], boundary);
+        Line(content, x[2], y[2], x[3], y[2]);
+        foreach (double boundary in x) Line(content, boundary, y[0], boundary, y[3]);
+        Write(content, 75, 706, "Item"); Write(content, 175, 706, "Amount"); Write(content, 275, 706, "Note");
+        content.Append("BT /F1 12 Tf 1 0 0 1 75 687 Tm (Paper for) Tj ET\nBT /F1 12 Tf 1 0 0 1 75 669 Tm (printers) Tj ET\n");
+        Write(content, 175, 687, "10"); Write(content, 175, 669, "20");
+
+        Assert.Equal(new[] { "Amount", "10", "20" }, GridRows(content).Select(row => row[1]));
+    }
+
     [Fact]
     public void BoxDrawnInsideACellIsTextOfThatCell() {
         double[] x = { 72, 172, 372 }, y = { 700, 640, 580 };

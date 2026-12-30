@@ -68,17 +68,20 @@ internal static partial class TableDetector {
         foreach (MergedCell region in merged.Values) {
             if (region.Cells.Count > 1) MeasureColumns(region, parts);
         }
+        // Moving the text of one cell hides which lines its neighbours stand on.
+        foreach (KeyValuePair<int, MergedCell> entry in merged) {
+            entry.Value.Stacked = entry.Value.Cells.Count > 1 && FollowsNeighbouringRows(entry.Key, entry.Value.Cells);
+        }
         foreach (KeyValuePair<int, MergedCell> entry in merged) {
             MergedCell region = entry.Value;
             if (region.Cells.Count == 1 && region.Cells[0] == entry.Key) continue;
             int top = entry.Key / columnCount, left = entry.Key % columnCount;
-            bool stacked = region.Cells.Count > 1 && FollowsNeighbouringRows(entry.Key, region.Cells);
             foreach (int cell in region.Cells) {
                 int column = left;
                 for (int boundary = left + 1; boundary <= cell % columnCount; boundary++) {
                     if (!region.Crossed[boundary] && (region.Apart[boundary] || region.Close[boundary] && parts[boundary])) column = boundary;
                 }
-                int target = (stacked ? cell / columnCount : top) * columnCount + column;
+                int target = (region.Stacked ? cell / columnCount : top) * columnCount + column;
                 if (target == cell) continue;
                 if (cells[target] is { } joined) joined.AddRange(cells[cell]!);
                 else cells[target] = cells[cell];
@@ -163,6 +166,8 @@ internal static partial class TableDetector {
         }
 
         internal List<int> Cells { get; } = new List<int>();
+        /// <summary>Its lines are values on the lines of the rows beside them.</summary>
+        internal bool Stacked { get; set; }
         internal bool[] Crossed { get; }
         internal bool[] Apart { get; }
         internal bool[] Close { get; }

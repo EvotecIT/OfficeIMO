@@ -285,8 +285,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 foreach (PdfTextSpan run in line.Spans) {
                     if (latticeRuns.Contains(run) || gridRuns is not null && gridRuns.Contains(run)) { owned = true; break; }
                 }
-                // A caption or a heading beside a closed grid is no row of it.
-                if (!owned && lattice.HasClosedCells && CountColumns(table, line, context) < 2 &&
+                // A caption or a heading beside a closed grid is no row of it. A figure in a later column, such as a total, is.
+                if (!owned && lattice.HasClosedCells && CountColumns(table, line, context) < 2 && !IsFigureOutsideRows(table, lattice, line) &&
                     !(columnBeside ??= HasColumnBeside(table, lattice, latticeRuns, context))) continue;
                 if (!owned && line.Spans.Count > 0 && ++outsideRows >= 2) return;
             }
@@ -337,6 +337,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         return baselines.Count * 2 >= lattice.Rows.Count;
     }
+
+    private static bool IsFigureOutsideRows(PdfStructuredTable table, PdfStructuredTable lattice, TextLayoutEngine.TextLine line) =>
+        (line.Y > lattice.YTop || line.Y < lattice.YBottom) && FindColumnStartingAtOrBefore(table.MutableColumns, line.XStart) > 0 &&
+        TableDetector.IsTabularValue(line.Text);
 
     private static int CountColumns(PdfStructuredTable table, TextLayoutEngine.TextLine line, PdfUnderstandingPageContext context) {
         int columns = 0, last = -1;

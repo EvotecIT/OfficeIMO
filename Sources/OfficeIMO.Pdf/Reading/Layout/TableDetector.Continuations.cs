@@ -183,9 +183,10 @@ internal static partial class TableDetector {
                 int filled = cells.Count(static cell => !string.IsNullOrWhiteSpace(cell));
                 if (!AlignsWithTableColumns(table, lines, row, fontSize)) break;
                 if (table.Rows.Count > 0 && cells.SequenceEqual(table.Rows[0], StringComparer.Ordinal)) break;
-                // A line that leaves the first column empty continues a longer cell, unless it is a full row pitch down.
+                // A line that leaves the first column empty continues a longer cell, unless it ends in a figure or is a full row pitch down.
                 bool continuation = cursor - rowY <= lineGap ||
-                    string.IsNullOrWhiteSpace(cells[0]) && cursor - rowY <= Math.Min(fontSize * 1.6D, tablePitch * 0.9D);
+                    string.IsNullOrWhiteSpace(cells[0]) && cursor - rowY <= Math.Min(fontSize * 1.6D, tablePitch * 0.9D) &&
+                    !IsSparseFigureRow(cells, cursor - rowY, pitch);
                 if (continuation) {
                     string[] previous = table.Rows[table.Rows.Count - 1];
                     for (int column = 0; column < cells.Length && column < previous.Length; column++) {

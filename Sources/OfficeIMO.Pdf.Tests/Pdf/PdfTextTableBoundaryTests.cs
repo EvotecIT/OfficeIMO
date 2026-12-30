@@ -36,6 +36,40 @@ public sealed class PdfTextTableBoundaryTests {
         for (int line = 0; line < Body.Length; line++) Text(content, 72, 650 - line * 12, Body[line]);
 
         Assert.All(Read(content.ToString(), content.ToString()), page => Assert.Single(page.Tables));
+        // A page without the table does not make it a header either.
+        Assert.Equal(new[] { 1, 1, 0 }, Read(content.ToString(), content.ToString(), Paragraph()).Select(page => page.Tables.Count));
+    }
+
+    [Fact]
+    public void FigureAloneInItsRowStaysARow() {
+        string[][] rows = { new[] { "Item", "First", "Second" }, new[] { "Paper", "120", "200" }, new[] { "Ink", "130", "210" }, new[] { "Tape", "140", "220" }, new[] { "", "", "630" } };
+        double[] y = { 700, 684, 668, 652, 639 };
+        var content = new StringBuilder();
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++)
+            if (rows[row][cell].Length > 0) Text(content, 72 + cell * 120, y[row], rows[row][cell]);
+
+        Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(row => row.ToArray()));
+    }
+
+    [Fact]
+    public void FiguresBelowADrawnGridStayInItsTable() {
+        string[][] rows = { new[] { "Item", "First", "Second" }, new[] { "Paper", "120", "200" }, new[] { "Ink", "130", "210" }, new[] { "Tape", "140", "220" }, new[] { "", "", "630" }, new[] { "", "", "126" } };
+        var content = new StringBuilder();
+        for (int line = 0; line <= 4; line++) content.Append(FormattableString.Invariant($"68 {711 - line * 16} m 428 {711 - line * 16} l S\n"));
+        for (int line = 0; line <= 3; line++) content.Append(FormattableString.Invariant($"{68 + line * 120} 711 m {68 + line * 120} 647 l S\n"));
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++)
+            if (rows[row][cell].Length > 0) Text(content, 72 + cell * 120, 700 - row * 16, rows[row][cell]);
+
+        Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(row => row.ToArray()));
+    }
+
+    [Theory]
+    [InlineData("/F1 9 Tf 1 0 0 1")]
+    [InlineData("/F1 1 Tf 9 0 0 9")]
+    public void ShadowOfATextIsReadOnce(string font) {
+        string content = string.Concat(new[] { 72D, 72.5D }.Select(x => FormattableString.Invariant($"BT {font} {x} 700 Tm (foo) Tj ET\n")));
+
+        Assert.Equal("foo", PdfReadDocument.Open(Build(content)).ExtractText().Trim());
     }
 
     [Theory]
@@ -54,13 +88,16 @@ public sealed class PdfTextTableBoundaryTests {
     }
 
     [Theory]
-    [InlineData("/F2", 0)]
+    [InlineData("/F2", "/F2", 122, 0)]
     // Numbers with values in the font of the text.
-    [InlineData("/F1", 1)]
-    public void BoldHeadingsAfterTheirSectionNumbersAreNoTable(string font, int tables) {
+    [InlineData("/F1", "/F1", 122, 1)]
+    // Bold numbers whose values are not.
+    [InlineData("/F2", "/F1", 122, 1)]
+    [InlineData("/F2", "/F1", 222, 1)]
+    public void BoldHeadingsAfterTheirSectionNumbersAreNoTable(string font, string titleFont, double titleX, int tables) {
         var content = new StringBuilder();
         string[][] rows = { new[] { "5.1", "Purpose" }, new[] { "5.2", "Scope of the work" }, new[] { "5.3", "Terms" } };
-        for (int row = 0; row < rows.Length; row++) { Text(content, 72, 700 - row * 16, rows[row][0], font); Text(content, 122, 700 - row * 16, rows[row][1], font); }
+        for (int row = 0; row < rows.Length; row++) { Text(content, 72, 700 - row * 16, rows[row][0], font); Text(content, titleX, 700 - row * 16, rows[row][1], titleFont); }
 
         Assert.Equal(tables, Assert.Single(Read(content.ToString())).Tables.Count);
     }
@@ -75,6 +112,25 @@ public sealed class PdfTextTableBoundaryTests {
         for (int row = 0; row < rows.Length; row++) { Text(content, 76, y[row] - 14, rows[row][0]); Text(content, 316, y[row] - 14, rows[row][1]); }
 
         Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(row => row.ToArray()));
+    }
+
+    [Fact]
+    public void ContentsBesideADrawnGridAreStillContents() {
+        string[] titles = { "Purpose", "Scope", "Terms" };
+        string[][] rows = { new[] { "Name", "Room" }, new[] { "Ann", "12" }, new[] { "Bob", "14" } };
+        var content = new StringBuilder();
+        for (int line = 0; line <= 3; line++) content.Append(FormattableString.Invariant($"340 {711 - line * 16} m 500 {711 - line * 16} l S\n"));
+        foreach (double boundary in new[] { 340, 420, 500 }) content.Append(FormattableString.Invariant($"{boundary} 711 m {boundary} 663 l S\n"));
+        for (int row = 0; row < 3; row++) {
+            Text(content, 72, 700 - row * 16, titles[row] + " ........ " + (row + 2));
+            Text(content, 344, 700 - row * 16, rows[row][0]); Text(content, 424, 700 - row * 16, rows[row][1]);
+        }
+        string[] pages = new[] { content.ToString() }.Concat(titles.Select(title => "BT /F2 18 Tf 1 0 0 1 72 720 Tm (" + title + ") Tj ET\n" + Paragraph())).ToArray();
+
+        PdfLogicalPage page = Read(pages)[0];
+
+        Assert.Equal(rows, Assert.Single(page.Tables).Rows.Select(row => row.ToArray()));
+        Assert.Equal(3, page.ListItems.Count);
     }
 
     [Theory]
@@ -103,12 +159,15 @@ public sealed class PdfTextTableBoundaryTests {
         Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(row => row.ToArray()));
     }
 
-    [Fact]
-    public void LabelsWithSubscriptsStayTheHeaderOfTheirTable() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LabelsWithSubscriptsStayTheHeaderOfTheirTable(bool turned) {
         string[][] rows = { new[] { "Age", "q", "l" }, new[] { "0-1", "0.0048", "100,000" }, new[] { "1-2", "0.0003", "99,520" }, new[] { "2-3", "0.0002", "99,490" }, new[] { "3-4", "0.0002", "99,468" } };
         var content = new StringBuilder();
+        if (turned) content.Append("0 1 -1 0 792 0 cm\n");
         for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++)
-            Text(content, 72 + cell * 120, row == 0 ? 700.3 : 690 - row * 10, rows[row][cell]);
+            content.Append(FormattableString.Invariant($"BT /F1 1 Tf 9 0 0 9 {72 + cell * 120} {(row == 0 ? 700.3 : 690 - row * 10)} Tm ({rows[row][cell]}) Tj ET\n"));
         // Set at one point under a matrix that enlarges it, as many typesetters do.
         foreach (double x in new[] { 197.4, 317.4 }) content.Append(FormattableString.Invariant($"BT /F1 1 Tf 5.5 0 0 5.5 {x} 697.3 Tm (x) Tj ET\n"));
 
@@ -121,8 +180,19 @@ public sealed class PdfTextTableBoundaryTests {
     private static void Text(StringBuilder content, double x, double y, string text, string font = "/F1") =>
         content.Append("BT ").Append(font).Append(FormattableString.Invariant($" 9 Tf 1 0 0 1 {x} {y} Tm (")).Append(text).Append(") Tj ET\n");
 
-    // Each page has the regular and the bold Courier, whose glyphs are all 5.4 points wide at 9 points.
+    private static string Paragraph() {
+        var content = new StringBuilder();
+        for (int line = 0; line < Body.Length; line++) Text(content, 72, 650 - line * 12, Body[line]);
+        return content.ToString();
+    }
+
     private static IReadOnlyList<PdfLogicalPage> Read(params string[] pages) {
+        using PdfDocument document = PdfDocument.Load(Build(pages));
+        return document.Read().Pages;
+    }
+
+    // Each page has the regular and the bold Courier, whose glyphs are all 5.4 points wide at 9 points.
+    private static byte[] Build(params string[] pages) {
         string widths = " /FirstChar 32 /LastChar 126 /Widths [" + string.Join(" ", Enumerable.Repeat("600", 95)) + "] >>";
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
@@ -144,7 +214,6 @@ public sealed class PdfTextTableBoundaryTests {
         pdf.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
         foreach (int offset in offsets) pdf.Append(offset.ToString("D10", CultureInfo.InvariantCulture)).Append(" 00000 n \n");
         pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(objects.Count + 1).Append(" >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        using PdfDocument document = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf.ToString()));
-        return document.Read().Pages;
+        return Encoding.ASCII.GetBytes(pdf.ToString());
     }
 }

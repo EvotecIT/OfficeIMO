@@ -219,8 +219,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfUnderstandingSemanticKind.Header or
                     PdfUnderstandingSemanticKind.Footer or
                     PdfUnderstandingSemanticKind.Footnote ||
-                    // Two pages with the same small table can be copies of one document.
-                    element.Kind == PdfUnderstandingSemanticKind.Table && uniquePageCount >= 3 &&
+                    element.Kind == PdfUnderstandingSemanticKind.Table && uniquePageCount >= MinimumPagesOfRunningTable &&
                     FindAlignedTextTable(tableCandidates[pageIndex], element.Region, workBudget) is not null;
                 PdfUnderstandingRegion region = element.Region;
                 PdfVisualBounds visual = readPage.TransformBoundsToVisual(
@@ -272,9 +271,12 @@ internal static partial class PdfDocumentSemanticEnricher {
         bool[] outermost = FindOutermostPageEdgeCandidates(candidates, minimumPages, workBudget);
         bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
             candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), minimumPages, workBudget);
+        // A small table on two pages can be on two copies of one page.
+        bool[] repeatedTables = minimumPages >= MinimumPagesOfRunningTable || !candidates.Any(IsTable) ? repeated : FindRepeatedPageEdgeCandidates(candidates,
+            candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), MinimumPagesOfRunningTable, workBudget);
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
-            if (!repeated[candidateIndex]) continue;
             PageEdgeCandidate candidate = candidates[candidateIndex];
+            if (!(IsTable(candidate) ? repeatedTables : repeated)[candidateIndex]) continue;
             PdfUnderstandingSemanticElement current = elements[candidate.PageIndex][candidate.ElementIndex];
             PdfUnderstandingSemanticKind kind = candidate.Edge == PageEdge.Header
                 ? PdfUnderstandingSemanticKind.Header
@@ -292,7 +294,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                     "Text at the page edge repeats across document pages, with nothing but its page or chapter numbers changing.",
                     0.95D));
         }
+
+        bool IsTable(PageEdgeCandidate candidate) => elements[candidate.PageIndex][candidate.ElementIndex].Kind == PdfUnderstandingSemanticKind.Table;
     }
+
+    private const int MinimumPagesOfRunningTable = 3;
 
     /// <summary>The table read from this region by the alignment of its text alone, without rules or tags.</summary>
     private static PdfUnderstandingTableCandidate? FindAlignedTextTable(IReadOnlyList<PdfUnderstandingTableCandidate> tables,

@@ -41,10 +41,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             var gridRuns = new HashSet<PdfTextSpan>(tableCandidates[pageIndex]
                 .Where(static table => table.DetectionKind is "closed-ruling-cells" or "ruling-lattice")
                 .SelectMany(static table => table.NativeSourceRuns));
-            if (gridRuns.Count > 0) claimed.UnionWith(lines.Where(line => line.Words.Any(word => word.SourceRuns.Any(gridRuns.Contains))));
             knownTitles ??= CollectKnownTitles(document, elements, budget);
             if (pageIndex > 0 && pageNumbers[pageIndex - 1] != pageNumber - 1) continuation = null;
-            AddPatternContentsEntries(document, readPage, pageNumber, lines, taggedRoles, knownTitles, entries, claimed, ref continuation, budget);
+            AddPatternContentsEntries(document, readPage, pageNumber, lines, taggedRoles, knownTitles, entries, claimed, gridRuns, ref continuation, budget);
             if (entries.Count > maximum) throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage), maximum, entries.Count);
             // Columns painted by one text operation share a source run, so neither entry owns its text alone.
             // Leave such lines as they were read rather than assign the run to one of them.
@@ -150,6 +149,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         HashSet<string> knownTitles,
         List<PdfContentsEntrySource> entries,
         HashSet<PdfUnderstandingLine> claimed,
+        HashSet<PdfTextSpan> gridRuns,
         ref ContentsContinuation? continuation,
         PdfUnderstandingWorkBudget budget) {
         IReadOnlyList<PdfLinkAnnotation>? links = null;
@@ -164,7 +164,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 continue;
             }
             var next = new List<List<PatternContentsLine>>();
-            foreach (List<PdfUnderstandingWord> segment in SplitContentsColumns(row.Words)) {
+            foreach (List<PdfUnderstandingWord> segment in SplitContentsColumns(gridRuns.Count == 0 ? row.Words :
+                row.Words.Where(word => !word.SourceRuns.Any(gridRuns.Contains)).ToList())) {
                 if (!TrySplitContentsEntry(segment, strictPageLabel: true,
                         out List<PdfUnderstandingWord> title, out string? pageLabel, out bool hasLeader, out string? lastTitleText) || pageLabel is null) continue;
                 var candidate = new PatternContentsLine(row, rowIndex, segment, title, pageLabel, hasLeader, lastTitleText);
