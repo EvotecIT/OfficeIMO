@@ -15,7 +15,7 @@ internal static partial class VisioReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveVisioOptions = ReaderVisioOptionsCloner.CloneOrDefault(visioOptions);
         ReaderInputLimits.EnforceFileSize(visioPath, effectiveReaderOptions.MaxInputBytes);
-        SourceMetadata source = BuildSourceMetadataFromPath(visioPath, effectiveReaderOptions.ComputeHashes);
+        SourceMetadata source = new SourceMetadata(ReaderSource.FromPath(visioPath, effectiveReaderOptions.ComputeHashes, cancellationToken));
         VisioDocument document = LoadForReader(visioPath, effectiveReaderOptions, source, cancellationToken);
         return BuildDocumentResult(document, source, effectiveReaderOptions, effectiveVisioOptions, cancellationToken);
     }
@@ -29,20 +29,18 @@ internal static partial class VisioReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveVisioOptions = ReaderVisioOptionsCloner.CloneOrDefault(visioOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.vsdx");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.vsdx", effectiveReaderOptions));
 
         Stream parseStream = EnsureParseStream(visioStream, effectiveReaderOptions.MaxInputBytes, cancellationToken, out bool ownsParseStream);
         try {
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
+            // The parser reads a copy, so take the hash of this read when there is one.
+            if (effectiveReaderOptions.ComputeHashes) source.SourceHash = ReaderReadScope.KnownHash(visioStream);
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
             if (parseStream.CanSeek) {
                 parseStream.Position = 0;
             }
 
-            VisioDocument document = LoadForReader(parseStream, logicalSourceName, effectiveReaderOptions, source, cancellationToken);
+            VisioDocument document = LoadForReader(parseStream, source.Path, effectiveReaderOptions, source, cancellationToken);
             return BuildDocumentResult(document, source, effectiveReaderOptions, effectiveVisioOptions, cancellationToken);
         } finally {
             if (ownsParseStream) {
@@ -59,14 +57,8 @@ internal static partial class VisioReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveVisioOptions = ReaderVisioOptionsCloner.CloneOrDefault(visioOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName ?? document.FilePath, "document.vsdx");
-        string sourceIdKey = sourceName == null && !string.IsNullOrWhiteSpace(document.FilePath)
-            ? NormalizePathForId(document.FilePath!)
-            : logicalSourceName;
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(sourceIdKey)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName ?? document.FilePath, "document.vsdx", effectiveReaderOptions));
+        if (sourceName == null && !string.IsNullOrWhiteSpace(document.FilePath)) source.SourceId = ReaderSource.IdForPath(document.FilePath!);
 
         return BuildDocumentResult(document, source, effectiveReaderOptions, effectiveVisioOptions, cancellationToken);
     }
@@ -137,7 +129,7 @@ internal static partial class VisioReaderAdapter {
                 Kind = "network",
                 Language = "officeimo-visio-topology",
                 Content = content,
-                PayloadHash = ComputeSha256Hex(content),
+                PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(content),
                 SourceName = page.Name,
                 Width = InchesToPoints(page.WidthInches),
                 Height = InchesToPoints(page.HeightInches),

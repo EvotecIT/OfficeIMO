@@ -17,15 +17,14 @@ internal static partial class EpubReaderAdapter {
         Func<Exception, string?>? classifyReadError = null) {
         OfficeDocumentReadResult ReadPath(string path, ReaderOptions options, CancellationToken token) {
             using var input = File.OpenRead(path);
-            return ReadImport(input, BuildSourceMetadataFromPath(path, options.ComputeHashes), options, token);
+            return ReadImport(input, ReaderSource.FromPath(path, options.ComputeHashes, token).AsContainer(), options, token);
         }
 
         OfficeDocumentReadResult ReadStream(Stream stream, string? name, ReaderOptions options, CancellationToken token) {
-            string sourceName = string.IsNullOrWhiteSpace(name) ? "document" + extensions[0] : name!;
             Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), out bool ownsInput,
                 token);
             try {
-                SourceMetadata source = BuildSourceMetadataFromStream(input, sourceName, options.ComputeHashes);
+                ReaderSource source = ReaderSource.FromStream(input, name, "document" + extensions[0], options, options.ComputeHashes, token).AsContainer();
                 input.Position = 0;
                 return ReadImport(input, source, options, token);
             } finally {
@@ -33,7 +32,7 @@ internal static partial class EpubReaderAdapter {
             }
         }
 
-        OfficeDocumentReadResult ReadImport(Stream input, SourceMetadata source, ReaderOptions options, CancellationToken token) {
+        OfficeDocumentReadResult ReadImport(Stream input, ReaderSource source, ReaderOptions options, CancellationToken token) {
             var converted = import(input, source.Path, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes),
                 options.OpenPassword, token);
             EpubDocument book = EpubImportedPublication.Open(converted.Value, token);

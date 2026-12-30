@@ -39,15 +39,11 @@ internal static partial class EmailReaderProjection {
         EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
         string? capturedSourceHash = null, long? capturedSourceLength = null, EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
         Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy, parts);
-        var source = new OfficeDocumentSource {
-            Path = path,
-            SourceId = "src:" + Hash(NormalizeSourceKey(path)),
-            SourceHash = capturedSourceHash ?? ((computeSourceHash ?? options.ComputeHashes) ? TryHashFile(path) : null),
-            Length = capturedSourceLength ?? TryLength(path),
-            LastWriteUtc = TryLastWrite(path)
-        };
+        ReaderSource source = BuildSource(path, stream: null, options, capturedSourceHash == null && (computeSourceHash ?? options.ComputeHashes), cancellationToken);
+        source.SourceHash = capturedSourceHash ?? source.SourceHash;
+        source.Length = capturedSourceLength ?? source.Length;
         EnrichChunks(projection.Chunks, source, options.ComputeHashes);
-        return CreateResult(projection, sourceName, source);
+        return CreateResult(projection, sourceName, source.ToDocumentSource());
     }
 
     internal static OfficeDocumentReadResult ProjectEmailDocumentsToStreamResult(
@@ -57,14 +53,9 @@ internal static partial class EmailReaderProjection {
         bool? computeSourceHash = null, EmailLoadOptions? messageOptions = null, EmailConcealedTextPolicy concealedTextPolicy = EmailConcealedTextPolicy.Preserve,
         EmailStoreItemReadParts parts = EmailStoreItemReadParts.All) {
         Projection projection = CreateProjection(documents, null, logicalPaths, diagnostics, format, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy, parts);
-        var source = new OfficeDocumentSource {
-            Path = sourceName,
-            SourceId = "src:" + Hash(sourceName),
-            SourceHash = (computeSourceHash ?? options.ComputeHashes) ? TryHashStream(stream) : null,
-            Length = TryLength(stream)
-        };
+        ReaderSource source = BuildSource(sourceName, stream, options, computeSourceHash ?? options.ComputeHashes, cancellationToken);
         EnrichChunks(projection.Chunks, source, options.ComputeHashes);
-        return CreateResult(projection, sourceName, source);
+        return CreateResult(projection, sourceName, source.ToDocumentSource());
     }
 
     internal static OfficeDocumentReadResult ProjectMailboxToPathResult(
@@ -74,9 +65,9 @@ internal static partial class EmailReaderProjection {
         EmailMailboxEntry[] entries = mailbox.Mailbox.Messages.ToArray();
         string?[] paths = Enumerable.Range(1, documents.Length).Select(index => (string?)string.Concat(path, "!/message-", index.ToString("D6", CultureInfo.InvariantCulture), ".eml")).ToArray();
         Projection projection = CreateProjection(documents, entries, paths, mailbox.Diagnostics, EmailFileFormat.Mbox, path, options, cancellationToken, messageOptions, concealedTextPolicy);
-        var source = new OfficeDocumentSource { Path = path, SourceId = "src:" + Hash(NormalizeSourceKey(path)), SourceHash = (computeSourceHash ?? options.ComputeHashes) ? TryHashFile(path) : null, Length = TryLength(path), LastWriteUtc = TryLastWrite(path) };
+        ReaderSource source = BuildSource(path, stream: null, options, computeSourceHash ?? options.ComputeHashes, cancellationToken);
         EnrichChunks(projection.Chunks, source, options.ComputeHashes);
-        return CreateResult(projection, path, source);
+        return CreateResult(projection, path, source.ToDocumentSource());
     }
 
     internal static OfficeDocumentReadResult ProjectMailboxToStreamResult(
@@ -86,9 +77,9 @@ internal static partial class EmailReaderProjection {
         EmailMailboxEntry[] entries = mailbox.Mailbox.Messages.ToArray();
         string?[] paths = Enumerable.Range(1, documents.Length).Select(index => (string?)string.Concat(sourceName, "!/message-", index.ToString("D6", CultureInfo.InvariantCulture), ".eml")).ToArray();
         Projection projection = CreateProjection(documents, entries, paths, mailbox.Diagnostics, EmailFileFormat.Mbox, sourceName, options, cancellationToken, messageOptions, concealedTextPolicy);
-        var source = new OfficeDocumentSource { Path = sourceName, SourceId = "src:" + Hash(sourceName), SourceHash = (computeSourceHash ?? options.ComputeHashes) ? TryHashStream(stream) : null, Length = TryLength(stream) };
+        ReaderSource source = BuildSource(sourceName, stream, options, computeSourceHash ?? options.ComputeHashes, cancellationToken);
         EnrichChunks(projection.Chunks, source, options.ComputeHashes);
-        return CreateResult(projection, sourceName, source);
+        return CreateResult(projection, sourceName, source.ToDocumentSource());
     }
 
     private static Projection CreateProjection(
@@ -202,7 +193,7 @@ internal static partial class EmailReaderProjection {
                 FileName = name,
                 Title = name,
                 Length = attachment.Length,
-                PayloadHash = payload == null ? null : Hash(payload),
+                PayloadHash = payload == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(payload),
                 PayloadBytes = payload,
                 SourceObjectId = attachmentPath,
                 Location = location
@@ -527,18 +518,23 @@ internal static partial class EmailReaderProjection {
     private static string? Date(DateTimeOffset? value) => value?.ToString("O", CultureInfo.InvariantCulture);
     private static string Limit(string value, int maxChars, List<string> warnings, string label) { int limit = Math.Max(256, maxChars); if (value.Length <= limit) return value; warnings.Add(label + " was truncated due to ReaderOptions.MaxChars."); return DocumentReaderEngine.TruncateAdapterProjection(value, limit); }
     private static IReadOnlyList<string>? DiagnosticsToWarnings(IReadOnlyList<EmailDiagnostic> diagnostics) { string[] values = diagnostics.Where(static item => item.Severity != OfficeDiagnosticSeverity.Information).Select(static item => item.Code + ": " + item.Message).ToArray(); return values.Length == 0 ? null : values; }
-    private static void EnrichChunks(IEnumerable<ReaderChunk> chunks, OfficeDocumentSource source, bool computeHashes) { foreach (ReaderChunk chunk in chunks) { chunk.SourceId = source.SourceId; chunk.SourceHash = source.SourceHash; chunk.SourceLength = source.Length; chunk.SourceLastWriteUtc = source.LastWriteUtc; chunk.TokenEstimate = chunk.Text.Length == 0 ? 0 : Math.Max(1, (chunk.Text.Length + 3) / 4); if (computeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk); } }
-    private static string NormalizeSourceKey(string value) => Path.DirectorySeparatorChar == '\\' ? value.ToLowerInvariant() : value;
+    // An email file is identified by the path as it was given, and a named stream by its name with its case.
+    private static ReaderSource BuildSource(string name, Stream? stream, ReaderOptions options, bool computeHash, CancellationToken cancellationToken) {
+        bool isFile = stream == null || options.LocalPath == name;
+        ReaderSource source = isFile ? ReaderSource.FromPath(name, computeHash && stream == null, cancellationToken) : new ReaderSource { Path = name };
+        source.SourceId = isFile ? ReaderSource.IdForName(name) : ReaderSource.IdForKey(name);
+        if (stream != null) source.Measure(stream, computeHash, cancellationToken);
+        return source;
+    }
+    // The estimate counts the text only, unlike other formats.
+    private static void EnrichChunks(IEnumerable<ReaderChunk> chunks, ReaderSource source, bool computeHashes) {
+        foreach (ReaderChunk chunk in chunks) {
+            ClearNestedSource(chunk);
+            chunk.TokenEstimate = ReaderSource.EstimateTokens(chunk.Text);
+            source.Enrich(chunk, computeHashes);
+        }
+    }
     private static string? TryExtension(string name) { try { string extension = Path.GetExtension(name); return string.IsNullOrWhiteSpace(extension) ? null : extension; } catch { return null; } }
-    private static long? TryLength(string path) { try { return File.Exists(path) ? new FileInfo(path).Length : (long?)null; } catch { return null; } }
-    private static DateTime? TryLastWrite(string path) { try { return File.Exists(path) ? new FileInfo(path).LastWriteTimeUtc : (DateTime?)null; } catch { return null; } }
-    private static long? TryLength(Stream stream) { try { return stream.CanSeek ? stream.Length : (long?)null; } catch { return null; } }
-    private static string? TryHashFile(string path) { try { using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); return Hash(stream); } catch { return null; } }
-    private static string? TryHashStream(Stream stream) { if (!stream.CanSeek) return null; long position = stream.Position; try { stream.Position = 0; return Hash(stream); } catch { return null; } finally { stream.Position = position; } }
-    private static string Hash(string? value) => Hash(Encoding.UTF8.GetBytes(value ?? string.Empty));
-    private static string Hash(byte[] bytes) { using SHA256 algorithm = SHA256.Create(); return ToHex(algorithm.ComputeHash(bytes)); }
-    private static string Hash(Stream stream) { using SHA256 algorithm = SHA256.Create(); return ToHex(algorithm.ComputeHash(stream)); }
-    private static string ToHex(byte[] bytes) { var builder = new StringBuilder(bytes.Length * 2); foreach (byte value in bytes) builder.Append(value.ToString("x2", CultureInfo.InvariantCulture)); return builder.ToString(); }
 
     private sealed class Projection {
         /// <summary>The options the messages were read with. They also govern messages found inside a signature.</summary>

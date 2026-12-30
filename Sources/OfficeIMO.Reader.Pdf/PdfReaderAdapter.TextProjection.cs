@@ -42,7 +42,7 @@ internal static partial class PdfReaderAdapter {
         for (int i = 0; i < count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             TextPart? markdownPart = i < markdownParts.Count ? markdownParts[i] : null;
-            yield return EnrichChunk(new ReaderChunk {
+            yield return source.Enrich(new ReaderChunk {
                 Id = count == 1 ? idPrefix : idPrefix + "-part-" + i.ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Pdf,
                 Location = new ReaderLocation {
@@ -61,7 +61,7 @@ internal static partial class PdfReaderAdapter {
                 Actions = i == 0 ? actions : null,
                 Diagnostics = diagnostics,
                 Warnings = markdownPart?.Warnings
-            }, source, readerOptions.ComputeHashes);
+            }, readerOptions.ComputeHashes);
         }
     }
 }

@@ -159,7 +159,7 @@ internal static partial class ReaderHierarchicalChunker {
             }
             string sourceIdentity = document.Source?.SourceId ?? document.Source?.Path ?? string.Empty;
             var sourceChunk = new ReaderChunk {
-                Id = "block:" + ComputeSha256Hex(sourceIdentity + "|" + block.Id + "|" + index.ToString(CultureInfo.InvariantCulture)),
+                Id = "block:" + OfficeDocumentAssetHash.ComputeSha256Hex(sourceIdentity + "|" + block.Id + "|" + index.ToString(CultureInfo.InvariantCulture)),
                 Kind = document.Kind,
                 Location = location,
                 SourceId = document.Source?.SourceId,
@@ -176,7 +176,7 @@ internal static partial class ReaderHierarchicalChunker {
         }
         if (index == 0 && !string.IsNullOrEmpty(document.Markdown)) {
             yield return new ReaderChunk {
-                Id = "document:" + ComputeSha256Hex((document.Source?.SourceId ?? document.Source?.Path ?? string.Empty) + "|markdown"),
+                Id = "document:" + OfficeDocumentAssetHash.ComputeSha256Hex((document.Source?.SourceId ?? document.Source?.Path ?? string.Empty) + "|markdown"),
                 Kind = document.Kind,
                 Location = new ReaderLocation { Path = document.Source?.Path },
                 SourceId = document.Source?.SourceId,

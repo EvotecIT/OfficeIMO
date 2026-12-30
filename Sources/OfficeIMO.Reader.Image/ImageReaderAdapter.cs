@@ -70,6 +70,7 @@ internal static partial class ImageReaderAdapter {
             PayloadHash = payloadHash,
             PayloadBytes = imageOptions.IncludeAssetPayloads ? input.Bytes : null,
             SourceObjectId = "source-image",
+            UsesRecordedOrientation = true,
             Location = assetLocation
         };
         string markdown = BuildMarkdown(

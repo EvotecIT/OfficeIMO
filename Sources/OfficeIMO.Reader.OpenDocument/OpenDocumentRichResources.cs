@@ -44,7 +44,7 @@ internal sealed class OpenDocumentRichResources {
         return true;
     }
 
-    internal void AddImage(string reference, ReaderLocation location, OfficeDocumentRegion? region = null) {
+    internal void AddImage(string reference, string? clip, ReaderLocation location, OfficeDocumentRegion? region = null) {
         _token.ThrowIfCancellationRequested();
         if (_assets.Count >= _options.MaxImageAssets) throw ReaderLimit.Exceeded("OpenDocument.MaxImageAssets", _options.MaxImageAssets);
         (byte[] Bytes, string Hash, int? Width, int? Height)? payload = null; string? mediaType = null;
@@ -73,7 +73,8 @@ internal sealed class OpenDocumentRichResources {
             Id = "odf-image-" + _assets.Count.ToString("D6", CultureInfo.InvariantCulture), Kind = "image",
             FileName = Path.GetFileName(path), Extension = Path.GetExtension(path), MediaType = mediaType,
             SourceObjectId = reference, Location = location, Region = region, PayloadBytes = payload?.Bytes,
-            Length = payload?.Bytes.LongLength, PayloadHash = payload?.Hash, Width = payload?.Width, Height = payload?.Height
+            Length = payload?.Bytes.LongLength, PayloadHash = payload?.Hash, Width = payload?.Width, Height = payload?.Height,
+            Crop = payload == null ? OfficeImageSourceCrop.None : OdfImageCropCodec.ReadVisibleSource(clip, payload.Value.Bytes)
         });
     }
 

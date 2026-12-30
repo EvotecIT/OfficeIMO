@@ -13,7 +13,7 @@ public static class XpsDocumentReaderExtensions {
         using var scope = ReaderReadScope.Enter(effective);
         string name = string.IsNullOrWhiteSpace(sourceName) ? document.Format == XpsFormat.OpenXps ? "document.oxps" : "document.xps" : sourceName!;
         return ReaderReadScope.Complete(XpsReaderAdapter.Project(document,
-            new OfficeDocumentSource { Path = name, SourceId = DocumentReaderEngine.BuildPortableSourceId(name) }, effective,
+            new OfficeDocumentSource { Path = name, SourceId = ReaderSource.IdForKey(name) }, effective,
             (formatOptions ?? new ReaderXpsOptions()).Clone(), cancellationToken));
     }
 }

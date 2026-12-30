@@ -15,6 +15,7 @@ internal sealed class ReaderReadScope : IDisposable {
     private readonly List<OfficeDocumentNestedResult> _nested;
     private readonly bool _captureDiagnostics;
     private List<OfficeDocumentDiagnostic>? _diagnostics;
+    private Tuple<object, string>? _knownHash;
     internal static ReaderReadScope? Current => Active.Value;
     internal static bool CapturesDiagnostics => Current?._captureDiagnostics == true;
     internal ReaderOperationBudget? Budget { get; }
@@ -96,6 +97,12 @@ internal sealed class ReaderReadScope : IDisposable {
         if (scope?._captureDiagnostics != true || diagnostics.Count == 0) return;
         lock (scope._nested) (scope._diagnostics ??= new List<OfficeDocumentDiagnostic>()).AddRange(diagnostics);
     }
+    // The engine hashes a source before its handler reads it. The handler takes that hash instead of reading it all again.
+    internal static void RememberHash(object source, string? hash) {
+        if (Current is { } scope) scope._knownHash = hash == null ? null : Tuple.Create(source, hash);
+    }
+    internal static string? KnownHash(object source) =>
+        Current?._knownHash is { } known && known.Item1.Equals(source) ? known.Item2 : null;
     internal static void RecordNested(string path, OfficeDocumentReadResult document) {
         var scope = Current;
         if (scope == null) return;

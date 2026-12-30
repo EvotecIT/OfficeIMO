@@ -67,15 +67,18 @@ internal static partial class OdfTextCodec {
     }
 
     internal static string ReadDisplayed(XElement paragraph, ref int remainingCharacters) {
-        if (!paragraph.Descendants().Any(OdfTextTraversal.IsParagraph)) return Read(paragraph, ref remainingCharacters);
-        TextSnapshot snapshot = DecodeNodes(paragraph.Nodes(), remainingCharacters);
+        bool hasParagraph = false, hasFormField = false;
+        foreach (XElement element in paragraph.Descendants()) {
+            hasParagraph |= OdfTextTraversal.IsParagraph(element);
+            hasFormField |= element.Name == FieldMark;
+        }
+        if (!hasParagraph && !hasFormField) return Read(paragraph, ref remainingCharacters);
+        TextSnapshot snapshot = DecodeNodes(paragraph.Nodes(), remainingCharacters, projectField: hasFormField ? ReadFieldMark : null);
         remainingCharacters -= snapshot.SourceCharacters;
         var builder = new StringBuilder();
         XElement? line = paragraph;
         foreach ((XNode node, string text) in snapshot.Parts) {
-            // Whitespace between the paragraphs of a shape only formats the XML.
-            if (text.Length == 0 || node is XText && node.Parent != paragraph && !IsWhitespaceContainer(node.Parent!) &&
-                !OdfTextTraversal.IsParagraph(node.Parent!) && text.All(IsXmlSpace)) continue;
+            if (text.Length == 0 || IsFormatting(node, text, paragraph)) continue;
             XElement? owner = node.Ancestors().FirstOrDefault(OdfTextTraversal.IsParagraph);
             if (owner != line && builder.Length > 0 && builder[builder.Length - 1] != '\n') AppendBounded(builder, "\n", MaximumDecodedCharacters);
             line = owner;
@@ -83,6 +86,48 @@ internal static partial class OdfTextCodec {
         }
         return builder.ToString();
     }
+
+    /// <summary>Whether white space between the paragraphs of a shape only formats the XML.</summary>
+    private static bool IsFormatting(XNode node, string text, XElement paragraph) => node is XText && node.Parent != paragraph &&
+        !IsWhitespaceContainer(node.Parent!) && !OdfTextTraversal.IsParagraph(node.Parent!) && text.All(IsXmlSpace);
+
+    /// <summary>
+    /// Returns the length of the displayed text before each frame of a paragraph, as <see cref="ReadDisplayed(XElement)"/> reads
+    /// it. The result is empty when the paragraph holds others.
+    /// </summary>
+    internal static IReadOnlyDictionary<XElement, int> ReadFrameOffsets(XElement paragraph) {
+        var offsets = new Dictionary<XElement, int>();
+        bool hasFormField = false;
+        foreach (XElement element in paragraph.Descendants()) {
+            if (OdfTextTraversal.IsParagraph(element)) return offsets;
+            hasFormField |= element.Name == FieldMark;
+        }
+        Dictionary<XNode, int> lengths = DecodeNodes(paragraph.Nodes(), MaximumDecodedCharacters, projectField: hasFormField ? ReadFieldMark : null).Parts
+            .Where(part => !hasFormField || !IsFormatting(part.Node, part.Text, paragraph)).ToDictionary(static part => part.Node, static part => part.Text.Length);
+        int length = 0;
+        foreach (XNode node in paragraph.DescendantNodes()) {
+            if (node is XElement element && element.Name == OdfNamespaces.Draw + "frame") offsets[element] = length;
+            if (lengths.TryGetValue(node, out int part)) length += part;
+        }
+        return offsets;
+    }
+
+    /// <summary>A check box or drop-down form field of Word, whose state LibreOffice keeps beside the text.</summary>
+    private static readonly XName FieldMark = OdfNamespaces.Field + "fieldmark";
+
+    private static string? ReadFieldMark(XElement field, string cached) {
+        if (field.Name != FieldMark) return null;
+        List<(string? Name, string? Value)> settings = field.Elements(OdfNamespaces.Field + "param")
+            .Select(static item => ((string?)item.Attribute(OdfNamespaces.Field + "name"), (string?)item.Attribute(OdfNamespaces.Field + "value"))).ToList();
+        string? Setting(string name) => settings.FirstOrDefault(item => item.Name == name).Value;
+        string type = (string?)field.Attribute(OdfNamespaces.Field + "type") ?? string.Empty;
+        if (type.EndsWith(".FORMCHECKBOX", StringComparison.Ordinal)) return CheckBoxText(OdfBoolean.ReadCompatible(Setting("Checkbox_Checked"), false));
+        return type.EndsWith(".FORMDROPDOWN", StringComparison.Ordinal) &&
+            int.TryParse(Setting("Dropdown_Selected"), NumberStyles.None, CultureInfo.InvariantCulture, out int index)
+            ? settings.Where(static item => item.Name == "Dropdown_ListEntry").ElementAtOrDefault(index).Value : null;
+    }
+
+    internal static string CheckBoxText(bool ticked) => ticked ? "\u2612" : "\u2610";
 
     internal static string ReadJoined(IEnumerable<XElement> elements) {
         int remaining = MaximumDecodedCharacters;

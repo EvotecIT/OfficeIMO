@@ -28,6 +28,8 @@ internal static partial class HtmlReaderAdapter {
         private readonly StringBuilder _builder = new StringBuilder();
         private bool _separated;
 
+        internal int Length => _builder.Length;
+
         internal void Separate() => _separated = true;
 
         internal void Append(string text) {
@@ -60,6 +62,9 @@ internal static partial class HtmlReaderAdapter {
         /// <summary>The element whose block this is. Lines inside it do not end the text.</summary>
         internal HtmlLogicalNode? Container { get; }
         internal HtmlTextJoiner Text { get; } = new HtmlTextJoiner();
+
+        /// <summary>The pictures in the text, with their offsets.</summary>
+        internal List<(ReaderLocation Location, int Offset)> Pictures { get; } = new();
     }
 
     private static bool EmitsHtmlBlock(HtmlLogicalNode node, HtmlTextScope scope, HtmlTextBlock? open) {

@@ -163,7 +163,7 @@ internal static partial class RtfReaderAdapter {
     private static int CountHyperlinkRuns(RtfParagraph paragraph) {
         int count = 0;
         for (int runIndex = 0; runIndex < paragraph.Runs.Count; runIndex++) {
-            if (paragraph.Runs[runIndex].Hyperlink != null) count++;
+            if (HasCurrentLink(paragraph.Runs[runIndex])) count++;
         }
 
         if (paragraph.ListText != null) {
@@ -258,7 +258,7 @@ internal static partial class RtfReaderAdapter {
         for (int inlineIndex = 0; inlineIndex < paragraph.Inlines.Count; inlineIndex++) {
             switch (paragraph.Inlines[inlineIndex]) {
                 case RtfField field:
-                    if (field.FormFieldData != null) count++;
+                    if (HasCurrentForm(field)) count++;
                     count += CountFormFields(field.Result);
                     break;
                 case RtfObject rtfObject:

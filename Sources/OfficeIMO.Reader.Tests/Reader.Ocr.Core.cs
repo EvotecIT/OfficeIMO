@@ -478,6 +478,23 @@ public sealed partial class ReaderOcrCoreTests {
     }
 
     [Fact]
+    public async Task ApplyOcrAsync_ContinuesAfterATimedOutCallThatStops() {
+        int calls = 0;
+        var engine = new DelegateOcrEngine("cooperative-fixture", async (_, cancellationToken) => {
+            if (Interlocked.Increment(ref calls) == 1) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new OcrResult { Text = "read" };
+        });
+
+        OfficeDocumentOcrExecutionResult execution = await CreateDocument(3).ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions {
+            CandidateTimeout = TimeSpan.FromSeconds(2),
+            ContinueOnError = true
+        });
+
+        Assert.Equal(1, execution.Report.FailedCandidateCount);
+        Assert.Equal(2, execution.Report.RecognizedCandidateCount);
+    }
+
+    [Fact]
     public async Task ApplyOcrAsync_DoesNotStartAnotherCandidateWhileTimedOutSerialCallRuns() {
         var engine = new NonCooperativeSerialOcrEngine();
 
@@ -531,6 +548,44 @@ public sealed partial class ReaderOcrCoreTests {
             Assert.Equal(2, execution.Report.SkippedCandidateCount);
         } finally {
             engine.CompleteCalls();
+        }
+    }
+
+    [Fact]
+    public async Task ApplyOcrAsync_WaitsForCallsThatTimeOutWhileItWaitsForAnEarlierOne() {
+        var release = new TaskCompletionSource<OcrResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var laterTimedOut = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int started = 0;
+        // The second call stops a moment after the third one timed out, which began later and never stops.
+        var engine = new DelegateOcrEngine("overlapping-fixture", async (request, cancellationToken) => {
+            Interlocked.Increment(ref started);
+            switch (request.CandidateId) {
+                case "ocr-2":
+                    await laterTimedOut.Task;
+                    await Task.Delay(300, CancellationToken.None);
+                    return new OcrResult { Text = "late" };
+                case "ocr-1":
+                    await Task.Delay(700, CancellationToken.None);
+                    return new OcrResult { Text = "read" };
+                case "ocr-3":
+                    cancellationToken.Register(() => laterTimedOut.TrySetResult(true));
+                    return await release.Task;
+                default:
+                    return new OcrResult { Text = "too early" };
+            }
+        }, new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/*" }, SupportsConcurrentRequests = true });
+
+        try {
+            OfficeDocumentOcrExecutionResult execution = await CreateDocument(4).ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions {
+                CandidateTimeout = TimeSpan.FromSeconds(1.5),
+                ContinueOnError = true,
+                MaxDegreeOfParallelism = 2
+            });
+
+            Assert.Equal(3, started);
+            Assert.Equal(1, execution.Report.SkippedCandidateCount);
+        } finally {
+            release.TrySetResult(new OcrResult { Text = "late" });
         }
     }
 

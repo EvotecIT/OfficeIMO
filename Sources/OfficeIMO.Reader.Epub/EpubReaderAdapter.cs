@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Reader.Epub;
@@ -17,7 +16,7 @@ internal static partial class EpubReaderAdapter {
 
         var options = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(epubPath, options.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(epubPath, options.ComputeHashes);
+        var source = ReaderSource.FromPath(epubPath, options.ComputeHashes, cancellationToken).AsContainer();
         var document = EpubDocument.Load(epubPath, CreateStructuredOptions(epubOptions, options.StrictFormatLimits), cancellationToken);
         return ReadDocument(document, source, options, cancellationToken);
     }
@@ -30,17 +29,11 @@ internal static partial class EpubReaderAdapter {
         if (!epubStream.CanRead) throw new ArgumentException("EPUB stream must be readable.", nameof(epubStream));
 
         var options = readerOptions ?? new ReaderOptions();
-        var logicalSourceName = "document.epub";
-        if (sourceName != null) {
-            var trimmedSourceName = sourceName.Trim();
-            if (trimmedSourceName.Length > 0) {
-                logicalSourceName = trimmedSourceName;
-            }
-        }
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, options.MaxInputBytes, out var ownsParseStream, cancellationToken);
-        var source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, options.ComputeHashes);
+        ReaderSource source;
         EpubDocument document;
         try {
+            source = ReaderSource.FromStream(parseStream, sourceName, "document.epub", options, options.ComputeHashes, cancellationToken).AsContainer();
             document = EpubDocument.Load(parseStream, CreateStructuredOptions(epubOptions, options.StrictFormatLimits), cancellationToken);
         } finally {
             if (ownsParseStream) {
@@ -51,7 +44,7 @@ internal static partial class EpubReaderAdapter {
         return ReadDocument(document, source, options, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> ReadDocument(EpubDocument document, SourceMetadata source, ReaderOptions options,
+    private static IEnumerable<ReaderChunk> ReadDocument(EpubDocument document, ReaderSource source, ReaderOptions options,
         CancellationToken cancellationToken, ReaderInputKind kind = ReaderInputKind.Epub) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(source);
@@ -64,7 +57,7 @@ internal static partial class EpubReaderAdapter {
         int warningIndex = 0;
         foreach (var warning in document.Warnings) {
             cancellationToken.ThrowIfCancellationRequested();
-            var warningChunk = EnrichChunk(BuildWarningChunk(sourcePath, warning, warningIndex++, kind), source, options.ComputeHashes);
+            var warningChunk = source.Enrich(BuildWarningChunk(sourcePath, warning, warningIndex++, kind), options.ComputeHashes);
             ApplyVirtualSourceMetadata(warningChunk, warningChunk.Location.Path, options.ComputeHashes);
             yield return warningChunk;
         }
@@ -108,14 +101,14 @@ internal static partial class EpubReaderAdapter {
                 ReaderHeadingPath.SetHierarchyPath(
                     location,
                     ReaderHeadingPath.Combine(new[] { chapterTitle }));
-                var chunk = EnrichChunk(new ReaderChunk {
+                var chunk = source.Enrich(new ReaderChunk {
                     Id = chunkId,
                     Kind = kind,
                     Location = location,
                     Text = piece,
                     Markdown = BuildMarkdown(ChapterTitle(chapter), piece),
                     Warnings = wasSplit ? new[] { "Chapter content was split due to MaxChars." } : null
-                }, source, options.ComputeHashes);
+                }, options.ComputeHashes);
                 ApplyVirtualSourceMetadata(chunk, chunk.Location.Path, options.ComputeHashes);
                 yield return chunk;
 
@@ -234,225 +227,18 @@ internal static partial class EpubReaderAdapter {
         return normalized.IndexOf('/') >= 0 || Path.GetExtension(normalized).Length > 0;
     }
 
-    private static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
-        ArgumentNullException.ThrowIfNull(chunk);
-        ArgumentNullException.ThrowIfNull(source);
-
-        chunk.SourceId ??= source.SourceId;
-        // EPUB chunks retain archive-level provenance even when their text/Markdown is
-        // projected from an individual XHTML chapter.
-        chunk.SourceHash = source.SourceHash;
-        chunk.SourceLastWriteUtc = source.LastWriteUtc;
-        chunk.SourceLength = source.Length;
-        if (!chunk.TokenEstimate.HasValue) {
-            chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        }
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
-        }
-
-        return chunk;
-    }
-
     private static void ApplyVirtualSourceMetadata(ReaderChunk chunk, string? virtualPath, bool computeHashes) {
         ArgumentNullException.ThrowIfNull(chunk);
         if (string.IsNullOrWhiteSpace(virtualPath)) return;
 
         var effectiveVirtualPath = virtualPath!;
         chunk.Location.Path = effectiveVirtualPath;
-        chunk.SourceId = BuildSourceId(effectiveVirtualPath);
+        chunk.SourceId = ReaderSource.IdForMember(effectiveVirtualPath);
 
         if (computeHashes) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
+            chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
         }
     }
-
-    private static int EstimateTokenCount(string? text) {
-        var safeText = text ?? string.Empty;
-        if (safeText.Length == 0) return 0;
-        return Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    private static string ComputeChunkHash(ReaderChunk chunk) => DocumentReaderEngine.ComputeChunkHash(chunk);
-
-    private static SourceMetadata BuildSourceMetadataFromPath(string epubPath, bool computeHash) {
-        var normalizedPath = NormalizePathForId(epubPath);
-        var sourceId = BuildSourceId(normalizedPath);
-
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(epubPath);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        string? sourceHash = null;
-        if (computeHash) {
-            sourceHash = TryComputeFileSha256(epubPath);
-        }
-
-        return new SourceMetadata {
-            Path = normalizedPath,
-            SourceId = sourceId,
-            SourceHash = sourceHash,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    private static SourceMetadata BuildSourceMetadataFromStream(Stream stream, string sourceName, bool computeHash) {
-        var logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.epub" : sourceName.Trim();
-        var sourceId = BuildSourceId(logicalName);
-
-        long? lengthBytes = null;
-        try {
-            if (stream.CanSeek) {
-                lengthBytes = stream.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        string? sourceHash = null;
-        if (computeHash) {
-            sourceHash = TryComputeStreamSha256(stream);
-        }
-
-        return new SourceMetadata {
-            Path = logicalName,
-            SourceId = sourceId,
-            SourceHash = sourceHash,
-            LastWriteUtc = null,
-            Length = lengthBytes
-        };
-    }
-
-    private static string? TryComputeFileSha256(string path) {
-        try {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(fs);
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryComputeStreamSha256(Stream stream) {
-        if (stream == null || !stream.CanSeek) return null;
-
-        long position;
-        try {
-            position = stream.Position;
-        } catch {
-            return null;
-        }
-
-        try {
-            stream.Position = 0;
-            var hash = ComputeSha256Hex(stream);
-            stream.Position = position;
-            return hash;
-        } catch {
-            try {
-                stream.Position = position;
-            } catch {
-                // ignore
-            }
-
-            return null;
-        }
-    }
-
-    private static string ComputeSha256Hex(string value) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
-        var hash = sha.ComputeHash(bytes);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(Stream stream) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(stream);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var sb = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-
-        return sb.ToString();
-    }
-
-    private static string BuildSourceId(string sourceKey) {
-        var normalized = NormalizeSourceKeyForId(sourceKey);
-
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    private static string NormalizeSourceKeyForId(string? sourceKey) {
-        var normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar != '\\') {
-            return normalized;
-        }
-
-        var virtualPathSeparatorIndex = normalized.IndexOf("::", StringComparison.Ordinal);
-        if (virtualPathSeparatorIndex < 0) {
-            return normalized.ToLowerInvariant();
-        }
-
-        var archivePath = normalized.Substring(0, virtualPathSeparatorIndex).ToLowerInvariant();
-        var archiveEntryPath = normalized.Substring(virtualPathSeparatorIndex);
-        return archivePath + archiveEntryPath;
-    }
-
-    private static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-
-        string fullPath;
-        try {
-            fullPath = Path.GetFullPath(path);
-        } catch {
-            fullPath = path;
-        }
-
-        fullPath = ResolveExistingFullPath(fullPath);
-        return fullPath.Replace('\\', '/');
-    }
-
-    private static string ResolveExistingFullPath(string fullPath) {
-        if (Path.DirectorySeparatorChar == '\\') {
-            return fullPath;
-        }
-
-        IntPtr resolvedPathPointer = IntPtr.Zero;
-        try {
-            resolvedPathPointer = UnixRealPath(fullPath, IntPtr.Zero);
-            if (resolvedPathPointer == IntPtr.Zero) {
-                return fullPath;
-            }
-
-            var resolvedPath = Marshal.PtrToStringAnsi(resolvedPathPointer);
-            return string.IsNullOrWhiteSpace(resolvedPath) ? fullPath : resolvedPath;
-        } catch {
-            return fullPath;
-        } finally {
-            if (resolvedPathPointer != IntPtr.Zero) {
-                UnixFree(resolvedPathPointer);
-            }
-        }
-    }
-
-    [DllImport("libc", EntryPoint = "realpath", CharSet = CharSet.Ansi)]
-    private static extern IntPtr UnixRealPath(string path, IntPtr buffer);
-
-    [DllImport("libc", EntryPoint = "free")]
-    private static extern void UnixFree(IntPtr pointer);
 
     private static string BuildVirtualPath(string epubPath, string chapterPath) {
         if (string.IsNullOrWhiteSpace(chapterPath)) return epubPath;
@@ -472,13 +258,5 @@ internal static partial class EpubReaderAdapter {
         }
 
         return sb.ToString().Trim('-');
-    }
-
-    private sealed class SourceMetadata {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
     }
 }

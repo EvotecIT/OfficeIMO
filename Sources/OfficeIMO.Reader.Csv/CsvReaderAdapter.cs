@@ -16,7 +16,7 @@ internal static class CsvReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, effectiveReaderOptions.MaxInputBytes);
 
-        var source = BuildSourceMetadataFromPath(path, effectiveReaderOptions.ComputeHashes);
+        var source = ReaderSource.FromPath(path, effectiveReaderOptions.ComputeHashes, cancellationToken);
         var options = Normalize(csvOptions);
         var extension = GetNormalizedExtension(path);
 
@@ -27,7 +27,7 @@ internal static class CsvReaderAdapter {
     }
 
     // Honours ReaderOptions.TextEncoding for BOM-less legacy CSV, such as Shift-JIS or Windows-1250 exports from Excel.
-    private static IEnumerable<ReaderChunk> ReadDecoded(Stream stream, SourceMetadata source, bool isTsv,
+    private static IEnumerable<ReaderChunk> ReadDecoded(Stream stream, ReaderSource source, bool isTsv,
         ReaderCsvOptions options, ReaderOptions readerOptions, CancellationToken cancellationToken) {
         var decoding = new ReaderTextDecoding();
         using var textReader = decoding.Open(stream, readerOptions, cancellationToken);
@@ -45,10 +45,10 @@ internal static class CsvReaderAdapter {
         if (!warned && decoding.InvalidSequences > 0) yield return BuildEncodingWarning(source, readerOptions);
     }
 
-    private static ReaderChunk BuildEncodingWarning(SourceMetadata source, ReaderOptions readerOptions) =>
-        EnrichChunk(BuildWarningChunk(source.Path, "csv-warning-encoding",
+    private static ReaderChunk BuildEncodingWarning(ReaderSource source, ReaderOptions readerOptions) =>
+        source.Enrich(BuildWarningChunk(source.Path, "csv-warning-encoding",
             "CSV input contained byte sequences that are invalid for the selected text encoding; they were replaced with U+FFFD. " +
-            "Set ReaderOptions.TextEncoding for legacy code-page files."), source, readerOptions.ComputeHashes);
+            "Set ReaderOptions.TextEncoding for legacy code-page files."), readerOptions.ComputeHashes);
 
     /// <summary>
     /// Reads CSV/TSV content from a stream with table-aware chunking.
@@ -69,8 +69,8 @@ internal static class CsvReaderAdapter {
 
         try {
             var isTsv = extension == ".tsv";
-            var sourcePath = BuildLogicalSourcePath(sourceName, isTsv ? "document.tsv" : "document.csv");
-            var source = BuildSourceMetadataFromStream(parseStream, sourcePath, effectiveReaderOptions.ComputeHashes);
+            var source = ReaderSource.FromStream(parseStream, sourceName, isTsv ? "document.tsv" : "document.csv", effectiveReaderOptions,
+                effectiveReaderOptions.ComputeHashes, cancellationToken);
             foreach (var chunk in ReadDecoded(parseStream, source, isTsv, options, effectiveReaderOptions, cancellationToken)) {
                 yield return chunk;
             }
@@ -97,7 +97,7 @@ internal static class CsvReaderAdapter {
         return options;
     }
 
-    private static IEnumerable<ReaderChunk> ReadCsvRecords(IEnumerable<IReadOnlyList<string>> records, SourceMetadata source, ReaderCsvOptions options, bool computeHashes, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> ReadCsvRecords(IEnumerable<IReadOnlyList<string>> records, ReaderSource source, ReaderCsvOptions options, bool computeHashes, CancellationToken cancellationToken) {
         var sourcePath = source.Path;
         string[]? headers = null;
 
@@ -122,7 +122,7 @@ internal static class CsvReaderAdapter {
 
             if (rows.Count >= options.ChunkRows) {
                 headers ??= GenerateDefaultHeaders(rows);
-                yield return EnrichChunk(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), source, computeHashes);
+                yield return source.Enrich(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
                 rows = new List<IReadOnlyList<string>>(capacity: options.ChunkRows);
                 chunkIndex++;
             }
@@ -130,24 +130,21 @@ internal static class CsvReaderAdapter {
 
         if (rows.Count > 0) {
             headers ??= GenerateDefaultHeaders(rows);
-            yield return EnrichChunk(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), source, computeHashes);
+            yield return source.Enrich(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
             yield break;
         }
 
         if (rowIndex == 0) {
             if (headers != null) {
-                yield return EnrichChunk(
-                    BuildCsvChunk(
+                yield return source.Enrich(BuildCsvChunk(
                         sourcePath,
                         headers,
                         Array.Empty<IReadOnlyList<string>>(),
                         chunkIndex,
                         sourceRowStart: 0,
-                        includeMarkdown: options.IncludeMarkdown),
-                    source,
-                    computeHashes);
+                        includeMarkdown: options.IncludeMarkdown), computeHashes);
             } else {
-                yield return EnrichChunk(BuildWarningChunk(sourcePath, "csv-warning-0000", "CSV content produced no rows."), source, computeHashes);
+                yield return source.Enrich(BuildWarningChunk(sourcePath, "csv-warning-0000", "CSV content produced no rows."), computeHashes);
             }
         }
     }
@@ -313,186 +310,5 @@ internal static class CsvReaderAdapter {
     private static string GetNormalizedExtension(string? sourceName) {
         var ext = Path.GetExtension((sourceName ?? string.Empty).Trim());
         return ext.ToLowerInvariant();
-    }
-
-    private static string BuildLogicalSourcePath(string? sourceName, string defaultName) {
-        if (sourceName != null) {
-            var trimmedSourceName = sourceName.Trim();
-            if (trimmedSourceName.Length > 0) {
-                return trimmedSourceName;
-            }
-        }
-
-        return defaultName;
-    }
-
-    private static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
-        ArgumentNullException.ThrowIfNull(chunk);
-        ArgumentNullException.ThrowIfNull(source);
-
-        chunk.SourceId ??= source.SourceId;
-        chunk.SourceHash ??= source.SourceHash;
-        chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLength ??= source.Length;
-        if (!chunk.TokenEstimate.HasValue) {
-            chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        }
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
-        }
-
-        return chunk;
-    }
-
-    private static int EstimateTokenCount(string? text) {
-        var safeText = text ?? string.Empty;
-        if (safeText.Length == 0) return 0;
-        return Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    private static string ComputeChunkHash(ReaderChunk chunk) => DocumentReaderEngine.ComputeChunkHash(chunk);
-
-    private static SourceMetadata BuildSourceMetadataFromPath(string path, bool computeHash) {
-        var normalizedPath = NormalizePathForId(path);
-        var sourceId = BuildSourceId(normalizedPath);
-
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        string? sourceHash = null;
-        if (computeHash) {
-            sourceHash = TryComputeFileSha256(path);
-        }
-
-        return new SourceMetadata {
-            Path = path,
-            SourceId = sourceId,
-            SourceHash = sourceHash,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    private static SourceMetadata BuildSourceMetadataFromStream(Stream stream, string sourceName, bool computeHash) {
-        var logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.csv" : sourceName.Trim();
-        var sourceId = BuildSourceId(logicalName);
-
-        long? lengthBytes = null;
-        try {
-            if (stream.CanSeek) {
-                lengthBytes = stream.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        string? sourceHash = null;
-        if (computeHash) {
-            sourceHash = TryComputeStreamSha256(stream);
-        }
-
-        return new SourceMetadata {
-            Path = logicalName,
-            SourceId = sourceId,
-            SourceHash = sourceHash,
-            LastWriteUtc = null,
-            Length = lengthBytes
-        };
-    }
-
-    private static string? TryComputeFileSha256(string path) {
-        try {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(fs);
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryComputeStreamSha256(Stream stream) {
-        if (stream == null || !stream.CanSeek) return null;
-
-        long position;
-        try {
-            position = stream.Position;
-        } catch {
-            return null;
-        }
-
-        try {
-            stream.Position = 0;
-            var hash = ComputeSha256Hex(stream);
-            stream.Position = position;
-            return hash;
-        } catch {
-            try {
-                stream.Position = position;
-            } catch {
-                // ignore
-            }
-
-            return null;
-        }
-    }
-
-    private static string ComputeSha256Hex(string value) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
-        var hash = sha.ComputeHash(bytes);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(Stream stream) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(stream);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var sb = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-
-        return sb.ToString();
-    }
-
-    private static string BuildSourceId(string sourceKey) {
-        var normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar == '\\') {
-            normalized = normalized.ToLowerInvariant();
-        }
-
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    private static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-
-        string fullPath;
-        try {
-            fullPath = Path.GetFullPath(path);
-        } catch {
-            fullPath = path;
-        }
-
-        return fullPath.Replace('\\', '/');
-    }
-
-    private sealed class SourceMetadata {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
     }
 }

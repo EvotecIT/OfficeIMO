@@ -36,7 +36,7 @@ internal static partial class OneNoteReaderAdapter {
         ArgumentNullException.ThrowIfNull(sourceName);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOneNoteOptions native = ReaderOneNoteOptionsCloner.CloneOrDefault(oneNoteOptions);
-        SourceInfo source = SourceInfo.ForLogicalName(NormalizeSourceName(sourceName));
+        ReaderSource source = ReaderSource.FromName(sourceName, "section.one");
         return BuildDocumentResult(CreateSectionContext(section, source, reader, native, cancellationToken), cancellationToken);
     }
 
@@ -51,7 +51,7 @@ internal static partial class OneNoteReaderAdapter {
         ArgumentNullException.ThrowIfNull(sourceName);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOneNoteOptions native = ReaderOneNoteOptionsCloner.CloneOrDefault(oneNoteOptions);
-        SourceInfo source = SourceInfo.ForLogicalName(NormalizeSourceName(sourceName));
+        ReaderSource source = ReaderSource.FromName(sourceName, "section.one");
         return BuildDocumentResult(CreateNotebookContext(notebook, source, reader, native, cancellationToken), cancellationToken);
     }
 
@@ -112,7 +112,7 @@ internal static partial class OneNoteReaderAdapter {
                 }
                 string? payloadHash = null;
                 if (payload != null && context.ReaderOptions.ComputeHashes) {
-                    if (bytes != null) payloadHash = ComputeHash(bytes);
+                    if (bytes != null) payloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(bytes);
                     else if (canMaterialize) payloadHash = ComputePayloadHash(payload, context.LoadOptions.LoadOptions.MaxAssetBytes);
                 }
                 OneNoteImage? image = binary as OneNoteImage;
@@ -159,7 +159,7 @@ internal static partial class OneNoteReaderAdapter {
         }
     }
 
-    private static IEnumerable<OfficeDocumentLink> BuildLinks(OneNoteSection section, SourceInfo source) {
+    private static IEnumerable<OfficeDocumentLink> BuildLinks(OneNoteSection section, ReaderSource source) {
         for (int pageIndex = 0; pageIndex < section.Pages.Count; pageIndex++) {
             int linkIndex = 0;
             foreach (OneNoteElement element in EnumerateAllElements(section.Pages[pageIndex])) {

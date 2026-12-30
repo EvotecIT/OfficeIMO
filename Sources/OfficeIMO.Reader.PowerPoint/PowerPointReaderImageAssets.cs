@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using static OfficeIMO.Reader.OpenXmlImageAssetPayloads;
 
@@ -16,7 +17,7 @@ internal static class PowerPointReaderImageAssets {
             if (!powerPointOptions.IncludeHiddenSlides && slides[index].Hidden) continue;
             foreach (var (owner, relationshipId, image) in PowerPointImageAssets.Enumerate(
                 slides[index].PartRef, powerPointOptions.IncludeSpeakerNotes, cancellationToken)) {
-                var placements = new List<(string? Alt, string? Title, bool Hidden)>();
+                var placements = new List<(string? Alt, string? Title, bool Hidden, OfficeXmlNode Crop)>();
                 foreach (var placement in PowerPointImageAssets.Placements(owner, relationshipId)) {
                     EnsureOpenXmlImagePlacementCount(options, placements.Count + 1, relationshipId);
                     placements.Add(placement);
@@ -25,7 +26,7 @@ internal static class PowerPointReaderImageAssets {
                     EnsureOpenXmlImagePlacementCount(options, 1, relationshipId);
                     placements.Add(default);
                 }
-                foreach (var (alt, title, hidden) in placements) {
+                foreach (var (alt, title, hidden, crop) in placements) {
                     if (hidden && !powerPointOptions.IncludeHiddenShapes) continue;
                     EnsureOpenXmlImageAssetCount(options, assets.Count + 1);
                     var uri = new Uri(image.Name, UriKind.Relative);
@@ -44,6 +45,7 @@ internal static class PowerPointReaderImageAssets {
                         Title = title,
                         Width = payload.Width,
                         Height = payload.Height,
+                        Crop = ReaderRecognitionImage.ReadCrop(crop.Attribute("l"), crop.Attribute("t"), crop.Attribute("r"), crop.Attribute("b")),
                         Length = payload.Bytes.Length,
                         PayloadHash = payload.Hash,
                         PayloadBytes = payload.Bytes,

@@ -40,6 +40,29 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
     }
 
     [Fact]
+    public void Reader_ShowsTheStateAndValueOfFormControlsOnce() {
+        byte[] file = Text(string.Empty, "<office:forms><form:form>" +
+            "<form:checkbox form:label=\"Agree\" form:state=\"unchecked\" form:current-state=\"checked\"/><form:checkbox form:label=\"Decline\" form:state=\"checked\" form:current-state=\"unchecked\"/>" +
+            "<form:checkbox form:label=\"Default\" form:state=\"checked\"/><form:radio form:label=\"Air\" form:current-selected=\"true\"/><form:radio form:label=\"Sea\"/>" +
+            "<form:listbox><form:option form:label=\"Red\"/><form:option form:label=\"Blue\" form:current-selected=\"true\"/></form:listbox>" +
+            "<form:combobox form:current-value=\"Large\"><form:item form:label=\"Small\"/></form:combobox><form:text form:value=\"Old\" form:current-value=\"New\"/>" +
+            "<form:textarea form:current-value=\"Remark\"><text:p>Remark</text:p></form:textarea><form:textarea><text:p>Rich</text:p></form:textarea>" +
+            "<form:password form:value=\"Secret\"/></form:form></office:forms>" +
+            // The form fields of a Word file that LibreOffice saved.
+            "<text:p><field:fieldmark field:type=\"vnd.oasis.opendocument.field.FORMCHECKBOX\"><field:param field:name=\"Checkbox_Checked\" field:value=\"true\"/></field:fieldmark> Paid by " +
+            "<field:fieldmark field:type=\"vnd.oasis.opendocument.field.FORMDROPDOWN\"><field:param field:name=\"Dropdown_Selected\" field:value=\"1\"/><field:param field:name=\"Dropdown_ListEntry\" field:value=\"Card\"/>" +
+            "<field:param field:name=\"Dropdown_ListEntry\" field:value=\"Cash\"/></field:fieldmark></text:p>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
+
+        foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
+            string[] lines = reader.ReadDocument(file, "sample.fodt", new ReaderOptions { Projection = projection }).GetText()
+                .Split('\n').Select(static line => line.Trim().Replace("Form field: ", string.Empty)).Where(static line => line.Length > 0).ToArray();
+            Assert.Equal(new[] { "\u2612 Agree", "\u2610 Decline", "\u2612 Default", "\u25C9 Air", "\u25CB Sea", "Blue", "Large", "New", "Remark", "Rich", "\u2612 Paid by Cash" }.OrderBy(static line => line, StringComparer.Ordinal),
+                lines.OrderBy(static line => line, StringComparer.Ordinal));
+        }
+    }
+
+    [Fact]
     public void Reader_KeepsSlideFootersAndLeavesRowsPastTheLimitOut() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         const string Row = "<table:table-row><table:table-cell><text:p>{0}</text:p></table:table-cell></table:table-row>";
@@ -58,6 +81,7 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
         return Encoding.UTF8.GetBytes("<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
             "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
+            "xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" xmlns:field=\"urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0\" " +
             "xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
             "office:mimetype=\"application/vnd.oasis.opendocument.text\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"21cm\" fo:page-height=\"29.7cm\"/></style:page-layout></office:automatic-styles>" +
             "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + headers + "</style:master-page></office:master-styles>" +

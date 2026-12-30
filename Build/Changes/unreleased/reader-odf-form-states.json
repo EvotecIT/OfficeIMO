@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Check boxes in OpenDocument files read as ☒ or ☐ and radio buttons as ◉ or ○ instead of their label alone, also when an ODP file is converted to PowerPoint. The Reader also shows multi-line text fields, and the check boxes and drop-down lists of Word forms that LibreOffice saved as ODT.",
+  "pr": 5183
+}

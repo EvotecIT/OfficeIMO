@@ -9,7 +9,7 @@ internal static partial class RtfReaderAdapter {
         return result;
     }
 
-    private static IEnumerable<ReaderChunk> ReadTextAndMetadataChunks(RtfDocument document, SourceMetadata source,
+    private static IEnumerable<ReaderChunk> ReadTextAndMetadataChunks(RtfDocument document, ReaderSource source,
         ReaderOptions options, ReaderRtfOptions formatOptions, IReadOnlyList<OfficeIMO.Rtf.Diagnostics.RtfDiagnostic> diagnostics,
         CancellationToken token) {
         var blocks = new List<(string Kind, int Index, string Text)>();
@@ -32,18 +32,18 @@ internal static partial class RtfReaderAdapter {
         foreach (var block in blocks) {
             token.ThrowIfCancellationRequested();
             IReadOnlyList<string> parts = DocumentReaderEngine.SplitAdapterProjection(block.Text, options.MaxChars);
-            for (int part = 0; part < parts.Count; part++) yield return EnrichChunk(new ReaderChunk {
+            for (int part = 0; part < parts.Count; part++) yield return source.Enrich(new ReaderChunk {
                 Id = BuildChunkId(block.Kind, block.Index, part, parts.Count), Kind = ReaderInputKind.Rtf,
                 Text = parts[part], ContinuesPreviousChunk = part > 0,
                 Location = new ReaderLocation { Path = source.Path, BlockIndex = emitted++, SourceBlockIndex = block.Index,
                     SourceBlockKind = block.Kind, BlockAnchor = BuildBlockAnchor(block.Kind, block.Index, part, parts.Count) },
                 Warnings = part == 0 ? BuildDiagnosticWarnings(diagnostics) : null
-            }, source, options.ComputeHashes);
+            }, options.ComputeHashes);
         }
     }
 
     private static OfficeDocumentReadResult BuildTextAndMetadataResult(RtfDocument document,
-        IReadOnlyList<OfficeIMO.Rtf.Diagnostics.RtfDiagnostic> diagnostics, SourceMetadata source, ReaderOptions options,
+        IReadOnlyList<OfficeIMO.Rtf.Diagnostics.RtfDiagnostic> diagnostics, ReaderSource source, ReaderOptions options,
         ReaderRtfOptions formatOptions, CancellationToken token) {
         var included = formatOptions.IncludeDiagnostics ? diagnostics : Array.Empty<OfficeIMO.Rtf.Diagnostics.RtfDiagnostic>();
         ReaderChunk[] chunks = Read(document, source, options, formatOptions, included, token).ToArray();

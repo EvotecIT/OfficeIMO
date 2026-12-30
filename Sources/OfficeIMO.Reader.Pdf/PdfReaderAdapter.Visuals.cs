@@ -32,7 +32,7 @@ internal static partial class PdfReaderAdapter {
             Kind = "image",
             Language = "pdf-image",
             Content = content,
-            PayloadHash = ComputeSha256Hex(content),
+            PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(content),
             Location = new ReaderLocation {
                 PageNumber = image.PageNumber,
                 SourceBlockIndex = selectionIndex,

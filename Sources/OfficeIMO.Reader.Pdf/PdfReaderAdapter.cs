@@ -19,7 +19,7 @@ internal static partial class PdfReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
         ReaderInputLimits.EnforceFileSize(pdfPath, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(pdfPath, effectiveReaderOptions.ComputeHashes);
+        var source = new SourceMetadata(ReaderSource.FromPath(pdfPath, effectiveReaderOptions.ComputeHashes, cancellationToken));
 
         PdfDocument pdf = OpenReaderPdf(pdfPath, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
         PdfInspectionReadResult? inspection = LoadInspection(pdf, source, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
@@ -39,15 +39,11 @@ internal static partial class PdfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.pdf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.pdf", effectiveReaderOptions));
 
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocument pdf = OpenReaderPdf(pdfStream, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
-        UpdateSourceMetadataFromPdfDocument(source, pdf, effectiveReaderOptions.ComputeHashes);
+        MeasurePdf(source, pdfStream, pdf, effectiveReaderOptions.ComputeHashes);
         PdfInspectionReadResult? inspection = LoadInspection(pdf, source, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
         PdfDocumentReadResult document = inspection?.Document ?? LoadDocument(pdf, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
         foreach (var chunk in Read(document, source, effectiveReaderOptions, effectivePdfOptions, applyPageRanges: false, cancellationToken, pdf)) {
@@ -77,11 +73,7 @@ internal static partial class PdfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.pdf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.pdf", effectiveReaderOptions));
 
         foreach (var chunk in Read(document, source, effectiveReaderOptions, effectivePdfOptions, applyPageRanges: true, cancellationToken)) {
             yield return chunk;
@@ -177,7 +169,7 @@ internal static partial class PdfReaderAdapter {
 
         if (emittedIndex == 0) {
             const string warning = "PDF content produced no readable logical pages.";
-            yield return EnrichChunk(new ReaderChunk {
+            yield return source.Enrich(new ReaderChunk {
                 Id = "pdf-warning-0000",
                 Kind = ReaderInputKind.Pdf,
                 Location = new ReaderLocation {
@@ -188,7 +180,7 @@ internal static partial class PdfReaderAdapter {
                 Text = warning,
                 Diagnostics = BuildChunkDiagnostics(document, pages, page: null, Array.Empty<PdfLogicalTableExtraction>(), actions: null),
                 Warnings = new[] { warning }
-            }, source, readerOptions.ComputeHashes);
+            }, readerOptions.ComputeHashes);
         }
     }
 
@@ -869,133 +861,20 @@ internal static partial class PdfReaderAdapter {
         }
     }
 
-    private static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
-        chunk.SourceId ??= source.SourceId;
-        chunk.SourceHash ??= source.SourceHash;
-        chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLength ??= source.Length;
-        chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
-        }
-
-        return chunk;
-    }
-
-    private static int EstimateTokenCount(string? text) {
-        var safeText = text ?? string.Empty;
-        if (safeText.Length == 0) return 0;
-        return Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    private static string ComputeChunkHash(ReaderChunk chunk) => DocumentReaderEngine.ComputeChunkHash(chunk);
-
-    private static SourceMetadata BuildSourceMetadataFromPath(string path, bool computeHash) {
-        var normalizedPath = NormalizePathForId(path);
-        var sourceId = BuildSourceId(normalizedPath);
-
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        return new SourceMetadata {
-            Path = path,
-            SourceId = sourceId,
-            SourceHash = computeHash ? TryComputeFileSha256(path) : null,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    private static void UpdateSourceMetadataFromPdfDocument(SourceMetadata source, PdfDocument document, bool computeHash) {
+    private static void MeasurePdf(SourceMetadata source, Stream stream, PdfDocument document, bool computeHash) {
         PdfArtifactInfo artifact = document.Pipeline.Output!;
         source.Length = artifact.Length;
-        if (computeHash) {
-            source.SourceHash ??= artifact.Sha256;
-        }
+        // The document hashes its bytes on demand, so take the hash of this read when there is one.
+        if (computeHash) source.SourceHash ??= ReaderReadScope.KnownHash(stream) ?? artifact.Sha256;
     }
 
-    private static string NormalizeLogicalSourceName(string? sourceName, string fallback) {
-        if (sourceName is null) return fallback;
-        string trimmed = sourceName.Trim();
-        return trimmed.Length == 0 ? fallback : trimmed;
-    }
+    /// <summary>The source, with what the page selection and the scan review found.</summary>
+    private sealed class SourceMetadata : ReaderSource {
+        internal SourceMetadata() { }
+        internal SourceMetadata(ReaderSource source) : base(source) { }
 
-    private static string? TryComputeFileSha256(string path) {
-        try {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(fs);
-        } catch {
-            return null;
-        }
-    }
-
-    private static string ComputeSha256Hex(string value) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
-        var hash = sha.ComputeHash(bytes);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(byte[] bytes) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(bytes ?? Array.Empty<byte>());
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(Stream stream) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(stream);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var sb = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-
-        return sb.ToString();
-    }
-
-    private static string BuildSourceId(string sourceKey) {
-        var normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar == '\\') {
-            normalized = normalized.ToLowerInvariant();
-        }
-
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    private static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-
-        string fullPath;
-        try {
-            fullPath = Path.GetFullPath(path);
-        } catch {
-            fullPath = path;
-        }
-
-        return fullPath.Replace('\\', '/');
-    }
-
-    private sealed class SourceMetadata {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
-        public IReadOnlyList<int>? ProjectedPageSelectionIndexes { get; set; }
-        public bool HasLeanOcrReviewEvidence { get; set; }
+        internal IReadOnlyList<int>? ProjectedPageSelectionIndexes { get; set; }
+        internal bool HasLeanOcrReviewEvidence { get; set; }
     }
 
     private sealed class TextPart {

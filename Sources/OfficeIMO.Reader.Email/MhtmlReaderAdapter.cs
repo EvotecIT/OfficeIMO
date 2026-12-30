@@ -16,7 +16,7 @@ internal static class MhtmlReaderAdapter {
 
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, GetMaxInputBytes(effective));
-        HtmlReaderAdapter.SourceMetadata source = HtmlReaderAdapter.BuildSourceMetadataFromPath(path, effective.ComputeHashes);
+        ReaderSource source = ReaderSource.FromPath(path, effective.ComputeHashes, cancellationToken);
         MhtmlDocument archive = MhtmlDocument.Load(path, CreateMhtmlReaderOptions(effective), cancellationToken: cancellationToken);
         return HtmlReaderAdapter.ReadContent(archive.Html, source, effective,
             PrepareHtmlOptions(htmlOptions, archive), cancellationToken).ToArray();
@@ -33,15 +33,11 @@ internal static class MhtmlReaderAdapter {
 
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         long maximumInputBytes = GetMaxInputBytes(effective);
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.mhtml" : sourceName!.Trim();
-        var source = new HtmlReaderAdapter.SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
-        };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.mhtml", effective);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
             cancellationToken);
         try {
-            HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
+            source.Measure(parseStream, effective.ComputeHashes, cancellationToken);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),
                 cancellationToken: cancellationToken);
             return HtmlReaderAdapter.ReadContent(archive.Html, source, effective,
@@ -62,7 +58,7 @@ internal static class MhtmlReaderAdapter {
 
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, GetMaxInputBytes(effective));
-        HtmlReaderAdapter.SourceMetadata source = HtmlReaderAdapter.BuildSourceMetadataFromPath(path, effective.ComputeHashes);
+        ReaderSource source = ReaderSource.FromPath(path, effective.ComputeHashes, cancellationToken);
         MhtmlDocument archive = MhtmlDocument.Load(path, CreateMhtmlReaderOptions(effective), cancellationToken: cancellationToken);
         return ProjectDocument(archive, source, effective, htmlOptions, cancellationToken);
     }
@@ -78,15 +74,11 @@ internal static class MhtmlReaderAdapter {
 
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         long maximumInputBytes = GetMaxInputBytes(effective);
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.mhtml" : sourceName!.Trim();
-        var source = new HtmlReaderAdapter.SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
-        };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.mhtml", effective);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
             cancellationToken);
         try {
-            HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
+            source.Measure(parseStream, effective.ComputeHashes, cancellationToken);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),
                 cancellationToken: cancellationToken);
             return ProjectDocument(archive, source, effective, htmlOptions, cancellationToken);
@@ -97,7 +89,7 @@ internal static class MhtmlReaderAdapter {
 
     private static OfficeDocumentReadResult ProjectDocument(
         MhtmlDocument archive,
-        HtmlReaderAdapter.SourceMetadata source,
+        ReaderSource source,
         ReaderOptions readerOptions,
         ReaderHtmlOptions? htmlOptions,
         CancellationToken cancellationToken) {
@@ -170,7 +162,7 @@ internal static class MhtmlReaderAdapter {
                 asset.Extension ??= ResolveExtension(resource);
                 asset.FileName ??= ResolveFileName(resource);
                 asset.Length = content.LongLength;
-                asset.PayloadHash = HtmlReaderAdapter.ComputeHtmlHash(content);
+                asset.PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(content);
                 asset.PayloadBytes = (byte[])content.Clone();
                 asset.SourceObjectId = ResolveSourceId(resource);
                 ReaderVisual? visual = visuals.FirstOrDefault(candidate =>
@@ -262,5 +254,4 @@ internal static class MhtmlReaderAdapter {
             };
         }
     }
-
 }

@@ -400,7 +400,7 @@ internal static partial class ReaderHierarchicalChunker {
         AppendSegmentIdentity(identity, segmentIndex.ToString(CultureInfo.InvariantCulture));
         AppendSegmentIdentity(identity, start.ToString(CultureInfo.InvariantCulture));
         AppendSegmentIdentity(identity, end.ToString(CultureInfo.InvariantCulture));
-        return "rag:" + ComputeSha256Hex(identity.ToString());
+        return "rag:" + OfficeDocumentAssetHash.ComputeSha256Hex(identity.ToString());
     }
 
     private static void AppendSegmentIdentity(StringBuilder builder, string? value) {
@@ -414,13 +414,5 @@ internal static partial class ReaderHierarchicalChunker {
     }
 
     private static string ComputeSegmentHash(string chunkId, string content) =>
-        ComputeSha256Hex(chunkId + "|" + content);
-
-    private static string ComputeSha256Hex(string value) {
-        using SHA256 sha = SHA256.Create();
-        byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(value ?? string.Empty));
-        var builder = new StringBuilder(hash.Length * 2);
-        for (int index = 0; index < hash.Length; index++) builder.Append(hash[index].ToString("x2", CultureInfo.InvariantCulture));
-        return builder.ToString();
-    }
+        OfficeDocumentAssetHash.ComputeSha256Hex(chunkId + "|" + content);
 }
