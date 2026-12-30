@@ -51,11 +51,11 @@ internal static partial class HtmlPdfRenderedConverter {
             bool simulateBold = (simulated & OfficeFontStyle.Bold) != 0;
             bool simulateItalic = (simulated & OfficeFontStyle.Italic) != 0;
             resolvedRuns.Add(new OutlinedFontRun(run.Text, face, simulateBold, simulateItalic));
-            // Placed glyphs are written as text that is thickened or slanted. Text of a family whose own bold or italic
-            // face is only installed gets that face, and a line too long for this path keeps the regular one.
+            // Placed glyphs are written as text that is thickened or slanted. The writer picks among the faces of an
+            // installed family itself, and a line too long for this path keeps the regular face.
             requiresOutlines |= simulated != OfficeFontStyle.Regular && !string.IsNullOrWhiteSpace(run.Text)
                 && visual.Text.Length <= webFonts.OutlineBudget.MaximumCharactersPerRun
-                && (simulated & webFonts.GetInstalledStyles(run.FamilyName)) == 0;
+                && !webFonts.InstalledFamilies.Contains(run.FamilyName);
             // The managed PDF shaper can retain features in static embedded fonts. Keep
             // synthetic styles, configured providers and color fonts on their outline route;
             // substitutions can select color glyphs absent from the source character map.
