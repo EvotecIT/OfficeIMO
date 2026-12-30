@@ -448,9 +448,19 @@ public sealed class OfficeDocumentAsset {
     /// </summary>
     internal OfficeImageSourceCrop Crop { get; set; }
 
+    /// <summary>The crop in JSON, which leaves out the binary image but lets a reader of it restore the image and its visible part.</summary>
+    [JsonInclude]
+    [JsonPropertyName("crop")]
+    internal OfficeDocumentAssetCrop? TransportCrop {
+        get => Crop.HasCrop ? new OfficeDocumentAssetCrop { Left = Crop.Left, Top = Crop.Top, Right = Crop.Right, Bottom = Crop.Bottom } : null;
+        set => Crop = value == null ? default : OfficeImageSourceCrop.FromClampedFractions(value.Left, value.Top, value.Right, value.Bottom);
+    }
+
     /// <summary>
     /// Whether the orientation that a camera recorded tells how the photo is seen. A page or slide places its pictures itself.
     /// </summary>
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     internal bool UsesRecordedOrientation { get; set; }
 
     /// <summary>
@@ -788,3 +798,10 @@ public enum OfficeDocumentDiagnosticCategory {
     Adapter
 }
 
+/// <summary>The fractions of an image that the document hides at each edge, as JSON holds them.</summary>
+internal sealed class OfficeDocumentAssetCrop {
+    public double Left { get; set; }
+    public double Top { get; set; }
+    public double Right { get; set; }
+    public double Bottom { get; set; }
+}
