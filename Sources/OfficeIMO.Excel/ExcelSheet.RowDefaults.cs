@@ -29,6 +29,12 @@ namespace OfficeIMO.Excel {
 
         internal double BaseColumnWidth => ReadSheetFormat(format => ReadLayoutUInt32(format, "baseColWidth") ?? 8U);
 
+        /// <summary>The height in points of a row with one line in the workbook font.</summary>
+        internal double GetWorkbookFontRowHeight() {
+            OfficeFontInfo? font = _excelDocument.GetWorkbookDefaultFontInfo();
+            return ReadSheetFormat(format => Utilities.ExcelDefaultCellSizes.GetLineHeightPoints(format, font));
+        }
+
         private T ReadSheetFormat<T>(Func<OfficeXmlNode, T> read) => _excelDocument.ReadWorksheetGridMarkup(this,
             worksheet => read(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr")));
 

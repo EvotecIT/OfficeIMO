@@ -168,6 +168,7 @@ public static partial class ExcelIWorkConverter {
                 if (preparedTables!.Count > 0) preparedTables.Values.First().PrepareCellStyleTables();
                 double digitWidth = preparedTables.Count > 0
                     ? OfficeIMO.Excel.OpenXml.ExcelPartRef.GetMaximumDigitWidth(OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetForMetadata(preparedTables.Values.First())) : 7d;
+                document.SourceLayout = new ExcelSourceLayout(digitWidth) { KeepsBlankPages = true };
                 for (int sheetIndex = 0; sheetIndex < projection.Sheets.Count; sheetIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     IWorkNumbersSheet sourceSheet = projection.Sheets[sheetIndex];

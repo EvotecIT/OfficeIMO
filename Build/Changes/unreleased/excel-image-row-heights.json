@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "pr": 5190,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Worksheet images fit rows that store no height to their largest font and to wrapped, rotated and mixed text, as PDF files already did and as Excel does, so titles and long remarks are no longer cut off. Such images become taller, with drawings still over the same cells; set `DefaultRowHeight` in `ExcelImageExportOptions` to keep one fixed height."
+}

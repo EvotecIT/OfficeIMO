@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
@@ -393,9 +394,6 @@ namespace OfficeIMO.Excel.Pdf {
                 // Finding the used cells loads the sheet's rows, after which its settings are read without parsing every cell again.
                 IReadOnlyList<string> exportRanges = GetExportRanges(sheet, workbookSheet, options);
                 ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) || options.Uses(ExcelPdfWorksheetFeatures.HeaderFooterImages)) ? metadataSheet?.GetHeaderFooter() : null;
-                IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
-                    ? Array.Empty<WorksheetChartExportData>()
-                    : ReadWorksheetCharts(workbookSheet, options, sheetName);
                 // Cell-anchored omissions are reported only for the cells the export covers.
                 var omissionCells = new HashSet<string>(StringComparer.Ordinal);
                 bool wholeSheetExported = false;
@@ -411,11 +409,16 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 AddRepeatedTitleRanges(metadataSheet, admittedRanges, options);
                 cellBudget.Admit(metadataSheet, admittedRanges);
+                IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues = CalculateFormulaValues(metadataSheet, admittedRanges);
+                var drawingGeometry = metadataSheet == null ? null : new Lazy<ExcelWorksheetGeometryIndex>(() => CreateDrawingGeometry(metadataSheet, options, formulaValues));
+                IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
+                    ? Array.Empty<WorksheetChartExportData>()
+                    : ReadWorksheetCharts(workbookSheet, options, sheetName, drawingGeometry);
                 for (int rangeIndex = 0; rangeIndex < exportRanges.Count; rangeIndex++) {
                     string normalizedExportRange = NormalizeA1Range(exportRanges[rangeIndex]);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);
                     string materializedRange = materializedRanges[rangeIndex];
-                    SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
+                    SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily, formulaValues);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()
@@ -451,18 +454,19 @@ namespace OfficeIMO.Excel.Pdf {
                     if ((limitedToRange || hasHiddenCells) && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
+                    if (drawingGeometry != null && FitsRowsToText(options)) geometry.AutomaticRowHeight = row => drawingGeometry.Value.AutomaticRowHeight?.Invoke(row) ?? 0D;
                     // A drawing in hidden rows or columns alone is left out; one that reaches visible cells is drawn over those.
                     // Drawings beside the used cells stay, which only a print area or a row limit leaves out.
                     var filter = new WorksheetDrawingFilter(metadataSheet != null && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)
-                            && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
+                            && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? drawingGeometry!.Value : null,
                         metadataSheet?.DefaultRowsHidden == true, limitedToRange ? exportedCellReferences : null);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
-                        : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry);
+                        : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry, drawingGeometry!);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
                         : PlaceWorksheetCharts(worksheetCharts, filter, geometry);
-                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, filter, imageBudget, geometry);
+                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, filter, imageBudget, geometry, drawingGeometry);
                     ReportOmitted(options, sheetName, "worksheet-drawing-object", filter.HiddenDrawings,
                         " picture(s), chart(s) or shape(s) lie in hidden rows or columns and are not drawn in the PDF.");
                     if (!hasTable && images.Count == 0 && charts.Count == 0 && drawings.Count == 0) {
@@ -486,7 +490,10 @@ namespace OfficeIMO.Excel.Pdf {
                         hasPrintArea || options.MaxRowsPerSheet.HasValue) {
                             PrintOptions = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.ReadPrintOptions() : null,
                             RightToLeft = rightToLeft,
-                            LeavesOutBlankPages = workbookSheet?.Document.SourceLayout != null,
+                            Sheet = metadataSheet,
+                            FormulaValues = formulaValues,
+                            DrawingFilter = filter,
+                            LeavesOutBlankPages = workbookSheet?.Document.SourceLayout is { KeepsBlankPages: false },
                             DrawingObjects = drawings
                         });
                 }
@@ -511,7 +518,7 @@ namespace OfficeIMO.Excel.Pdf {
                     snapshot = snapshot.AtCell(cell.Row, cell.Column);
                 }
                 if (!filter.Exports(snapshot.RowIndex, snapshot.ColumnIndex)) continue;
-                placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot) { Order = chart.Order, GroupMember = chart.GroupMember });
+                placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot) { Source = chart.Source, Order = chart.Order, GroupMember = chart.GroupMember });
             }
             return placed;
         }
@@ -593,7 +600,7 @@ namespace OfficeIMO.Excel.Pdf {
                 Math.Max(Math.Max(1, firstColumn), lastColumn),
                 workbookSheet?.DefaultColumnWidth?.ToCharacters(workbookSheet) is double defaultColumnWidth && defaultColumnWidth > 0D ? defaultColumnWidth : (double?)null,
                 workbookSheet?.BaseColumnWidth ?? 8D,
-                workbookSheet?.DefaultRowHeight?.ToPoints() is double defaultRowHeight && defaultRowHeight > 0D ? defaultRowHeight : 15D,
+                workbookSheet?.DefaultRowHeight?.ToPoints() is double defaultRowHeight && defaultRowHeight > 0D ? defaultRowHeight : ExcelDefaultCellSizes.EmptyRowPoints,
                 workbookSheet?.GetColumnDefinitions(options.CancellationToken) ?? Array.Empty<ExcelColumnInfo>(),
                 workbookSheet?.GetRowDefinitions() ?? Array.Empty<ExcelRowInfo>(),
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
