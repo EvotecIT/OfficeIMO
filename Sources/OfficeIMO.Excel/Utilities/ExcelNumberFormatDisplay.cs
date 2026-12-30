@@ -102,11 +102,7 @@ namespace OfficeIMO.Excel {
             } catch (ArgumentException) {
                 return value.ToString(provider ?? CultureInfo.InvariantCulture);
             }
-            bool dayZero = IsDayZero(value, date, dateSystem);
-            if (dayZero && numberFormatId == 14U && provider != null)
-                formatCode = DateTimeFormatInfo.GetInstance(provider).ShortDatePattern.Replace('\'', '"');
-            return (dayZero ? FormatDateTimeValue(date.AddDays(1), formatCode, value, provider, dayZero: true)
-                    : FormatDateTimeText(date, numberFormatId, formatCode, value, provider))
+            return FormatDateTimeText(date, numberFormatId, formatCode, value, dateSystem, provider)
                 ?? value.ToString(provider ?? CultureInfo.InvariantCulture);
         }
 
@@ -115,7 +111,14 @@ namespace OfficeIMO.Excel {
             dateSystem == ExcelDateSystem.NineteenHundred && value >= 0D && date < new DateTime(1900, 1, 1);
 
         /// <summary>Shares ISO-cell and numeric-date section selection and calendar-safe provider formatting.</summary>
-        internal static string? FormatDateTimeText(DateTime date, uint numberFormatId, string formatCode, double sectionValue, IFormatProvider? provider = null) {
+        internal static string? FormatDateTimeText(DateTime date, uint numberFormatId, string formatCode, double sectionValue, ExcelDateSystem dateSystem, IFormatProvider? provider = null) {
+            if (IsDayZero(sectionValue, date, dateSystem)) {
+                if (numberFormatId == 14U && provider != null) {
+                    DateTimeFormatInfo format = DateTimeFormatInfo.GetInstance(provider);
+                    formatCode = format.ShortDatePattern.Replace('\'', '"').Replace("/", "\"" + format.DateSeparator + "\"");
+                }
+                return FormatDateTimeValue(date.AddDays(1), formatCode, sectionValue, provider, dayZero: true);
+            }
             if (numberFormatId == 14U && provider != null) {
                 var calendar = DateTimeFormatInfo.GetInstance(provider).Calendar;
                 if (date < calendar.MinSupportedDateTime || date > calendar.MaxSupportedDateTime) return null;

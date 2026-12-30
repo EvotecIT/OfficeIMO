@@ -125,6 +125,7 @@ namespace OfficeIMO.Excel {
 
             ExcelPartRef stylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartStyle);
             if (stylePart.IsNone) stylePart = chartPart.AddNewPart(ExcelPartKind.ChartStyle);
+            else ExcelChartStyleWriter.Remove(chartPart);
             PopulateChartStyle(stylePart, styleBytes);
             ExcelPartRef colorStylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartColorStyle);
             if (colorStylePart.IsNone) colorStylePart = chartPart.AddNewPart(ExcelPartKind.ChartColorStyle);

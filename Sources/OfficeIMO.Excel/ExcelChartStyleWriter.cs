@@ -18,8 +18,40 @@ namespace OfficeIMO.Excel {
         /// <summary>Formats the whole chart after a style was attached to it.</summary>
         internal static void Apply(ExcelPartRef chartPart) {
             if (!TryGetStyle(chartPart, out ChartStyleParts style)) return;
-            OfficeXmlNode space = chartPart.Root;
-            RemoveDefaultTheme(space);
+            RemoveDefaultTheme(chartPart.Root);
+            FormatChart(style, chartPart.Root);
+        }
+
+        /// <summary>
+        /// Removes the formatting that still is exactly what the attached style gives, before another style is attached.
+        /// Anything that differs was chosen by someone and stays.
+        /// </summary>
+        internal static void Remove(ExcelPartRef chartPart) {
+            if (!TryGetStyle(chartPart, out ChartStyleParts style)) return;
+            // The same chart with nothing but the formatting of the style.
+            OfficeXmlNode styled = chartPart.Root.Clone();
+            foreach (OfficeXmlNode look in styled.Descendants(C, "spPr").Concat(styled.Descendants(C, "txPr")).Concat(styled.Descendants(A, "bodyPr"))
+                .Concat(styled.Descendants(A, "defRPr")).Where(IsLook).ToList()) look.Remove();
+            FormatChart(style, styled);
+            RemoveSame(chartPart.Root, styled);
+
+            static bool IsLook(OfficeXmlNode node) => node.Is(C, "spPr") || node.Is(C, "txPr") ||
+                node.Is(A, "bodyPr") && node.Parent.Is(C, "rich") && IsTitle(node.Parent) ||
+                node.Is(A, "defRPr") && node.Parent.Parent.Parent.Is(C, "rich") && IsTitle(node.Parent.Parent.Parent);
+
+            static bool IsTitle(OfficeXmlNode rich) => rich.Parent.Parent.Is(C, "title");
+
+            static void RemoveSame(OfficeXmlNode stored, OfficeXmlNode styled) {
+                List<OfficeXmlNode> looks = styled.Children().ToList().Where(IsLook).ToList();
+                foreach (OfficeXmlNode child in stored.Children().ToList().Where(IsLook).ToList())
+                    if (looks.Any(look => look.LocalName == child.LocalName && look.OuterXmlText() == child.OuterXmlText())) child.Remove();
+                foreach ((OfficeXmlNode child, OfficeXmlNode other) in stored.Children().ToList().Where(node => !IsLook(node))
+                    .Zip(styled.Children().ToList().Where(node => !IsLook(node)), (child, other) => (child, other)).ToList())
+                    RemoveSame(child, other);
+            }
+        }
+
+        private static void FormatChart(ChartStyleParts style, OfficeXmlNode space) {
             FormatShape(style, space, "chartArea", CChartSpaceView.Order);
             if (space.Child(C, "txPr").IsNone) {
                 OfficeXmlNode text = space.New(C, "txPr").With(space.New(A, "bodyPr"), space.New(A, "lstStyle"));

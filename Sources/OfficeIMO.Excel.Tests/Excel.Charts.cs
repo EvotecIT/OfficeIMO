@@ -1784,6 +1784,25 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void Test_ExcelCharts_AnotherStylePresetReplacesTheLinesOfTheFirst() {
+            using var document = ExcelDocument.Create();
+            document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
+            var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });
+            ExcelChart chart = document.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
+            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("00B050"));
+
+            string Line(string color) => "<a:ln w=\"25400\"><a:solidFill><a:srgbClr val=\"" + color + "\"/></a:solidFill></a:ln>";
+            string Entry(string name, string color) => "<cs:" + name + "><cs:lnRef idx=\"0\"/><cs:fillRef idx=\"0\"/><cs:effectRef idx=\"0\"/><cs:fontRef idx=\"minor\"/><cs:spPr>" + Line(color) + "</cs:spPr></cs:" + name + ">";
+            string style = "<cs:chartStyle xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" id=\"900\">" +
+                Entry("categoryAxis", "C00000") + Entry("valueAxis", "0070C0") + "</cs:chartStyle>";
+            chart.ApplyStylePreset(new ExcelChartStylePreset(style, "<cs:colorStyle xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" meth=\"cycle\" id=\"10\"><a:schemeClr val=\"accent1\"/></cs:colorStyle>", 900, 10));
+
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            Assert.Equal(OfficeColor.Parse("C00000"), snapshot.Style!.CategoryAxisColor);
+            Assert.Equal(OfficeColor.Parse("00B050"), snapshot.Style.ValueAxisColor);
+        }
+
+        [Fact]
         public void Test_ExcelCharts_StoredAxisLinesAreDrawnAndEditedInPlace() {
             using var created = ExcelDocument.Create();
             var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });

@@ -144,9 +144,12 @@ namespace OfficeIMO.OpenXml.Internal {
             if (axis.IsNone) return layout;
             OfficeXmlNode chart = plot.Parent;
             NativeText text, category;
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
                 text = ReadTextOrApproximate(() => ReadNativeText(chart, axis, scheme), "value axis label");
-            } catch (NotSupportedException) when (tolerant) {
+            } catch (NotSupportedException exception) when (tolerant) {
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+                OfficeOpenXmlChartFidelityScope.Record("The value axis labels are drawn like those of the category axis: " + exception.Message);
                 return layout;
             }
             try {
@@ -159,9 +162,11 @@ namespace OfficeIMO.OpenXml.Internal {
             IOfficeChartPart? part = ChartPartOf(chart);
             OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
             bool horizontal = plot.Children(NsC, "barChart").ToList().Concat(plot.Children(NsC, "bar3DChart").ToList()).Any(bar => bar.ChildVal(NsC, "barDir") == "bar");
+            // Without a font of its own the axis follows the theme, not the category axis.
+            string? family = text.Family ?? (category.Family == null ? null : SchemeTypeface(scheme.Parent.Child(NsA, "fontScheme"), "minorFont"));
             return layout with {
                 ValueAxisText = new OfficeChartAxisText(horizontal, text.Color ?? OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap).Text,
-                    OfficeLength.Points(text.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize), text.Family, text.Style)
+                    OfficeLength.Points(text.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize), family, text.Style)
             };
         }
 

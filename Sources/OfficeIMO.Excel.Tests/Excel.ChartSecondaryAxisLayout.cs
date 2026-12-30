@@ -147,6 +147,37 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     }
 
     [Fact]
+    public void DeletedSecondaryValueAxis_InTheOtherDirectionKeepsThePowersOfALongLogarithmicAxis() {
+        using var document = ExcelDocument.Create();
+        var chart = document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Count", new[] { 1d, 1e40 }),
+                new OfficeSeries("Volume", new[] { 10d, 1e20 }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = EditChart(document, native => {
+            C.ValueAxis[] axes = native.Descendants<C.ValueAxis>().ToArray();
+            C.ValueAxis secondary = axes.Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            axes.Single(axis => axis != secondary).Scaling!.AddChild(new C.LogBase { Val = 10D }, true);
+            secondary.Scaling!.Orientation!.Val = C.OrientationValues.MaxMin;
+            secondary.GetFirstChild<C.Delete>()!.Val = true;
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(edited["Results"].Charts.Single().ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains("<text", svg);
+    }
+
+    [Fact]
+    public void ValueAxisText_OfARadarDoesNotReachTheCategories() {
+        using var document = ExcelDocument.Create();
+        var chart = document.AddSheet("Results").AddChart(OfficeChartType.Radar, new OfficeChartData(new[] { "Alpha", "Beta", "Gamma" },
+            new[] { new OfficeSeries("Count", new[] { 1d, 3d, 2d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        chart.SetValueAxisLabelTextStyle(OfficeLength.Points(16), color: OfficeColor.FromRgb(192, 0, 0));
+
+        string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Matches("<text[^>]*#C00000[^>]*>3<", svg);
+        Assert.DoesNotMatch("<text[^>]*#C00000[^>]*>(Alpha|Beta|Gamma)<", svg);
+    }
+
+    [Fact]
     public void SecondaryValueAxis_ResolvesLinkedNumberFormatFromItsWorksheetValues() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Results");

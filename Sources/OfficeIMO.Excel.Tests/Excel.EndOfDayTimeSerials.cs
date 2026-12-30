@@ -294,5 +294,20 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected, ExcelNumberFormatDisplay.FormatNumericText(serial, formatId, code, "0",
                 date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred, CultureInfo.GetCultureInfo(culture)));
         }
+
+        [Fact]
+        public void DayZeroUsesTheDateSeparatorOfTheProvider() {
+            var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+            culture.DateTimeFormat.ShortDatePattern = "yyyy/MM/dd";
+            culture.DateTimeFormat.DateSeparator = "-";
+            Assert.Equal(new[] { "1900-01-00", "1900-01-01" }, new[] { 0D, 1D }.Select(serial =>
+                ExcelNumberFormatDisplay.FormatNumericText(serial, 14U, "m/d/yyyy", "0", ExcelDateSystem.NineteenHundred, culture)));
+        }
+
+        [Fact]
+        public void ATimeOfDayStoredAsTextShowsDayZeroLikeItsFraction() {
+            Assert.True(ExcelIsoDateText.TryParseForDisplay("12:00:00", ExcelDateSystem.NineteenHundred, out DateTime date, out double serial));
+            Assert.Equal("1900-01-00 12:00", ExcelNumberFormatDisplay.FormatDateTimeText(date, 164U, "yyyy-mm-dd hh:mm", serial, ExcelDateSystem.NineteenHundred));
+        }
     }
 }

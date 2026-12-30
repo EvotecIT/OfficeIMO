@@ -946,6 +946,12 @@ public static partial class OfficeChartDrawingRenderer {
 
         public ValueRange WithPowerTicks(bool fromMax, double step) => this with { PowerTicks = true, PowersFromMax = fromMax, PowerStep = step };
 
+        /// <summary>The same axis in the opposite direction, whose values are plotted negated.</summary>
+        public ValueRange Mirror() => new(-Max, -Min, AutoMajorUnit, IsFixed, IsResolved) {
+            PowerTicks = PowerTicks, PowersFromMax = !PowersFromMax, PowerStep = PowerStep,
+            SingleValue = -SingleValue, MayStartAtZero = MayStartAtZero, TickOrigin = -TickOrigin
+        };
+
         public ValueRange AsFixed() => new(Min, Max, AutoMajorUnit, isFixed: true, IsResolved);
     }
 }

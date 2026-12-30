@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel {
                 uint numberFormatId = GetCellNumberFormatId(styleIndex, context);
                 string? formatCode = GetNumberFormatCode(numberFormatId, context);
                 if (!string.IsNullOrWhiteSpace(formatCode) && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)) {
-                    return ExcelNumberFormatDisplay.FormatDateTimeText(date, numberFormatId, formatCode!, serial) ?? raw;
+                    return ExcelNumberFormatDisplay.FormatDateTimeText(date, numberFormatId, formatCode!, serial, dateSystem) ?? raw;
                 }
             }
 

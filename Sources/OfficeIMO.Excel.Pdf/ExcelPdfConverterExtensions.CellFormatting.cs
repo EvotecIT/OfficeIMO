@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.Pdf {
                     formatCode, number < 0 ? 1 : number == 0 ? 2 : 0, number, out _);
                 if (ExcelNumberFormatDisplay.IsDateNumberFormat(style.NumberFormatId, section)
                     && !OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.HasElapsedTimeToken(section)) {
-                    return ExcelNumberFormatDisplay.FormatDateTimeText(date, style.NumberFormatId, formatCode, number, culture);
+                    return ExcelNumberFormatDisplay.FormatDateTimeText(date, style.NumberFormatId, formatCode, number, dateSystem, culture);
                 }
             } else if (!TryGetDouble(value, out number)) {
                 return null;
