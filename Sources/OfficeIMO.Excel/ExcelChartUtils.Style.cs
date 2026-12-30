@@ -125,6 +125,7 @@ namespace OfficeIMO.Excel {
 
             ExcelPartRef stylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartStyle);
             if (stylePart.IsNone) stylePart = chartPart.AddNewPart(ExcelPartKind.ChartStyle);
+            else ApplyChartStyleLines(chartPart, remove: true);
             PopulateChartStyle(stylePart, styleBytes);
             ExcelPartRef colorStylePart = chartPart.FirstPartOfKind(ExcelPartKind.ChartColorStyle);
             if (colorStylePart.IsNone) colorStylePart = chartPart.AddNewPart(ExcelPartKind.ChartColorStyle);
@@ -134,9 +135,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Writes the axis lines and gridlines of the attached chart style. Office only applies a style part when the
-        /// style is chosen in its interface; without stored lines it draws heavy black ones.
+        /// style is chosen in its interface; without stored lines it draws heavy black ones. Before another style is
+        /// attached, <paramref name="remove"/> takes away the lines that still are those of the current one.
         /// </summary>
-        private static void ApplyChartStyleLines(ExcelPartRef chartPart) {
+        private static void ApplyChartStyleLines(ExcelPartRef chartPart, bool remove = false) {
             OfficeXmlNode style = chartPart.FirstPartOfKind(ExcelPartKind.ChartStyle).Root;
             List<OfficeXmlNode> elements = chartPart.Root.Child(C, "chart").Child(C, "plotArea").Children().ToList();
             bool categories = elements.Any(element => element.NamespaceId == C && element.LocalName is "catAx" or "dateAx");
@@ -155,7 +157,9 @@ namespace OfficeIMO.Excel {
             }
 
             void Apply(OfficeXmlNode owner, string entry) {
-                if (owner.IsNone || owner.Child(C, "spPr").Exists) return;
+                if (owner.IsNone) return;
+                OfficeXmlNode stored = owner.Child(C, "spPr");
+                if (stored.Exists != remove) return;
                 OfficeXmlNode source = FindLocal(style, entry);
                 if (source.IsNone) return;
                 OfficeXmlNode line = FindLocal(source, "spPr").Child(A, "ln");
@@ -165,6 +169,10 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode properties = owner.New(C, "spPr");
                 if (line.Exists) properties.Append(line);
                 else properties.Append(properties.New(A, "ln")).Append(properties.New(A, "noFill"));
+                if (remove) {
+                    if (stored.OuterXmlText() == properties.OuterXmlText()) stored.Remove();
+                    return;
+                }
                 OfficeXmlNode text = owner.Child(C, "txPr");
                 if (text.IsNone) text = owner.Child(C, "crossAx");
                 owner.InsertBefore(properties, text);

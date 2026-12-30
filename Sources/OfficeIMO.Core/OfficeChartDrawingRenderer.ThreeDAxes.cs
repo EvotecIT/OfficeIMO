@@ -162,7 +162,7 @@ public static partial class OfficeChartDrawingRenderer {
             string? units = space.Horizontal ? layout.HorizontalAxisDisplayUnitLabel : layout.VerticalAxisDisplayUnitLabel;
             if (space.Horizontal) AddEdgeLabels(values, valueLabelsHigh ? -4D - GetAxisLabelBoxHeight(valueLayout) : 4D, labelEdge.Start, labelEdge.End, valueLayout, valueStyle);
             // Seen from above the values lie on top of each other.
-            else if (uprightLength > fontSize) AddSideLabels(values, GetOutward(labelSide, labelDepth), valueLayout, valueStyle);
+            else if (uprightLength > valueLayout.AxisLabelFontSize.ToPoints()) AddSideLabels(values, GetOutward(labelSide, labelDepth), valueLayout, valueStyle);
             if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
                 double unitWidth = MeasureAxisLabelWidth(units, valueLayout) + 4D;

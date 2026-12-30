@@ -278,6 +278,10 @@ public static partial class OfficeChartDrawingRenderer {
         double horizontalValueAxisLabelWidth = GetHorizontalValueAxisLabelWidth(axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults);
         double horizontalAxisTopLabelHeight = showHorizontalAxisLabels &&
             (horizontalAxisLabelsHigh || (barChart && hasSecondaryAxis && secondaryLook == null)) ? 15D : 0D;
+        // What value labels above the bars need beyond the room of 10-point ones.
+        double extraHighLabelHeight = barChart && horizontalAxisLabelsHigh && layout.ShowValueAxis
+            ? Math.Max(0D, GetAxisLabelBoxHeight(WithValueAxisText(layout, horizontal: true)) - 13D) : 0D;
+        if (horizontalAxisTopLabelHeight > 0D) horizontalAxisTopLabelHeight += extraHighLabelHeight;
         double extraSecondaryLabelHeight = GetExtraSecondaryLabelHeight(layout);
         if (barChart && secondaryLook != null && showSecondaryLabels && !secondaryLabelsLow)
             horizontalAxisTopLabelHeight = Math.Max(horizontalAxisTopLabelHeight, 15D + extraSecondaryLabelHeight + GetSecondaryUnitHeight(layout));
@@ -761,7 +765,7 @@ public static partial class OfficeChartDrawingRenderer {
                     drawing,
                     axisRange,
                     plotLeft,
-                    horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 4D,
+                    horizontalAxisLabelsHigh ? plotTop - 13D - extraHighLabelHeight : horizontalAxisLabelBaseY + 4D,
                     plotWidth,
                     horizontalValueAxisLabelWidth,
                     horizontalAxisLabelsHigh,
@@ -2361,20 +2365,20 @@ public static partial class OfficeChartDrawingRenderer {
 
         void AddValueLabels() {
             if (!layout.ShowValueAxisLabels) return;
-            style = WithValueAxisText(style, layout, horizontal: false);
-            layout = WithValueAxisText(layout, horizontal: false);
-            double labelHeight = GetAxisLabelBoxHeight(layout);
+            OfficeChartStyle valueStyle = WithValueAxisText(style, layout, horizontal: false);
+            OfficeChartLayout valueLayout = WithValueAxisText(layout, horizontal: false);
+            double labelHeight = GetAxisLabelBoxHeight(valueLayout);
             for (int ring = layout.PlotDetails is { OfficeAxisSteps: true } ? 0 : 1; ring <= rings; ring++) {
                 double tick = range.Min + (range.Max - range.Min) * ring / rings;
                 double y = centerY - radius * ring / rings - labelHeight / 2D;
                 AddChartText(drawing, FormatAxisLabel(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
-                    centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(),
-                    style.MutedTextColor, OfficeAlignment.Left, style,
-                    layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+                    centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, valueLayout.AxisLabelFontSize.ToPoints(),
+                    valueStyle.MutedTextColor, OfficeAlignment.Left, valueStyle,
+                    valueLayout.AxisTextFontFamily, valueLayout.AxisTextFontStyle);
             }
             // The display-unit label ("Thousands") sits above the outermost ring label.
             AddAxisDisplayUnitLabel(drawing, layout.VerticalAxisDisplayUnitLabel, centerX + RadarValueLabelInset,
-                centerY - radius - labelHeight * 1.5D - 2D, RadarDisplayUnitLabelWidth, style, layout, OfficeAlignment.Left);
+                centerY - radius - labelHeight * 1.5D - 2D, RadarDisplayUnitLabelWidth, valueStyle, valueLayout, OfficeAlignment.Left);
         }
     }
 

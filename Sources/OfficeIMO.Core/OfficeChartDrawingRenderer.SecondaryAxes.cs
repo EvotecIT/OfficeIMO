@@ -74,7 +74,7 @@ public static partial class OfficeChartDrawingRenderer {
     // The range of one axis group as the other one sees it. A deleted axis keeps its direction, and reversed values are plotted negated.
     private static ValueRange MirrorRange(ValueRange range, OfficeChartLayout layout, bool barChart) =>
         IsReversedValueAxis(layout, barChart) == (layout.SecondaryValueAxis?.IsReversed == true) ? range
-            : new ValueRange(-range.Max, -range.Min, range.AutoMajorUnit, range.IsFixed, range.IsResolved);
+            : range.Mirror();
 
     private static OfficeChartStyle GetSecondaryAxisStyle(OfficeChartStyle style, OfficeChartLayout layout) => layout.SecondaryValueAxis?.Look is not { } look ? style : style with {
         MutedTextColor = look.TextColor, ValueAxisColor = look.Line.Color, ValueAxisLineWidth = OfficeLength.Points(look.Line.Width), ValueAxisLineDashStyle = look.Line.DashStyle
