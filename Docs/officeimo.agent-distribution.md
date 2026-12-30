@@ -49,7 +49,7 @@ Local STDIO MCP plugins use OpenAI's [desktop-only submission route](https://dev
 
 Upload the qualified release ZIP through the documented local-MCP flow, resolve automated findings, submit for review, and publish the approved version from the portal. Verify the exact-name listing and a fresh desktop installation. Local execution limits which conversations can use the plugin.
 
-The current bundle doesn't meet these requirements as written: they ask for the server and its dependencies in the package, and this one downloads a pinned NuGet tool. One platform build of the tool is about 110 to 120 MB compressed and 270 MB unpacked. Ask the OpenAI representative whether the pinned download is acceptable before changing the package. Codex also doesn't pass `OFFICEIMO_MCP_ALLOWED_ROOTS` to a plugin's server, so a new user has to edit `config.toml` first.
+The current bundle doesn't meet these requirements as written: they ask for the server and its dependencies in the package, and this one downloads a pinned NuGet tool. One platform build of the tool is about 110 to 120 MB compressed and 270 MB unpacked. Ask the OpenAI representative whether the pinned download is acceptable before changing the package. A new user also has to set `OFFICEIMO_MCP_ALLOWED_ROOTS` before starting the client; Codex passes on only the variables listed under `mcpEnvironmentVariables` in `plugin.json`.
 
 A plugin without the MCP server doesn't need partner approval, but these skills depend on its tools. Local installation does not establish directory acceptance. A hosted HTTP server would require a separate deployment and file-access design decision.
 

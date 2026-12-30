@@ -160,12 +160,10 @@ public class PowerPointExtendedCharts {
         Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, chart.InspectImportedContent().Support);
         chart.UpdateData(snapshot.Data);
 
-        // Several series in one treemap are not drawn.
         var treemap = deck.AddSlide().AddChart(OfficeChartType.Treemap, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("One", new[] { 1d, 2d }), new OfficeSeries("Two", new[] { 3d, 4d }) }));
-        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, treemap.InspectImportedContent().Support);
-        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(treemap, out _, out var reason));
-        Assert.Contains("several series", reason);
+        Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, treemap.InspectImportedContent().Support);
+        Assert.True(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(treemap, out _, out _));
         var workbook = Assert.Single(chart.SharedChartPart.EmbeddedPackages(2));
         using var buffer = new MemoryStream();
         using (var stream = workbook.OpenRead()) stream.CopyTo(buffer);

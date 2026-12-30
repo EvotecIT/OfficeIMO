@@ -139,12 +139,12 @@ internal static partial class TableDetector {
         var trailing = new List<string>();
         var claimed = new List<PdfTextSpan>();
 
-        int headerStart = FindNumberTableHeader(rows, start, values, labelFrom);
-        if (headerStart < start) {
+        int headerStart = FindNumberTableHeader(rows, start, values, labelFrom, out int firstRow);
+        if (headerStart < firstRow) {
             var header = new string[values.Count + offset];
             for (int index = 0; index < header.Length; index++) header[index] = string.Empty;
             var headerNotes = new List<string>();
-            for (int index = headerStart; index < start; index++) {
+            for (int index = headerStart; index < firstRow; index++) {
                 claimed.Clear();
                 NumberPiece[] phrases = rows[index].GetPhrases().ToArray();
                 foreach (NumberPiece phrase in phrases) {
@@ -169,7 +169,7 @@ internal static partial class TableDetector {
             trailing.Add(string.Join(" ", headerNotes));
         }
 
-        for (int index = start; index < end; index++) {
+        for (int index = firstRow; index < end; index++) {
             NumberLine row = rows[index];
             var cells = new string[values.Count + offset];
             for (int cell = 0; cell < cells.Length; cell++) cells[cell] = string.Empty;
@@ -220,6 +220,15 @@ internal static partial class TableDetector {
             for (int index = 0; index < table.MutableRows.Count; index++)
                 table.MutableRows[index] = table.MutableRows[index].Append(trailing[index]).ToArray();
             table.MutableColumns.Add(new PdfStructuredTableColumn { From = right, To = Math.Max(right, sourceRuns.Max(static span => span.X + Math.Max(0D, span.Advance))) });
+        }
+        // Dots that lead from a year to its values are no column.
+        for (int column = table.MutableColumns.Count - 2; column > 0; column--) {
+            if (!table.MutableRows.Exists(row => IsDotLeader(row[column])) ||
+                !table.MutableRows.TrueForAll(row => row[column].Length == 0 || row[column].Length > 5 && IsDotLeader(row[column]))) continue;
+            table.MutableColumns[column - 1].To = table.MutableColumns[column].To;
+            table.MutableColumns.RemoveAt(column);
+            for (int row = 0; row < table.MutableRows.Count; row++)
+                table.MutableRows[row] = table.MutableRows[row].Where((_, cell) => cell != column).ToArray();
         }
         table.SourceRuns = sourceRuns.Distinct().ToArray();
         table.SourceLines = sourceLines;
@@ -279,8 +288,11 @@ internal static partial class TableDetector {
         }
     }
 
-    // Header lines are the ones right above the values whose phrases each stay over one column.
-    private static int FindNumberTableHeader(NumberLine[] rows, int start, List<NumberColumn> values, double labelFrom) {
+    // Header lines are the ones right above the values whose phrases each stay over one column. The heading of the first
+    // section can stand between them and is the first row then.
+    private static int FindNumberTableHeader(NumberLine[] rows, int start, List<NumberColumn> values, double labelFrom, out int firstRow) {
+        firstRow = start;
+        int section = -1;
         var named = new HashSet<int>();
         int header = start;
         double previousY = rows[start].Line.Y;
@@ -302,6 +314,12 @@ internal static partial class TableDetector {
                 hasLabel |= column < 0;
                 if (column >= 0 && IsNumberValue(phrase.Text) && !IsYear(phrase.Text)) numbers++;
             }
+            if (index == start - 1 && hasLabel && !fits && row.Pieces[row.Pieces.Count - 1].To <= values[0].From &&
+                row.Pieces[0].From >= labelFrom - row.FontSize && row.GetPhrases().Count() == 1) {
+                section = index;
+                previousY = row.Line.Y;
+                continue;
+            }
             // A labelled line of numbers is a row whose cells could not be placed, not a header.
             if (!fits || hasLabel && numbers * 2 >= used.Count) break;
             named.UnionWith(used);
@@ -309,7 +327,9 @@ internal static partial class TableDetector {
             previousY = row.Line.Y;
         }
         // A caption or a heading over a few columns names too little to be the header.
-        return named.Count * 2 >= values.Count ? header : start;
+        if (named.Count * 2 < values.Count) return start;
+        if (section >= 0) firstRow = section;
+        return header;
     }
 
     // The value column a header phrase belongs to, -1 for the label column, or -2 when it reaches over several.
@@ -367,7 +387,8 @@ internal static partial class TableDetector {
             }
             if (shared == 0) continue;
             bool moreDetailed = table.Columns.Count > existing.Columns.Count ||
-                table.Columns.Count == existing.Columns.Count && table.Rows.Count > existing.Rows.Count;
+                table.Columns.Count == existing.Columns.Count && (table.Rows.Count > existing.Rows.Count ||
+                    table.Rows.Count == existing.Rows.Count && PartsSignsFromAmounts(existing));
             // A table that already separates these columns stays, and so do tables with rows the numbers do not reach.
             if (!moreDetailed) return;
             replacedRuns += shared;
@@ -378,6 +399,15 @@ internal static partial class TableDetector {
         foreach (PdfStructuredTable existing in replaced) tables.Remove(existing);
         tables.Add(table);
     }
+
+    // "3.5% $" beside "3,740": the sign of an amount that stands in the next cell.
+    private static bool PartsSignsFromAmounts(PdfStructuredTable table) => table.Rows.Any(static row => {
+        for (int column = 0; column + 1 < row.Length; column++) {
+            if (row[column].Length > 1 && row[column][row[column].Length - 1] is ('$' or '\u20AC' or '\u00A3' or '\u00A5') &&
+                char.IsWhiteSpace(row[column][row[column].Length - 2]) && IsNumberValue(row[column + 1])) return true;
+        }
+        return false;
+    });
 
     private readonly struct NumberPiece {
         internal NumberPiece(string text, double from, double to) {
@@ -437,8 +467,10 @@ internal static partial class TableDetector {
             return pieces;
         }
 
-        // Dots between two numbers stand for a value that is not there; after a label they lead to the first number.
-        private bool IsEmptyMark(int index) => Pieces[index].Text.Length >= 3 && IsDotLeader(Pieces[index].Text) &&
+        // Dots between two numbers stand for a value that is not there; after a label they lead to the first number, also
+        // after one that is a number when enough others follow.
+        private bool IsEmptyMark(int index) => Pieces[index].Text.Length >= 3 && (index != 1 || Pieces[index].Text.Length <= 5 || Pieces.Count < 2 + MinimumNumberColumns) &&
+            IsDotLeader(Pieces[index].Text) &&
             (index + 1 == Pieces.Count || IsNumberValue(Pieces[index + 1].Text) || IsDotLeader(Pieces[index + 1].Text));
 
         internal TextLayoutEngine.TextLine Line { get; }

@@ -226,6 +226,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     // -60000000 sentinel for automatic axis-label rotation and a quarter turn on the title of a
     // vertical axis, which is how the shared renderer draws both.
     private static bool IsNeutralTextBodyAttribute(OfficeXmlAttribute attribute, OfficeXmlNode text) => attribute.LocalName switch {
+        // The unit of an axis is turned as it says, which its reader looks up.
+        "rot" or "vert" when !text.Ancestor(NsC, "dispUnitsLbl").IsNone => true,
         "rot" => attribute.Value is "0" or "-60000000" || attribute.Value == "-5400000" && IsVerticalAxisTitle(text),
         "vert" => attribute.Value == "horz",
         "wrap" => attribute.Value == "square" || attribute.Value == "none",

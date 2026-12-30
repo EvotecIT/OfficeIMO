@@ -20,6 +20,9 @@
   ],
   "extensions": {
     "com.openai": {
+      "mcpEnvironmentVariables": {
+        "officeimo": ["OFFICEIMO_MCP_ALLOWED_ROOTS", "DOTNET_ROOT"]
+      },
       "interface": {
         "displayName": "OfficeIMO Document Tools",
         "shortDescription": "Read and convert local files",

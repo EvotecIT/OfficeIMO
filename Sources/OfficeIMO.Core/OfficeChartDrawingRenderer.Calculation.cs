@@ -6,16 +6,22 @@ public static partial class OfficeChartDrawingRenderer {
     // Boxes, bins and automatic widths follow the PowerPoint exports of Sources/OfficeIMO.TestAssets/Documents/Charts/Office2016.
     private const int MaximumBins = 2000;
     private const double BoxShare = 0.92D, BoxCapShare = 0.3D, BoxMeanSize = 6D, BoxPointSize = 2.86D;
+    // The distance between the columns of a bin or name, in percent of a column.
+    private const int BinColumnDistance = 21;
 
     /// <summary>
     /// Turns the stored values of a funnel, histogram, Pareto or box and whisker chart into bars, a line or boxes, so axes,
-    /// labels and legends need no special cases. A funnel without a calculation, a treemap and a sunburst chart are drawn on their own.
+    /// labels and legends need no special cases. A single funnel without a calculation, a treemap and a sunburst chart are drawn on their own.
     /// </summary>
     private static OfficeChartSnapshot ApplyCalculation(OfficeChartSnapshot snapshot) {
         OfficeChartCalculation? calculation = snapshot.Layout.PlotDetails?.Calculation;
         if (calculation == null) {
-            if (IsHierarchyChart(snapshot.ChartType) && snapshot.Data.Series.Count > 1)
-                ReportRenderApproximation(snapshot.Name, "Only the first series of a " + snapshot.ChartType.ToString().ToLowerInvariant() + " chart is drawn.");
+            // One funnel keeps its slanted stages. Several lie over each other as in Office.
+            if (snapshot.ChartType == OfficeChartType.Funnel && snapshot.Data.Series.Count > 1)
+                return CreateFunnelBars(snapshot with { Style = snapshot.Style with { ShowGridlines = false } }, snapshot.Layout with {
+                    BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false, BarGapWidthPercent = GapOr(snapshot.Layout, 6), ReverseCategoryAxis = true,
+                    DataLabelPosition = OfficeChartDataLabelPosition.Center, ShowValueAxis = false, ShowCategoryAxisLine = false, PlotDetails = snapshot.Layout.PlotDetails ?? new OfficeChartPlotDetails()
+                });
             if (snapshot.ChartType is not (OfficeChartType.Histogram or OfficeChartType.Pareto or OfficeChartType.BoxWhisker)) return snapshot;
             calculation = new OfficeChartCalculation(snapshot.ChartType) {
                 Binning = snapshot.ChartType == OfficeChartType.Histogram ? new OfficeChartBinning() : null
@@ -25,11 +31,6 @@ public static partial class OfficeChartDrawingRenderer {
             });
         }
         if (snapshot.Data.Series.Count == 0) return snapshot;
-        // The second series of a Pareto chart can be its line, which is calculated.
-        int drawn = calculation.Kind == OfficeChartType.BoxWhisker ? snapshot.Data.Series.Count
-            : calculation.Kind == OfficeChartType.Pareto && snapshot.Data.Series.Count > 1 && snapshot.Data.Series[1].ChartType == OfficeChartType.Line ? 2 : 1;
-        if (snapshot.Data.Series.Count > drawn)
-            ReportRenderApproximation(snapshot.Name, "Only the first series of a " + calculation.Kind.ToString().ToLowerInvariant() + " chart is drawn.");
         OfficeChartLayout layout = snapshot.Layout with {
             BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false,
             PlotDetails = (snapshot.Layout.PlotDetails ?? new OfficeChartPlotDetails()) with { Calculation = null }
@@ -61,46 +62,75 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             } : replacement;
 
-    // Bars on an axis without a line of its own, each as far from the left as from the right.
+    // Bars on an axis without a line of its own, each as far from the left as from the right. Several series lie over each other,
+    // and the largest value of each fills the plot.
     private static OfficeChartSnapshot CreateFunnelBars(OfficeChartSnapshot snapshot, OfficeChartLayout layout) {
-        OfficeSeries stages = snapshot.Data.Series[0];
-        double[] values = stages.Values.Select(value => IsFiniteChartValue(value) && value > 0D ? value : double.NaN).ToArray();
-        double widest = values.Where(IsFiniteChartValue).DefaultIfEmpty(1D).Max();
-        double[] starts = values.Select(value => IsFiniteChartValue(value) ? (widest - value) / 2D : 0D).ToArray();
+        double widest = 0D;
+        var series = new List<OfficeSeries>(snapshot.Data.Series.Count);
+        foreach (OfficeSeries stages in snapshot.Data.Series) {
+            double[] values = stages.Values.Select(value => IsFiniteChartValue(value) && value > 0D ? value : double.NaN).ToArray();
+            double largest = values.Where(IsFiniteChartValue).DefaultIfEmpty(1D).Max();
+            if (series.Count == 0) widest = largest;
+            double[] sizes = series.Count == 0 ? values : values.Select(value => value / largest * widest).ToArray();
+            series.Add(stages.WithStackedSteps(sizes, sizes.Select(size => IsFiniteChartValue(size) ? (widest - size) / 2D : 0D).ToArray(), values, OfficeChartType.BarStacked));
+        }
         layout = layout with {
             BarOverlapPercent = 100, HorizontalAxisMinimum = 0D, HorizontalAxisMaximum = widest, HorizontalAxisMajorUnit = null, HorizontalAxisMinorUnit = null,
             HorizontalAxisLogBase = null, ReverseHorizontalValueAxis = false, PlotDetails = layout.PlotDetails! with { FitsLabelsInBars = true }
         };
-        return snapshot.WithLayout(layout).WithData(OfficeChartType.BarStacked, new OfficeChartData(snapshot.Data.Categories,
-            new[] { stages.WithStackedSteps(values, starts, values, OfficeChartType.BarStacked) }));
+        return snapshot.WithLayout(layout).WithData(OfficeChartType.BarStacked, new OfficeChartData(snapshot.Data.Categories, series));
     }
 
     private static OfficeChartSnapshot CreateBins(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartCalculation calculation) {
-        OfficeSeries source = snapshot.Data.Series[0];
-        List<(string Name, double Value)> columns = calculation.Binning is { } binning
-            ? CountValues(source, binning, layout, snapshot.Name) : AddUpNames(snapshot.Data.Categories, source.Values);
         bool pareto = calculation.Kind == OfficeChartType.Pareto;
-        if (pareto) columns = columns.Where(column => column.Value >= 0D).OrderByDescending(column => column.Value).ToList();
-        if (columns.Count == 0) columns.Add((string.Empty, double.NaN));
-        var series = new List<OfficeSeries> {
-            source.WithCalculatedValues(columns.Select(column => column.Value).ToArray(), keepFormat: calculation.Binning == null) with {
-                ChartType = OfficeChartType.ColumnClustered, AxisGroup = OfficeChartAxisGroup.Primary
-            }
-        };
-        if (pareto) {
-            OfficeSeries line = (snapshot.Data.Series.Count > 1 && snapshot.Data.Series[1].ChartType == OfficeChartType.Line ? snapshot.Data.Series[1] : calculation.Line) ??
-                new OfficeSeries(string.Empty, new[] { 0D }) { Color = GetSeriesColor(snapshot.Style, 1) };
-            // Shares of the largest value keep the sum finite.
-            double largest = columns.Max(column => column.Value), sum = 0D;
-            double total = largest > 0D ? columns.Sum(column => column.Value / largest) : 0D;
-            series.Add(line.WithCalculatedValues(columns.Select(column => total > 0D ? Math.Min(1D, (sum += column.Value / largest) / total) : double.NaN).ToArray(), keepFormat: false) with {
-                ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary, ShowInLegend = false, ShowMarkers = false, PointStyles = null
+        // The lines of a Pareto chart are calculated, so only their look counts.
+        bool IsLine(OfficeSeries item, int index) => pareto && index > 0 && item.ChartType == OfficeChartType.Line;
+        List<OfficeSeries> sources = snapshot.Data.Series.Where((item, index) => !IsLine(item, index)).ToList();
+        IReadOnlyList<OfficeSeries> looks = snapshot.Data.Series.Where(IsLine).ToList();
+        if (looks.Count == 0) looks = calculation.Lines ?? looks;
+        // Every series has columns of its own. They stand beside each other by position, under the names of the first.
+        List<List<(string Name, double Value)>> columns = sources.Select((source, index) => {
+            List<(string Name, double Value)> own = calculation.Binning is { } binning
+                ? CountValues(source, binning, layout, snapshot.Name) : AddUpNames(calculation.Names.TryGetValue(index, out OfficeChartSeriesNames? given) ? given.Names : snapshot.Data.Categories, TrimEnd(source.Values, index == 0 ? snapshot.Data.Categories : null));
+            return pareto ? own.Where(column => column.Value >= 0D).OrderByDescending(column => column.Value).ToList() : own;
+        }).ToList();
+        int count = Math.Max(1, columns.Max(own => own.Count));
+        string[] names = Enumerable.Range(0, count).Select(index => index < columns[0].Count ? columns[0][index].Name
+            : calculation.Binning != null && columns[0].Count > 0 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty).ToArray();
+        double[] Fill(IEnumerable<double> values) {
+            double[] filled = values.ToArray();
+            return filled.Concat(Enumerable.Repeat(double.NaN, count - filled.Length)).ToArray();
+        }
+        var series = new List<OfficeSeries>();
+        for (int index = 0; index < sources.Count; index++)
+            series.Add(sources[index].WithCalculatedValues(Fill(columns[index].Select(column => column.Value)), keepFormat: calculation.Binning == null) with {
+                ChartType = OfficeChartType.ColumnClustered, AxisGroup = OfficeChartAxisGroup.Primary,
+                Color = sources[index].Color ?? (pareto && index > 0 ? GetSeriesColor(snapshot.Style, 2 * index) : null)
             });
+        if (sources.Count > 1) {
+            // The gap is measured in the room of all columns of a name instead of in one column.
+            double room = sources.Count + (sources.Count - 1) * BinColumnDistance / 100D;
+            layout = layout with { BarGapWidthPercent = (int)Math.Min(500D, Math.Round(layout.BarGapWidthPercent * room)), BarOverlapPercent = -BinColumnDistance };
+        }
+        if (pareto) {
+            for (int index = 0; index < sources.Count; index++) {
+                OfficeSeries line = index < looks.Count ? looks[index] : new OfficeSeries(string.Empty, new[] { 0D }) { Color = GetSeriesColor(snapshot.Style, 2 * index + 1) };
+                // Shares of the largest value keep the sum finite.
+                double largest = columns[index].Select(column => column.Value).DefaultIfEmpty(0D).Max(), sum = 0D;
+                double total = largest > 0D ? columns[index].Sum(column => column.Value / largest) : 0D;
+                series.Add(line.WithCalculatedValues(Fill(columns[index].Select(column => total > 0D ? Math.Min(1D, (sum += column.Value / largest) / total) : double.NaN)), keepFormat: false) with {
+                    ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary, ShowInLegend = false, ShowMarkers = false, PointStyles = null
+                });
+            }
             layout = layout with { SecondaryValueAxis = layout.SecondaryValueAxis ?? new OfficeChartValueAxisLayout(0D, 1D, 0.1D, numberFormat: "0%") };
         }
         layout = layout with { PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null } };
-        return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(columns.Select(column => column.Name).ToArray(), series));
+        return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
     }
+
+    // A shorter series has no columns past its end; the first one keeps those with a name.
+    private static List<double> TrimEnd(IReadOnlyList<double> values, IReadOnlyList<string>? names) =>
+        values.Take(Enumerable.Range(1, values.Count).LastOrDefault(length => IsFiniteChartValue(values[length - 1]) || names != null && length <= names.Count && names[length - 1].Length > 0)).ToList();
 
     /// <summary>The sums of the values with equal names, in the order the names first appear.</summary>
     private static List<(string Name, double Value)> AddUpNames(IReadOnlyList<string> names, IReadOnlyList<double> values) {
@@ -223,7 +253,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
         // The gap is measured in the room of all boxes of a name instead of in one box.
         layout = layout with {
-            BarGapWidthPercent = Math.Min(500, layout.BarGapWidthPercent * series.Count), BarOverlapPercent = 0, ShowDataLabels = false,
+            BarGapWidthPercent = Math.Min(500, layout.BarGapWidthPercent * series.Count), BarOverlapPercent = 0,
             PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null }
         };
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
@@ -268,6 +298,35 @@ public static partial class OfficeChartDrawingRenderer {
         }
         rectangle = new OfficeChartPointPlacement(left, top, width, Math.Max(0.01D, bottom - top), string.Empty, string.Empty, null, box.Median);
         return new OfficePoint(center, mean);
+    }
+
+    /// <summary>Labels every number of a box at its end of the line, mark or point: at the right unless another side is stored.</summary>
+    private static void AddBoxLabels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartStyle style, string category, OfficeSeries series,
+        OfficeColor color, OfficeChartBox box, double center, double width, Func<double, double> toY, ChartPlotBounds plot, int seriesIndex, int categoryIndex) {
+        if (!ShouldShowDataLabel(layout, seriesIndex, categoryIndex)) return;
+        category = FormatOfficeLabelCategory(layout, category, series, categoryIndex);
+        // A label that made room for another one would seem to belong to another line of the box.
+        layout = layout with { PreventLabelOverlap = false };
+        foreach (double end in new[] { box.Low, box.High }) Add(end, width * BoxCapShare / 2D, 0D);
+        foreach (double edge in new[] { box.FirstQuartile, box.Median, box.ThirdQuartile }) Add(edge, width / 2D, 0D);
+        if (box.Settings.MeanMarker) Add(box.Mean, BoxMeanSize / 2D, BoxMeanSize / 2D);
+        foreach (double point in box.Points) Add(point, BoxPointSize / 2D, BoxPointSize / 2D);
+
+        void Add(double value, double halfWidth, double halfHeight) {
+            double y = toY(value);
+            if (y < plot.Top - 0.01D || y > plot.Top + plot.Height + 0.01D ||
+                CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, categoryIndex, category, color, OfficeChartType.ColumnClustered, value: value) is not { } label) return;
+            // The text itself touches what it labels.
+            double beside = halfWidth - OfficeLabelSideInset, above = halfHeight - OfficeLabelTopInset;
+            (double left, double top) = label.Layout.DataLabelPosition switch {
+                OfficeChartDataLabelPosition.Left => (center - beside - label.Width, y - label.Height / 2D),
+                OfficeChartDataLabelPosition.Top => (center - label.Width / 2D, y - above - label.Height),
+                OfficeChartDataLabelPosition.Bottom => (center - label.Width / 2D, y + above),
+                OfficeChartDataLabelPosition.Center => (center - label.Width / 2D, y - label.Height / 2D),
+                _ => (center + beside, y - label.Height / 2D)
+            };
+            PlaceOfficeLabel(drawing, label, left, top, new OfficePoint(center, y));
+        }
     }
 
     private static void AddBoxLine(OfficeDrawing drawing, double x1, double y1, double x2, double y2, OfficeColor color, OfficeChartPointStyle? style) {

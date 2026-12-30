@@ -203,8 +203,8 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>The bins of a histogram or Pareto chart; null when the values of equal names are added up instead.</summary>
     internal OfficeChartBinning? Binning { get; init; }
 
-    /// <summary>The look of the cumulative line of a Pareto chart.</summary>
-    internal OfficeSeries? Line { get; init; }
+    /// <summary>The look of the cumulative line of each series of a Pareto chart.</summary>
+    internal IReadOnlyList<OfficeSeries>? Lines { get; init; }
 
     /// <summary>What each series of a box and whisker chart shows.</summary>
     internal IReadOnlyList<OfficeChartBoxSettings>? Boxes { get; init; }
@@ -215,9 +215,14 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>Whether a box and whisker chart has no names, so all values of a series belong to one box.</summary>
     internal bool Unnamed { get; init; }
 
-    /// <summary>The nodes of a treemap or sunburst chart; null for charts made directly, whose names have one level.</summary>
-    internal OfficeChartHierarchyLook? Hierarchy { get; init; }
+    /// <summary>The nodes of each series of a treemap or sunburst chart; null for charts made directly, whose names have one level.</summary>
+    internal IReadOnlyList<OfficeChartHierarchyLook>? Hierarchies { get; init; }
+
+    /// <summary>The names of the series, by position, whose values are grouped by other names than those of the first.</summary>
+    internal IReadOnlyDictionary<int, OfficeChartSeriesNames> Names { get; init; } = new Dictionary<int, OfficeChartSeriesNames>();
 }
+
+internal sealed record OfficeChartSeriesNames(IReadOnlyList<string> Names, OfficeChartCategoryLevels? Levels);
 
 /// <summary>What a file says about the names of a treemap or sunburst chart. A node is counted with those before it, a group before its members.</summary>
 internal sealed record OfficeChartHierarchyLook(OfficeChartParentLabels ParentLabels, IReadOnlyDictionary<int, OfficeChartPointStyle> Styles) {

@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "The report of `OfficeRasterImage.Save` and `OfficeRasterFrames.Save` now names the lost depth when the loaded picture had more than eight bits per channel, also after resizing and other edits. The `content-approximated` warning makes `HasLoss` true for such a report; the picture is still saved. 16-bit PNG and TIFF pictures with an embedded color profile are drawn and exported with more exact colors.",
+  "pr": 5210
+}

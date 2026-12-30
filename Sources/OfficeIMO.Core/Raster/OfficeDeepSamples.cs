@@ -29,7 +29,14 @@ internal sealed class OfficeDeepSamples {
     }
 
     internal static string ReducedMessage(int sourceBits) =>
-        "The picture has " + sourceBits.ToString(System.Globalization.CultureInfo.InvariantCulture) + " bits per channel and was saved with 8.";
+        "The picture has " + sourceBits.ToString(System.Globalization.CultureInfo.InvariantCulture) + " bits per channel and was reduced to 8.";
+
+    /// <summary>Adds the lost depth to the report of a saved picture. Black and white output, which nobody asks for to keep colors, has no such finding.</summary>
+    internal static void ReportReduction(OfficeIMO.Core.Internal.OfficeSaveReport report, int sourceBits, OfficeImageExportFormat format) {
+        if (sourceBits > 8 && format != OfficeImageExportFormat.Pbm)
+            report.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentApproximated, OfficeDiagnosticSeverity.Warning, ReducedMessage(sourceBits),
+                format: "OfficeIMO.Drawing", lossKind: OfficeConversionLossKind.Approximation));
+    }
 
     /// <summary>Rounds a 16-bit sample to eight bits.</summary>
     internal static byte ToByte(int sample) => (byte)((sample + 128) / 257);

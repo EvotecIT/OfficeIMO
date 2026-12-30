@@ -216,6 +216,36 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Equal("a、b\U000289C0", PdfDocument.Load(pdf).Read().Text.Trim());
     }
 
+    private const string OneByteCodesAsCids = "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> def\n" +
+        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n1 begincidrange\n<00> <FF> 0\nendcidrange";
+
+    // Some producers rewrite a simple font as a composite one that keeps its one-byte codes and names no text for them.
+    [Theory]
+    [InlineData("/TestCid", true, true)]
+    [InlineData("/TestCid", false, false)]
+    // The codes of a symbol font are no letters.
+    [InlineData("/Symbol1", true, false)]
+    public void OneByteCodesOfARewrittenSimpleFontReadAsWinAnsi(string fontName, bool useWinAnsiFallback, bool readable) {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        byte[] pdf = BuildCompositePdf(OneByteCodesAsCids, "Identity", "546F74616C3A2037", embeddedEncoding: true,
+            descendantSubtype: "CIDFontType2", fontProgram: font, cidToGlyphMap: new byte[512]);
+        Encoding bytes = Encoding.GetEncoding("ISO-8859-1");
+        pdf = bytes.GetBytes(bytes.GetString(pdf).Replace("/TestCid", fontName));
+        using PdfDocument document = PdfDocument.Load(pdf, new PdfLoadOptions { UseWinAnsiFallback = useWinAnsiFallback });
+
+        if (readable) Assert.Equal("Total: 7", document.Read().Text.Trim());
+        else Assert.Throws<PdfUnsupportedTextMappingException>(() => document.Read());
+    }
+
+    [Fact]
+    public void TabLeftOutOfAToUnicodeMapReadsAsASpace() {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        byte[] pdf = BuildCompositePdf(OneByteCodesAsCids, "Identity", "610962", toUnicode: "2 beginbfchar\n<61> <0061>\n<62> <0062>\nendbfchar", embeddedEncoding: true,
+            descendantSubtype: "CIDFontType2", fontProgram: font, cidToGlyphMap: new byte[512]);
+
+        Assert.Equal("a b", PdfDocument.Load(pdf).Read().Text.Trim());
+    }
+
     [Fact]
     public void EmbeddedEncodingResolvesAShortOverrideOnlyAfterTheLongCodeFails() {
         const string encoding = "/CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 0 >> def\n" +

@@ -92,10 +92,11 @@ internal static class OfficeOpenXmlChartExReader {
         List<XElement> stored = ShownSeries(Parse(chartSpace), stored: !cells);
         OfficeChartType type = ReadType(stored) ?? snapshot.ChartType;
         IReadOnlyList<OfficeSeries> all = snapshot.Data.Series;
-        if (type == OfficeChartType.Pareto && all.Count > 1 && snapshot.Layout.PlotDetails is { Calculation: { } calculation } details) {
-            // The line is calculated from the columns, so only its look is kept.
-            snapshot = snapshot.WithLayout(snapshot.Layout with { PlotDetails = details with { Calculation = calculation with { Line = all[1] } } });
-            all = new[] { all[0] };
+        stored.RemoveAll(IsParetoLine);
+        if (type == OfficeChartType.Pareto && all.Count > stored.Count && snapshot.Layout.PlotDetails is { Calculation: { } calculation } details) {
+            // The lines come after the columns they are calculated from, so only their look is kept.
+            snapshot = snapshot.WithLayout(snapshot.Layout with { PlotDetails = details with { Calculation = calculation with { Lines = all.Skip(stored.Count).ToArray() } } });
+            all = all.Take(stored.Count).ToArray();
         }
         return snapshot.WithData(type, new OfficeChartData(snapshot.Data.Categories, all.Select((series, index) =>
             (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" } &&
@@ -145,7 +146,9 @@ internal static class OfficeOpenXmlChartExReader {
         double? Number(string name) => bins.Attribute(name) is string text ? double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) : null;
         return new OfficeChartCalculation(type) {
             Unnamed = kind.Attribute("unnamed") == "1",
-            Hierarchy = type is OfficeChartType.Treemap or OfficeChartType.Sunburst ? ReadHierarchy(plot, kind, entries, scheme) : null,
+            Names = entries.Where(entry => entry.LocalName == "names").ToDictionary(names => names.IntAttr("idx") ?? 0, names => new OfficeChartSeriesNames(
+                OfficeOpenXmlChartCacheReader.ReadCachedStrings(names.FirstChild, MaximumPoints), OfficeOpenXmlChartCategoryDetails.ReadLevels(default, names.FirstChild))),
+            Hierarchies = type is OfficeChartType.Treemap or OfficeChartType.Sunburst ? ReadHierarchies(plot, entries, scheme) : null,
             BoxLines = entries.Where(entry => entry.LocalName == "look").Select(look => OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) ?? new OfficeChartPointStyle()).ToArray(),
             Binning = bins.IsNone ? null : new OfficeChartBinning(Number("width"), (int?)Number("count"), bins.Attribute("left") == "1", Number("underflow"), Number("overflow")),
             Boxes = entries.Where(entry => entry.LocalName == "box").Select(box => new OfficeChartBoxSettings(box.Attribute("inclusive") == "1",
@@ -153,7 +156,24 @@ internal static class OfficeOpenXmlChartExReader {
         };
     }
 
-    private static OfficeChartHierarchyLook ReadHierarchy(OfficeXmlNode plot, OfficeXmlNode kind, List<OfficeXmlNode> entries, OfficeXmlNode scheme) {
+    private static OfficeChartHierarchyLook[] ReadHierarchies(OfficeXmlNode plot, List<OfficeXmlNode> entries, OfficeXmlNode scheme) {
+        OfficeXmlNode colorMap = OfficeOpenXmlChartTextReader.ChartPartOf(plot.Parent) is { } part ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part) : default;
+        OfficeColor? Color(OfficeXmlNode entry) => OfficeOpenXmlThemeColorResolver.ResolveColor(entry.FirstChild, scheme, colorMap: colorMap);
+        List<OfficeColor?> colors = entries.Where(entry => entry.LocalName == "color").Select(Color).ToList();
+        if (colors.Contains(null)) throw new NotSupportedException("The automatic colours of the chart cannot be resolved.");
+        OfficeColor[] shared = colors.Select(color => color!.Value).ToArray();
+        return entries.Where(entry => entry.LocalName == "series").Select(series => {
+            List<OfficeXmlNode> own = series.Children().ToList();
+            return new OfficeChartHierarchyLook(series.Attribute("parents") switch {
+                "none" => OfficeChartParentLabels.None, "banner" => OfficeChartParentLabels.Banner, _ => OfficeChartParentLabels.Overlapping
+            }, ReadNodeStyles(own, scheme)) {
+                Colors = series.Attribute("filled") == "1" ? Array.Empty<OfficeColor>() : shared,
+                DarkText = own.Where(entry => entry.LocalName == "dark").Select(Color).FirstOrDefault()
+            };
+        }).ToArray();
+    }
+
+    private static Dictionary<int, OfficeChartPointStyle> ReadNodeStyles(List<OfficeXmlNode> entries, OfficeXmlNode scheme) {
         var styles = new Dictionary<int, OfficeChartPointStyle>();
         foreach (OfficeXmlNode point in entries.Where(entry => entry.LocalName == "point")) {
             OfficeXmlNode look = point.FirstChild;
@@ -161,16 +181,7 @@ internal static class OfficeOpenXmlChartExReader {
                 OfficeOpenXmlChartFidelityScope.Record("Some fills, lines or effects of single names are not drawn as stored.");
             if (point.IntAttr("idx") is int index && OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) is { } style) styles[index] = style;
         }
-        OfficeXmlNode colorMap = OfficeOpenXmlChartTextReader.ChartPartOf(plot.Parent) is { } part ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part) : default;
-        OfficeColor? Color(OfficeXmlNode entry) => OfficeOpenXmlThemeColorResolver.ResolveColor(entry.FirstChild, scheme, colorMap: colorMap);
-        List<OfficeColor?> colors = entries.Where(entry => entry.LocalName == "color").Select(Color).ToList();
-        if (colors.Contains(null)) throw new NotSupportedException("The automatic colours of the chart cannot be resolved.");
-        return new OfficeChartHierarchyLook(kind.Attribute("parents") switch {
-            "none" => OfficeChartParentLabels.None, "banner" => OfficeChartParentLabels.Banner, _ => OfficeChartParentLabels.Overlapping
-        }, styles) {
-            Colors = colors.Select(color => color!.Value).ToArray(),
-            DarkText = entries.Where(entry => entry.LocalName == "dark").Select(Color).FirstOrDefault()
-        };
+        return styles;
     }
 
     // Only a chart restated here has notes; the same extension in a file means nothing.
@@ -260,10 +271,9 @@ internal static class OfficeOpenXmlChartExReader {
             RecordLeftOut(space);
             string own = OfficeOpenXmlChartExWriter.Layout(_type);
             XElement? line = _type == OfficeChartType.Pareto ? series.Find(IsParetoLine) : null;
-            List<XElement> data = series.Where(item => item != line).ToList();
+            List<XElement> data = series.Where(item => line == null || !IsParetoLine(item)).ToList();
+            if (data.Count == 0) throw new NotSupportedException("The chart has no series of a type that is drawn.");
             if (data.Any(item => Attribute(item, "layoutId") != own)) throw new NotSupportedException("The chart mixes series of several types.");
-            if (data.Count > 1 && _type is not (OfficeChartType.Waterfall or OfficeChartType.BoxWhisker))
-                throw new NotSupportedException("The chart has several series that are drawn over each other.");
             List<XElement> scales = plot.Elements(Cx + "axis").Where(axis => axis.Element(Cx + "valScaling") != null).ToList();
             // A series names its axes; the order of the axes only counts where it does not.
             XElement? Scale(XElement item) => scales.Find(axis => item.Elements(Cx + "axisId").Any(id => Attribute(id, "val") is string named && named == Attribute(axis, "id")));
@@ -278,8 +288,9 @@ internal static class OfficeOpenXmlChartExReader {
             var note = new XElement(C + "ext", new XAttribute("uri", NoteUri));
             XElement? connector = null;
             if (!waterfall) AddCalculation(note, space, data);
+            RecordShared(data);
             for (int index = 0; index < data.Count; index++) {
-                bars.Add(RestateSeries(space, data[index], index, out XElement totals));
+                bars.Add(RestateSeries(space, data[index], index, series.IndexOf(data[index]), out XElement totals));
                 if (!waterfall) continue;
                 note.Add(totals);
                 XElement layout = data[index].Element(Cx + "layoutPr") ?? new XElement(Cx + "layoutPr");
@@ -293,12 +304,13 @@ internal static class OfficeOpenXmlChartExReader {
                 if (!XNode.DeepEquals(connector, joined))
                     OfficeOpenXmlChartFidelityScope.Record("The connector lines of all series are drawn like those of the first.");
             }
+            if (data.Count > 1 && !waterfall && _type != OfficeChartType.BoxWhisker) ShareNames(note, bars.Elements(C + "ser").ToList());
             string gap = Attribute(categories?.Element(Cx + "catScaling"), "gapWidth") ?? "0.5";
             bars.Add(Val("gapWidth", Text((int)Math.Round(Math.Max(0D, Math.Min(5D, Number(gap) ?? 0.5D)) * 100D))), Val("overlap", waterfall || funnel ? "100" : "0"));
             if (connector != null) bars.Add(new XElement(C + "serLines", new XElement(C + "spPr", connector)));
             bars.Add(Val("axId", "1"), Val("axId", "2"));
 
-            XElement? lines = line == null ? null : RestateLine(line, bars.Element(C + "ser")!);
+            XElement? lines = line == null ? null : RestateLines(series, data, region.Elements(Cx + "series").ToList(), bars.Elements(C + "ser").ToList());
             XElement? heading = RestateTitle(chart.Element(Cx + "title"), "title", 1400, "Chart Title");
             return new XElement(C + "chartSpace", new XAttribute(XNamespace.Xmlns + "c", C), new XAttribute(XNamespace.Xmlns + "a", A),
                 Rename(space.Element(Cx + "clrMapOvr"), C + "clrMapOvr"),
@@ -325,6 +337,7 @@ internal static class OfficeOpenXmlChartExReader {
             ["dataPt"] = "idx spPr",
             ["dataLabels"] = "pos numFmt spPr txPr visibility separator dataLabel dataLabelHidden",
             ["dataLabel"] = "idx pos numFmt spPr txPr visibility separator",
+            ["dataLabelHidden"] = "idx",
             ["visibility"] = "connectorLines meanLine meanMarker nonoutliers outliers seriesName categoryName value",
             ["layoutPr"] = "visibility subtotals binning aggregation statistics parentLabelLayout",
             ["parentLabelLayout"] = "val",
@@ -365,7 +378,39 @@ internal static class OfficeOpenXmlChartExReader {
             if (name == "series" && IsParetoLine(element))
                 foreach (string left in new[] { "dataPt", "dataLabels", "layoutPr" })
                     if (element.Element(Cx + left) != null) RecordSetting("paretoLine", left);
-            if (name == "dataLabels" && _type == OfficeChartType.BoxWhisker) OfficeOpenXmlChartFidelityScope.Record("The data labels of box and whisker charts are not drawn.");
+            // Their numbers count every value of every box with its quartiles.
+            if (_type == OfficeChartType.BoxWhisker && name is "dataLabel" or "dataLabelHidden")
+                OfficeOpenXmlChartFidelityScope.Record("Single data labels of box and whisker charts are drawn like the others.");
+        }
+
+        // Office names the points of every series like those of the first, and the classic readers take series of one length only.
+        private void ShareNames(XElement note, List<XElement> series) {
+            XElement? names = series[0].Element(C + "cat");
+            int size = names == null ? 0 : names.Descendants(C + "v").Sum(text => CountPoints(text.Value));
+            foreach (XElement item in series.Skip(1)) {
+                XElement? own = item.Element(C + "cat");
+                own?.Remove();
+                // Equal names are added up and nested ones are grouped in every series on its own.
+                if (own != null && !_counts && _type != OfficeChartType.Funnel && !XNode.DeepEquals(own, names)) {
+                    if (own.Descendants(C + "f").Any()) OfficeOpenXmlChartFidelityScope.Record("All series of the chart are drawn with the names of the first.");
+                    else note.Add(new XElement(Note + "names", new XAttribute("idx", Text(series.IndexOf(item))), new XElement(own)));
+                }
+                if (names == null) continue;
+                if ((_points += size) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
+                item.Element(C + "val")!.AddBeforeSelf(new XElement(names));
+            }
+            List<XElement> counts = series.Elements().Where(item => item.Name == C + "cat" || item.Name == C + "val").Descendants(C + "ptCount").ToList();
+            int longest = counts.Select(count => Int(Attribute(count, "val")) ?? 0).DefaultIfEmpty(0).Max();
+            foreach (XElement count in counts) count.SetAttributeValue("val", Text(longest));
+        }
+
+        // The columns of all series are drawn with the bins of the first.
+        private void RecordShared(List<XElement> series) {
+            if (series.Count < 2 || _type is not (OfficeChartType.Histogram or OfficeChartType.Pareto)) return;
+            string? Bins(XElement item) => item.Element(Cx + "layoutPr")?.Element(Cx + "binning")?.ToString(SaveOptions.DisableFormatting);
+            string? bins = Bins(series[0]);
+            if (series.Any(item => Bins(item) != bins))
+                OfficeOpenXmlChartFidelityScope.Record("All series of the chart are drawn with the bin settings of the first.");
         }
 
         private static void RecordSetting(string owner, string name) =>
@@ -410,10 +455,11 @@ internal static class OfficeOpenXmlChartExReader {
             }
         }
 
-        private XElement RestateSeries(XElement space, XElement series, int index, out XElement totals) {
+        // The place among all series, also the lines of a Pareto chart, decides the automatic colour.
+        private XElement RestateSeries(XElement space, XElement series, int index, int place, out XElement totals) {
             XElement data = SeriesData(space, series) ?? throw new NotSupportedException("A series of the chart has no data.");
             XElement numbers = Numbers(space, series) ?? throw new NotSupportedException("A series of the chart has no values.");
-            var result = new XElement(C + "ser", Val("idx", Text(index)), Val("order", Text(index)));
+            var result = new XElement(C + "ser", Val("idx", Text(place)), Val("order", Text(index)));
             XElement? title = series.Element(Cx + "tx")?.Element(Cx + "txData");
             string? name = title?.Element(Cx + "v")?.Value;
             // Other programs often store the cell of a name without its text.
@@ -422,14 +468,14 @@ internal static class OfficeOpenXmlChartExReader {
                 result.Add(new XElement(C + "tx", cell == null ? new XElement(C + "v", name)
                     : new XElement(C + "strRef", new XElement(C + "f", cell), name == null ? null : new XElement(C + "strCache", Val("ptCount", "1"), Point(0, name)))));
             // The outline of a waterfall is also that of its connector lines, so its columns note theirs.
-            result.Add(_type == OfficeChartType.Waterfall ? Rename(series.Element(Cx + "spPr"), C + "spPr") : WithOutline(series.Element(Cx + "spPr"), "dataPoint", index), Val("invertIfNegative", "0"));
+            result.Add(_type == OfficeChartType.Waterfall ? Rename(series.Element(Cx + "spPr"), C + "spPr") : WithOutline(series.Element(Cx + "spPr"), "dataPoint", place), Val("invertIfNegative", "0"));
             if (_type != OfficeChartType.BoxWhisker && !IsHierarchy) foreach (XElement point in series.Elements(Cx + "dataPt"))
                 if (Index(point) is int position && point.Element(Cx + "spPr") is { } look)
                     result.Add(new XElement(C + "dPt", Val("idx", Text(position)), Val("invertIfNegative", "0"), Rename(look, C + "spPr")));
             // Office leaves the text over a pale fill dark.
             _paleFill = _type != OfficeChartType.Waterfall && Attribute(series.Element(Cx + "spPr")?.Element(A + "solidFill")?.Element(A + "srgbClr"), "val") is { Length: 6 } fill &&
                 int.TryParse(fill, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int color) && 299 * (color >> 16) + 587 * (color >> 8 & 255) + 114 * (color & 255) > 150_000;
-            if (_type != OfficeChartType.BoxWhisker) result.Add(RestateLabels(series.Element(Cx + "dataLabels")));
+            result.Add(RestateLabels(series.Element(Cx + "dataLabels")));
             if (data.Element(Cx + "strDim") is { } names) {
                 XElement? nested = IsHierarchy ? NestedNames(names) : null;
                 if (!IsHierarchy && names.Elements(Cx + "lvl").Skip(1).Any())
@@ -487,6 +533,10 @@ internal static class OfficeOpenXmlChartExReader {
         private XElement? RestateLabels(XElement? labels) {
             if (labels == null) return null;
             var result = new XElement(C + "dLbls");
+            if (_type == OfficeChartType.BoxWhisker) {
+                result.Add(LabelSettings(labels, null));
+                return result;
+            }
             foreach (XElement hidden in labels.Elements(Cx + "dataLabelHidden"))
                 if (Index(hidden) is int position)
                     result.Add(new XElement(C + "dLbl", Val("idx", Text(position)), Val("delete", "1")));
@@ -503,7 +553,9 @@ internal static class OfficeOpenXmlChartExReader {
             // Office keeps the labels of a funnel in the middle whatever place is stored, and those of tiles and rings at their own places.
             string position = _type == OfficeChartType.Funnel || IsHierarchy ? "ctr" : Attribute(label, "pos") ?? Attribute(parent, "pos") ?? "outEnd";
             bool inside = position is "inEnd" or "ctr" or "inBase";
-            if (!inside && position != "outEnd") {
+            // The labels of a box stand beside its lines, in the colour of the others also where they lie on it.
+            if (_type == OfficeChartType.BoxWhisker) (position, inside) = (position is "l" or "t" or "b" or "ctr" ? position : "r", false);
+            else if (!inside && position != "outEnd") {
                 OfficeOpenXmlChartFidelityScope.Record("Data labels are drawn at the end of their columns instead of their stored place.");
                 position = "outEnd";
             }
@@ -580,7 +632,7 @@ internal static class OfficeOpenXmlChartExReader {
                 }
                 return;
             }
-            if (IsHierarchy) AddHierarchy(note, kind, series[0]);
+            if (IsHierarchy) AddHierarchies(note, series);
             if (_type is not (OfficeChartType.Histogram or OfficeChartType.Pareto)) return;
             XElement? properties = series[0].Element(Cx + "layoutPr"), binning = properties?.Element(Cx + "binning");
             if (binning == null && (properties?.Element(Cx + "aggregation") != null || _type == OfficeChartType.Pareto)) return;
@@ -603,17 +655,22 @@ internal static class OfficeOpenXmlChartExReader {
         }
 
         // The looks of names, which are counted with their groups, and the colours that the outermost names take in turn.
-        private void AddHierarchy(XElement note, XElement kind, XElement series) {
-            if (_type == OfficeChartType.Treemap)
-                kind.SetAttributeValue("parents", Attribute(series.Element(Cx + "layoutPr")?.Element(Cx + "parentLabelLayout"), "val") ?? "overlapping");
-            foreach (XElement point in series.Elements(Cx + "dataPt"))
-                if (Index(point) is int position && point.Element(Cx + "spPr") is { } look)
-                    note.Add(new XElement(Note + "point", new XAttribute("idx", Text(position)), Rename(look, C + "spPr")));
-            // Office leaves the text over a pale fill dark unless it has a colour of its own.
-            if (_type == OfficeChartType.Sunburst && series.Element(Cx + "dataLabels")?.Element(Cx + "txPr")?.Element(A + "p")?.Descendants().Any(IsFill) != true)
-                note.Add(new XElement(Note + "dark", TextProperties(null, "dataLabel", 900).Descendants().First(IsFill)));
-            if (series.Element(Cx + "spPr")?.Elements().Any(IsFill) == true) return;
-            foreach (XElement color in GroupColors()) note.Add(new XElement(Note + "color", new XElement(A + "solidFill", color)));
+        private void AddHierarchies(XElement note, List<XElement> series) {
+            bool automatic = false;
+            foreach (XElement item in series) {
+                bool filled = item.Element(Cx + "spPr")?.Elements().Any(IsFill) == true;
+                automatic |= !filled;
+                var look = new XElement(Note + "series", new XAttribute("filled", filled ? "1" : "0"),
+                    new XAttribute("parents", Attribute(item.Element(Cx + "layoutPr")?.Element(Cx + "parentLabelLayout"), "val") ?? "overlapping"));
+                foreach (XElement point in item.Elements(Cx + "dataPt"))
+                    if (Index(point) is int position && point.Element(Cx + "spPr") is { } own)
+                        look.Add(new XElement(Note + "point", new XAttribute("idx", Text(position)), Rename(own, C + "spPr")));
+                // Office leaves the text over a pale fill dark unless it has a colour of its own.
+                if (_type == OfficeChartType.Sunburst && item.Element(Cx + "dataLabels")?.Element(Cx + "txPr")?.Element(A + "p")?.Descendants().Any(IsFill) != true)
+                    look.Add(new XElement(Note + "dark", TextProperties(null, "dataLabel", 900).Descendants().First(IsFill)));
+                note.Add(look);
+            }
+            if (automatic) foreach (XElement color in GroupColors()) note.Add(new XElement(Note + "color", new XElement(A + "solidFill", color)));
         }
 
         // The colours of the chart's colour part with each of its variations, or those of Office's usual one.
@@ -632,11 +689,28 @@ internal static class OfficeOpenXmlChartExReader {
             return variations.SelectMany(variation => colors.Select(color => new XElement(color.Name, color.Attributes(), color.Elements(), variation.Elements()))).Take(MaximumColors);
         }
 
-        // The cumulative line of a Pareto chart. It has the values of the columns, which the renderer replaces.
-        private XElement RestateLine(XElement line, XElement columns) {
-            var series = new XElement(C + "ser", Val("idx", "1"), Val("order", "1"), WithOutline(line.Element(Cx + "spPr"), "dataPointLine", 1),
-                new XElement(C + "marker", Val("symbol", "none")), columns.Element(C + "cat"), columns.Element(C + "val"), Val("smooth", "0"));
-            return new XElement(C + "lineChart", Val("grouping", "standard"), Val("varyColors", "0"), series, Val("marker", "1"), Val("axId", "3"), Val("axId", "4"));
+        // The cumulative lines of a Pareto chart, one for each series of columns. They have the values of the columns, which the renderer replaces.
+        private XElement RestateLines(List<XElement> shown, List<XElement> data, List<XElement> stored, List<XElement> columns) {
+            var owned = new Dictionary<XElement, XElement>();
+            var others = new Queue<XElement>();
+            foreach (XElement line in shown.Where(IsParetoLine)) {
+                // A line names the place of its columns among the series.
+                XElement? owner = Int(Attribute(line, "ownerIdx")) is int place && place < stored.Count ? stored[place] : null;
+                if (owner != null && data.Contains(owner) && !owned.ContainsKey(owner)) owned.Add(owner, line);
+                else others.Enqueue(line);
+            }
+            foreach (XElement item in data)
+                if (others.Count > 0 && !owned.ContainsKey(item)) owned.Add(item, others.Dequeue());
+            var result = new XElement(C + "lineChart", Val("grouping", "standard"), Val("varyColors", "0"));
+            for (int index = 0; index < data.Count; index++) {
+                XElement? line = owned.TryGetValue(data[index], out XElement? found) ? found : null;
+                int place = line == null ? shown.Count + index : shown.IndexOf(line);
+                result.Add(new XElement(C + "ser", Val("idx", Text(place)), Val("order", Text(data.Count + index)),
+                    line == null ? new XElement(C + "spPr", new XElement(A + "ln", new XElement(A + "noFill"))) : WithOutline(line.Element(Cx + "spPr"), "dataPointLine", place),
+                    new XElement(C + "marker", Val("symbol", "none")), columns[index].Element(C + "cat"), columns[index].Element(C + "val"), Val("smooth", "0")));
+            }
+            result.Add(Val("marker", "1"), Val("axId", "3"), Val("axId", "4"));
+            return result;
         }
 
         /// <summary>The look of a series with the outline of the chart style where it has none of its own.</summary>

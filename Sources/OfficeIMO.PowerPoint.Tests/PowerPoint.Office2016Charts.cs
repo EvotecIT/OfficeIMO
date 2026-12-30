@@ -27,6 +27,13 @@ public sealed class PowerPointOffice2016ChartTests {
     [InlineData(38, 227, 356, "156082")] // a whisker
     [InlineData(54, 268, 240, "FFFFFF")] // between the whisker and the outlier
     [InlineData(63, 190, 400, "2A2A2A")] // waterfall: the outline of the chart style
+    [InlineData(75, 180, 190, "E97132")] // two funnels over each other, each as wide as its own largest value
+    [InlineData(75, 90, 190, "FFFFFF")]
+    [InlineData(81, 313, 284, "156082")] // two histograms: the bins of each series beside those of the other
+    [InlineData(81, 248, 384, "E97132")]
+    [InlineData(82, 819, 444, "E97132")] // a bin that only the second series has
+    [InlineData(83, 226, 404, "196B24")] // three series of names
+    [InlineData(84, 224, 334, "196B24")] // two Pareto charts: the colours count the lines too
     public void ChartsLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number), x, y, expected);
 
     [Theory]
@@ -39,6 +46,10 @@ public sealed class PowerPointOffice2016ChartTests {
     [InlineData(88, 340, 250, "156082")]
     [InlineData(70, 330, 340, "FFFFFF")] // a name without members leaves the outer rings empty
     [InlineData(66, 320, 340, "00B050")]
+    [InlineData(54, 226, 271, "0F9ED5")] // two series with names of their own: the second covers the first
+    [InlineData(54, 603, 150, "196B24")]
+    [InlineData(95, 655, 286, "0F9ED5")]
+    [InlineData(95, 369, 407, "196B24")]
     public void NestedNamesLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number, Hierarchy), x, y, expected);
 
     private static void AssertPixel(OfficeImageExportResult image, int x, int y, string expected) {
@@ -49,11 +60,30 @@ public sealed class PowerPointOffice2016ChartTests {
             $"{actual.ToRgbHex()} instead of {expected}");
     }
 
+    // Whiskers, quartiles, median, mean and outlier, with names where the file shows them. The export has the same texts.
     [Theory]
-    [InlineData(39, OfficeDiagnosticCodes.ChartApproximation)] // the labels of a box
-    [InlineData(75, OfficeDiagnosticCodes.UnsupportedChart)] // a funnel of two series
-    public void WhatIsNotDrawnIsReported(int number, string code) =>
-        Assert.Contains(Render(number).Diagnostics, diagnostic => diagnostic.Code == code);
+    [InlineData(39, "12", "16", "20", "24.5", "26", "48")]
+    [InlineData(80, "North, 12", "North, 26", "North, 48", "North, 18", "North, 54", "South, 21.75")]
+    public void BoxesHaveTheLabelsOfOffice(int number, params string[] expected) {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+        OfficeImageExportResult image = document.Slides[number - 1].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        string svg = System.Text.Encoding.UTF8.GetString(image.Bytes);
+
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.All(expected, text => Assert.Contains(">" + text + "<", svg));
+    }
+
+    // Office counts every value of every box and its quartiles for the settings of one label.
+    [Fact]
+    public void SettingsOfOneBoxLabelAreReported() {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart39.xml", root => {
+            System.Xml.Linq.XElement labels = root.Descendants().Single(element => element.Name.LocalName == "dataLabels");
+            labels.Add(new System.Xml.Linq.XElement(labels.Name.Namespace + "dataLabelHidden", new System.Xml.Linq.XAttribute("idx", "1")));
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Contains(document.Slides[38].ToImage().Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
 
     // A series names its axis, so the order of the axes means nothing.
     [Fact]
@@ -148,7 +178,7 @@ public sealed class PowerPointOffice2016ChartTests {
         static OfficeColor DarkText(byte[] deck) {
             using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
             Assert.True(document.Slides[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            return snapshot.Layout.PlotDetails!.Calculation!.Hierarchy!.DarkText!.Value;
+            return snapshot.Layout.PlotDetails!.Calculation!.Hierarchies!.Single().DarkText!.Value;
         }
     }
 

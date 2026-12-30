@@ -27,6 +27,7 @@ public sealed partial class OfficeRasterImage {
         var saved = new OfficeSaveReport(ReportFormat);
         OfficeImageExportFormat format = GetFormatFromPath(path);
         OfficeImageFileWriter.WriteAllBytes(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToPath(path, 1);
     }
 
@@ -44,6 +45,7 @@ public sealed partial class OfficeRasterImage {
         var saved = new OfficeSaveReport(ReportFormat);
         EnsureEncodable(format);
         OfficeRasterImageEncoder.EncodeTo(this, format, stream, options, cancellationToken);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToStream(ReportTarget(format), 1);
     }
 
@@ -68,6 +70,7 @@ public sealed partial class OfficeRasterImage {
         var saved = new OfficeSaveReport(ReportFormat);
         OfficeImageExportFormat format = GetFormatFromPath(path);
         await OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToPath(path, 1);
     }
 
@@ -84,6 +87,7 @@ public sealed partial class OfficeRasterImage {
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+        OfficeDeepSamples.ReportReduction(saved, SourceBits, format);
         return saved.ToStream(ReportTarget(format), 1);
     }
 

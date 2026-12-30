@@ -1,6 +1,23 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeRasterImageDecoder {
+    /// <summary>True for a PNG with 16-bit samples, or a TIFF page of any depth, that has an ICC profile.</summary>
+    private static bool HasDeepColorProfile(byte[]? bytes, OfficeRasterDecodeOptions options) {
+        const int pngFirstChunk = 8, pngBitDepth = 24, iccProfile = 34675;
+        if (bytes == null || bytes.Length <= pngBitDepth) return false;
+        if (bytes[0] == (byte)'I' && bytes[1] == (byte)'I' || bytes[0] == (byte)'M' && bytes[1] == (byte)'M')
+            return OfficeTiffCodec.TryFindTag(bytes, iccProfile, options.FrameIndex, options.CancellationToken, out _, out _, out _);
+        if (bytes[0] != 137 || bytes[1] != (byte)'P' || bytes[pngBitDepth] != 16) return false;
+        // The profile comes before the image data. A chunk has a length, a name, its data and a checksum.
+        for (long offset = pngFirstChunk; offset + 8 <= bytes.LongLength;) {
+            ReadOnlySpan<byte> header = bytes.AsSpan((int)offset, 8);
+            if (header.Slice(4).SequenceEqual("iCCP"u8)) return true;
+            if (header.Slice(4).SequenceEqual("IDAT"u8)) return false;
+            offset += 12L + ((uint)header[0] << 24 | (uint)header[1] << 16 | (uint)header[2] << 8 | header[3]);
+        }
+        return false;
+    }
+
     /// <summary>Converts the pixels of a PNG, JPEG, WebP, TIFF or JPEG XR picture from its embedded ICC profile to sRGB. GIF and BMP only report it, and a JPEG 2000 picture with one is not decoded here.</summary>
     /// <returns>Null, or the reason to report when the picture has a profile that cannot be applied.</returns>
     internal static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, ref OfficeRasterImage image) {

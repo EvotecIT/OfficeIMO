@@ -367,7 +367,29 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 run.ApplyPageFontSize();
                 runs[index] = run;
             }
+            MarkScannedPageText(context, runs);
             return Array.AsReadOnly(runs);
+        }
+
+        // Scanning software writes the words it recognized as hidden text over or under a picture of the page.
+        private static void MarkScannedPageText(PdfUnderstandingPageContext context, PdfTextSpan[] runs) {
+            const int HiddenTextMode = 3;
+            if (!Array.Exists(runs, static run => run.TextRenderingMode == HiddenTextMode)) return;
+            // A read that leaves the images out still recognizes the same tables.
+            IReadOnlyList<PdfImagePlacement> images = context.ImagePlacements.Count > 0
+                ? context.ImagePlacements
+                : context.Page.GetImagePlacements(context.PageNumber, int.MaxValue, nameof(context.ImagePlacements),
+                    context.ConsumeWorkCallback, context.CancellationCheck, context.CancellationToken, prepareOutputIntent: false);
+            (double width, double height) = context.Page.GetPageSizeInPoints();
+            foreach (PdfImagePlacement image in images) {
+                context.ConsumeWork();
+                if (!(image.Width * image.Height >= width * height / 2D)) continue;
+                context.ConsumeWork(runs.Length);
+                foreach (PdfTextSpan run in runs) {
+                    if (run.TextRenderingMode == HiddenTextMode && run.X >= image.X && run.X <= image.X + image.Width &&
+                        run.Y >= image.Y && run.Y <= image.Y + image.Height) run.MarkScannedPageText();
+                }
+            }
         }
     }
 
