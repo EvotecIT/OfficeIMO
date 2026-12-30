@@ -412,7 +412,7 @@ internal static class OfficeImoToolCommands {
                 new("--evidence", "Path for the redaction evidence JSON."),
                 new("--ocr-provider", "OCR provider id."),
                 new("--ocr-provider-assembly", "Trusted assembly that contains an OCR provider."),
-                new("--max-pages", "Page limit. The default is 500 for asset extraction and 100 for other PDF operations.", "1..100000"),
+                new("--max-pages", "Page limit, checked before the work starts. The default is 10,000.", "1..100000"),
                 new("--force", "Replace an existing output.")
             ],
             InputFormats = static () => ["pdf"],

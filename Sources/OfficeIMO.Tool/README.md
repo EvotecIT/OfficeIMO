@@ -156,7 +156,7 @@ are chosen by the invoking host. See the [Tesseract provider options](https://gi
 
 These commands emit bounded JSON containing status, artifact paths/counts/bytes,
 and diagnostic codes. Document text, recognized words, passwords and provider
-messages are excluded. Defaults limit selection to 100 pages or split parts,
+messages are excluded. Defaults limit selection to 10,000 pages or split parts,
 input to 256 MiB, output to 512 MiB, and raster work to 25 million pixels per page.
 Use the `--max-pages`, `--max-input-bytes`, `--max-output-bytes`, and
 `--max-pixels-per-page` options within the ranges listed by `officeimo pdf --help`.

@@ -199,10 +199,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public long MaxTotalResourceBytes { get; set; } = 50L * 1024L * 1024L;
 
     /// <summary>Maximum number of external resources accepted in one render operation.</summary>
-    public int MaxResourceCount { get; set; } = 256;
+    public int MaxResourceCount { get; set; } = 2_000;
 
     /// <summary>Maximum resolver invocations attempted in one render operation, including misses and failures.</summary>
-    public int MaxResourceRequests { get; set; } = 512;
+    public int MaxResourceRequests { get; set; } = 2_000;
 
     /// <summary>Maximum recursive <c>@import</c> depth accepted for external stylesheets.</summary>
     public int MaxStylesheetImportDepth { get; set; } = 16;
