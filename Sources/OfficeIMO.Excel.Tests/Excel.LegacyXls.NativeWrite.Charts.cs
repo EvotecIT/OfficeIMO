@@ -430,8 +430,12 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
                 new XElement(C + "showVal", new XAttribute("val", 1))));
         });
         // Labels of the group belong to each series, without the one that is hidden.
-        Assert.All(Assert.Single(ReadCharts(labeled, strict: true, out _)).Descendants(C + "ser"), series =>
-            Assert.Equal("0", (string?)series.Descendants(C + "delete").Single().Parent!.Element(C + "idx")!.Attribute("val")));
+        XElement[] kept = Assert.Single(ReadCharts(labeled, strict: true, out _)).Descendants(C + "ser").ToArray();
+        Assert.Equal(2, kept.Length);
+        Assert.All(kept, series => {
+            Assert.Equal(new[] { "0", "1" }, series.Descendants(C + "dLbl").Single().Elements().Select(item => (string?)item.Attribute("val")));
+            Assert.Equal("1", (string?)series.Element(C + "dLbls")!.Element(C + "showVal")!.Attribute("val"));
+        });
     }
 
     [Fact]
@@ -548,7 +552,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         static string Describe(XElement element) {
             foreach (XName name in new[] { C + "txPr", C + "numCache", C + "formatCode", A + "rPr", A + "pPr", A + "endParaRPr", A + "lstStyle" }) element.Descendants(name).Remove();
             return string.Join("\n", element.Descendants().Where(item => item.HasAttributes || !item.HasElements)
-                .Select(item => item.Name.LocalName + " " + string.Join(" ", item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Value)) + (item.HasElements ? "" : item.Value)));
+                .Select(item => string.Join("/", item.AncestorsAndSelf().TakeWhile(owner => owner != element).Reverse().Select(owner => owner.Name.LocalName)) + " " + string.Join(" ", item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Value)) + (item.HasElements ? "" : item.Value)));
         }
     }
 
@@ -608,6 +612,57 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
             new[] { "min", "max", "baseTimeUnit", "majorUnit", "majorTimeUnit", "minorUnit", "minorTimeUnit" }.Select(name => Values(kept, name).Single()));
 
         static XElement Value(string name, object value) => new(C + name, new XAttribute("val", value));
+    }
+
+    [Theory]
+    [InlineData(ExcelDateSystem.NineteenHundred, 45292, 1488)]
+    [InlineData(ExcelDateSystem.NineteenFour, 45291, 1488)]
+    public void MonthLimitsOfADateAxisAreCountedInTheDateSystemOfTheWorkbook(ExcelDateSystem system, int serial, int months) {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        created.DateSystem = system;
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Elements(C + "date1904").Remove();
+            chart.AddFirst(new XElement(C + "date1904", new XAttribute("val", system == ExcelDateSystem.NineteenFour ? 1 : 0)));
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(new XElement(C + "min", new XAttribute("val", serial)));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(new XElement(C + "baseTimeUnit", new XAttribute("val", "months")));
+        });
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.Equal(months, Assert.Single(import.Workbook.ChartRecords, record => record.AxisExtension != null).AxisExtension!.MinimumDate);
+        Assert.Equal(new[] { serial.ToString() }, Values(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dateAx").Single(), "min"));
+    }
+
+    [Fact]
+    public void PointLabelTakesWhatItLeavesOutFromItsSeriesAndKeepsItsWords() {
+        XElement Value(string name, object value) => new(C + name, new XAttribute("val", value));
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "dLbls").Remove();
+            chart.Descendants(C + "cat").First().AddBeforeSelf(new XElement(C + "dLbls",
+                new XElement(C + "dLbl", Value("idx", 1), Value("dLblPos", "t")),
+                new XElement(C + "dLbl", Value("idx", 2), new XElement(C + "tx", new XElement(C + "rich", new XElement(A + "bodyPr"), new XElement(A + "p", new XElement(A + "r", new XElement(A + "t", "Best"))))),
+                    Value("showLegendKey", 0), Value("showVal", 0), Value("showCatName", 0), Value("showSerName", 0), Value("showPercent", 0), Value("showBubbleSize", 0)),
+                Value("showLegendKey", 0), Value("showVal", 1), Value("showCatName", 0), Value("showSerName", 0), Value("showPercent", 0), Value("showBubbleSize", 0)));
+        });
+
+        XElement[] labels = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dLbl").ToArray();
+        Assert.Equal(new[] { "1", "2" }, labels.Select(label => (string?)label.Element(C + "idx")!.Attribute("val")));
+        Assert.Equal(("t", "1"), ((string?)labels[0].Element(C + "dLblPos")!.Attribute("val"), (string?)labels[0].Element(C + "showVal")!.Attribute("val")));
+        Assert.Equal("Best", labels[1].Element(C + "tx")!.Value);
+    }
+
+    [Fact]
+    public void ErrorBarAmountsFromTooManyCellsAreReported() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "cat").First().AddBeforeSelf(new XElement(C + "errBars",
+            new XElement(C + "errBarType", new XAttribute("val", "plus")), new XElement(C + "errValType", new XAttribute("val", "cust")),
+            new XElement(C + "plus", new XElement(C + "numRef", new XElement(C + "f", "'Sales'!$C$1:$C$65536"))))));
+
+        Assert.Empty(Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report)).Descendants(C + "errBars"));
+        Assert.Contains("error bar amounts", Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart")).Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -415,7 +415,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (length > 0 && payload.Length > 16) {
                     bool isWide = (payload[16] & 1) != 0;
                     if (payload.Length >= 17 + (isWide ? length * 2 : length)) {
-                        separator = isWide ? System.Text.Encoding.Unicode.GetString(payload, 17, length * 2) : string.Concat(payload.Skip(17).Take(length).Select(static item => (char)item));
+                        separator = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(isWide ? System.Text.Encoding.Unicode.GetString(payload, 17, length * 2)
+                            : string.Concat(payload.Skip(17).Take(length).Select(static item => (char)item)));
                     }
                 }
                 attachedLabel = new LegacyXlsChartAttachedLabel((ushort)((parts & 1) << 6 | (parts & 2) << 3 | (parts & 4) >> 2 | (parts & 8) >> 2 | (parts & 0x10) << 1), separator);

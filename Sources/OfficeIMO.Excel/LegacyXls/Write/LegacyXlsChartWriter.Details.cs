@@ -39,7 +39,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         // Amounts are cells, or numbers of the chart itself.
         private Reference? ReadAmounts(OfficeXmlNode data, int sheetIndex) {
-            if (data.Child(C, "numLit").IsNone && TryReadReference(data, sheetIndex, out Reference? reference)) return reference;
+            if (data.Child(C, "numLit").IsNone && TryReadReference(data, sheetIndex, out Reference? reference)) {
+                if (reference == null || reference.Count <= MaximumPoints) return reference;
+                Lose($"error bar amounts from more than {MaximumPoints:N0} cells");
+                return null;
+            }
             OfficeXmlNode numbers = data.Child(C, "numLit");
             if (numbers.IsNone) {
                 numbers = data.Child(C, "numRef").Child(C, "numCache");
@@ -226,12 +230,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             int Interval(string name) => axis.Child(C, name).DoubleVal() is double value && value > 0d ? (int)Math.Max(1d, Math.Min(Math.Round(value), ushort.MaxValue)) : 0;
 
-            // The format counts limits in the units of the axis, and months from January 1900.
+            // The format counts limits in the units of the axis, and months from the first one of the workbook's date system.
             double? Limit(double? date) {
                 if (date == null) return null;
                 if (unit == 0 && date is >= 0d and <= ushort.MaxValue) return Math.Floor(date.Value);
-                if (unit == 1 && !uses1904 && date is >= 61d and <= 2958465d && DateTime.FromOADate(date.Value) is var day) return (day.Year - 1900) * 12 + day.Month - 1;
-                Lose("limits of a date axis that counts years");
+                double serial = date.Value + (uses1904 ? 1462d : 0d);
+                if (unit == 1 && serial is >= 61d and <= 2958465d && DateTime.FromOADate(serial) is var day
+                    && (day.Year - (uses1904 ? 1904 : 1900)) * 12 + day.Month - 1 is var months and <= ushort.MaxValue) return months;
+                Lose(unit == 2 ? "limits of a date axis that counts years" : "limits of a date axis beyond the dates that the format can count");
                 return null;
             }
 
