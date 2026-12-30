@@ -34,9 +34,12 @@ namespace OfficeIMO.Excel {
                 .Concat(styled.Descendants(A, "defRPr")).Where(IsLook).ToList()) look.Remove();
             FormatChart(style, styled);
             RemoveSame(chartPart.Root, styled);
-            string? size = style.Entry("dataPointMarkerLayout").Attribute("size");
-            foreach (OfficeXmlNode marker in chartPart.Root.Descendants(C, "marker").ToList())
-                if (size != null && marker.Parent.Is(C, "ser") && marker.ChildVal(C, "size") == size) marker.RemoveChildren(C, "size");
+            OfficeXmlNode layout = style.Entry("dataPointMarkerLayout");
+            foreach (OfficeXmlNode marker in chartPart.Root.Descendants(C, "marker").Where(marker => marker.Parent.Is(C, "ser")).ToList()) {
+                if (layout.Attribute("size") is { } size && marker.ChildVal(C, "size") == size) marker.RemoveChildren(C, "size");
+                if (HasAutomaticMarkers(marker.Parent) && layout.Attribute("symbol") is { } symbol && marker.ChildVal(C, "symbol") == symbol) marker.RemoveChildren(C, "symbol");
+                if (marker.FirstChild.IsNone) marker.Remove();
+            }
 
             static bool IsLook(OfficeXmlNode node) => node.Is(C, "spPr") || node.Is(C, "txPr") ||
                 node.Is(A, "bodyPr") && node.Parent.Is(C, "rich") && IsTitle(node.Parent) ||
@@ -137,11 +140,19 @@ namespace OfficeIMO.Excel {
                 AddMissing(styled, series.Child(C, "spPr"), DmlShapePropertiesView.Order);
                 CompleteShape(style, styled, entry, point, IsSolid(series));
                 RemoveShared(look, styled);
-                if (look.Child(A, "ln") is { Exists: true } line && line.FirstChild.IsNone && !line.HasAttributes) line.Remove();
-                if (look.FirstChild.IsNone && !look.HasAttributes) look.Remove();
+                RemoveIfEmpty(look);
             }
-            edit(series);
-            FormatSeries(style, series);
+            try {
+                edit(series);
+            } finally {
+                // Also after a change that was refused, so that the slices keep their look.
+                FormatSeries(style, series);
+            }
+        }
+
+        private static void RemoveIfEmpty(OfficeXmlNode properties) {
+            if (properties.Child(A, "ln") is { Exists: true } line && line.FirstChild.IsNone && !line.HasAttributes) line.Remove();
+            if (properties.FirstChild.IsNone && !properties.HasAttributes) properties.Remove();
         }
 
         // Adds copies of the attributes and elements that the target has none of.
@@ -187,10 +198,9 @@ namespace OfficeIMO.Excel {
                         if (entry == null || !int.TryParse(index.Substring(index.IndexOf(' ') + 1), out int slot)) continue;
                         OfficeXmlNode styled = owner.New(C, "spPr");
                         CompleteShape(style, styled, entry, slot, owner == series && IsSolid(series));
-                        if (styled.OuterXmlText() != look.OuterXmlText()) continue;
-                        look.Remove();
-                        break;
+                        RemoveShared(look, styled);
                     }
+                    RemoveIfEmpty(look);
                 }
                 FormatSeries(style, series);
             }
@@ -292,17 +302,19 @@ namespace OfficeIMO.Excel {
                 FormatShape(style, series, entry, order, index, IsSolid(series));
             }
 
-            // Scatter charts and radar charts with markers show them for series that store none.
-            bool automatic = series.Parent.ChildVal(C, "scatterStyle") is "marker" or "lineMarker" or "smoothMarker" || series.Parent.ChildVal(C, "radarStyle") == "marker";
-            if (automatic && series.Child(C, "marker").IsNone && style.Entry("dataPointMarkerLayout").Attribute("symbol") is { } shape) {
-                OfficeXmlNode added = series.New(C, "marker");
-                added.Append(added.NewVal(C, "symbol", shape));
-                series.AddOrdered(added, order);
+            if (HasAutomaticMarkers(series) && series.Child(C, "marker").Child(C, "symbol").IsNone && style.Entry("dataPointMarkerLayout").Attribute("symbol") is { } shape) {
+                OfficeXmlNode shown = series.Child(C, "marker");
+                if (shown.IsNone) shown = series.AddOrdered(series.New(C, "marker"), order);
+                shown.SetOrdered(shown.NewVal(C, "symbol", shape), CMarkerView.Order);
             }
             FormatElement(style, series.Child(C, "dLbls"));
             foreach (OfficeXmlNode label in series.Child(C, "dLbls").Children(C, "dLbl").ToList()) FormatElement(style, label);
             FormatSeriesParts(style, series);
         }
+
+        // Scatter charts and radar charts with markers show them for series that store none.
+        private static bool HasAutomaticMarkers(OfficeXmlNode series) =>
+            series.Parent.ChildVal(C, "scatterStyle") is "marker" or "lineMarker" or "smoothMarker" || series.Parent.ChildVal(C, "radarStyle") == "marker";
 
         // The number of points, also for a chart that stores the reference to its cells only.
         private static int CountValues(OfficeXmlNode values) =>

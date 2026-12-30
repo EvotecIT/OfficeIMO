@@ -215,10 +215,25 @@ public sealed class ExcelChartStyleFormattingTests {
     }
 
     [Fact]
-    public void AnotherPresetReplacesTheLineWidthAndMarkerSizeOfTheFirst() {
+    public void AnAddedSeriesGetsItsOwnColorBesideAChangedOne() {
+        C.ChartSpace space = Save(chart => chart.SetSeriesLineColor(1, OfficeColor.FromRgb(192, 0, 0)).UpdateData(Data(3)), OfficeChartType.ColumnClustered, preset: true);
+
+        Assert.Equal(new[] { "accent1", "accent2", "accent3" }, space.Descendants<C.BarChartSeries>()
+            .Select(series => series.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+    }
+
+    [Fact]
+    public void ARefusedChangeKeepsTheLookOfTheSlices() {
+        C.ChartSpace space = Save(chart => Assert.ThrowsAny<Exception>(() => chart.SetSeriesErrorBars(0, new OfficeChartErrorBars(OfficeChartErrorBarValueType.Fixed))), OfficeChartType.Pie, preset: true);
+
+        Assert.All(space.Descendants<C.DataPoint>(), slice => Assert.Single(slice.GetFirstChild<C.ChartShapeProperties>()!.Elements<A.SolidFill>()));
+    }
+
+    [Fact]
+    public void AnotherPresetReplacesTheLineWidthAndMarkersOfTheFirst() {
         const string names = "xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
         var other = new ExcelChartStylePreset("<cs:chartStyle " + names + " id=\"900\"><cs:dataPointLine><cs:lnRef idx=\"0\"/><cs:fillRef idx=\"1\"/><cs:effectRef idx=\"0\"/><cs:fontRef idx=\"minor\"/>" +
-            "<cs:spPr><a:ln w=\"50800\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"dash\"/></a:ln></cs:spPr></cs:dataPointLine><cs:dataPointMarkerLayout symbol=\"circle\" size=\"9\"/></cs:chartStyle>",
+            "<cs:spPr><a:ln w=\"50800\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"dash\"/></a:ln></cs:spPr></cs:dataPointLine><cs:dataPointMarkerLayout symbol=\"diamond\" size=\"9\"/></cs:chartStyle>",
             "<cs:colorStyle " + names + " meth=\"cycle\" id=\"11\"><a:schemeClr val=\"accent5\"/></cs:colorStyle>", 900, 11);
 
         C.ChartSpace space = Save(chart => chart.SetSeriesLineColor(0, OfficeColor.FromRgb(192, 0, 0)).ApplyStylePreset(other), OfficeChartType.Scatter, preset: true);
@@ -227,7 +242,10 @@ public sealed class ExcelChartStyleFormattingTests {
         Assert.Equal("C00000", line.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal(50800, line.Width!.Value);
         Assert.Equal(A.PresetLineDashValues.Dash, line.GetFirstChild<A.PresetDash>()!.Val!.Value);
-        Assert.All(space.Descendants<C.Marker>(), marker => Assert.Equal((byte)9, marker.Size!.Val!.Value));
+        Assert.All(space.Descendants<C.Marker>(), marker => {
+            Assert.Equal((byte)9, marker.Size!.Val!.Value);
+            Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
+        });
     }
 
     [Theory]
