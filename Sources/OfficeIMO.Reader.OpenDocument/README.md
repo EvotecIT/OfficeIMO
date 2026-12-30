@@ -75,7 +75,7 @@ The caller retains the native model. This entrypoint applies Reader projection a
 
 Enable `ReaderOptions.Inspection` to collect native revision declarations, sparse ODS formula/cache and annotation prototypes, authored visibility, package feature observations, and bounded safety evidence. Repeated ODS ranges keep original repeat counts and source ranges while the selected A1 range identifies the inspected subset. The result records unsupported form-widget interpretation explicitly because the current owner preserves form XML without a typed widget surface. Source transforms, image OCR, and embedded object execution are not performed.
 
-`ReaderOpenDocumentOptions` bounds rich blocks, link counts/characters, individual image bytes, and total unique image bytes. An exceeded rich resource or native safety ceiling is terminal. Table row/column omissions remain explicit in table metadata and diagnostics. The native `HeaderFooters`, master `Shapes`, and their paragraph/table/inline/list editing wrappers persist changes to their owning package part.
+`ReaderOpenDocumentOptions` bounds rich blocks, link counts/characters, individual image bytes, and total unique image bytes. An exceeded rich resource or native safety ceiling is terminal, with one exception: links in ODS cells beyond `MaxLinks` or `MaxLinkCharacters` are left out, the sheet is still read, and the `ODF_LINKS_TRUNCATED` diagnostic reports it. Table row/column omissions remain explicit in table metadata and diagnostics. The native `HeaderFooters`, master `Shapes`, and their paragraph/table/inline/list editing wrappers persist changes to their owning package part.
 
 ## Dependency footprint
 

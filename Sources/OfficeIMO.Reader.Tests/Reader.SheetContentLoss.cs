@@ -178,6 +178,87 @@ public sealed class ReaderSheetContentLossTests {
     }
 
     [Fact]
+    public void FormulaLinkThatNeedsAFormulaSavedWithoutAResultIsReportedInsteadOfCutShort() {
+        const string cells = "<row r=\"1\"><c r=\"A1\"><f>\"item-\"&amp;7</f></c>" +
+            "<c r=\"B1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;A1,\"Joined\")</f><v>Joined</v></c>" +
+            "<c r=\"C1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;SUM(A1:A1),\"Range\")</f><v>Range</v></c>" +
+            "<c r=\"D1\" t=\"str\"><f>HYPERLINK(IF(A1=\"\",\"https://example.test/none\",\"https://example.test/some\"),\"Choice\")</f><v>Choice</v></c>" +
+            "<c r=\"E1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;Sheet2!A1,\"Other sheet\")</f><v>Other sheet</v></c>" +
+            "<c r=\"F1\" t=\"str\"><f>HYPERLINK(\"https://example.test/saved\"&amp;Z1,\"Blank text\")</f><v>Blank text</v></c><c r=\"Z1\" t=\"str\"><f>\"\"&amp;\"\"</f><v></v></c></row>";
+        const string other = "<row r=\"1\"><c r=\"A1\"><f>1+1</f></c></row>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(cells, other), "unsaved.xlsx");
+
+        Assert.Equal("https://example.test/saved", Assert.Single(result.Links).Uri);
+        Assert.Contains(result.Diagnostics, item => item.Message.StartsWith("4 HYPERLINK formula(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FormulaThatOnlyMentionsHyperlinkInATextIsNotReportedAsALink() {
+        const string cells = "<row r=\"1\"><c r=\"A1\" t=\"str\"><f>\"Use HYPERLINK(\"\"address\"\")\"</f><v>Use it</v></c>" +
+            "<c r=\"B1\"><f>MYHYPERLINK(1)</f><v>1</v></c></row>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(cells), "mention.xlsx");
+
+        Assert.Empty(result.Links);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Message.Contains("HYPERLINK"));
+    }
+
+    [Fact]
+    public void WorkbookTableLeavesOutLongBlankStretchesLikeItsSheet() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("First");
+        sheet.Cell(60, 1).Value("Near");
+        sheet.Cell(1000, 1).Value("Last");
+        sheet.AddTable("A1:A1000", name: "Names");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 61 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "sparse.xlsx");
+
+        ReaderTable table = Assert.Single(result.Tables);
+        Assert.Equal("Names", table.Title);
+        Assert.Equal(60, table.Rows.Count);
+        Assert.Equal(new[] { "First", "Near", "Last" }, table.Rows.Select(row => row[0]).Where(text => text.Length > 0));
+        Assert.Equal(999, table.TotalRowCount);
+        Assert.False(table.Truncated);
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("939 blank row(s)") && item.Message.Contains("'Names'"));
+    }
+
+    [Fact]
+    public void WorkbookTableWiderThanTheCellLimitLeavesItsRowsInTheSheetTable() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Value("Row " + row);
+        sheet.AddTable("A1:C3", false, "Wide");
+        byte[] content = document.ToBytes();
+        int width = ReaderTestReaders.Excel().ReadDocument(content, "wide.xlsx").Tables.Single().Columns.Count;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 8 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(content, "wide.xlsx");
+
+        Assert.Equal(3, width);
+        Assert.Contains("Row 3", result.Tables.SelectMany(table => table.Rows).SelectMany(row => row));
+        Assert.DoesNotContain(result.Tables, table => table.Title == "Wide");
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("'Wide'") && item.Message.Contains("excel.MaxProjectedCells"));
+    }
+
+    [Fact]
+    public void WorkbookTableCutByTheRowLimitIsReported() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).Value("Row " + row);
+        sheet.AddTable("A1:A6", name: "Rows");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { ChunkRows = 2 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "cut.xlsx", new ReaderOptions { MaxTableRows = 3 });
+
+        Assert.True(Assert.Single(result.Tables).Truncated);
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("'Rows'") && item.Message.Contains("MaxTableRows"));
+    }
+
+    [Fact]
     public void OpenDocumentFormulaWithoutAnA1FormIsShownAsWritten() {
         using var spreadsheet = OdsDocument.Create();
         spreadsheet.AddSheet("Data").Cell(0, 0).Formula = "of:=[.A1048577]";

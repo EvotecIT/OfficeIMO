@@ -29,7 +29,8 @@ public sealed class ReaderExcelOptions {
     /// <summary>
     /// Maximum cell positions projected into table rows across the workbook. Defaults to 1,000,000. Long stretches of blank
     /// rows are left out and do not count. A worksheet that needs more than is left is not read and reported with a warning,
-    /// or with an <see cref="OfficeLimitExceededException"/> when no worksheet could be read.
+    /// or with an <see cref="OfficeLimitExceededException"/> when no worksheet could be read. The workbook tables of the
+    /// worksheets that were read are listed again under their names and may together take as many positions.
     /// </summary>
     public long MaxProjectedCells { get; set; } = 1_000_000;
 
