@@ -29,7 +29,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal RelativePagePaintProjection(HtmlRenderLayoutEngine engine, List<HtmlRenderPage> pages) {
             _engine = engine;
             _pages = pages;
-            foreach (HtmlRenderPage page in pages) AppendWindow(page);
+            foreach (HtmlRenderPage page in pages) {
+                // The projection finds the visuals of its first walk again in its second.
+                HtmlRenderVisual.UnpackRows(page.Scene);
+                AppendWindow(page);
+            }
         }
 
         internal IReadOnlyList<HtmlRenderPage> Project() {

@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int span = Math.Min(cell.ColumnSpan, widths.Length - column);
             if (span <= 0) break;
             HtmlRenderBoxStyle style = ResolveFormattingCellStyle(cell, contentWidth);
-            if (collapsedBorders?.CellInsets.TryGetValue(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
+            if (collapsedBorders?.Cells.TryGetInsets(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
                 style.TableCollapsedBorderInsets = collapsedInsets;
             }
             if (style.ExplicitWidth.HasValue) {

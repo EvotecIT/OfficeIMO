@@ -519,6 +519,7 @@ public static partial class HtmlComputedStyleEngine {
                 budget, environment, environment.Width, environment.Height, Array.Empty<ContainerQueryContext>());
         }
 
+        budget.ReleaseSelectorElements();
         return new HtmlComputedStyleSet(computed, pseudoElements, environment.FontDefaults, customPropertyRegistrations, budget);
     }
 
@@ -614,11 +615,14 @@ public static partial class HtmlComputedStyleEngine {
         SharedStyleKey? sharedKey = rules.StyleSharing.CreateKey(element, parent, matchedRules, includeCascadeTraces,
             containerContexts, containingWidth, containingHeight);
         HtmlComputedStyle style;
+        // The key holds everything sizing reads too, so equal elements resolve to the same sizes and can keep one style.
+        // Only a measured container width belongs to a single element.
+        bool ownsStyle = environment.ContainerInlineSizes != null;
         if (sharedKey != null && rules.StyleSharing.TryGet(sharedKey, out HtmlComputedStyle shared)) {
-            style = shared.CreateElementSnapshot();
+            style = ownsStyle ? shared.CreateElementSnapshot() : shared;
         } else {
             style = CascadeElement(element, parent, matchedRules, rules, includeCascadeTraces, budget, environment);
-            if (sharedKey != null) rules.StyleSharing.Add(sharedKey, style.CreateElementSnapshot());
+            if (sharedKey != null) rules.StyleSharing.Add(sharedKey, ownsStyle ? style.CreateElementSnapshot() : style);
         }
         computed[element] = style;
         ApplyElementSizing(element, style, rules, computed, pseudoElements, includePseudoElements, includeCascadeTraces,
