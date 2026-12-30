@@ -192,9 +192,10 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> sourceControls = GetRedlineContentControlEntries(source).Select(entry => entry.ContentControl).ToList();
             List<OfficeXmlNode> targetControls = GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl).ToList();
             HashSet<OfficeXmlNode> targetOwnControls = new(targetControls);
-            // Empty controls that were filled in: their whole content is new, the controls themselves aren't.
+            // Controls without text that were filled in: their whole content is new, the controls themselves aren't. Text is what the
+            // content control pass writes as the original's.
             HashSet<OfficeXmlNode> filledControls = new(RedlinePairs(result, WordComparisonScope.ContentControl, sourceControls.Count, targetControls.Count)
-                .Where(pair => !sourceControls[pair.SourceIndex].DescendantElements(W, "r").Any(run => run.Children().ToList().Any(child => !child.Is(W, "rPr") && !(child.Is(W, "t") && child.InnerText.Length == 0)))).Select(pair => targetControls[pair.TargetIndex]));
+                .Where(pair => NormalizeFeatureText(InnerText(sourceControls[pair.SourceIndex])).Length == 0 && !HoldsObjects(sourceControls[pair.SourceIndex])).Select(pair => targetControls[pair.TargetIndex]));
             BeginCarryingComments(source, target, document);
             BeginCarryingNumbering(source, target, document);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(

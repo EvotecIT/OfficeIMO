@@ -673,20 +673,23 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("none", "")]
         [InlineData("text", "<w:r><w:t/></w:r>")]
+        [InlineData("block", "<w:p><w:r><w:t xml:space='preserve'> </w:t></w:r></w:p>")]
+        [InlineData("break", "<w:p><w:r><w:br/></w:r></w:p>")]
         public void CompareRedlineKeepsAnEmptyContentControlThatWasFilledIn(string name, string empty) {
             string prefix = Path.Combine(_directoryWithFiles, "compare_redline_filled_control_" + name);
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
-            foreach ((string path, string content) in new[] { (source, empty), (target, "<w:r><w:t>Anna</w:t></w:r>") }) {
+            bool block = empty.StartsWith("<w:p>", StringComparison.Ordinal);
+            foreach ((string path, string content) in new[] { (source, empty), (target, block ? "<w:p><w:r><w:t>Anna</w:t></w:r></w:p>" : "<w:r><w:t>Anna</w:t></w:r>") }) {
                 using (WordDocument document = WordDocument.Create(path)) document.Save();
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
-                package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:p><w:r><w:t xml:space='preserve'>Name: </w:t></w:r>" +
-                    "<w:sdt><w:sdtPr><w:tag w:val='name'/><w:id w:val='77'/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt></w:p><w:p><w:r><w:t>End</w:t></w:r></w:p></w:body>");
+                package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:p><w:r><w:t xml:space='preserve'>Name: </w:t></w:r>" + (block ? "</w:p>" : "") +
+                    "<w:sdt><w:sdtPr><w:tag w:val='name'/><w:id w:val='77'/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>" + (block ? "" : "</w:p>") + "<w:p><w:r><w:t>End</w:t></w:r></w:p></w:body>");
             }
 
             WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
 
             using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept: false), false);
-            Assert.Equal("", Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<SdtElement>()).InnerText);
+            Assert.Equal("", Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<SdtElement>()).InnerText.Trim());
         }
 
         [Fact]
