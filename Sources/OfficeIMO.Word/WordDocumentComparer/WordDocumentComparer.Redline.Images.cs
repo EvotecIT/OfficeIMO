@@ -43,11 +43,34 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            // A new paragraph brings its picture with it. The one it was paired with goes back where the original had it.
+            // Paragraphs added or removed above a picture change where it stands in the document, not the picture.
+            bool StaysInItsParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
+                OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
+                return source.Exists && target.Exists && original.PartKey == edited.PartKey && Became(source, target) &&
+                    !IsInTrackedRun(edited.Run) && !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists &&
+                    GetParagraphText(source) == GetParagraphText(target) &&
+                    GetImageOrdinalWithinBlock(source, original.ImageElement) == GetImageOrdinalWithinBlock(target, edited.ImageElement) &&
+                    GetImageInlineOffsetWithinBlock(source, original.ImageElement) == GetImageInlineOffsetWithinBlock(target, edited.ImageElement) &&
+                    GetRedlineImageIdentity(original) == GetRedlineImageIdentity(edited);
+            }
+
+            // A paragraph without text isn't matched itself: the one before or after it tells.
+            bool Became(OfficeXmlNode before, OfficeXmlNode after) {
+                OfficeXmlNode matched = targetForSourceParagraph(before);
+                if (matched.Exists) return matched == after;
+                return Matches(before.PreviousSibling, after.PreviousSibling) || Matches(before.NextSibling, after.NextSibling);
+
+                bool Matches(OfficeXmlNode earlier, OfficeXmlNode later) =>
+                    earlier.Is(W, "p") && later.Is(W, "p") && targetForSourceParagraph(earlier) == later;
+            }
+
+            // A new paragraph, or one that stands for another of the original's, brings its picture with it. The one it was paired
+            // with goes back where the original had it.
             bool ReplaceInOwnParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
                 OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
                 if (original.PartKey != edited.PartKey || !IsBodySibling(source) || !IsBodySibling(target) || IsInTrackedRun(edited.Run) ||
-                    !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists || targetForSourceParagraph(source) == target) return false;
+                    targetForSourceParagraph(source) == target ||
+                    !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && Became(source, target)) return false;
                 RedlineImageContainer container = GetTargetImageContainer(original, targetContainers);
                 OfficeXmlNode run = CloneImageRunForPart(target, original, container.Part, targetDocument);
                 if (run.IsNone) return false;
@@ -150,6 +173,14 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Modified:
                         int modifiedSourceIndex = GetSourceImageIndex(finding);
                         int modifiedTargetIndex = GetTargetImageIndex(finding);
+                        if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
+                            modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count &&
+                            !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
+                            StaysInItsParagraph(sourceImages[modifiedSourceIndex], targetImages[modifiedTargetIndex])) {
+                            rewrittenTargetImages.Add(modifiedTargetIndex);
+                            insertedSourceImages.Add(modifiedSourceIndex);
+                            break;
+                        }
                         // The old picture is already in the redline when its paragraph went in whole as a deleted copy:
                         // the new one is only inserted.
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
@@ -247,6 +278,28 @@ namespace OfficeIMO.Word {
 
         private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
             TrackMarkup(control, "customXmlDelRange", options);
+        }
+
+        /// <summary>
+        /// Tracks the edited document's controls whose whole content is new, and the original's whose whole content is removed.
+        /// Without it, rejecting or accepting takes the content out and leaves an empty control, which Word fills with its
+        /// prompt text.
+        /// </summary>
+        private static void TrackChangedControls(OfficeXmlNode container, HashSet<OfficeXmlNode> targetOwnControls,
+            HashSet<OfficeXmlNode> filledControls, WordComparisonOptions options) {
+            foreach (OfficeXmlNode control in container.DescendantElements(W, "sdt").ToList()) {
+                // A control around rows or cells goes with its rows.
+                if (control.Parent.Is(W, "tbl") || control.Parent.Is(W, "tr") ||
+                    control.PreviousSibling.Is(W, "customXmlInsRangeStart") || control.PreviousSibling.Is(W, "customXmlDelRangeStart")) continue;
+                List<OfficeXmlNode> runs = control.DescendantElements(W, "r").ToList();
+                if (targetOwnControls.Contains(control)) {
+                    if (!filledControls.Contains(control) && runs.Count != 0 && runs.All(run => HasAncestorW(run, "ins") && !HasAncestorW(run, "del"))) TrackMarkup(control, "customXmlInsRange", options);
+                    continue;
+                }
+                List<OfficeXmlNode> marks = control.DescendantElements(W, "p").ToList();
+                if (runs.Count + marks.Count != 0 && runs.All(run => HasAncestorW(run, "del")) &&
+                    marks.All(paragraph => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists)) TrackDeletedMarkup(control, options);
+            }
         }
 
         private static void TrackMarkup(OfficeXmlNode control, string range, WordComparisonOptions options) {
@@ -438,9 +491,21 @@ namespace OfficeIMO.Word {
             SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             OfficeXmlNode insertedRun = CloneImageOnlyRun(inserted, entry);
             inserted.Append(insertedRun);
+            SplitRunBefore(imageRun, entry.ImageElement);
             parent.InsertBefore(inserted, imageRun);
             RemoveImageElementFromRun(entry);
             return true;
+        }
+
+        /// <summary>Gives the content before a picture a run of its own, so what is written before the picture's run keeps its order.</summary>
+        private static void SplitRunBefore(OfficeXmlNode run, OfficeXmlNode picture) {
+            OfficeXmlNode held = picture;
+            while (held.Exists && held.Parent != run) held = held.Parent;
+            List<OfficeXmlNode> earlier = run.Children().ToList().TakeWhile(child => child != held).Where(child => !child.Is(W, "rPr")).ToList();
+            if (held.IsNone || earlier.Count == 0) return;
+            OfficeXmlNode first = run.Parent.InsertBefore(run.CreateElement(W, "r"), run), properties = run.Child(W, "rPr");
+            if (properties.Exists) first.Append(properties.Clone(preserveMarkup: true));
+            foreach (OfficeXmlNode child in earlier) run.Tree!.MoveWithLeadingMarkup(child.Node, first.Node, OfficeXmlTree.NoNode);
         }
 
         private static bool WrapImageRunAsChanged(RedlineImageEntry sourceEntry, RedlineImageEntry targetEntry, WordPackageView targetDocument, WordComparisonOptions options) {
@@ -455,6 +520,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            SplitRunBefore(targetRun, targetEntry.ImageElement);
             // Like Word's compare, the new picture comes before the one it replaces.
             parent.InsertBefore(WrapRunAsInserted(parent, CloneImageOnlyRun(parent, targetEntry), options), targetRun);
             parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
@@ -861,7 +927,8 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetRedlineImageIdentity(RedlineImageEntry entry) {
-            OfficeXmlNode drawing = FirstDescendant(entry.Run, W, "drawing");
+            // The entry's own picture: its run can hold several.
+            OfficeXmlNode drawing = entry.ImageElement.Is(W, "drawing") ? entry.ImageElement : FirstDescendant(entry.ImageElement, W, "drawing");
             if (!drawing.IsNone) {
                 OfficeXmlNode blip = FirstDescendant(drawing, Dml, "blip");
                 if (blip.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "embed") is string embeddedRelationshipId) {
@@ -873,7 +940,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            OfficeXmlNode imageData = FirstDescendant(entry.Run, Vml, "imagedata");
+            OfficeXmlNode imageData = entry.ImageElement.Is(Vml, "imagedata") ? entry.ImageElement : FirstDescendant(entry.ImageElement, Vml, "imagedata");
             if (imageData.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id") is string relationshipId) {
                 string relationshipIdentity = entry.Part.HasExternalRelationship(relationshipId)
                     ? "external|" + GetRelationshipTarget(entry.Part, relationshipId)
@@ -1097,7 +1164,7 @@ namespace OfficeIMO.Word {
                 ContainerImageIndex = containerImageIndex;
                 Part = part;
                 Container = container;
-                Run = run;
+                _run = run;
                 ImageElement = imageElement;
             }
 
@@ -1113,7 +1180,10 @@ namespace OfficeIMO.Word {
 
             internal OfficeXmlNode Container { get; }
 
-            internal OfficeXmlNode Run { get; }
+            private readonly OfficeXmlNode _run;
+
+            /// <summary>The run that holds the picture now: tracking a picture splits a run it shares with others.</summary>
+            internal OfficeXmlNode Run => ImageElement.IsAttached && AncestorW(ImageElement, "r") is { Exists: true } run ? run : _run;
 
             internal OfficeXmlNode ImageElement { get; }
 

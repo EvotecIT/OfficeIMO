@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core"
+  ],
+  "description": "On Windows, entries of a ZIP read through a path with backslashes keep their own source identity and times instead of the archive's.",
+  "pr": 5182
+}
