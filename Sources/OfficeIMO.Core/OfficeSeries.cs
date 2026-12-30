@@ -14,6 +14,8 @@ namespace OfficeIMO;
 /// </remarks>
 public sealed partial record OfficeSeries {
     private bool _markerVisibilitySpecified;
+    private bool? _connectLine;
+    private bool? _showMarkerOutline;
     private bool _showMarkers = true;
     private IReadOnlyList<double>? _xValues;
     private IReadOnlyList<double>? _bubbleSizes;
@@ -197,9 +199,9 @@ public sealed partial record OfficeSeries {
 
     /// <summary>Applies the theme's line-marker policy only when the author did not choose marker visibility.</summary>
     internal bool ResolveMarkerVisibility(OfficeChartType kind, OfficeTheme theme) =>
-        !HasExplicitMarkerStyle && IsLineMarkerKind(kind)
+        MarkerShape != OfficeChartMarkerShape.None && (!HasExplicitMarkerStyle && IsLineMarkerKind(kind)
             ? theme.ChartStyle.Markers != OfficeChartMarkerShape.None || NeedsSparseLineMarkers()
-            : ShowMarkers;
+            : ShowMarkers);
 
     internal OfficeChartMarkerShape? ResolveMarkerShape(OfficeChartType kind, OfficeTheme theme) =>
         !_markerVisibilitySpecified && IsLineMarkerKind(kind)
@@ -254,13 +256,13 @@ public sealed partial record OfficeSeries {
             MarkerShape = MarkerShape,
             MarkerOutlineColor = MarkerOutlineColor,
             _markerOutlineWidth = MarkerOutlineWidth,
-            ShowMarkerOutline = ShowMarkerOutline,
+            _showMarkerOutline = _showMarkerOutline,
             _strokeWidth = StrokeWidth,
             StrokeDashStyle = StrokeDashStyle,
             ChartType = ChartType,
             AxisGroup = AxisGroup,
             ShowInLegend = ShowInLegend,
-            ConnectLine = ConnectLine,
+            _connectLine = _connectLine,
             Trendline = Trendline,
             ErrorBars = ErrorBars,
             LineDetails = LineDetails,
@@ -404,7 +406,13 @@ public sealed partial record OfficeSeries {
     }
 
     /// <summary>Whether the marker or bubble outline should be rendered.</summary>
-    public bool ShowMarkerOutline { get; init; } = true;
+    public bool ShowMarkerOutline {
+        get => _showMarkerOutline ?? true;
+        init => _showMarkerOutline = value;
+    }
+
+    /// <summary>Whether the caller asked for the marker outline, so that an update brings back a hidden one.</summary>
+    internal bool RequestsMarkerOutline => _showMarkerOutline == true;
 
     /// <summary>Optional source-defined series stroke physical width, greater than zero and at most 1584 points.</summary>
     public OfficeLength? StrokeWidth {
@@ -428,7 +436,13 @@ public sealed partial record OfficeSeries {
     public bool ShowInLegend { get; init; } = true;
 
     /// <summary>Whether this series should render connecting line segments when the chart family supports them.</summary>
-    public bool ConnectLine { get; init; } = true;
+    public bool ConnectLine {
+        get => _connectLine ?? true;
+        init => _connectLine = value;
+    }
+
+    /// <summary>Whether the caller asked for the connecting line, which a stock chart leaves out by default.</summary>
+    internal bool RequestsLine => _connectLine == true;
 
     private static IReadOnlyList<T>? Snapshot<T>(IReadOnlyList<T>? values) =>
         values == null ? null : new ReadOnlyCollection<T>(new List<T>(values));

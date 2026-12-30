@@ -15,6 +15,7 @@ internal static partial class LegacyBiffWorksheetParser {
         List<XlsUnsupportedFeature> unsupported, List<XlsPreservedFeatureRecord> preserved,
         List<XlsImportDiagnostic> diagnostics, LegacyXlsImportOptions options, LegacyXlsDecodedImageBudget? budget) {
         if (record.Type == (ushort)BiffRecordType.Bof) return;
+        BiffChartMetadataReader.ReadExactLine(record, charts);
         if (BiffChartMetadataReader.TryRead(record, sheetName, charts, state, externSheets, externalReferences, sheetNames, names, budget)) {
             BiffChartMetadataReader.ScanFormulaTokens(record, sheetName, tokens);
             if (!charts[charts.Count - 1].HasSupportedChartMetadata)

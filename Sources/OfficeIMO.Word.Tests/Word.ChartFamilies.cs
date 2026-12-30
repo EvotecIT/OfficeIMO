@@ -38,6 +38,145 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void StockChart_KeepsTheLineAndMarkerGivenToASeries() {
+        OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+        OfficeColor red = OfficeColor.FromRgb(0xC0, 0x00, 0x00);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Stock, new OfficeChartData(data.Categories, data.Series.Select((series, index) =>
+            index == 2 ? series with { Color = red, MarkerShape = OfficeChartMarkerShape.Diamond } : series).ToArray()));
+
+        using WordDocument reopened = Reload(document);
+        AssertStyles(reopened);
+        // New values alone leave the look alone.
+        reopened.Charts.Single().UpdateData(Data(new[] { "High", "Low", "Close" }, 10));
+        AssertStyles(reopened);
+
+        static void AssertStyles(WordDocument source) {
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(source);
+            C.LineChartSeries[] series = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().ToArray();
+            string[] lines = series.Select(item => item.ChartShapeProperties!.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName).ToArray();
+            Assert.Equal(new[] { "noFill", "noFill", "solidFill" }, lines);
+            Assert.Equal(C.MarkerStyleValues.Diamond, series[2].Marker!.Symbol!.Val!.Value);
+        }
+    }
+
+    [Fact]
+    public void StockChart_UpdatesTheLineAndMarkerOfASeries() {
+        OfficeColor red = OfficeColor.FromRgb(0xC0, 0x00, 0x00), blue = OfficeColor.FromRgb(0x00, 0x00, 0xC0);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Stock, Close(series => series with { Color = red, MarkerShape = OfficeChartMarkerShape.Diamond }));
+
+        C.LineChartSeries colored = Update(series => series with { Color = blue });
+        Assert.Equal(C.MarkerStyleValues.Diamond, colored.Marker!.Symbol!.Val!.Value);
+        Assert.Contains("0000C0", colored.Marker.OuterXml);
+        Assert.DoesNotContain("C00000", colored.OuterXml);
+        Assert.Equal("noFill", Update(series => series with { ShowMarkerOutline = false }).Marker!
+            .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal("noFill", MarkerOutline(Update(series => series)).FirstChild!.LocalName);
+        Assert.Contains("0000C0", MarkerOutline(Update(series => series with { ShowMarkerOutline = true })).GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!.OuterXml);
+        Assert.Equal("noFill", Update(series => series with { ConnectLine = false }).ChartShapeProperties!
+            .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal("noFill", Outline(Update(series => series)).FirstChild!.LocalName);
+        Assert.Contains("0000C0", Outline(Update(series => series with { ConnectLine = true })).GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!.OuterXml);
+        Assert.Equal(C.MarkerStyleValues.None, Update(series => series with { ShowMarkers = false }).Marker!.Symbol!.Val!.Value);
+        Assert.Equal(C.MarkerStyleValues.Dash, Update(series => series with { ShowMarkers = true }).Marker!.Symbol!.Val!.Value);
+        Assert.Empty(document.ValidateDocument());
+
+        static DocumentFormat.OpenXml.Drawing.Outline Outline(C.LineChartSeries series) =>
+            series.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
+
+        static DocumentFormat.OpenXml.Drawing.Outline MarkerOutline(C.LineChartSeries series) =>
+            series.Marker!.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
+
+        C.LineChartSeries Update(Func<OfficeSeries, OfficeSeries> change) {
+            document.Charts.Single().UpdateData(Close(change));
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            return (C.LineChartSeries)saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Last().CloneNode(true);
+        }
+
+        static OfficeChartData Close(Func<OfficeSeries, OfficeSeries> change) {
+            OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => index == 2 ? change(series) : series).ToArray());
+        }
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.Scatter)]
+    [InlineData(OfficeChartType.Radar)]
+    [InlineData(OfficeChartType.Stock)]
+    public void MarkerShapeNoneLeavesOutTheMarkersOfNewAndUpdatedSeries(OfficeChartType type) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(type, Shaped(OfficeChartMarkerShape.None));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.None, symbol));
+
+        document.Charts.Single().UpdateData(Shaped(OfficeChartMarkerShape.Diamond, show: true));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.Diamond, symbol));
+        document.Charts.Single().UpdateData(Shaped(OfficeChartMarkerShape.None));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.None, symbol));
+
+        C.MarkerStyleValues[] Symbols() {
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            C.MarkerStyleValues[] symbols = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Symbol>().Select(symbol => symbol.Val!.Value).ToArray();
+            Assert.Equal(3, symbols.Length);
+            return symbols;
+        }
+
+        OfficeChartData Shaped(OfficeChartMarkerShape shape, bool show = false) {
+            OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => {
+                OfficeSeries styled = series with { MarkerShape = shape };
+                if (type == OfficeChartType.Scatter) styled = styled with { XValues = series.Values.Select((_, point) => (double)point).ToArray() };
+                return show ? styled with { ShowMarkers = true } : styled;
+            }).ToArray());
+        }
+    }
+
+    [Fact]
+    public void LineChart_ShowsHiddenMarkersAgain() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Line, Markers(true));
+
+        Assert.Equal(C.MarkerStyleValues.None, Update(false));
+        Assert.Equal(C.MarkerStyleValues.None, Update(null));
+        Assert.Equal(C.MarkerStyleValues.Circle, Update(true));
+
+        C.MarkerStyleValues Update(bool? visible) {
+            document.Charts.Single().UpdateData(Markers(visible));
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            return saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().Marker!.Symbol!.Val!.Value;
+        }
+
+        static OfficeChartData Markers(bool? visible) {
+            OfficeChartData data = Data(new[] { "Sales" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select(series => visible is bool show ? series with { ShowMarkers = show } : series).ToArray());
+        }
+    }
+
+    [Fact]
+    public void ColumnChartWithoutALabelPositionLosesItsLabelsAsAContour() {
+        string[] names = { "Low", "Mid", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, Data(names, 0));
+        byte[] saved = document.ToBytes();
+        var bytes = new MemoryStream();
+        bytes.Write(saved, 0, saved.Length);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(bytes, true)) {
+            foreach (C.TickLabelPosition position in package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.TickLabelPosition>().ToArray()) position.Remove();
+        }
+        bytes.Position = 0;
+        using WordDocument reopened = WordDocument.Load(bytes);
+        OfficeChartData contour = Data(names, 10);
+        reopened.Charts.Single().UpdateData(new OfficeChartData(contour.Categories,
+            contour.Series.Select(series => series with { ChartType = OfficeChartType.SurfaceContour }).ToArray()));
+
+        using WordprocessingDocument updated = WordPackageXml.OpenSaved(reopened);
+        Assert.Equal(C.TickLabelPositionValues.None, updated.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>().Single()
+            .GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Fact]
     public void ContourChart_UpdatedToAColumnChartDropsTheTopDownView() {
         string[] names = { "Low", "Mid", "High" };
         using WordDocument document = WordDocument.Create();
@@ -49,6 +188,8 @@ public sealed class WordChartFamilyTests {
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.View3D view = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
         Assert.NotEqual((sbyte)90, view.RotateX!.Val!.Value);
+        Assert.Equal(C.TickLabelPositionValues.NextTo, saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>().Single()
+            .GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
     }
 
     [Fact]

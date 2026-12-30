@@ -279,13 +279,13 @@ namespace OfficeIMO.Excel {
                     case OfficeChartType.SurfaceContour:
                         plotArea.Append(CreateSurfaceChart(plotArea, range, descriptors, false, categoryAxisId, valueAxisId, seriesAxisId));
                         plotArea.Append(CreateCategoryAxis(plotArea, categoryAxisId, valueAxisId));
-                        plotArea.Append(CreateValueAxis(plotArea, valueAxisId, categoryAxisId));
+                        plotArea.Append(CreateContourValueAxis(plotArea, valueAxisId, categoryAxisId));
                         plotArea.Append(CreateSeriesAxis(plotArea, seriesAxisId, valueAxisId));
                         break;
                     case OfficeChartType.SurfaceContourWireframe:
                         plotArea.Append(CreateSurfaceChart(plotArea, range, descriptors, true, categoryAxisId, valueAxisId, seriesAxisId));
                         plotArea.Append(CreateCategoryAxis(plotArea, categoryAxisId, valueAxisId));
-                        plotArea.Append(CreateValueAxis(plotArea, valueAxisId, categoryAxisId));
+                        plotArea.Append(CreateContourValueAxis(plotArea, valueAxisId, categoryAxisId));
                         plotArea.Append(CreateSeriesAxis(plotArea, seriesAxisId, valueAxisId));
                         break;
                     case OfficeChartType.Pie:
@@ -920,6 +920,13 @@ namespace OfficeIMO.Excel {
             AppendAxisTicks(axis, crossingAxisId);
             axis.Append(axis.NewVal(C, "crosses", secondary ? "max" : "autoZero"));
             axis.Append(axis.NewVal(C, "crossBetween", "between"));
+            return axis;
+        }
+
+        // Seen from above, every number of the value axis stands on the same spot. The legend names the values.
+        private static OfficeXmlNode CreateContourValueAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId) {
+            OfficeXmlNode axis = CreateValueAxis(parent, axisId, crossingAxisId);
+            axis.Child(C, "tickLblPos").SetVal("none");
             return axis;
         }
 
