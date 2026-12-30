@@ -81,6 +81,7 @@ public sealed partial class OfficeRasterFrames {
             frames = null;
             return false;
         }
+        ReadColorProfiles(array, frames, info, effective);
         frames.DecodeInfo = info;
         return true;
     }
@@ -164,7 +165,30 @@ public sealed partial class OfficeRasterFrames {
         if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, options.WithSourceColors(), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) {
             throw OfficeRasterImageDecoder.DecodeException(info, options);
         }
+        ReadColorProfiles(bytes, frames, info, options);
         frames.DecodeInfo = info;
         return frames;
+    }
+
+    /// <summary>The pixels have the stored colors, so each frame gets the profile that describes them. TIFF pages have their own, other frames share one.</summary>
+    private static void ReadColorProfiles(byte[] bytes, OfficeRasterFrames frames, OfficeRasterDecodeInfo info, OfficeRasterDecodeOptions options) {
+        long retained = options.RetainedManagedBytes;
+        foreach (OfficeRasterFrame frame in frames) retained += frame.Image.PixelBuffer.LongLength;
+        OfficeImageMetadata? previous = null;
+        for (int index = 0; index < frames.Count; index++) {
+            OfficeImageMetadata? metadata = index > 0 && info.Format != OfficeImageFormat.Tiff ? previous
+                : OfficeRasterImage.ReadColorProfile(bytes, info, retained, index, options.CancellationToken);
+            byte[]? profile = metadata?.IccProfileData;
+            if (metadata == null || profile == null) {
+                previous = null;
+                continue;
+            }
+            // Frames with equal profiles share the bytes, but not the object, which callers can change.
+            if (previous?.IccProfileData is { } known && known.AsSpan().SequenceEqual(profile)) profile = known;
+            else retained += profile.LongLength;
+            previous = OfficeImageMetadata.FromColorProfile(profile);
+            previous.IccProfileIsUnrelated = metadata.IccProfileIsUnrelated;
+            frames[index].Image.Metadata = previous;
+        }
     }
 }

@@ -52,7 +52,7 @@ internal static partial class OfficeRasterImageDecoder {
     }
 
     /// <summary>Color channels of the file: 1 for gray, 4 for the inks of a CMYK JPEG or TIFF page, otherwise 3. The decoded pixels no longer tell.</summary>
-    private static int CountComponents(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
+    internal static int CountComponents(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
         const int pngColorType = 25, photometricInterpretation = 262;
         if (format == OfficeImageFormat.Png) return bytes.Length > pngColorType && (bytes[pngColorType] & 2) == 0 ? 1 : 3;
         if (format == OfficeImageFormat.Jpeg)

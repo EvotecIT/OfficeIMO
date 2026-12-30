@@ -3,11 +3,12 @@ namespace OfficeIMO.Drawing;
 /// <summary>One bounded still-item decode, preserving color/alpha ownership through final RGBA publication.</summary>
 internal static class OfficeAvifCodec {
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image) =>
-        TryDecode(bytes, options, out image, out _, out _);
+        TryDecode(bytes, options, out image, out _, out _, out _);
 
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image,
-        out bool callerCodecEligible, out string? colorNote) {
+        out bool callerCodecEligible, out string? colorNote, out byte[]? keptProfile) {
         image = null;
+        keptProfile = null;
         colorNote = null;
         callerCodecEligible = false;
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
@@ -35,6 +36,8 @@ internal static class OfficeAvifCodec {
                 callerCodecEligible = true;
                 return false;
             }
+            // Without a note, the profile was usable and the caller has the colors it belongs to.
+            if (options.KeepSourceColors && colorNote == null && iccProfile is { Length: > 0 }) keptProfile = iccProfile;
             return true;
         } catch (FormatException) {
             return false;

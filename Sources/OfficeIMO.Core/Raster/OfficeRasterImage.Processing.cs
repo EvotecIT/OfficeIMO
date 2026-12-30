@@ -31,8 +31,10 @@ public sealed partial class OfficeRasterImage {
     /// <param name="degrees">Clockwise angle in degrees.</param>
     /// <param name="background">Fill for uncovered corners; white when null.</param>
     /// <param name="cancellationToken">Cancels the rotation.</param>
-    public OfficeRasterImage Rotate(double degrees, OfficeColor? background = null, CancellationToken cancellationToken = default) =>
-        WithMetadata(OfficeRasterTransforms.Rotate(this, degrees, background, cancellationToken));
+    public OfficeRasterImage Rotate(double degrees, OfficeColor? background = null, CancellationToken cancellationToken = default) {
+        OfficeRasterImage source = MatchBackground(background, cancellationToken);
+        return source.WithMetadata(OfficeRasterTransforms.Rotate(source, degrees, background, cancellationToken));
+    }
 
     /// <summary>Returns the image mirrored horizontally, vertically, or both.</summary>
     /// <param name="horizontal">Mirrors left to right.</param>
@@ -46,8 +48,10 @@ public sealed partial class OfficeRasterImage {
     /// <param name="degreesY">Vertical skew angle in degrees.</param>
     /// <param name="background">Fill for uncovered areas; white when null.</param>
     /// <param name="cancellationToken">Cancels the transform.</param>
-    public OfficeRasterImage Skew(double degreesX, double degreesY, OfficeColor? background = null, CancellationToken cancellationToken = default) =>
-        WithMetadata(OfficeRasterTransforms.Skew(this, degreesX, degreesY, background, cancellationToken));
+    public OfficeRasterImage Skew(double degreesX, double degreesY, OfficeColor? background = null, CancellationToken cancellationToken = default) {
+        OfficeRasterImage source = MatchBackground(background, cancellationToken);
+        return source.WithMetadata(OfficeRasterTransforms.Skew(source, degreesX, degreesY, background, cancellationToken));
+    }
 
     /// <summary>Returns the image mapped through an affine transform onto a canvas of the given size.</summary>
     /// <remarks>Coordinates describe pixel edges. Sampling uses premultiplied alpha.</remarks>
@@ -57,8 +61,10 @@ public sealed partial class OfficeRasterImage {
     /// <param name="background">Fill for pixels the source does not cover; white when null.</param>
     /// <param name="cancellationToken">Cancels the transform.</param>
     public OfficeRasterImage Transform(OfficeTransform sourceToDestination, int width, int height, OfficeColor? background = null,
-        CancellationToken cancellationToken = default) =>
-        WithMetadata(OfficeRasterResampler.Transform(this, sourceToDestination, width, height, background, cancellationToken));
+        CancellationToken cancellationToken = default) {
+        OfficeRasterImage source = MatchBackground(background, cancellationToken);
+        return source.WithMetadata(OfficeRasterResampler.Transform(source, sourceToDestination, width, height, background, cancellationToken));
+    }
 
     /// <summary>Returns the image turned and mirrored as an EXIF orientation describes.</summary>
     /// <param name="orientation">Orientation of the stored pixels.</param>
@@ -113,7 +119,7 @@ public sealed partial class OfficeRasterImage {
     /// <remarks>
     /// This image is changed. The rectangle places the measured text and gives its wrap width when wrapping is on; its height
     /// does not drop lines, and glyphs are cut at its edges only when <see cref="OfficeRasterTextOptions.Clip"/> is on.
-    /// Cancellation can leave text partly drawn.
+    /// Cancellation can leave text partly drawn. Colors other than black and white are sRGB, so an image with another color profile is converted to sRGB first.
     /// </remarks>
     /// <param name="text">Text to draw.</param>
     /// <param name="x">Left edge of the text rectangle in pixels.</param>
@@ -124,13 +130,18 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Font, layout and effects; 16-pixel default font when null.</param>
     /// <param name="cancellationToken">Cancels layout and drawing.</param>
     public void DrawText(string? text, double x, double y, double width, double height, OfficeColor color,
-        OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) {
+        MatchColors(color, cancellationToken);
+        if (options?.ShadowColor is { } shadow) MatchColors(shadow, cancellationToken);
+        if (options?.OutlineColor is { } outline) MatchColors(outline, cancellationToken);
         OfficeRasterText.Draw(this, text, x, y, width, height, color, options ?? new OfficeRasterTextOptions(), cancellationToken);
+    }
 
     /// <summary>Draws another image, scaled into a rectangle, onto this image.</summary>
     /// <remarks>
     /// This image is changed; whatever falls outside it is cut off. An image can be drawn onto itself. Cancellation can leave
-    /// the image partly drawn. The same applies to the other drawing methods.
+    /// the image partly drawn. When the two images have different color profiles, this image and what is drawn are converted to sRGB.
+    /// Colors given to the other drawing methods are sRGB: unless the color is black or white, an image with another color profile is converted to sRGB first.
     /// </remarks>
     /// <param name="image">Image to draw.</param>
     /// <param name="x">Left edge of the rectangle in pixels.</param>
@@ -157,9 +168,12 @@ public sealed partial class OfficeRasterImage {
     /// <param name="opacity">Opacity from 0 to 1.</param>
     /// <param name="cancellationToken">Cancels drawing.</param>
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public void DrawImage(OfficeRasterImage image, OfficeTransform transform, double opacity = 1D, CancellationToken cancellationToken = default) =>
+    public void DrawImage(OfficeRasterImage image, OfficeTransform transform, double opacity = 1D, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(image);
+        if (opacity is > 0D and <= 1D) image = MatchColors(image, cancellationToken);
         CreateCanvas(cancellationToken).DrawAffineImage(image, transform, opacity);
+    }
 
     /// <summary>Draws a line onto this image.</summary>
     /// <param name="x1">Horizontal start in pixels.</param>
@@ -176,6 +190,7 @@ public sealed partial class OfficeRasterImage {
         RequireFinite(x2, nameof(x2));
         RequireFinite(y2, nameof(y2));
         RequireSize(thickness, nameof(thickness));
+        MatchColors(color, cancellationToken);
         CreateCanvas(cancellationToken).DrawLine(x1, y1, x2, y2, color, thickness);
     }
 
@@ -191,6 +206,7 @@ public sealed partial class OfficeRasterImage {
             RequireFinite(points[i].X, nameof(points));
             RequireFinite(points[i].Y, nameof(points));
         }
+        MatchColors(color, cancellationToken);
         CreateCanvas(cancellationToken).DrawPolygon(points, color, thickness);
     }
 
@@ -206,6 +222,7 @@ public sealed partial class OfficeRasterImage {
         RequireFinite(y, nameof(y));
         RequireSize(width, nameof(width));
         RequireSize(height, nameof(height));
+        MatchColors(color, cancellationToken);
         CreateCanvas(cancellationToken).FillRectangle(x, y, width, height, color);
     }
 
@@ -231,7 +248,8 @@ public sealed partial class OfficeRasterImage {
         CancellationToken cancellationToken = default) =>
         OfficeRasterText.Measure(text, options ?? new OfficeRasterTextOptions(), wrapWidth, cancellationToken);
 
-    private OfficeRasterImage WithMetadata(OfficeRasterImage result) {
+    /// <summary>Gives a processed copy of this image its own copy of the metadata.</summary>
+    internal OfficeRasterImage WithMetadata(OfficeRasterImage result) {
         if (Metadata != null && !ReferenceEquals(result, this)) result.Metadata = Metadata.Clone();
         return result;
     }

@@ -257,6 +257,46 @@ public sealed partial class OfficeRasterImage {
 
     private static OfficeImageMetadata? ReadMetadata(byte[] bytes, OfficeRasterImage image, OfficeRasterDecodeInfo info,
         OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
+        long pixels = options.RetainedManagedBytes + (long)image.Width * image.Height * 4L;
+        OfficeImageMetadata? metadata = info.KeptColorProfile == null ? ReadAllMetadata(bytes, image, info, options, cancellationToken) : null;
+        // The pixels have the stored colors, so their profile is needed even where the other metadata is damaged or takes too much memory.
+        // The reader of all metadata knows only the first page of a TIFF file.
+        if (metadata != null && !(info.Format == OfficeImageFormat.Tiff && options.FrameIndex > 0)) {
+            if (metadata.IccProfileData is { } profile) metadata.IccProfileIsUnrelated = info.UsedCallerCodec || IsUnrelated(profile, bytes, info.Format, options.FrameIndex, cancellationToken);
+            return metadata;
+        }
+        OfficeImageMetadata? color = ReadColorProfile(bytes, info, pixels, options.FrameIndex, cancellationToken);
+        if (metadata == null) return color;
+        metadata.IccProfile = color?.IccProfileData;
+        metadata.IccProfileIsUnrelated = color?.IccProfileIsUnrelated ?? false;
+        return metadata;
+    }
+
+    /// <summary>Reads the profile that belongs to the stored colors of one frame, as metadata without anything else.</summary>
+    internal static OfficeImageMetadata? ReadColorProfile(byte[] bytes, OfficeRasterDecodeInfo info, long retainedBytes, int frameIndex, CancellationToken cancellationToken) {
+        byte[]? profile = info.KeptColorProfile;
+        info.KeptColorProfile = null;
+        if (profile != null) return OfficeImageMetadata.FromColorProfile(profile);
+        if (info.UsedCallerCodec || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
+        try {
+            profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, info.Format, OfficeIccPixelConverter.GetMaximumProfileBytes(retainedBytes + bytes.LongLength),
+                cancellationToken, out _, frameIndex);
+        } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException or OverflowException) {
+            return null;
+        }
+        if (profile == null) return null;
+        OfficeImageMetadata metadata = OfficeImageMetadata.FromColorProfile(profile);
+        metadata.IccProfileIsUnrelated = IsUnrelated(profile, bytes, info.Format, frameIndex, cancellationToken);
+        return metadata;
+    }
+
+    /// <summary>True for an RGB profile in a gray or CMYK file.</summary>
+    private static bool IsUnrelated(byte[] profile, byte[] bytes, OfficeImageFormat format, int frameIndex, CancellationToken cancellationToken) =>
+        OfficeIccPixelConverter.HasColorSpace(profile, "RGB ") &&
+        OfficeRasterImageDecoder.CountComponents(bytes, format, new OfficeRasterDecodeOptions { FrameIndex = frameIndex, CancellationToken = cancellationToken }) != 3;
+
+    private static OfficeImageMetadata? ReadAllMetadata(byte[] bytes, OfficeRasterImage image, OfficeRasterDecodeInfo info,
+        OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
         if (info.Format == OfficeImageFormat.Unknown || !OfficeRasterImageFormats.GetCapabilities(info.Format).CanReadMetadata) return null;
         OfficeImageMetadata metadata;
         try {

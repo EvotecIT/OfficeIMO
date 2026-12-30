@@ -81,6 +81,11 @@ internal sealed class OfficeIccPixelConverter {
         return note;
     }
 
+    /// <summary>True when <see cref="Apply(OfficeRasterImage, OfficeDeepSamples, byte[], long, CancellationToken)"/> would convert the picture.</summary>
+    internal static bool CanApply(OfficeRasterImage image, byte[]? profileBytes, long retainedBytes, CancellationToken cancellationToken) =>
+        retainedBytes + image.PixelBuffer.LongLength + GetWorkingBytes(profileBytes) <= OfficeRasterGuards.MaxDecodedBytes &&
+        Create(profileBytes) is { } converter && (!converter.IsGray || HasOnlyGrayPixels(image.PixelBuffer, cancellationToken));
+
     /// <summary>Converts samples from 0 to 1 with a matrix or gray profile. Gray is read from <paramref name="r"/>.</summary>
     internal void Convert(ref double r, ref double g, ref double b) {
         double red = Interpolate(Curve(0), r);
@@ -181,7 +186,7 @@ internal sealed class OfficeIccPixelConverter {
     private bool TryConvert(double[] components, out OfficeColor color) =>
         _profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out color);
 
-    private static bool HasOnlyGrayPixels(byte[] pixels, CancellationToken cancellationToken) {
+    internal static bool HasOnlyGrayPixels(byte[] pixels, CancellationToken cancellationToken) {
         for (int offset = 0; offset < pixels.Length; offset += 4) {
             if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (pixels[offset] != pixels[offset + 1] || pixels[offset] != pixels[offset + 2]) return false;

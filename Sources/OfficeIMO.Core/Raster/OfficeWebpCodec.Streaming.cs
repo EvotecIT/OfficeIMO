@@ -69,7 +69,8 @@ internal static partial class OfficeWebpCodec {
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null,
         long additionalRetainedManagedBytes = 0L,
         bool materializeOutput = false,
-        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced) {
+        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced,
+        byte[]? colorProfile = null) {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentOutOfRangeException.ThrowIfLessThan(additionalRetainedManagedBytes, 0L);
         OfficeRasterOutput.EnsureWritable(destination);
@@ -83,6 +84,9 @@ internal static partial class OfficeWebpCodec {
         byte[]? exif = includeResolutionMetadata
             ? CreateResolutionExif(image.Width, image.Height, dpiX, dpiY)
             : null;
+        // The profile chunk, and the extended header when nothing else needs it.
+        int profileBytes = colorProfile == null ? 0 : checked(8 + colorProfile.Length + (colorProfile.Length & 1) + (exif == null ? 18 : 0));
+        additionalRetainedManagedBytes = checked(additionalRetainedManagedBytes + 4L * profileBytes);
         byte[]? compressedPayload;
         try {
             // The candidate builder already reserves the source, pixel workspace,
@@ -103,7 +107,7 @@ internal static partial class OfficeWebpCodec {
                 compressedPayload.Length, compressedPayload.LongLength + 24L, exif, materializeOutput,
                 additionalRetainedManagedBytes, compressed: true)) compressedPayload = null;
         int payloadLength = compressedPayload?.Length ?? literalPayloadLength;
-        int fileLength = GetFileLength(payloadLength, exif?.Length ?? 0);
+        int fileLength = checked(GetFileLength(payloadLength, exif?.Length ?? 0) + profileBytes);
         if (fileLength > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentException("WebP output exceeds encoded-size limits.", nameof(image));
         }
@@ -115,7 +119,7 @@ internal static partial class OfficeWebpCodec {
         cancellationToken.ThrowIfCancellationRequested();
 
         byte[] header;
-        if (exif == null) {
+        if (exif == null && colorProfile == null) {
             header = new byte[20];
             WriteAscii(header, 0, "RIFF");
             WriteUInt32(header, 4, fileLength - 8);
@@ -123,17 +127,20 @@ internal static partial class OfficeWebpCodec {
             WriteAscii(header, 12, "VP8L");
             WriteUInt32(header, 16, payloadLength);
         } else {
-            header = new byte[38];
+            header = new byte[30];
             WriteAscii(header, 0, "RIFF");
             WriteUInt32(header, 4, fileLength - 8);
             WriteAscii(header, 8, "WEBP");
             WriteAscii(header, 12, "VP8X");
             WriteUInt32(header, 16, 10);
-            header[20] = (byte)(0x08 | (hasAlpha ? 0x10 : 0x00));
+            header[20] = (byte)((exif != null ? 0x08 : 0x00) | (hasAlpha ? 0x10 : 0x00) | (colorProfile != null ? 0x20 : 0x00));
             WriteUInt24(header, 24, image.Width - 1);
             WriteUInt24(header, 27, image.Height - 1);
-            WriteAscii(header, 30, "VP8L");
-            WriteUInt32(header, 34, payloadLength);
+            destination.Write(header, 0, header.Length);
+            if (colorProfile != null) WriteLossyWebpChunk(destination, "ICCP", colorProfile, cancellationToken);
+            header = new byte[8];
+            WriteAscii(header, 0, "VP8L");
+            WriteUInt32(header, 4, payloadLength);
         }
         destination.Write(header, 0, header.Length);
         cancellationToken.ThrowIfCancellationRequested();

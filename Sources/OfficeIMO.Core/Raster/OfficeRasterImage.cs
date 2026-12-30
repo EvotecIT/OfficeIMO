@@ -61,8 +61,9 @@ public sealed partial class OfficeRasterImage {
     /// <summary>EXIF, XMP, IPTC and ICC profiles and resolution read from the loaded file, or null.</summary>
     /// <remarks>
     /// Loading fills this when the source carries readable metadata that fits the remaining memory budget. When loading applied the EXIF orientation to the pixels,
-    /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes it only when
-    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value.
+    /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes the color profile, and
+    /// the rest only when <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value. The pixels have the colors of the profile, not sRGB. From AVIF and HEIC
+    /// files only the color profile is read.
     /// </remarks>
     public OfficeImageMetadata? Metadata { get; set; }
 
@@ -105,8 +106,8 @@ public sealed partial class OfficeRasterImage {
         return new OfficeRasterImage(width, height, (byte[])pixels.Clone());
     }
 
-    /// <summary>Returns an independent image with the same dimensions and RGBA samples.</summary>
-    public OfficeRasterImage Clone() => FromRgba32(Width, Height, _pixels);
+    /// <summary>Returns an independent image with the same dimensions, RGBA samples and <see cref="Metadata"/>.</summary>
+    public OfficeRasterImage Clone() => WithMetadata(FromRgba32(Width, Height, _pixels));
 
     /// <summary>Creates an image by taking ownership of a newly allocated decoder buffer.</summary>
     internal static OfficeRasterImage FromOwnedRgba32(int width, int height, byte[] pixels) {

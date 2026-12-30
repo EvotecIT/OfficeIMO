@@ -14,7 +14,9 @@ public sealed partial class OfficeRasterImage {
     /// <remarks>
     /// The file is staged and then replaces an existing file in one step; missing folders are created.
     /// An extension without a raster encoder (including <c>.svg</c>) throws <see cref="NotSupportedException"/>.
-    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is written when set; the image's own <see cref="Metadata"/> is not written unless you pass it there.
+    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is written when set. Otherwise only the RGB color profile of the image's own <see cref="Metadata"/> is written,
+    /// to PNG, JPEG, WebP, TIFF and AVIF. Other formats, and pictures with a gray profile, are converted to sRGB for the file. Set <see cref="Metadata"/> to null, or
+    /// pass own metadata, to write the stored color values without that.
     /// </remarks>
     /// <param name="path">Destination file. Its extension selects the format: .png, .jpg/.jpeg, .tif/.tiff, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico.</param>
     /// <param name="options">Format settings, output limit and metadata.</param>

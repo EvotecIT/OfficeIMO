@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Pictures opened with OfficeRasterImage or OfficeRasterFrames now keep their colors when saved: PNG, JPEG, WebP, TIFF and AVIF files get the picture's RGB color profile, and for other formats and gray profiles the pixels are converted to sRGB. Set the image's Metadata to null, or pass your own Metadata in the options, to write the stored color values without the profile as before.",
+  "pr": 0
+}

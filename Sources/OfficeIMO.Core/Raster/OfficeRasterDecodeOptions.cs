@@ -192,6 +192,9 @@ public sealed class OfficeRasterDecodeInfo {
     /// <summary>What to report about approximated colors, one of the two messages above, or null.</summary>
     internal string? ColorNote { get; set; }
 
+    /// <summary>The profile of an AVIF or HEIC picture that was asked for in, and has, its stored colors. Loading moves it into the metadata.</summary>
+    internal byte[]? KeptColorProfile { get; set; }
+
     /// <summary>Recognizes a <see cref="ColorNote"/> among the findings of a nested rendering.</summary>
     internal static bool IsColorNote(string message) => message is HdrToneMappedMessage or ColorProfileNotAppliedMessage;
 

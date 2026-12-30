@@ -75,7 +75,7 @@ internal static partial class OfficeRasterImageDecoder {
         effective.CancellationToken.ThrowIfCancellationRequested();
         frames = new OfficeRasterFrames(decoded, info.Container?.PlayCount ?? 1);
         info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, info.Container) {
-            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation, ColorNote = colorNote
+            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation, ColorNote = colorNote, KeptColorProfile = info.KeptColorProfile
         };
         return true;
     }

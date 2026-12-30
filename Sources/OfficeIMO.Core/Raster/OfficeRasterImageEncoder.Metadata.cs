@@ -36,7 +36,7 @@ namespace OfficeIMO.Drawing {
                 retained = checked(retained + frames[index].Image.PixelBuffer.LongLength + 24L);
             // The animation encoder already charges the first frame.
             long otherFrames = animation ? retained - frames[0].Image.PixelBuffer.LongLength - 24L : 0L;
-            if (applied.Metadata == null) return EncodeFramesCore(frames, format, applied.Resolve(format), applied.MaxEncodedBytes, otherFrames, cancellationToken);
+            if (applied.Metadata == null) return EncodeFramesCore(FitColors(frames, format, applied, cancellationToken), format, applied.Resolve(format), applied.MaxEncodedBytes, otherFrames, cancellationToken);
             OfficeImageMetadata snapshot = applied.Metadata.Clone();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, applied).Resolve(format);
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
@@ -98,6 +98,7 @@ namespace OfficeIMO.Drawing {
                 effective.Png.RequireGrayColorSpace = profile != null && profile.Length >= 20 &&
                     profile[16] == (byte)'G' && profile[17] == (byte)'R' && profile[18] == (byte)'A' && profile[19] == (byte)'Y';
             }
+            if (format == OfficeImageExportFormat.Jpeg && OfficeIccPixelConverter.HasColorSpace(snapshot.IccProfileData, "RGB ")) effective.Jpeg.KeepColorComponents = true;
             // Unitless container density is written by the metadata operation after pixels are encoded.
             if (snapshot.Resolution.Unit == OfficeImageResolutionUnit.AspectRatio && format != OfficeImageExportFormat.Tiff) effective.WriteResolutionMetadata = false;
             return effective;
