@@ -796,6 +796,11 @@ glyph ink within its text box. Otherwise it retains searchable stacked text, rep
 approximation, and strict conversion profiles reject that approximation. The dependency-free
 managed provider likewise reports when it cannot supply true vertical shaping.
 
+SVG and raster output take line breaks, line heights and baselines from one layout in document units,
+so text drawn with the same registered fonts stands in the same place in an SVG and in an image of
+any `Scale`. Text without wrapping, padding or vertical alignment starts one font size above its first
+baseline and breaks only at its own line breaks, also when it is rotated, mirrored or underlined.
+
 EM QUAD (`U+2001`) and EM SPACE (`U+2003`) retain their font's mapped
 advances. When these scalars are missing, `OfficeFontFaceCollection` tries eligible
 registered fallback faces before synthesizing a blank advance of one em for
@@ -1291,7 +1296,7 @@ Format image operations share the same export options. Set `MaxOutputWidth` and 
 
 ### Managed multilingual shaping
 
-For raster complex text, set `TextShapingProvider` and optionally `TextShapingLanguage` on the shared image-export options. `OfficeManagedTextShapingProvider.Instance` uses the font programs in Core without another runtime dependency. Its horizontal static TrueType and OpenType/CFF profile covers font-selected Arabic joining forms, required lam-alef ligatures, contextual substitutions and mark attachment, together with Hebrew and Latin combining marks. The font's script and language features select the actual glyphs; family names alone do not establish shaping support.
+Raster output shapes complex text with `OfficeManagedTextShapingProvider.Instance`, which uses the font programs in Core without another runtime dependency. Set `TextShapingProvider` on the shared image-export options to use another shaper, and optionally `TextShapingLanguage`. Its horizontal static TrueType and OpenType/CFF profile covers font-selected Arabic joining forms, required lam-alef ligatures, contextual substitutions and mark attachment, together with Hebrew and Latin combining marks. The font's script and language features select the actual glyphs; family names alone do not establish shaping support.
 
 The shared owner applies every GSUB and GPOS lookup flag, including GDEF mark-attachment classes and mark filtering sets, and reads contextual and chained-contextual rules in all three formats. It positions mark-to-base, mark-to-ligature (per ligature component) and mark-to-mark attachments, cursive attachment with its right-to-left flag, and supported pair adjustments. Joining controls affect Arabic context; CGJ retains its mark-ordering boundary. Retained nonpainting controls have zero advance and use a verified blank glyph. Font-directed canonical composition and Arabic mark ordering preserve the complete original Unicode source. A base and its marks compose only as far as the font covers the composite, so a font without `Ǻ` shapes `A` + ring + acute as `Å` with an attached acute. Composition follows the native shaping profile and can cross a lower-class intervening mark, so this is not a claim of complete UAX #53 conformance.
 

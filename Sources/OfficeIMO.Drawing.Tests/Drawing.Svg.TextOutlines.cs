@@ -65,6 +65,64 @@ public sealed class DrawingSvgTextOutlinesTests {
         AssertLooksLikeRaster(drawing, svg);
     }
 
+    [Theory]
+    [InlineData("wrapped", 2D)]
+    [InlineData("wrapped", 2.5D)]
+    [InlineData("wrapped at the bottom", 3D)]
+    [InlineData("own line breaks", 3D)]
+    [InlineData("double underline", 3D)]
+    [InlineData("rich text", 3D)]
+    public void RasterTextStandsOnTheBaselinesOfTheSvg(string layout, double scale) {
+        var font = new OfficeFontInfo(Latin, 11);
+        OfficeDrawing drawing = CreateDrawing();
+        // Every line is a word of letters without parts below the baseline.
+        switch (layout) {
+            case "wrapped": drawing.AddText("HHHHH HHHHH HHHHH HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, wrapText: true); break;
+            case "wrapped at the bottom":
+                drawing.AddText("HHHHH HHHHH HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, wrapText: true, verticalAlignment: OfficeTextVerticalAlignment.Bottom); break;
+            case "own line breaks": drawing.AddText("HHHHH\nHHHHH\nHHHHH", 20, 20, 50, 120, font, OfficeColor.Black); break;
+            case "double underline":
+                drawing.AddStyledText("HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
+                    false, false, false, false, false, null, null, OfficeTextDecorationStyle.Double, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal); break;
+            default:
+                drawing.AddRichText(new[] { new OfficeRichTextRun("HHHHH HHHHH HHHHH", OfficeLength.Points(11), OfficeColor.Black, fontFamily: Latin) }, 20, 20, 50, 120); break;
+        }
+
+        double[] expected = Baselines(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)));
+        OfficeRasterImage image = Render(drawing, scale);
+        // The lowest row of a flat letter foot that is at least half covered ends on the baseline.
+        var actual = new List<double>();
+        bool Inked(int y) => y < image.Height && Enumerable.Range(0, image.Width).Count(x => image.GetPixel(x, y).R < 128) >= 5 * scale;
+        for (int y = 0; y < image.Height; y++) if (Inked(y) && !Inked(y + 1)) actual.Add((y + 1) / scale);
+        // The lines of the underline follow below the letters.
+        if (layout == "double underline") actual.RemoveRange(1, actual.Count - 1);
+
+        Assert.Equal(expected.Length, actual.Count);
+        for (int i = 0; i < expected.Length; i++) Assert.InRange(actual[i] - expected[i], -0.75D / scale, 0.75D / scale);
+    }
+
+    private static double[] Baselines(XDocument svg) {
+        double Number(XElement element, string name) =>
+            double.Parse(element.Attribute(name)!.Value, System.Globalization.CultureInfo.InvariantCulture);
+        var baselines = new List<double>();
+        foreach (XElement text in svg.Descendants().Where(element => element.Name.LocalName == "text")) {
+            double y = Number(text, "y");
+            baselines.Add(y);
+            foreach (XElement span in text.Elements().Where(element => element.Attribute("dy") != null)) baselines.Add(y += Number(span, "dy"));
+        }
+        return baselines.Distinct().OrderBy(value => value).ToArray();
+    }
+
+    [Fact]
+    public void ScriptsThatNeedAShaperAreShapedWithoutASuppliedOneInRasterOutput() {
+        OfficeDrawing drawing = CreateDrawing();
+        LayoutCases["Devanagari"](drawing);
+        byte[] shapedByDefault = Render(drawing, 2D).GetPixels();
+        drawing.TextShapingProvider = OfficeManagedTextShapingProvider.Instance;
+
+        Assert.Equal(Render(drawing, 2D).GetPixels(), shapedByDefault);
+    }
+
     [Fact]
     public void ScriptsThatNeedAShaperAreShapedWithoutASuppliedOne() {
         OfficeDrawing drawing = CreateDrawing();

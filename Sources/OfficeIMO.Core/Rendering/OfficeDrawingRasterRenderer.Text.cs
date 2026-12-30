@@ -268,81 +268,43 @@ internal static partial class OfficeDrawingRasterRenderer {
             return;
         }
 
-        bool supportsLegacyFastPath = Math.Abs(text.BaselineScale - 1D) < 0.000001D && Math.Abs(text.BaselineOffset) < 0.000001D &&
-            text.UnderlineStyle == OfficeTextDecorationStyle.None &&
-            text.StrikethroughStyle == OfficeTextDecorationStyle.None;
-        bool supportsPositionedPath = !text.WrapText && !text.ShrinkToFit && !text.StackedText && !text.HasFrameTransform && text.VerticalAlignment == OfficeTextVerticalAlignment.Top && !text.HasPadding;
-        if ((text.TextAdvanceWidth.HasValue || text.OutlineStrokeColor.HasValue ||
-             text.OverflowBehavior == OfficeTextOverflowBehavior.Clip ||
-             text.BaselineScale != 1D || text.BaselineOffset != 0D ||
-             !text.FeatureSettings.IsDefault ||
-             !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase)) && supportsPositionedPath) {
-            RenderPositionedTextLines(canvas, text, scale, contentX, contentY, contentWidth, contentHeight);
-            return;
+        bool unwrapped = !text.WrapText && !text.ShrinkToFit && !text.StackedText && !text.HasPadding &&
+            text.VerticalAlignment == OfficeTextVerticalAlignment.Top;
+        if (unwrapped && !text.HasFrameTransform) {
+            if (text.TextAdvanceWidth.HasValue || text.OutlineStrokeColor.HasValue ||
+                text.OverflowBehavior == OfficeTextOverflowBehavior.Clip ||
+                text.BaselineScale != 1D || text.BaselineOffset != 0D ||
+                !text.FeatureSettings.IsDefault ||
+                !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase)) {
+                RenderPositionedTextLines(canvas, text, scale, contentX, contentY, contentWidth, contentHeight);
+                return;
+            }
+
+            if (text.UnderlineStyle == OfficeTextDecorationStyle.None && text.StrikethroughStyle == OfficeTextDecorationStyle.None &&
+                text.RasterText.IndexOfAny(new[] { '\r', '\n' }) < 0) {
+                canvas.DrawBaselineText(
+                    text.RasterText,
+                    contentX,
+                    contentY,
+                    contentWidth,
+                    contentHeight,
+                    text.Color ?? OfficeColor.Black,
+                    text.Font.Size * scale,
+                    text.DirectionalAlignment,
+                    text.Font.Style,
+                    text.Font.FamilyName);
+                return;
+            }
         }
 
-        if (supportsLegacyFastPath && supportsPositionedPath && text.RasterText.IndexOfAny(new[] { '\r', '\n' }) < 0) {
-            canvas.DrawBaselineText(
-                text.RasterText,
-                contentX,
-                contentY,
-                contentWidth,
-                contentHeight,
-                text.Color ?? OfficeColor.Black,
-                text.Font.Size * scale,
-                text.DirectionalAlignment,
-                text.Font.Style,
-                text.Font.FamilyName);
-            return;
-        }
-
-        double sourceFontSize = Math.Max(.1D, text.Font.Size * scale);
-        double fontSize = sourceFontSize * text.BaselineScale;
-        double baselineOffset = text.BaselineOffset * scale;
-        OfficeTextParagraphIndent paragraphIndent = text.ParagraphIndent.Scale(scale);
-        double lineHeightFactor = OfficeDrawingTextLayout.ResolveLineHeightFactor(text.LineHeight * scale, fontSize);
-        double minimumFontSize = Math.Min(6D * scale, fontSize);
-        Func<string?, double, double> measure = (value, size) => canvas.MeasureText(value, size, text.Font.FamilyName, text.Font.Style);
-        OfficeTextBlockLayout layout = text.StackedText
-            ? OfficeTextLayoutEngine.LayoutStackedTextBlockCore(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                text.ShrinkToFit,
-                (value, size) => canvas.MeasureTextPaintBounds(value, size, text.Font.FamilyName, text.Font.Style))
-            : text.ShrinkToFit && text.WrapText
-            ? OfficeTextLayoutEngine.FitWrappedTextCore(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                paragraphIndent,
-                (value, size) => canvas.MeasureTextPaintBounds(value, size, text.Font.FamilyName, text.Font.Style))
-            : OfficeTextLayoutEngine.LayoutTextBlock(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                wrap: text.WrapText,
-                forceSingleLine: false,
-                shrinkToFit: text.ShrinkToFit,
-                overflowBehavior: text.OverflowBehavior,
-                paragraphIndent: paragraphIndent);
+        OfficeTextBlockLayout layout = (unwrapped
+            ? OfficeDrawingTextLayout.CreateUnwrapped(text, canvas)
+            : OfficeDrawingTextLayout.CreateWithRasterMetrics(text, contentWidth / scale, contentHeight / scale, canvas)).Scale(scale);
         OfficeTextBlockRenderer.DrawRasterTextBlock(
             canvas,
             layout,
             contentX,
-            contentY + baselineOffset,
+            contentY + text.BaselineOffset * scale,
             contentWidth,
             contentHeight,
             text.Color ?? OfficeColor.Black,
@@ -354,6 +316,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             text.RotationDegrees,
             text.RotationCenterX * scale,
             text.RotationCenterY * scale,
+            centerLineInLineHeight: !unwrapped,
             strikethrough: (text.Font.Style & OfficeFontStyle.Strikethrough) == OfficeFontStyle.Strikethrough,
             fontFamily: text.Font.FamilyName,
             flipHorizontal: text.FlipHorizontal,

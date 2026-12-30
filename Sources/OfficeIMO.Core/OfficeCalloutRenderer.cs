@@ -207,7 +207,8 @@ internal static class OfficeCalloutRenderer {
                 wrap: true,
                 shrinkToFit: false,
                 minimumFontSize: Math.Max(1D, scale),
-                overflowBehavior: OfficeTextOverflowBehavior.Clip);
+                overflowBehavior: OfficeTextOverflowBehavior.Clip,
+                layoutScale: scale);
             OfficeTextBlockRenderer.DrawRasterRichTextBlock(
                 canvas,
                 richLayout,
@@ -224,15 +225,15 @@ internal static class OfficeCalloutRenderer {
 
         OfficeTextBlockLayout layout = OfficeTextLayoutEngine.LayoutTextBlock(
             callout.Text,
-            bodyFontSize,
-                textWidth,
-                bodyHeight,
-                style.LineHeightFactor,
-                Math.Max(6D * scale, scale),
-                (text, size) => canvas.MeasureText(text, size, style.FontFamily),
-                wrap: true,
-                forceSingleLine: false,
-                shrinkToFit: false);
+            bodyFontSize / scale,
+            textWidth / scale,
+            bodyHeight / scale,
+            style.LineHeightFactor,
+            6D,
+            (text, size) => canvas.MeasureText(text, size * scale, style.FontFamily) / scale,
+            wrap: true,
+            forceSingleLine: false,
+            shrinkToFit: false).Scale(scale);
             OfficeTextBlockRenderer.DrawRasterTextBlock(
                 canvas,
                 layout,
@@ -405,16 +406,17 @@ internal static class OfficeCalloutRenderer {
         double bodyHeight = Math.Max(1D, height - titleHeight - (padding * 1.4D));
         if (callout.RichTextRuns.Count > 0) {
             IReadOnlyList<OfficeRichTextRun> scaledRuns = ScaleRichTextRuns(callout.RichTextRuns, scale);
-            OfficeRichTextBlockLayout richLayout = OfficeTextLayoutEngine.LayoutRichTextBlock(
+            OfficeRichTextBlockLayout richLayout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(
                 scaledRuns,
                 textWidth,
                 bodyHeight,
                 style.LineHeightFactor,
-                measureText,
+                new OfficeRichTextMeasurement((text, size, family, _) => measureText(text, size, family)),
                 wrap: true,
                 shrinkToFit: false,
                 minimumFontSize: Math.Max(1D, scale),
-                overflowBehavior: OfficeTextOverflowBehavior.Clip);
+                overflowBehavior: OfficeTextOverflowBehavior.Clip,
+                layoutScale: scale);
             builder.AppendSvgRichTextBlock(
                 richLayout,
                 textX,
@@ -430,15 +432,15 @@ internal static class OfficeCalloutRenderer {
 
         OfficeTextBlockLayout layout = OfficeTextLayoutEngine.LayoutTextBlock(
             callout.Text,
-            bodyFontSize,
-            textWidth,
-            bodyHeight,
+            bodyFontSize / scale,
+            textWidth / scale,
+            bodyHeight / scale,
             style.LineHeightFactor,
-            Math.Max(6D * scale, scale),
-            (text, size) => measureText(text, size, style.FontFamily),
+            6D,
+            (text, size) => measureText(text, size * scale, style.FontFamily) / scale,
             wrap: true,
             forceSingleLine: false,
-            shrinkToFit: false);
+            shrinkToFit: false).Scale(scale);
         builder.AppendSvgTextBlock(
             layout,
             textX,

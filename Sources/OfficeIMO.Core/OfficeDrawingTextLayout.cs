@@ -154,7 +154,7 @@ internal static partial class OfficeDrawingTextLayout {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(runs, width, height,
             factor, measure, text.WrapText, text.ShrinkToFit, Math.Min(6D * scale, maxFontSize),
             paragraphIndent: text.ParagraphIndent.Scale(scale), shrinkToHeight: true, measurePaint: measurePaint,
-            measureSegmentPaint: measureSegmentPaint);
+            measureSegmentPaint: measureSegmentPaint, layoutScale: scale);
         return text.ShrinkToFit ? IncludePaintedHeight(layout, height, measurePaint, measureSegmentPaint) : layout;
     }
 }
