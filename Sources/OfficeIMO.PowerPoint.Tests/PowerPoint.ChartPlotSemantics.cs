@@ -95,18 +95,19 @@ public sealed class PowerPointChartPlotSemanticsTests {
     }
 
     [Theory]
-    [InlineData(20, false)]
-    [InlineData(180, true)] // the left end of the axis is then seen at the right
-    public void DisplayUnitOfATurnedChartStandsOutsideItsLabels(int turn, bool right) {
-        string chart = Chart(BarGroup(Series(0, "Sales", 3000, 2000, 4500)), legend: string.Empty,
-            axes: Axes(valueExtra: "<c:dispUnits><c:builtInUnit val=\"thousands\"/><c:dispUnitsLbl/></c:dispUnits>"));
+    [InlineData(20, "<c:crosses val=\"autoZero\"/>", false)]
+    [InlineData(180, "<c:crosses val=\"autoZero\"/>", true)] // the left end of the axis is then seen at the right
+    [InlineData(180, "<c:crossesAt val=\"60\"/>", false)] // the labels of an axis between the columns stay on its left
+    public void DisplayUnitOfATurnedChartStandsOutsideItsLabels(int turn, string crossing, bool right) {
+        string chart = Chart(BarGroup(Series(0, "Sales", Enumerable.Repeat((double?)4500D, 60).ToArray())), legend: string.Empty,
+            axes: Axes(valueCrossing: crossing, valueExtra: "<c:dispUnits><c:builtInUnit val=\"thousands\"/><c:dispUnitsLbl/></c:dispUnits>"));
         using PowerPointDocument presentation = LoadChart(chart.Replace("barChart>", "bar3DChart>").Replace("<c:plotArea>",
             "<c:view3D><c:rotX val=\"0\"/><c:rotY val=\"" + turn + "\"/><c:rAngAx val=\"0\"/><c:perspective val=\"0\"/></c:view3D><c:plotArea>"));
 
         var texts = Texts(OfficeChartDrawingRenderer.Render(Snapshot(presentation)), 0D).ToList();
         double unit = texts.Single(text => text.Text == "Thousands").X, label = texts.Single(text => text.Text == "3").X;
 
-        Assert.Equal(right, unit > label);
+        Assert.InRange(right ? unit - label : label - unit, 10D, 30D);
 
         static IEnumerable<(string Text, double X)> Texts(OfficeDrawing drawing, double left) => drawing.Elements.SelectMany(element => element switch {
             OfficeDrawingText text => new[] { (text.Text, left + GetCenter(text)) },
