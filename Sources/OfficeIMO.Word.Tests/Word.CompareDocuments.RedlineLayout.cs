@@ -456,13 +456,15 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(JustificationValues.Center, end.Justification!.Val!.Value);
                 Assert.Equal(JustificationValues.Right, end.ParagraphPropertiesChange!.ParagraphPropertiesExtended!.Justification!.Val!.Value);
             }
-            Assert.Equal(Text(target), Text(ResolveRedline(output, prefix, accept: true)));
+            // New text before a removed table can't share a paragraph with the text after it, so the last paragraph stays, empty, as in Word.
+            string[] accepted = original.StartsWith("|", StringComparison.Ordinal) ? Text(target).Concat(new[] { "" }).ToArray() : Text(target);
+            Assert.Equal(accepted, Text(ResolveRedline(output, prefix, accept: true)));
             Assert.Equal(Text(source), Text(ResolveRedline(output, prefix, accept: false)));
             AssertValidRedline(output);
 
             static string[] Text(string path) {
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
-                return package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).Where(text => text.Length > 0).ToArray();
+                return package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray();
             }
         }
 

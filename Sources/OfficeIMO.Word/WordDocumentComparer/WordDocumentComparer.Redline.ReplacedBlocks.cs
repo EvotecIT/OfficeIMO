@@ -179,7 +179,9 @@ namespace OfficeIMO.Word {
             child.Is(W, "pPr") || child.Is(W, "del") || IsCommentReferenceRun(child) ||
             child.Is(W, "hyperlink") && child.Children().ToList().All(content => content.Is(W, "del") || IsNeutral(content)) || IsNeutral(child));
 
-        private static bool IsNeutral(OfficeXmlNode child) => child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) ||
+        private static bool IsNeutral(OfficeXmlNode child) => child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) || IsEmptyRun(child);
+
+        private static bool IsEmptyRun(OfficeXmlNode child) =>
             child.Is(W, "r") && child.Children().ToList().All(content => content.Is(W, "rPr") || content.Is(W, "t") && content.InnerText.Length == 0);
 
         private static bool HasOtherMarkRevision(OfficeXmlNode mark) => HasParagraphMarkRevision(mark) && !mark.Child(W, "del").Exists;
@@ -208,7 +210,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
                 OfficeXmlNode next = paragraph.NextSibling;
                 if (addedBlanks.Contains(paragraph) && paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists &&
-                    !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && paragraph.Children().ToList().All(child => child.Is(W, "pPr")) && HasFollowingParagraph(paragraph)) {
+                    !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && paragraph.Children().ToList().All(child => child.Is(W, "pPr") || IsEmptyRun(child)) && HasFollowingParagraph(paragraph)) {
                     paragraph.Remove();
                     continue;
                 }
