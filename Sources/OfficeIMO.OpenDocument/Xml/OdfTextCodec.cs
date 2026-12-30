@@ -78,9 +78,7 @@ internal static partial class OdfTextCodec {
         var builder = new StringBuilder();
         XElement? line = paragraph;
         foreach ((XNode node, string text) in snapshot.Parts) {
-            // Whitespace between the paragraphs of a shape only formats the XML.
-            if (text.Length == 0 || node is XText && node.Parent != paragraph && !IsWhitespaceContainer(node.Parent!) &&
-                !OdfTextTraversal.IsParagraph(node.Parent!) && text.All(IsXmlSpace)) continue;
+            if (text.Length == 0 || IsFormatting(node, text, paragraph)) continue;
             XElement? owner = node.Ancestors().FirstOrDefault(OdfTextTraversal.IsParagraph);
             if (owner != line && builder.Length > 0 && builder[builder.Length - 1] != '\n') AppendBounded(builder, "\n", MaximumDecodedCharacters);
             line = owner;
@@ -89,14 +87,23 @@ internal static partial class OdfTextCodec {
         return builder.ToString();
     }
 
+    /// <summary>Whether white space between the paragraphs of a shape only formats the XML.</summary>
+    private static bool IsFormatting(XNode node, string text, XElement paragraph) => node is XText && node.Parent != paragraph &&
+        !IsWhitespaceContainer(node.Parent!) && !OdfTextTraversal.IsParagraph(node.Parent!) && text.All(IsXmlSpace);
+
     /// <summary>
-    /// Returns the length of the displayed text before each frame of a paragraph. The result is empty when the text is not read
-    /// in one piece.
+    /// Returns the length of the displayed text before each frame of a paragraph, as <see cref="ReadDisplayed(XElement)"/> reads
+    /// it. The result is empty when the paragraph holds others.
     /// </summary>
     internal static IReadOnlyDictionary<XElement, int> ReadFrameOffsets(XElement paragraph) {
         var offsets = new Dictionary<XElement, int>();
-        if (paragraph.Descendants().Any(static item => OdfTextTraversal.IsParagraph(item) || item.Name == FieldMark)) return offsets;
-        Dictionary<XNode, int> lengths = DecodeNodes(paragraph.Nodes(), MaximumDecodedCharacters).Parts.ToDictionary(static part => part.Node, static part => part.Text.Length);
+        bool hasFormField = false;
+        foreach (XElement element in paragraph.Descendants()) {
+            if (OdfTextTraversal.IsParagraph(element)) return offsets;
+            hasFormField |= element.Name == FieldMark;
+        }
+        Dictionary<XNode, int> lengths = DecodeNodes(paragraph.Nodes(), MaximumDecodedCharacters, projectField: hasFormField ? ReadFieldMark : null).Parts
+            .Where(part => !hasFormField || !IsFormatting(part.Node, part.Text, paragraph)).ToDictionary(static part => part.Node, static part => part.Text.Length);
         int length = 0;
         foreach (XNode node in paragraph.DescendantNodes()) {
             if (node is XElement element && element.Name == OdfNamespaces.Draw + "frame") offsets[element] = length;

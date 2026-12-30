@@ -30,68 +30,25 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             else if (!string.IsNullOrWhiteSpace(markdown.Substring(markdownOffset))) return ChunkSplit.AfterChunk(keepsBlock: true);
             else textOffset = text.Length;
         }
-        textOffset = SkipSpaces(text, textOffset);
-        markdownOffset = SkipSpaces(markdown, markdownOffset);
+        textOffset = ReaderMarkdownSyntax.SkipSpaces(text, textOffset);
+        markdownOffset = ReaderMarkdownSyntax.SkipSpaces(markdown, markdownOffset);
         return string.IsNullOrWhiteSpace(text.Substring(textOffset)) && string.IsNullOrWhiteSpace(markdown.Substring(markdownOffset))
             ? new ChunkSplit(-1, -1, keepsBlock) : new ChunkSplit(textOffset, markdownOffset, keepsBlock);
     }
 
-    private static int SkipSpaces(string text, int offset) {
-        while (offset < text.Length && text[offset] is ' ' or '\t') offset++;
-        return offset;
-    }
-
     /// <summary>
     /// Finds the first offset at or after <paramref name="offset"/> where a paragraph can be put into Markdown. A paragraph is
-    /// split at the picture or behind the link around it; a heading, list item, table, quotation or formatted text stays whole.
+    /// split at the picture or behind the link around it; a heading, list item, table, quotation, code or formatted text stays whole.
     /// </summary>
     private static int FindMarkdownSplit(string markdown, int offset, out bool keepsBlock) {
         keepsBlock = false;
-        int start = offset == 0 ? 0 : markdown.LastIndexOf('\n', offset - 1) + 1;
-        int end = EndOfLine(markdown, offset);
-        char mark = BlockMark(markdown, start);
-        if (mark == '\0') {
-            int split = FindInlineSplit(markdown, SkipSpaces(markdown, start), offset, end);
+        if (ReaderMarkdownSyntax.FindBlock(markdown, offset, out int end) == '\0') {
+            int line = offset == 0 ? 0 : markdown.LastIndexOf('\n', offset - 1) + 1;
+            int split = FindInlineSplit(markdown, ReaderMarkdownSyntax.SkipSpaces(markdown, line), offset, ReaderMarkdownSyntax.EndOfLine(markdown, offset));
             if (split >= 0) return split;
         }
         keepsBlock = true;
-        // A table and a quotation go on with the same mark; other blocks end at a blank line or where another one starts.
-        while (end < markdown.Length) {
-            int next = end + 1;
-            char nextMark = BlockMark(markdown, next);
-            if (mark is '|' or '>' ? nextMark != mark : mark == '#' || nextMark != '\0' || SkipSpaces(markdown, next) == TrimmedEndOfLine(markdown, next)) break;
-            end = EndOfLine(markdown, next);
-        }
-        return end;
-    }
-
-    private static int EndOfLine(string text, int offset) {
-        int end = text.IndexOf('\n', offset);
-        return end < 0 ? text.Length : end;
-    }
-
-    private static int TrimmedEndOfLine(string text, int offset) {
-        int end = EndOfLine(text, offset);
-        return end > offset && text[end - 1] == '\r' ? end - 1 : end;
-    }
-
-    /// <summary>The mark that starts the block of a line: a table, quotation, heading or list item, or none.</summary>
-    private static char BlockMark(string text, int start) {
-        int index = SkipSpaces(text, start);
-        if (index >= text.Length) return '\0';
-        char mark = text[index];
-        if (mark is '|' or '>') return mark;
-        int end = index + 1;
-        if (mark == '#') {
-            while (end < text.Length && text[end] == '#') end++;
-        } else if (mark is >= '0' and <= '9') {
-            while (end < text.Length && text[end] is >= '0' and <= '9') end++;
-            if (end >= text.Length || text[end] is not ('.' or ')')) return '\0';
-            end++;
-        } else if (mark is not ('-' or '*' or '+')) {
-            return '\0';
-        }
-        return end < text.Length && text[end] is ' ' or '\t' ? mark == '#' ? mark : '-' : '\0';
+        return Math.Max(offset, end);
     }
 
     /// <summary>Returns the offset behind a link that is open at <paramref name="offset"/>, or -1 when formatted text or code is.</summary>
@@ -117,9 +74,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             else if (character == ']' && depth > 0) {
                 depth--;
                 if (index + 1 < end && markdown[index + 1] == '(') {
-                    int close = markdown.IndexOf(')', index, end - index);
+                    int close = ReaderMarkdownSyntax.FindLinkEnd(markdown, index + 1, end);
                     if (close < 0) return -1;
-                    index = close;
+                    index = close - 1;
                 }
             }
         }

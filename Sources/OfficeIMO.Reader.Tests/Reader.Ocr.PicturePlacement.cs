@@ -15,6 +15,7 @@ namespace OfficeIMO.Tests;
 /// <summary>Recognized text is read where the picture stands, in every text a result offers.</summary>
 public sealed class ReaderOcrPicturePlacementTests {
     private static readonly byte[] Png = new OfficeRasterImage(6, 4, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png);
+    private static readonly string RtfPicture = @"{\pict\pngblip\picw6\pich4 " + string.Concat(Png.Select(static value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture))) + "}";
     private static readonly string Picture = "<img src=\"data:image/png;base64," + Convert.ToBase64String(Png) + "\"/>";
 
     [Theory]
@@ -38,8 +39,72 @@ public sealed class ReaderOcrPicturePlacementTests {
     [InlineData("<h2>Before {0} After</h2><p>Next</p>", "Before After Seen1 Next")]
     [InlineData("<table><tr><td>Before {0}</td><td>After</td></tr></table><p>Next</p>", "Before After Seen1 Next")]
     [InlineData("<blockquote><p>Before {0} After</p></blockquote><p>Next</p>", "Before After Seen1 Next")]
+    // The picture stands on a later line of the block.
+    [InlineData("<ul><li>Before<br/>{0} After</li><li>Next</li></ul>", "Before After Seen1 Next")]
+    [InlineData("<ol><li><p>Before</p><p>{0} After</p></li></ol><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<blockquote><p>Before<br/>{0} After</p></blockquote><p>Next</p>", "Before After Seen1 Next")]
+    // Markdown shown as text is no picture.
+    [InlineData("<pre>![](data:image/png;base64,AAAA)</pre><p>Before {0} After</p>", "Before Seen1 After")]
+    [InlineData("<p><code>![](data:image/png;base64,AAAA)</code></p><p>Before {0} After</p>", "Before Seen1 After")]
+    [InlineData("<p>![](data:image/png;base64,AAAA)</p><p>Before {0} After</p>", "Before Seen1 After")]
     public Task RecognizedTextKeepsTheContentAroundAPictureTogether(string body, string expected) =>
         AssertOrder(Encoding.UTF8.GetBytes("<html><body>" + string.Format(body, Picture) + "</body></html>"), "html", false, expected);
+
+    /// <summary>Titles and addresses can hold the marks that end a picture or link.</summary>
+    [Theory]
+    [InlineData("<p>Before <img title='a\"b(c)d' src='{0}'/> After</p>")]
+    [InlineData("<p>Before <img title='a\"b&#39;c' src='{0}'/> After</p>")]
+    [InlineData("<p>Before <a href='https://example.com/a(b)c'><img src='{0}'/></a> After</p>")]
+    [InlineData("<p>Before <a href='https://example.com/' title='a)b'><img src='{0}'/></a> After</p>")]
+    public async Task RecognizedTextDoesNotCutTheMarkdownOfAPicture(string body) {
+        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            Encoding.UTF8.GetBytes("<html><body>" + body.Replace("{0}", "data:image/png;base64," + Convert.ToBase64String(Png)) + "</body></html>"), "document.html");
+        string markdown = source.Markdown!.Trim();
+
+        OfficeDocumentReadResult result = (await source.ApplyOcrTreeAsync(
+            new DelegateOcrEngine("fixture", static (_, _) => Task.FromResult(new OcrResult { Text = "Seen" })))).Document;
+
+        string picture = markdown.Substring("Before ".Length, markdown.Length - "Before  After".Length);
+        Assert.Equal(new[] { "Before " + picture, "Seen", "After" },
+            result.Markdown!.Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries).Select(static part => part.Trim()));
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Trim() == "Before " + picture);
+    }
+
+    [Fact]
+    public Task RecognizedTextStandsWhereThePictureIsInAnOdtParagraphWithAFormField() =>
+        AssertOrder(Rewrite(CreateFile("odt"), "content.xml", static xml => {
+            const string field = "<field:fieldmark xmlns:field=\"urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0\" field:type=\"vnd.oasis.opendocument.field.FORMDROPDOWN\"><field:param field:name=\"Dropdown_Selected\" field:value=\"1\"/>" +
+                "<field:param field:name=\"Dropdown_ListEntry\" field:value=\"No\"/><field:param field:name=\"Dropdown_ListEntry\" field:value=\"Before\"/></field:fieldmark>";
+            return Regex.Replace(xml, "Before(<text:s ?/>| )", field + "$1");
+        }), "odt", false, "First Before Seen1 After Seen2 Next");
+
+    /// <summary>The blocks of a header are counted on their own, so its first block is not the first paragraph of the body.</summary>
+    [Fact]
+    public async Task RecognizedTextOfAPictureInAHeaderTableIsNotPutIntoTheBody() {
+        using OdtDocument document = OdtDocument.Create();
+        document.AddParagraph("First").AddImage(Png, OfficeLength.Points(20), OfficeLength.Points(20));
+        document.AddParagraph("Next");
+        document.PageLayout.Header.AddParagraph("Marker");
+        string picture = string.Empty;
+        byte[] file = Rewrite(document.ToBytes(), "content.xml", xml => Regex.Replace(xml, "<draw:frame.*?</draw:frame>", match => {
+            picture = match.Value.Replace("<draw:frame ", "<draw:frame xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" ");
+            return string.Empty;
+        }, RegexOptions.Singleline));
+        file = Rewrite(file, "styles.xml", xml => Regex.Replace(xml, "<text:p[^>]*>Marker</text:p>", "<table:table xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\"><table:table-column/>" +
+            "<table:table-row><table:table-cell><text:p>" + picture + "</text:p></table:table-cell></table:table-row></table:table>"));
+
+        OfficeDocumentReadResult result = (await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document.odt")
+            .ApplyOcrAsync(new DelegateOcrEngine("fixture", static (_, _) => Task.FromResult(new OcrResult { Text = "Seen" })))).Document;
+
+        Assert.Equal(new[] { "First", "Next", "Seen" }, result.Chunks.Select(static chunk => chunk.Text));
+        Assert.Equal(new[] { "First", "Next", "Seen" }, result.Markdown!.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>The text of a shape before a field is on a line of its own, which moves the text of the field.</summary>
+    [Fact]
+    public Task RecognizedTextStandsWhereThePictureIsInAFieldBehindAShape() =>
+        AssertOrder(Encoding.ASCII.GetBytes(@"{\rtf1\ansi First {\shp{\*\shpinst{\sp{\sn shapeType}{\sv 202}}{\shptxt Side\par}}}{\field{\*\fldinst HYPERLINK ""https://example.com/""}{\fldrslt Before" +
+            RtfPicture + @"After}}\par Next\par}"), "rtf", false, "First Before Seen1 After Next");
 
     [Fact]
     public Task RecognizedTextStandsWhereThePictureIsWhenItsAddressIsCutIntoChunks() =>
@@ -123,8 +188,7 @@ public sealed class ReaderOcrPicturePlacementTests {
                     return document.ToBytes();
                 }
             case "rtf":
-                string picture = @"{\pict\pngblip\picw6\pich4 " + string.Concat(Png.Select(static value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture))) + "}";
-                return Encoding.ASCII.GetBytes(@"{\rtf1\ansi First\par Before " + picture + @" After\par " + picture + @"\par Next\par}");
+                return Encoding.ASCII.GetBytes(@"{\rtf1\ansi First\par Before " + RtfPicture + @" After\par " + RtfPicture + @"\par Next\par}");
             case "epub":
                 using (var stream = new MemoryStream()) {
                     using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true)) {
@@ -145,6 +209,9 @@ public sealed class ReaderOcrPicturePlacementTests {
                 return Encoding.UTF8.GetBytes("<html><body><p>First</p><p>Before " + Picture + " After</p>" + Picture + "<p>Next</p></body></html>");
         }
     }
+
+    private static byte[] Rewrite(byte[] package, string part, Func<string, string> change) => OfficeIMO.OpenDocument.Testing.OdfTestPackageRewriter.Rewrite(package,
+        (name, content) => name == part ? Encoding.UTF8.GetBytes(change(Encoding.UTF8.GetString(content))) : content);
 
     private static void Write(ZipArchive archive, string name, byte[] content) {
         using Stream entry = archive.CreateEntry(name).Open();

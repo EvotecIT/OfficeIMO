@@ -7,12 +7,11 @@ namespace OfficeIMO.Rtf;
 /// </summary>
 internal static class RtfCurrentText {
     /// <param name="paragraph">The paragraph to read.</param>
-    /// <param name="offsets">Receives the length of the text before each inline.</param>
+    /// <param name="offsets">Receives the offset at which the text of each inline starts.</param>
     internal static string Read(RtfParagraph paragraph, Dictionary<IRtfInline, int>? offsets) {
         var text = new StringBuilder();
         bool afterShape = false;
         foreach (IRtfInline inline in paragraph.Inlines) {
-            if (offsets != null) offsets[inline] = text.Length;
             string part = inline switch {
                 RtfRun run => run.RevisionKind == RtfRevisionKind.Deleted ? string.Empty : run.Text,
                 RtfField field => Read(field),
@@ -22,9 +21,13 @@ internal static class RtfCurrentText {
                 RtfBreak lineBreak => RtfParagraph.GetBreakText(lineBreak.Kind),
                 _ => string.Empty
             };
-            if (part.Length == 0) continue;
+            if (part.Length == 0) {
+                if (offsets != null) offsets[inline] = text.Length;
+                continue;
+            }
             bool isShape = inline is RtfShape;
             if ((isShape || afterShape) && text.Length > 0 && text[text.Length - 1] != '\n' && part[0] is not ('\r' or '\n')) text.AppendLine();
+            if (offsets != null) offsets[inline] = text.Length;
             text.Append(part);
             afterShape = isShape;
         }

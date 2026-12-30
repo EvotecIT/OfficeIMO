@@ -81,9 +81,11 @@ internal static partial class OpenDocumentReaderAdapter {
             if (retainText) blocks.Add(OdfTextCodec.ReadDisplayed(paragraph.Element), paragraph.IsHeading ? "heading" : "paragraph", location);
             foreach (OdtHyperlink link in paragraph.Hyperlinks) resources.AddLink(link.Href, link.Text, location);
             IReadOnlyList<OdtImage> images = paragraph.Images;
-            IReadOnlyDictionary<XElement, int>? offsets = images.Count == 0 || retainText || isCell ? null : OdfTextCodec.ReadFrameOffsets(paragraph.Element);
+            // The blocks of a header or footer are counted on their own and are not chunks of the body.
+            bool isStory = location.BlockAnchor != null;
+            IReadOnlyDictionary<XElement, int>? offsets = images.Count == 0 || isStory || isCell ? null : OdfTextCodec.ReadFrameOffsets(paragraph.Element);
             foreach (OdtImage image in images)
-                resources.AddImage(image.Path, image.ReadImageClip(), retainText ? location : PlaceImage(image, paragraph, location, offsets));
+                resources.AddImage(image.Path, image.ReadImageClip(), isStory ? location : PlaceImage(image, paragraph, location, offsets));
             var pending = new Stack<OdtNote>(paragraph.Notes.Reverse());
             while (pending.Count > 0) {
                 token.ThrowIfCancellationRequested();
