@@ -311,9 +311,7 @@ namespace OfficeIMO.Word {
             if (readerText != null) {
                 if (readerText.EndsWithBoxBreak) {
                     // Nothing follows the paragraph's last text box, so its closing line break goes.
-                    readerText.Truncate(readerText.Length - 1);
-                    WordRunInfo last = snapshot.RunsWithFieldResults.Last(run => run.Text.Length > 0);
-                    last.Text = last.Text.Substring(0, last.Text.Length - 1);
+                    readerText.RemoveSince(readerText.Length - 1);
                 }
                 snapshot.Text = readerText.Since(0);
             } else if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
@@ -333,18 +331,23 @@ namespace OfficeIMO.Word {
                     if (!fieldVisibility.IsVisible) return null;
                     hasEquation = true;
                     string equation = OfficeMathText.GetText(item);
+                    int equationStart = readerText?.Length ?? 0;
                     readerText?.Append(equation);
-                    return new WordRunInfo {
+                    return Track(new WordRunInfo {
                         Text = equation,
                         EquationCount = item.Is(WordXml.M, "oMath") ? 1 : item.Descendants(WordXml.M, "oMath").Count
-                    };
+                    }, equationStart);
                 }
                 WordParagraph run;
                 int start = readerText?.Length ?? 0;
                 if (item.Is(W, "r")) {
-                    readerText?.AppendRun(item, fieldVisibility.CurrentState);
+                    if (readerText != null) {
+                        readerText.AppendRun(item, fieldVisibility.CurrentState);
+                        // The end of a check box field also takes back what earlier runs added.
+                        start = Math.Min(start, readerText.Length);
+                    }
                     OfficeXmlNode visible = fieldVisibility.GetVisibleRun(item, out IReadOnlyList<OfficeXmlNode>? sourceChildren);
-                    if (visible.IsNone) return readerText?.Length > start ? new WordRunInfo { Text = readerText.Since(start) } : null;
+                    if (visible.IsNone) return readerText?.Length > start ? Track(new WordRunInfo { Text = readerText.Since(start) }, start) : null;
                     run = WordParagraph.Wrap(this, paragraphNode, item);
                     if (visible != item) run.VisibleRunNode = visible;
                     run.VisibleRunSourceChildren = sourceChildren;
@@ -360,7 +363,7 @@ namespace OfficeIMO.Word {
                 run.SetInlineHyperlink(item.Ancestor(W, "hyperlink"));
                 var hyperlink = run.Hyperlink;
                 if (expansionContext.TextStructureOnly) {
-                    return new WordRunInfo {
+                    return Track(new WordRunInfo {
                         Text = runText,
                         NonTextBreaks = nonTextBreaks,
                         IsHyperlink = hyperlink != null,
@@ -368,14 +371,14 @@ namespace OfficeIMO.Word {
                         HyperlinkAnchor = hyperlink?.Anchor,
                         Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
                         Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
-                    };
+                    }, start);
                 }
 
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
                         BuildInlineImageSnapshot(positionedImage.Image, expansionContext))).ToArray();
                 OfficeColor? authoredColor = run.Color;
-                return new WordRunInfo {
+                return Track(new WordRunInfo {
                     Source = expansionContext.KeepSource ? run : null,
                     Text = runText,
                     NonTextBreaks = nonTextBreaks,
@@ -400,8 +403,10 @@ namespace OfficeIMO.Word {
                     Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,
                     PositionedImages = images,
-                };
+                }, start);
             }
+
+            WordRunInfo Track(WordRunInfo run, int start) => readerText?.Track(run, start) ?? run;
 
             List<WordRunInfo> ReadFieldResult(OfficeXmlNode field) {
                 var runs = new List<WordRunInfo>();
@@ -419,7 +424,7 @@ namespace OfficeIMO.Word {
                 bool hidden = !fieldVisibility.IsVisible, hasOpenField = fieldVisibility.HasOpenField;
                 int start = readerText?.Length ?? 0;
                 List<WordRunInfo> result = ReadFieldResult(field);
-                if (hidden) readerText?.Truncate(start);
+                if (hidden) readerText?.RemoveSince(start);
                 bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
                 bool onlyText = !field.ModelDescendants("fldSimple").Any() && field.Elements().All(child => child.Is(W, "r")) &&
                     resultRuns.All(resultRun => resultRun.Elements().All(child => child.Is(W, "rPr") || child.Is(W, "t")));

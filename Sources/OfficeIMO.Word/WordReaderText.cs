@@ -18,11 +18,32 @@ internal sealed class WordReaderText {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
     private const int MaximumDepth = 256;
     private readonly StringBuilder _text = new();
+    private readonly List<(WordRunInfo Run, int Start)> _runs = new();
     private int _boxEnd = -1;
+    // The open fields of the current paragraph: where the result of a check box starts, or -1 for another field.
+    private List<(int Start, int BoxEnd)> _fields = new();
 
     internal int Length => _text.Length;
     internal string Since(int start) => _text.ToString(start, _text.Length - start);
-    internal void Truncate(int length) => _text.Length = length;
+
+    /// <summary>Links a run to the text it added from a position on, so that a later cut reaches it too.</summary>
+    internal WordRunInfo Track(WordRunInfo run, int start) {
+        _runs.Add((run, start));
+        return run;
+    }
+
+    internal void RemoveSince(int start) => Cut(start, _boxEnd > start ? -1 : _boxEnd);
+
+    // Drops the text after a position, also from the runs that added it.
+    private void Cut(int length, int boxEnd) {
+        _boxEnd = boxEnd;
+        if (length >= _text.Length) return;
+        _text.Length = length;
+        for (int index = _runs.Count - 1; index >= 0 && _runs[index].Start + _runs[index].Run.Text.Length > length; index--) {
+            (WordRunInfo run, int start) = _runs[index];
+            run.Text = start >= length ? string.Empty : run.Text.Substring(0, length - start);
+        }
+    }
 
     /// <summary>Whether the text ends with the line break that closes a text box, which nothing follows.</summary>
     internal bool EndsWithBoxBreak => _boxEnd == _text.Length && _text[_boxEnd - 1] == '\n';
@@ -32,8 +53,28 @@ internal sealed class WordReaderText {
         bool hidden = WordParagraph.IsHiddenCommentReferenceRun(run);
         var visibility = new WordComplexFieldRunVisibility(fields);
         foreach (OfficeXmlNode child in run.SelectedChildren()) {
-            if (!hidden && visibility.IsVisible && !child.Is(W, "rPr")) Append(child);
-            if (child.Is(W, "fldChar")) visibility.Observe(child);
+            if (child.Is(W, "fldChar")) {
+                AppendFieldMark(child, !hidden && visibility.IsVisible);
+                visibility.Observe(child);
+            } else if (!hidden && visibility.IsVisible && !child.Is(W, "rPr")) {
+                Append(child);
+            }
+        }
+    }
+
+    // A check box shows its state, and the result the field stores goes when the field ends in the same paragraph.
+    private void AppendFieldMark(OfficeXmlNode mark, bool visible) {
+        switch (mark.WAttr("fldCharType")) {
+            case "begin":
+                bool? state = visible ? ReadLegacyCheckBox(mark) : null;
+                if (state is bool ticked) _text.Append(ticked ? CheckedBox : UncheckedBox);
+                _fields.Add((state.HasValue ? _text.Length : -1, _boxEnd));
+                break;
+            case "end" when _fields.Count > 0:
+                (int start, int boxEnd) = _fields[_fields.Count - 1];
+                _fields.RemoveAt(_fields.Count - 1);
+                if (start >= 0) Cut(start, boxEnd);
+                break;
         }
     }
 
@@ -56,7 +97,7 @@ internal sealed class WordReaderText {
                     WordParagraph.AppendVisibleText(_text, element);
                     return;
                 case "fldChar":
-                    if (ReadLegacyCheckBox(element) is bool field) _text.Append(field ? CheckedBox : UncheckedBox);
+                    AppendFieldMark(element, visible: true);
                     return;
                 case "sym":
                     _text.Append(OfficeSymbolFontEncoding.GetSymbolText(element.WAttr("font"), element.WAttr("char")));
@@ -66,7 +107,11 @@ internal sealed class WordReaderText {
                     return;
                 case "p":
                     BreakLine();
-                    break;
+                    List<(int Start, int BoxEnd)> outerFields = _fields;
+                    _fields = new List<(int Start, int BoxEnd)>();
+                    AppendChildren(element, depth);
+                    _fields = outerFields;
+                    return;
                 case "txbxContent":
                     int start = _text.Length;
                     BreakLine();
