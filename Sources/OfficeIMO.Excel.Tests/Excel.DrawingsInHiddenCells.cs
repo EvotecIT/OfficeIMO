@@ -221,20 +221,104 @@ public class ExcelDrawingsInHiddenCellsTests {
             "<$1:twoCellAnchor>$2<$1:to><$1:col>8</$1:col><$1:colOff>0</$1:colOff><$1:row>8</$1:row><$1:rowOff>0</$1:rowOff></$1:to>$3</$1:twoCellAnchor>"));
     }
 
+    private const string Far = "9223372036854775807";
+
+    [Theory]
+    [InlineData("picture", "from", "col", "16384")]
+    [InlineData("picture", "from", "row", "1048576")]
+    [InlineData("picture", "from", "colOff", "-9223372036854775808")]
+    [InlineData("picture", "from", "rowOff", "3000000000000")]
+    [InlineData("picture", "to", "rowOff", Far)]
+    [InlineData("shape", "from", "col", "abc")]
+    [InlineData("shape", "from", "row", "-1")]
+    [InlineData("shape", "from", "colOff", "-9223372036854775808")]
+    [InlineData("group", "to", "colOff", Far)]
+    [InlineData("chart", "from", "col", "16384")]
+    [InlineData("chart", "from", "rowOff", Far)]
+    [InlineData("chart", "ext", "cx", "3000000000000")]
+    [InlineData("absolute", "pos", "y", "3000000000000")]
+    [InlineData("absolute", "ext", "cy", Far)]
+    public void ADrawingWithABrokenAnchorIsLeftOutAlone(string kind, string part, string field, string value) {
+        using ExcelDocument source = CreateGrid();
+        ExcelSheet sheet = source.Sheets[0];
+        sheet.CellValue(1, 1, "Cell");
+        if (kind is "picture" or "absolute") sheet.AddImage("B3:C5", Png, new ExcelImageOptions { Name = "Broken" });
+        if (kind == "shape") sheet.AddShape("B3:C5", new ExcelShapeOptions { Text = "Broken", Rotation = 90 });
+        if (kind == "group") sheet.GroupShapes(new ExcelDrawingObject[] {
+            sheet.AddShape("B3:B5", new ExcelShapeOptions { Text = "Broken" }), sheet.AddShape("C3:C5", new ExcelShapeOptions { Text = "Broken" })
+        });
+        if (kind == "chart") sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions {
+            Row = 3, Column = 2, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(80), Title = "Broken"
+        });
+        sheet.AddShape("E3:F5", new ExcelShapeOptions { Text = "Kept" });
+        using ExcelDocument document = WithDrawingMarkup(source, markup => {
+            if (kind == "absolute") {
+                markup = new Regex("<xdr:twoCellAnchor[^>]*><xdr:from>.*?</xdr:to>", RegexOptions.Singleline)
+                    .Replace(markup, "<xdr:absoluteAnchor><xdr:pos x=\"0\" y=\"0\"/><xdr:ext cx=\"900000\" cy=\"900000\"/>", 1);
+                markup = new Regex("</xdr:twoCellAnchor>").Replace(markup, "</xdr:absoluteAnchor>", 1);
+            }
+            return part is "pos" or "ext"
+                ? new Regex($"(<xdr:{part} [^>]*{field}=\")[^\"]*").Replace(markup, "${1}" + value, 1)
+                : new Regex($"(<xdr:{part}>.*?<xdr:{field}>)[^<]*", RegexOptions.Singleline).Replace(markup, "${1}" + value, 1);
+        });
+
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(null, out OfficeConversionReport report);
+        using PdfPigDocument pages = PdfPigDocument.Open(new MemoryStream(pdf.ToBytes()));
+        string text = string.Concat(pages.GetPages().Select(page => page.Text));
+        Assert.Contains("Cell", text);
+        Assert.Contains("Kept", text);
+        Assert.DoesNotContain("Broken", text);
+        Assert.Empty(pages.GetPages().SelectMany(page => page.GetImages()));
+        Assert.Contains(report.Diagnostics, item => item.Code == kind switch {
+            "picture" or "absolute" => "worksheet-image", "chart" => "worksheet-chart", _ => "worksheet-drawing-object"
+        } && item.LossKind == OfficeConversionLossKind.Omission);
+
+        foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Png, OfficeImageExportFormat.Svg }) {
+            OfficeImageExportResult image = document.Sheets[0].ToImage(new ExcelImageExportOptions { Format = format });
+            Assert.Contains(image.Diagnostics, item => item.Code == (kind == "chart"
+                ? ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable : ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported));
+        }
+        Assert.Contains("Cell", document.ToHtml().ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("width:99999999999pt;height:20pt", "worksheet-header-footer-image")]
+    [InlineData("width:20pt;height:1e300pt", "worksheet-header-footer-image")]
+    [InlineData("width:3000pt;height:20pt", "header-image")]
+    public void AHeaderPictureOfAnImpossibleSizeDoesNotStopTheExport(string size, string code) {
+        using ExcelDocument source = CreateGrid();
+        source.Sheets[0].SetHeaderImageCore(ExcelHeaderFooterPosition.Center, Png, "image/png", OfficeLength.Points(20), OfficeLength.Points(20));
+        using var stream = new MemoryStream();
+        source.Save(stream);
+        ReplaceInPackage(stream, "\\.vml$", markup => Regex.Replace(markup, "width:[0-9.]+pt;height:[0-9.]+pt", size));
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
+
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(null, out OfficeConversionReport report);
+        Assert.NotEmpty(pdf.ToBytes());
+        Assert.Contains(report.Diagnostics, item => item.Code == code);
+        OfficeImageExportResult image = document.Sheets[0].ToImages(new ExcelImageExportOptions {
+            Format = OfficeImageExportFormat.Png, Scope = ExcelImageExportScope.Range, Range = "A1:F6", PageBreaks = ExcelImageExportPageBreaks.Manual
+        })[0];
+        Assert.Equal(code != "header-image", image.Diagnostics.Any(item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported));
+    }
+
     private static ExcelDocument WithDrawingMarkup(ExcelDocument document, Func<string, string> change) {
         using var stream = new MemoryStream();
         document.Save(stream);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.Entries.Single(item => Regex.IsMatch(item.FullName, "drawings/drawing[0-9]*\\.xml$"));
-            string markup;
-            using (var reader = new StreamReader(entry.Open())) markup = reader.ReadToEnd();
-            string changed = change(markup);
-            Assert.NotEqual(markup, changed);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(entry.FullName).Open());
-            writer.Write(changed);
-        }
+        ReplaceInPackage(stream, "drawings/drawing[0-9]*\\.xml$", change);
         return ExcelDocument.Load(new MemoryStream(stream.ToArray()));
+    }
+
+    private static void ReplaceInPackage(MemoryStream stream, string part, Func<string, string> change) {
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true);
+        ZipArchiveEntry entry = archive.Entries.Single(item => Regex.IsMatch(item.FullName, part));
+        string markup;
+        using (var reader = new StreamReader(entry.Open())) markup = reader.ReadToEnd();
+        string changed = change(markup);
+        Assert.NotEqual(markup, changed);
+        entry.Delete();
+        using var writer = new StreamWriter(archive.CreateEntry(entry.FullName).Open());
+        writer.Write(changed);
     }
 
     private static void HideRows(ExcelSheet sheet, int first, int last) {

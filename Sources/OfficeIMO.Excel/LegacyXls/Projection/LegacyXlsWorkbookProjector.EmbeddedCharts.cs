@@ -24,7 +24,7 @@ internal static partial class LegacyXlsWorkbookProjector {
                     frame.Remove();
                 }
                 var shape = FindChartAnchor(drawings, source.Offset);
-                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
+                if (sheet != null && shape is { StartColumn: < ExcelA1.MaxColumns } && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
                     chart.Write(sheet, workbook);
                     ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
