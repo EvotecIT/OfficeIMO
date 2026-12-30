@@ -58,7 +58,7 @@ internal sealed partial class LegacyXlsEditableChart {
         internal LegacyXlsChartTrendline? Trendline;
         internal LegacyXlsChartErrorBarOptions? ErrorBars;
         internal LegacyXlsChart3DBarShapeOptions? Shape;
-        internal bool Smooth, SolidBubbles, CountsCategories;
+        internal bool Smooth, SolidBubbles, CountsCategories, HasMorePoints;
         internal int? Point;
         internal short Explosion;
         internal readonly SortedDictionary<int, string> PointColors = new();
@@ -322,7 +322,10 @@ internal sealed partial class LegacyXlsEditableChart {
             series.LabelPosition = text.DataLabelPosition;
             return;
         }
-        if (point >= MaximumPoints) return;
+        if (point >= MaximumPoints) {
+            series.HasMorePoints = true;
+            return;
+        }
         PointLabel own = LabelOf(series, point);
         own.Shows ??= shows;
         own.Position = text.DataLabelPosition;
@@ -361,6 +364,7 @@ internal sealed partial class LegacyXlsEditableChart {
         if (_all.Any(item => item.Group is { Type: null })) Lose("the part of it drawn as a surface");
         if (_all.Any(item => item.Parent == null && item.Group == null)) Lose("a series that no part of the chart draws");
         if (kept.Count == 0) return false;
+        if (kept.Any(item => item.HasMorePoints)) Lose($"the own labels and looks of points after number {MaximumPoints}");
 
         Group first = kept.Select(item => item.Group!).OrderBy(group => group.Order).First();
         var groups = kept.Select(item => item.Group!).Distinct().ToList();
@@ -466,7 +470,11 @@ internal sealed partial class LegacyXlsEditableChart {
             if (wholeSeriesFormat && record.DataFormatOrder.HasValue) series.Order = record.DataFormatOrder;
         }
         if (!wholeSeriesFormat) {
-            if (series.Point is not int point || point >= MaximumPoints) return;
+            if (series.Point is not int point) return;
+            if (point >= MaximumPoints) {
+                series.HasMorePoints = true;
+                return;
+            }
             if (record.AttachedLabel is { } pointLabels) LabelOf(series, point).Shows = pointLabels;
             if (FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
             if (record.PieFormat is { } slice) series.PointExplosions[point] = slice.ExplosionPercentage;

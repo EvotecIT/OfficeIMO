@@ -17,7 +17,7 @@ internal static class OfficeOpenXmlChartDataLabels {
     // Elements that follow c:dLbls in a chart group, in the order the insertion point is looked up.
     private static readonly string[] GroupChildrenAfterLabels = {
         "gapWidth", "gapDepth", "overlap", "bubble3D", "bubbleScale", "showNegBubbles", "sizeRepresents", "firstSliceAng",
-        "holeSize", "dropLines", "hiLowLines", "upDownBars", "marker", "smooth", "shape", "axId", "extLst"
+        "holeSize", "splitType", "splitPos", "custSplit", "secondPieSize", "serLines", "dropLines", "hiLowLines", "upDownBars", "marker", "smooth", "shape", "axId", "extLst"
     };
 
     /// <summary>Rejects templates that cannot be written: empty number formats, invalid text, shape or leader-line settings.</summary>
@@ -49,6 +49,7 @@ internal static class OfficeOpenXmlChartDataLabels {
         OfficeXmlNode labels = owner.Child(NsC, "dLbls");
         if (!labels.IsNone) return labels;
         labels = owner.CreateElement(NsC, "dLbls");
+        if (owner.Is(NsC, "ser")) CopySettings(owner.Parent.Child(NsC, "dLbls"), labels);
         string[] following = owner.Is(NsC, "ser") ? SeriesChildrenAfterLabels : GroupChildrenAfterLabels;
         foreach (OfficeXmlNode child in owner.Children()) {
             if (child.NamespaceId == NsC && Array.IndexOf(following, child.LocalName) >= 0) return owner.InsertBefore(labels, child);
@@ -56,9 +57,44 @@ internal static class OfficeOpenXmlChartDataLabels {
         return owner.Append(labels);
     }
 
+    private static readonly string[] ContentFlags = { "showLegendKey", "showVal", "showCatName", "showSerName", "showPercent", "showBubbleSize" };
+
+    /// <summary>The <c>c:dLbls</c> of a series that a label or leader line of one point needs. New ones leave the other points as they were.</summary>
+    internal static OfficeXmlNode EnsureLabelsForPoint(OfficeXmlNode series) {
+        bool exists = series.Child(NsC, "dLbls").Exists;
+        OfficeXmlNode labels = EnsureLabels(series);
+        return exists ? labels : WriteFlags(labels);
+    }
+
+    // Office shows every kind of content whose flag is left out, so new labels start with the content of the labels
+    // around them, which is none in a series or chart without labels.
+    private static OfficeXmlNode WriteFlags(OfficeXmlNode labels) {
+        OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
+        foreach (string flag in ContentFlags) SetFlag(labels, flag, null, order);
+        return labels;
+    }
+
+    /// <summary>
+    /// Passes labels that were switched on for a chart group to its series whose own labels show nothing, as they do after
+    /// a label for one point. Office would leave those series without labels. Series that show something keep their choice.
+    /// </summary>
+    internal static void ShowInSeries(OfficeXmlNode groupLabels) {
+        if (groupLabels.Parent.Is(NsC, "ser") || groupLabels.Is(NsC, "dLbl")) return;
+        foreach (OfficeXmlNode series in groupLabels.Parent.Children(NsC, "ser")) {
+            OfficeXmlNode labels = series.Child(NsC, "dLbls");
+            if (labels.IsNone || !ContentFlags.All(flag => labels.Child(NsC, flag).BoolVal() == false)) continue;
+            foreach (string name in CopiedSettings) {
+                OfficeXmlNode setting = groupLabels.Child(NsC, name);
+                if (setting.Exists && labels.Child(NsC, name).IsNone) SetOrdered(labels, setting.Clone(), CDLblsView.Order);
+            }
+            foreach (string flag in ContentFlags)
+                SetFlag(labels, flag, groupLabels.Child(NsC, flag).BoolVal() == true, CDLblsView.Order);
+        }
+    }
+
     /// <summary>The <c>c:dLbl</c> override for one point of a series, added after the existing overrides when missing.</summary>
     internal static OfficeXmlNode EnsureLabel(OfficeXmlNode series, int pointIndex) {
-        OfficeXmlNode labels = EnsureLabels(series);
+        OfficeXmlNode labels = EnsureLabelsForPoint(series);
         uint index = checked((uint)pointIndex);
         OfficeXmlNode insertBefore = default;
         foreach (OfficeXmlNode child in labels.Children()) {
@@ -70,16 +106,92 @@ internal static class OfficeOpenXmlChartDataLabels {
         }
         OfficeXmlNode label = labels.CreateElement(NsC, "dLbl");
         label.AppendVal(NsC, "idx", Text(index));
-        CopySeriesLook(labels, label);
-        return insertBefore.IsNone ? labels.Append(label) : labels.InsertBefore(label, insertBefore);
+        CopySettings(labels, label);
+        return WriteFlags(insertBefore.IsNone ? labels.Append(label) : labels.InsertBefore(label, insertBefore));
     }
 
-    /// <summary>Starts a new point label with the look of the series labels, of which Office gives it nothing.</summary>
-    internal static void CopySeriesLook(OfficeXmlNode labels, OfficeXmlNode label) {
-        foreach (string look in new[] { "numFmt", "spPr", "txPr" }) {
-            OfficeXmlNode shared = labels.Child(NsC, look);
-            if (!shared.IsNone) label.Append(shared.Clone());
+    // Office takes nothing from the series for a point with its own label, so the label starts as a copy of the look the
+    // series has.
+    private static void CopySettings(OfficeXmlNode source, OfficeXmlNode target) {
+        foreach (string name in CopiedSettings) {
+            OfficeXmlNode setting = source.Child(NsC, name);
+            if (setting.Exists) target.Append(setting.Clone());
         }
+        if (IsCallout(FindShape(source))) SetCalloutShape(target);
+    }
+
+    private static readonly string[] CopiedSettings = { "numFmt", "spPr", "txPr", "dLblPos", "separator" };
+
+    private const string LayoutExtensionUri = "{CE6537A1-D6FC-4f65-9D91-7224C49458BB}";
+
+    /// <summary>Draws the labels as speech bubbles that point at their data, or turns them back into plain labels.</summary>
+    internal static void ApplyCallout(OfficeXmlNode labels, bool enabled, OfficeColor? lineColor, OfficeLength? lineWidth, OfficeTheme? theme = null) {
+        if (!enabled) {
+            OfficeXmlNode callout = FindShape(labels);
+            if (!IsCallout(callout)) return;
+            // The labels of the series and points below started with a copy of this shape.
+            foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl")) ApplyCallout(label, false, null, null);
+            if (!labels.Parent.Is(NsC, "ser")) {
+                foreach (OfficeXmlNode series in labels.Parent.Children(NsC, "ser")) ApplyCallout(series.Child(NsC, "dLbls"), false, null, null);
+            }
+            // The extension can hold other settings of the label, such as its text from cells.
+            OfficeXmlNode extension = callout.Parent, extensions = extension.Parent;
+            callout.Remove();
+            if (!extension.FirstChild.Exists) extension.Remove();
+            if (!extensions.FirstChild.Exists) extensions.Remove();
+            return;
+        }
+        OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
+        bool styled = labels.Child(NsC, "spPr").Exists;
+        OfficeXmlNode properties = ChildOrAdd(labels, NsC, "spPr", order);
+        if (!styled) {
+            // The background and text colors of the theme, so the text stays readable on a dark slide.
+            OfficeXmlNode fill = properties.CreateElement(NsA, "solidFill");
+            fill.AppendVal(NsA, "schemeClr", "bg1");
+            SetOrdered(properties, fill, DmlShapePropertiesView.Order);
+            OfficeXmlNode outline = ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order);
+            OfficeXmlNode line = outline.CreateElement(NsA, "solidFill");
+            OfficeXmlNode gray = line.AppendVal(NsA, "schemeClr", "tx1");
+            gray.AppendVal(NsA, "lumMod", "25000");
+            gray.AppendVal(NsA, "lumOff", "75000");
+            SetOrdered(outline, line, DmlLinePropertiesView.Order);
+        }
+        if (lineColor != null || lineWidth != null)
+            ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), lineColor, lineWidth, theme);
+        SetCalloutShape(labels);
+    }
+
+    private static bool IsCallout(OfficeXmlNode shape) =>
+        shape.Child(NsA, "prstGeom").Attribute("prst")?.IndexOf("Callout", StringComparison.Ordinal) >= 0;
+
+    // The c15:spPr that gives the labels a shape other than a rectangle.
+    private static OfficeXmlNode FindShape(OfficeXmlNode labels) {
+        foreach (OfficeXmlNode extension in labels.Child(NsC, "extLst").Children(NsC, "ext")) {
+            foreach (OfficeXmlNode child in extension.Children()) {
+                if (child.LocalName == "spPr" && child.NamespaceUri == C15Uri) return child;
+            }
+        }
+        return default;
+    }
+
+    // Gives the labels the shape of a speech bubble unless they have one, and keeps the other settings of their shape.
+    private static void SetCalloutShape(OfficeXmlNode labels) {
+        OfficeXmlNode shape = FindShape(labels);
+        if (IsCallout(shape)) return;
+        OfficeXmlNode extensions = labels.Child(NsC, "extLst");
+        if (extensions.IsNone) extensions = labels.AppendNew(NsC, "extLst");
+        OfficeXmlNode extension = extensions.Children(NsC, "ext").ToList()
+            .FirstOrDefault(item => string.Equals(item.Attribute("uri"), LayoutExtensionUri, StringComparison.OrdinalIgnoreCase));
+        if (extension.IsNone) {
+            extension = extensions.AppendNew(NsC, "ext");
+            extension.SetAttribute("uri", LayoutExtensionUri);
+        }
+        if (shape.IsNone) shape = extension.InsertBefore(extension.CreateElement(C15Uri, "spPr", "c15"), extension.FirstChild);
+        shape.RemoveChildren(NsA, "custGeom");
+        OfficeXmlNode geometry = shape.CreateElement(NsA, "prstGeom");
+        geometry.SetAttribute("prst", "wedgeRectCallout");
+        geometry.AppendNew(NsA, "avLst");
+        SetOrdered(shape, geometry, DmlShapePropertiesView.Order);
     }
 
     /// <summary>Writes the template into a <c>c:dLbls</c> container or a point's <c>c:dLbl</c>.</summary>
@@ -136,6 +248,8 @@ internal static class OfficeOpenXmlChartDataLabels {
         SetFlag(labels, "showSerName", template.ShowSeriesName, order);
         SetFlag(labels, "showPercent", template.ShowPercent, order);
         SetFlag(labels, "showBubbleSize", template.ShowBubbleSize, order);
+        if (template.ShowLegendKey == true || template.ShowValue == true || template.ShowCategoryName == true ||
+            template.ShowSeriesName == true || template.ShowPercent == true || template.ShowBubbleSize == true) ShowInSeries(labels);
 
         if (template.Separator != null) {
             OfficeXmlNode separator = labels.CreateElement(NsC, "separator");
@@ -208,7 +322,7 @@ internal static class OfficeOpenXmlChartDataLabels {
     }
 
     // A detached a:solidFill: a scheme color for a theme slot, otherwise RGB with its alpha when not opaque.
-    private static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
+    internal static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
         OfficeXmlNode fill = context.CreateElement(NsA, "solidFill");
         if (color.ThemeSlot is string slot) {
             // Text and background go through the color map of the document, which a dark design turns around.

@@ -31,8 +31,33 @@ public sealed class ExcelLegacyXlsChartDetailTests {
     }
 
     [Fact]
-    public void DateAxisKeepsItsUnitsAndNumbers() {
+    public void SeriesKeepsAllItsTrendlines() {
+        XElement chart = Load(Column(), records => {
+            AddDetail(records, "trendline");
+            AddDetail(records, "trendline");
+            records[records.FindIndex(record => record.Type == 0x104b)].Payload[1] = 2;
+        }, out string[] warnings);
+
+        Assert.Empty(warnings);
+        Assert.Equal(new[] { "2", "3" }, chart.Descendants(C + "trendline").Select(line => line.Element(C + "order")!.Attribute("val")!.Value));
+    }
+
+    [Fact]
+    public void PointKeepsItsOwnWordsWhenNothingElseIsLabeled() {
+        XElement chart = Load(Column(), records => AddDetail(records, "own words"), out string[] warnings);
+
+        Assert.Empty(warnings);
+        XElement label = Assert.Single(chart.Descendants(C + "dLbl"));
+        Assert.Equal("2", label.Element(C + "idx")!.Attribute("val")!.Value);
+        Assert.Equal("Peak", label.Element(C + "tx")!.Value);
+    }
+
+    [Theory]
+    [InlineData(ExcelDateSystem.NineteenHundred, "0")]
+    [InlineData(ExcelDateSystem.NineteenFour, "1")]
+    public void DateAxisKeepsItsUnitsAndNumbers(ExcelDateSystem system, string from1904) {
         using ExcelDocument source = Column();
+        source.DateSystem = system;
         for (int row = 2; row <= 5; row++) source.Sheets[0].Cell(row, 1).Value(45000d + row);
         XElement chart = Load(source, records => AddDetail(records, "dates"), out string[] warnings);
 
@@ -40,6 +65,7 @@ public sealed class ExcelLegacyXlsChartDetailTests {
         XElement axis = Assert.Single(chart.Descendants(C + "dateAx"));
         Assert.Equal(new[] { "45001", "45010", "days", "2", "months" }, new[] { "min", "max", "baseTimeUnit", "majorUnit", "majorTimeUnit" }
             .Select(name => axis.Descendants(C + name).Single().Attribute("val")!.Value));
+        Assert.Equal(from1904, chart.Element(C + "date1904")!.Attribute("val")!.Value);
         Assert.Equal("45002", chart.Descendants(C + "cat").First().Descendants(C + "v").First().Value);
     }
 
@@ -51,13 +77,18 @@ public sealed class ExcelLegacyXlsChartDetailTests {
             categories[1].Payload[8 + 3] = 2;
             int values = records.FindLastIndex(record => record.Type == 0x1051 && record.Payload[0] == 1);
             records[values] = new BiffRecord(0x1051, 0, new byte[] { 1, 1, 0, 0, 0, 0, 0, 0 });
+            // Its last value is an empty cell.
+            int last = records.FindLastIndex(record => record.Type == 0x0203 && record.Payload[2] == 1);
+            records[last] = new BiffRecord(0x0201, 0, records[last].Payload.Take(6).ToArray());
         }, out string[] warnings);
 
         Assert.Empty(warnings);
         XElement[] series = chart.Descendants(C + "ser").ToArray();
         Assert.Equal(new[] { 4, 3 }, series.Select(item => item.Element(C + "cat")!.Descendants(C + "pt").Count()));
         // What the chart showed last stands in for the cells.
-        Assert.Equal(new[] { "18", "17", "16", "15" }, series[1].Element(C + "val")!.Element(C + "numLit")!.Descendants(C + "v").Select(value => value.Value));
+        XElement shown = series[1].Element(C + "val")!.Element(C + "numLit")!;
+        Assert.Equal(new[] { "18", "17", "16" }, shown.Descendants(C + "v").Select(value => value.Value));
+        Assert.Equal("4", shown.Element(C + "ptCount")!.Attribute("val")!.Value);
     }
 
     [Fact]
@@ -95,6 +126,10 @@ public sealed class ExcelLegacyXlsChartDetailTests {
                 break;
             case "point label":
                 records.InsertRange(records.FindIndex(record => record.Type == 0x1006) + 0, new[] { new BiffRecord(0x1006, 0, Shorts(2, 0, 0, 0)), Begin, new BiffRecord(0x100c, 0, Shorts(1)), End });
+                break;
+            case "own words":
+                records.InsertRange(records.FindLastIndex(record => record.Type == 0x1025), new[] { new BiffRecord(0x1025, 0, new byte[32]), Begin,
+                    new BiffRecord(0x100d, 0, Bytes(new byte[] { 0, 0, 4, 0 }, System.Text.Encoding.ASCII.GetBytes("Peak"))), new BiffRecord(0x1027, 0, Shorts(4, 0, 2)), End });
                 break;
             case "depth":
                 records.Insert(afterGroupKind, new BiffRecord(0x103a, 0, Shorts(20, 15, 30, 100, 100, 150, 0x16)));
@@ -138,7 +173,9 @@ public sealed class ExcelLegacyXlsChartDetailTests {
 
         using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { ["Workbook"] = stream })));
         warnings = import.Workbook.Diagnostics.Where(item => item.Code == "xls-chart-detail-unprojected").Select(item => item.Message).ToArray();
-        using var package = new ZipArchive(new MemoryStream(import.Document.ToBytes()));
+        // What a chart was read without isn't left out of a saved workbook unasked.
+        if (warnings.Length > 0) Assert.Throws<OfficeConversionException>(() => import.Document.ToBytes(new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        using var package = new ZipArchive(new MemoryStream(import.Document.ToBytes(new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         using Stream part = package.Entries.Single(entry => entry.FullName.Contains("charts/chart") && !entry.FullName.Contains("_rels")).Open();
         return XElement.Load(part);
     }

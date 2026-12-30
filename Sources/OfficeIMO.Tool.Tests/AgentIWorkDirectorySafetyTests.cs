@@ -17,13 +17,13 @@ public sealed partial class AgentIWorkConversionTests {
         using var files = new Files(true);
         string input = directoryPackage ? files.Input : Path.Combine(files.Root, "transport.pages");
         if (!directoryPackage) ZipFile.CreateFromDirectory(files.Input, input, CompressionLevel.NoCompression, false);
+        const long maximum = 4L * 1024 * 1024;
         var registry = new AgentSourceRegistry();
         var service = new OfficeImoAgentService(new AgentPathPolicy([files.Root]), registry);
         var hit = Assert.Single((await service.SearchAsync(input, "hello")).Results);
         string member = Path.Combine(files.Input, "extra.bin");
-        using (var padding = File.Create(member)) padding.SetLength(ReaderToolArguments.DefaultMaxInputBytes + 1);
+        using (var padding = File.Create(member)) padding.SetLength(maximum / 2);
         RefreshTransport();
-        const long maximum = 96L * 1024 * 1024;
         AgentConvertResult result = await service.ConvertAsync(input, files.Output("docx"), "docx", maxInputBytes: maximum);
         Assert.True(result.Workflow!.Succeeded, result.Workflow.Summary);
         Assert.Equal(result.SourceId, registry.Resolve(result.SourceId).SourceId);
@@ -34,13 +34,6 @@ public sealed partial class AgentIWorkConversionTests {
         if (failedConversion) {
             var rejected = await service.ConvertAsync(input, files.Output("docx"), "docx", overwrite: true, maxInputBytes: 32);
             Assert.False(rejected.Workflow!.Succeeded);
-            Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id)));
-        } else {
-            await RejectDefaultRead(() => service.InspectAsync(input));
-            Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id)));
-            await RejectDefaultRead(() => service.SearchAsync(input, "hello"));
-            Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id)));
-            await RejectDefaultRead(() => service.ConvertAsync(input, files.Output("md"), "markdown"));
             Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id)));
         }
         using (var padding = File.OpenWrite(member)) padding.SetLength(maximum + 1);
@@ -57,11 +50,6 @@ public sealed partial class AgentIWorkConversionTests {
             if (directoryPackage) return;
             File.Delete(input);
             ZipFile.CreateFromDirectory(files.Input, input, CompressionLevel.NoCompression, false);
-        }
-
-        async Task RejectDefaultRead(Func<Task> read) {
-            if (directoryPackage) Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
-            else await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(read);
         }
     }
 

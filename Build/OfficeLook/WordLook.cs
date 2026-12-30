@@ -374,6 +374,8 @@ internal static class WordLook {
                 Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, color: Red) } });
             document.AddChart(OfficeChartType.Scatter, data, Options("Trend"));
         });
+        pages.Page($"WC{++number:00}", "Chart options: one labelled point", "Only the Q3 column of North has a label, and it is just its number. The other columns have none.", () =>
+            document.AddChart(OfficeChartType.ColumnClustered, Quarters(), Options("One label")).SetSeriesDataLabels(0, 2, new OfficeChartDataLabelTemplate { ShowValue = true }));
     });
 
     internal static OfficeChartData Combined() => new(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] {
@@ -544,7 +546,7 @@ internal static class WordLook {
         foreach (WordPageNumberStyle style in Enum.GetValues<WordPageNumberStyle>()) {
             number++;
             Document(book, $"word-page-numbers/number-{number:00}-{style.ToString().ToLowerInvariant()}.docx", (document, pages) =>
-                pages.Page($"WN{number:00}", $"Page number style {style}", $"The footer shows the page number 1 in the design \"{style}\", complete and inside the page.", () => {
+                pages.Page($"WN{number:00}", $"Page number style {style}", $"{NumberPlace(style)} shows the page number 1 in the design \"{style}\", complete and inside the page.", () => {
                     document.AddParagraph(Filler);
                     document.Sections[0].PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = style });
                 }));
@@ -730,6 +732,21 @@ internal static class WordLook {
         }));
     }
 
+    // Some designs stand at a fixed place, whichever header or footer holds them.
+    private static string NumberPlace(WordPageNumberStyle style) => style switch {
+        WordPageNumberStyle.Brackets2 or WordPageNumberStyle.Circle => "The top of the page, in the middle,",
+        WordPageNumberStyle.VeryLarge or WordPageNumberStyle.VerticalOutline2 => "The top right of the page",
+        WordPageNumberStyle.VerticalOutline1 => "The top left of the page",
+        _ => "The footer",
+    };
+
+    // The fields that each cover design has besides the title.
+    private static string CoverFields(WordCoverPageTemplate template) => template switch {
+        WordCoverPageTemplate.Banded or WordCoverPageTemplate.Element => "the author \"Robin Vale\"",
+        WordCoverPageTemplate.Grid or WordCoverPageTemplate.SliceLight or WordCoverPageTemplate.SliceDark => "the subtitle \"Log of the year\"",
+        _ => "the subtitle \"Log of the year\" and the author \"Robin Vale\"",
+    };
+
     internal static OfficeTheme Theme() => OfficeTheme.Boardroom;
 
     private static void Covers(LookBook book) {
@@ -738,7 +755,7 @@ internal static class WordLook {
             number++;
             string file = $"word-covers/cover-{number:00}-{template.ToString().ToLowerInvariant()}.docx";
             LookPage page = book.Add(file, $"WV{number:00}", $"Cover page {template}",
-                "Page 1 is a designed cover with colored areas, the title \"Harbour book\", the subtitle \"Log of the year\" and the author \"Robin Vale\". Nothing overlaps, no text is cut off, and it is one page. Page 2 has this caption.");
+                $"Page 1 is a designed cover with colored areas, the title \"Harbour book\" and {CoverFields(template)}. Nothing overlaps, no text is cut off, and it is one page. Page 2 has this caption.");
             book.Try(page, () => {
                 using WordDocument document = WordDocument.Create(book.PathFor(file));
                 document.Properties.Title = "Harbour book";

@@ -234,19 +234,17 @@ namespace OfficeIMO.Excel {
         }
 
         private static void ValidateTrendline(OfficeChartTrendline trendline) =>
-            ValidateTrendline(trendline.Type, trendline.Order, trendline.Period, ForecastOrNull(trendline.Forward),
-                ForecastOrNull(trendline.Backward), trendline.Color, trendline.Width);
-
-        private static double? ForecastOrNull(double value) => value > 0D ? value : null;
+            OfficeChartStyleBounds.ValidateLineWidth(trendline.Width?.ToPoints(), nameof(trendline));
 
         private static void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendline? trendline) {
             if (trendline == null) {
                 series.RemoveChildren(C, "trendline");
                 return;
             }
-            ApplyTrendline(series, trendline.Type, trendline.Order, trendline.Period, ForecastOrNull(trendline.Forward),
-                ForecastOrNull(trendline.Backward), trendline.Intercept, trendline.DisplayEquation, trendline.DisplayRSquared,
-                trendline.Color, trendline.Width);
+            if (!IsTrendlineSupportedSeries(series)) {
+                throw new InvalidOperationException("Trendlines are only supported for line, bar/column, area, scatter, and bubble series.");
+            }
+            OfficeOpenXmlChartTrendlines.Write(series, trendline);
         }
 
         private static void ApplyPointFill(OfficeXmlNode series, int pointIndex, OfficeColor color) {

@@ -8,7 +8,7 @@ namespace OfficeIMO.OpenXml.Internal {
         private const int SpreadsheetMaximumColumns = 16_384;
         private const int SpreadsheetMaximumRows = 1_048_576;
         private const int BubbleWorkbookColumnsPerSeries = 3;
-        internal const int MaximumSharedChartPoints = 100_000;
+        internal const int MaximumSharedChartPoints = OfficeOpenXmlChartCacheReader.MaximumSharedPoints;
 
         private sealed class SharedSeriesDescriptor {
             internal SharedSeriesDescriptor(int index, OfficeSeries series, OfficeChartType kind) {
@@ -72,7 +72,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static void UpdateSharedChartData(IOfficeChartPart chartPart, OfficeChartData data,
-            OfficeChartType defaultKind, OfficeTheme? theme = null) {
+            OfficeChartType defaultKind, OfficeTheme? theme = null, OfficeXmlNode scheme = default) {
             ArgumentNullException.ThrowIfNull(chartPart);
             ValidateSharedChartData(data, defaultKind);
 
@@ -123,13 +123,13 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             UpdateSharedLegend(chart, data, defaultKind, previousLegendUsesCategories);
-            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount);
+            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount, scheme);
             chartPart.MarkEdited();
         }
 
         internal static void ApplySharedChartSeriesStyle(IOfficeChartPart chartPart, OfficeChartData data,
             OfficeChartType defaultKind,
-            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null, int? previousSeriesCount = null) {
+            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null, int? previousSeriesCount = null, OfficeXmlNode scheme = default) {
             theme ??= OfficeTheme.Default;
             OfficeXmlNode plotArea = chartPart.ChartSpace.Child(NsC, "chart").Child(NsC, "plotArea");
             if (plotArea.IsNone) return;
@@ -169,6 +169,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (series.SeriesStyle?.FillColor.HasValue == true || series.SeriesStyle?.OutlineColor.HasValue == true)
                     SetAutomaticSeriesColor(seriesElement, false);
                 OfficeOpenXmlChartExplosions.ApplySeries(seriesElement, series);
+                OfficeOpenXmlChartTrendlines.Apply(seriesElement, series.Trendline, theme, scheme);
             }
         }
 
@@ -269,7 +270,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 plotArea.Append(CreateSharedValueAxis(plotArea, primaryValueId, primaryCategoryId,
                     valuePosition, secondary: false,
                     showMajorGridlines: true,
-                    materializeDefaultGridlineStyle: false));
+                    materializeDefaultGridlineStyle: false,
+                    percent: IsPercentGroup(OfficeChartAxisGroup.Primary)));
             }
             if (hasSecondary) {
                 plotArea.Append(CreateSharedCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId,
@@ -277,8 +279,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 plotArea.Append(CreateSharedValueAxis(plotArea, secondaryValueId, secondaryCategoryId,
                     "r", secondary: true,
                     showMajorGridlines: false,
-                    materializeDefaultGridlineStyle: false));
+                    materializeDefaultGridlineStyle: false,
+                    percent: IsPercentGroup(OfficeChartAxisGroup.Secondary)));
             }
+
+            bool IsPercentGroup(OfficeChartAxisGroup axisGroup) => descriptors.Where(item => item.AxisGroup == axisGroup)
+                .All(item => item.Kind is OfficeChartType.ColumnStacked100 or OfficeChartType.BarStacked100 or
+                    OfficeChartType.LineStacked100 or OfficeChartType.AreaStacked100);
         }
 
         private static OfficeXmlNode CreateSharedBarChart(OfficeXmlNode context, OfficeChartType kind,
@@ -443,16 +450,19 @@ namespace OfficeIMO.OpenXml.Internal {
             return axis;
         }
 
-        private static void AppendGeneralNumberFormat(OfficeXmlNode axis) {
+        private const string PercentAxisFormat = "0%";
+
+        private static void AppendGeneralNumberFormat(OfficeXmlNode axis, bool percent = false) {
             OfficeXmlNode format = axis.AppendNew(NsC, "numFmt");
-            format.SetAttribute("formatCode", "General");
+            format.SetAttribute("formatCode", percent ? PercentAxisFormat : "General");
             format.SetAttribute("sourceLinked", Text(false));
         }
 
         private static OfficeXmlNode CreateSharedValueAxis(OfficeXmlNode context, uint axisId, uint crossingAxisId,
             string position, bool secondary,
             bool showMajorGridlines,
-            bool materializeDefaultGridlineStyle) {
+            bool materializeDefaultGridlineStyle,
+            bool percent = false) {
             OfficeXmlNode axis = context.CreateElement(NsC, "valAx");
             axis.AppendVal(NsC, "axId", Text(axisId));
             axis.AppendNew(NsC, "scaling").AppendVal(NsC, "orientation", "minMax");
@@ -468,7 +478,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     outline.Append(CreateSharedSolidFill(outline, style.GridlineColor));
                 }
             }
-            AppendGeneralNumberFormat(axis);
+            AppendGeneralNumberFormat(axis, percent);
             axis.AppendVal(NsC, "majorTickMark", "none");
             axis.AppendVal(NsC, "minorTickMark", "none");
             axis.AppendVal(NsC, "tickLblPos", "nextTo");

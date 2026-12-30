@@ -5,11 +5,6 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     // Represents a chart on a worksheet.
     public sealed partial class ExcelChart {
-        // Elements that follow c:trendline in a series, in the order the insertion point is looked up.
-        private static readonly string[] SeriesChildrenAfterTrendline = {
-            "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth", "extLst"
-        };
-
         // Elements that follow c:txPr in a category or value axis, in the order the insertion point is looked up.
         private static readonly string[] AxisChildrenAfterTextProperties = {
             "crossAx", "crosses", "crossesAt", "auto", "lblAlgn", "lblOffset", "noMultiLvlLbl", "crossBetween",
@@ -53,61 +48,12 @@ namespace OfficeIMO.Excel {
             return previous.InsertAfterSelf(gridlines);
         }
 
-        private static void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendlineType type, int? order, int? period,
-            double? forward, double? backward, double? intercept, bool displayEquation, bool displayRSquared,
-            OfficeColor? lineColor, OfficeLength? lineWidth) {
-            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth), allowZero: true);
-            if (!IsTrendlineSupportedSeries(series)) {
-                throw new InvalidOperationException("Trendlines are only supported for line, bar/column, area, scatter, and bubble series.");
-            }
-
-            series.RemoveChildren(C, "trendline");
-            // The trendline goes in place empty and is filled there; its position doesn't depend on its content.
-            OfficeXmlNode trendline = InsertTrendline(series, series.New(C, "trendline"));
-
-            if (lineColor != null || lineWidth != null) {
-                OfficeXmlNode props = trendline.Append(trendline.New(C, "spPr"));
-                OfficeColor? normalizedLine = lineColor != null ? lineColor : null;
-                ApplyOptionalLine(props, normalizedLine, lineWidth);
-            }
-
-            trendline.Append(trendline.NewVal(C, "trendlineType", type.ToOpenXmlToken()));
-
-            if (type == OfficeChartTrendlineType.Polynomial && order != null) {
-                trendline.Append(trendline.NewVal(C, "order", (int)(byte)order.Value));
-            }
-            if (type == OfficeChartTrendlineType.MovingAverage && period != null) {
-                trendline.Append(trendline.NewVal(C, "period", (uint)period.Value));
-            }
-            if (forward != null) {
-                trendline.Append(trendline.NewVal(C, "forward", forward.Value));
-            }
-            if (backward != null) {
-                trendline.Append(trendline.NewVal(C, "backward", backward.Value));
-            }
-            if (intercept != null) {
-                trendline.Append(trendline.NewVal(C, "intercept", intercept.Value));
-            }
-
-            if (displayRSquared) {
-                trendline.Append(trendline.NewVal(C, "dispRSqr", displayRSquared));
-            }
-            if (displayEquation) {
-                trendline.Append(trendline.NewVal(C, "dispEq", displayEquation));
-            }
-        }
-
         private static bool IsTrendlineSupportedSeries(OfficeXmlNode series) {
             return IsLineSeries(series)
                 || IsSeriesUnder(series, "barChart", "bar3DChart")
                 || IsSeriesUnder(series, "areaChart", "area3DChart")
                 || IsSeriesUnder(series, "scatterChart")
                 || IsSeriesUnder(series, "bubbleChart");
-        }
-
-        private static OfficeXmlNode InsertTrendline(OfficeXmlNode series, OfficeXmlNode trendline) {
-            OfficeXmlNode insertBefore = FirstExistingChild(series, SeriesChildrenAfterTrendline);
-            return series.InsertBefore(trendline, insertBefore);
         }
 
         private static void ApplyGridlineStyle(OfficeXmlNode gridlines, OfficeColor? lineColor, OfficeLength? lineWidth) {

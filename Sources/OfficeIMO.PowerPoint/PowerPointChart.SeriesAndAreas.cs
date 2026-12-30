@@ -87,15 +87,9 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        // Validates the trendline before any series changes.
-        private Action<OfficeXmlNode> TrendlineEdit(OfficeChartTrendline? trendline) {
-            if (trendline == null) return series => series.RemoveChildren(CNs, "trendline");
-            double? forward = trendline.Forward > 0D ? trendline.Forward : null;
-            double? backward = trendline.Backward > 0D ? trendline.Backward : null;
-            ValidateTrendline(trendline.Type, trendline.Order, trendline.Period, forward, backward, trendline.Color, trendline.Width);
-            return series => ApplyTrendline(series, trendline.Type, trendline.Order, trendline.Period, forward, backward,
-                trendline.Intercept, trendline.DisplayEquation, trendline.DisplayRSquared, trendline.Color, trendline.Width);
-        }
+        private Action<OfficeXmlNode> TrendlineEdit(OfficeChartTrendline? trendline) => trendline == null
+            ? series => series.RemoveChildren(CNs, "trendline")
+            : series => ApplyTrendline(series, trendline);
 
         private PowerPointChart ClearValueAxisDisplayUnits(Func<OfficeXmlNode, bool>? predicate) {
             OfficeXmlNode axis = FindAxis(ValueAxisName, predicate);

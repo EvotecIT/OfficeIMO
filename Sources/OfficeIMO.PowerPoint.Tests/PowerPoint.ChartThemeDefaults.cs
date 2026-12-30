@@ -66,6 +66,33 @@ public sealed class PowerPointChartThemeDefaultsTests {
         Assert.Equal(expected, snapshot.Data.Series.Single().ShowMarkers);
     }
 
+    [Fact]
+    public void ChartTextAndLinesFollowAThemeAppliedLater() {
+        using var presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
+        var data = new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 30D, 42D }) });
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, data);
+        chart.Title("Sales by region");
+        PowerPointChart styled = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, data);
+        styled.SetValueAxisGridlines(lineColor: OfficeColor.Red);
+        OfficeChartStyle dark = Style(chart);
+        Assert.Equal(OfficeTheme.Dark.Palette.Text, dark.TitleColor);
+
+        presentation.ApplyTheme(OfficeTheme.Modern);
+
+        OfficeChartStyle light = Style(chart);
+        OfficeThemePalette palette = OfficeTheme.Modern.Palette;
+        Assert.Equal(palette.Text, light.TitleColor);
+        Assert.Equal(palette.TextMuted, light.MutedTextColor);
+        Assert.Equal(palette.Text.ToRgbHex(), light.ValueGridlineColor!.Value.ToRgbHex());
+        Assert.InRange(light.ValueGridlineColor!.Value.A, 10, 100);
+        Assert.Equal(OfficeColor.Red.ToRgbHex(), Style(styled).ValueGridlineColor!.Value.ToRgbHex());
+
+        static OfficeChartStyle Style(PowerPointChart source) {
+            Assert.True(source.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            return snapshot.Style;
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -85,7 +112,7 @@ public sealed class PowerPointChartThemeDefaultsTests {
         Assert.Equal(theme.ChartStyle.TitleFont.Family,
             space.Descendants<C.Title>().Single().GetFirstChild<C.ChartText>()!.Descendants<A.LatinFont>().Single().Typeface!.Value);
         C.ChartShapeProperties grid = space.Descendants<C.MajorGridlines>().Single().GetFirstChild<C.ChartShapeProperties>()!;
-        Assert.Equal(theme.ChartStyle.GridlineColor.Resolve(theme).ToRgbHex(), grid.Descendants<A.RgbColorModelHex>().Single().Val!.Value);
+        Assert.Equal("tx1", grid.Descendants<A.SchemeColor>().Single().Val!.InnerText);
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(saved));
     }
 }

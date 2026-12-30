@@ -92,11 +92,11 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [Fact]
     public void LogarithmicAxisKeepsItsLimits() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
-        chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, logScale: true);
+        chart.SetValueAxisScale(minimum: 1, maximum: 1000, majorUnit: 10, minorUnit: 1, logScale: true);
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail });
 
         XElement axis = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "valAx").Single();
-        Assert.Equal(new[] { "1", "1000", "10", "10" }, new[] { "min", "max", "majorUnit", "logBase" }.Select(name => Values(axis, name).Single()));
+        Assert.Equal(new[] { "1", "1000", "10", "1", "10" }, new[] { "min", "max", "majorUnit", "minorUnit", "logBase" }.Select(name => Values(axis, name).Single()));
         // The format holds the powers of ten.
         using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(saved));
         Assert.Equal(3d, import.Workbook.ChartRecords.Single(record => record.ValueRange != null).ValueRange!.Maximum, 9);
@@ -621,6 +621,46 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
         Assert.Equal(OfficeConversionLossKind.Approximation, lost.LossKind);
         Assert.Contains("base of a logarithmic axis", lost.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SeriesStayInTheirGroupWhenOneOnSecondaryAxesComesBetween() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement columns = chart.Descendants(C + "barChart").Single(), north = columns.Elements(C + "ser").First(), south = columns.Elements(C + "ser").Last();
+            XElement[] axes = columns.Parent!.Elements().Where(item => item.Name.LocalName is "catAx" or "valAx").ToArray();
+            var third = new XElement(north);
+            foreach (string number in new[] { "idx", "order" }) third.Element(C + number)!.SetAttributeValue("val", 2);
+            south.Remove();
+            foreach (XElement series in new[] { south, third }) series.Element(C + "invertIfNegative")?.Remove();
+            XElement Group(string kind, XElement series, string axis) => new(C + kind, new XElement(C + "grouping", new XAttribute("val", "standard")), series,
+                columns.Elements(C + "axId").Select(id => new XElement(C + "axId", new XAttribute("val", axis + id.Attribute("val")!.Value))));
+            columns.AddAfterSelf(Group("lineChart", south, "9"), Group("areaChart", third, ""));
+            foreach (XElement axis in axes) {
+                var copy = new XElement(axis);
+                foreach (XElement id in copy.Elements().Where(item => item.Name.LocalName is "axId" or "crossAx")) id.SetAttributeValue("val", "9" + id.Attribute("val")!.Value);
+                axes.Last().AddAfterSelf(copy);
+            }
+        });
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal(new[] { "$B$2", "$C$2", "$B$2" }, new[] { "barChart", "lineChart", "areaChart" }
+            .Select(kind => kept.Descendants(C + kind).Single().Descendants(C + "val").Single().Descendants(C + "f").Single().Value.Split('!')[1].Split(':')[0]));
+    }
+
+    [Fact]
+    public void FlagsWithoutAValueAndTheThirdDimensionOfBubblesAreKept() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Bubble, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement group = chart.Descendants(C + "bubbleChart").Single();
+            group.Descendants().Where(item => item.Name.LocalName is "bubble3D" or "showNegBubbles").Remove();
+            group.Elements(C + "ser").Last().AddAfterSelf(new XElement(C + "bubble3D"), new XElement(C + "showNegBubbles"));
+        });
+
+        using LegacyXlsLoadResult import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        XElement kept = Assert.Single(ReadCharts(import.Document)).Descendants(C + "bubbleChart").Single();
+        Assert.All(kept.Elements(C + "ser"), series => Assert.Equal("1", Values(series, "bubble3D").First()));
+        Assert.Equal("1", Values(kept, "showNegBubbles").Single());
     }
 
     private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> change) {

@@ -117,7 +117,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             using var stream = new MemoryStream();
             stream.WriteByte((byte)extra.Direction);
             stream.WriteByte(extra.Node.ChildVal(C, "errValType") switch { "percentage" => 1, "stdDev" => 3, "cust" => 4, "stdErr" => 5, _ => 2 });
-            stream.WriteByte((byte)(extra.Node.Child(C, "noEndCap").BoolVal() == true ? 0 : 1));
+            stream.WriteByte((byte)(IsOn(extra.Node.Child(C, "noEndCap")) ? 0 : 1));
             stream.WriteByte(1);
             WriteDouble(stream, extra.Node.Child(C, "val").DoubleVal() ?? 0d);
             WriteUInt16(stream, checked((ushort)(extra.Amounts?.Count ?? 1)));

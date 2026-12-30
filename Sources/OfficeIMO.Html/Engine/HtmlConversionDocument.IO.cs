@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 public sealed partial class HtmlConversionDocument {
     /// <summary>Loads and parses an HTML file.</summary>
     /// <param name="path">HTML file to read.</param>
-    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static HtmlConversionDocument Load(string path, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -13,7 +13,7 @@ public sealed partial class HtmlConversionDocument {
 
     /// <summary>Loads and parses HTML from a caller-owned stream.</summary>
     /// <param name="stream">Readable stream with the HTML bytes. It is left open.</param>
-    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static HtmlConversionDocument Load(Stream stream, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         HtmlLoadOptions resolved = (options ?? new HtmlLoadOptions()).Clone();
@@ -25,7 +25,7 @@ public sealed partial class HtmlConversionDocument {
 
     /// <summary>Asynchronously loads and parses an HTML file.</summary>
     /// <param name="path">HTML file to read.</param>
-    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         string path,
@@ -38,7 +38,7 @@ public sealed partial class HtmlConversionDocument {
 
     /// <summary>Asynchronously loads and parses HTML from a caller-owned stream.</summary>
     /// <param name="stream">Readable stream with the HTML bytes. It is left open.</param>
-    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         Stream stream,

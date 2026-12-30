@@ -58,7 +58,7 @@ public static partial class HtmlResourcePipeline {
     /// </summary>
     public static HtmlResourceManifest BuildManifest(string html, HtmlResourcePipelineOptions? options = null) {
         HtmlResourcePipelineOptions resolved = options ?? new HtmlResourcePipelineOptions();
-        HtmlConversionLimits limits = resolved.Limits ?? HtmlConversionLimits.UntrustedDefaults;
+        HtmlConversionLimits limits = resolved.Limits ?? HtmlConversionLimits.Default;
         limits.Validate();
         IHtmlDocument document = HtmlConversionDocument.ParseSourceDocumentForAnalysis(html, limits);
         return BuildManifest(document, resolved);
@@ -69,7 +69,7 @@ public static partial class HtmlResourcePipeline {
     /// </summary>
     public static HtmlResourceManifest BuildManifest(Dom.HtmlDocument document, HtmlResourcePipelineOptions? options = null) {
         HtmlResourcePipelineOptions resolved = options ?? new HtmlResourcePipelineOptions();
-        HtmlConversionLimits limits = resolved.Limits ?? HtmlConversionLimits.UntrustedDefaults;
+        HtmlConversionLimits limits = resolved.Limits ?? HtmlConversionLimits.Default;
         Dom.HtmlDocument snapshot = HtmlConversionInputGuard.CaptureOwnedTree(document, limits, CancellationToken.None);
         return BuildManifest(NativeDomBridge.GetNativeDocument(snapshot), resolved);
     }
@@ -78,7 +78,7 @@ public static partial class HtmlResourcePipeline {
         ArgumentNullException.ThrowIfNull(document);
 
         options = options ?? new HtmlResourcePipelineOptions();
-        HtmlConversionLimits limits = options.Limits ?? HtmlConversionLimits.UntrustedDefaults;
+        HtmlConversionLimits limits = options.Limits ?? HtmlConversionLimits.Default;
         limits.Validate();
         HtmlConversionInputGuard.ValidateDocument(document, limits);
         HtmlCssRuleBlockScanner.ValidateDocument(document, limits);
