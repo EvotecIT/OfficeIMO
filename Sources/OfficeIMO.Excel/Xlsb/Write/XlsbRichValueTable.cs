@@ -26,12 +26,15 @@ internal sealed class XlsbRichValueTable {
     // The copied parts changed, but the loaded ones have to stay.
     private readonly bool _refusesChanges;
     private bool _refused;
+    private bool _addsDynamicArrays;
 
     internal XlsbRichValueTable(ExcelDocument document, XlsbWorkbook? source = null, XlsbRewriteParts? package = null) {
         ExcelPartRef workbook = ExcelPartRef.Workbook(document);
         _errors = RichValueErrorLookup.TryFromWorkbook(workbook);
         _parts = RichValueParts.Find(workbook);
         _source = source;
+        DynamicArrayIndex = source == null ? XlsbCellMetadata.CreatedIndex
+            : source.DynamicArrayBlocks.Count != 0 ? source.DynamicArrayBlocks.Min() : source.CellMetadataBlocks + 1U ?? 0U;
         _copies = _parts.IsCarried || source?.CarriedRichValues != null;
         _refusesNew = source?.HasUnreadableRichValues == true;
         if (!_copies) {
@@ -60,6 +63,13 @@ internal sealed class XlsbRichValueTable {
             Renumbers = !_refusesNew;
         }
     }
+
+    /// <summary>The one-based cell-metadata block for a dynamic array, or 0 when the metadata of the loaded file can't take one.</summary>
+    internal uint DynamicArrayIndex { get; }
+
+    /// <summary>Notes whether <paramref name="cells"/> need the block that marks a dynamic array to be added.</summary>
+    internal void NoteDynamicArrays(IReadOnlyList<XlsbWriteCell> cells) =>
+        _addsDynamicArrays |= _source!.DynamicArrayBlocks.Count == 0 && cells.Any(static cell => cell.CellMetadataIndex != 0U);
 
     /// <summary>Whether cells that are otherwise kept need the value-metadata block of <see cref="GetBlock"/> in place of their own.</summary>
     internal bool Renumbers { get; }
@@ -108,11 +118,11 @@ internal sealed class XlsbRichValueTable {
             XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, null,
                 "The rich values of the loaded XLSB file or their metadata can't be read or changed, so errors such as #SPILL!, pictures and linked data can't be added to cells or changed. The cells keep what they were loaded with or show their plain value, such as #VALUE!, instead.");
         }
-        if (_added.Count == 0 && _addedValues.Count == 0 && !Renumbers) return;
+        if (_added.Count == 0 && _addedValues.Count == 0 && !_addsDynamicArrays && !Renumbers) return;
         string[] removed = Renumbers ? _source!.RichValueParts.ConvertAll(static part => part.Id).ToArray() : Array.Empty<string>();
         XlsbWorksheetPackageParts parts = package.Open(workbookPart, removed);
         if (Renumbers) CopyParts(parts);
-        if (_added.Count != 0 || _addedValues.Count != 0 || _source!.MetadataPartName != null) Write(parts, dynamicArrays: false, readPart, replacements);
+        if (_added.Count != 0 || _addedValues.Count != 0 || _addsDynamicArrays || _source!.MetadataPartName != null) Write(parts, _addsDynamicArrays, readPart, replacements);
         package.Commit(parts, removed);
     }
 

@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
+
 namespace OfficeIMO.Excel.Xlsb.Model {
     internal sealed class XlsbWorkbook {
         private readonly List<XlsbSheet> _worksheets = new List<XlsbSheet>();
@@ -39,6 +41,11 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal string? CodeName { get; set; }
 
+        /// <summary>The password to modify and the read-only recommendation, or null when there is none or it can't be read.</summary>
+        internal XlsbWriteReservation? WriteReservation { get; set; }
+
+        internal bool HasUnreadableWriteReservation { get; set; }
+
         /// <summary>The BrtWbProp flags; zero when the workbook has no such record.</summary>
         internal uint PropertyFlags { get; set; }
 
@@ -61,6 +68,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>The one-based cell-metadata blocks that mark an array formula as dynamic.</summary>
         internal HashSet<uint> DynamicArrayBlocks { get; set; } = new();
+
+        /// <summary>The number of cell-metadata blocks, or null when a new one could change what a cell of the file names.</summary>
+        internal uint? CellMetadataBlocks { get; set; } = 0U;
 
         /// <summary>The different errors such as #SPILL! that cells show, in the order the projection adds them to the cell metadata.</summary>
         internal List<RichValueError> RichErrors { get; } = new();

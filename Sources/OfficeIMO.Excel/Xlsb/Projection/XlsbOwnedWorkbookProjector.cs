@@ -33,6 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
             if (native.HasMultilineText && !TryRetainAutomaticWrapFormat(package)) return null;
 
+            XlsbWriteReservation.Apply(workbook, native.WriteReservation);
             XlsbWorkbookProperties.Apply(workbook, native);
             XlsbCompatibilityVersionCodec.Apply(workbook, native);
             if (native.WorkbookProtection != null) XlsbWorkbookProtectionProjector.Apply(workbook, native.WorkbookProtection);

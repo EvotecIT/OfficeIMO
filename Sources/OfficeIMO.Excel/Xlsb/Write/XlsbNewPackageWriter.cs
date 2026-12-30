@@ -113,6 +113,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 OfficeXmlNode root = XlsbWorkbookMarkup.Root(document);
                 // Settings the record can't hold are reported one by one; the others are still written.
                 Properties = XlsbWorkbookMarkup.Child(root, XlsbWorkbookProperties.ElementName);
+                Reservation = Kept(root, XlsbWriteReservation.ElementName, XlsbWriteLoss.Codes.WriteReservation).Exists ? XlsbWriteReservation.FromMarkup(root) : null;
                 Views = Kept(root, XlsbWorkbookViewWriter.ElementName, XlsbWriteLoss.Codes.WorkbookView);
                 Protection = Kept(root, XlsbWorkbookProtectionProjector.ElementName, XlsbWriteLoss.Codes.WorkbookProtection);
                 DefinedNames = XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.DefinedName) ? OfficeXmlNode.None : root;
@@ -120,6 +121,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             internal OfficeXmlNode Properties { get; }
+            internal XlsbWriteReservation? Reservation { get; }
             internal OfficeXmlNode Views { get; }
             internal OfficeXmlNode Protection { get; }
             /// <summary>The workbook element whose names are written, or none when the collection is left out.</summary>
@@ -323,6 +325,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 WriteEntry(archive, "xl/workbook.bin", XlsbWorkbookPartWriter.Create(
                     sheets,
                     document.DateSystem == ExcelDateSystem.NineteenFour,
+                    markup.Reservation,
                     markup.Properties,
                     markup.Views,
                     markup.Protection,
@@ -372,7 +375,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         private static readonly (string Name, string Label)[] WorkbookElements = {
-            ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
+            (XlsbWriteReservation.ElementName, "write reservation"), ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
             ("bookViews", "workbook views"), ("sheets", "worksheet collections"),
             ("externalReferences", "external reference collections"), ("definedNames", "defined-name collections"), ("calcPr", "calculation properties"),
             (XlsbPivotCacheTable.ElementName, "pivot cache collections")
@@ -402,6 +405,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), sheets.Count));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
                 () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WriteReservation, null, () => XlsbWriteReservation.FromMarkup(workbook));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                 () => XlsbDefinedNameWriter.ValidateCollection(workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Calculation, null,
