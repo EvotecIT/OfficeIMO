@@ -277,7 +277,7 @@ public sealed partial class OfficeRasterImage {
         byte[]? profile = info.KeptColorProfile;
         info.KeptColorProfile = null;
         if (profile != null) return OfficeImageMetadata.FromColorProfile(profile);
-        if (info.UsedCallerCodec || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
+        if (info.UsedCallerCodec || info.CallerCodecFrames?[frameIndex] == true || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
         try {
             profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, info.Format, OfficeIccPixelConverter.GetMaximumProfileBytes(retainedBytes + bytes.LongLength),
                 cancellationToken, out _, frameIndex);

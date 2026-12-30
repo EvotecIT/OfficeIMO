@@ -104,7 +104,7 @@ internal static partial class OfficeWebpCodec {
         // including high-entropy images. It never allocates a whole RIFF output buffer.
         // An actual destination-growth peak can still require the literal fallback.
         if (compressedPayload != null && !IsVp8lStreamWorkingSetWithinLimit(image, destination,
-                compressedPayload.Length, compressedPayload.LongLength + 24L, exif, materializeOutput,
+                compressedPayload.Length, compressedPayload.LongLength + 24L, exif, profileBytes, materializeOutput,
                 additionalRetainedManagedBytes, compressed: true)) compressedPayload = null;
         int payloadLength = compressedPayload?.Length ?? literalPayloadLength;
         int fileLength = checked(GetFileLength(payloadLength, exif?.Length ?? 0) + profileBytes);
@@ -113,7 +113,7 @@ internal static partial class OfficeWebpCodec {
         }
         if (!IsVp8lStreamWorkingSetWithinLimit(image, destination, payloadLength,
                 compressedPayload == null ? 0L : compressedPayload.LongLength + 24L,
-                exif, materializeOutput, additionalRetainedManagedBytes, compressedPayload != null)) {
+                exif, profileBytes, materializeOutput, additionalRetainedManagedBytes, compressedPayload != null)) {
             throw new ArgumentException("WebP encoding exceeds the managed working-set limit.", nameof(image));
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -127,7 +127,7 @@ internal static partial class OfficeWebpCodec {
             WriteAscii(header, 12, "VP8L");
             WriteUInt32(header, 16, payloadLength);
         } else {
-            header = new byte[30];
+            header = new byte[colorProfile == null ? 38 : 30];
             WriteAscii(header, 0, "RIFF");
             WriteUInt32(header, 4, fileLength - 8);
             WriteAscii(header, 8, "WEBP");
@@ -136,11 +136,13 @@ internal static partial class OfficeWebpCodec {
             header[20] = (byte)((exif != null ? 0x08 : 0x00) | (hasAlpha ? 0x10 : 0x00) | (colorProfile != null ? 0x20 : 0x00));
             WriteUInt24(header, 24, image.Width - 1);
             WriteUInt24(header, 27, image.Height - 1);
-            destination.Write(header, 0, header.Length);
-            if (colorProfile != null) WriteLossyWebpChunk(destination, "ICCP", colorProfile, cancellationToken);
-            header = new byte[8];
-            WriteAscii(header, 0, "VP8L");
-            WriteUInt32(header, 4, payloadLength);
+            if (colorProfile != null) {
+                destination.Write(header, 0, header.Length);
+                WriteLossyWebpChunk(destination, "ICCP", colorProfile, cancellationToken);
+                header = new byte[8];
+            }
+            WriteAscii(header, header.Length - 8, "VP8L");
+            WriteUInt32(header, header.Length - 4, payloadLength);
         }
         destination.Write(header, 0, header.Length);
         cancellationToken.ThrowIfCancellationRequested();
@@ -172,17 +174,19 @@ internal static partial class OfficeWebpCodec {
     }
 
     private static bool IsVp8lStreamWorkingSetWithinLimit(OfficeRasterImage image, Stream destination,
-        int payloadLength, long retainedPayloadBytes, byte[]? exif, bool materializeOutput,
+        int payloadLength, long retainedPayloadBytes, byte[]? exif, int profileBytes, bool materializeOutput,
         long additionalRetainedManagedBytes, bool compressed) {
         try {
-            int fileLength = GetFileLength(payloadLength, exif?.Length ?? 0);
+            int fileLength = checked(GetFileLength(payloadLength, exif?.Length ?? 0) + profileBytes);
             if (fileLength > OfficeRasterGuards.MaxEncodedBytes) return false;
             int firstPayloadWrite = compressed ? Math.Min(payloadLength, LiteralStreamBufferSize) : 1;
             int thirdWrite = compressed ? 0 : Math.Min(payloadLength - 1, LiteralStreamBufferSize);
-            int maximumBlock = Math.Max(Math.Min(payloadLength, LiteralStreamBufferSize), Math.Max(exif?.Length ?? 0, 8));
+            int profileWrite = Math.Min(profileBytes, 16384); // written in blocks of this size
+            int maximumBlock = Math.Max(Math.Min(payloadLength, LiteralStreamBufferSize), Math.Max(Math.Max(exif?.Length ?? 0, profileWrite), 8));
             long outputPeak = OfficeRasterOutput.TryGetMemoryStream(destination, out MemoryStream? memory)
                 ? OfficeRasterOutput.GetMemoryStreamBlockWritePeakBytes(memory!, fileLength, materializeOutput,
-                    maximumBlock, exif == null ? 20 : 38, firstPayloadWrite, thirdWrite) : 0L;
+                    maximumBlock, exif == null && profileBytes == 0 ? 20 : 38,
+                    profileBytes > 0 ? profileWrite : firstPayloadWrite, profileBytes > 0 ? 0 : thirdWrite) : 0L;
             long peak = checked(additionalRetainedManagedBytes + image.PixelBuffer.LongLength + 24L +
                 retainedPayloadBytes + outputPeak + (exif?.LongLength ?? 0L) + 24L +
                 (compressed ? 0L : LiteralStreamBufferSize + 24L) +

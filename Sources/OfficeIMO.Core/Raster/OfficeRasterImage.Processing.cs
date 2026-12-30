@@ -32,7 +32,7 @@ public sealed partial class OfficeRasterImage {
     /// <param name="background">Fill for uncovered corners; white when null.</param>
     /// <param name="cancellationToken">Cancels the rotation.</param>
     public OfficeRasterImage Rotate(double degrees, OfficeColor? background = null, CancellationToken cancellationToken = default) {
-        OfficeRasterImage source = MatchBackground(background, cancellationToken);
+        OfficeRasterImage source = degrees % 90D == 0D ? this : MatchBackground(background, cancellationToken);
         return source.WithMetadata(OfficeRasterTransforms.Rotate(source, degrees, background, cancellationToken));
     }
 
@@ -112,7 +112,9 @@ public sealed partial class OfficeRasterImage {
     /// <param name="cancellationToken">Cancels filtering.</param>
     public OfficeRasterImage Apply(OfficeRasterFilter filter, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filter);
-        return WithMetadata(filter.Apply(this, cancellationToken));
+        // A filter can add color, which a gray profile cannot describe.
+        OfficeRasterImage source = OfficeIccPixelConverter.HasColorSpace(Metadata?.IccProfileData, "GRAY") ? ToSrgb(cancellationToken) : this;
+        return source.WithMetadata(filter.Apply(source, cancellationToken));
     }
 
     /// <summary>Draws text, with any shadow and outline the options ask for, onto this image.</summary>
@@ -131,9 +133,11 @@ public sealed partial class OfficeRasterImage {
     /// <param name="cancellationToken">Cancels layout and drawing.</param>
     public void DrawText(string? text, double x, double y, double width, double height, OfficeColor color,
         OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) {
-        MatchColors(color, cancellationToken);
-        if (options?.ShadowColor is { } shadow) MatchColors(shadow, cancellationToken);
-        if (options?.OutlineColor is { } outline) MatchColors(outline, cancellationToken);
+        if (!string.IsNullOrEmpty(text)) {
+            MatchColors(color, cancellationToken);
+            if (options?.ShadowColor is { } shadow) MatchColors(shadow, cancellationToken);
+            if (options?.OutlineColor is { } outline) MatchColors(outline, cancellationToken);
+        }
         OfficeRasterText.Draw(this, text, x, y, width, height, color, options ?? new OfficeRasterTextOptions(), cancellationToken);
     }
 
@@ -171,7 +175,7 @@ public sealed partial class OfficeRasterImage {
     public void DrawImage(OfficeRasterImage image, OfficeTransform transform, double opacity = 1D, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(image);
-        if (opacity is > 0D and <= 1D) image = MatchColors(image, cancellationToken);
+        if (opacity is > 0D and <= 1D && transform.TryInvert(out _)) image = MatchColors(image, cancellationToken);
         CreateCanvas(cancellationToken).DrawAffineImage(image, transform, opacity);
     }
 
@@ -222,7 +226,7 @@ public sealed partial class OfficeRasterImage {
         RequireFinite(y, nameof(y));
         RequireSize(width, nameof(width));
         RequireSize(height, nameof(height));
-        MatchColors(color, cancellationToken);
+        if (width > 0D && height > 0D) MatchColors(color, cancellationToken);
         CreateCanvas(cancellationToken).FillRectangle(x, y, width, height, color);
     }
 

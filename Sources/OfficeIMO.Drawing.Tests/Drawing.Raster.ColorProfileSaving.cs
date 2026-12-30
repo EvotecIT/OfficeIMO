@@ -244,6 +244,95 @@ public sealed class DrawingColorProfileSavingTests {
         Assert.Equal(usable ? profile : null, OfficeRasterFrames.Load(file, options)[0].Image.Metadata?.IccProfile);
     }
 
+    [Fact]
+    public void ProfileTooLargeToConvertIsStillWritten() {
+        // A picture of 16 million pixels and the tables of a 4 MiB profile exceed the memory limit together.
+        byte[] small = Profile(Rgb), profile = new byte[4 * 1024 * 1024];
+        small.CopyTo(profile, 0);
+        for (int i = 0; i < 4; i++) profile[i] = (byte)(profile.Length >> (24 - i * 8));
+        OfficeRasterImage picture = Tagged(new OfficeRasterImage(4000, 4000, OfficeColor.FromRgb(230, 60, 40)), profile);
+
+        byte[] saved = picture.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Compression = OfficePngCompression.Fastest } });
+
+        Assert.Equal(1, Count(saved, profile, OfficeImageExportFormat.Png));
+        Assert.Contains("Metadata", Assert.Throws<ArgumentException>(() => picture.ToBytes(OfficeImageExportFormat.Bmp)).Message);
+        Assert.Contains("Metadata", Assert.Throws<ArgumentException>(() => picture.FillRectangle(0, 0, 5, 5, OfficeColor.Red)).Message);
+    }
+
+    [Fact]
+    public void JpegBackgroundOfATransparentPictureIsAnSrgbColor() {
+        OfficeColor background = OfficeColor.FromRgb(200, 100, 50);
+        var options = new OfficeRasterEncodingOptions { Jpeg = new OfficeJpegEncodeOptions { Background = background, Quality = 100 } };
+
+        OfficeColor shown = Shown(Tagged(new OfficeRasterImage(16, 16), Rgb).ToBytes(OfficeImageExportFormat.Jpeg, options)).GetPixel(8, 8);
+
+        Assert.InRange(Math.Abs(shown.R - background.R) + Math.Abs(shown.G - background.G) + Math.Abs(shown.B - background.B), 0, 4);
+        Assert.NotNull(OfficeRasterImage.Load(Tagged(Picture(), Rgb).ToBytes(OfficeImageExportFormat.Jpeg, options)).Metadata!.IccProfile);
+    }
+
+    [Fact]
+    public void OperationsThatDrawNothingKeepTheProfile() {
+        OfficeRasterImage picture = Tagged(Picture(), Rgb);
+        picture.FillRectangle(0, 0, 0, 5, OfficeColor.Red);
+        picture.DrawImage(new OfficeRasterImage(2, 2, OfficeColor.Red), 0, 0, 0, 5);
+        picture.DrawText("", 0, 0, 20, 20, OfficeColor.Red);
+        Assert.ThrowsAny<OperationCanceledException>(() => picture.FillRectangle(0, 0, 5, 5, OfficeColor.Red, new CancellationToken(true)));
+        Assert.ThrowsAny<OperationCanceledException>(() => picture.DrawImage(new OfficeRasterImage(2, 2, OfficeColor.Red), 0, 0, 5, 5, 1, new CancellationToken(true)));
+
+        Assert.Equal(Picture().PixelBuffer, picture.PixelBuffer);
+        Assert.Equal(Profile(Rgb), picture.Metadata!.IccProfile);
+        Assert.Equal(Profile(Rgb), picture.Rotate(90, OfficeColor.Red).Metadata!.IccProfile);
+    }
+
+    [Fact]
+    public void FillingThePictureDropsTheProfileOfTheOldPixels() {
+        OfficeRasterImage picture = Tagged(Picture(), Rgb);
+
+        picture.Fill(OfficeColor.FromRgb(200, 30, 40));
+
+        Assert.Equal(OfficeColor.FromRgb(200, 30, 40), Shown(picture.ToBytes(OfficeImageExportFormat.Png)).GetPixel(3, 3));
+    }
+
+    [Fact]
+    public void ColorAddedToAPictureWithAGrayProfileKeepsTheGrayTones() {
+        OfficeRasterImage Gray() => Tagged(Picture().Apply(OfficeRasterFilter.Grayscale()), GrayProfile());
+        OfficeRasterImage tones = Gray().ToSrgb();
+
+        OfficeRasterImage drawn = Gray();
+        drawn.DrawImage(Tagged(new OfficeRasterImage(4, 4, OfficeColor.Red), GrayProfile()), 0, 0, 4, 4);
+        Assert.Equal(tones.GetPixel(30, 9), Shown(drawn.ToBytes(OfficeImageExportFormat.Png)).GetPixel(30, 9));
+
+        byte[] sepia = Gray().Apply(OfficeRasterFilter.Sepia()).ToBytes(OfficeImageExportFormat.Png);
+        Assert.Equal(tones.Apply(OfficeRasterFilter.Sepia()).PixelBuffer, Shown(sepia).PixelBuffer);
+    }
+
+    [Fact]
+    public void GifFramesAreConvertedWithTheirOwnProfiles() {
+        const string table = "icc-rgb-lut-v4.icc";
+        string?[] names = { table, table, null, Rgb, table };
+        OfficeRasterFrame[] frames = names.Select((name, index) => {
+            var image = new OfficeRasterImage(4, 4, OfficeColor.FromRgb(200, (byte)(index * 20), 40));
+            return new OfficeRasterFrame(name == null ? image : Tagged(image, name), TimeSpan.FromMilliseconds(50));
+        }).ToArray();
+
+        OfficeRasterFrames saved = OfficeRasterFrames.Load(new OfficeRasterFrames(frames).ToBytes(OfficeImageExportFormat.Gif));
+
+        for (int index = 0; index < names.Length; index++)
+            Assert.Equal(Shown(frames[index].Image.ToBytes(OfficeImageExportFormat.Png)).PixelBuffer, saved[index].Image.PixelBuffer);
+    }
+
+    [Fact]
+    public void WebpChecksTheMemoryOfAGrowingStreamWithTheProfile() {
+        OfficeRasterImage picture = Tagged(Picture(), "icc-rgb-lut-v4.icc");
+        int plain = Picture().ToBytes(OfficeImageExportFormat.Webp).Length;
+        using var destination = new MemoryStream(96 << 20);
+        destination.Position = destination.Capacity - plain - 16;
+
+        Assert.Throws<ArgumentException>(() => picture.Save(destination, OfficeImageExportFormat.Webp));
+
+        Assert.Equal(96 << 20, destination.Capacity);
+    }
+
     private sealed class PictureCodec : IOfficeRasterImageCodec {
         public bool TryDecode(byte[] bytes, string? contentType, out OfficeRasterImage? image) {
             image = Picture();

@@ -204,6 +204,18 @@ public sealed class DrawingRasterOptionalCodecTests {
         Assert.Equal(1, codec.Calls);
     }
 
+    [Fact]
+    public void FramesOfACallerCodecAreSrgbWhateverProfileTheFileHas() {
+        byte[] profile = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc"));
+        byte[] bytes = OfficeImageMetadata.Apply(Convert.FromBase64String(IndependentLzmaTiff), new OfficeImageMetadata { IccProfile = profile });
+
+        OfficeRasterFrames frames = OfficeRasterFrames.Load(bytes, new OfficeRasterDecodeOptions { ImageCodec = new TiffCodec(16) });
+
+        byte[] saved = frames.ToBytes(OfficeImageExportFormat.Png);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(saved, out OfficeRasterImage? shown));
+        Assert.Equal(OfficeColor.Red, shown!.GetPixel(8, 8));
+    }
+
     private sealed class TiffCodec(int size) : IOfficeRasterImageCodec {
         internal int Calls;
         public bool TryDecode(byte[] bytes, string? contentType, out OfficeRasterImage? image) {

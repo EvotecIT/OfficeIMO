@@ -59,7 +59,9 @@ internal static partial class OfficeRasterImageDecoder {
             return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out OfficeImageInfo info) ? info.JpegComponentCount ?? 3 : 3;
         if (format != OfficeImageFormat.Tiff ||
             !OfficeTiffCodec.TryFindTag(bytes, photometricInterpretation, options.FrameIndex, options.CancellationToken, out int type, out int count, out int offset) ||
-            type != 3 || count != 1) return 3;
+            type is not (3 or 4 or 16) || count != 1) return 3;
+        // The decoder takes the value in 16, 32 or 64 bits. Known ones fit the lowest 16, which come last in big-endian files.
+        if (bytes[0] != (byte)'I') offset += type == 3 ? 0 : type == 4 ? 2 : 6;
         return (bytes[0] == (byte)'I' ? bytes[offset] | bytes[offset + 1] << 8 : bytes[offset] << 8 | bytes[offset + 1]) switch { 0 or 1 => 1, 5 => 4, _ => 3 };
     }
 }

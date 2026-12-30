@@ -155,7 +155,8 @@ public sealed partial class OfficeImageMetadata {
 
     /// <summary>Creates an independent copy of profiles, typed fields, pending edits, and TIFF preservation constraints.</summary>
     public OfficeImageMetadata Clone() {
-        var clone = new OfficeImageMetadata { _exif = _exif, _xmp = Copy(_xmp), _icc = Copy(_icc), _iptc = Copy(_iptc), _resolution = _resolution, IccProfileIsUnrelated = IccProfileIsUnrelated };
+        // The profile bytes are never changed in place, so copies share them.
+        var clone = new OfficeImageMetadata { _exif = _exif, _xmp = _xmp, _icc = _icc, _iptc = _iptc, _resolution = _resolution, IccProfileIsUnrelated = IccProfileIsUnrelated };
         foreach (KeyValuePair<OfficeExifTag, OfficeExifValue> change in _changes) clone._changes.Add(change.Key, change.Value);
         foreach (OfficeExifTag removed in _removed) clone._removed.Add(removed);
         foreach (OfficeExifTag opaque in _tiffOpaqueOffsets) clone._tiffOpaqueOffsets.Add(opaque);

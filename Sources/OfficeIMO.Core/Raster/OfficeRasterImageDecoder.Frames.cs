@@ -50,6 +50,8 @@ internal static partial class OfficeRasterImageDecoder {
         }
         bool normalized = info.OrientationNormalized;
         string? colorNote = info.ColorNote;
+        bool[]? callerCodec = null;
+        if (info.UsedCallerCodec) (callerCodec = new bool[count])[0] = true;
         decoded[0] = new OfficeRasterFrame(first, GetDuration(info, 0));
         long retainedBytes = pixels * 4L + count * 64L;
         for (int index = 1; index < count; index++) {
@@ -64,6 +66,7 @@ internal static partial class OfficeRasterImageDecoder {
             }
             normalized |= next.OrientationNormalized;
             colorNote ??= next.ColorNote;
+            if (next.UsedCallerCodec) (callerCodec ??= new bool[count])[index] = true;
             pixels += (long)image.Width * image.Height;
             if (pixels > effective.MaxDecodedPixels) {
                 info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested aggregate decoded-pixel limit.");
@@ -75,7 +78,8 @@ internal static partial class OfficeRasterImageDecoder {
         effective.CancellationToken.ThrowIfCancellationRequested();
         frames = new OfficeRasterFrames(decoded, info.Container?.PlayCount ?? 1);
         info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, info.Container) {
-            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation, ColorNote = colorNote, KeptColorProfile = info.KeptColorProfile
+            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation, ColorNote = colorNote,
+            KeptColorProfile = info.KeptColorProfile, CallerCodecFrames = callerCodec
         };
         return true;
     }
