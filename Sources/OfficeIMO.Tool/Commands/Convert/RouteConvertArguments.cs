@@ -5,9 +5,9 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Commands.Convert;
 
 internal sealed class RouteConvertArguments {
-    internal const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    internal const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
     internal const long DefaultMaxOutputBytes = 256L * 1024L * 1024L;
-    internal const long DefaultMaxCharactersInPart = 10_000_000L;
+    internal const long DefaultMaxCharactersInPart = 256L * 1024L * 1024L;
 
     internal string? ProjectCurrencyCode { get; private set; }
     internal OfficeIMO.Project.ProjectFileFormat? ProjectFormat { get; private set; }

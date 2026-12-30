@@ -65,9 +65,9 @@ public sealed class WordChartCacheBoundsTests {
     }
 
     [Theory]
-    [InlineData(false, 10001u)]
+    [InlineData(false, 1_000_001u)]
     [InlineData(false, uint.MaxValue)]
-    [InlineData(true, 10000u)]
+    [InlineData(true, 1_000_000u)]
     [InlineData(true, uint.MaxValue)]
     public void Snapshot_RejectsOversizedCacheInsteadOfTruncatingOrReindexing(bool changeIndex, uint value) {
         using WordDocument document = WordDocument.Create();

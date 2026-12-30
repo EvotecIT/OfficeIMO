@@ -176,7 +176,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateRange(1L, long.MaxValue)]
-    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
     /// <summary>Maximum serialized output bytes per file.</summary>
     [Parameter(ParameterSetName = "Path")]
@@ -196,7 +196,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateRange(1L, long.MaxValue)]
-    public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
+    public long MaxXmlCharactersInPart { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Name of a variable that receives the final batch counts or the single-file report, assigned before any terminal batch error.</summary>
     [Parameter]

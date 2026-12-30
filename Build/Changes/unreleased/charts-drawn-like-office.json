@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5172,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "100% charts in Word and PowerPoint show percent on the value axis, and pie-of-pie charts have their connecting lines."
+}

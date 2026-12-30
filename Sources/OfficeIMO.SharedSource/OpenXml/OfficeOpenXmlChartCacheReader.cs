@@ -47,6 +47,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!double.IsNaN(missingValue) || !declared.HasValue || declared.Value == 0U) return Array.Empty<double>();
                 if (declared.Value > maximumPoints)
                     throw new InvalidDataException($"The chart cache declares more than the supported limit of {maximumPoints} points.");
+                EnsureStoredPoints(declared.Value, 0, maximumPoints);
                 return Enumerable.Repeat(double.NaN, (int)declared.Value).ToArray();
             }
 
@@ -162,7 +163,23 @@ namespace OfficeIMO.OpenXml.Internal {
 
             uint indexedLength = hasIndexedPoint ? maxIndex + 1U : (uint)points.Count;
             uint length = Math.Max(pointCount ?? 0U, indexedLength);
+            EnsureStoredPoints(length, points.Count, maximumPoints);
             return (int)length;
         }
+
+        /// <summary>Points of a chart that any caller may read, however few of them are stored.</summary>
+        internal const int MaximumSharedPoints = 100_000;
+
+        /// <summary>Length up to which a cache may be mostly empty when a caller reads more than the shared limit.</summary>
+        internal const int MaximumSparsePoints = 10_000;
+
+        // A few stored points must not make a small file draw a million positions.
+        private static void EnsureStoredPoints(uint length, int storedPoints, int maximumPoints) {
+            if (maximumPoints > MaximumSharedPoints && length > MaximumSparsePoints && IsMostlyEmpty(length, storedPoints))
+                throw new InvalidDataException($"The chart cache declares {length} points and stores only {storedPoints}.");
+        }
+
+        /// <summary>Whether fewer than one position in a hundred has a stored point.</summary>
+        internal static bool IsMostlyEmpty(long length, long storedPoints) => storedPoints * 100L < length;
     }
 }

@@ -3271,7 +3271,7 @@
     <value>Confronta il documento corrente con questo PDF. Le pagine vengono abbinate nell'ordine di selezione.</value>
   </data>
   <data name="Comparison.PageLimit" xml:space="preserve">
-    <value>Il confronto è limitato a 100 pagine per documento. Estrai un intervallo più piccolo da verificare.</value>
+    <value>Il confronto è limitato a 1000 pagine per documento. Estrai un intervallo più piccolo da verificare.</value>
   </data>
   <data name="PrintPreview.Resolution" xml:space="preserve">
     <value>Risoluzione raster (DPI)</value>
@@ -6057,7 +6057,7 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Tutte le pagine o, ad esempio, 5-8,last</value>
   </data>
   <data name="Comparison.RangeDescription" xml:space="preserve">
-    <value>Fino a 100 pagine selezionate per documento, abbinate in ordine. Nessun rilevamento semantico o delle pagine spostate.</value>
+    <value>Fino a 1000 pagine selezionate per documento, abbinate in ordine. Nessun rilevamento semantico o delle pagine spostate.</value>
   </data>
   <data name="Comparison.ExportReport" xml:space="preserve">
     <value>Esporta rapporto</value>

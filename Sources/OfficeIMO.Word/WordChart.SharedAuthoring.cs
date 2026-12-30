@@ -74,7 +74,7 @@ public partial class WordChart {
             EnsureFramelessChartArea();
         } else {
             // The shared writer validates the update before it changes anything, so the package is only touched after it.
-            OfficeOpenXmlChartWriter.UpdateSharedChartData(part, data, chartKind);
+            OfficeOpenXmlChartWriter.UpdateSharedChartData(part, data, chartKind, scheme: ThemeColorScheme);
             embedded ??= AddEmbeddedWorkbook();
             OfficeXmlNode space = ChartSpaceNode;
             OfficeXmlNode external = space.Child(NsC, "externalData");

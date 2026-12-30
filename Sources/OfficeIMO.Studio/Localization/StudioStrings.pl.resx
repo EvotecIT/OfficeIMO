@@ -3271,7 +3271,7 @@
     <value>Porównaj bieżący dokument z tym PDF. Strony są parowane w kolejności wyboru.</value>
   </data>
   <data name="Comparison.PageLimit" xml:space="preserve">
-    <value>Porównanie jest ograniczone do 100 stron na dokument. Wyodrębnij mniejszy zakres do przeglądu.</value>
+    <value>Porównanie jest ograniczone do 1000 stron na dokument. Wyodrębnij mniejszy zakres do przeglądu.</value>
   </data>
   <data name="PrintPreview.Resolution" xml:space="preserve">
     <value>Rozdzielczość rastrowa (DPI)</value>
@@ -6057,7 +6057,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Wszystkie lub np. 5-8,last</value>
   </data>
   <data name="Comparison.RangeDescription" xml:space="preserve">
-    <value>Do 100 wybranych stron z każdego dokumentu, parowanych w podanej kolejności. Bez wykrywania zmian znaczenia i przeniesionych stron.</value>
+    <value>Do 1000 wybranych stron z każdego dokumentu, parowanych w podanej kolejności. Bez wykrywania zmian znaczenia i przeniesionych stron.</value>
   </data>
   <data name="Comparison.ExportReport" xml:space="preserve">
     <value>Eksportuj raport</value>

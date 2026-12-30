@@ -34,8 +34,6 @@ public sealed class OpenDocumentOdgImageFormatTests {
     [InlineData(OfficeImageFormat.Wmf, true)]
     [InlineData(OfficeImageFormat.Emf, false)]
     [InlineData(OfficeImageFormat.Emf, true)]
-    [InlineData(OfficeImageFormat.Bmp, false)]
-    [InlineData(OfficeImageFormat.Bmp, true)]
     [InlineData(OfficeImageFormat.Svg, false)]
     public void ImagesOutsideTheSharedRenderProfileRemainPreservedButCannotPassStrictProjection(OfficeImageFormat format, bool background) {
         var document = Drawing(); byte[] bytes = Resource(format);
@@ -152,18 +150,6 @@ public sealed class OpenDocumentOdgImageFormatTests {
         // Complete bounded metafiles use the shared image-reader identity controls.
         OfficeImageFormat.Wmf => Convert.FromBase64String("183GmgAAAAAAAEALoAWgBQAAAABRXAEACQAAAxEAAAAAAAUAAAAAAAUAAAABAgAAAAADAAAAAAA="),
         OfficeImageFormat.Emf => Convert.FromBase64String("AQAAAFgAAAAAAAAAAAAAABQAAAAKAAAAAAAAAAAAAAAAAAAAAAAAACBFTUYAAAEAbAAAAAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAUAAAAAAAAAAAAAAAUAAAA"),
-        OfficeImageFormat.Bmp => OversizedTranscodeBitmap(),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
-    private static byte[] OversizedTranscodeBitmap() {
-        const int width = 4001, height = 2000; int stride = (width * 3 + 3) & ~3;
-        byte[] bytes = new byte[54 + stride * height]; bytes[0] = 66; bytes[1] = 77;
-        Write(2, bytes.Length); Write(10, 54); Write(14, 40); Write(18, width); Write(22, height);
-        bytes[26] = 1; bytes[28] = 24; Write(34, stride * height);
-        // Deterministic pixel data keeps package compression inside the normal load ratio.
-        uint seed = 12345;
-        for (int index = 54; index < bytes.Length; index++) { seed = unchecked(seed * 1664525 + 1013904223); bytes[index] = (byte)(seed >> 24); }
-        return bytes;
-        void Write(int offset, int value) { for (int index = 0; index < 4; index++) bytes[offset + index] = (byte)(value >> (index * 8)); }
-    }
 }

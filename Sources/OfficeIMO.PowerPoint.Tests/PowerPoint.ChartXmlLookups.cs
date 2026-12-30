@@ -120,7 +120,7 @@ public sealed class PowerPointChartXmlLookupTests {
         }
         PowerPointChart chart = Chart(trended, out PowerPointDocument presentation);
         using (presentation) {
-            Assert.Throws<OverflowException>(() => chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Exponential,
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Exponential,
                 color: OfficeColor.FromRgb(0x12, 0x34, 0x56), width: OfficeLength.Points(200_000))));
             string xml = ChartXml(presentation.ToBytes());
             Assert.Contains("trendlineType val=\"linear\"", xml, StringComparison.Ordinal);

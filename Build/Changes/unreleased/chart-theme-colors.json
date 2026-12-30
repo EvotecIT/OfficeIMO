@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "pr": 5172,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "The text, axis lines and gridlines of a new chart take their colors from the theme of the document, so they change when another theme is applied. Colors you set stay as they are."
+}

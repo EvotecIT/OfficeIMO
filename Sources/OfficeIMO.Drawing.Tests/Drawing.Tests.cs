@@ -3549,7 +3549,7 @@ public partial class DrawingTests {
 
         Assert.False(valid);
         Assert.Equal(OfficeImageFormat.Tiff, imageInfo!.Format);
-        Assert.Contains("exceeding the configured limit", unsupportedReason, StringComparison.Ordinal);
+        Assert.Contains("exceeding the limit of 3 pixels", unsupportedReason, StringComparison.Ordinal);
     }
 
     [Fact]
