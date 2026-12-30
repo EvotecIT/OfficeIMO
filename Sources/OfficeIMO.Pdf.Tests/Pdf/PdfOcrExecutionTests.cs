@@ -70,6 +70,24 @@ public class PdfOcrExecutionTests {
     }
 
     [Fact]
+    public async Task Ocr_StopsCallingAnEngineThatKeepsFailingToDetectTheOrientation() {
+        int calls = 0;
+        var engine = new DelegateOcrEngine("no-orientation", (request, _) => {
+            Interlocked.Increment(ref calls);
+            return request.PageNumber == 1
+                ? Task.FromResult(new OcrResult())
+                : Task.FromException<OcrResult>(new InvalidOperationException("Unavailable"));
+        }, new OcrEngineCapabilities { SupportsOrientationDetection = true, SupportedMediaTypes = new[] { "image/png" } });
+
+        var failure = await Assert.ThrowsAsync<PdfOcrIncompleteException>(() => Pages(8).ReadWithOcrAsync(engine,
+            new PdfOcrMergeOptions { Dpi = 36, DetectOrientation = true }));
+
+        // Two calls for the first page, then one for each of the three that fail.
+        Assert.Equal(5, calls);
+        Assert.Equal(7, failure.FailedPages.Count);
+    }
+
+    [Fact]
     public async Task Ocr_KeepsCallingAWorkingEngineAfterPagesThatAreTooLarge() {
         var engine = new DelegateOcrEngine("working", (_, _) => Task.FromResult(new OcrResult()),
             new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/png" } });

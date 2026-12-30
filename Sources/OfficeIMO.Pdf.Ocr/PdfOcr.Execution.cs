@@ -103,10 +103,16 @@ internal static partial class PdfOcr {
             failures.TryAdd(pageNumber, exception);
         }
 
+        // Only the provider's own failures count, also while it detects the orientation of a page. A page that is too large
+        // says nothing about the provider.
+        void CountProviderFailure(Exception exception) {
+            if (IsPageFailure(exception)) Interlocked.Increment(ref consecutiveFailures);
+        }
+
         async Task RecognizePageAsync(int index, OcrRequest request, IReadOnlyList<string> renderDiagnostics,
             PdfLogicalPage nativePage, IReadOnlyList<PdfSelectionQuad> nativeBounds) {
             try {
-                PreparedPage prepared = await PreparePageAsync(request, engine, options, workCancellation.Token).ConfigureAwait(false);
+                PreparedPage prepared = await PreparePageAsync(request, engine, options, workCancellation.Token, CountProviderFailure).ConfigureAwait(false);
                 if (prepared.HasGeometryTransform) {
                     prepared.RecognitionWidth = request.Region!.Width; prepared.RecognitionHeight = request.Region.Height;
                 }
@@ -114,9 +120,8 @@ internal static partial class PdfOcr {
                 try {
                     recognized = await RecognizeWithLifetimeAsync(engine, request, options, workCancellation.Token).ConfigureAwait(false);
                     Interlocked.Exchange(ref consecutiveFailures, 0);
-                } catch (Exception exception) when (IsPageFailure(exception)) {
-                    // Only the provider's own failures count. A page that is too large says nothing about the provider.
-                    Interlocked.Increment(ref consecutiveFailures);
+                } catch (Exception exception) {
+                    CountProviderFailure(exception);
                     throw;
                 }
                 ProjectedOcrResult projected = ProjectResult(recognized, request, engine.Id, options, workCancellation.Token, prepared);
