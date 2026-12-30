@@ -111,18 +111,30 @@ public sealed partial class OdsDataStyle {
         }
         // More digits than the style requires can stand on both sides of the text, as in a telephone number. Without a digit
         // before it, the text would stand in front of the whole number.
-        int present = integerPart.Count(static character => character is '0' or '#'), furthest = texts.Count == 0 ? 0 : texts.Max(static item => item.Position);
+        int present = integerPart.Count(static character => character is '0' or '#' or '?'), furthest = texts.Count == 0 ? 0 : texts.Max(static item => item.Position);
         if (texts.Count > 0 && present <= furthest && furthest < MaxExcelNumberFormatCodeLength) integerPart = new string('#', furthest + 1 - present) + integerPart;
         // Inserting from the left keeps the later positions, which count from the right.
         foreach ((int position, string text) in texts.OrderByDescending(static item => item.Position)) {
             int index = integerPart.Length, digits = 0;
-            while (index > 0 && digits < position) if (integerPart[--index] is '0' or '#') digits++;
+            while (index > 0 && digits < position) if (integerPart[--index] is '0' or '#' or '?') digits++;
             var literal = new StringBuilder();
             if (digits < position || !TryAppendExcelLiteral(literal, text) || literal.Length > MaxExcelNumberFormatCodeLength - integerPart.Length) return false;
             string tail = integerPart.Substring(index);
             integerPart = integerPart.Substring(0, index) + literal + tail;
         }
         return true;
+    }
+
+    /// <summary>Reads how many times a number is divided by a thousand before it is shown. Excel has no other divisor.</summary>
+    private static bool TryReadThousands(XElement component, out int thousands) {
+        thousands = 0;
+        if (component.Attribute(OdfNamespaces.Number + "display-factor") is not { } attribute) return true;
+        if (!double.TryParse(attribute.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double factor)) return false;
+        while (factor >= 1000 && thousands < MaxExcelNumberFormatCodeLength) {
+            factor /= 1000;
+            thousands++;
+        }
+        return factor == 1;
     }
 
     private static bool TryBuildNumber(XElement component, bool hasFixedDecimals, out string number) {
@@ -142,14 +154,25 @@ public sealed partial class OdsDataStyle {
         string decimalPart = decimals == 0 ? string.Empty : "." + new string('0', required) + new string('#', decimals - required);
         string integerPart = (integers == 0 ? (grouping ? "#,###" : "#") : (grouping ? "#,##" : string.Empty)) + new string('0', integers);
         if (component.Name == OdfNamespaces.Number + "number") {
-            if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping")) return false;
+            if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping", "decimal-replacement", "max-blank-integer-digits", "display-factor")
+                || !TryReadThousands(component, out int thousands)) return false;
+            string? replacement = (string?)component.Attribute(OdfNamespaces.Number + "decimal-replacement");
+            // Excel only leaves out decimals or puts blanks in their place.
+            if (replacement != null && (replacement != " " || minimum == null)) return false;
+            if (replacement != null) decimalPart = decimalPart.Replace('#', '?');
+            if (component.Attribute(OdfNamespaces.LoExt + "max-blank-integer-digits") is { } blank) {
+                if (!int.TryParse(blank.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int blanks)) return false;
+                blanks = Math.Min(blanks, integers);
+                integerPart = integerPart.Substring(0, integerPart.Length - integers) + new string('?', blanks) + new string('0', integers - blanks);
+            }
             if (component.HasElements && !TryEmbedText(component, ref integerPart)) return false;
             // Without a number of decimal places, the application shows as many as the value has.
             if (!hasFixedDecimals && !grouping && !component.HasElements && integers == 1 && component.Attribute(OdfNamespaces.Number + "decimal-places") == null) {
+                // Excel can't divide a number that shows as many decimals as it has.
                 number = "General";
-                return true;
+                return thousands == 0;
             }
-            number = integerPart + decimalPart;
+            number = integerPart + decimalPart + new string(',', thousands);
         } else if (component.Name == OdfNamespaces.Number + "scientific-number") {
             if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping", "min-exponent-digits", "forced-exponent-sign", "exponent-interval")
                 || component.Attribute(OdfNamespaces.Number + "min-exponent-digits") == null

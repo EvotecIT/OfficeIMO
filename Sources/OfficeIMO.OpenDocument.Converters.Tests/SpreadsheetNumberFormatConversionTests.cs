@@ -335,15 +335,34 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         cell.Value(12000D);
         cell.NumberFormat("#,##0,");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        XElement number = Assert.Single(source.ToOds().ToFlatXml().Descendants(OdfNamespaces.Number + "number"));
 
-        Assert.Contains(conversion.Report.Mappings, mapping =>
-            mapping.Feature == "cell-format-details"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() =>
-            source.ConvertToOdsWithEvidence(new ExcelOdsExportOptions {
-                LossPolicy = OfficeLossPolicy.Fail
-            }));
+        Assert.Equal("1000", (string?)number.Attribute(OdfNamespaces.Number + "display-factor"));
+        Assert.Equal("true", (string?)number.Attribute(OdfNamespaces.Number + "grouping"));
+        cell.NumberFormat("0.0,,");
+        number = Assert.Single(source.ToOds().ToFlatXml().Descendants(OdfNamespaces.Number + "number"));
+        Assert.Equal("1000000", (string?)number.Attribute(OdfNamespaces.Number + "display-factor"));
+        Assert.Equal("false", (string?)number.Attribute(OdfNamespaces.Number + "grouping"));
+    }
+
+    [Theory]
+    [InlineData("??0", 3, 2, null)]
+    [InlineData("#,??0.0??", 3, 2, "1")]
+    [InlineData("???.??", 3, 3, "0")]
+    public void QuestionMarksKeepTheirWidthWhereLibreOfficeReadsIt(string format, int digits, int blanks, string? decimals) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).Value(7.5D).NumberFormat(format);
+
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        // Other applications fill the digits with zeros, so the loss is reported.
+        Assert.Contains(conversion.Report.Mappings, static mapping => mapping is { Feature: "cell-format-details", Status: OdfConversionMappingStatus.Unsupported });
+        XElement number = Assert.Single(conversion.Value.ToFlatXml().Descendants(OdfNamespaces.Number + "number"));
+        Assert.Equal(digits, (int?)number.Attribute(OdfNamespaces.Number + "min-integer-digits"));
+        Assert.Equal(blanks, (int?)number.Attribute(OdfNamespaces.LoExt + "max-blank-integer-digits"));
+        Assert.Equal(decimals, (string?)number.Attribute(OdfNamespaces.Number + "min-decimal-places"));
+        Assert.Equal(decimals == null ? null : " ", (string?)number.Attribute(OdfNamespaces.Number + "decimal-replacement"));
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes())).ToExcel();
+        Assert.Equal(source.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture), back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -434,7 +453,6 @@ public sealed class SpreadsheetNumberFormatConversionTests {
 
     [Theory]
     [InlineData("???.??")]
-    [InlineData("0.0,")]
     [InlineData("$# ?/?")]
     [InlineData("0.00E+00%")]
     [InlineData("0.00e+00")]
@@ -475,6 +493,11 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     [InlineData("$#,##0.00")]
     [InlineData("General;[Red]-General")]
     [InlineData("00000")]
+    [InlineData("#,##0,")]
+    [InlineData("0.0,,\"M\"")]
+    [InlineData("[>=1000000]0.0,,\" M\";[>=1000]0,\" K\";0")]
+    [InlineData("0.0??")]
+    [InlineData("0.??%")]
     [InlineData("0.0#")]
     [InlineData("0.00E+00")]
     [InlineData("##0.0E+0")]
@@ -502,7 +525,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
 
         Assert.DoesNotContain(back.Report.Mappings, static mapping => mapping.Feature == "cell-format-details");
         // Spaces that align numbers with the width of a character become ordinary spaces.
-        string[] Shown(ExcelSheet shown) => values.Select((_, index) => shown.Cell(index + 1, 1).GetFormattedText(CultureInfo.InvariantCulture).Trim()).ToArray();
+        string[] Shown(ExcelSheet shown) => values.Select((_, index) => shown.Cell(index + 1, 1).GetFormattedText(CultureInfo.InvariantCulture))
+            .Select(text => numberFormat.Contains('_') ? text.Trim() : text).ToArray();
         Assert.Equal(Shown(sheet), Shown(target.Sheets[0]));
     }
 

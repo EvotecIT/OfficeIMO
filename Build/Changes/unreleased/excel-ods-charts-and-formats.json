@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Excel to ODS converts charts whose series lie apart or on different sheets, rotated pies, doughnut hole sizes, averages with standard deviations in conditional formats, and number formats that show thousands or millions or keep the width of missing digits. ODS to Excel keeps the rotation and the hole size too.",
+  "pr": 0
+}

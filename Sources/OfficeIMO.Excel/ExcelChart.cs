@@ -134,23 +134,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>The cells a chart shows, if there are no more than stated. The data of this chart is then read up to the same number of points.</summary>
-        internal ExcelChartDataRange? GetSourceDataRange(int maximumSeries, long maximumPoints) {
-            _maximumDataPoints = maximumPoints;
-            ExcelChartDataRange? range = DataRange;
-            return range != null
-                ? range.SeriesCount <= maximumSeries ? range : null
-                : ExcelChartUtils.TryExtractDataRange(ChartPartRef(), maximumSeries, maximumPoints);
-        }
-
-        internal bool HasCanonicalWorksheetReferences() {
-            ExcelChartDataRange? range = DataRange;
-            return range != null && ExcelChartUtils.HasCanonicalWorksheetReferences(ChartPartRef(), range);
-        }
-
-        internal bool HasCanonicalWorksheetReferences(ExcelChartDataRange range) =>
-            ExcelChartUtils.HasCanonicalWorksheetReferences(ChartPartRef(), range);
-
         /// <summary>
         /// Gets this chart anchor's zero-based order in the worksheet drawing layer.
         /// </summary>
@@ -230,7 +213,7 @@ namespace OfficeIMO.Excel {
                 ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart, maximumPoints: _maximumDataPoints);
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
-                    ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
+                    ? ExcelChartUtils.TryReadChartData(chartPart, sheet, _maximumDataPoints)
                     : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true, _maximumDataPoints);
                 if (chartData == null) {
                     data = null!;

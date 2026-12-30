@@ -136,25 +136,6 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
     }
 
     [Theory]
-    [InlineData(OfficeChartType.Pie)]
-    [InlineData(OfficeChartType.Doughnut)]
-    public void ExcelNondefaultRadialGeometryReportsChartLoss(OfficeChartType sourceType) {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Summary");
-        var data = new OfficeChartData(new[] { "A", "B" },
-            new[] { new OfficeSeries("Values", new[] { 3d, 4d }) });
-        sheet.AddChart(sourceType, data, new ExcelChartOptions { Row = 2, Column = 4 })
-            .RadialLayout(new OfficeChartRadialLayout(
-                sourceType == OfficeChartType.Pie ? 45 : 0,
-                sourceType == OfficeChartType.Doughnut ? 65 : 50));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "chart-radial-layout" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Theory]
     [InlineData("hatch")]
     [InlineData("shadow")]
     [InlineData("pie-offset")]

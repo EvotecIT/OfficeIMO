@@ -54,7 +54,7 @@ public static partial class ExcelOdsConverterExtensions {
                 case ExcelConditionalFormatType.DataBar: visual = CreateDataBar(sourceSheet, rule, extension, Translate, out incomplete); break;
                 case ExcelConditionalFormatType.IconSet: visual = CreateIconSet(rule, Translate); break;
                 default:
-                    if (CreateConditionText(rule, Translate, out string? map) is not { } text) break;
+                    if (CreateConditionText(rule, range, Translate, out string? map) is not { } text) break;
                     string style = GetConditionalStyleName(document, rule, styleNames);
                     incomplete = rule.DifferentialBorder != null || rule.DifferentialNumberFormat != null;
                     condition = text.StartsWith("date-is:", StringComparison.Ordinal)
@@ -104,7 +104,7 @@ public static partial class ExcelOdsConverterExtensions {
     /// The condition of a rule in LibreOffice notation, or null when it has none. <paramref name="map"/> is the same condition for
     /// a style map, if plain OpenDocument has one for it.
     /// </summary>
-    private static string? CreateConditionText(ExcelConditionalFormat rule, Func<string?, string?> translate, out string? map) {
+    private static string? CreateConditionText(ExcelConditionalFormat rule, ExcelConditionalRange range, Func<string?, string?> translate, out string? map) {
         map = null;
         string? formula = rule.Type == ExcelConditionalFormatType.CellIs ? null : translate(rule.Formulas.FirstOrDefault());
         if (formula != null) map = "is-true-formula(" + formula + ")";
@@ -146,11 +146,29 @@ public static partial class ExcelOdsConverterExtensions {
                 return rule.TopBottomRank is uint rank and > 0
                     ? (rule.TopBottomBottom ? "bottom-" : "top-") + (rule.TopBottomPercent ? "percent(" : "elements(") + rank.ToString(CultureInfo.InvariantCulture) + ")" : null;
             case ExcelConditionalFormatType.AboveAverage:
-                return rule.AboveAverageStdDev > 0 ? null : (rule.AboveAverageAbove ? "above-" : "below-") + (rule.AboveAverageEqual ? "equal-average" : "average");
+                if (rule.AboveAverageStdDev is int and > 0) {
+                    if (translate(CreateDeviationFormula(rule, range)) is not { } deviation) return null;
+                    map = "is-true-formula(" + deviation + ")";
+                    return "formula-is(" + deviation + ")";
+                }
+                return (rule.AboveAverageAbove ? "above-" : "below-") + (rule.AboveAverageEqual ? "equal-average" : "average");
             case ExcelConditionalFormatType.TimePeriod:
                 return rule.TimePeriod is { } period ? "date-is:" + ConditionalDates.First(date => date.Period == period).Name : byFormula;
             default: return null;
         }
+    }
+
+    /// <summary>
+    /// The Excel formula of an average with standard deviations, which OpenDocument has no condition for. Excel takes the deviation
+    /// of the whole population and includes the bound itself.
+    /// </summary>
+    private static string CreateDeviationFormula(ExcelConditionalFormat rule, ExcelConditionalRange range) {
+        static string Absolute(int row, int column) => "$" + ExcelA1.ColumnIndexToLetters(column) + "$" + row.ToString(CultureInfo.InvariantCulture);
+        string cells = string.Join(",", range.Areas.Select(static area => Absolute(area.Row, area.Column) + ":" + Absolute(area.LastRow, area.LastColumn)));
+        string cell = range.BaseCell.Substring(range.BaseCell.LastIndexOf('.') + 1);
+        (string comparison, string sign) = rule.AboveAverageAbove ? (">=", "+") : ("<=", "-");
+        return "AND(ISNUMBER(" + cell + ")," + cell + comparison + "AVERAGE(" + cells + ")" + sign
+            + rule.AboveAverageStdDev!.Value.ToString(CultureInfo.InvariantCulture) + "*STDEVP(" + cells + "))";
     }
 
     private static readonly (string Name, ExcelConditionalTimePeriod Period)[] ConditionalDates = {

@@ -42,7 +42,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Other formats and data sources
 
-- **Excel and ODS**: Convert pivot tables with label, value or date filters and hand-picked groups, chart series that lie apart, rotated pies, doughnut hole sizes, averages with standard deviations and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
+- **Excel and ODS**: Convert pivot tables with label, value or date filters and hand-picked groups and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
 - **Parquet conversion**: Add Parquet to the [structured-data conversions](../officeimo.data-conversions-design.md). The Parquet package reads and writes through ADO.NET today.
 - **Mapping to `ref struct` models**: Map rows to `ref struct` models without the factory that `RowsAsBorrowed<T>` needs on .NET 10. First define constructor and property binding, conversions, borrowed-field lifetime, supported types and target frameworks. Ordinary model mapping stays portable.
 
