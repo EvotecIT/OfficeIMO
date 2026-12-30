@@ -112,8 +112,8 @@ namespace OfficeIMO.Excel.Utilities {
                 ? unstated : ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, maximumDigitWidth);
 
         /// <summary>
-        /// Uses sizes chosen for an export: the width of columns for which the sheet states none, and the height of rows without a
-        /// height. Cells and the drawings anchored to them then agree. Set it before measuring.
+        /// Uses sizes chosen for an export: the width of columns when neither they nor the sheet state one, and the height of rows
+        /// without a height, in place of the default height of the sheet. Set it before measuring.
         /// </summary>
         internal void UseExportSizes(OfficeLength? columnWidth, OfficeLength? rowHeight) {
             if (columnWidth is OfficeLength width) _unstatedColumnWidthPixels = Math.Max(1, (int)Math.Round(width.ToPixels()));
@@ -181,7 +181,8 @@ namespace OfficeIMO.Excel.Utilities {
             double? height = row.DoubleAttribute("ht");
             // A negative height marks a hidden row and keeps the height it has once it is shown.
             if (row.BooleanAttribute("hidden") == true) return height > 0D ? -height.Value : double.NegativeInfinity;
-            return height > 0D && row.BooleanAttribute("customHeight") == true ? height.Value : 0D;
+            // Excel shows a stored height whether or not customHeight marks it as set by hand.
+            return height > 0D ? height.Value : 0D;
         }
 
         // Not a number for a row the sheet does not define.

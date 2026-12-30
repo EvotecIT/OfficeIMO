@@ -67,8 +67,9 @@ namespace OfficeIMO.Excel {
         public DateTime? HeaderFooterDateTime { get; set; }
 
         /// <summary>
-        /// Width of the columns for which the worksheet stores no width. Until it is set, the image uses the width Excel gives such
-        /// columns with the default font of the workbook, which is 64 pixels for Calibri 11, Aptos Narrow 11 and Arial 10.
+        /// Width of the columns when neither they nor the worksheet store one: a default or base column width of the worksheet comes
+        /// first. Until it is set, the image uses the width Excel gives such columns with the default font of the workbook, which is
+        /// 64 pixels for Calibri 11, Aptos Narrow 11 and Arial 10.
         /// </summary>
         public OfficeLength DefaultColumnWidth {
             get => ColumnWidthOverride ?? OfficeLength.Pixels(64);
@@ -76,8 +77,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Height of the rows without a stored height. Until it is set, the image uses the default row height of the worksheet,
-        /// or 20 pixels when the worksheet has none.
+        /// Height of the rows without a stored height, in place of the default row height of the worksheet. Until it is set, the image
+        /// uses that default, or 20 pixels when the worksheet has none.
         /// </summary>
         public OfficeLength DefaultRowHeight {
             get => RowHeightOverride ?? OfficeLength.Pixels(20);

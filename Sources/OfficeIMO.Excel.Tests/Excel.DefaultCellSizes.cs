@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
+using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 using X = DocumentFormat.OpenXml.Spreadsheet;
 using Xunit;
 
@@ -41,14 +42,17 @@ public sealed class ExcelDefaultCellSizeTests {
     }
 
     // Excel for Mac stores a base width of ten characters: 80 pixels with digits of seven, the width used for a missing font.
-    [Fact]
-    public void ImagesAndPdfFilesUseTheBaseWidthWithoutTheFont() {
-        using ExcelDocument document = Workbook("Missing Font 28b06c8d", 11, 16, baseWidth: 10);
+    // A width stored for the column comes first, also when Excel did not mark it as set by hand.
+    [Theory]
+    [InlineData(null, 80)]
+    [InlineData(12D, 84)]
+    public void ImagesAndPdfFilesUseTheStoredWidthsWithoutTheFont(double? columnWidth, double pixels) {
+        using ExcelDocument document = Workbook("Missing Font 28b06c8d", 11, 16, baseWidth: 10, columnWidth: columnWidth);
 
-        Assert.Equal(80D, document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions()).Columns[0].Width);
+        Assert.Equal(pixels, document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions { DefaultColumnWidth = OfficeLength.Pixels(30) }).Columns[0].Width);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
-        Assert.Equal(60D, letters.Single(letter => letter.Value == "R").StartBaseLine.X - letters.Single(letter => letter.Value == "L").StartBaseLine.X, 1);
+        Assert.Equal(pixels * 72D / 96D, letters.Single(letter => letter.Value == "R").StartBaseLine.X - letters.Single(letter => letter.Value == "L").StartBaseLine.X, 1);
     }
 
     [Fact]
@@ -65,23 +69,72 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.Equal((7 * 90D, 9 * 30D, 180D, 60D), (shape.X, shape.Y, shape.Width, shape.Height));
     }
 
-    private static ExcelDocument Workbook(string font, double size, double rowHeight, uint? baseWidth = null) {
+    [Fact]
+    public void GroupedShapesFollowTheFontsOfTheImage() {
+        const string family = "Missing Font 28b06c8d";
+        using ExcelDocument document = Workbook(family, 20, 26);
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelShape first = sheet.AddShape("A1:B2", new ExcelShapeOptions { Name = "First" });
+        ExcelShape last = sheet.AddShape("E3:F4", new ExcelShapeOptions { Name = "Last" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { first, last }, "Both");
+        var options = new ExcelImageExportOptions();
+        options.Fonts.Add(family, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+
+        ExcelRangeVisualInfo image = sheet.Range("A1:H8").CreateVisualSnapshot(options);
+
+        Assert.NotEqual(64D, image.Columns[0].Width);
+        ExcelVisualDrawingObject shape = image.DrawingObjects.Single(item => item.Name == "Last");
+        Assert.Equal((image.Columns[4].X, 2 * image.Columns[0].Width), (shape.X, shape.Width));
+    }
+
+    // Excel stores the height of a row it fitted without marking it as set by hand, and places drawings by it.
+    [Fact]
+    public void AChartIsAsHighAsTheRowsUnderItAndStaysInTheImage() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15, chartOverFittedRow: true);
+
+        ExcelRangeVisualInfo image = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions {
+            DefaultColumnWidth = OfficeLength.Pixels(150), DefaultRowHeight = OfficeLength.Pixels(60)
+        });
+
+        ExcelVisualChart shown = Assert.Single(image.Charts);
+        Assert.Equal((5 * 150D, 5 * 60D + 28D), (shown.Width, shown.Height));
+        Assert.True(image.Columns.Count >= 5 && image.Rows.Count >= 6);
+    }
+
+    private static ExcelDocument Workbook(string font, double size, double rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
         var stream = new MemoryStream();
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
             sheet.CellValue(1, 1, "L");
             sheet.CellValue(1, 2, "R");
+            if (chartOverFittedRow) {
+                sheet.CellValue(2, 1, "Heading");
+                sheet.CellValue(2, 2, 4);
+                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 1, Column = 1 });
+            }
             created.Save(stream);
         }
         using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
             X.Font first = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
             first.RemoveAllChildren();
             first.Append(new X.FontSize { Val = size }, new X.FontName { Val = font });
-            X.Worksheet worksheet = package.WorkbookPart.WorksheetParts.Single().Worksheet!;
+            X.Worksheet worksheet = package.WorkbookPart.WorksheetParts.First(part => part.Worksheet!.Descendants<X.Cell>().Any(cell => cell.CellReference == "B1")).Worksheet!;
             worksheet.RemoveAllChildren<X.SheetFormatProperties>();
             var format = new X.SheetFormatProperties { DefaultRowHeight = rowHeight };
             if (baseWidth is uint characters) format.BaseColumnWidth = characters;
             worksheet.InsertBefore(format, worksheet.GetFirstChild<X.SheetData>());
+            if (columnWidth is double width) worksheet.InsertBefore(new X.Columns(new X.Column { Min = 1U, Max = 1U, Width = width }), worksheet.GetFirstChild<X.SheetData>());
+            if (chartOverFittedRow) {
+                worksheet.Descendants<X.Row>().Single(row => row.RowIndex! == 2U).Height = 21D;
+                Xdr.WorksheetDrawing drawing = worksheet.WorksheetPart!.DrawingsPart!.WorksheetDrawing!;
+                var frame = drawing.Descendants<Xdr.GraphicFrame>().Single();
+                drawing.RemoveAllChildren();
+                frame.Remove();
+                drawing.Append(new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(new Xdr.ColumnId("5"), new Xdr.ColumnOffset("0"), new Xdr.RowId("6"), new Xdr.RowOffset("0")),
+                    frame, new Xdr.ClientData()));
+            }
         }
         stream.Position = 0;
         return ExcelDocument.Load(stream);

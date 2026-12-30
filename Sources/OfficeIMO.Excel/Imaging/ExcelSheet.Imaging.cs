@@ -586,8 +586,11 @@ namespace OfficeIMO.Excel {
                         if (cells.IsHidden) continue;
                         ExpandCells(cells);
                         if (image.Rotation != 0D || cells.OffsetX < OfficeLength.Zero || cells.OffsetY < OfficeLength.Zero) {
-                            int width = ExcelImageExportLimits.ExtentPixels(cells.Width), height = ExcelImageExportLimits.ExtentPixels(cells.Height);
                             int offsetX = ExcelImageExportLimits.OffsetPixels(cells.OffsetX), offsetY = ExcelImageExportLimits.OffsetPixels(cells.OffsetY);
+                            int width = (int)Math.Ceiling(ExcelRangeVisualSnapshotBuilder.ResolveImageWidth(geometry, options, cells.Column, columns, cells.Column, offsetX,
+                                ExcelImageExportLimits.ExtentPixels(cells.Width), cells.ToColumn, ExcelImageExportLimits.OffsetPixels(cells.ToOffsetX)));
+                            int height = (int)Math.Ceiling(ExcelRangeVisualSnapshotBuilder.ResolveImageHeight(geometry, options, cells.Row, rows, defaultRowsHidden, cells.Row, offsetY,
+                                ExcelImageExportLimits.ExtentPixels(cells.Height), cells.ToRow, ExcelImageExportLimits.OffsetPixels(cells.ToOffsetY)));
                             if (image.IsQuarterTurned) {
                                 offsetX += (width - height) / 2;
                                 offsetY += (height - width) / 2;
@@ -602,7 +605,7 @@ namespace OfficeIMO.Excel {
             if (options.Includes(ExcelImageExportContent.Charts)) {
                 foreach (ExcelChart chart in DrawnCharts) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
+                    if (chart.TryGetSnapshot(geometry, options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
                         if (chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight)) {
                             ExpandAbsoluteVisualAnchor(geometry, absoluteX, absoluteY, absoluteWidth, absoluteHeight, columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
                         } else if (hiddenCells == null || chart.TryPlaceInVisibleCells(geometry, defaultRowsHidden, ref snapshot)) {
@@ -625,7 +628,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects))) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!drawing.IncludedIn(options) || !drawing.IsRenderable || drawing.HiddenAt.HasValue) continue;
                     if (drawing.Absolute is { } origin) {

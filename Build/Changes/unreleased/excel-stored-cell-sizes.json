@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5180,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Shapes, pictures and charts over rows that Excel fitted to their text use the stored height of those rows, so they keep the size Excel shows. PDF files of workbooks whose default font is missing use the stored width of every column, without five extra pixels."
+}

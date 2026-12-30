@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
             return x + offsetPixels;
         }
 
-        private static double ResolveImageWidth(ExcelWorksheetGeometryIndex geometry,
+        internal static double ResolveImageWidth(ExcelWorksheetGeometryIndex geometry,
             ExcelImageExportOptions options,
             int firstColumn,
             IReadOnlyList<ExcelColumnInfo> columnDefinitions,
@@ -169,7 +169,7 @@ namespace OfficeIMO.Excel {
             return y + offsetPixels;
         }
 
-        private static double ResolveImageHeight(
+        internal static double ResolveImageHeight(
             ExcelWorksheetGeometryIndex geometry,
             ExcelImageExportOptions options,
             int firstRow,
