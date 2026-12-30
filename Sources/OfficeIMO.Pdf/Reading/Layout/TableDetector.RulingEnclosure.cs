@@ -153,6 +153,39 @@ internal static partial class TableDetector {
         }
     }
 
+    /// <summary>The drawn cells that take up several of the kept rows or columns.</summary>
+    private static List<PdfTableCellSpan> FindCellSpans(int[] regions, int columnCount, List<int> keptRows, List<int> keptColumns,
+        PdfUnderstandingPageContext context) {
+        var sizes = new Dictionary<int, (int Cells, int LastRow, int FirstColumn, int LastColumn)>();
+        for (int cell = 0; cell < regions.Length; cell++) {
+            context.ConsumeWork();
+            int row = cell / columnCount, column = cell % columnCount;
+            if (cell == regions[cell]) sizes[cell] = (1, row, column, column);
+            else {
+                var size = sizes[regions[cell]];
+                sizes[regions[cell]] = (size.Cells + 1, row, Math.Min(size.FirstColumn, column), Math.Max(size.LastColumn, column));
+            }
+        }
+        var spans = new List<PdfTableCellSpan>();
+        foreach (KeyValuePair<int, (int Cells, int LastRow, int FirstColumn, int LastColumn)> region in sizes) {
+            context.ConsumeWork();
+            if (region.Value.Cells == 1) continue;
+            int firstRow = region.Key / columnCount, firstColumn = region.Key % columnCount;
+            // An open stretch of blank cells need not be a rectangle.
+            if (region.Value.FirstColumn != firstColumn ||
+                region.Value.Cells != (region.Value.LastRow - firstRow + 1) * (region.Value.LastColumn - firstColumn + 1)) continue;
+            int row = FirstFrom(keptRows, firstRow), column = FirstFrom(keptColumns, firstColumn);
+            int rowSpan = FirstFrom(keptRows, region.Value.LastRow + 1) - row, columnSpan = FirstFrom(keptColumns, region.Value.LastColumn + 1) - column;
+            if (rowSpan > 0 && columnSpan > 0 && (rowSpan > 1 || columnSpan > 1)) spans.Add(new PdfTableCellSpan(row, column, rowSpan, columnSpan));
+        }
+        return spans;
+
+        static int FirstFrom(List<int> kept, int index) {
+            int position = kept.BinarySearch(index);
+            return position < 0 ? ~position : position;
+        }
+    }
+
     private const double MaximumParagraphLeading = 1.6D;
     private static readonly Comparer<(double Start, double End, PdfTextSpan Run)> s_runStartOrder =
         Comparer<(double Start, double End, PdfTextSpan Run)>.Create(static (first, second) => first.Start.CompareTo(second.Start));

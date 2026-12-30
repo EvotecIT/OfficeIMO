@@ -50,7 +50,7 @@ internal sealed class PdfTaggedTableSegment {
         int segmentIndex,
         int headerRowCount,
         IReadOnlyList<string>? columnNames,
-        IReadOnlyList<PdfTaggedTableCellSpan> spans) {
+        IReadOnlyList<PdfTableCellSpan> spans) {
         TableObjectNumber = tableObjectNumber;
         PageNumber = pageNumber;
         SegmentIndex = segmentIndex;
@@ -67,8 +67,8 @@ internal sealed class PdfTaggedTableSegment {
     internal int HeaderRowCount { get; }
     /// <summary>Column names from the table's tagged header rows, joined top to bottom, or null without a header.</summary>
     internal IReadOnlyList<string>? ColumnNames { get; }
-    internal IReadOnlyList<PdfTaggedTableCellSpan> Spans { get; }
+    internal IReadOnlyList<PdfTableCellSpan> Spans { get; }
 }
 
 /// <summary>A merged cell in segment row and column coordinates.</summary>
-internal readonly record struct PdfTaggedTableCellSpan(int Row, int Column, int RowSpan, int ColumnSpan);
+internal readonly record struct PdfTableCellSpan(int Row, int Column, int RowSpan, int ColumnSpan);

@@ -153,6 +153,7 @@ public sealed partial class PdfRuleLatticeTableTests {
         string note = Paragraph(content, 75, 645, 50);
 
         Assert.Equal(new[] { new[] { "Visit", "Start", "End" }, new[] { "", "Day 1", "Day 9" }, new[] { note, "", "" } }, DrawnGrid(content));
+        Assert.Equal(3, Assert.Single(Read(content, "Courier").Tables).Cells.Single(cell => cell.Text == note).ColumnSpan);
     }
 
     [Fact]
@@ -200,6 +201,7 @@ public sealed partial class PdfRuleLatticeTableTests {
         }
 
         Assert.Equal(CellTexts(3), DrawnGrid(content));
+        Assert.DoesNotContain(Assert.Single(Read(content, "Courier").Tables).Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
     }
 
     [Fact]
@@ -213,6 +215,10 @@ public sealed partial class PdfRuleLatticeTableTests {
         for (int row = 0; row < 3; row++) { Write(content, 105, GridY[row] - 14, "Name " + row); Write(content, 205, GridY[row] - 14, "Value " + row); }
 
         Assert.Equal(new[] { new[] { "Quarter", "Name 0", "Value 0" }, new[] { "", "Name 1", "Value 1" }, new[] { "", "Name 2", "Value 2" } }, DrawnGrid(content));
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
+        PdfLogicalTableCell label = Assert.Single(table.Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
+        Assert.Equal((0, 0, 3, 1), (label.RowIndex, label.ColumnIndex, label.RowSpan, label.ColumnSpan));
+        Assert.Equal(2, table.Cells.Count(static cell => cell.IsCoveredBySpan));
     }
 
     [Fact]

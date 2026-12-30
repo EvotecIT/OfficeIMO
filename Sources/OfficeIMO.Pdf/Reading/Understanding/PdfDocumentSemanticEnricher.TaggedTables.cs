@@ -1040,7 +1040,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         var rows = new IReadOnlyList<string>[sourceRows.Count];
         var sourceLines = new List<PdfUnderstandingLine>();
         var sourceRuns = new HashSet<PdfTextSpan>();
-        var spans = new List<PdfTaggedTableCellSpan>();
+        var spans = new List<PdfTableCellSpan>();
         var columnLeft = Enumerable.Repeat(double.PositiveInfinity, columnCount).ToArray();
         var columnRight = Enumerable.Repeat(double.NegativeInfinity, columnCount).ToArray();
         var spanningLeft = Enumerable.Repeat(double.PositiveInfinity, columnCount).ToArray();
@@ -1068,7 +1068,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 for (int later = rowIndex + 1; later < sourceRows.Count && sourceRows[later].GridIndex < (long)row.GridIndex + cell.RowSpan; later++) {
                     rowSpan++;
                 }
-                if (rowSpan > 1 || columnSpan > 1) spans.Add(new PdfTaggedTableCellSpan(rowIndex, column, rowSpan, columnSpan));
+                if (rowSpan > 1 || columnSpan > 1) spans.Add(new PdfTableCellSpan(rowIndex, column, rowSpan, columnSpan));
                 if (cell.Resolved is not TaggedTableCell resolved) continue;
                 cells[column] = resolved.Text;
                 sourceLines.AddRange(resolved.SourceLines);
@@ -1157,7 +1157,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             segmentIndex,
             headerRowCount,
             columnNames,
-            spans.Count == 0 ? Array.Empty<PdfTaggedTableCellSpan>() : spans.ToArray());
+            spans.Count == 0 ? Array.Empty<PdfTableCellSpan>() : spans.ToArray());
         return candidate;
     }
 

@@ -808,6 +808,7 @@ internal static partial class TableDetector {
         }
         var sourceLines = new List<TextLayoutEngine.TextLine>(rowCount);
         var sourceRuns = new List<PdfTextSpan>(owned);
+        var keptRows = new List<int>(rowCount);
         for (int row = 0; row < rowCount; row++) {
             context.ConsumeWork();
             bool empty = rowRuns[row].Count == 0;
@@ -816,6 +817,7 @@ internal static partial class TableDetector {
             var cellsInRow = new string[keptColumns.Count];
             for (int index = 0; index < keptColumns.Count; index++) cellsInRow[index] = values[row][keptColumns[index]];
             table.MutableRows.Add(cellsInRow);
+            keptRows.Add(row);
             sourceLines.Add(new TextLayoutEngine.TextLine((y[row] + y[row + 1]) / 2D, x[0], x[columnCount],
                 string.Join(" ", cellsInRow), rowRuns[row]));
             sourceRuns.AddRange(rowRuns[row]);
@@ -823,6 +825,7 @@ internal static partial class TableDetector {
         if (table.Rows.Count < 2) return null;
         table.SourceLines = sourceLines;
         table.SourceRuns = sourceRuns;
+        if (regions is not null) table.SetCellSpans(FindCellSpans(regions, columnCount, keptRows, keptColumns, context));
         return table;
 
         static int Locate(double[] boundaries, double value, bool ascending) {
