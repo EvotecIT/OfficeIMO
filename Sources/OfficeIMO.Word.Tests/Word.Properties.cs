@@ -241,6 +241,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ArabicSourcesInARightToLeftParagraphAreMarkedWhenTheFieldsAreFilled() {
+            using WordDocument document = WordDocument.Create();
+            document.AddBibliographySource(new WordBibliographySource("A", WordBibliographySourceType.Book) { Author = "مرحبا", Title = "الميناء", Year = "2024" });
+            document.AddBibliographySource(new WordBibliographySource("B", WordBibliographySourceType.Book) { Author = "Robin Vale", Title = "Tides", Year = "2024" });
+            foreach (string tag in new[] { "A", "B" }) {
+                WordParagraph line = document.AddParagraph();
+                line.RightToLeft = true;
+                line.AddCitation(tag);
+            }
+            WordParagraph list = document.AddParagraph();
+            list.RightToLeft = true;
+            list.AddField(WordFieldType.Bibliography);
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Assert.Equal(new[] { true, false, true }, saved.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Select(paragraph =>
+                paragraph.Descendants<Text>().All(text => ((Run)text.Parent!).RunProperties?.RightToLeftText != null)));
+        }
+
+        [Fact]
         public void Test_ReadBiDiProperty() {
             string tempFile = Path.GetTempFileName();
             using (WordDocument document = WordDocument.Create(tempFile)) {

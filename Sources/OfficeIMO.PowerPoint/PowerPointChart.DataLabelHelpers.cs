@@ -38,6 +38,8 @@ namespace OfficeIMO.PowerPoint {
             ReplaceValChild(labels, "showPercent", showPercent);
             ReplaceValChild(labels, "showBubbleSize", false);
             NormalizeDataLabelsOrder(labels);
+            if (showLegendKey || showValue || showCategoryName || showSeriesName || showPercent)
+                OfficeOpenXmlChartDataLabels.ShowInSeries(labels);
         }
 
         private static void SetDataLabelPosition(OfficeXmlNode labels, OfficeChartDataLabelPosition? position) {
@@ -191,26 +193,12 @@ namespace OfficeIMO.PowerPoint {
             }
 
             ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
-            ApplyDataLabelLeaderLines(EnsureDataLabels(series), template.ShowLeaderLines ?? true,
+            ApplyDataLabelLeaderLines(OfficeOpenXmlChartDataLabels.EnsureLabelsForPoint(series), template.ShowLeaderLines ?? true,
                 template.LeaderLineColor, template.LeaderLineWidth);
         }
 
-        private static OfficeXmlNode EnsureDataLabels(OfficeXmlNode chartElement) {
-            OfficeXmlNode labels = chartElement.Child(CNs, "dLbls");
-            if (labels.Exists) {
-                return labels;
-            }
-
-            OfficeXmlNode insertBefore;
-            if (IsSeriesElement(chartElement)) {
-                insertBefore = FirstChildOf(chartElement, "trendline", "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth");
-            } else {
-                insertBefore = FirstChildOf(chartElement, "gapWidth", "overlap", "bubble3D", "bubbleScale", "showNegBubbles", "sizeRepresents", "axId");
-                if (insertBefore.IsNone) insertBefore = GenericExtensionList(chartElement);
-            }
-
-            return InsertBeforeOrAppend(chartElement, chartElement.CreateElement(CNs, "dLbls"), insertBefore);
-        }
+        private static OfficeXmlNode EnsureDataLabels(OfficeXmlNode chartElement) =>
+            OfficeOpenXmlChartDataLabels.EnsureLabels(chartElement);
 
         private static OfficeXmlNode FindDataLabel(OfficeXmlNode labels, uint index) {
             foreach (OfficeXmlNode label in labels.Children(CNs, "dLbl")) {
@@ -219,26 +207,8 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static OfficeXmlNode EnsureDataLabel(OfficeXmlNode series, int pointIndex) {
-            OfficeXmlNode labels = EnsureDataLabels(series);
-            uint index = (uint)pointIndex;
-            OfficeXmlNode label = FindDataLabel(labels, index);
-
-            if (label.IsNone) {
-                OfficeXmlNode insertBefore = default;
-                foreach (OfficeXmlNode child in labels.Children()) {
-                    if (!child.Is(CNs, "dLbl")) {
-                        insertBefore = child;
-                        break;
-                    }
-                }
-                label = InsertBeforeOrAppend(labels, labels.CreateElement(CNs, "dLbl"), insertBefore);
-                AppendNew(label, CNs, "idx").SetUInt32Attribute("val", index);
-                OfficeOpenXmlChartDataLabels.CopySeriesLook(labels, label);
-            }
-
-            return label;
-        }
+        private static OfficeXmlNode EnsureDataLabel(OfficeXmlNode series, int pointIndex) =>
+            OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex);
 
         private static void RemoveDataLabels(OfficeXmlNode chartElement) {
             OfficeXmlNode labels = chartElement.Child(CNs, "dLbls");

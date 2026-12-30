@@ -383,10 +383,10 @@ namespace OfficeIMO.Word {
         /// without it, a full stop or bracket ends up at the wrong end of the text. A mark set here goes when the text or
         /// paragraph no longer needs it; one from the file stays.
         /// </summary>
-        private void MarkRightToLeftRun(OfficeXmlNode run) {
+        internal static void MarkRightToLeftRun(OfficeXmlNode run) {
             if (run.Tree is not { } tree) return;
             OfficeXmlNode mark = run.WChild("rPr").WChild("rtl");
-            if (ParagraphPropertiesNode.WChild("bidi").OnOff() == true &&
+            if (run.AncestorOrSelf(W, "p").WChild("pPr").WChild("bidi").OnOff() == true &&
                 run.Elements().Any(child => child.IsW("t") && OfficeTextElements.ContainsRightToLeft(child.InnerText))) {
                 if (mark.IsNone) AddedRightToLeftMarks.GetOrCreateValue(tree).Add(run.GetOrPrependChild(W, "rPr").GetOrAddChild(W, "rtl", WRPrView.Order).Node);
             } else if (!mark.IsNone && AddedRightToLeftMarks.TryGetValue(tree, out HashSet<int>? added) && added.Remove(mark.Node)) {

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5172,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "A chart label with its own settings keeps the position and separator of its series, and no longer adds labels to the other points. `DataLabelCallouts` and `SetSeriesDataLabelCallouts` draw PowerPoint labels as speech bubbles."
+}

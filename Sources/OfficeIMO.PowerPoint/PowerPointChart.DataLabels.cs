@@ -159,7 +159,8 @@ namespace OfficeIMO.PowerPoint {
                 SetDataLabelPosition(resolvedPosition.Value);
             }
 
-            return SetDataLabelLeaderLines(enabled, lineColor, lineWidth);
+            SetDataLabelLeaderLines(enabled, lineColor, lineWidth);
+            return ApplyToAllDataLabels(labels => OfficeOpenXmlChartDataLabels.ApplyCallout(labels, enabled, lineColor, lineWidth));
         }
     }
 }

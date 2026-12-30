@@ -1013,6 +1013,11 @@ namespace OfficeIMO.Word {
             string.Concat(GetResultTexts(candidate).Select(part => part.IsW("t") ? part.InnerText : "\n"));
 
         private static void SetResultText(WordDocument document, MutableFieldCandidate candidate, string value) {
+            WriteResultText(document, candidate, value);
+            foreach (OfficeXmlNode run in GetResultTexts(candidate).Select(text => text.Parent).Distinct().ToList()) WordParagraph.MarkRightToLeftRun(run);
+        }
+
+        private static void WriteResultText(WordDocument document, MutableFieldCandidate candidate, string value) {
             WordPackageModel? model = document._ownedModel;
             if (model != null) {
                 WordOwnedEdits.PrepareBodyEdit(model);
