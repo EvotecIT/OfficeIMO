@@ -22,7 +22,14 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Places a chart at its frame size, scaled as a whole when the frame is wider than the text column.</summary>
         private static PdfCore.PdfDrawingStyle NativeChartDrawingStyle() => new() { ConstrainToContentWidth = true, ConstrainToContentHeight = true };
 
-        private static OfficeDrawing? PrepareNativeChart(WordChart? chart, WordPdfExportOptions? options, string source) {
+        /// <summary>The charts of a run that stand on their own. A chart in a shape group is drawn with its group.</summary>
+        private static IEnumerable<WordChart> EnumerateNativeCharts(WordParagraph run) =>
+            run.EnumerateCharts().Where(chart => !IsNativeShapeGroupDrawing(chart.DrawingNode()));
+
+        private static WordChart? GetNativeChart(WordParagraph? run) => run == null ? null : EnumerateNativeCharts(run).FirstOrDefault();
+
+        private static OfficeDrawing? PrepareNativeChart(WordChart? chart, WordPdfExportOptions? options, string source,
+            (double Width, double Height)? groupSize = null) {
             if (chart == null) {
                 return null;
             }
@@ -44,8 +51,10 @@ namespace OfficeIMO.Word.Pdf {
                         warning ?? "Word chart data is not mapped by the OfficeIMO PDF engine yet.");
                 }
 
-                return CreateNativeChartPlaceholder(chart);
+                return CreateNativeChartPlaceholder(chart, groupSize);
             }
+            if (groupSize is { } size)
+                snapshot = snapshot with { Width = OfficeLength.Points(size.Width), Height = OfficeLength.Points(size.Height) };
 
             if (options != null) {
                 foreach (string approximation in approximations)
@@ -96,8 +105,8 @@ namespace OfficeIMO.Word.Pdf {
         /// A chart the renderer cannot draw keeps its frame on the page as a labelled box,
         /// so the layout matches the document and the reader can see a chart belongs there.
         /// </summary>
-        private static OfficeDrawing CreateNativeChartPlaceholder(WordChart chart) {
-            (double width, double height) = GetNativeWordChartSizePoints(chart);
+        private static OfficeDrawing CreateNativeChartPlaceholder(WordChart chart, (double Width, double Height)? groupSize) {
+            (double width, double height) = groupSize ?? GetNativeWordChartSizePoints(chart);
             var drawing = new OfficeDrawing(width, height);
             OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, 4D);
             frame.FillColor = OfficeColor.FromRgb(0xF6, 0xF8, 0xFB);

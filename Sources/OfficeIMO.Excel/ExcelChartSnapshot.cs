@@ -47,6 +47,12 @@ namespace OfficeIMO.Excel {
             anchor.OffsetX, anchor.OffsetY, anchor.Width, anchor.Height, Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
             BubbleSizeMode, ShowNegativeBubbles);
 
+        /// <summary>The same chart where the group around it shows it.</summary>
+        internal ExcelChartInfo At(in Utilities.ExcelGroupedFramePlace place) => new(Name, Title, ChartType, SourceData, place.Row, place.Column,
+            OfficeLength.Pixels(place.OffsetX), OfficeLength.Pixels(place.OffsetY), OfficeLength.Pixels(Math.Max(1, place.Width)),
+            OfficeLength.Pixels(Math.Max(1, place.Height)), Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
+            BubbleSizeMode, ShowNegativeBubbles);
+
         /// <summary>Chart drawing name.</summary>
         public string Name { get; }
 

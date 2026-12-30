@@ -66,7 +66,7 @@ namespace OfficeIMO.Word.Pdf {
                     return drawnObjects ? PdfCore.PdfInlineImageStrike.None : PdfCore.PdfInlineImageStrike.Middle;
                 PdfCore.PdfInlineImageStrike strike = PdfCore.PdfInlineImageStrike.Text;
                 if (drawnObjects) strike |= PdfCore.PdfInlineImageStrike.Behind;
-                if (deleted && (!drawnObjects || run.EnumerateCharts().Any(chart => chart.DrawingNode() == node))) strike |= PdfCore.PdfInlineImageStrike.Bar;
+                if (deleted && (!drawnObjects || EnumerateNativeCharts(run).Any(chart => chart.DrawingNode() == node))) strike |= PdfCore.PdfInlineImageStrike.Bar;
                 return strike;
             }
             return pictures.Select(picture => picture.Object.InlineElement is PdfCore.PdfInlineImage image

@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel {
         internal static OfficeChartType? ParseChartExType(IReadOnlyList<OfficeXmlNode> series) =>
             OfficeOpenXmlChartExWriter.ParseType(series);
 
-        private static ExcelPartRef TryGetModernChartPart(OfficeXmlNode frame, ExcelPartRef drawingsPart) {
+        internal static ExcelPartRef TryGetModernChartPart(OfficeXmlNode frame, ExcelPartRef drawingsPart) {
             OfficeXmlNode reference = frame.Child(A, "graphic").Child(A, "graphicData").Child(ChartExGraphicDataUri, "chart");
             string relationshipId = reference.RelationshipAttribute("id") ?? string.Empty;
             if (relationshipId.Length == 0) return default;
