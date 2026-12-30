@@ -47,6 +47,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static (ExcelVisibleDrawingAnchor Cells, OfficeLength Width, OfficeLength Height, double X, double Y) MeasureImage(ExcelImage image,
             ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ExcelWorksheetGeometryIndex cellSizes) {
             ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(hiddenCells, defaultRowsHidden, cellSizes);
+            if (cells.IsHidden) return (cells, default, default, 0D, 0D);
             (OfficeLength width, OfficeLength height) = image.GetFrameSize(cellSizes);
             if (cells.IsAdjusted) (width, height) = image.IsQuarterTurned ? (cells.Height, cells.Width) : (cells.Width, cells.Height);
             // The cell anchor surrounds the turned outline; the PDF writer turns the image's own frame.

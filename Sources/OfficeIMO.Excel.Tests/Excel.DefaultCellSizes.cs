@@ -153,20 +153,31 @@ public sealed class ExcelDefaultCellSizeTests {
         ExcelShape whole = AddShape("A1:B4", "P"), part = AddShape("A1:B1", "x");
         AddShape("C1:D4", "Q");
         sheet.GroupShapes(new ExcelDrawingObject[] { whole, part }, "Both");
-        var options = new ExcelPdfExportOptions {
-            PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions()
-                .RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily("Narrow",
-                    OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())))
-                .RegisterFontFamilySubstitution(family, "Narrow", OfficeIMO.Pdf.PdfFontFamilySubstitutionImpact.LayoutSensitive)
-        };
-
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(options).ToBytes());
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PdfFont(family)).ToBytes());
 
         double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
         Assert.InRange(Baseline("P") - Baseline("Q"), -1D, 1D);
 
         ExcelShape AddShape(string range, string text) => sheet.AddShape(range,
             new ExcelShapeOptions { Name = text, Text = text, TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom });
+    }
+
+    [Fact]
+    public void AChartFromAHiddenRowEndsWithTheRowsOfThePdf() {
+        const string family = "Missing Font 28b06c8d";
+        using ExcelDocument document = Workbook(family, 11, 15, chartOverFittedRow: true);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(3, 1).Value(string.Concat(Enumerable.Repeat("WWWWWWWW ", 24))).WrapText();
+        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
+        sheet.AddShape("G2:H6", new ExcelShapeOptions { Text = "Q", TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom });
+        sheet.SetRowHidden(1, true);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PdfFont(family)).ToBytes());
+
+        // The category stands below the plot, close to the end of the chart in row 6, where the shape ends too.
+        var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
+        double category = letters.Where(letter => letter.Value == "H").Min(letter => letter.StartBaseLine.Y);
+        Assert.InRange(category - letters.Single(letter => letter.Value == "Q").StartBaseLine.Y, -5D, 45D);
     }
 
     [Fact]
@@ -277,6 +288,13 @@ public sealed class ExcelDefaultCellSizeTests {
         stream.Position = 0;
         return stream;
     }
+
+    private static ExcelPdfExportOptions PdfFont(string replacedFamily) => new() {
+        PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions()
+            .RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily("Narrow",
+                OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())))
+            .RegisterFontFamilySubstitution(replacedFamily, "Narrow", OfficeIMO.Pdf.PdfFontFamilySubstitutionImpact.LayoutSensitive)
+    };
 
     private static ExcelDocument Workbook(string font, double size, double? rowHeight, uint? baseWidth = null, double? columnWidth = null, bool chartOverFittedRow = false) {
         var stream = new MemoryStream();

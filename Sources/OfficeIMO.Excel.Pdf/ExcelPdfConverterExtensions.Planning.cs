@@ -518,7 +518,7 @@ namespace OfficeIMO.Excel.Pdf {
                     snapshot = snapshot.AtCell(cell.Row, cell.Column);
                 }
                 if (!filter.Exports(snapshot.RowIndex, snapshot.ColumnIndex)) continue;
-                placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot) { Order = chart.Order, GroupMember = chart.GroupMember });
+                placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot) { Source = chart.Source, Order = chart.Order, GroupMember = chart.GroupMember });
             }
             return placed;
         }
