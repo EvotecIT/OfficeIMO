@@ -174,7 +174,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             cancellationToken, request.PhysicalInputRoot).ConfigureAwait(false);
         string originalSourceSha = ComputeSha256(originalSource);
         string recipeSha = ComputeRecipeSha256(request.Recipe);
-        PdfLoadOptions loadOptions = new() { Password = request.OwnerPassword };
+        PdfLoadOptions loadOptions = CreateRedactionLoadOptions(request, request.OwnerPassword);
         PdfDocumentPreflight originalPreflight = PdfInspector.Preflight(originalSource, loadOptions);
         int sourceSignatureCount = Math.Max(
             originalPreflight.Probe.Security.SignatureCount,
@@ -198,17 +198,17 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             if (!originalPreflight.Probe.Security.HasOwnerAuthorization) throw new RedactionWorkflowException("The supplied credential did not authenticate as the PDF owner password.");
             if (originalPreflight.Probe.HasSignatures) {
                 planningSource = PdfDocument.Load(originalSource, loadOptions).Security.CreateUnsignedDerivative(cancellationToken).Pdf;
-                planningOptions = PdfLoadOptions.Default;
+                planningOptions = CreateRedactionLoadOptions(request);
             } else if (request.Recipe.EncryptedDocumentPolicy is PdfRedactionEncryptedDocumentPolicy.Decrypt or PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt) {
                 planningSource = PdfDocument.Load(originalSource, loadOptions).Security.Decrypt(request.OwnerPassword).Pdf;
-                planningOptions = PdfLoadOptions.Default;
+                planningOptions = CreateRedactionLoadOptions(request);
             }
         } else if (request.Recipe.EncryptedDocumentPolicy != PdfRedactionEncryptedDocumentPolicy.Reject) {
             throw new RedactionWorkflowException("Decrypt and DecryptAndReencrypt policies require an encrypted source PDF.");
         }
         if (originalPreflight.Probe.HasSignatures && !originalPreflight.Probe.HasEncryption) {
             planningSource = PdfDocument.Load(originalSource, loadOptions).Security.CreateUnsignedDerivative(cancellationToken).Pdf;
-            planningOptions = PdfLoadOptions.Default;
+            planningOptions = CreateRedactionLoadOptions(request);
         }
         if (request.Mode != PdfRedactionWorkflowMode.PlanOnly && request.Recipe.EncryptedDocumentPolicy == PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt && request.OutputEncryption is null) {
             throw new RedactionWorkflowException("DecryptAndReencrypt apply and verification require runtime OutputEncryption settings.");
@@ -240,7 +240,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             if (approvedAreas.Length == 0) {
                 output = planningSource.ToArray();
                 if (request.Recipe.EncryptedDocumentPolicy == PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt) {
-                    output = PdfDocument.Load(output).Security.Encrypt(request.OutputEncryption!).Pdf;
+                    output = PdfDocument.Load(output, CreateRedactionLoadOptions(request)).Security.Encrypt(request.OutputEncryption!).Pdf;
                 }
                 if (output.LongLength > request.Limits.MaxOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit.");
                 PdfLoadOptions finalOutputOptions = GetOutputLoadOptions(request);
@@ -265,7 +265,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                 cancellationToken.ThrowIfCancellationRequested();
                 output = applied.Pdf;
                 if (request.Recipe.EncryptedDocumentPolicy == PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt) {
-                    output = PdfDocument.Load(output).Security.Encrypt(request.OutputEncryption!).Pdf;
+                    output = PdfDocument.Load(output, CreateRedactionLoadOptions(request)).Security.Encrypt(request.OutputEncryption!).Pdf;
                 }
                 PdfLoadOptions finalOutputOptions = GetOutputLoadOptions(request);
                 ValidateFinalArtifactEncryptionPolicy(output, request, finalOutputOptions, cancellationToken);
@@ -600,8 +600,14 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         string? password = request.Recipe.EncryptedDocumentPolicy == PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt
             ? request.OutputEncryption?.OwnerPassword ?? request.OutputEncryption?.UserPassword
             : null;
-        return password is null ? PdfLoadOptions.Default : new PdfLoadOptions { Password = password };
+        return CreateRedactionLoadOptions(request, password);
     }
+
+    // Files are checked against the request's limits as they are read, so the PDF reader accepts what those allow.
+    private static PdfLoadOptions CreateRedactionLoadOptions(PdfRedactionWorkflowRequest request, string? password = null) => new() {
+        Password = password,
+        MaxInputBytes = Math.Max(PdfLoadOptions.Default.MaxInputBytes, Math.Max(request.Limits.MaxInputBytes, request.Limits.MaxOutputBytes))
+    };
 
     private static void ValidateFinalArtifactEncryptionPolicy(byte[] output, PdfRedactionWorkflowRequest request, PdfLoadOptions outputOptions, CancellationToken cancellationToken) {
         PdfDocumentPreflight preflight = PdfInspector.Preflight(output, outputOptions, cancellationToken);

@@ -125,7 +125,7 @@ public static partial class PdfPowerPointConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfTableExtractionScopeReport sourceScope = PdfCore.PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         return presentationOwner.Release(
-            new PdfPowerPointConversionResult(presentation, new PdfPowerPointConversionReport(entries, sourceScope)));
+            new PdfPowerPointConversionResult(presentation, new PdfPowerPointConversionReport(entries, sourceScope, selected.Pages)));
     }
 
 
@@ -354,7 +354,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PdfCore.PdfLogicalTableAnalysis.AnalyzeExtractionScope(failedPages);
         return presentationOwner.Release(new PdfPowerPointConversionResult(
             presentation,
-            new PdfPowerPointConversionReport(tableEntries, visualEntries, scope, failedVisualScope)));
+            new PdfPowerPointConversionReport(tableEntries, visualEntries, scope, failedVisualScope, logical.Pages)));
     }
 
     private static void AddHybridTableOverlay(

@@ -36,10 +36,10 @@ internal sealed partial class OfficeAv1BlockEncoder {
             // The luma direction is the only diagonal worth testing.
             if (mode is >= 3 and <= 8 && mode != leaf.LumaMode) continue;
             var candidate = new Candidate { Mode = mode, Angle = mode == leaf.LumaMode ? leaf.LumaAngle : 0 };
-            candidate.Bits = ChromaModeBits(region, leaf.LumaMode, mode, candidate.Angle, 0, 0);
-            PredictChroma(blue, candidate);
+            candidate.Bits = ChromaModeBits(leaf, mode, candidate.Angle, 0, 0);
+            PredictChroma(region, blue, candidate);
             candidate.Score = Difference(blue) + _modeLambda * candidate.Bits;
-            PredictChroma(red, candidate);
+            PredictChroma(region, red, candidate);
             candidate.Score += Difference(red);
             Insert(candidate);
         }
@@ -49,10 +49,10 @@ internal sealed partial class OfficeAv1BlockEncoder {
         luma.AlphaU = FindAlpha(blue);
         luma.AlphaV = FindAlpha(red);
         if (luma.AlphaU == 0 && luma.AlphaV == 0) return;
-        luma.Bits = ChromaModeBits(region, leaf.LumaMode, luma.Mode, 0, luma.AlphaU, luma.AlphaV);
-        PredictChroma(blue, luma);
+        luma.Bits = ChromaModeBits(leaf, luma.Mode, 0, luma.AlphaU, luma.AlphaV);
+        PredictChroma(region, blue, luma);
         luma.Score = Difference(blue) + _modeLambda * luma.Bits;
-        PredictChroma(red, luma);
+        PredictChroma(region, red, luma);
         luma.Score += Difference(red);
         Insert(luma);
     }
@@ -68,6 +68,19 @@ internal sealed partial class OfficeAv1BlockEncoder {
         int stride = _frame.Stride, width = block.Width, height = block.Height, sum = 0;
         ushort[] luma = _frame.Planes[0];
         int lastX = Math.Min(block.X * 2 + width * 2, _lumaEndX) - 2, lastY = Math.Min(block.Y * 2 + height * 2, _lumaEndY) - 2;
+        if (_subsampling == 0) {
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++) sum += _lumaDetail[y * width + x] = luma[(block.Y + y) * stride + block.X + x] << 3;
+        } else {
+            sum = HalveLuma(block, stride, lastX, lastY);
+        }
+        int average = (sum + width * height / 2) / (width * height);
+        for (int i = 0; i < width * height; i++) _lumaDetail[i] -= average;
+    }
+
+    private int HalveLuma(OfficeAv1TransformBlock block, int stride, int lastX, int lastY) {
+        int width = block.Width, height = block.Height, sum = 0;
+        ushort[] luma = _frame.Planes[0];
         for (int y = 0; y < height; y++) {
             int row = Math.Min(block.Y * 2 + y * 2, lastY) * stride;
             for (int x = 0; x < width; x++) {
@@ -77,13 +90,12 @@ internal sealed partial class OfficeAv1BlockEncoder {
                 sum += value;
             }
         }
-        int average = (sum + width * height / 2) / (width * height);
-        for (int i = 0; i < width * height; i++) _lumaDetail[i] -= average;
+        return sum;
     }
 
     private int FindAlpha(OfficeAv1TransformBlock block) {
         _frame.Predictor.Predict(block.Size, OfficeAv1IntraMode.Dc, 0, _frame.TrialEdges(block), true, false, -1, _prediction);
-        int stride = _frame.Stride >> 1, width = block.Width;
+        int stride = _frame.Stride >> _subsampling, width = block.Width;
         byte[] source = _source[block.Plane];
         double product = 0, square = 0;
         for (int y = 0; y < block.Height; y++)
@@ -150,10 +162,10 @@ internal sealed partial class OfficeAv1BlockEncoder {
         return total;
     }
 
-    private float LumaModeBits(OfficeAv1BlockRegion region, int mode, int angle) {
+    private float LumaModeBits(OfficeAv1BlockRegion region, int mode, int angle, Palette? palette = null) {
         int above = region.MiRow > _tile.MiRowStart ? _context.Cell(region.MiRow - 1, region.MiCol).LumaMode : 0;
         int left = region.MiCol > _tile.MiColStart ? _context.Cell(region.MiRow, region.MiCol - 1).LumaMode : 0;
-        return OfficeAv1SymbolCost.Of(_reader.Modes.LumaCdf(above, left), mode) + AngleBits(region, mode, angle);
+        return OfficeAv1SymbolCost.Of(_reader.Modes.LumaCdf(above, left), mode) + AngleBits(region, mode, angle) + LumaPaletteBits(region, mode, palette);
     }
 
     private float AngleBits(OfficeAv1BlockRegion region, int mode, int angle) =>
@@ -161,8 +173,10 @@ internal sealed partial class OfficeAv1BlockEncoder {
 
     private static bool HasAngle(OfficeAv1BlockRegion region, int mode) => mode is >= 1 and <= 8 && region.Width * region.Height >= 64;
 
-    private float ChromaModeBits(OfficeAv1BlockRegion region, int lumaMode, int mode, int angle, int alphaU, int alphaV) {
-        float bits = OfficeAv1SymbolCost.Of(_reader.Modes.ChromaCdfs(AllowsLumaPrediction(region))[lumaMode], mode) + AngleBits(region, mode, angle);
+    private float ChromaModeBits(Leaf leaf, int mode, int angle, int alphaU, int alphaV, Palette? palette = null) {
+        OfficeAv1BlockRegion region = leaf.Region;
+        float bits = OfficeAv1SymbolCost.Of(_reader.Modes.ChromaCdfs(AllowsLumaPrediction(region))[leaf.LumaMode], mode) + AngleBits(region, mode, angle) +
+            ChromaPaletteBits(leaf, mode, palette);
         if (mode != (int)OfficeAv1IntraMode.ChromaFromLuma) return bits;
         int signU = Sign(alphaU), signV = Sign(alphaV);
         bits += OfficeAv1SymbolCost.Of(_reader.Modes.CflSignCdf, signU * 3 + signV - 1);
@@ -171,11 +185,11 @@ internal sealed partial class OfficeAv1BlockEncoder {
         return bits;
     }
 
-    private static bool AllowsLumaPrediction(OfficeAv1BlockRegion region) => region.Width <= 32 && region.Height <= 32;
+    private bool AllowsLumaPrediction(OfficeAv1BlockRegion region) => Math.Max(region.Width, region.Height) <= (_lossless ? 4 : 32);
     private static int Sign(int alpha) => alpha == 0 ? 0 : alpha < 0 ? 1 : 2;
 
     private float DepthBits(OfficeAv1BlockRegion region, int depth) {
-        int maximum = OfficeAv1TransformSize.Maximum(region.Width, region.Height);
+        int maximum = _lossless ? 0 : OfficeAv1TransformSize.Maximum(region.Width, region.Height);
         return maximum == 0 ? 0F : OfficeAv1SymbolCost.Of(DepthCdf(region, maximum), depth);
     }
 

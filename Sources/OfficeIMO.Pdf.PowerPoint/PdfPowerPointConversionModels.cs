@@ -192,14 +192,17 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
 
     internal PdfPowerPointConversionReport(
         IReadOnlyList<PdfPowerPointTableImportEntry> entries,
-        OfficeIMO.Pdf.PdfTableExtractionScopeReport sourceScope) {
+        OfficeIMO.Pdf.PdfTableExtractionScopeReport sourceScope,
+        IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage>? pages = null) {
         Mode = PowerPointPdfImportMode.EditableTables;
         TableEntries = Array.AsReadOnly((entries ?? throw new ArgumentNullException(nameof(entries))).ToArray());
         SourceScope = sourceScope ?? throw new ArgumentNullException(nameof(sourceScope));
         VisualPages = Array.Empty<PdfPowerPointVisualPageEntry>();
         EditablePages = Array.Empty<PdfPowerPointEditablePageEntry>();
         _hasOmittedPageContent = SourceScope.HasOmittedPageContent;
-        Warnings = CreateProjectionWarnings(SourceScope, failedVisualScope: null, hasFailedVisualPages: false);
+        var warnings = new List<OfficeIMO.Pdf.PdfConversionWarning>(CreateProjectionWarnings(SourceScope, failedVisualScope: null, hasFailedVisualPages: false));
+        AddSkippedBorderWarnings(warnings, pages);
+        Warnings = warnings.AsReadOnly();
     }
 
     internal PdfPowerPointConversionReport(
@@ -218,7 +221,8 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
         IReadOnlyList<PdfPowerPointTableImportEntry> entries,
         IReadOnlyList<PdfPowerPointVisualPageEntry> visualPages,
         OfficeIMO.Pdf.PdfTableExtractionScopeReport sourceScope,
-        OfficeIMO.Pdf.PdfTableExtractionScopeReport failedVisualScope) {
+        OfficeIMO.Pdf.PdfTableExtractionScopeReport failedVisualScope,
+        IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage>? pages = null) {
         Mode = PowerPointPdfImportMode.HybridVisualAndEditableTables;
         TableEntries = Array.AsReadOnly((entries ?? throw new ArgumentNullException(nameof(entries))).ToArray());
         VisualPages = Array.AsReadOnly((visualPages ?? throw new ArgumentNullException(nameof(visualPages))).ToArray());
@@ -242,7 +246,22 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
             failedVisualScope,
             hasFailedVisualPages));
         AddRendererWarnings(warnings, VisualPages);
+        AddSkippedBorderWarnings(warnings, pages);
         Warnings = warnings.AsReadOnly();
+    }
+
+    internal static void AddSkippedBorderWarnings(ICollection<OfficeIMO.Pdf.PdfConversionWarning> warnings, IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage>? pages) {
+        if (pages is null) return;
+        foreach (OfficeIMO.Pdf.PdfLogicalPage page in pages) {
+            if (OfficeIMO.Pdf.PdfLogicalPage.DescribeSkippedTableBorders(new[] { page }) is not { } skippedBorders) continue;
+            warnings.Add(new OfficeIMO.Pdf.PdfConversionWarning(
+                "OfficeIMO.Pdf.PowerPoint",
+                OfficeIMO.Pdf.PdfLogicalPage.SkippedTableBordersCode,
+                "PDF page " + page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                skippedBorders,
+                OfficeDiagnosticSeverity.Warning,
+                OfficeConversionLossKind.Approximation));
+        }
     }
 
     internal PdfPowerPointConversionReport(

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Encodes 8-bit 4:2:0 or monochrome planes as one AV1 still picture.</summary>
+/// <summary>Encodes 8-bit 4:2:0, 4:4:4 or monochrome planes as one AV1 still picture.</summary>
 /// <remarks>
 /// The writer emits a reduced still-picture header with 64-pixel superblocks and only as many tiles as the format
 /// requires. Search and size estimation are in <see cref="OfficeAv1BlockEncoder"/>; bitstream order, contexts and the
@@ -13,29 +13,36 @@ internal static class OfficeAv1StillEncoder {
     /// <param name="planes">Samples padded to whole 64-pixel superblocks.</param>
     /// <param name="width">Image width.</param>
     /// <param name="height">Image height.</param>
-    /// <param name="quantizer">Quantizer index from 1 to 255.</param>
+    /// <param name="quantizer">Quantizer index from 1 to 255, or 0 for an exact picture. Exact color planes hold green, blue and red.</param>
     /// <param name="settings">Search settings.</param>
     /// <param name="options">Retained memory and cancellation.</param>
     /// <param name="level">Receives the sequence level for the container.</param>
     /// <param name="maximumBytes">Bytes still available for encoded tiles.</param>
     internal static byte[] Encode(byte[][] planes, int width, int height, int quantizer, OfficeAv1EncoderSettings settings,
         OfficeRasterDecodeOptions options, out int level, long maximumBytes = long.MaxValue) {
-        bool monochrome = planes.Length == 1;
+        bool monochrome = planes.Length == 1, lossless = quantizer == 0;
+        int subsampling = lossless && !monochrome ? 0 : 1;
         level = Level(width, height);
         var sequence = new OfficeAv1StillSequence {
-            MaximumWidth = width, MaximumHeight = height, Level = level, IntraEdgeFilter = true, Cdef = true, Monochrome = monochrome,
+            MaximumWidth = width, MaximumHeight = height, Level = level, IntraEdgeFilter = true, Cdef = !lossless, Monochrome = monochrome,
+            Profile = 1 - subsampling, SubsamplingX = subsampling, SubsamplingY = subsampling,
             WidthBits = Math.Max(1, Bits(width - 1)), HeightBits = Math.Max(1, Bits(height - 1))
         };
         var frame = new OfficeAv1StillFrame {
             Width = width, UpscaledWidth = width, RenderWidth = width, Height = height, RenderHeight = height,
-            MiCols = 2 * ((width + 7) >> 3), MiRows = 2 * ((height + 7) >> 3), BaseQIndex = quantizer, TransformMode = 2
+            MiCols = 2 * ((width + 7) >> 3), MiRows = 2 * ((height + 7) >> 3), BaseQIndex = quantizer, TransformMode = lossless ? 0 : 2,
+            SubsamplingX = subsampling, SubsamplingY = subsampling, CodedLossless = lossless, AllLossless = lossless
         };
-        SetFilters(frame, monochrome);
+        for (int i = 0; i < frame.LosslessSegments.Length; i++) frame.LosslessSegments[i] = lossless;
+        if (!lossless) SetFilters(frame, monochrome);
         LayOutTiles(frame);
+        bool palettes = lossless || OfficeAv1BlockEncoder.IsScreenContent(planes[0], width, height, (width + 63) & ~63, options.CancellationToken);
+        frame.AllowScreenContentTools = palettes;
 
-        var context = new OfficeAv1EncoderContext(frame.MiRows, frame.MiCols);
-        options = options.WithAdditionalRetainedManagedBytes((long)frame.MiRows * frame.MiCols * OfficeAv1EncoderContext.CellBytes);
+        var context = new OfficeAv1EncoderContext(frame.MiRows, frame.MiCols, palettes, subsampling);
+        options = options.WithAdditionalRetainedManagedBytes(OfficeAv1EncoderContext.Bytes(frame.MiRows, frame.MiCols, palettes));
         var reconstruction = OfficeAv1FrameReconstructor.CreateForEncoding(sequence, frame, options);
+        if (lossless) reconstruction.FillPlanes(planes);
         var payloads = new List<byte[]>(frame.Tiles.Length);
         foreach (OfficeAv1Tile tile in frame.Tiles) {
             var reader = new OfficeAv1TileReader(frame, sequence, tile, options);
@@ -134,7 +141,7 @@ internal static class OfficeAv1StillEncoder {
     /// <summary>Sequence header (AV1 5.5) of a reduced still picture.</summary>
     private static byte[] WriteSequence(OfficeAv1StillSequence sequence) {
         var bits = new OfficeAv1BitWriter();
-        bits.Write(0, 3); // Main profile
+        bits.Write(sequence.Profile, 3); // Main, or High for 4:4:4
         bits.Flag(true); // still picture
         bits.Flag(true); // reduced header
         bits.Write(sequence.Level, 5);
@@ -149,16 +156,17 @@ internal static class OfficeAv1StillEncoder {
         bits.Flag(sequence.Cdef);
         bits.Flag(sequence.Restoration);
         bits.Flag(false); // eight bits
-        bits.Flag(sequence.Monochrome);
+        bool rgb = sequence.Profile == 1;
+        if (!rgb) bits.Flag(sequence.Monochrome);
         bits.Flag(!sequence.Monochrome);
         if (!sequence.Monochrome) {
             bits.Write(OfficeAvifWriter.Primaries, 8);
             bits.Write(OfficeAvifWriter.Transfer, 8);
-            bits.Write(OfficeAvifWriter.Matrix, 8);
+            bits.Write(rgb ? 0 : OfficeAvifWriter.Matrix, 8);
         }
-        bits.Flag(true); // full range
+        if (!rgb) bits.Flag(true); // full range, which RGB planes always have
         if (!sequence.Monochrome) {
-            bits.Write(0, 2); // unspecified chroma position
+            if (!rgb) bits.Write(0, 2); // unspecified chroma position
             bits.Flag(false); // one chroma quantizer
         }
         bits.Flag(false); // no film grain
@@ -180,23 +188,25 @@ internal static class OfficeAv1StillEncoder {
         if (!sequence.Monochrome) bits.Write(0, 2); // chroma deltas
         bits.Flag(false); // quantizer matrices
         bits.Flag(false); // segmentation
-        bits.Flag(false); // block quantizer deltas
-        bits.Write(frame.LoopFilterLevels[0], 6);
-        bits.Write(frame.LoopFilterLevels[1], 6);
-        if (!sequence.Monochrome && (frame.LoopFilterLevels[0] | frame.LoopFilterLevels[1]) != 0) {
-            bits.Write(frame.LoopFilterLevels[2], 6);
-            bits.Write(frame.LoopFilterLevels[3], 6);
-        }
-        bits.Write(frame.LoopFilterSharpness, 3);
-        bits.Flag(false); // reference deltas
-        bits.Write(frame.CdefDamping - 3, 2);
-        bits.Write(frame.CdefBits, 2);
-        for (int i = 0; i < 1 << frame.CdefBits; i++)
-            for (int plane = 0; plane < (sequence.Monochrome ? 1 : 2); plane++) {
-                bits.Write(frame.CdefStrengths[i, plane * 2], 4);
-                bits.Write(Math.Min(3, frame.CdefStrengths[i, plane * 2 + 1]), 2);
+        if (frame.BaseQIndex > 0) bits.Flag(false); // block quantizer deltas
+        if (!frame.CodedLossless) {
+            bits.Write(frame.LoopFilterLevels[0], 6);
+            bits.Write(frame.LoopFilterLevels[1], 6);
+            if (!sequence.Monochrome && (frame.LoopFilterLevels[0] | frame.LoopFilterLevels[1]) != 0) {
+                bits.Write(frame.LoopFilterLevels[2], 6);
+                bits.Write(frame.LoopFilterLevels[3], 6);
             }
-        bits.Flag(true); // transform size per block
+            bits.Write(frame.LoopFilterSharpness, 3);
+            bits.Flag(false); // reference deltas
+            bits.Write(frame.CdefDamping - 3, 2);
+            bits.Write(frame.CdefBits, 2);
+            for (int i = 0; i < 1 << frame.CdefBits; i++)
+                for (int plane = 0; plane < (sequence.Monochrome ? 1 : 2); plane++) {
+                    bits.Write(frame.CdefStrengths[i, plane * 2], 4);
+                    bits.Write(Math.Min(3, frame.CdefStrengths[i, plane * 2 + 1]), 2);
+                }
+            bits.Flag(true); // transform size per block
+        }
         bits.Flag(frame.ReducedTransformSet);
         bits.Align();
         if (frame.Tiles.Length > 1) {

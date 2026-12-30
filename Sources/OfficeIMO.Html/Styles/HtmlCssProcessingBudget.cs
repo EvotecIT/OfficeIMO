@@ -24,9 +24,9 @@ internal sealed class HtmlCssProcessingBudget {
             RecordSelectorEvaluation, default, providerMatcher);
     }
 
-    internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext SelectorMatchContext { get; }
+    internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext SelectorMatchContext { get; private set; }
 
-    internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache SelectorElements { get; } = new();
+    internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache SelectorElements { get; private set; } = new();
 
     /// <summary>Elements whose ancestors stay inside their shadow tree; the same as <see cref="SelectorElements"/> without shadow trees.</summary>
     internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache TreeSelectorElements { get; private set; }
@@ -37,6 +37,16 @@ internal sealed class HtmlCssProcessingBudget {
     internal void SeparateShadowTrees() {
         TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache { FollowsShadowTrees = true };
         TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(RecordSelectorEvaluation, default, _providerMatcher);
+    }
+
+    /// <summary>
+    /// Drops the elements seen while selectors were matched. The styles of a document keep their budget, and layout needs
+    /// only its counters and limits.
+    /// </summary>
+    internal void ReleaseSelectorElements() {
+        SelectorElements = TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache();
+        SelectorMatchContext = TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
+            RecordSelectorEvaluation, default, _providerMatcher);
     }
 
     internal HtmlComputedStyleEngine.ProviderDeclarationQueryCache ProviderDeclarationQueries { get; } = new();

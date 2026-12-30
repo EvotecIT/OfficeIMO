@@ -48,8 +48,8 @@ internal sealed partial class OfficeImoAgentService {
         PdfTextRedlineResult redline;
         try {
             redline = await Task.Run(() => {
-                using PdfDocument oldDocument = PdfDocument.Load(oldPdf, oldPassword is null ? null : new PdfLoadOptions { Password = oldPassword }, cancellationToken);
-                using PdfDocument newDocument = PdfDocument.Load(newPdf, newPassword is null ? null : new PdfLoadOptions { Password = newPassword }, cancellationToken);
+                using PdfDocument oldDocument = PdfDocument.Load(oldPdf, new PdfLoadOptions { Password = oldPassword, MaxInputBytes = settings.MaxInputBytes }, cancellationToken);
+                using PdfDocument newDocument = PdfDocument.Load(newPdf, new PdfLoadOptions { Password = newPassword, MaxInputBytes = settings.MaxInputBytes }, cancellationToken);
                 return PdfTextRedline.Compare(oldDocument, newDocument, options, cancellationToken);
             }, cancellationToken).ConfigureAwait(false);
         } catch (ArgumentException exception) when (exception.ParamName is "oldPdf" or "newPdf") {

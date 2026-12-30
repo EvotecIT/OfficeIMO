@@ -208,7 +208,7 @@ internal sealed partial class XpsSvgConverter {
             path = path.Substring(index + 1).Trim();
         }
         if (path.Length > 0) {
-            if (!OfficeIMO.Drawing.OfficeSvgPathDataParser.TryParse(path, 100000 - _pathCommands, out var commands, out _, allowEmptyGeometry: true))
+            if (!OfficeIMO.Drawing.OfficeSvgPathDataParser.TryParse(path, MaximumPathCommands - _pathCommands, out var commands, out _, allowEmptyGeometry: true))
                 throw new InvalidDataException("Malformed or excessive XPS path geometry.");
             _pathCommands += commands.Count;
             double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;

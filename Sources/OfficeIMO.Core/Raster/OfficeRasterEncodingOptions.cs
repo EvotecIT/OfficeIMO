@@ -27,7 +27,7 @@ public sealed class OfficeRasterEncodingOptions {
     /// Primary-image metadata written by <see cref="OfficeRasterImageEncoder"/>, or null to write only density.
     /// </summary>
     /// <remarks>
-    /// JPEG, PNG, WebP, TIFF, BMP, and GIF carry the supported profile families; AVIF carries Exif and XMP but no ICC profile; portable maps, TGA, and icons omit them.
+    /// JPEG, PNG, WebP, TIFF, BMP, and GIF carry the supported profile families; AVIF carries Exif, XMP and ICC; portable maps, TGA, and icons omit them.
     /// A nullable <see cref="Resolution"/> takes precedence over the metadata density; otherwise the metadata supplies it, including
     /// a unitless aspect ratio. TIFF page sets apply the metadata to the primary page only; animations carry it once for the file. No ICC color transform is applied to
     /// pixels. Image exports write their own metadata and reject a value here.
@@ -117,7 +117,7 @@ public sealed class OfficeRasterEncodingOptions {
                 DpiY = gif.DpiY
             },
             Avif = Avif is not { } avif ? null! : new OfficeAvifEncodeOptions {
-                Quality = avif.Quality,
+                Lossless = avif.Lossless, Quality = avif.Quality,
                 Effort = avif.Effort,
                 DpiX = avif.DpiX,
                 DpiY = avif.DpiY

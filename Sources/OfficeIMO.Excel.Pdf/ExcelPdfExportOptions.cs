@@ -33,8 +33,8 @@ namespace OfficeIMO.Excel.Pdf {
         internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
         internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }
 
-        /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (1,000,000).</summary>
-        public static long DefaultMaxMaterializedWorksheetCells => 1_000_000;
+        /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (5,000,000).</summary>
+        public static long DefaultMaxMaterializedWorksheetCells => 5_000_000;
 
         private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;
@@ -150,10 +150,38 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>
         /// Maximum used worksheet cells across all export ranges. A bounded read counts every position as used.
-        /// The ranges can span eight times as many positions, so mostly empty ranges also have a limit.
-        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. Raise this only for trusted workbooks with sufficient memory.
+        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. By default the ranges can span 12,000,000 positions, used or empty
+        /// (2,000,000 in the <see cref="ExcelPdfWorksheetLayoutMode.FlowTable"/> layout), and repeated print titles can add 1,000,000 cells to a sheet.
+        /// With a limit you set, the ranges can span eight times as many positions, and repeated titles can fill the limit or double a range.
+        /// Raise this only for trusted workbooks with sufficient memory.
         /// </summary>
-        public long MaxMaterializedWorksheetCells { get; set; } = DefaultMaxMaterializedWorksheetCells;
+        public long MaxMaterializedWorksheetCells {
+            get => _maxMaterializedWorksheetCells ?? DefaultMaxMaterializedWorksheetCells;
+            set => _maxMaterializedWorksheetCells = value;
+        }
+
+        private long? _maxMaterializedWorksheetCells;
+
+        /// <summary>
+        /// The most positions, used or empty, that the ranges of one export may span. An empty position holds no value but
+        /// still takes room in the arrays of its range.
+        /// </summary>
+        internal long MaxWorksheetPositions => _maxMaterializedWorksheetCells is not { } limit
+            ? WorksheetLayout == ExcelPdfWorksheetLayoutMode.FlowTable ? DefaultMaxFlowTablePositions : DefaultMaxWorksheetPositions
+            : limit > long.MaxValue / PositionsPerUsedCell ? long.MaxValue : limit * PositionsPerUsedCell;
+
+        private const int PositionsPerUsedCell = 8;
+        // Each keeps a mostly empty range at about 2 GB of memory. A flow table lays out every empty cell.
+        private const long DefaultMaxWorksheetPositions = 12_000_000;
+        private const long DefaultMaxFlowTablePositions = 2_000_000;
+
+        /// <summary>
+        /// The most cells laid out across the pages of one print area. Repeated print titles can multiply a small sheet, so by
+        /// default they may add only <paramref name="repeatedCells"/> to the area's own. With a limit set by the caller they may
+        /// fill that limit or double the cells read, including rows that <see cref="MaxRowsPerSheet"/> leaves out.
+        /// </summary>
+        internal long GetMaxProjectedCells(long areaCells, long readCells, long repeatedCells) =>
+            _maxMaterializedWorksheetCells is { } limit ? Math.Max(limit, 2L * readCells) : areaCells + repeatedCells;
 
         /// <summary>
         /// How much of each worksheet is read. Defaults to <see cref="ExcelPdfWorksheetRead.Full"/>;
@@ -279,7 +307,7 @@ namespace OfficeIMO.Excel.Pdf {
                 IncludeSheetHeadings = IncludeSheetHeadings,
                 HeaderRowCount = HeaderRowCount,
                 MaxRowsPerSheet = MaxRowsPerSheet,
-                MaxMaterializedWorksheetCells = MaxMaterializedWorksheetCells,
+                _maxMaterializedWorksheetCells = _maxMaterializedWorksheetCells,
                 WorksheetRead = WorksheetRead,
                 EmptyCellText = EmptyCellText,
                 DiagnosticsDetail = DiagnosticsDetail

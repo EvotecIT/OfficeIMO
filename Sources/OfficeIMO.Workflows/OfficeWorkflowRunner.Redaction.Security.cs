@@ -49,7 +49,7 @@ public sealed partial class OfficeWorkflowRunner {
         CancellationToken cancellationToken) {
         if (request.Recipe.SignaturePolicy != PdfRedactionSignaturePolicy.CreateAndSignDerivative) return (output, outputReadOptions);
         PdfUnsignedDerivativeResult derivative = PdfDocument.Load(output, outputReadOptions).Security.CreateUnsignedDerivative(cancellationToken);
-        return (derivative.Pdf, PdfLoadOptions.Default);
+        return (derivative.Pdf, CreateRedactionLoadOptions(request));
     }
 
     private static RedactionSignatureEvidence InspectDerivativeSignature(

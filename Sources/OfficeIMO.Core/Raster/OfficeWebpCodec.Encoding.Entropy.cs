@@ -261,11 +261,12 @@ internal static partial class OfficeWebpCodec {
 
     /// <summary>
     /// Walks the tokens with the colour cache of the given size, reporting each token's start pixel.
-    /// Without tokens, every pixel is a literal.
+    /// Without tokens, every pixel is a literal. A band continues with the cache that the bands before it left.
     /// </summary>
     private static void ReplayVp8lTokens<TVisitor>(Vp8lTokens? tokens, uint[] pixels, int cacheBits, ref TVisitor visitor,
-        CancellationToken cancellationToken) where TVisitor : struct, IVp8lTokenVisitor {
-        uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << cacheBits];
+        CancellationToken cancellationToken, uint[]? carriedCache = null, bool keepCache = false) where TVisitor : struct, IVp8lTokenVisitor {
+        uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : carriedCache == null ? new uint[1 << cacheBits]
+            : keepCache ? carriedCache : (uint[])carriedCache.Clone();
         int shift = 32 - cacheBits;
         int position = 0, checkpoint = 0;
         int tokenCount = tokens?.Count ?? pixels.Length;
@@ -484,11 +485,11 @@ internal static partial class OfficeWebpCodec {
     }
 
     private static Vp8lEntropyPlan CreateVp8lSingleGroupPlan(Vp8lTokens? tokens, uint[] pixels, int cacheBits,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, uint[]? carriedCache = null) {
         var histogram = new Vp8lHistogram(cacheBits);
         var groups = new[] { histogram };
         var counter = new Vp8lTokenCounter(groups, default);
-        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken);
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken, carriedCache);
         return new Vp8lEntropyPlan(groups, 0, 0, null);
     }
 
@@ -498,11 +499,11 @@ internal static partial class OfficeWebpCodec {
     /// then the best pair at a time, then a pass that moves each tile to the group that codes it best.
     /// </summary>
     private static Vp8lEntropyPlan CreateVp8lEntropyPlan(Vp8lTokens? tokens, uint[] pixels, int width, int height,
-        int cacheBits, int maximumTiles, int exactClusters, CancellationToken cancellationToken) {
-        int bits = 2;
-        while (bits < 9 && (long)DivideRoundUp(width, 1 << bits) * DivideRoundUp(height, 1 << bits) > maximumTiles) bits++;
+        int cacheBits, int maximumTiles, int exactClusters, CancellationToken cancellationToken, uint[]? carriedCache = null, int tileBits = 0) {
+        int bits = tileBits == 0 ? 2 : tileBits;
+        while (tileBits == 0 && bits < 9 && (long)DivideRoundUp(width, 1 << bits) * DivideRoundUp(height, 1 << bits) > maximumTiles) bits++;
         int columns = DivideRoundUp(width, 1 << bits), rows = DivideRoundUp(height, 1 << bits);
-        if (columns * rows <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
+        if (columns * rows <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken, carriedCache);
         var tiles = new Vp8lHistogram[columns * rows];
         var tileIndexes = new int[tiles.Length];
         for (int index = 0; index < tiles.Length; index++) {
@@ -510,7 +511,7 @@ internal static partial class OfficeWebpCodec {
             tileIndexes[index] = index;
         }
         var counter = new Vp8lTokenCounter(tiles, new Vp8lTileCursor(tileIndexes, bits, columns, width));
-        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken);
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken, carriedCache);
 
         // Each cluster starts as one non-empty tile; empty tiles join whatever group is first.
         var clusters = new List<Vp8lHistogram>();
@@ -524,7 +525,7 @@ internal static partial class OfficeWebpCodec {
             tileCluster[index] = clusters.Count;
             clusters.Add(tiles[index]);
         }
-        if (clusters.Count <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
+        if (clusters.Count <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken, carriedCache);
         var owner = new int[clusters.Count];
         for (int index = 0; index < owner.Length; index++) owner[index] = index;
 
@@ -551,7 +552,7 @@ internal static partial class OfficeWebpCodec {
         if (groups.Length > 1) {
             RefineVp8lTileGroups(tiles, tileGroups, ref groups, cacheBits, cancellationToken);
         }
-        if (groups.Length == 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
+        if (groups.Length == 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken, carriedCache);
         return new Vp8lEntropyPlan(groups, bits, columns, tileGroups);
     }
 

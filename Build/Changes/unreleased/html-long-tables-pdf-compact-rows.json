@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5187,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Saving HTML with tables of more than a thousand rows as PDF needs about half the memory, because finished rows and grid lines wait for their page in a compact form."
+}

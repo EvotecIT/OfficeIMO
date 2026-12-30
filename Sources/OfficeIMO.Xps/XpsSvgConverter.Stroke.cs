@@ -35,7 +35,7 @@ internal sealed partial class XpsSvgConverter {
     // SVG bevels over-limit miters; XPS clips their tips. Detect those joins using the
     // actual line/Bezier endpoint tangents instead of silently substituting the bevel.
     private static bool RequiresClippedMiter(string path, double limit) {
-        if (!OfficeSvgPathDataParser.TryParse(path, 100000, out var commands, out _, allowEmptyGeometry: true)) throw new InvalidDataException("Invalid stroke path.");
+        if (!OfficeSvgPathDataParser.TryParse(path, MaximumPathCommands, out var commands, out _, allowEmptyGeometry: true)) throw new InvalidDataException("Invalid stroke path.");
         OfficePoint current = default, start = default, incoming = default, first = default;
         bool hasTangent = false, pendingDegenerate = false, leadingDegenerate = false;
         OfficePoint Difference(OfficePoint a, OfficePoint b) => new(a.X - b.X, a.Y - b.Y);
