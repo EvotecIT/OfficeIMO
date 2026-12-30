@@ -5,5 +5,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "Bold and italic text in a font without that face is now thickened and slanted in PDF, SVG and images from HTML, as browsers draw it, and stays selectable text. `font-synthesis`, `font-synthesis-weight` and `font-synthesis-style` turn it off."
+  "description": "Bold and italic text in a web font without that face is now thickened and slanted in PDF, SVG and images from HTML, as browsers draw it, and stays selectable text. `font-synthesis`, `font-synthesis-weight` and `font-synthesis-style` turn it off, also for installed fonts."
 }
