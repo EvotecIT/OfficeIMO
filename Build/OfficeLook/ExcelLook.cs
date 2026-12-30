@@ -125,6 +125,8 @@ internal static class ExcelLook {
         });
         Page("Chart sheet", "Next to this sheet is a tab \"Chart only\" that has no cells, just one large pie chart.", sheet =>
             sheet.AddChart(OfficeChartType.Pie, OneSeries(), new ExcelChartOptions { Title = "Chart sheet", ChartSheetName = "Chart only" }));
+        Page("One labelled point", "Only the Q3 column of North has a label, and it is just its number. The other columns have none.", sheet =>
+            sheet.AddChart(OfficeChartType.ColumnClustered, Quarters(), At("One label")).SetSeriesDataLabels(0, 2, new OfficeChartDataLabelTemplate { ShowValue = true }));
     });
 
     private static void Cells(LookBook book) => Workbook(book, "excel-cells.xlsx", (document, sheets) => {

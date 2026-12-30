@@ -72,7 +72,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static void UpdateSharedChartData(IOfficeChartPart chartPart, OfficeChartData data,
-            OfficeChartType defaultKind, OfficeTheme? theme = null) {
+            OfficeChartType defaultKind, OfficeTheme? theme = null, OfficeXmlNode scheme = default) {
             ArgumentNullException.ThrowIfNull(chartPart);
             ValidateSharedChartData(data, defaultKind);
 
@@ -123,13 +123,13 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             UpdateSharedLegend(chart, data, defaultKind, previousLegendUsesCategories);
-            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount);
+            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount, scheme);
             chartPart.MarkEdited();
         }
 
         internal static void ApplySharedChartSeriesStyle(IOfficeChartPart chartPart, OfficeChartData data,
             OfficeChartType defaultKind,
-            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null, int? previousSeriesCount = null) {
+            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null, int? previousSeriesCount = null, OfficeXmlNode scheme = default) {
             theme ??= OfficeTheme.Default;
             OfficeXmlNode plotArea = chartPart.ChartSpace.Child(NsC, "chart").Child(NsC, "plotArea");
             if (plotArea.IsNone) return;
@@ -169,7 +169,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (series.SeriesStyle?.FillColor.HasValue == true || series.SeriesStyle?.OutlineColor.HasValue == true)
                     SetAutomaticSeriesColor(seriesElement, false);
                 OfficeOpenXmlChartExplosions.ApplySeries(seriesElement, series);
-                OfficeOpenXmlChartTrendlines.Apply(seriesElement, series.Trendline, theme);
+                OfficeOpenXmlChartTrendlines.Apply(seriesElement, series.Trendline, theme, scheme);
             }
         }
 

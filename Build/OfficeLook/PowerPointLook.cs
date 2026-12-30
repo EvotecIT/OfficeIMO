@@ -73,6 +73,10 @@ internal static class PowerPointLook {
             slide.BackgroundColor = Navy;
             Chart(slide, OfficeChartType.Pie, OneSeries(), "Dark slide").DataLabels(showValue: true).DataLabelTextStyle(color: White).TitleTextStyle(color: White).LegendTextStyle(color: White);
         }, darkSlide: true);
+        Page("One labelled point", "Only the Q3 column of North has a label, and it is just its number. The other columns have none.", slide =>
+            Chart(slide, OfficeChartType.ColumnClustered, Quarters(), "One label").SetSeriesDataLabelForPoint(0, 2, showValue: true));
+        Page("One labelled slice with leader lines", "Only the second slice has a label, and it is just its number. The other slices have none.", slide =>
+            Chart(slide, OfficeChartType.Pie, OneSeries(), "One label").SetSeriesDataLabelTemplateForPoint(0, 1, new OfficeChartDataLabelTemplate { ShowValue = true, ShowLeaderLines = true, Position = OfficeChartDataLabelPosition.OutsideEnd }));
     });
 
     private static void Fill(PowerPointTable table) {

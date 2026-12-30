@@ -71,6 +71,33 @@ public sealed class WordSharedChartAuthoringTests {
     }
 
     [Fact]
+    public void AnUnchangedTrendlineKeepsItsOwnLabelInADataUpdate() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Scatter, Data(OfficeColor.Accent1));
+        WordChartXml.Edit(document, chart, space => {
+            C.Trendline first = space.Descendants<C.Trendline>().Single();
+            first.InsertAfterSelf(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Exponential }));
+            first.Append(new C.TrendlineLabel(new C.Layout(new C.ManualLayout(new C.Left { Val = 0.1 }, new C.Top { Val = 0.2 }))));
+        });
+
+        // The color by its name, and as it is read from the theme of the document.
+        foreach (OfficeColor color in new[] { OfficeColor.Accent1, document.Theme.GetColor(OfficeColorRole.Accent1)!.Value }) {
+            chart.UpdateData(Data(color));
+            C.ChartSpace saved = WordChartXml.Read(chart);
+            Assert.Equal(2, saved.Descendants<C.Trendline>().Count());
+            Assert.Equal(0.1, saved.Descendants<C.Left>().Single().Val!.Value);
+        }
+        Assert.Empty(document.ValidateDocument());
+
+        chart.UpdateData(Data(OfficeColor.Parse("C00000")));
+        Assert.Contains("C00000", WordChartXml.Read(chart).Descendants<C.Trendline>().Single().OuterXml);
+
+        static OfficeChartData Data(OfficeColor color) => new(new[] { "1", "2", "3" }, new[] {
+            new OfficeSeries("Rope", new[] { 2d, 4, 5 }) { XValues = new[] { 1d, 2, 3 },
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, color: color) } });
+    }
+
+    [Fact]
     public void ContourAndSplitPieChartsAreDrawnLikeOffice() {
         using WordDocument document = WordDocument.Create();
         WordChart contour = document.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "1", "2" }, new[] {

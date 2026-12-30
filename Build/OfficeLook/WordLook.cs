@@ -374,6 +374,8 @@ internal static class WordLook {
                 Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, color: Red) } });
             document.AddChart(OfficeChartType.Scatter, data, Options("Trend"));
         });
+        pages.Page($"WC{++number:00}", "Chart options: one labelled point", "Only the Q3 column of North has a label, and it is just its number. The other columns have none.", () =>
+            document.AddChart(OfficeChartType.ColumnClustered, Quarters(), Options("One label")).SetSeriesDataLabels(0, 2, new OfficeChartDataLabelTemplate { ShowValue = true }));
     });
 
     internal static OfficeChartData Combined() => new(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] {

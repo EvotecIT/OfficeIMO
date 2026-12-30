@@ -528,6 +528,29 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ALabelForOnePointLeavesTheOtherPointsWithoutLabels(bool leaderLines) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointChart chart = presentation.AddSlide().AddPieChart(new PowerPointChartData(
+                new[] { "North", "South", "West" }, new[] { new PowerPointChartSeries("Sales", new[] { 42d, 31d, 27d }) }));
+            if (leaderLines) chart.SetSeriesDataLabelTemplateForPoint(0, 1, new OfficeChartDataLabelTemplate { ShowValue = true, ShowLeaderLines = true });
+            else chart.SetSeriesDataLabelForPoint(0, 1, showValue: true);
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Assert.Empty(new OpenXmlValidator().Validate(document));
+            C.DataLabels labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!.Descendants<C.DataLabels>().Single(item => item.Parent is C.PieChartSeries);
+            // Office shows the content whose flag is left out.
+            Assert.All(ContentFlags(labels), flag => Assert.False(flag!.Val!.Value));
+            C.DataLabel label = labels.Elements<C.DataLabel>().Single();
+            Assert.All(ContentFlags(label), flag => Assert.Equal(flag is C.ShowValue, flag!.Val!.Value));
+
+            static C.BooleanType?[] ContentFlags(DocumentFormat.OpenXml.OpenXmlElement owner) => new C.BooleanType?[] {
+                owner.GetFirstChild<C.ShowLegendKey>(), owner.GetFirstChild<C.ShowValue>(), owner.GetFirstChild<C.ShowCategoryName>(),
+                owner.GetFirstChild<C.ShowSeriesName>(), owner.GetFirstChild<C.ShowPercent>(), owner.GetFirstChild<C.ShowBubbleSize>() };
+        }
+
         [Fact]
         public void CanApplySeriesDataLabelTemplate() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");

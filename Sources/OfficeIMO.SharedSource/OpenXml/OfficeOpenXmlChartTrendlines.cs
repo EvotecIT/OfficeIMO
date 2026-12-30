@@ -55,9 +55,13 @@ internal static class OfficeOpenXmlChartTrendlines {
     }
 
     /// <summary>Writes the trendline of a series whose data names one. One that is already there and says the same keeps its label and other formatting.</summary>
-    internal static void Apply(OfficeXmlNode series, OfficeChartTrendline? trendline, OfficeTheme? theme) {
+    internal static void Apply(OfficeXmlNode series, OfficeChartTrendline? trendline, OfficeTheme? theme, OfficeXmlNode scheme = default) {
         if (trendline == null || !TakesTrendline(series.Parent)) return;
-        if (series.Child(NsC, "trendline").Exists && Read(series, OfficeXmlNode.None, string.Empty) is { } current && IsSame(current, trendline, theme)) return;
+        if (series.Child(NsC, "trendline").Exists) {
+            // Comparing draws nothing, so details the renderer can't show are no reason to refuse the chart.
+            using OfficeOpenXmlChartFidelityScope scope = OfficeOpenXmlChartFidelityScope.Enter(OfficeChartFidelity.BestEffort);
+            if (Read(series, scheme, string.Empty) is { } current && IsSame(series, current, trendline, theme ?? OfficeTheme.Default, scheme)) return;
+        }
         Write(series, trendline, theme);
     }
 
@@ -103,12 +107,23 @@ internal static class OfficeOpenXmlChartTrendlines {
         (layer.Is(NsC, "barChart") || layer.Is(NsC, "lineChart") || layer.Is(NsC, "areaChart")) &&
         layer.ChildVal(NsC, "grouping") is not ("stacked" or "percentStacked");
 
-    private static bool IsSame(OfficeChartTrendline current, OfficeChartTrendline wanted, OfficeTheme? theme) =>
+    private static bool IsSame(OfficeXmlNode series, OfficeChartTrendline current, OfficeChartTrendline wanted, OfficeTheme theme, OfficeXmlNode scheme) =>
         current.Type == wanted.Type && current.Order == wanted.Order && current.Period == wanted.Period &&
         current.Forward == wanted.Forward && current.Backward == wanted.Backward && current.Intercept == wanted.Intercept &&
         current.DisplayEquation == wanted.DisplayEquation && current.DisplayRSquared == wanted.DisplayRSquared &&
-        (wanted.Color == null || current.Color == wanted.Color.Value.Resolve(theme ?? OfficeTheme.Default)) &&
-        (wanted.Width == null || current.Width == wanted.Width);
+        (wanted.Color is not { } color || IsSameColor(series, current, color, theme, scheme)) &&
+        (wanted.Width == null || current.Width == wanted.Width) &&
+        (wanted.DashStyle == null || current.DashStyle == wanted.DashStyle) &&
+        (wanted.HidesLine ? current.HidesLine : !current.HidesLine || wanted.Color == null);
+
+    // A color of the theme is stored by its name, which needs no reading to be compared.
+    private static bool IsSameColor(OfficeXmlNode series, OfficeChartTrendline current, OfficeColor wanted, OfficeTheme theme, OfficeXmlNode scheme) {
+        OfficeXmlNode stored = series.Child(NsC, "trendline").Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "solidFill").Child(NsA, "schemeClr");
+        if (stored.Exists && wanted.IsThemeRole)
+            return stored.FirstChild.IsNone && OfficeOpenXmlChartDataLabels.SolidFill(series, wanted, theme).ChildVal(NsA, "schemeClr") == stored.Val();
+        // Without the colors of the document there is no telling, and the trendline stays.
+        return stored.Exists && scheme.IsNone || current.Color == wanted.Resolve(theme);
+    }
 
     private static string TypeToken(OfficeChartTrendlineType type) => type switch {
         OfficeChartTrendlineType.Exponential => "exp",

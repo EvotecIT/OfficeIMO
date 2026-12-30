@@ -287,7 +287,8 @@ namespace OfficeIMO.OpenXml.Internal {
             List<OfficeXmlNode> sourceAxes = source.Children().ToList().Where(IsSharedAxis).ToList();
             List<OfficeXmlNode> generatedAxes = replacement.Children().ToList().Where(IsSharedAxis).ToList();
             var used = new HashSet<OfficeXmlNode>();
-            bool sourcePercent = GetSharedNativeChartLayers(source).Any(layer => layer.ChildVal(NsC, "grouping") == "percentStacked");
+            var percentAxes = new HashSet<uint?>(GetSharedNativeChartLayers(source).Where(layer => layer.ChildVal(NsC, "grouping") == "percentStacked")
+                .SelectMany(layer => layer.Children(NsC, "axId").ToList()).Select(id => id.UIntVal()));
             foreach (OfficeXmlNode generated in generatedAxes) {
                 bool Compatible(OfficeXmlNode axis) => !used.Contains(axis) &&
                     (axis.LocalName == generated.LocalName || IsSharedCategoryAxis(axis) && IsSharedCategoryAxis(generated));
@@ -305,7 +306,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (match.IsNone) continue;
                 used.Add(match);
                 OfficeXmlNode preserved = ReplaceSharedAxis(replacement, match, generated);
-                if (preserved.Is(NsC, "valAx")) UpdateKindDefaults(preserved, generated, sourcePercent);
+                if (preserved.Is(NsC, "valAx")) UpdateKindDefaults(preserved, generated, percentAxes.Contains(match.Child(NsC, "axId").UIntVal()));
             }
         }
 

@@ -191,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
-            ApplyDataLabelLeaderLines(EnsureDataLabels(series), template.ShowLeaderLines ?? true,
+            ApplyDataLabelLeaderLines(OfficeOpenXmlChartDataLabels.EnsureLabelsForPoint(series), template.ShowLeaderLines ?? true,
                 template.LeaderLineColor, template.LeaderLineWidth);
         }
 

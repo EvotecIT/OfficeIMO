@@ -27,6 +27,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             for (int index = 0; index < data.Series.Count; index++) {
                 OfficeSeries series = data.Series[index];
+                OfficeChartStyleBounds.ValidateLineWidth(series.Trendline?.Width, nameof(data));
                 if (series.Values.Count == 0) {
                     throw new ArgumentException("Chart series cannot be empty.", nameof(data));
                 }

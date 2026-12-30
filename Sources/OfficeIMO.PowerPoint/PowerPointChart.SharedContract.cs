@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
                 chartPart, data.Series.Select(series => series.Values.Count).ToArray()) : null;
             PowerPointChartAxisIdGenerator.EnsureSeeded(ChartPartRef.Document);
             OfficeOpenXmlChartWriter.UpdateSharedChartData(chartPart, data, chartKind,
-                ColorTheme);
+                ColorTheme, OwnerColorScheme);
             preserveBindings?.Invoke();
 
             embedded?.Replace(workbookBytes!);
