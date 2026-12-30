@@ -54,6 +54,13 @@ internal static class OfficeOpenXmlChartTrendlines {
         return hidden ? result.WithHiddenLine() : result.WithDashStyle(ReadDashOrApproximate(outline));
     }
 
+    /// <summary>Rejects a line width or moving-average period that a chart file cannot hold.</summary>
+    internal static void Validate(OfficeChartTrendline? trendline, string parameterName) {
+        OfficeChartStyleBounds.ValidateLineWidth(trendline?.Width, parameterName);
+        if (trendline?.Period > MaximumPeriod)
+            throw new ArgumentOutOfRangeException(parameterName, "Moving-average trendlines need a period of at most 255.");
+    }
+
     /// <summary>Writes the trendline of a series whose data names one. One that is already there and says the same keeps its label and other formatting.</summary>
     internal static void Apply(OfficeXmlNode series, OfficeChartTrendline? trendline, OfficeTheme? theme, OfficeXmlNode scheme = default) {
         if (trendline == null || !TakesTrendline(series.Parent)) return;
@@ -67,7 +74,7 @@ internal static class OfficeOpenXmlChartTrendlines {
 
     /// <summary>Replaces the trendlines of a series.</summary>
     internal static void Write(OfficeXmlNode series, OfficeChartTrendline trendline, OfficeTheme? theme = null) {
-        OfficeChartStyleBounds.ValidateLineWidth(trendline.Width, nameof(trendline));
+        Validate(trendline, nameof(trendline));
         // Built detached, so a value that fails partway leaves the series as it was.
         OfficeXmlNode element = series.CreateElement(NsC, "trendline");
         if (trendline.Color != null || trendline.Width != null || trendline.DashStyle != null || trendline.HidesLine) {

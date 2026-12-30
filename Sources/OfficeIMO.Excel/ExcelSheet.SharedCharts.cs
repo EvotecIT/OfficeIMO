@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
                 return AddCalculatedChart(type, data.Categories, source.Values,
                     source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options, source.ShowInLegend);
             }
-            foreach (OfficeSeries series in data.Series) OfficeChartStyleBounds.ValidateLineWidth(series.Trendline?.Width, nameof(data));
+            foreach (OfficeSeries series in data.Series) OfficeOpenXmlChartTrendlines.Validate(series.Trendline, nameof(data));
             ExcelChartData excelData = ToExcelChartData(data, type);
             var placement = options as ExcelChartOptions;
             return PlaceChart(() => {

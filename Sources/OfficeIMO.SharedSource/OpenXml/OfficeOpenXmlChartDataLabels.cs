@@ -111,6 +111,11 @@ internal static class OfficeOpenXmlChartDataLabels {
         if (!enabled) {
             OfficeXmlNode callout = FindShape(labels);
             if (!IsCallout(callout)) return;
+            // The labels of the series and points below started with a copy of this shape.
+            foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl")) ApplyCallout(label, false, null, null);
+            if (!labels.Parent.Is(NsC, "ser")) {
+                foreach (OfficeXmlNode series in labels.Parent.Children(NsC, "ser")) ApplyCallout(series.Child(NsC, "dLbls"), false, null, null);
+            }
             // The extension can hold other settings of the label, such as its text from cells.
             OfficeXmlNode extension = callout.Parent, extensions = extension.Parent;
             callout.Remove();

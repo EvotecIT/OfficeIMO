@@ -486,6 +486,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart(data);
                     chart.DataLabelCallouts(enabled: true, lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75));
+                    chart.SetSeriesDataLabelForPoint(0, 1, showValue: true); // Takes the shape of the labels around it.
                     presentation.Save();
                 }
 
