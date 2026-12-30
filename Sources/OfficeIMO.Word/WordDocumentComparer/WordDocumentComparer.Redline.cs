@@ -333,7 +333,7 @@ namespace OfficeIMO.Word {
                 SeparateRemovedTables(container, options);
                 ReleaseLooseMerges(container);
                 TrackAddedPictureParagraphs(container, options);
-                KeepEditedStoryEnd(container, mergedParagraphs, options);
+                KeepEditedStoryEnd(container, mergedParagraphs, targetParagraphs, options);
                 JoinNewTextWithRemovedParagraphs(container, mergedParagraphs, addedBlanks, options);
                 TrackAddedParagraphMarks(container, placedParagraphs, options);
                 string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
@@ -346,6 +346,15 @@ namespace OfficeIMO.Word {
                 if (TargetForSourceParagraph(entry.Paragraph) is not { Exists: true, IsAttached: true } kept) continue;
                 TrackKeptMarkFormatting(entry.Paragraph, kept, options);
                 TrackKeptList(entry.Paragraph, kept, options);
+            }
+            // Rejecting a new paragraph's mark takes its formatting away with it, so there is no earlier formatting to give back.
+            // Word reads such a change as formatting of the mark and shows an empty line in the wrong size.
+            foreach (RedlineParagraphEntry entry in targetParagraphs) {
+                OfficeXmlNode properties = entry.Paragraph.Child(W, "pPr"), mark = properties.Child(W, "rPr");
+                if (!mark.Child(W, "ins").Exists) continue;
+                foreach (OfficeXmlNode change in new[] { properties.Child(W, "pPrChange"), mark.Child(W, "rPrChange") }) {
+                    if (change.Exists && change.Attribute(W, "author") == options.RevisionAuthor) change.Remove();
+                }
             }
             foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) FormatTrackedEquationFrames(container.Container);
             TrackTableFormatting(sourceTables, targetTables, result, options, stories.Boxes, tablePlaces);
