@@ -318,14 +318,15 @@ public sealed class PowerPointChartPlotDetailsTests {
     [Theory]
     [InlineData(9, true, false)]
     [InlineData(10, false, true)]
-    [InlineData(13, true, false)]
+    [InlineData(13, true, true)]
     public void ADeletedAxisKeepsItsDirection(int number, bool columnsStandOnTheFloor, bool smallestIsHighest) {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "SecondaryAxes", "secondary-scales.pptx"));
         Assert.True(document.Slides[number - 1].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!);
         OfficeDrawingShape[] ShapesOf(int series) {
             OfficeColor color = snapshot!.Data.Series[series].Color!.Value;
-            return drawing.Shapes.Where(shape => shape.Shape.FillColor == color && shape.Shape.Width > 1D && shape.Shape.Height > 1D).ToArray();
+            // A logarithmic axis cuts its line to the plot.
+            return drawing.Shapes.Concat(drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.InnerDrawing.Shapes)).Where(shape => shape.Shape.FillColor == color && shape.Shape.Width > 1D && shape.Shape.Height > 1D).ToArray();
         }
 
         OfficeDrawingShape[] columns = ShapesOf(0);
@@ -335,7 +336,7 @@ public sealed class PowerPointChartPlotDetailsTests {
         // The third point of the line has the largest or smallest value.
         OfficeDrawingShape[] markers = ShapesOf(1).OrderBy(marker => marker.X).ToArray();
         Assert.Equal(4, markers.Length);
-        if (number != 13) Assert.Equal(smallestIsHighest ? markers.Min(marker => marker.Y) : markers.Max(marker => marker.Y), markers[2].Y, 3);
+        Assert.Equal(smallestIsHighest ? markers.Min(marker => marker.Y) : markers.Max(marker => marker.Y), markers[2].Y, 3);
     }
 
     // Nothing of a deleted axis is seen, whatever its look stores.
