@@ -6,6 +6,8 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.LegacyXls.Projection;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -33,9 +35,26 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [InlineData(OfficeChartType.Bubble)]
     [InlineData(OfficeChartType.Radar)]
     [InlineData(OfficeChartType.Stock)]
+    [InlineData(OfficeChartType.Column3DClustered)]
+    [InlineData(OfficeChartType.Column3DStacked)]
+    [InlineData(OfficeChartType.Column3DStacked100)]
+    [InlineData(OfficeChartType.Bar3DClustered)]
+    [InlineData(OfficeChartType.Bar3DStacked)]
+    [InlineData(OfficeChartType.Bar3DStacked100)]
+    [InlineData(OfficeChartType.Line3D)]
+    [InlineData(OfficeChartType.Area3D)]
+    [InlineData(OfficeChartType.Area3DStacked)]
+    [InlineData(OfficeChartType.Area3DStacked100)]
+    [InlineData(OfficeChartType.Pie3D)]
+    [InlineData(OfficeChartType.PieOfPie)]
+    [InlineData(OfficeChartType.BarOfPie)]
+    [InlineData(OfficeChartType.Surface)]
+    [InlineData(OfficeChartType.SurfaceWireframe)]
+    [InlineData(OfficeChartType.SurfaceContour)]
+    [InlineData(OfficeChartType.SurfaceContourWireframe)]
     public void ChartKeepsItsTypeSeriesTitlesAndScale(OfficeChartType type) {
         using ExcelDocument document = CreateWorkbook(type, out ExcelChart chart);
-        if (type is not (OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.Radar)) {
+        if (type is not (OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.Radar or OfficeChartType.Pie3D or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie)) {
             chart.SetCategoryAxisTitle("Quarter", OfficeChartAxisGroup.Primary);
             chart.SetValueAxisTitle("Revenue", OfficeChartAxisGroup.Primary);
             if (type is OfficeChartType.Scatter or OfficeChartType.Bubble) chart.SetScatterYAxisScale(0, 40, 10);
@@ -50,7 +69,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(expected.Descendants(C + "hiLowLines").Count(), actual.Descendants(C + "hiLowLines").Count());
         Assert.Equal(expected.Descendants(C + "majorGridlines").Count(), actual.Descendants(C + "majorGridlines").Count());
         foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap", "delete", "tickLblPos", "crosses",
-                     "holeSize", "bubbleScale", "sizeRepresents", "radarStyle" }) Assert.Equal(Values(expected, name), Values(actual, name));
+                     "holeSize", "bubbleScale", "sizeRepresents", "radarStyle", "shape", "wireframe", "ofPieType", "splitType", "splitPos", "secondPieSize" }) Assert.Equal(Values(expected, name), Values(actual, name));
     }
 
     [Fact]
@@ -510,7 +529,8 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
     [Fact]
     public void ChartTypeWithoutSupportIsRefusedOrLeftOutWhileOthersAreKept() {
-        using ExcelDocument document = CreateWorkbook(OfficeChartType.Column3DClustered, out _);
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "val").First().Descendants(C + "f").Single().Value = "'Sales'!$B$2:$C$5");
         document.Sheets[0].AddChart(OfficeChartType.ColumnClustered, Ranges(2), new ExcelChartOptions { Title = "Kept", Row = 30, Column = 5 });
 
         Assert.Throws<OfficeConversionException>(() => ReadCharts(document, strict: true, out _));
@@ -519,7 +539,174 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "Kept" }, Titles(kept));
         OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
         Assert.Equal(OfficeConversionLossKind.Omission, lost.LossKind);
-        Assert.Contains("3-D", lost.Message, StringComparison.Ordinal);
+        Assert.Contains("single range", lost.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Column3DClustered, "<view3D><rotX val='-35'/><hPercent val='60'/><rotY val='70'/><depthPercent val='150'/><rAngAx val='0'/><perspective val='40'/></view3D><floor>LOOK</floor><sideWall>LOOK</sideWall><backWall>LOOK</backWall>")]
+    [InlineData(OfficeChartType.Bar3DClustered, "<view3D><rotX val='60'/><rotY val='70'/><depthPercent val='100'/><rAngAx val='1'/><perspective val='30'/></view3D>")]
+    [InlineData(OfficeChartType.Line3D, "<view3D><rotX val='20'/><rotY val='30'/><depthPercent val='100'/><rAngAx val='1'/><perspective val='30'/></view3D>")]
+    [InlineData(OfficeChartType.Pie3D, "<view3D><rotX val='40'/><hPercent val='100'/><rotY val='90'/><depthPercent val='100'/><rAngAx val='0'/><perspective val='30'/></view3D>")]
+    [InlineData(OfficeChartType.Surface, "<view3D><rotX val='15'/><rotY val='200'/><depthPercent val='100'/><rAngAx val='0'/><perspective val='30'/></view3D>")]
+    public void DepthOfAChartIsKept(OfficeChartType type, string view) {
+        const string Look = "<spPr><solidFill><srgbClr val='DDEEFF'/></solidFill><ln w='28575'><solidFill><srgbClr val='C00000'/></solidFill><prstDash val='dash'/></ln></spPr>";
+        XElement[] added = XElement.Parse($"<all>{view.Replace("LOOK", Look)}</all>").Elements().ToArray();
+        foreach (XElement element in added.SelectMany(item => item.DescendantsAndSelf()))
+            element.Name = (element.AncestorsAndSelf().Any(item => item.Name.LocalName is "ln" or "solidFill") ? A : C) + element.Name.LocalName;
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "view3D").Remove();
+            chart.Descendants(C + "plotArea").Single().AddBeforeSelf(added);
+            if (type is OfficeChartType.Line3D or OfficeChartType.Surface) {
+                XElement depth = chart.Descendants(C + "serAx").Single();
+                depth.Elements().Last(element => element.Name.LocalName is "crossAx" or "crosses").AddAfterSelf(
+                    new XElement(C + "tickLblSkip", new XAttribute("val", 2)), new XElement(C + "tickMarkSkip", new XAttribute("val", 3)));
+            }
+            foreach (XElement shape in chart.Descendants(C + "shape")) shape.SetAttributeValue("val", "coneToMax");
+            if (type is OfficeChartType.Line3D or OfficeChartType.Surface) chart.Descendants(C + "serAx").Single().Element(C + "axPos")!.AddAfterSelf(
+                new XElement(C + "title", new XElement(C + "tx", new XElement(C + "rich", new XElement(A + "bodyPr"), new XElement(A + "p", new XElement(A + "r", new XElement(A + "t", "Regions")))))));
+        });
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: true, out _));
+        foreach (XElement expected in added)
+            Assert.Equal(expected.Descendants().Attributes("val").Select(value => value.Value), kept.Element(expected.Name)!.Descendants().Attributes("val").Select(value => value.Value));
+        Assert.Equal(view.Contains("<hPercent"), kept.Descendants(C + "hPercent").Any());
+        Assert.All(Values(kept, "shape"), shape => Assert.Equal("coneToMax", shape));
+        if (type is OfficeChartType.Line3D or OfficeChartType.Surface) {
+            Assert.Equal(new[] { "Regions", "Sales" }, Titles(kept).OrderBy(title => title));
+            // Without a size of its own the title of an axis has the 18 points of drawings, not the size of the chart's text.
+            Assert.Equal(new[] { "2", "3" }, Values(kept, "tickLblSkip").Concat(Values(kept, "tickMarkSkip")));
+            Assert.Equal("1800", kept.Descendants(C + "serAx").Descendants(A + "rPr").Single().Attribute("sz")!.Value);
+        }
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Line3D, true)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
+    public void BorderOfASeriesIsKeptWithAndWithoutAFill(OfficeChartType type, bool isFilled) {
+        XElement look = new(C + "spPr", isFilled ? new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF"))) : new XElement(A + "noFill"),
+            new XElement(A + "ln", new XAttribute("w", 28575), new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000"))), new XElement(A + "prstDash", new XAttribute("val", "dash"))));
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument bordered = EditPart(created, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "spPr").Remove();
+            series.Element(C + "tx")!.AddAfterSelf(look);
+        });
+        XElement kept = Assert.Single(ReadCharts(bordered, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
+        Assert.Equal(look.Descendants().Attributes().Select(value => value.Value).OrderBy(value => value), kept.Descendants().Attributes().Where(value => !value.IsNamespaceDeclaration).Select(value => value.Value).OrderBy(value => value));
+        Assert.Equal(isFilled ? 0 : 1, kept.Elements(A + "noFill").Count());
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Pie)]
+    public void PointWithOnlyABorderIsKept(OfficeChartType type) {
+        XElement look = new(C + "spPr", new XElement(A + "noFill"), new XElement(A + "ln", new XAttribute("w", 28575),
+            new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000"))), new XElement(A + "prstDash", new XAttribute("val", "dash"))));
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument hollow = EditPart(created, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "dPt").Remove();
+            series.Elements().First(node => node.Name.LocalName is "dLbls" or "cat").AddBeforeSelf(new XElement(C + "dPt", new XElement(C + "idx", new XAttribute("val", 1)), look));
+        });
+        XElement kept = Assert.Single(ReadCharts(hollow, strict: true, out _)).Descendants(C + "ser").First().Elements(C + "dPt")
+            .Single(point => point.Element(C + "idx")!.Attribute("val")!.Value == "1").Element(C + "spPr")!;
+        Assert.Single(kept.Elements(A + "noFill"));
+        XElement line = kept.Element(A + "ln")!;
+        Assert.Equal(new[] { "28575", "C00000", "dash" }, new[] { line.Attribute("w")!.Value, line.Descendants(A + "srgbClr").Single().Attribute("val")!.Value, line.Element(A + "prstDash")!.Attribute("val")!.Value });
+    }
+
+    /// <summary>A border can be automatic, and a point without a fill can hold an unused color. Neither is written by the library.</summary>
+    [Fact]
+    public void HiddenPointsOfAnUnfilledSeriesStayHidden() {
+        static LegacyXlsChartLineFormat Line(ushort style, bool automatic) => new("#000000", style, "", 0, "", automatic, false, false, 8);
+        var source = new LegacyXlsEditableChart.Series { HasNoFill = true };
+        source.Line.Line = Line(0, automatic: true);
+        var point = new LegacyXlsEditableChart.Look { Area = new("#FFFFFF", "#FFFFFF", 0, "", false, false, 9, 9), Fill = "#4472C4" };
+        point.Border.Line = Line(5, automatic: false);
+        source.PointLooks[1] = point;
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+
+        chart.SetLegacyPoints(0, source);
+
+        XElement look = Assert.Single(ReadCharts(document)).Descendants(C + "dPt").Single().Element(C + "spPr")!;
+        Assert.Equal(new[] { "noFill", "ln/noFill" }, look.Elements().Select(node => node.Name.LocalName + string.Concat(node.Elements().Select(child => "/" + child.Name.LocalName))));
+    }
+
+    [Fact]
+    public void HiddenRibbonOfA3DLineStaysHiddenAndPlotAreaOfA3DPieIsReported() {
+        using ExcelDocument lines = CreateWorkbook(OfficeChartType.Line3D, out _);
+        using ExcelDocument hidden = EditPart(lines, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "spPr").Remove();
+            series.Element(C + "tx")!.AddAfterSelf(new XElement(C + "spPr", new XElement(A + "noFill"), new XElement(A + "ln", new XElement(A + "noFill"))));
+        });
+        XElement empty = Assert.Single(ReadCharts(hidden, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
+        Assert.Equal(2, empty.Descendants(A + "noFill").Count());
+
+        using ExcelDocument pie = CreateWorkbook(OfficeChartType.Pie3D, out _);
+        using ExcelDocument framed = EditPart(pie, "charts/chart", chart => {
+            chart.Descendants(C + "plotArea").Elements(C + "spPr").Remove();
+            chart.Descendants(C + "plotArea").Single().Add(new XElement(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF")))));
+        });
+        ReadCharts(framed, strict: false, out OfficeConversionReport report);
+        Assert.Contains(report.Diagnostics, item => item.Message.Contains("behind a 3-D plot area", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ChosenSlicesOfASplitPieAndHiddenBandsOfASurfaceAreKept() {
+        using ExcelDocument pie = CreateWorkbook(OfficeChartType.BarOfPie, out _);
+        using ExcelDocument split = EditPart(pie, "charts/chart", chart => {
+            chart.Descendants(C + "splitPos").Remove();
+            chart.Descendants(C + "splitType").Single().SetAttributeValue("val", "cust");
+            chart.Descendants(C + "splitType").Single().AddAfterSelf(new XElement(C + "custSplit",
+                new[] { 0, 2 }.Select(point => new XElement(C + "secondPiePt", new XAttribute("val", point)))));
+        });
+        XElement kept = Assert.Single(ReadCharts(split, strict: true, out _));
+        Assert.Equal(new[] { "cust", "0", "2" }, Values(kept, "splitType").Concat(Values(kept, "secondPiePt")));
+
+        // The limits are whole numbers. A share between two of them names the slices where rounding would move one, and a chart without a limit chooses by itself.
+        Assert.Equal("pos 2", Limit("pos", "2.7"));
+        Assert.Equal("auto", Limit("val", null));
+        Assert.Equal("percent 90", Limit("percent", "90.4"));
+        Assert.Equal("cust 1 3", Limit("percent", "12.5"));
+
+        string Limit(string kind, string? at) {
+            using ExcelDocument source = CreateWorkbook(OfficeChartType.PieOfPie, out _);
+            double[] amounts = { 70d, 12.25d, 12.75d, 5d };
+            for (int index = 0; index < amounts.Length; index++) source.Sheets[0].Cell(index + 2, 2).Value(amounts[index]);
+            using ExcelDocument limited = EditPart(source, "charts/chart", chart => {
+                // The stored values are older than the cells.
+                foreach (XElement stored in chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v")) stored.Value = "1";
+                chart.Descendants(C + "splitPos").Remove();
+                chart.Descendants(C + "splitType").Single().SetAttributeValue("val", kind);
+                if (at != null) chart.Descendants(C + "splitType").Single().AddAfterSelf(new XElement(C + "splitPos", new XAttribute("val", at)));
+            });
+            XElement read = Assert.Single(ReadCharts(limited, strict: true, out _));
+            return string.Join(" ", Values(read, "splitType").Concat(Values(read, "splitPos")).Concat(Values(read, "secondPiePt")));
+        }
+
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Surface, out _);
+        using ExcelDocument surface = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "legendPos").Single().AddAfterSelf(
+                new XElement(C + "legendEntry", new XElement(C + "idx", new XAttribute("val", 1)), new XElement(C + "delete", new XAttribute("val", 1))));
+            chart.Descendants(C + "bandFmts").Remove();
+            chart.Descendants(C + "surface3DChart").Single().Elements(C + "axId").First().AddBeforeSelf(new XElement(C + "bandFmts", new XElement(C + "bandFmt",
+                new XElement(C + "idx", new XAttribute("val", 1)), new XElement(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000")))))));
+        });
+        XElement shown = Assert.Single(ReadCharts(surface, strict: true, out _)), entry = Assert.Single(shown.Descendants(C + "legendEntry"));
+        Assert.Equal(new[] { "1", "1" }, entry.Elements().Select(item => item.Attribute("val")!.Value));
+        // The other bands state the colors that they have without a look of their own.
+        string[] colors = shown.Descendants(C + "bandFmt").Select(band => band.Descendants(A + "srgbClr").Single().Attribute("val")!.Value).ToArray();
+        Assert.True(colors.Length > 2);
+        Assert.Equal(colors.Length, colors.Distinct().Count());
+        Assert.Equal("C00000", colors[1]);
+
+        // The bands of a wireframe are drawn as lines, which take the color of a fill.
+        using ExcelDocument net = EditPart(surface, "charts/chart", chart => chart.Descendants(C + "wireframe").Single().SetAttributeValue("val", 1));
+        XElement line = Assert.Single(ReadCharts(net, strict: true, out _)).Descendants(C + "bandFmt").ElementAt(1).Descendants(A + "ln").Single();
+        Assert.Equal("C00000", line.Descendants(A + "srgbClr").Single().Attribute("val")!.Value);
     }
 
     [Theory]
@@ -619,6 +806,22 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         static XElement Value(string name, object value) => new(C + name, new XAttribute("val", value));
     }
 
+    [Fact]
+    public void LimitsOfADateAxisWithinOneMonthAreReported() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            XElement axis = chart.Descendants(C + "catAx").Single();
+            axis.Name = C + "dateAx";
+            axis.Element(C + "scaling")!.Add(new XElement(C + "max", new XAttribute("val", 45310)), new XElement(C + "min", new XAttribute("val", 45292)));
+            axis.Elements().Where(item => item.Name.LocalName is "auto" or "lblAlgn" or "lblOffset" or "noMultiLvlLbl").Remove();
+            axis.Add(new XElement(C + "baseTimeUnit", new XAttribute("val", "months")));
+        });
+
+        XElement kept = Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report));
+        Assert.Contains(report.Diagnostics, item => item.Message.Contains("within one of its units", StringComparison.Ordinal));
+        Assert.Empty(kept.Descendants(C + "dateAx").Single().Elements(C + "scaling").Elements().Where(item => item.Name.LocalName is "min" or "max"));
+    }
+
     [Theory]
     [InlineData(ExcelDateSystem.NineteenHundred, 45292, 1488)]
     [InlineData(ExcelDateSystem.NineteenFour, 45291, 1488)]
@@ -657,6 +860,26 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "1", "2" }, labels.Select(label => (string?)label.Element(C + "idx")!.Attribute("val")));
         Assert.Equal(("t", "1"), ((string?)labels[0].Element(C + "dLblPos")!.Attribute("val"), (string?)labels[0].Element(C + "showVal")!.Attribute("val")));
         Assert.Equal("Best", labels[1].Element(C + "tx")!.Value);
+
+        // The series takes what it leaves out from its group.
+        using ExcelDocument grouped = EditPart(document, "charts/chart", chart => {
+            XElement all = chart.Descendants(C + "ser").First().Element(C + "dLbls")!;
+            XElement[] flags = all.Elements().Where(item => item.Name != C + "dLbl").ToArray();
+            foreach (XElement flag in flags) flag.Remove();
+            chart.Descendants(C + "ser").Last().AddAfterSelf(new XElement(C + "dLbls", flags));
+        });
+        XElement series = Assert.Single(ReadCharts(grouped, strict: true, out _)).Descendants(C + "ser").First();
+        Assert.Equal(new[] { "1", "1" }, new[] { series.Descendants(C + "dLbl").First(), series.Element(C + "dLbls")! }.Select(item => (string?)item.Element(C + "showVal")!.Attribute("val")));
+
+        // Nothing stands between the parts of a label that has only its legend key, so an empty separator is no loss.
+        using ExcelDocument keyed = EditPart(document, "charts/chart", chart => {
+            XElement all = chart.Descendants(C + "ser").First().Element(C + "dLbls")!;
+            all.Elements(C + "dLbl").Remove();
+            all.Element(C + "showLegendKey")!.SetAttributeValue("val", 1);
+            all.Element(C + "showVal")!.SetAttributeValue("val", 0);
+            all.Add(new XElement(C + "separator", ""));
+        });
+        Assert.Equal("1", Values(Assert.Single(ReadCharts(keyed, strict: true, out _)).Descendants(C + "ser").First(), "showLegendKey").First());
     }
 
     [Fact]
@@ -753,7 +976,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
             if (type == OfficeChartType.Stock) sheet.Cell(row, 4).Value(row + 5d);
         }
         ExcelChartDataRange data = type switch {
-            OfficeChartType.Pie or OfficeChartType.Doughnut => Ranges(1),
+            OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.Pie3D or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie => Ranges(1),
             OfficeChartType.Bubble => ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("North", "A2:A5", "B2:B5", "C2:C5") }),
             OfficeChartType.Stock => ExcelChartDataRange.From(new[] { "C", "D", "B" }.Select(column => new ExcelChartSeriesRange(column, "A2:A5", $"{column}2:{column}5")).ToArray()),
             _ => Ranges(2)

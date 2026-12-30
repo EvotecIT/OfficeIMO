@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Pie-of-pie and bar-of-pie charts have the colors of Excel in images and PDF files. The slice that stands for the second plot was too dark in charts with five points.",
+  "pr": 5186
+}

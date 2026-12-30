@@ -131,30 +131,37 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private bool VariesColors(Group group) => group.Node.Child(C, "varyColors") is var vary && vary.Exists && vary.BoolVal() != false
-            && (group.IsRound || _series.Count == 1 && group.Kind != "areaChart");
+            && (group.IsRound || _series.Count == 1 && group.Kind is not ("areaChart" or "surfaceChart"));
 
         private void WriteSeriesFormat(Series series, int index) {
             Group group = _groups[series.Group];
+            if (group.Kind == "surfaceChart") {
+                WriteSurfaceFormats(series, index);
+                return;
+            }
             OfficeXmlNode properties = series.Node.Child(C, "spPr");
             OfficeColor automatic = OfficeOpenXmlChartAutomaticColors.ResolveSeries(series.Node, _scheme, _automaticColors, useSpreadsheetDefaultTheme: true) ?? AutomaticLine;
             WriteDataFormat(series, group, index, null, properties, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0, series.Node);
 
+            // The slice that stands for the second plot follows the points.
+            bool hasRest = group.Kind == "ofPieChart";
+            int count = series.Values.Count + (hasRest ? 1 : 0);
             OfficeColor[]? pointColors = VariesColors(group)
-                ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart) : null;
+                ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart, hasRest) : null;
             // A slice without its own color takes the next one of the chart's palette, unless the series has a color.
             bool usesPalette = pointColors != null && !HasFill(properties);
             var points = new Dictionary<uint, OfficeXmlNode>();
             foreach (OfficeXmlNode point in series.Node.Children(C, "dPt")) {
-                if (point.Child(C, "idx").UInt32Val() is uint number && number < series.Values.Count) points[number] = point;
+                if (point.Child(C, "idx").UInt32Val() is uint number && number < count) points[number] = point;
             }
-            if (usesPalette && series.Values.Count > MaximumFormattedPoints) Lose($"automatic colors of points after the first {MaximumFormattedPoints:N0}");
-            for (uint number = 0; number < series.Values.Count; number++) {
+            if (usesPalette && count > MaximumFormattedPoints) Lose($"automatic colors of points after the first {MaximumFormattedPoints:N0}");
+            for (uint number = 0; number < count; number++) {
                 bool hasOwnFormat = points.TryGetValue(number, out OfficeXmlNode point);
                 if (!hasOwnFormat && (!usesPalette || number >= MaximumFormattedPoints)) continue;
                 OfficeXmlNode own = point.Child(C, "spPr");
                 ReportEffects(own);
                 // A point that has only a fill or only a line keeps the other one of its series.
-                WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
+                WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette && number < pointColors!.Length ? pointColors[number] : automatic,
                     point.Child(C, "marker") is var marker && marker.Exists ? marker : series.Node.Child(C, "marker"),
                     point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0, hasOwnFormat ? point : series.Node);
             }
@@ -168,6 +175,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool isLine = group.DrawsLines;
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
+            WriteBarShape(group, series.Node);
             Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
             byte[] lineRecord = WriteLine(line);
             byte[]? areaRecord = null, markerRecord = null;
@@ -249,20 +257,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         // 1 value, 2 percent, 4 category and percent, 16 category, 32 bubble size, 64 series name.
         private int ReadLabelFlags(Series series, OfficeXmlNode labels, OfficeXmlNode all = default) {
             if (labels.IsNone || IsOn(labels.Child(C, "delete"))) return 0;
-            bool Shows(string name) => IsOn(OwnOrShared(labels, all, name));
+            bool Shows(string name) => IsOn(OwnOrShared(labels, all.IsNone ? labels : all, name));
+            if (_groups[series.Group].Kind == "surfaceChart") return 0;
             bool isPie = _groups[series.Group].IsRound, category = Shows("showCatName"), percent = isPie && Shows("showPercent");
             return (Shows("showVal") ? 1 : 0) | (percent ? 2 : 0) | (percent && category ? 4 : 0) | (category ? 0x10 : 0) | (Shows("showSerName") ? 0x40 : 0)
                 | (_groups[series.Group].Kind == "bubbleChart" && Shows("showBubbleSize") ? 0x20 : 0);
         }
 
-        // The label of a point takes what it leaves out from the labels of all points.
-        private static OfficeXmlNode OwnOrShared(OfficeXmlNode labels, OfficeXmlNode all, string name) => labels.Child(C, name) is var own && own.Exists ? own : all.Child(C, name);
+        // The label of a point takes what it leaves out from the labels of its series, and those from the labels of the chart group.
+        private static OfficeXmlNode OwnOrShared(OfficeXmlNode labels, OfficeXmlNode all, string name) =>
+            new[] { labels, all, all.Parent.Parent.Child(C, "dLbls") }.Select(source => source.Child(C, name)).FirstOrDefault(item => item.Exists);
 
         // The font, place and number format of a series' labels are a text linked to all its points.
         private void WriteLabelText(Series series, int index) {
             WritePointLabels(series, index);
             OfficeXmlNode labels = LabelsOf(series.Node);
-            if (ReadLabelFlags(series, labels) != 0 || !IsOn(labels.Child(C, "delete")) && IsOn(labels.Child(C, "showLegendKey"))) WriteLabel(series, labels, labels, index, 0xffff);
+            if (ReadLabelFlags(series, labels) != 0 || !IsOn(labels.Child(C, "delete")) && IsOn(OwnOrShared(labels, labels, "showLegendKey"))) WriteLabel(series, labels, labels, index, 0xffff);
         }
 
         private void WriteLabel(Series series, OfficeXmlNode labels, OfficeXmlNode all, int index, int point) {
@@ -279,12 +289,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 string? separator = Own("separator") is var between && between.Exists ? between.InnerText : null;
                 bool isListed = flags is not (0 or 1 or 2 or 0x16 or 0x10 or 0x20) || flags == 0x16 && separator != null;
                 // Excel stores its usual sign as an empty text.
-                if (isListed && separator?.Length == 0) Lose("parts of data labels with nothing between them");
+                if (isListed && flags != 0x40 && separator?.Length == 0) Lose("parts of data labels with nothing between them");
                 if (isListed) contents = BuildLabelContents(flags, separator ?? string.Empty);
                 bool value = (flags & 1) != 0, percent = (flags & 2) != 0, category = (flags & 0x10) != 0;
                 textFlags = (text == null ? 0x10 : 0) | (key ? 2 : 0) | (value ? 4 : 0) | (flags == 0x16 ? 0x0800 : 0)
                     | (percent ? 0x1000 : 0) | ((flags & 0x20) != 0 && !value && !percent && !category ? 0x2000 : 0) | (category && !value && (!percent || flags == 0x16) ? 0x4000 : 0);
-                place = (labels.ChildVal(C, "dLblPos") ?? all.ChildVal(C, "dLblPos")) switch {
+                place = Own("dLblPos").Attribute("val") switch {
                     "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0
                 };
             }
@@ -333,20 +343,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode[] runs = rich.Descendants(A, "rPr").ToArray();
             if (runs.Length > 1 && runs.Skip(1).Any(run => run.OuterXmlText() != runs[0].OuterXmlText())) Lose("different fonts within one title");
             OfficeXmlNode[] own = runs.Take(1).Concat(rich.Descendants(A, "defRPr").Take(1)).Concat(body.Descendants(A, "defRPr").Take(1)).ToArray();
+            // An axis title of runs that states no defaults takes those of drawings instead of the chart's: 18 points and not bold.
+            bool isPlain = kind == TextKind.AxisTitle && rich.Exists && !rich.Descendants(A, "defRPr").Any();
             OfficeXmlNode shared = _chartSpace.Child(C, "txPr").Descendants(A, "defRPr").FirstOrDefault();
             OfficeXmlNode[] all = own.Concat(new[] { shared }).ToArray();
 
             string? Read(string name) => all.Select(node => node.Attribute(name)).FirstOrDefault(value => value != null);
-            bool? ReadFlag(string name) => all.Select(node => node.BooleanAttribute(name)).FirstOrDefault(value => value != null);
+            bool? ReadFlag(string name) => (isPlain ? own : all).Select(node => node.BooleanAttribute(name)).FirstOrDefault(value => value != null);
             double size = own.Select(node => node.Int64Attribute("sz")).FirstOrDefault(value => value != null) / 100d
-                ?? (shared.Int64Attribute("sz") / 100d is double inherited ? kind == TextKind.ChartTitle ? inherited * 1.2d : inherited : kind == TextKind.ChartTitle ? 18d : 10d);
+                ?? (isPlain ? 18d : shared.Int64Attribute("sz") / 100d is double inherited ? kind == TextKind.ChartTitle ? inherited * 1.2d : inherited : kind == TextKind.ChartTitle ? 18d : 10d);
             string name = all.Select(node => node.Child(A, "latin").Attribute("typeface")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "+mn-lt";
             OfficeXmlNode fill = all.Select(node => node.Child(A, "solidFill")).FirstOrDefault(node => node.Exists);
             ChartColor color = ToChartColor((fill.Exists ? ResolveColor(fill) : null)
                 ?? OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_scheme, "dk1") ?? Black);
             ushort font = _resources.Fonts.GetChartFontIndex(name.StartsWith("+", StringComparison.Ordinal) ? DefaultFontName : name,
                 name.StartsWith("+mj", StringComparison.Ordinal) ? "major" : name.StartsWith("+mn", StringComparison.Ordinal) ? "minor" : null,
-                Math.Max(1d, Math.Min(size, 409d)), color.Index, ReadFlag("b") ?? kind != TextKind.Label, ReadFlag("i") ?? false,
+                Math.Max(1d, Math.Min(size, 409d)), color.Index, ReadFlag("b") ?? (kind != TextKind.Label && !isPlain), ReadFlag("i") ?? false,
                 Read("u") is { } underline and not "none" ? underline == "dbl" ? (byte)2 : (byte)1 : (byte)0, Read("strike") is { } strike and not "noStrike");
 
             // The chart holds counter-clockwise degrees as 0 to 90, clockwise ones as 91 to 180, and stacked letters as 255.
@@ -399,6 +411,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             double lineHeight = 14d, letterWidth = 5.5d;
             int[] lengths = _groups[0].IsRound
                 ? _series[0].Categories?.Cache.Children(C, "pt").ToList().Select(point => (point.ChildText(C, "v") ?? "").Length).ToArray() ?? new[] { 2 }
+                // The bands of a surface are named after the numbers they lie between.
+                : _groups[0].Kind == "surfaceChart" ? Enumerable.Repeat(8, 5).ToArray()
                 : _series.Select(series => (series.NameText ?? "Series").Length).ToArray();
             if (lengths.Length == 0) lengths = new[] { 4 };
             double width = isVertical ? lengths.Max() * letterWidth + 34d : lengths.Sum(length => length * letterWidth + 34d);
@@ -414,7 +428,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WriteLegend() {
             OfficeXmlNode legend = _chart.Child(C, "legend");
             if (legend.IsNone) return;
-            if (legend.Child(C, "legendEntry").Exists) Lose("hidden legend entries");
+            if (legend.Children(C, "legendEntry").ToList().Any(entry => _groups[0].Kind != "surfaceChart" || !IsOn(entry.Child(C, "delete")))) Lose("hidden legend entries");
             string position = legend.ChildVal(C, "legendPos") ?? "r";
             (int x, int y, int spanX, int spanY) = EstimateLegend(position);
             TextStyle style = ReadTextStyle(legend.Child(C, "txPr"), TextKind.Label);

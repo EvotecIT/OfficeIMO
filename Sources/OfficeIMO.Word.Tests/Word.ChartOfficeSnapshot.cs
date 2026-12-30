@@ -188,6 +188,25 @@ public sealed class WordChartOfficeSnapshotTests {
     }
 
     [Fact]
+    public void SplitPieKeepsThemeColorsWhenTheOneOfItsSecondPlotIsMissing() {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.PieOfPie,
+            new OfficeChartData(new[] { "A", "B", "C", "D", "E" }, new[] { new OfficeSeries("Values", new[] { 5d, 4d, 3d, 2d, 1d }) }));
+        WordChartXml.Edit(document, chart, space => {
+            foreach (var point in space.Descendants<C.DataPoint>().ToArray()) point.Remove();
+        });
+        Assert.True(chart.TryGetOfficeSnapshot(out var complete));
+        Assert.Equal(6, complete.Style.SeriesPalette.Count);
+        WordPartXml.EditTheme(document, theme => {
+            var accent = theme.ThemeElements!.ColorScheme!.Accent6Color!;
+            accent.RemoveAllChildren();
+            accent.Append(new DocumentFormat.OpenXml.Drawing.SystemColor { Val = DocumentFormat.OpenXml.Drawing.SystemColorValues.WindowText });
+        });
+        Assert.True(chart.TryGetOfficeSnapshot(out var partial));
+        Assert.Equal(complete.Style.SeriesPalette.Take(5), partial.Style.SeriesPalette);
+    }
+
+    [Fact]
     public void OfficeSnapshot_PreservesFormulaBasedAxisTitleTypeface() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
