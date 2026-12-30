@@ -170,8 +170,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>Calculates the formulas in the exported ranges that store no result, once for the cells and for the heights of their rows.</summary>
         private static IReadOnlyDictionary<(int Row, int Column), object?>? CalculateFormulaValues(ExcelSheet? sheet,
             IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) => sheet == null || ranges.Count == 0 ? null
-                : sheet.EvaluateUncachedFormulaDisplayValues(ranges.Min(range => range.FirstRow), ranges.Min(range => range.FirstColumn),
-                    ranges.Max(range => range.LastRow), ranges.Max(range => range.LastColumn)).Values;
+                : sheet.EvaluateUncachedFormulaDisplayValues(ranges).Values;
 
         /// <summary>
         /// The reader returns a formula's text when the workbook stores no cached result.

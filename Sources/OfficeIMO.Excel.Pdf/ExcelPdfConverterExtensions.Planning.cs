@@ -492,6 +492,7 @@ namespace OfficeIMO.Excel.Pdf {
                             RightToLeft = rightToLeft,
                             Sheet = metadataSheet,
                             FormulaValues = formulaValues,
+                            DrawingFilter = filter,
                             LeavesOutBlankPages = workbookSheet?.Document.SourceLayout != null,
                             DrawingObjects = drawings
                         });

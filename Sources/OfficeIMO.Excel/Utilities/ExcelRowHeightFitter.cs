@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel.Utilities {
         private double Fit(int row) {
             if (Measure(row) is not double text) return 0D;
             double height = RoundUp(text, _filledHeight, MaximumHeight);
-            return height > 0D ? height : _filledHeight != _defaultHeight ? _filledHeight : 0D;
+            return height > 0D ? height : _filledHeight != _defaultHeight ? Math.Min(_filledHeight, MaximumHeight) : 0D;
         }
 
         /// <summary>Excel keeps row heights on the grid of 0.75 points, one pixel. Zero stands for the default height.</summary>

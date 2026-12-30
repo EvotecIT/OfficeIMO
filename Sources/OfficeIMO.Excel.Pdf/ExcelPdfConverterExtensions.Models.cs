@@ -56,6 +56,7 @@ namespace OfficeIMO.Excel.Pdf {
             public ExcelSheet? Sheet { get; set; }
             /// <summary>The calculated values of formulas that store no result, by row and column.</summary>
             public IReadOnlyDictionary<(int Row, int Column), object?>? FormulaValues { get; set; }
+            public WorksheetDrawingFilter? DrawingFilter { get; set; }
             public ExcelCellTextMeasurer? TextMeasurer { get; set; }
             public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
@@ -155,6 +156,8 @@ namespace OfficeIMO.Excel.Pdf {
             public byte[] Bytes { get; }
             public double WidthPoints { get; set; }
             public double HeightPoints { get; set; }
+            /// <summary>The picture on the sheet.</summary>
+            public ExcelImage? Source { get; set; }
             /// <summary>The cells of the object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
             public ExcelVisibleDrawingAnchor? ObjectCells { get; set; }
             public string CellReference { get; }
@@ -163,8 +166,8 @@ namespace OfficeIMO.Excel.Pdf {
             public (double X, double Y)? Absolute { get; set; }
             /// <summary>The order in the drawing layer. The picture of an embedded object lies below the drawings.</summary>
             public int Order { get; set; } = -1;
-            public double OffsetXPoints { get; }
-            public double OffsetYPoints { get; }
+            public double OffsetXPoints { get; set; }
+            public double OffsetYPoints { get; set; }
             public double RotationDegrees { get; }
             public bool HorizontalFlip { get; }
             public bool VerticalFlip { get; }
@@ -298,7 +301,7 @@ namespace OfficeIMO.Excel.Pdf {
                 Snapshot = snapshot;
             }
 
-            public ExcelChartInfo Snapshot { get; }
+            public ExcelChartInfo Snapshot { get; set; }
             public ExcelChart? Source { get; set; }
             public int Order { get; set; }
             public int GroupMember { get; set; }

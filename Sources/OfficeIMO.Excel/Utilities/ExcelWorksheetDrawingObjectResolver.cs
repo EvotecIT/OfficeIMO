@@ -1221,21 +1221,29 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal int Column { get; set; }
 
-        internal int OffsetXPixels { get; }
+        internal int OffsetXPixels { get; private set; }
 
-        internal int OffsetYPixels { get; }
+        internal int OffsetYPixels { get; private set; }
 
-        internal int WidthPixels { get; }
+        internal int WidthPixels { get; private set; }
 
-        internal int HeightPixels { get; }
+        internal int HeightPixels { get; private set; }
 
-        internal int? ToColumn { get; }
+        internal int? ToColumn { get; private set; }
 
-        internal int? ToRow { get; }
+        internal int? ToRow { get; private set; }
 
-        internal int ToOffsetXPixels { get; }
+        internal int ToOffsetXPixels { get; private set; }
 
-        internal int ToOffsetYPixels { get; }
+        internal int ToOffsetYPixels { get; private set; }
+
+        /// <summary>Takes the place of the same drawing read over other row heights.</summary>
+        internal void MoveTo(ExcelWorksheetDrawingObjectInfo place) {
+            (Row, Column, OffsetXPixels, OffsetYPixels, WidthPixels, HeightPixels) =
+                (place.Row, place.Column, place.OffsetXPixels, place.OffsetYPixels, place.WidthPixels, place.HeightPixels);
+            (ToRow, ToColumn, ToOffsetXPixels, ToOffsetYPixels) = (place.ToRow, place.ToColumn, place.ToOffsetXPixels, place.ToOffsetYPixels);
+            (CellOutline, GroupFrame) = (place.CellOutline, place.GroupFrame);
+        }
 
         /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
         internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }

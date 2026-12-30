@@ -142,6 +142,42 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.InRange(document.Sheets[0].Range("A1:B2").CreateVisualSnapshot(new ExcelImageExportOptions()).Rows[0].Height, 31D, 34D);
     }
 
+    // Every letter of the font given for the PDF is half as wide as it is high, so it wraps the text into fewer lines than installed fonts.
+    [Fact]
+    public void DrawingsFollowRowsFittedWithTheFontsOfThePdf() {
+        const string family = "Missing Font 28b06c8d";
+        using ExcelDocument document = Workbook(family, 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(2, 1).Value(string.Concat(Enumerable.Repeat("WWWWWWWW ", 24))).WrapText();
+        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
+        ExcelShape whole = AddShape("A1:B4", "P"), part = AddShape("A1:B1", "x");
+        AddShape("C1:D4", "Q");
+        sheet.GroupShapes(new ExcelDrawingObject[] { whole, part }, "Both");
+        var options = new ExcelPdfExportOptions {
+            PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions()
+                .RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily("Narrow",
+                    OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())))
+                .RegisterFontFamilySubstitution(family, "Narrow", OfficeIMO.Pdf.PdfFontFamilySubstitutionImpact.LayoutSensitive)
+        };
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(options).ToBytes());
+
+        double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.InRange(Baseline("P") - Baseline("Q"), -1D, 1D);
+
+        ExcelShape AddShape(string range, string text) => sheet.AddShape(range,
+            new ExcelShapeOptions { Name = text, Text = text, TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom });
+    }
+
+    [Fact]
+    public void OnlyFormulasInThePrintAreaAreCalculated() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+        ExcelSheet sheet = document.Sheets[0];
+        foreach (int row in new[] { 1, 2, 3 }) sheet.Cell(row, 3).Formula("1+1");
+
+        Assert.Equal(new[] { (1, 3), (3, 3) }, sheet.EvaluateUncachedFormulaDisplayValues(new[] { (1, 3, 1, 3), (3, 3, 3, 3) }).Values.Keys.OrderBy(cell => cell.Row));
+    }
+
     [Fact]
     public void ADefaultHeightSetByHandDoesNotStretchLines() {
         using ExcelDocument document = Workbook("Calibri", 11, 15);
