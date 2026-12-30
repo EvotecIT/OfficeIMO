@@ -8,7 +8,7 @@ namespace OfficeIMO.Reader.Tests;
 public sealed class ReaderExcelSparseProjectionSecurityTests {
     [Fact]
     public void LegacySylkSparseRangeIsRejectedBeforeDenseProjection() {
-        byte[] source = Encoding.ASCII.GetBytes("ID;PTEST\nC;X1;Y1;K1\nC;X16384;Y1001;K2\nE\n");
+        byte[] source = Encoding.ASCII.GetBytes("ID;PTEST\nC;X1;Y1;K1\nC;X16384;Y101;K2\nE\n");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddLegacySpreadsheetHandler().Build();
 

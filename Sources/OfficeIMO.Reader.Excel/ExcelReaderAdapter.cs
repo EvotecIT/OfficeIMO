@@ -25,12 +25,15 @@ internal static partial class ExcelReaderAdapter {
             if (sheetNumber.Value < 1) throw new ArgumentOutOfRangeException(nameof(ReaderExcelOptions.SheetNumber), "Worksheet positions start at one.");
             if (!string.IsNullOrWhiteSpace(sheetName)) throw new ArgumentException("Choose SheetName or SheetNumber, not both.", nameof(source));
         }
+        if (source?.MaxProjectedCells < 1)
+            throw new ArgumentOutOfRangeException(nameof(ReaderExcelOptions.MaxProjectedCells), "The cell limit must be positive.");
         return new ReaderExcelOptions {
             SheetName = sheetName,
             SheetNumber = sheetNumber,
             A1Range = source?.A1Range ?? read?.A1Range,
             HasHeaderRow = source?.HasHeaderRow ?? true,
             ChunkRows = Math.Max(1, source?.ChunkRows ?? 200),
+            MaxProjectedCells = source?.MaxProjectedCells ?? new ReaderExcelOptions().MaxProjectedCells,
             ReadOptions = read,
             CellText = source?.CellText ?? ReaderExcelCellText.Formatted,
             CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture,
@@ -59,7 +62,8 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
-        ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -69,7 +73,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, path);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -84,7 +88,8 @@ internal static partial class ExcelReaderAdapter {
         options = ResolveSheet(options, reader);
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
-        ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken).ToArray();
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -94,7 +99,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, logicalName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -109,8 +114,9 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
-            warnings, cancellationToken).ToArray();
+            warnings, cancellationToken, unreadSheets).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -120,7 +126,7 @@ internal static partial class ExcelReaderAdapter {
             assets: assets);
         AttachWarningsWhenEmpty(result, chunks, warnings, sourceName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
-        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display);
+        result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
         return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
     }
 
@@ -229,6 +235,7 @@ internal static partial class ExcelReaderAdapter {
         ReaderOptions readerOptions,
         ReaderExcelOptions options,
         IReadOnlyList<string>? legacyWarnings,
+        ISet<string>? unreadSheets,
         CancellationToken cancellationToken) {
         IReadOnlyList<string> sheets = string.IsNullOrWhiteSpace(options.SheetName)
             ? reader.GetSheetNames()
@@ -237,12 +244,15 @@ internal static partial class ExcelReaderAdapter {
         bool firstChunk = true;
         var chunking = new ExcelExtractChunkingOptions {
             MaxChars = readerOptions.MaxChars,
-            MaxTableRows = readerOptions.MaxTableRows
+            MaxTableRows = readerOptions.MaxTableRows,
+            MaxProjectedCells = options.MaxProjectedCells
         };
+        OfficeLimitExceededException? unread = null;
+        bool anyRead = false;
         foreach (string sheet in sheets) {
             ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
             IReadOnlyList<string>? sheetWarnings = worksheet == null ? null : BuildSheetWarnings(worksheet);
-            foreach (ExcelExtractChunk source in reader.ExtractChunks(
+            using IEnumerator<ExcelExtractChunk> rows = reader.ExtractChunks(
                          sheet,
                          options.A1Range,
                          new ExcelExtractionExtensions.ExcelExtractOptions {
@@ -253,7 +263,22 @@ internal static partial class ExcelReaderAdapter {
                          },
                          chunking,
                          sourceName,
-                         cancellationToken)) {
+                         cancellationToken).GetEnumerator();
+            // The limit is checked before the first row, so a worksheet is read whole or not at all.
+            bool hasRows = false;
+            try {
+                hasRows = rows.MoveNext();
+                anyRead = true;
+            } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ExcelExtractChunkingOptions.MaxProjectedCells)) {
+                unread ??= exception;
+                unreadSheets?.Add(sheet);
+                sheetWarnings = Combine(sheetWarnings, new[] {
+                    "The cells of worksheet '" + sheet + "' were not read. They need more cell positions than excel.MaxProjectedCells (" +
+                    options.MaxProjectedCells.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
+                    ") leaves for this workbook. Raise it in the reader options, or select a smaller range." });
+            }
+            for (; hasRows; hasRows = rows.MoveNext()) {
+                ExcelExtractChunk source = rows.Current;
                 ReaderTable[] tables = source.Tables.Select(table => new ReaderTable {
                     Title = table.Title,
                     Columns = table.Columns,
@@ -296,6 +321,7 @@ internal static partial class ExcelReaderAdapter {
                 firstChunk = false;
             }
         }
+        if (unread != null && !anyRead) throw unread;
     }
 
     internal static IReadOnlyList<string>? BuildLegacyWarnings(ExcelDocument document) {

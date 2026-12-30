@@ -65,6 +65,9 @@ public sealed partial class RtfField : IRtfInline {
     [PowerForge.Fluent.NoFluent]
     public RtfFormFieldData? FormFieldData { get; set; }
 
+    /// <summary>Whether a tracked change deleted the whole field when it was read. The runs of the result carry their own state.</summary>
+    internal bool IsDeleted { get; set; }
+
     /// <summary>Creates form-field metadata if it does not already exist and returns it.</summary>
     public RtfFormFieldData GetOrCreateFormFieldData() {
         FormFieldData ??= new RtfFormFieldData();

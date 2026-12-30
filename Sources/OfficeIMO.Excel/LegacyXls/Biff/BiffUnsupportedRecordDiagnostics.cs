@@ -413,6 +413,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x089A: return "MTRSettings";
                 case 0x089B: return "CompressPictures";
                 case 0x089C: return "HeaderFooter";
+                case 0x086B: return "DataLabExtContents";
                 case 0x089D: return "CrtLayout12";
                 case 0x089E: return "CrtMlFrt";
                 case 0x089F: return "CrtMlFrtContinue";
@@ -583,6 +584,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 || type == 0x0852
                 || type == 0x0853
                 || type == 0x0856
+                || type == (ushort)BiffRecordType.DataLabExtContents
                 || type == (ushort)BiffRecordType.CrtLayout12
                 || type == (ushort)BiffRecordType.CrtMlFrt
                 || type == (ushort)BiffRecordType.CrtMlFrtContinue

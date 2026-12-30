@@ -648,7 +648,7 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
         return builder.ToString();
     }
 
-    private static string GetBreakText(RtfBreakKind kind) {
+    internal static string GetBreakText(RtfBreakKind kind) {
         switch (kind) {
             case RtfBreakKind.SoftPage:
             case RtfBreakKind.Page:

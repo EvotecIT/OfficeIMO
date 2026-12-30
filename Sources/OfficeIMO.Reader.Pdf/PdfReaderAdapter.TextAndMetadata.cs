@@ -17,7 +17,7 @@ internal static partial class PdfReaderAdapter {
             : source.Limits.MaxInputBytes;
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
         return source.Snapshot(inputLimit, readerOptions.OpenPassword,
-            includeImagesOverride: lean ? false : null, includeFormWidgetsOverride: lean ? false : null);
+            includeImagesOverride: lean ? false : null);
     }
 
     private static IEnumerable<ReaderChunk> ReadTextAndMetadataChunks(IReadOnlyList<PdfLogicalPage> pages,
@@ -63,7 +63,7 @@ internal static partial class PdfReaderAdapter {
         var metadata = BuildDocumentMetadata(document, source, preflight, applyPageRanges ? pages : null,
             Array.Empty<ReaderTable>(), Array.Empty<OfficeDocumentOcrCandidate>(), pdfOptions, textAndMetadata: true).ToList();
         AddMetadata(metadata, "pdf-projection-images", "pdf.projection", "Images", "not-requested", "coverage");
-        AddMetadata(metadata, "pdf-projection-widgets", "pdf.projection", "LogicalFormWidgets", "not-requested; bounded source field facts and values retained", "coverage");
+        AddMetadata(metadata, "pdf-projection-widgets", "pdf.projection", "LogicalFormWidgets", "filled values included in the text; widgets not projected", "coverage");
         AddCountMetadata(metadata, "pdf-source-form-widget-count", "pdf.form", "SourceWidgetCount", document.Catalog.FormFields.Sum(field => field.Widgets.Count));
         bool assessOcr = pdfOptions.IncludeMixedPageOcrCandidates &&
             (source.HasLeanOcrReviewEvidence || pages.Any(static page => page.IncludesImages));
@@ -72,7 +72,7 @@ internal static partial class PdfReaderAdapter {
                 assessOcr ? "image-placement-review" : "not-assessed", "coverage");
         }
         IReadOnlyList<OfficeDocumentDiagnostic> diagnostics = BuildDocumentDiagnostics(
-            chunks, Array.Empty<OfficeDocumentOcrCandidate>(), preflight);
+            chunks, Array.Empty<OfficeDocumentOcrCandidate>(), preflight, pages, source, inspection is not null);
         if (assessOcr) {
             diagnostics = diagnostics.Concat(BuildLeanOcrDiagnostics(pages, source, pdfOptions, token)).ToArray();
         }

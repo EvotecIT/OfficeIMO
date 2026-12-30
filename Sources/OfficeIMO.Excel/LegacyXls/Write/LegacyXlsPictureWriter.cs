@@ -24,10 +24,25 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (drawings.IsNone) return records;
 
             ExcelChart[] charts = sheet.ClassicCharts.ToArray();
-            var shapes = new LegacyXlsShapeWriter(sheet, images, resources.Fonts, shapeIdBase, records);
+            var shapes = new LegacyXlsShapeWriter(sheet, images, resources.Fonts, shapeIdBase, records, WriteGroupedChart);
             int commentCount = LegacyXlsWriter.Omits(sheet, LegacyXlsWritePreflight.Codes.Comment) ? 0 : ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
                 .Child(OfficeXmlNamespaces.SpreadsheetML, "commentList").Children(OfficeXmlNamespaces.SpreadsheetML, "comment").Count;
             ExcelWorksheetGeometryIndex? geometry = null;
+
+            bool WriteGroupedChart(OfficeXmlNode frame, byte[] anchorRecord, double width, double height, OfficeXmlNode clientData) {
+                if (Array.Find(charts, item => item.DrawingLocation.Frame == frame) is not { } grouped) return false;
+                AddChart(grouped, anchorRecord, isChild: true, width, height, clientData);
+                return true;
+            }
+
+            bool AddChart(ExcelChart chart, byte[] anchorRecord, bool isChild, double width, double height, OfficeXmlNode clientData) {
+                if (WriteChart(sheet, sheetIndex, chart, resources, width, height) is not { Length: > 0 } chartRecords) return false;
+                ReportLostObjectDetails(sheet, chart.DrawingLocation.Frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr"));
+                ushort objectId = checked((ushort)(records.Count + 1));
+                records.Add(new ShapeRecordSet(BuildChartShape(chart, anchorRecord, isChild, shapeIdBase + objectId), BuildObjectPayload(clientData, objectId, isChart: true), chartRecords));
+                return true;
+            }
+
             foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(drawings.Root).Where(ExcelDrawingAnchorGeometry.IsAnchor)
                          .SelectMany(ExcelDrawingMarkup.Children).Where(static child => child.LocalName is not ("from" or "to" or "pos" or "ext" or "clientData"))) {
                 geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
@@ -63,16 +78,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     shapes.Write(shape, shapePart, anchor, bounds.Width, bounds.Height, clientData);
                     continue;
                 }
-                ushort objectId = checked((ushort)(records.Count + 1));
+                byte[] anchorRecord = BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes());
                 if (picture == null) {
-                    if (WriteChart(sheet, sheetIndex, chart!, resources, geometry) is { Length: > 0 } chartRecords) {
-                        ReportLostObjectDetails(sheet, chart!.DrawingLocation.Frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr"));
-                        if (anchor.IsCut) ReportCut(sheet);
-                        records.Add(new ShapeRecordSet(BuildChartShape(chart!, anchor, shapeIdBase + objectId), BuildObjectPayload(clientData, objectId, isChart: true), chartRecords));
-                    }
+                    (_, _, long width, long height) = LegacyXlsShapeAnchor.GetBounds(element, drawings, geometry);
+                    if (AddChart(chart!, anchorRecord, isChild: false, OfficeLength.Emus(width).ToPoints(), OfficeLength.Emus(height).ToPoints(), clientData) && anchor.IsCut) ReportCut(sheet);
                     continue;
                 }
-                if (TryBuildPicture(sheet, picture, images, BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), flags: 0U, shapeIdBase + objectId, out byte[] drawing)) {
+                ushort objectId = checked((ushort)(records.Count + 1));
+                if (TryBuildPicture(sheet, picture, images, anchorRecord, flags: 0U, shapeIdBase + objectId, out byte[] drawing)) {
                     if (anchor.IsCut) ReportCut(sheet);
                     records.Add(new ShapeRecordSet(drawing, BuildObjectPayload(clientData, objectId, isChart: false)));
                 }
@@ -98,11 +111,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static byte[]? WriteChart(ExcelSheet sheet, int sheetIndex, ExcelChart chart, LegacyXlsChartWriter.Resources resources, ExcelWorksheetGeometryIndex geometry) {
+        private static byte[]? WriteChart(ExcelSheet sheet, int sheetIndex, ExcelChart chart, LegacyXlsChartWriter.Resources resources, double width, double height) {
             LegacyXlsFontTable.PaletteState palette = resources.Fonts.SavePalette();
-            OfficeXmlNode frame = chart.DrawingLocation.Frame;
-            (_, _, long width, long height) = LegacyXlsShapeAnchor.GetBounds(frame, chart.DrawingLocation.Drawing, geometry);
-            byte[]? records = LegacyXlsChartWriter.TryWrite(chart, sheetIndex, resources, OfficeLength.Emus(width).ToPoints(), OfficeLength.Emus(height).ToPoints(),
+            byte[]? records = LegacyXlsChartWriter.TryWrite(chart, sheetIndex, resources, width, height,
                 out IReadOnlyList<string> lost, out string? unsupported);
             if (records == null) {
                 resources.Fonts.RestorePalette(palette);
@@ -115,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return records;
         }
 
-        private static byte[] BuildChartShape(ExcelChart chart, LegacyXlsShapeAnchor anchor, uint shapeId) {
+        private static byte[] BuildChartShape(ExcelChart chart, byte[] anchorRecord, bool isChild, uint shapeId) {
             using var table = new MemoryStream();
             using var texts = new MemoryStream();
             ushort count = 0;
@@ -140,9 +151,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             AddText(0x0381, properties.Attribute("descr") is { Length: > 0 } text ? text : properties.Attribute("title"));
             Add(0x03bf, ExcelWorksheetDrawingObjectResolver.IsHiddenDrawing(chart.DrawingLocation.Frame) ? 0x00020002U : 0x00020000U);
             return BuildOfficeArtRecord(0xf004, instance: 0, version: 0x0f, Combine(
-                BuildOfficeArtRecord(0xf00a, instance: 0x00c9, version: 0x02, BuildShapePayload(shapeId, 0x00000a00U)),
+                BuildOfficeArtRecord(0xf00a, instance: 0x00c9, version: 0x02, BuildShapePayload(shapeId, isChild ? 0x00000a02U : 0x00000a00U)),
                 BuildOfficeArtRecord(0xf00b, count, version: 0x03, Combine(table.ToArray(), texts.ToArray())),
-                BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()),
+                anchorRecord,
                 BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>())));
         }
 

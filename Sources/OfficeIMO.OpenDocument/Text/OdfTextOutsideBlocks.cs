@@ -129,7 +129,7 @@ internal static class OdfTextOutsideBlocks {
                         if (HoldsOnlyPlainParagraphs(element)) continue;
                     }
                 } else if (OdfTextTraversal.IsParagraph(element)) {
-                    if (state.Region == Region.Outside && read?.Contains(element) != true) text = OdfTextCodec.Read(element);
+                    if (state.Region == Region.Outside && read?.Contains(element) != true) text = OdfTextCodec.ReadDisplayed(element);
                     next = state.With(Region.Inline, state.Label, state.Kind);
                 } else if (state.Region == Region.Inline && !OdfTextCodec.IsNonVisibleTextElement(element)) {
                     // Paragraph text already includes its spans, fields and text boxes.

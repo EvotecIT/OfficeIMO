@@ -261,7 +261,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             for (int i = 0; i < page.FormWidgets.Count; i++) {
                 PdfLogicalFormWidget widget = page.FormWidgets[i];
                 string name = widget.FieldName ?? widget.FieldType ?? "Field";
-                string value = widget.Value ?? string.Empty;
+                string value = widget.Field.IsPassword ? string.Empty : widget.Value ?? string.Empty;
                 items.Add(new MarkdownItem(widget.Y2, widget.X1, sequence++, "[Form field: " + EscapeInline(name) + (value.Length > 0 ? " = " + EscapeInline(value) : string.Empty) + "]"));
             }
         }

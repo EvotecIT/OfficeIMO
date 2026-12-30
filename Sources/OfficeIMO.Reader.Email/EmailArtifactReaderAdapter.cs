@@ -31,15 +31,17 @@ internal static partial class EmailArtifactReaderAdapter {
             return ReadContentLines(stream, path, extension, readerOptions, options, cancellationToken);
         }
         if (mailboxSource || IsMailbox(extension)) {
-            EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(path, cancellationToken);
+            EmailMailboxLoadOptions mailboxOptions = EffectiveMailboxOptions(options, readerOptions);
+            EmailMailboxReadResult mailbox = new EmailMailboxReader(mailboxOptions).Read(path, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToPathResult(mailbox, path, readerOptions, cancellationToken, computeSourceHash: false,
-                includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         }
-        using EmailReadResult result = new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions)).ReadDocument(path, cancellationToken);
+        EmailLoadOptions messageOptions = EffectiveMessageOptions(options, readerOptions);
+        using EmailReadResult result = new EmailDocumentReader(messageOptions).ReadDocument(path, cancellationToken);
         return EmailReaderProjection.ProjectEmailDocumentsToPathResult(
             new[] { result.Document }, new string?[] { path }, result.Diagnostics, result.Document.Format,
             path, path, readerOptions, cancellationToken, computeSourceHash: false,
-            includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+            messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy);
     }
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken, bool mailboxSource = false) {
@@ -49,15 +51,17 @@ internal static partial class EmailArtifactReaderAdapter {
             return ReadContentLines(stream, logicalName, extension, readerOptions, options, cancellationToken);
         }
         if (mailboxSource || IsMailbox(extension)) {
-            EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(stream, cancellationToken);
+            EmailMailboxLoadOptions mailboxOptions = EffectiveMailboxOptions(options, readerOptions);
+            EmailMailboxReadResult mailbox = new EmailMailboxReader(mailboxOptions).Read(stream, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-                includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                messageOptions: mailboxOptions.LoadOptions, concealedTextPolicy: options.ConcealedTextPolicy);
         }
-        using EmailReadResult result = new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions)).ReadDocument(stream, logicalName, cancellationToken);
+        EmailLoadOptions messageOptions = EffectiveMessageOptions(options, readerOptions);
+        using EmailReadResult result = new EmailDocumentReader(messageOptions).ReadDocument(stream, logicalName, cancellationToken);
         return EmailReaderProjection.ProjectEmailDocumentsToStreamResult(
             new[] { result.Document }, new string?[] { logicalName }, result.Diagnostics, result.Document.Format,
             logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-            includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+            messageOptions: messageOptions, concealedTextPolicy: options.ConcealedTextPolicy);
     }
 
     internal static OfficeDocumentReadResult ReadCalendarDocument(string path, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {

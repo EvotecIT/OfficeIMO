@@ -262,6 +262,7 @@ internal static partial class CsvParser
         var allowEmpty = options.AllowEmptyLines;
         var lineNumber = 1;
         var emittedRecordCount = 0;
+        char[]? delimiters = null;
         var pendingLines = new Queue<CsvLine>();
         var stringCache = CreateStringCache(options);
         using var lineReader = new CsvLineReader(reader, options);
@@ -276,7 +277,7 @@ internal static partial class CsvParser
                 continue;
             }
 
-            if (TrySplitUnquotedRecord(line, delimiter, trim, options.QuotesAreData, out var record))
+            if (options.DetectionSplit is null && TrySplitUnquotedRecord(line, delimiter, trim, options.QuotesAreData, out var record))
             {
                 if (!ShouldSkipCommentRecord(startsWithCommentCharacter, line, options, emittedRecordCount) &&
                     ShouldEmitRecord(record, allowEmpty))
@@ -299,7 +300,11 @@ internal static partial class CsvParser
             string[] fields;
             try
             {
-                if (!TryParseQuotedRecordWithContinuations(lineReader, pendingLines, line, lineSeparator, delimiter, trim, strictQuotes, options, ref lineNumber, out fields))
+                if (options.RecoverStrayQuotes)
+                {
+                    fields = ParseRecordRecoveringStrayQuotes(lineReader, pendingLines, line, lineSeparator, delimiters ??= options.DetectionSplit?.Delimiters ?? new[] { delimiter }, options, ref lineNumber);
+                }
+                else if (!TryParseQuotedRecordWithContinuations(lineReader, pendingLines, line, lineSeparator, delimiter, trim, strictQuotes, options, ref lineNumber, out fields))
                 {
                     throw new CsvParseException("Unterminated quoted field.", lineNumber);
                 }

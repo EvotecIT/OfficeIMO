@@ -23,8 +23,9 @@ internal static partial class EmailReaderProjection {
             ReaderNestedContent.ReserveDecodedInput(attachment.Content?.LongLength ?? Math.Max(0, attachment.Length));
             var document = attachment.EmbeddedDocument!;
             projection = new Projection(attachmentPath, document.Format) {
-                IncludeEmbeddedMessageContent = parent.IncludeEmbeddedMessageContent,
-                ConcealedTextPolicy = parent.ConcealedTextPolicy
+                MessageOptions = parent.MessageOptions,
+                ConcealedTextPolicy = parent.ConcealedTextPolicy,
+                Parts = parent.Parts
             };
             projection.Documents.Add(document);
             projection.MailboxEntries.Add(null);
@@ -142,7 +143,9 @@ internal static partial class EmailReaderProjection {
                 : attachment.OpenContentStream();
             IReadOnlyList<ReaderChunk> nested;
             if (hasHandler) {
-                nested = ReaderNestedContent.ReadDocumentInContainer(stream, readName, attachmentPath, CloneWithoutHashes(options), cancellationToken).Chunks;
+                // The chunks get a position in the message, so they have to be in reading order.
+                nested = OfficeDocumentModelTraversal.OrderChunks(
+                    ReaderNestedContent.ReadDocumentInContainer(stream, readName, attachmentPath, CloneWithoutHashes(options), cancellationToken));
             } else {
                 using (ReaderReadScope.Enter(options, nested: true)) {
                     ReaderNestedContent.ReserveDecodedInput(Encoding.UTF8.GetByteCount(decodedText!));
@@ -178,7 +181,9 @@ internal static partial class EmailReaderProjection {
     private static void AttachmentFailure(Projection projection, ReaderChunk attachmentChunk, string attachmentPath, Exception exception) {
         projection.AttachmentFailed++;
         AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
-            exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
+            exception.InnerException is OfficeLimitExceededException limit
+                ? "The attachment exceeds a read limit: " + limit.Message
+                : exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
     }
 
     private static readonly Regex HtmlMarkup = new("<(?:!|/?[A-Za-z][A-Za-z0-9:-]*(?:[\\s/>]|$))", RegexOptions.CultureInvariant | RegexOptions.Compiled);

@@ -65,6 +65,8 @@ namespace OfficeIMO.Excel {
         /// <summary>The worksheet a worksheet chart is drawn on; null for a chart sheet chart.</summary>
         internal ExcelSheet? HostWorksheet => _drawingHandle?.Sheet;
 
+        internal ExcelDocument Document => _document;
+
         /// <summary>The chart part, for moving the chart to a chart sheet.</summary>
         internal ExcelPartRef ChartPart => ChartPartRef();
 

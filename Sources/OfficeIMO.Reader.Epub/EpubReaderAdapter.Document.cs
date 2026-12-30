@@ -13,7 +13,7 @@ internal static partial class EpubReaderAdapter {
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(epubPath, effective.MaxInputBytes);
         SourceMetadata source = BuildSourceMetadataFromPath(epubPath, effective.ComputeHashes);
-        EpubDocument document = EpubDocument.Load(epubPath, CreateRichOptions(epubOptions), cancellationToken);
+        EpubDocument document = EpubDocument.Load(epubPath, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
         return BuildEpubDocumentResult(document, source, effective, cancellationToken);
     }
 
@@ -27,7 +27,7 @@ internal static partial class EpubReaderAdapter {
         try {
             SourceMetadata source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, effective.ComputeHashes);
             if (parseStream.CanSeek) parseStream.Position = 0;
-            EpubDocument document = EpubDocument.Load(parseStream, CreateRichOptions(epubOptions), cancellationToken);
+            EpubDocument document = EpubDocument.Load(parseStream, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
             return BuildEpubDocumentResult(document, source, effective, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -68,7 +68,7 @@ internal static partial class EpubReaderAdapter {
                     virtualPath,
                     readerOptions,
                     kind != ReaderInputKind.Epub
-                        ? new ReaderHtmlOptions { LoadOptions = CreateChapterConversionOptions(kind) }
+                        ? new ReaderHtmlOptions { LoadOptions = CreateChapterConversionOptions(kind, readerOptions.StrictFormatLimits) }
                         : null,
                     cancellationToken: cancellationToken);
                 foreach (string capability in htmlResult.CapabilitiesUsed) {
@@ -84,6 +84,9 @@ internal static partial class EpubReaderAdapter {
                     diagnostics);
                 string prefix = "epub-chapter-" + (chapterIndex + 1).ToString("D4", CultureInfo.InvariantCulture) + "-";
                 HtmlReaderAdapter.PrefixProjection(prefix, htmlResult, ref tableIndex);
+                int? spineIndex = chapter.Order > 0 ? chapter.Order - 1 : null;
+                HtmlReaderAdapter.ShareHtmlTables(
+                    chunks.Where(chunk => chunk.Location.Path == virtualPath && chunk.Location.SourceBlockIndex == spineIndex), htmlResult.Tables);
                 chapterBlocks.AddRange(htmlResult.Blocks);
                 chapterTables.AddRange(htmlResult.Tables);
                 chapterLinks.AddRange(resolvedLinks);

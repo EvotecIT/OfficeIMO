@@ -67,7 +67,7 @@ public sealed class BookProjectTests {
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
-            .Concat(Enumerable.Range(0, 10_000).Select(index => new EpubNavigationEntry("Section " + index, "EPUB/one.xhtml"))));
+            .Concat(Enumerable.Range(0, 100_000).Select(index => new EpubNavigationEntry("Section " + index, "EPUB/one.xhtml"))));
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => {
@@ -85,7 +85,7 @@ public sealed class BookProjectTests {
         var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         XDocument navigation = publication.GetContentXml("navigation");
-        navigation.Root!.Add(new XComment(new string('x', 5 * 1024 * 1024)));
+        navigation.Root!.Add(new XComment(new string('x', 33 * 1024 * 1024)));
         publication.UpdateResource("navigation", System.Text.Encoding.UTF8.GetBytes(navigation.ToString()));
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.ToBytes();
@@ -110,7 +110,7 @@ public sealed class BookProjectTests {
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation([new("One", "EPUB/one.xhtml"), new("Two", "EPUB/two.xhtml")],
-            Enumerable.Range(1, 10_000).Select(index => new EpubNavigationEntry(index.ToString(), "EPUB/one.xhtml")),
+            Enumerable.Range(1, 100_000).Select(index => new EpubNavigationEntry(index.ToString(), "EPUB/one.xhtml")),
             [new("Start", "EPUB/one.xhtml", semanticType: "bodymatter")]);
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.ToBytes();
@@ -133,15 +133,19 @@ public sealed class BookProjectTests {
         Assert.Equal("Details", toc[1].Label);
     }
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void PreviewUsesSpineIdentityWhenAnEarlierChapterExceedsTheReadBudget(bool selectLargeChapter) {
+    [InlineData(0)]
+    [InlineData(1)]
+    public void PreviewUsesSpineIdentityBesideALongChapter(int chapter) {
         var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("large", "EPUB/large.xhtml", "Large", "<p>Large</p><!--" + new string('x', 5 * 1024 * 1024) + "-->");
         publication.AddChapter("small", "EPUB/small.xhtml", "Small", "<p>Small selected chapter</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        if (selectLargeChapter) Assert.Throws<InvalidDataException>(() => project.PreviewChapter(0));
-        else Assert.NotEmpty(Assert.Single(project.PreviewChapter(1)).Bytes!);
+        var alone = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
+        if (chapter == 0) alone.AddChapter("large", "EPUB/large.xhtml", "Large", "<p>Large</p>");
+        else alone.AddChapter("small", "EPUB/small.xhtml", "Small", "<p>Small selected chapter</p>");
+        byte[] expected = Assert.Single(BookProject.FromEpub(alone.Write().Bytes).PreviewChapter(0)).Bytes!;
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, Assert.Single(project.PreviewChapter(chapter)).Bytes!);
     }
     [Theory]
     [InlineData("{\"Version\":99,\"Diagnostics\":[]}", typeof(NotSupportedException))]

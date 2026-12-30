@@ -126,9 +126,13 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <param name="reference">The range of all stored cells.</param>
+        /// <param name="ct">Cancellation token observed while reading the worksheet.</param>
+        /// <param name="content">Receives the rows whose cells hold more than a style, when the caller needs them.</param>
         private bool TryComputeUsedRangeReferenceFromXml(
             out string reference,
-            CancellationToken ct = default) {
+            CancellationToken ct = default,
+            ExcelContentRows? content = null) {
             ct.ThrowIfCancellationRequested();
             reference = string.Empty;
             try {
@@ -151,6 +155,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     int declaredRowIndex = bounds.BeginRow(ReadXmlReferenceAttribute(reader).Text);
+                    if (declaredRowIndex > 0) content?.NoteStoredRow(declaredRowIndex, declaredRowIndex);
                     coordinates?.BeginRow(reader, declaredRowIndex);
                     if (reader.IsEmptyElement) {
                         coordinates?.EndRow();
@@ -158,6 +163,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     int rowDepth = reader.Depth;
+                    int firstContentColumn = 0, lastContentColumn = 0;
                     bool advanceReader = true;
                     while (advanceReader ? reader.Read() : !reader.EOF) {
                         ct.ThrowIfCancellationRequested();
@@ -176,6 +182,16 @@ namespace OfficeIMO.Excel {
                         bounds.AddCell(cellReference);
                         if (reader.Depth == rowDepth + 1) coordinates?.AddCell(cellReference);
 
+                        if (content != null) {
+                            advanceReader = false;
+                            if (SkipCellAndFindContent(reader)) {
+                                int column = bounds.CellColumn;
+                                if (firstContentColumn == 0 || column < firstContentColumn) firstContentColumn = column;
+                                if (column > lastContentColumn) lastContentColumn = column;
+                            }
+                            continue;
+                        }
+
                         if (!reader.IsEmptyElement) {
                             reader.Skip();
                             advanceReader = false;
@@ -183,6 +199,8 @@ namespace OfficeIMO.Excel {
                     }
 
                     bounds.EndRow();
+                    if (declaredRowIndex <= 0 && bounds.LastRowOfCells > 0) content?.NoteStoredRow(bounds.FirstRowOfCells, bounds.LastRowOfCells);
+                    if (lastContentColumn > 0) content!.Add(bounds.FirstRowOfCells, bounds.LastRowOfCells, firstContentColumn, lastContentColumn);
                     coordinates?.EndRow();
                     // Discovery alone should not retain a sparse coordinate map.
                     // A reader can build it lazily if it later needs those rows.
@@ -394,7 +412,7 @@ namespace OfficeIMO.Excel {
             return ExcelSheet.ComputeSheetDimensionReference(grid);
         }
 
-        private string ComputePackageWorksheetDimension(CancellationToken ct) {
+        private string ComputePackageWorksheetDimension(CancellationToken ct, ExcelContentRows? content = null) {
             int minRow = int.MaxValue, minColumn = int.MaxValue, maxRow = 0, maxColumn = 0;
             int previousRow = 0;
             foreach (var row in WorksheetRoot.Child(SpreadsheetXml, "sheetData").Children(SpreadsheetXml, "row")) {
@@ -402,6 +420,7 @@ namespace OfficeIMO.Excel {
                 uint? declared = ReadDomUnsignedAttribute(row, "r");
                 int rowIndex = declared.HasValue && (declared.Value < 1 || declared.Value > ExcelA1.MaxRows)
                     ? 0 : ResolveRowIndex(row, ref previousRow);
+                if (rowIndex > 0) content?.NoteStoredRow(rowIndex, rowIndex);
                 int ordinal = 0, nextColumn = 1;
                 foreach (var cell in row.Children(SpreadsheetXml, "c")) {
                     ordinal++;
@@ -414,6 +433,7 @@ namespace OfficeIMO.Excel {
                     if (resolvedColumn <= 0) resolvedColumn = string.IsNullOrEmpty(writtenReference) ? nextColumn : ordinal;
                     nextColumn = resolvedColumn + 1;
                     if (resolvedRow < 1 || resolvedRow > ExcelA1.MaxRows || resolvedColumn < 1 || resolvedColumn > ExcelA1.MaxColumns) continue;
+                    if (content != null && HoldsContent(cell)) content.Add(resolvedRow, resolvedRow, resolvedColumn, resolvedColumn);
                     minRow = Math.Min(minRow, resolvedRow);
                     minColumn = Math.Min(minColumn, resolvedColumn);
                     maxRow = Math.Max(maxRow, resolvedRow);

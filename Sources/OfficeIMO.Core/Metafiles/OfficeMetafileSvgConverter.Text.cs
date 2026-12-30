@@ -4,12 +4,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeMetafileSvgConverter {
-    // The characters of the Symbol font by code, 0x20 to 0x7E and 0xA0 to 0xFE. A space marks a code without one.
-    private const string SymbolLow =
-        " !∀#∃%&∋()∗+,−./0123456789:;<=>?≅ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ[∴]⊥_‾αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼";
-    private const string SymbolHigh =
-        "€ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…⏐⎯↵ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓◊〈®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪ 〉∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭";
-
     /// <summary>Decodes text in the code page of the font's character set. A double-byte character takes the advances of both its bytes.</summary>
     private static string DecodeAnsi(byte[] data, int offset, int length, int charset, List<double>? advances = null) {
         if (charset == 2) {
@@ -75,8 +69,7 @@ internal static partial class OfficeMetafileSvgConverter {
         for (int index = 0; index < characters.Length; index++) {
             int code = characters[index] is >= '\uF020' and <= '\uF0FF' ? characters[index] - 0xF000 : characters[index];
             if (symbol) {
-                char known = code is >= 0x20 and <= 0x7E ? SymbolLow[code - 0x20] : code is >= 0xA0 and <= 0xFE ? SymbolHigh[code - 0xA0] : ' ';
-                if (known != ' ' || code == 0x20) characters[index] = known;
+                if (OfficeSymbolFontEncoding.TryGetSymbolCharacter(code, out char known)) characters[index] = known;
             } else if (extra) {
                 characters[index] = code switch {
                     'K' => '…', 'L' => '⋯', 'M' => '⋮', 'O' => '⋱', 'h' => 'ℏ', 'l' => 'ℓ', _ => characters[index]
