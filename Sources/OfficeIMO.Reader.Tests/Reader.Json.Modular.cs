@@ -202,6 +202,13 @@ public sealed class ReaderJsonModularTests {
         }
     }
 
+    [Fact]
+    public void Json5NumbersCountAsWritten() {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("0xFFFFFFFFFF"));
+        ReaderChunk chunk = Assert.Single(JsonReaderAdapter.Read(stream, "a.json5", jsonOptions: new ReaderJsonOptions { MaxScalarLength = 12 }));
+        Assert.Contains("1099511627775", chunk.Text, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("settings.json5", "{\n/*\n# Settings\n*/\nport: 8080\n}", ReaderInputKind.Json)]
     [InlineData("settings.jsonc", "{\n/*\n# Settings\n*/\n\"port\": 8080,\n}", ReaderInputKind.Json)]
@@ -210,7 +217,9 @@ public sealed class ReaderJsonModularTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJsonHandler().AddMarkdownHandler().Build();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
 
-        Assert.All(reader.Enumerate(stream, name, new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }), chunk => Assert.Equal(expected, chunk.Kind));
+        List<ReaderChunk> chunks = reader.Enumerate(stream, name, new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }).ToList();
+        Assert.NotEmpty(chunks);
+        Assert.All(chunks, chunk => Assert.Equal(expected, chunk.Kind));
     }
 
     [Fact]

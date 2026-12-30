@@ -90,8 +90,8 @@ internal static class JsonReaderAdapter {
         bool declaredLines = extension.Equals(".jsonl", StringComparison.OrdinalIgnoreCase) ||
                              extension.Equals(".ndjson", StringComparison.OrdinalIgnoreCase);
         if (JsonSyntaxes.FromPath(extension) == JsonSyntax.Json5) {
-            int values = 0;
-            ReadValue(ToJson(json, options, cancellationToken), "$", rows, ref values, options, cancellationToken);
+            // The limits were applied to the text as written, where a hexadecimal number can be shorter than in JSON.
+            AddRows(ToJson(json, options, cancellationToken), "$", rows, options, cancellationToken);
             return rows;
         }
         if (declaredLines && TryReadLines(json, minimumRecords: 1, keepDamagedFirst: false, rows, options, warnings, cancellationToken)) return rows;
@@ -202,16 +202,20 @@ internal static class JsonReaderAdapter {
         ReaderJsonOptions options, CancellationToken cancellationToken) {
         try {
             EnforceLimits(json, options, ref nodes, cancellationToken);
-            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
-                AllowTrailingCommas = true,
-                CommentHandling = JsonCommentHandling.Skip,
-                MaxDepth = options.MaxDepth
-            });
-            TraverseJson(document.RootElement, path, rows, cancellationToken);
+            AddRows(json, path, rows, options, cancellationToken);
         } catch (InvalidOperationException exception) {
             // The tokenizer accepts strings with invalid UTF-8 or half a surrogate pair, and only decoding them fails.
             throw new JsonException("A string cannot be decoded.", exception);
         }
+    }
+
+    private static void AddRows(ReadOnlyMemory<byte> json, string path, List<StructuredRow> rows, ReaderJsonOptions options, CancellationToken cancellationToken) {
+        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip,
+            MaxDepth = options.MaxDepth
+        });
+        TraverseJson(document.RootElement, path, rows, cancellationToken);
     }
 
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(
