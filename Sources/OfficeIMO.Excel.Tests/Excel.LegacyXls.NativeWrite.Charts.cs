@@ -563,8 +563,13 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         XElement kept = Assert.Single(ReadCharts(document, strict: true, out _));
         foreach (XElement expected in added)
             Assert.Equal(expected.Descendants().Attributes("val").Select(value => value.Value), kept.Element(expected.Name)!.Descendants().Attributes("val").Select(value => value.Value));
+        Assert.Equal(view.Contains("<hPercent"), kept.Descendants(C + "hPercent").Any());
         Assert.All(Values(kept, "shape"), shape => Assert.Equal("coneToMax", shape));
-        if (type is OfficeChartType.Line3D or OfficeChartType.Surface) Assert.Equal(new[] { "Regions", "Sales" }, Titles(kept).OrderBy(title => title));
+        if (type is OfficeChartType.Line3D or OfficeChartType.Surface) {
+            Assert.Equal(new[] { "Regions", "Sales" }, Titles(kept).OrderBy(title => title));
+            // Without a size of its own the title of an axis has the 18 points of drawings, not the size of the chart's text.
+            Assert.Equal("1800", kept.Descendants(C + "serAx").Descendants(A + "rPr").Single().Attribute("sz")!.Value);
+        }
     }
 
     [Fact]

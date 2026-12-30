@@ -1130,7 +1130,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         values[tag] = payload[offset + 4];
                         offset += 6;
                         break;
-                    case 0x03:
+                    case 0x03 when offset + 16 <= payload.Length:
+                        if (BitConverter.ToDouble(payload, offset + 8) is >= 0d and <= short.MaxValue and var number) values[tag] = (int)Math.Round(number);
                         offset += 16;
                         break;
                     case 0x04 when offset + 8 <= payload.Length:

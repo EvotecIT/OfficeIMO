@@ -200,7 +200,7 @@ public sealed partial class ExcelChart {
         int elevation = Named(0x4e) ?? options.ElevationDegrees, perspective = Named(0x4d) ?? options.FieldOfViewDegrees;
         int rotation = Named(0x4f) ?? (pie && group.Kind?.PieFirstAngle is > 0 and ushort first ? first : options.RotationDegrees);
         view.Append(view.NewVal(C, "rotX", Math.Min(Math.Max(elevation, -90), 90)));
-        if (!options.UsesAutomaticScaling && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
+        if (!options.UsesAutomaticScaling && Named(0x65) == null && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
         view.Append(view.NewVal(C, "rotY", (rotation % 360 + 360) % 360));
         if (options.DepthPercent is >= 20 and <= 2000) view.Append(view.NewVal(C, "depthPercent", (int)options.DepthPercent));
         view.Append(view.NewVal(C, "rAngAx", !pie && !isSurface && !options.UsesPerspective));

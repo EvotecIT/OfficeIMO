@@ -31,7 +31,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             double height = view.HeightPercent ?? (isPie ? 100d : EstimateHeight(group, view.SeriesAlongDepth));
             if (!isPie && view.HeightPercent == null) WriteNumberToken(more, 0x65, height);
-            int flags = isPie ? 0 : 0x10 | (view.RightAngles ? 0 : 1) | (group.Kind == "barChart" && !view.SeriesAlongDepth ? 2 : 0) | (view.HeightPercent == null ? 4 : 0);
+            // For bars that lie down at right angles the named height alone says that it is automatic.
+            bool flagsHeight = view.HeightPercent == null && !(isHorizontal && view.RightAngles);
+            int flags = isPie ? 0 : 0x10 | (view.RightAngles ? 0 : 1) | (group.Kind == "barChart" && !view.SeriesAlongDepth ? 2 : 0) | (flagsHeight ? 4 : 0);
             WriteRecord(0x103a, rotation, elevation, perspective, (int)Math.Round(height), (int)Math.Round(view.DepthPercent), (int)Math.Round(view.GapDepthPercent), flags);
             return more;
 

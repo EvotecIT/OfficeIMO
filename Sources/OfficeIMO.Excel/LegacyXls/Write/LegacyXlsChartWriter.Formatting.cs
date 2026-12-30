@@ -343,20 +343,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode[] runs = rich.Descendants(A, "rPr").ToArray();
             if (runs.Length > 1 && runs.Skip(1).Any(run => run.OuterXmlText() != runs[0].OuterXmlText())) Lose("different fonts within one title");
             OfficeXmlNode[] own = runs.Take(1).Concat(rich.Descendants(A, "defRPr").Take(1)).Concat(body.Descendants(A, "defRPr").Take(1)).ToArray();
+            // An axis title of runs that states no defaults takes those of drawings instead of the chart's: 18 points and not bold.
+            bool isPlain = kind == TextKind.AxisTitle && rich.Exists && !rich.Descendants(A, "defRPr").Any();
             OfficeXmlNode shared = _chartSpace.Child(C, "txPr").Descendants(A, "defRPr").FirstOrDefault();
             OfficeXmlNode[] all = own.Concat(new[] { shared }).ToArray();
 
             string? Read(string name) => all.Select(node => node.Attribute(name)).FirstOrDefault(value => value != null);
-            bool? ReadFlag(string name) => all.Select(node => node.BooleanAttribute(name)).FirstOrDefault(value => value != null);
+            bool? ReadFlag(string name) => (isPlain ? own : all).Select(node => node.BooleanAttribute(name)).FirstOrDefault(value => value != null);
             double size = own.Select(node => node.Int64Attribute("sz")).FirstOrDefault(value => value != null) / 100d
-                ?? (shared.Int64Attribute("sz") / 100d is double inherited ? kind == TextKind.ChartTitle ? inherited * 1.2d : inherited : kind == TextKind.ChartTitle ? 18d : 10d);
+                ?? (isPlain ? 18d : shared.Int64Attribute("sz") / 100d is double inherited ? kind == TextKind.ChartTitle ? inherited * 1.2d : inherited : kind == TextKind.ChartTitle ? 18d : 10d);
             string name = all.Select(node => node.Child(A, "latin").Attribute("typeface")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "+mn-lt";
             OfficeXmlNode fill = all.Select(node => node.Child(A, "solidFill")).FirstOrDefault(node => node.Exists);
             ChartColor color = ToChartColor((fill.Exists ? ResolveColor(fill) : null)
                 ?? OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_scheme, "dk1") ?? Black);
             ushort font = _resources.Fonts.GetChartFontIndex(name.StartsWith("+", StringComparison.Ordinal) ? DefaultFontName : name,
                 name.StartsWith("+mj", StringComparison.Ordinal) ? "major" : name.StartsWith("+mn", StringComparison.Ordinal) ? "minor" : null,
-                Math.Max(1d, Math.Min(size, 409d)), color.Index, ReadFlag("b") ?? kind != TextKind.Label, ReadFlag("i") ?? false,
+                Math.Max(1d, Math.Min(size, 409d)), color.Index, ReadFlag("b") ?? (kind != TextKind.Label && !isPlain), ReadFlag("i") ?? false,
                 Read("u") is { } underline and not "none" ? underline == "dbl" ? (byte)2 : (byte)1 : (byte)0, Read("strike") is { } strike and not "noStrike");
 
             // The chart holds counter-clockwise degrees as 0 to 90, clockwise ones as 91 to 180, and stacked letters as 255.
