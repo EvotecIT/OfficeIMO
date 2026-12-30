@@ -82,8 +82,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LeaveBlock();
             End();
             WriteRecord(0x104a, extra.Parent + 1);
-            if (isTrendline) WriteTrendline(extra.Node);
-            else WriteErrorBars(extra);
+            if (isTrendline) {
+                WriteTrendline(extra.Node);
+                OfficeXmlNode series = _series[extra.Parent].Node;
+                OfficeOpenXmlChartLegendEntries entries = _legendEntries ??= OfficeOpenXmlChartLegendEntries.Read(_chart);
+                if (!entries.ListsPoints && entries.HidesTrendline(series, series.Children(C, "trendline").ToList().IndexOf(extra.Node))) WriteRecord(0x1043, 0xffff, 1);
+            } else WriteErrorBars(extra);
             LeaveBlock();
             End();
         }

@@ -305,7 +305,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode scaling = EnsureScaling(axis);
                 ValidateEffectiveAxisScale(scaling, minimum, maximum, logScale, logBase);
                 if (reverseOrder != null) {
-                    ReplaceValChild(scaling, "orientation", reverseOrder.Value ? "maxMin" : "minMax");
+                    OfficeOpenXmlChartLegendEntries.Keep(axis.Ancestor(CNs, "chart"), () => ReplaceValChild(scaling, "orientation", reverseOrder.Value ? "maxMin" : "minMax"));
                 }
                 if (minimum != null) {
                     ReplaceValChild(scaling, "min", minimum.Value);

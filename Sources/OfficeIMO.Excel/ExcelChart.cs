@@ -443,7 +443,7 @@ namespace OfficeIMO.Excel {
                 targetSheet.WriteChartData(data, resolved.StartRow, resolved.StartColumn, includeHeaderRow: resolved.HasHeaderRow, numericCategories: numericCategories, orientation: resolved.Orientation);
             }
 
-            ExcelChartUtils.UpdateChartData(chartPart, data, resolved);
+            OfficeOpenXmlChartLegendEntries.Keep(ChartNode(), () => ExcelChartUtils.UpdateChartData(chartPart, data, resolved));
             _dataRange = resolved;
             Save();
             return this;
@@ -529,10 +529,12 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode existingLegend = chart.Child(C, "legend");
             OfficeXmlNode legend = existingLegend.Exists ? existingLegend : chart.New(C, "legend");
             if (position.HasValue) {
+                var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
                 string token = position.Value.ToOpenXmlToken();
                 OfficeXmlNode legendPosition = legend.Child(C, "legendPos");
                 if (legendPosition.Exists) legendPosition.SetVal(token);
                 else legend.AddOrdered(legend.NewVal(C, "legendPos", token), CLegendView.Order);
+                entries.Renumber(chart);
             }
             if (legend.Child(C, "layout").IsNone) {
                 legend.AddOrdered(legend.New(C, "layout"), CLegendView.Order);

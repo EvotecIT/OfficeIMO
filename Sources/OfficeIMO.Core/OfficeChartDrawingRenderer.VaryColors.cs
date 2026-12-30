@@ -38,7 +38,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static IReadOnlyList<OfficeSeries>? GetPointColoredLegendSeries(OfficeChartSnapshot snapshot) {
         bool listed = !snapshot.Layout.VaryColorsByPoint && snapshot.Layout.ListsPointsInLegend && snapshot.Data.Series.Count == 1;
         OfficeSeries? series = listed ? snapshot.Data.Series[0] : GetPointColoredSeries(snapshot);
-        if (series == null) return null;
+        // Office lists the series itself before its trendline.
+        if (series == null || !listed && series.Trendline != null && IsOfficeChart(snapshot.Layout)) return null;
         var entries = new List<OfficeSeries>(snapshot.Data.Categories.Count);
         IReadOnlyCollection<int>? hidden = snapshot.Layout.HiddenCategoryLegendIndexes;
         for (int i = 0; i < snapshot.Data.Categories.Count && i < series.Values.Count; i++) {

@@ -44,7 +44,9 @@ namespace OfficeIMO.Word {
                 // The legend follows the plot area and precedes c:plotVisOnly; without it the legend goes at the end.
                 OfficeChartXml.SetOrdered(chart, legend, CChartView.Order);
             } else {
+                var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
                 OfficeChartXml.SetOrdered(legend, legend.CreateVal(NsC, "legendPos", position.ToOpenXmlToken()), CLegendView.Order);
+                entries.Renumber(chart);
                 legend.RemoveChildren(NsC, "overlay");
                 OfficeChartXml.SetOrdered(legend, legend.CreateVal(NsC, "overlay", OfficeChartXml.Text(overlay)), CLegendView.Order);
             }

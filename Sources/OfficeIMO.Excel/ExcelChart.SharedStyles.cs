@@ -65,28 +65,12 @@ namespace OfficeIMO.Excel {
                 legend = plotArea.Exists ? plotArea.InsertAfterSelf(legend) : chart.Append(legend);
             }
 
-            bool changed = false;
-            OfficeXmlNode existing;
-            while ((existing = legend.Child(C, "legendEntry")).Exists) {
-                existing.Remove();
-                changed = true;
-            }
-            var trailing = new List<OfficeXmlNode>();
-            for (OfficeXmlNode child = legend.FirstChild; !child.IsNone; child = child.NextSibling) {
-                if (!child.Is(C, "legendPos")) trailing.Add(child);
-            }
-            foreach (OfficeXmlNode child in trailing) child.Remove();
-            bool radial = ChartType == OfficeChartType.Pie || ChartType == OfficeChartType.Doughnut;
-            int entryCount = radial ? (seriesStyles.Count == 0 ? 0 : seriesStyles[0].Values.Count) : seriesLegendVisibility.Count;
-            for (int index = 0; index < entryCount; index++) {
-                if (radial ? !hasHiddenSeries : seriesLegendVisibility[index]) continue;
-                OfficeXmlNode entry = legend.New(C, "legendEntry");
-                entry.With(entry.NewVal(C, "idx", (uint)index), entry.NewVal(C, "delete", true));
-                legend.Append(entry);
-                changed = true;
-            }
-            foreach (OfficeXmlNode child in trailing) legend.Append(child);
-            return changed;
+            if (OfficeOpenXmlChartLegendEntries.Read(chart).ListsPoints)
+                OfficeOpenXmlChartLegendEntries.Write(legend, hasHiddenSeries && seriesStyles.Count > 0
+                    ? Enumerable.Range(0, seriesStyles[0].Values.Count).Select(point => (uint)point) : Array.Empty<uint>());
+            else
+                OfficeOpenXmlChartLegendEntries.Hide(chart, index => index < seriesLegendVisibility.Count && !seriesLegendVisibility[(int)index]);
+            return true;
         }
 
         private static void ApplyAuthoredSeriesStyle(OfficeXmlNode series,

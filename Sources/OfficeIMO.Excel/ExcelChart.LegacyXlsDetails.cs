@@ -233,15 +233,13 @@ public sealed partial class ExcelChart {
     /// <summary>Titles the axis along which the series of a 3-D chart stand behind each other.</summary>
     internal void SetLegacySeriesAxisTitle(string title) => SetAxisTitle(title, OfficeChartAxisGroup.Primary, AxisKind.Series);
 
-    /// <summary>Leaves entries out of the legend.</summary>
-    internal void HideLegacyLegendEntries(IReadOnlyList<ushort> entries) {
-        OfficeXmlNode legend = ChartNode().Child(C, "legend"), previous = legend.Child(C, "legendPos");
-        if (previous.IsNone || entries.Count == 0) return;
-        foreach (ushort index in entries) {
-            OfficeXmlNode entry = legend.New(C, "legendEntry");
-            entry.With(entry.NewVal(C, "idx", (uint)index), entry.NewVal(C, "delete", true));
-            previous = previous.InsertAfterSelf(entry);
-        }
+    /// <summary>Leaves entries out of the legend: points or bands by their number, or series and trendlines by that of the series.</summary>
+    internal void HideLegacyLegendEntries(IReadOnlyList<ushort> points, ISet<int> series, ISet<int> trendlines) {
+        OfficeXmlNode chart = ChartNode(), legend = chart.Child(C, "legend");
+        if (legend.IsNone || points.Count + series.Count + trendlines.Count == 0) return;
+        var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
+        if (entries.ListsPoints || entries.ListsBands) OfficeOpenXmlChartLegendEntries.Write(legend, points.Select(point => (uint)point));
+        else OfficeOpenXmlChartLegendEntries.Hide(chart, index => series.Contains((int)index), index => trendlines.Contains((int)index));
         Save();
     }
 

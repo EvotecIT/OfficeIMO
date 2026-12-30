@@ -417,15 +417,11 @@ namespace OfficeIMO.PowerPoint {
             OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area,
             double bubbleScalePercent = 100D, bool forDataUpdate = false,
             OfficeXmlNode colorScheme = default, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null, IOfficeChartPart? chartPart = null) {
-            HashSet<uint> hiddenLegendSeries = GetHiddenLegendSeriesIndexes(chart);
+            var legendEntries = OfficeOpenXmlChartLegendEntries.Read(chart);
             bool hasLegend = chart.Child(CNs, "legend").Exists;
             for (int seriesIndex = 0; seriesIndex < data.Series.Count; seriesIndex++) {
                 PowerPointChartSeries series = data.Series[seriesIndex];
-                uint sourceIndex = series.SourceIndex ?? (uint)seriesIndex;
-                uint legendIndex = kind is PowerPointChartSnapshotKind.Pie or PowerPointChartSnapshotKind.Doughnut
-                    ? sourceIndex : (uint)seriesIndex;
-                series.ShowInLegend = hasLegend &&
-                    !hiddenLegendSeries.Contains(legendIndex);
+                series.ShowInLegend = hasLegend && !legendEntries.HidesSeries(series.SourceIndex ?? (uint)seriesIndex);
             }
 
             OfficeChartStyle style = ReadSharedTextStyle(chart) ?? OfficeChartStyle.Default;

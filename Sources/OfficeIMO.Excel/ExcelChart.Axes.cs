@@ -439,7 +439,7 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode scaling = EnsureScaling(axis);
-            ReplaceChild(scaling, scaling.NewVal(C, "orientation", reverseOrder ? "maxMin" : "minMax"));
+            OfficeOpenXmlChartLegendEntries.Keep(ChartNode(), () => ReplaceChild(scaling, scaling.NewVal(C, "orientation", reverseOrder ? "maxMin" : "minMax")));
             Save();
             return this;
         }

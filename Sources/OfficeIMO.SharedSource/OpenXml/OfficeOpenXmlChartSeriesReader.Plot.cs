@@ -102,15 +102,9 @@ namespace OfficeIMO.OpenXml.Internal {
             if (series.Where(item => item.SourceOrder.HasValue).GroupBy(item => item.SourceOrder).Any(group => group.Count() > 1)) return null;
             series = series.OrderBy(item => item.SourceOrder ?? uint.MaxValue).ToList();
             var legend = chart.Child(NsC, "legend");
-            var hidden = new HashSet<uint>(legend.Children(NsC, "legendEntry").ToList()
-                .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
-                .Select(entry => entry.Child(NsC, "idx").UIntVal())
-                .Where(value => value.HasValue).Select(value => value!.Value));
-            bool categoryLegend = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut ||
-                OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
-            series = series.Select((item, index) => new Series(item.SourceIndex,
-                item.Data with { ShowInLegend = !legend.IsNone && (categoryLegend ||
-                    !hidden.Contains((uint)index)) }, item.UnsupportedAppearance, item.SourceOrder,
+            var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
+            series = series.Select(item => new Series(item.SourceIndex,
+                item.Data with { ShowInLegend = !legend.IsNone && !entries.HidesSeries(item.SourceIndex) }, item.UnsupportedAppearance, item.SourceOrder,
                 item.HasAutomaticColor)).ToList();
             var result = new Result(categories, series) { Visibility = visibility };
 

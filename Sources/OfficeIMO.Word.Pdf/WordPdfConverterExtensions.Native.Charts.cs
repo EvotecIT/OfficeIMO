@@ -369,7 +369,7 @@ namespace OfficeIMO.Word.Pdf {
             var categoryList = new List<string>();
             bool isScatter = chartKind == OfficeChartType.Scatter;
             bool varyColorsByPoint = !isScatter && !IsNativeWordPieLikeChart(chartKind) && IsNativeWordChartVaryColorsEnabled(chartElement);
-            HashSet<uint> hiddenLegendIndexes = GetNativeWordHiddenLegendIndexes(chart);
+            var legendEntries = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartLegendEntries.Read(chart);
             var automaticColors = new OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext();
 
             int seriesIndex = 0;
@@ -447,7 +447,7 @@ namespace OfficeIMO.Word.Pdf {
                     Color = seriesColor,
                     PointColors = pointColors,
                     ShowMarkers = showMarkers,
-                    ShowInLegend = !hiddenLegendIndexes.Contains((uint)originalSeriesIndex),
+                    ShowInLegend = !legendEntries.HidesSeries(seriesElement.Child(C, "idx").UIntVal() ?? 0U),
                     ConnectLine = connectLine,
                     MarkerSize = GetNativeWordChartMarkerSize(seriesElement, chartElement, chartKind),
                     MarkerShape = GetNativeWordChartMarkerShape(seriesElement, chartElement, chartKind),
@@ -509,23 +509,6 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeWordChartVaryColorsDisabled(OfficeXmlNode chartElement) {
             string? value = chartElement.Child(C, "varyColors").Attr("val");
             return value != null && ParseNativeWordChartBoolean(value) == false;
-        }
-
-        private static HashSet<uint> GetNativeWordHiddenLegendIndexes(OfficeXmlNode chart) {
-            var indexes = new HashSet<uint>();
-            OfficeXmlNode legend = chart.Child(C, "legend");
-            if (legend.IsNone) {
-                return indexes;
-            }
-
-            foreach (OfficeXmlNode entry in legend.Children(C, "legendEntry")) {
-                uint? index = GetNativeWordChartIndex(entry);
-                if (index.HasValue && IsNativeWordChartBooleanOn(entry.Child(C, "delete"))) {
-                    indexes.Add(index.Value);
-                }
-            }
-
-            return indexes;
         }
 
         private static IReadOnlyList<OfficeColor?> CreateNativeWordChartVaryPointColors(OfficeXmlNode chart, int valueCount, OfficeXmlNode scheme) {
@@ -1118,13 +1101,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             string? separator = labels.IsNone ? null : labels.Child(C, "separator") is { IsNone: false } separatorElement ? separatorElement.InnerText : null;
-            HashSet<uint> hiddenLegendIndexes = GetNativeWordHiddenLegendIndexes(chart);
-            int[]? hiddenCategoryLegendIndexes = IsNativeWordPieLikeChart(chartKind) && hiddenLegendIndexes.Count > 0
-                ? hiddenLegendIndexes
-                    .Where(index => index <= int.MaxValue)
-                    .Select(index => (int)index)
-                    .ToArray()
-                : null;
+            int[]? hiddenCategoryLegendIndexes = IsNativeWordPieLikeChart(chartKind)
+                ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(chart) : null;
             var layout = new OfficeChartLayout() {
                 MaxCategoryAxisLabels = OfficeChartValues.Or(maximumCategoryAxisLabels, OfficeChartLayout.Default.MaxCategoryAxisLabels),
                 MaxHorizontalCategoryAxisLabels = OfficeChartValues.Or(maximumHorizontalCategoryAxisLabels, OfficeChartLayout.Default.MaxHorizontalCategoryAxisLabels),

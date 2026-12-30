@@ -140,17 +140,6 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode GetChartThemeFontScheme() => PowerPointChartPart.HostScheme(OwnerPartRef, "fontScheme");
 
-        private static HashSet<uint> GetHiddenLegendSeriesIndexes(OfficeXmlNode chart) {
-            var result = new HashSet<uint>();
-            foreach (OfficeXmlNode entry in chart.Child(CNs, "legend").Children(CNs, "legendEntry")) {
-                if (IsOn(entry.Child(CNs, "delete")) &&
-                    entry.Child(CNs, "idx").UIntVal() is uint seriesIndex) {
-                    result.Add(seriesIndex);
-                }
-            }
-            return result;
-        }
-
         private static OfficeChartType MapKind(PowerPointChartSnapshotKind kind) =>
             PowerPointChartSnapshotMapper.MapKind(kind);
     }

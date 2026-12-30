@@ -148,7 +148,9 @@ namespace OfficeIMO.PowerPoint {
             if (legendPosition.IsNone) {
                 legendPosition = legend.AddOrdered(CNs, "legendPos", CLegendView.Order);
             }
+            var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
             legendPosition.SetAttribute("val", position.ToOpenXmlToken());
+            entries.Renumber(chart);
             if (legend.Child(CNs, "layout").IsNone) {
                 legend.AddOrdered(CNs, "layout", CLegendView.Order);
             }
