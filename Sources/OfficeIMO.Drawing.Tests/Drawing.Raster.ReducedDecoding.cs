@@ -94,6 +94,29 @@ public sealed class DrawingRasterReducedDecodingTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(3300, 1100));
     }
 
+    [Theory]
+    [InlineData(3600, 6, 1D)]
+    [InlineData(6000, 2, .5D)]
+    public void SeveralPhotosOnOnePage_AreAllDrawn(int side, int count, double opacity) {
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
+        var drawing = new OfficeDrawing(count * 100, 100);
+        for (int index = 0; index < count; index++) {
+            drawing.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(index * 100, 0, 100, 100)),
+                new OfficeDrawingImageOptions { Opacity = opacity });
+        }
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+            Background = OfficeColor.White, DiagnosticSink = diagnostics
+        });
+        for (int index = 0; index < count; index++) {
+            OfficeColor pixel = raster.GetPixel(index * 100 + 50, 50);
+            Assert.Equal(255, pixel.R);
+            Assert.InRange(pixel.G, opacity < 1D ? 126 : 0, opacity < 1D ? 129 : 0);
+        }
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public void ImageOverALimitSetByTheCaller_IsLeftOutAndReported() {
         var drawing = new OfficeDrawing(16, 16);

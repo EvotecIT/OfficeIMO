@@ -39,6 +39,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.TransformedTextBudget,
                 canvas.ImageCache,
                 maximumRasterPixels,
+                pattern.Opacity < 1D,
                 cancellationToken,
                 out OfficeRasterImage? image, out bool reduced) ||
             image == null) {
@@ -57,8 +58,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             // bilinear filtering, matching the continuous vector-pattern route.
             canvas.DrawAffineImage(image, new OfficeTransform(tile.Width / image.Width, 0D, 0D,
                 tile.Height / image.Height, tile.X, tile.Y), 1D, interpolate: true, antialiasBoundary: false);
-            if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, sourcePixels);
+            ReleaseImage(canvas.TransformedTextBudget, sourcePixels, reduced, (long)image.Width * image.Height);
         }
-        if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, consumedPixels);
+        ReleaseImage(canvas.TransformedTextBudget, consumedPixels, reduced);
     }
 }
