@@ -32,7 +32,10 @@ namespace OfficeIMO.Excel {
                     style.ShowMarkers ? MapMarkerStyle(style.MarkerShape) : OfficeChartMarkerShape.None,
                     style.MarkerSize.HasValue ? OfficeChartStyleBounds.ClampNativeMarkerSize(style.MarkerSize.Value) : (OfficeLength?)null,
                     style.ShowMarkers && style.SeriesColorArgb != null ? GetAuthoredColor(authored?.Color, style.SeriesColorArgb) : (OfficeColor?)null,
-                    style.ShowMarkers && style.MarkerOutlineColorArgb != null ? GetAuthoredColor(authored?.MarkerOutlineColor, style.MarkerOutlineColorArgb) : (OfficeColor?)null,
+                    !style.ShowMarkers ? (OfficeColor?)null
+                        : style.MarkerOutlineColorArgb != null ? GetAuthoredColor(authored?.MarkerOutlineColor, style.MarkerOutlineColorArgb)
+                        // The outline of a chart style has the color of the series, so it changes with it.
+                        : style.SeriesColorArgb != null && marker.Child(C, "spPr").Child(A, "ln").Exists ? GetAuthoredColor(authored?.Color, style.SeriesColorArgb) : (OfficeColor?)null,
                     style.ShowMarkers ? style.MarkerOutlineWidth : null));
             }
 

@@ -1,0 +1,116 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
+using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>
+/// Excel opens a chart as one of its style only when the chart stores the complete formatting of the style. Leaving out
+/// one empty effect list is enough for it to use the old style 2.
+/// </summary>
+public sealed class ExcelChartStyleFormattingTests {
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    [InlineData(OfficeChartType.BarStacked, false)]
+    [InlineData(OfficeChartType.Line, true)]
+    [InlineData(OfficeChartType.Area, false)]
+    [InlineData(OfficeChartType.Scatter, true)]
+    [InlineData(OfficeChartType.Radar, false)]
+    [InlineData(OfficeChartType.Pie, true)]
+    [InlineData(OfficeChartType.Doughnut, false)]
+    [InlineData(OfficeChartType.Column3DClustered, false)]
+    public void APresetWritesAllFormattingOfItsStyle(OfficeChartType type, bool appliedLater) {
+        C.ChartSpace space = Save(chart => { if (appliedLater) chart.ApplyStylePreset(); }, type, preset: !appliedLater);
+        C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
+        C.Title title = space.Descendants<C.Title>().Single();
+        C.Legend legend = space.Descendants<C.Legend>().Single();
+        OpenXmlElement[] axes = plot.Elements().Where(element => element is C.CategoryAxis or C.ValueAxis).ToArray();
+        bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
+        OpenXmlElement[] drawn = slices ? plot.Descendants<C.DataPoint>().ToArray<OpenXmlElement>()
+            : plot.Descendants().Where(element => element.LocalName == "ser").ToArray();
+
+        Assert.Equal(slices ? 3 : 2, drawn.Length);
+        Assert.Equal(slices ? 0 : 2, axes.Length);
+        foreach (OpenXmlElement element in new OpenXmlElement[] { space, plot, title, legend }.Concat(axes).Concat(drawn).Concat(plot.Descendants<C.MajorGridlines>())) {
+            OpenXmlElement shape = Assert.Single(element.ChildElements, child => child.LocalName == "spPr");
+            Assert.Single(shape.Elements<A.EffectList>());
+            Assert.Single(shape.Elements<A.Outline>());
+        }
+        Assert.Equal(new[] { "accent1", "accent2" }, drawn.Take(2).Select(element => element.Descendants<A.SchemeColor>().First().Val!.InnerText));
+        // The text sizes of Excel; Word and PowerPoint have larger ones.
+        Assert.Equal(1400, Assert.Single(title.Descendants<A.DefaultRunProperties>()).FontSize!.Value);
+        Assert.All(axes.Append(legend), element => Assert.Equal(900, Assert.Single(element.Elements<C.TextProperties>()).Descendants<A.DefaultRunProperties>().Single().FontSize!.Value));
+        Assert.All(axes, axis => Assert.Equal(-60000000, axis.Elements<C.TextProperties>().Single().BodyProperties!.Rotation!.Value));
+    }
+
+    [Fact]
+    public void FormattingOfTheCallerStaysWhenAPresetIsApplied() {
+        OfficeColor red = OfficeColor.FromRgb(192, 0, 0);
+        void Format(ExcelChart chart) {
+            chart.SetSeriesFillColor(0, red);
+            chart.ChartAreaStyle(fillColor: OfficeColor.FromRgb(255, 242, 204));
+            chart.TitleTextStyle(fontSize: OfficeLength.Points(20)).LegendTextStyle(fontSize: OfficeLength.Points(12));
+        }
+
+        foreach (C.ChartSpace space in new[] {
+            Save(chart => { Format(chart); chart.ApplyStylePreset(); }, OfficeChartType.ColumnClustered, preset: false),
+            Save(Format, OfficeChartType.ColumnClustered, preset: true)
+        }) {
+            C.BarChartSeries[] series = space.Descendants<C.BarChartSeries>().ToArray();
+            Assert.Equal("C00000", series[0].ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+            Assert.Equal(A.SchemeColorValues.Accent2, series[1].ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.Value);
+            Assert.Equal("FFF2CC", space.GetFirstChild<C.ShapeProperties>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+            Assert.Equal(2000, space.Descendants<C.Title>().Single().Descendants<A.RunProperties>().Single().FontSize!.Value);
+            Assert.Equal(1200, space.Descendants<C.Legend>().Single().Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+        }
+    }
+
+    [Fact]
+    public void WhatIsAddedToAStyledChartGetsItsStyle() {
+        C.ChartSpace space = Save(chart => {
+            chart.UpdateData(Data(3));
+            chart.Title("Renamed").ValueAxisTitle("Orders").ValueAxisGridlines(showMajor: true, showMinor: true);
+            chart.SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true });
+        }, OfficeChartType.ColumnClustered, preset: true);
+
+        Assert.Equal(new[] { "accent1", "accent2", "accent3" }, space.Descendants<C.BarChartSeries>()
+            .Select(series => series.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+        C.ValueAxis axis = space.Descendants<C.ValueAxis>().Single();
+        Assert.Equal(-5400000, axis.GetFirstChild<C.Title>()!.Descendants<A.BodyProperties>().Single().Rotation!.Value);
+        Assert.Equal(1000, axis.GetFirstChild<C.Title>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+        Assert.Single(axis.MinorGridlines!.ChartShapeProperties!.Elements<A.EffectList>());
+        C.Title title = space.GetFirstChild<C.Chart>()!.Title!;
+        Assert.Equal(A.TextAnchoringTypeValues.Center, title.Descendants<A.BodyProperties>().Single().Anchor!.Value);
+        Assert.Equal(900, space.Descendants<C.BarChartSeries>().First().GetFirstChild<C.DataLabels>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+    }
+
+    [Fact]
+    public void AChartWithoutAPresetKeepsItsLook() {
+        C.ChartSpace space = Save(_ => { }, OfficeChartType.ColumnClustered, preset: false);
+
+        Assert.Empty(space.Descendants<A.EffectList>());
+        Assert.All(space.Descendants<C.BarChartSeries>(), series => Assert.Null(series.ChartShapeProperties));
+    }
+
+    private static OfficeChartData Data(int series) => new(new[] { "1", "2", "3" },
+        Enumerable.Range(1, series).Select(index => new OfficeSeries("Series " + index, new[] { index * 2D, index * 3D, index + 4D })).ToArray());
+
+    private static C.ChartSpace Save(Action<ExcelChart> edit, OfficeChartType type, bool preset) {
+        using var document = ExcelDocument.Create();
+        if (preset) document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
+        edit(document.AddSheet("Results").AddChart(type, Data(type is OfficeChartType.Pie or OfficeChartType.Doughnut ? 1 : 2),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Results" }));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(saved).Select(error => error.Path?.XPath + ": " + error.Description));
+        return (C.ChartSpace)saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!.CloneNode(true);
+    }
+}

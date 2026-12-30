@@ -620,6 +620,7 @@ namespace OfficeIMO.Excel {
 
             axis.RemoveChildren(C, "title");
             InsertAxisTitle(axis, CreateAxisTitle(axis, title));
+            ExcelChartStyleWriter.Format(ChartPartRef(), axis.Child(C, "title"));
             Save();
             return this;
         }
@@ -722,7 +723,10 @@ namespace OfficeIMO.Excel {
                 return this;
             }
 
+            bool hadMajor = axis.Child(C, "majorGridlines").Exists, hadMinor = axis.Child(C, "minorGridlines").Exists;
             ApplyGridlines(axis, showMajor, showMinor, lineColor, lineWidth);
+            if (!hadMajor) ExcelChartStyleWriter.Format(ChartPartRef(), axis.Child(C, "majorGridlines"));
+            if (!hadMinor) ExcelChartStyleWriter.Format(ChartPartRef(), axis.Child(C, "minorGridlines"));
             Save();
             return this;
         }

@@ -460,7 +460,9 @@ namespace OfficeIMO.Excel {
                 targetSheet.WriteChartData(data, resolved.StartRow, resolved.StartColumn, includeHeaderRow: resolved.HasHeaderRow, numericCategories: numericCategories, orientation: resolved.Orientation);
             }
 
+            HashSet<string> formatted = ExcelChartStyleWriter.SeriesIndexes(chartPart);
             ExcelChartUtils.UpdateChartData(chartPart, data, resolved);
+            ExcelChartStyleWriter.FormatAddedSeries(chartPart, formatted);
             _dataRange = resolved;
             Save();
             return this;
@@ -489,10 +491,9 @@ namespace OfficeIMO.Excel {
             chartTitle.RemoveChildren(C, "overlay");
             chartTitle.AddOrdered(chartTitle.NewVal(C, "overlay", false), CTitleView.Order);
 
-            if (existingTitle.IsNone) {
-                OfficeOpenXmlChartThemeWriter.ApplyTitle(chartTitle, OfficeTheme.Default, fixedColors: true);
-                chart.InsertBefore(chartTitle, chart.FirstChild);
-            }
+            if (existingTitle.IsNone) chart.InsertBefore(chartTitle, chart.FirstChild);
+            if (!ExcelChartStyleWriter.Format(ChartPartRef(), chart.Child(C, "title")) && existingTitle.IsNone)
+                OfficeOpenXmlChartThemeWriter.ApplyTitle(chart.Child(C, "title"), OfficeTheme.Default, fixedColors: true);
 
             Save();
             return this;
@@ -566,6 +567,7 @@ namespace OfficeIMO.Excel {
                 } else {
                     chart.Append(legend);
                 }
+                ExcelChartStyleWriter.Format(ChartPartRef(), chart.Child(C, "legend"));
             }
 
             Save();
