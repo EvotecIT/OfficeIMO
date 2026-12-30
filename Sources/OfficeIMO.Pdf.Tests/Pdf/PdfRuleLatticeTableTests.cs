@@ -152,6 +152,8 @@ public sealed partial class PdfRuleLatticeTableTests {
         PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
         Assert.Contains(table.Evidence, evidence => evidence.Code == "table-ruling-lattice");
         Assert.Equal(labels, table.Rows.Select(row => row.ToArray()));
+        // A sentence over the values names no column.
+        Assert.Equal(hasColumnLabels, PdfLogicalTableAnalysis.Analyze(table).HasHeaderRow);
     }
 
     [Theory]

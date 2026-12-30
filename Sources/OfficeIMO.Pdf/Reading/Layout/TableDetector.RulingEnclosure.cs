@@ -13,8 +13,8 @@ internal static partial class TableDetector {
         List<PdfTextSpan>?[] cells, bool inSeries, PdfUnderstandingPageContext context, out bool separateBoxes) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         LatticeSide[] uprights = MeasureUprights(x, y, verticals, context), levels = MeasureLevels(x, y, horizontals, context);
-        if (y[0] >= context.Height * (1D - PageEdgeShare)) CloseCutRow(levels, 0, rowCount, columnCount);
-        if (y[rowCount] <= context.Height * PageEdgeShare) CloseCutRow(levels, rowCount * columnCount, rowCount, columnCount);
+        CloseCutRow(levels, 0, rowCount, columnCount);
+        CloseCutRow(levels, rowCount * columnCount, rowCount, columnCount);
         int[] regions = FindDrawnCells(uprights, levels, rowCount, columnCount, context);
         separateBoxes = false;
         if (!ClosesFilledCells(regions, uprights, levels, cells, rowCount, columnCount, context)) return null;
@@ -72,12 +72,13 @@ internal static partial class TableDetector {
             MergedCell region = entry.Value;
             if (region.Cells.Count == 1 && region.Cells[0] == entry.Key) continue;
             int top = entry.Key / columnCount, left = entry.Key % columnCount;
+            bool stacked = region.Cells.Count > 1 && FollowsNeighbouringRows(entry.Key, region.Cells);
             foreach (int cell in region.Cells) {
                 int column = left;
                 for (int boundary = left + 1; boundary <= cell % columnCount; boundary++) {
                     if (!region.Crossed[boundary] && (region.Apart[boundary] || region.Close[boundary] && parts[boundary])) column = boundary;
                 }
-                int target = top * columnCount + column;
+                int target = (stacked ? cell / columnCount : top) * columnCount + column;
                 if (target == cell) continue;
                 if (cells[target] is { } joined) joined.AddRange(cells[cell]!);
                 else cells[target] = cells[cell];
@@ -123,6 +124,29 @@ internal static partial class TableDetector {
                 }
                 first = last;
             }
+        }
+
+        // Every value is one line, on the line its own row starts with and too far from the next one to be a paragraph.
+        bool FollowsNeighbouringRows(int region, List<int> members) {
+            int previousRow = members[0] / columnCount;
+            if (members[members.Count - 1] / columnCount == previousRow) return false;
+            double previous = double.MaxValue;
+            foreach (int cell in members) {
+                double line = cells[cell]!.Max(static run => run.Y);
+                if (line - cells[cell]!.Min(static run => run.Y) > LatticeBaselineTolerance ||
+                    cell / columnCount != previousRow && previous - line <= cells[cell]!.Max(static run => run.FontSize) * MaximumParagraphLeading) return false;
+                previousRow = cell / columnCount;
+                previous = line;
+                bool beside = false;
+                int start = cell / columnCount * columnCount;
+                for (int other = start; other < start + columnCount && !beside; other++) {
+                    context.ConsumeWork();
+                    if (regions[other] == region || cells[other] is not { } runs) continue;
+                    beside = Math.Abs(runs.Max(static run => run.Y) - line) <= LatticeBaselineTolerance;
+                }
+                if (!beside) return false;
+            }
+            return true;
         }
     }
 
@@ -291,8 +315,6 @@ internal static partial class TableDetector {
     private const int MinimumRowsOfForm = 5;
     // A title block in the corner of a page frame divides less of it than this.
     private const double MinimumDividedShare = 0.25D;
-    // The top or bottom of the page where a table goes over to the page beside it.
-    private const double PageEdgeShare = 0.2D;
 
     /// <summary>The left side of every cell and the right side of the last one, row by row.</summary>
     private static LatticeSide[] MeasureUprights(double[] x, double[] y, List<PdfTableRuling> verticals, PdfUnderstandingPageContext context) {
