@@ -14,7 +14,7 @@ internal static partial class PdfReaderAdapter {
             int selectionIndex = GetPageSelectionIndex(source, pageIndex);
             int pageNumber = page.PageNumber;
             string idPrefix = "pdf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture);
-            IReadOnlyList<(int ImageIndex, PdfImagePlacement Placement)> tiles = FindScanTiles(page, options, cancellationToken);
+            IReadOnlyList<(int ImageIndex, PdfImagePlacement Placement)> tiles = FindScanTiles(page, cancellationToken);
             if (tiles.Count > 0) {
                 for (int tile = 0; tile < tiles.Count; tile++) {
                     PdfImagePlacement placement = tiles[tile].Placement;
@@ -64,15 +64,14 @@ internal static partial class PdfReaderAdapter {
     }
 
     /// <summary>
-    /// Finds the images of a page that was scanned as several of them, in reading order. Each is recognized on its own, so
-    /// strips too thin to hold a line of text are left to page recognition.
+    /// Finds the images of a page that was scanned as several of them, in reading order. Each is recognized on its own, so a
+    /// page made mostly of strips too thin for that is left to page recognition. Otherwise the thin remainder of a scan is
+    /// included, and only images too small to hold text are not.
     /// </summary>
     private static IReadOnlyList<(int ImageIndex, PdfImagePlacement Placement)> FindScanTiles(PdfLogicalPage page,
-        ReaderPdfOptions options, CancellationToken cancellationToken) {
-        const double minimumTileSide = 36D;
+        CancellationToken cancellationToken) {
+        const double minimumTileSide = 36D, minimumTextHeight = 8D;
         if (page.Images.Count < 2) return Array.Empty<(int, PdfImagePlacement)>();
-        bool hasText = page.TextBlocks.Any(static block => !string.IsNullOrWhiteSpace(block.Text));
-        double minimumArea = hasText ? options.MinMixedPageImageAreaRatio * page.Width * page.Height : 0D;
         double visibleArea = 0D, tileArea = 0D;
         var tiles = new List<(int, PdfImagePlacement)>();
         var seen = new HashSet<int>();
@@ -86,8 +85,8 @@ internal static partial class PdfReaderAdapter {
             double area = width * height;
             if (!(area > 0D)) continue;
             visibleArea += area;
-            if (Math.Min(width, height) < minimumTileSide || area < minimumArea) continue;
-            tileArea += area;
+            if (Math.Max(width, height) < minimumTileSide || Math.Min(width, height) < minimumTextHeight) continue;
+            if (Math.Min(width, height) >= minimumTileSide) tileArea += area;
             tiles.Add((item.SourceIndex, placement));
         }
         return tileArea * 2D >= visibleArea ? tiles : Array.Empty<(int, PdfImagePlacement)>();

@@ -44,14 +44,32 @@ internal static class MimeSmimeExtractor {
 
     /// <summary>
     /// Reads the message inside an opaque signature. The signature is not verified, and encrypted or detached
-    /// content returns null.
+    /// content returns null. The content is read into memory with the limits and policy of <paramref name="options"/>.
     /// </summary>
-    internal static EmailDocument? TryReadUnverifiedSignedContent(EmailDocument document, List<EmailDiagnostic> diagnostics) {
+    internal static EmailDocument? TryReadUnverifiedSignedContent(EmailDocument document, EmailLoadOptions options,
+        List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         if (document.Protection.Kind != EmailProtectionKind.SmimeOpaque) return null;
-        EmailLoadOptions options = EmailLoadOptions.Defaults;
-        if (!TryExtract(document, options.MaxInputBytes, options.MaxInputBytes, diagnostics, out ExtractedSmimePayload? payload)) return null;
-        return ProtectedMimeContent.TryParse(TryReadEncapsulatedContent(payload!.EncodedCms), options, diagnostics,
-            "EMAIL_SMIME_CONTENT_PARSE_FAILED", "message/protection/signed-content");
+        EmailLoadOptions inner = options.Clone();
+        // A signature inside this one is read from the content's own bytes, and the result must outlive its reader.
+        inner.SourceStaysInStore = false;
+        inner.ContentStorage = EmailReadContentStorage.Memory;
+        inner.SourceName = null;
+        inner.OnReport = null;
+        ExtractedSmimePayload? payload;
+        try {
+            if (!TryExtract(document, inner.MaxInputBytes, inner.MaxInputBytes, diagnostics, out payload)) return null;
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_SMIME_PAYLOAD_UNAVAILABLE",
+                "The signed content was not read: " + exception.Message, OfficeDiagnosticSeverity.Warning, "message/protection"));
+            return null;
+        }
+        if (payload!.EncodedCms.Length == 0) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_SMIME_PAYLOAD_UNAVAILABLE",
+                "The signed content was not read because attachment content is not loaded.", OfficeDiagnosticSeverity.Warning, "message/protection"));
+            return null;
+        }
+        return ProtectedMimeContent.TryParse(TryReadEncapsulatedContent(payload.EncodedCms), inner, diagnostics,
+            "EMAIL_SMIME_CONTENT_PARSE_FAILED", "message/protection/signed-content", cancellationToken);
     }
 
     /// <summary>Returns the data a CMS SignedData structure carries, or null when it carries none or is malformed.</summary>
