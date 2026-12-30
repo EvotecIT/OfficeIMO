@@ -74,10 +74,14 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
             }
             if (properties.Count > ushort.MaxValue) Require(false, "more properties than XFProps can count");
-            // Excel writes the properties by type, with the number format code after its id.
+            // Excel writes the properties by type, with the font behind its color and the number format code after its id.
             properties = properties
                 .Select((property, index) => (property, index))
-                .OrderBy(item => item.property.Type == NumberFormatCode ? NumberFormatId + 0.5 : item.property.Type)
+                .OrderBy(item => item.property.Type switch {
+                    >= FontName and <= FontScheme => TextColor + item.property.Type / 100D,
+                    NumberFormatCode => NumberFormatId + 0.5,
+                    _ => item.property.Type
+                })
                 .ThenBy(item => item.index)
                 .Select(item => item.property)
                 .ToList();
@@ -285,9 +289,10 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 Require(XlsbWorkbookMarkup.UnsupportedAttribute(side, new[] { "style" }) == null
                     && colors.All(item => item.Is(Spreadsheet, "color")), "border side content");
                 using var data = new MemoryStream(10);
-                byte[] color = Color(colors.FirstOrDefault());
-                data.Write(color, 0, color.Length);
                 string? style = side.Attribute("style");
+                // Excel gives a side without a line the text color of the theme.
+                byte[] color = colors.Length == 0 && (style is null or "none") ? Color(TextColorOf(side)) : Color(colors.FirstOrDefault());
+                data.Write(color, 0, color.Length);
                 byte code = XlsbStylesheetMarkup.BorderStyleCode(style);
                 Require(style is null or "none" || style == XlsbStylesheetMarkup.BorderStyle(code), $"border style '{style}'");
                 XlsbPayloadWriter.WriteUInt16(data, code);
@@ -442,6 +447,12 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 foreach (string attribute in ColorAttributes) target.SetAttribute(attribute, null);
             }
             XlsbStylesheetMarkup.WriteColor(target, color);
+        }
+
+        private static OfficeXmlNode TextColorOf(OfficeXmlNode side) {
+            OfficeXmlNode color = side.CreateElement(Spreadsheet, "color");
+            color.SetUInt32Attribute("theme", 1);
+            return color;
         }
 
         // XFPropColor xclrType 4 (MS-XLSB 2.5.161): the color is not set.

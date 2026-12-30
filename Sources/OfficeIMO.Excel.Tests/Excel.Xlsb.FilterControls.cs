@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Write;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -126,6 +127,26 @@ public class ExcelXlsbFilterControlTests {
         // Changed cell formatting keeps the native styles.
         loaded["First"].Cell(1, 1).SetBold();
         AssertSame(expected, Load(loaded.ToBytes(ExcelFileFormat.Xlsb)));
+    }
+
+    [Fact]
+    public void Theme_and_palette_colors_are_stored_with_their_rgb_value() {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Cell(1, 1).SetBold();
+        byte[] xlsx = PackageEntries.RewriteXml(created.ToBytes(ExcelFileFormat.Xlsx), "xl/theme/theme1.xml",
+            static root => root.Descendants().Single(static node => node.Name.LocalName == "accent1").Elements().Single().SetAttributeValue("val", "156082"));
+        xlsx = PackageEntries.RewriteXml(xlsx, "xl/styles.xml", static root => {
+            XNamespace main = root.Name.Namespace;
+            root.Elements(main + "dxfs").Remove();
+            root.Element(main + "cellStyles")!.AddAfterSelf(new XElement(main + "dxfs", new XElement(main + "dxf", new XElement(main + "fill", new XElement(main + "patternFill", new XAttribute("patternType", "solid"),
+                new XElement(main + "fgColor", new XAttribute("theme", 4), new XAttribute("tint", "0.79998168889431442")), new XElement(main + "bgColor", new XAttribute("indexed", 65)))))));
+        });
+        byte[] xlsb = Load(xlsx).ToBytes(ExcelFileFormat.Xlsb);
+        byte[] format = XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, "xl/styles.bin"))).Single(static record => record.Type == 507).Data;
+        // Kind, number, tint and the resulting color with its opacity. Excel rounds this tint to C0E6F5.
+        string hex = BitConverter.ToString(format).Replace("-", string.Empty);
+        Assert.Contains("07046566C1E5F5FF", hex);
+        Assert.Contains("03410000FFFFFFFF", hex);
     }
 
     [Theory]

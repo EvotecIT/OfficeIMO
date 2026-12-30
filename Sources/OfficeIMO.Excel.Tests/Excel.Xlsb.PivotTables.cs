@@ -2,6 +2,8 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Write;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -82,6 +84,30 @@ public sealed class ExcelXlsbPivotTableTests {
         changed.RemoveSheet("Report");
         using ExcelDocument removed = Load(changed.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Equal("Added", Assert.Single(removed.GetPivotTables()).Name);
+    }
+
+    [Fact]
+    public void The_parts_of_a_report_are_stored_as_positions_on_the_sheet() {
+        using ExcelDocument document = CreateReport();
+        document["Report"].AddPivotTable(document["Data"], "A1:C4", "L20", new ExcelPivotTableOptions { Name = "Lower", RowFields = { "Region" }, DataFields = { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) } });
+        string[] expected = Describe(document.ToBytes(ExcelFileFormat.Xlsx));
+        byte[] xlsb = document.ToBytes(ExcelFileFormat.Xlsb);
+        string lower = PackageEntries.Names(xlsb).Single(name => name.Contains("/pivotTable") && name.EndsWith(".bin", StringComparison.Ordinal) && Location(name)[0] == 19);
+        int[] Location(string part) {
+            byte[] data = XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, part))).Single(static record => record.Type == 314).Data;
+            return new[] { 0, 8, 16, 20, 24 }.Select(offset => BitConverter.ToInt32(data, offset)).ToArray();
+        }
+        // The first row and column of the report, then its header row, first data row and first data column.
+        Assert.Equal(new[] { 19, 11, 20, 20, 12 }, Location(lower));
+        AssertSame(expected, Load(xlsb), "positions");
+
+        // Version 4.1.0 wrote the distance from the corner of the report.
+        using var part = new MemoryStream();
+        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, lower)))) {
+            if (record.Type == 314) for (int offset = 16; offset < 28; offset += 4) BitConverter.GetBytes(1).CopyTo(record.Data, offset);
+            XlsbRecordWriter.Write(part, record.Type, record.Data);
+        }
+        AssertSame(expected, Load(PackageEntries.Replace(xlsb, lower, part.ToArray())), "distances");
     }
 
     [Fact]
