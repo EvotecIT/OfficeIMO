@@ -222,11 +222,10 @@ public static partial class WordPdfConverterExtensions {
         content.HasDescendant(WordXml.W, "fldSimple") || content.HasDescendant(WordXml.W, "instrText");
 
     private static bool IsNativeShapeGroupMember(OfficeXmlNode node) =>
-        node.Ancestors().Any(ancestor => ancestor.NamespaceUri == NativeWordGroupNamespace && ancestor.LocalName == "wgp" || ancestor.Is(WordXml.V, "group"));
+        node.Ancestors().Any(ancestor => IsNativeShapeGroupElement(ancestor) || ancestor.Is(WordXml.V, "group"));
 
     private static bool IsNativeShapeGroupDrawing(OfficeXmlNode drawing) =>
-        drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
-            .Any(child => child.NamespaceUri == NativeWordGroupNamespace && child.LocalName == "wgp"));
+        drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements().Any(IsNativeShapeGroupElement));
 
 
     // Word stores a VML copy of a DrawingML group as the compatibility fallback.

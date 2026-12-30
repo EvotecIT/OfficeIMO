@@ -134,8 +134,8 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeHorizontalRuleParagraph(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, string content) {
             if (!string.IsNullOrEmpty(content) ||
                 paragraph.Image != null ||
-                paragraph.Shape != null ||
-                paragraph.TextBox != null ||
+                paragraph.NativeShape() != null ||
+                paragraph.NativeTextBox() != null ||
                 runs.Any(run => run.IsImage || !string.IsNullOrEmpty(run.Text))) {
                 return false;
             }

@@ -43,7 +43,7 @@ public static partial class WordPdfConverterExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (child.IsW("rPr")) continue;
                 WordParagraph view = CreateNativeRunContentView(run, new[] { child });
-                List<WordTextBox> boxes = view.GetTextBoxes().ToList();
+                List<WordTextBox> boxes = view.NativeTextBoxes().ToList();
                 if (boxes.Count == 0) {
                     if (view.IsImage && view.Image != null) {
                         Flush();
@@ -68,7 +68,7 @@ public static partial class WordPdfConverterExtensions {
                         }
                         continue;
                     }
-                    if (view.Shape is WordShape shape) {
+                    if (view.NativeShape() is WordShape shape) {
                         Flush();
                         if (!RenderNativeShape(pdf, shape, options, ref imageCount, spacingAfter: 0D) && options != null)
                             AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "mixed text-box paragraph",
@@ -142,7 +142,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                 if (child.IsW("rPr")) continue;
                 WordParagraph view = CreateNativeRunContentView(run, new[] { child });
-                if (view.GetTextBoxes().Any() || view.IsImage && view.Image != null) continue;
+                if (view.NativeTextBoxes().Any() || view.IsImage && view.Image != null) continue;
                 if (HasNativeParagraphShapeGroups(new[] { view })) {
                     // Supported anchored groups emit an actual owner line. Inline,
                     // flowed or unsupported groups remain separate flow objects.
@@ -150,7 +150,7 @@ public static partial class WordPdfConverterExtensions {
                         paragraph, new[] { view }, options)) return true;
                     continue;
                 }
-                if (view.Shape != null || GetNativeChart(view) != null) continue;
+                if (view.NativeShape() != null || GetNativeChart(view) != null) continue;
                 if (IsNativeRenderableTextRun(view, paragraph)) return true;
                 if (child.IsW("footnoteReference") && paragraph._document.FindFootnoteNode(WordXml.ParseInt64(child.WAttr("id"))).Exists ||
                     child.IsW("endnoteReference") && paragraph._document.FindEndnoteNode(WordXml.ParseInt64(child.WAttr("id"))).Exists) return true;

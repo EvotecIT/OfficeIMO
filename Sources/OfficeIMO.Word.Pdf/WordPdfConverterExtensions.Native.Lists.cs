@@ -152,8 +152,8 @@ namespace OfficeIMO.Word.Pdf {
 
             if (HasNativePageBreakBefore(paragraph) ||
                 paragraph.IsPageBreak ||
-                paragraph.Shape != null ||
-                paragraph.TextBox != null ||
+                paragraph.NativeShape() != null ||
+                paragraph.NativeTextBox() != null ||
                 GetNativeChart(paragraph) != null ||
                 paragraph.PictureControl?.Image != null ||
                 GetNativePictureControls(paragraph).Any(sdtRun => IsNativePictureControlWithImage(paragraph, sdtRun)) ||
@@ -164,7 +164,7 @@ namespace OfficeIMO.Word.Pdf {
             List<WordParagraph> runs = GetNativeRuns(paragraph);
             if (runs.Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
                 run.GetNonTextBreakPositions()?.Values.Any(type => type == WordBreakType.Page || type == WordBreakType.Column) == true)) return false;
-            if (runs.Any(run => run.IsImage || run.IsSmartArt || run.EnumerateShapes().Any() || EnumerateNativeCharts(run).Any() || run.GetTextBoxes().Any()) ||
+            if (runs.Any(run => run.IsImage || run.IsSmartArt || run.NativeShapes().Any() || EnumerateNativeCharts(run).Any() || run.NativeTextBoxes().Any()) ||
                 HasNativeParagraphShapeGroups(runs)) {
                 return false;
             }

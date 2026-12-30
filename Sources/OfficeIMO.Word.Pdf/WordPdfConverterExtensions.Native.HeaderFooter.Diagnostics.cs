@@ -358,7 +358,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void RecordNativeHeaderFooterParagraphDiagnostics(WordParagraph paragraph, WordPdfExportOptions options, string source,
             HashSet<OfficeXmlNode> diagnosedParagraphs) {
-            if (paragraph.Shape != null && CreateNativeShape(paragraph.Shape) == null) {
+            if (paragraph.NativeShape() is { } shape && CreateNativeShape(shape) == null) {
                 AddNativeExportWarning(
                     options,
                     "native-header-footer-shape-unsupported",
