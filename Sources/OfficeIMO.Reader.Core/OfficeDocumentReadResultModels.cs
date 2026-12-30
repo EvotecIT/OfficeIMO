@@ -443,6 +443,17 @@ public sealed class OfficeDocumentAsset {
     public int? Height { get; set; }
 
     /// <summary>
+    /// What the document hides at the edges of the image. The payload stays the whole image, but its text is recognized
+    /// only in the visible part.
+    /// </summary>
+    internal OfficeImageSourceCrop Crop { get; set; }
+
+    /// <summary>
+    /// Whether the orientation that a camera recorded tells how the photo is seen. A page or slide places its pictures itself.
+    /// </summary>
+    internal bool UsesRecordedOrientation { get; set; }
+
+    /// <summary>
     /// Asset byte length when known.
     /// </summary>
     [System.Text.Json.Serialization.JsonPropertyName("lengthBytes")]

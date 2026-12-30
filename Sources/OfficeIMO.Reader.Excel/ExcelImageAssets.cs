@@ -55,7 +55,7 @@ internal static class ExcelImageAssets {
                         (placement.Row == null || placement.Column == null ||
                          placement.Row < bounds.Top || placement.Row > bounds.Bottom ||
                          placement.Column < bounds.Left || placement.Column > bounds.Right)) continue;
-                    images.Add(part.Uri!, part.ContentType, id, part.OpenRead, placement.AltText, placement.Title,
+                    images.Add(part.Uri!, part.ContentType, id, part.OpenRead, placement.AltText, placement.Title, placement.Crop,
                         sheetNumber: sheetNumber, sheetName: sheetName);
                 }
             } else {
@@ -82,7 +82,7 @@ internal static class ExcelImageAssets {
             if (anchor.IsNone) anchor = picture.AncestorOrSelf(Xdr, "oneCellAnchor");
             OfficeXmlNode from = ExcelDrawingMarkup.Child(anchor, Xdr, "from");
             instances.Add(new Placement(properties.Attribute("descr"), properties.Attribute("title"),
-                ReadMarker(from, "row"), ReadMarker(from, "col")));
+                ReadMarker(from, "row"), ReadMarker(from, "col"), ReadCrop(fill)));
         }
         return placements;
     }
@@ -95,7 +95,7 @@ internal static class ExcelImageAssets {
             images.CheckPlacementCount(placements.Count + 1, id);
             OfficeXmlNode picture = node.AncestorOrSelf(Pic, "pic");
             OfficeXmlNode properties = ExcelDrawingMarkup.Child(ExcelDrawingMarkup.Child(picture, Pic, "nvPicPr"), Pic, "cNvPr");
-            placements.Add(new Placement(properties.Attribute("descr"), properties.Attribute("title"), null, null));
+            placements.Add(new Placement(properties.Attribute("descr"), properties.Attribute("title"), null, null, ReadCrop(node.Parent)));
         }
         return placements;
     }
@@ -113,6 +113,11 @@ internal static class ExcelImageAssets {
         node.Is(A, "blip") && (node.Attribute(R, "embed") == id || node.Attribute(R, "link") == id) ||
         ExcelDrawingMarkup.IsWorksheetPicture(node) && node.Attribute(R, "id") == id;
 
+    private static OfficeImageSourceCrop ReadCrop(OfficeXmlNode fill) {
+        OfficeXmlNode crop = ExcelDrawingMarkup.Child(fill, A, "srcRect");
+        return ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b"));
+    }
+
     private static int? ReadMarker(OfficeXmlNode from, string name) =>
         ExcelDrawingMarkup.Child(from, Xdr, name).InnerText is string text &&
         int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int index) &&
@@ -127,5 +132,5 @@ internal static class ExcelImageAssets {
             ? (row, column, row, column) : null;
     }
 
-    private readonly record struct Placement(string? AltText, string? Title, int? Row, int? Column);
+    private readonly record struct Placement(string? AltText, string? Title, int? Row, int? Column, OfficeImageSourceCrop Crop);
 }

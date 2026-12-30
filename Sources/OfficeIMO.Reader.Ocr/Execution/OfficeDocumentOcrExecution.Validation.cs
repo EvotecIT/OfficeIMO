@@ -81,11 +81,41 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 continue;
             }
 
-            byte[] payload = sourcePayload.ToArray();
-            jobs.Add(new CandidateJob(index, candidate, asset, payload));
+            ReaderRecognitionImage? prepared = null;
+            if (ReaderRecognitionImage.HidesContent(asset.Crop)) {
+                // The whole image could add text that the document hides.
+                if (capabilities.SupportsMediaType("image/png")) prepared = ReaderRecognitionImage.TryCrop(sourcePayload, asset.Crop, cancellationToken);
+                if (prepared == null) {
+                    diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
+                        "ocr-visible-part-unavailable", "The document shows only a part of the image, which could not be cut out for recognition.", true));
+                    continue;
+                }
+            } else if (asset.UsesRecordedOrientation) {
+                prepared = ReaderRecognitionImage.TryTurnUpright(sourcePayload, cancellationToken);
+            }
+            byte[] payload = prepared?.Payload ?? sourcePayload.ToArray();
+            long limit = Math.Min(options.MaxInputBytesPerCandidate, options.MaxTotalInputBytes - budget.ReservedInputBytes);
+            if (payload.LongLength > limit) {
+                bool single = payload.LongLength > options.MaxInputBytesPerCandidate;
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+                    single ? "ocr-input-limit" : "ocr-total-input-limit", "The image prepared for recognition exceeds " +
+                    (single ? "MaxInputBytesPerCandidate." : "what is left of MaxTotalInputBytes."), true, BuildLimitAttributes(payload.LongLength, limit)));
+                continue;
+            }
+            jobs.Add(new CandidateJob(index, candidate, asset, payload, prepared));
             budget.ReservedInputBytes += payload.LongLength;
         }
         return jobs;
+    }
+
+    /// <summary>Reports where text was found in the pixels of the stored image instead of the prepared one.</summary>
+    private static void MapSpansToSource(OcrResult result, ReaderRecognitionImage prepared) {
+        foreach (OcrTextSpan span in result.Spans ?? Array.Empty<OcrTextSpan>()) {
+            if (span.Region is not OcrRegion region || span.CoordinateUnit is not (OcrCoordinateUnit.Pixels or OcrCoordinateUnit.Normalized)) continue;
+            (double x, double y, double width, double height) = prepared.ToSource(region.X, region.Y, region.Width, region.Height,
+                span.CoordinateUnit == OcrCoordinateUnit.Normalized);
+            span.Region = new OcrRegion { X = x, Y = y, Width = width, Height = height };
+        }
     }
 
     private static OfficeDocumentAsset? ResolveAsset(

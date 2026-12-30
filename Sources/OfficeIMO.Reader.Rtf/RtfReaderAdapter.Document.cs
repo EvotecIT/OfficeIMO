@@ -241,7 +241,7 @@ internal static partial class RtfReaderAdapter {
         projection.Assets.Add(new OfficeDocumentAsset {
             Id = id, Kind = "image", MediaType = mediaType, Extension = extension,
             FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension), AltText = image.AltText,
-            Width = image.SourceWidth, Height = image.SourceHeight, Length = image.Data.LongLength,
+            Width = image.SourceWidth, Height = image.SourceHeight, Crop = ReadCrop(image), Length = image.Data.LongLength,
             PayloadHash = ComputeSha256Hex(image.Data), PayloadBytes = image.Data, Location = location
         });
         projection.Visuals.Add(new ReaderVisual {
@@ -251,6 +251,14 @@ internal static partial class RtfReaderAdapter {
             PlacementCount = 1, HasGeometry = image.DesiredWidthTwips.HasValue || image.DesiredHeightTwips.HasValue, Location = location
         });
         assetIndex++;
+    }
+
+    private static OfficeImageSourceCrop ReadCrop(RtfImage image) {
+        if (image.CropLeft == null && image.CropTop == null && image.CropRight == null && image.CropBottom == null) return OfficeImageSourceCrop.None;
+        // The crop counts in the size that the picture has before scaling. Pixel sizes use 96 DPI when the picture states none.
+        double width = image.DesiredWidth?.ToPoints() ?? (image.SourceWidth ?? 0) * 0.75D, height = image.DesiredHeight?.ToPoints() ?? (image.SourceHeight ?? 0) * 0.75D;
+        return OfficeImageSourceCrop.FromClampedFractions((image.CropLeft?.ToPoints() ?? 0D) / width, (image.CropTop?.ToPoints() ?? 0D) / height,
+            (image.CropRight?.ToPoints() ?? 0D) / width, (image.CropBottom?.ToPoints() ?? 0D) / height);
     }
 
     private static OfficeDocumentAsset BuildRtfObjectAsset(RtfObject value, ReaderLocation owner, int index) {

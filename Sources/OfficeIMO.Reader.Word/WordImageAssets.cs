@@ -38,7 +38,7 @@ internal static class WordImageAssets {
     private static void ReadPlacements(OfficeXmlNode root, WordPartView image, string relationship, ReaderImageAssets images, CancellationToken cancellationToken) {
         if (image.ContentType is not string contentType) return;
         var uri = new Uri(image.PartName, UriKind.Relative);
-        var placements = new List<(string? AltText, string? Title)>();
+        var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop)>();
         bool hasVisibleVmlImage = false;
         foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -50,8 +50,10 @@ internal static class WordImageAssets {
             OfficeXmlNode drawing = WordMarkupSelection.Child(position, Wp, "docPr");
             OfficeXmlNode picture = WordMarkupSelection.Child(
                 WordMarkupSelection.Child(node.AncestorOrSelf(Pic, "pic"), Pic, "nvPicPr"), Pic, "cNvPr");
+            OfficeXmlNode crop = WordMarkupSelection.Child(node.Parent, A, "srcRect");
             placements.Add((drawing.Attribute("descr") ?? picture.Attribute("descr"),
-                drawing.Attribute("title") ?? picture.Attribute("title")));
+                drawing.Attribute("title") ?? picture.Attribute("title"),
+                ReaderRecognitionImage.ReadCrop(crop.Int32Attribute("l"), crop.Int32Attribute("t"), crop.Int32Attribute("r"), crop.Int32Attribute("b"))));
         }
         if (placements.Count == 0) {
             // Retain relationship-only assets and VML images. An image referenced
@@ -60,8 +62,8 @@ internal static class WordImageAssets {
             placements.Add(default);
         }
         images.CheckPlacementCount(placements.Count, relationship);
-        foreach ((string? altText, string? title) in placements) {
-            images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title);
+        foreach ((string? altText, string? title, OfficeImageSourceCrop crop) in placements) {
+            images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
         }
     }
 
