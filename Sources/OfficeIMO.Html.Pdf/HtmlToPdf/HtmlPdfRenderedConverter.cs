@@ -214,6 +214,7 @@ internal static partial class HtmlPdfRenderedConverter {
         HtmlRenderOptions resolved,
         CancellationToken cancellationToken,
         bool paintsWhileSaving = false) {
+        PackLongTables(prepared.Request, resolved, paintsWhileSaving);
         HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(
             document, prepared.Request, resolved, cancellationToken);
         return CheckAccessibility(
@@ -227,12 +228,28 @@ internal static partial class HtmlPdfRenderedConverter {
         HtmlRenderOptions resolved,
         CancellationToken cancellationToken,
         bool paintsWhileSaving = false) {
+        PackLongTables(prepared.Request, resolved, paintsWhileSaving);
         HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
             document, prepared.Request, resolved, cancellationToken).ConfigureAwait(false);
         return CheckAccessibility(
             CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken, paintsWhileSaving: paintsWhileSaving).WithRenderResult(rendered),
             (HtmlPdfExportOptions)resolved, cancellationToken);
     }
+
+    // Below this number of rows a table takes little memory, and building its rows again for every reader only costs time.
+    private const int PackedTableRowThreshold = 1000;
+
+    /// <summary>Lets layout keep the finished rows of long tables packed when only the file writer reads the pages.</summary>
+    private static void PackLongTables(HtmlRenderRequest request, HtmlRenderOptions resolved, bool paintsWhileSaving) {
+        if (PaintsWhileSaving((HtmlPdfExportOptions)resolved, paintsWhileSaving) && request.PageSet.Mode != HtmlRenderPageSetMode.Stitched)
+            resolved.PackedTableRowThreshold ??= PackedTableRowThreshold;
+        else resolved.PackedTableRowThreshold = null;
+    }
+
+    // A page painted while saving can be laid out only once. A strict conversion and the accessibility check serialize
+    // the model before it is saved, and headers and footers that show the number of pages take another layout pass.
+    private static bool PaintsWhileSaving(HtmlPdfExportOptions options, bool requested) => requested
+        && options.LossPolicy != OfficeLossPolicy.Fail && !options.CheckAccessibility && !options.PdfOptions.HasAnyRunningContent;
 
     // Opt-in: errors become failure diagnostics, so LossPolicy.Fail refuses an inaccessible PDF; warnings record no loss.
     private static HtmlPdfRenderResult CheckAccessibility(HtmlPdfRenderResult rendered, HtmlPdfExportOptions options,
@@ -402,10 +419,7 @@ internal static partial class HtmlPdfRenderedConverter {
         ILookup<int, HtmlPdfPageOutline>? documentOutlinesByPage = documentOutline == null ? null
             : ResolveDocumentOutlines(rendered, documentOutline, options.NamedDestinationPrefix, diagnostics, cancellationToken);
         double printLayoutScale = ResolvePrintLayoutScale(options);
-        // A page painted while saving can be laid out only once. A strict conversion and the accessibility check serialize
-        // the model before it is saved, and headers and footers that show the number of pages take another layout pass.
-        paintsWhileSaving &= options.LossPolicy != OfficeLossPolicy.Fail && !options.CheckAccessibility
-            && !options.PdfOptions.HasAnyRunningContent;
+        paintsWhileSaving = PaintsWhileSaving(options, paintsWhileSaving);
         foreach (HtmlRenderPage renderedPage in rendered.Pages) {
             cancellationToken.ThrowIfCancellationRequested();
             double pageWidth = renderedPage.Width * PointsPerCssPixel * printLayoutScale;
@@ -517,10 +531,15 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static void AddPageVisuals(PdfCore.PdfPageCanvas canvas, HtmlRenderPage page, RegisteredWebFonts webFonts, PdfImageResourceCache imageResources, PdfCore.PdfConversionReport conversionReport, bool interactiveFormControls, CancellationToken cancellationToken, HtmlPdfMathMlFiles mathMlFiles, LinkTargets linkTargets, string? structurePrefix) {
-        HtmlPdfPagePaintContext pagePaint = HtmlPdfPagePaintContext.Create(page, mathMlFiles, linkTargets, structurePrefix);
-        foreach (HtmlRenderVisual visual in InPaintOrder(page.Scene)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            AddVisual(canvas, visual, webFonts, imageResources, conversionReport, page.Width, page.Height, interactiveFormControls, cancellationToken, pagePaint: pagePaint);
+        page.HoldPackedRows(true);
+        try {
+            HtmlPdfPagePaintContext pagePaint = HtmlPdfPagePaintContext.Create(page, mathMlFiles, linkTargets, structurePrefix);
+            foreach (HtmlRenderVisual visual in InPaintOrder(page.Scene)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                AddVisual(canvas, visual, webFonts, imageResources, conversionReport, page.Width, page.Height, interactiveFormControls, cancellationToken, pagePaint: pagePaint);
+            }
+        } finally {
+            page.HoldPackedRows(false);
         }
     }
 
