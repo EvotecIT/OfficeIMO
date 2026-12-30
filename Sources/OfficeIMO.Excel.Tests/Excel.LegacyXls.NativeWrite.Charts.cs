@@ -573,6 +573,28 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void BorderOfA3DLineIsKeptAndPlotAreaOfA3DPieIsReported() {
+        XElement look = new(C + "spPr", new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "DDEEFF"))),
+            new XElement(A + "ln", new XAttribute("w", 28575), new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "C00000"))), new XElement(A + "prstDash", new XAttribute("val", "dash"))));
+        using ExcelDocument lines = CreateWorkbook(OfficeChartType.Line3D, out _);
+        using ExcelDocument bordered = EditPart(lines, "charts/chart", chart => {
+            XElement series = chart.Descendants(C + "ser").First();
+            series.Elements(C + "spPr").Remove();
+            series.Element(C + "tx")!.AddAfterSelf(look);
+        });
+        XElement kept = Assert.Single(ReadCharts(bordered, strict: true, out _)).Descendants(C + "ser").First().Element(C + "spPr")!;
+        Assert.Equal(look.Descendants().Attributes().Select(value => value.Value).OrderBy(value => value), kept.Descendants().Attributes().Where(value => !value.IsNamespaceDeclaration).Select(value => value.Value).OrderBy(value => value));
+
+        using ExcelDocument pie = CreateWorkbook(OfficeChartType.Pie3D, out _);
+        using ExcelDocument framed = EditPart(pie, "charts/chart", chart => {
+            chart.Descendants(C + "plotArea").Elements(C + "spPr").Remove();
+            chart.Descendants(C + "plotArea").Single().Add(look);
+        });
+        ReadCharts(framed, strict: false, out OfficeConversionReport report);
+        Assert.Contains(report.Diagnostics, item => item.Message.Contains("behind a 3-D plot area", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ChosenSlicesOfASplitPieAndHiddenBandsOfASurfaceAreKept() {
         using ExcelDocument pie = CreateWorkbook(OfficeChartType.BarOfPie, out _);
         using ExcelDocument split = EditPart(pie, "charts/chart", chart => {
@@ -583,6 +605,24 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         });
         XElement kept = Assert.Single(ReadCharts(split, strict: true, out _));
         Assert.Equal(new[] { "cust", "0", "2" }, Values(kept, "splitType").Concat(Values(kept, "secondPiePt")));
+
+        // The limits are whole numbers. A share between two of them names the slices where rounding would move one, and a chart without a limit chooses by itself.
+        Assert.Equal("pos 2", Limit("pos", "2.7"));
+        Assert.Equal("auto", Limit("val", null));
+        Assert.Equal("percent 90", Limit("percent", "90.4"));
+        Assert.Equal("cust 1 3", Limit("percent", "12.5"));
+
+        string Limit(string kind, string? at) {
+            using ExcelDocument source = CreateWorkbook(OfficeChartType.PieOfPie, out _);
+            using ExcelDocument limited = EditPart(source, "charts/chart", chart => {
+                foreach ((XElement value, string share) in chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v").Zip(new[] { "70", "12.25", "12.75", "5" })) value.Value = share;
+                chart.Descendants(C + "splitPos").Remove();
+                chart.Descendants(C + "splitType").Single().SetAttributeValue("val", kind);
+                if (at != null) chart.Descendants(C + "splitType").Single().AddAfterSelf(new XElement(C + "splitPos", new XAttribute("val", at)));
+            });
+            XElement read = Assert.Single(ReadCharts(limited, strict: true, out _));
+            return string.Join(" ", Values(read, "splitType").Concat(Values(read, "splitPos")).Concat(Values(read, "secondPiePt")));
+        }
 
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Surface, out _);
         using ExcelDocument surface = EditPart(created, "charts/chart", chart => {

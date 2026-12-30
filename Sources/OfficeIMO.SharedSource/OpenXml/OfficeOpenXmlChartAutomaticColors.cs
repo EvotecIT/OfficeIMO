@@ -197,7 +197,8 @@ internal static class OfficeOpenXmlChartAutomaticColors {
         var colors = new OfficeColor[count + (includesRest ? 1 : 0)];
         for (int index = 0; index < colors.Length; index++) {
             OfficeColor? color = Resolve(style, index, count, scheme, colorMap, useSpreadsheetDefaultTheme);
-            if (!color.HasValue) return null;
+            // The colours of the points stand without the one of the slice after them.
+            if (!color.HasValue) return index < count ? null : colors.Take(count).ToArray();
             colors[index] = color.Value;
         }
         return colors;

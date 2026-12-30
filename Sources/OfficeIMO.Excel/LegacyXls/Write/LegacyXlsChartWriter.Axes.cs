@@ -25,12 +25,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteAxisTitle(categories, linkedObject: 3);
             if (HasSeriesAxis(group)) WriteAxisTitle(group.SeriesAxis, linkedObject: 7);
             if (isSecondary) return;
-            if (group.IsSolid) {
-                // The walls take the place of the plot area.
-                OfficeXmlNode look = _plot.Child(C, "spPr");
-                if (ReadFill(look, null) != null || ReadLine(look, null).Color != null) Lose("fill and border behind a 3-D plot area");
-                return;
-            }
+            // The walls take the place of the plot area.
+            if (group.IsSolid) return;
             WriteRecord(0x1035);
             WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null, number: 1);
         }

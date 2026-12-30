@@ -68,6 +68,9 @@ internal sealed partial class LegacyXlsEditableChart {
         } else if (!IsSurface(type) && OfficeColor.TryParse(series.Color, out OfficeColor color)) {
             chart.SetSeriesFillColor(index, color);
         }
+        // The ribbons of a 3-D line have a border beside their fill.
+        if (type == OfficeChartType.Line3D && series.Line.Line is { Automatic: false, Style: not 5 } border && OfficeColor.TryParse(border.RgbHex, out OfficeColor borderColor))
+            chart.SetSeriesLineColor(index, borderColor, series.Line.Width).SetLegacySeriesDash(index, border.Style);
         if (IsRound(type) || type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.BarStacked100 or OfficeChartType.Bubble
                 or >= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100) {
             chart.SetLegacyPointColors(index, series.PointColors);

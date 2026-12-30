@@ -251,6 +251,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WritePosition(2, 2, x, y, width, height);
             EnterBlock(AxisGroupBlock, 0, isSecondary ? 1 : 0);
             if (first.CategoryAxis.Exists) WriteAxes(first, isSecondary);
+            if (first.IsSolid && (ReadFill(_plot.Child(C, "spPr"), null) != null || ReadLine(_plot.Child(C, "spPr"), null).Color != null)) Lose("fill and border behind a 3-D plot area");
             for (int index = 0; index < _groups.Count; index++) {
                 if (_groups[index].IsSecondary == isSecondary) WriteGroup(_groups[index], index);
             }
@@ -452,6 +453,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int index = 0; index < _extras.Count; index++) WriteCachedPoints(_extras[index].Amounts, _series.Count + index);
             WriteRecord(0x1065, 3);
             for (int index = 0; index < _series.Count; index++) WriteCachedPoints(_series[index].Sizes, index);
+        }
+
+        private static double[] ReadNumbers(Reference reference) {
+            var numbers = new double[reference.Count];
+            foreach (OfficeXmlNode point in reference.Cache.Children(C, "pt")) {
+                if (OfficeXmlViewValues.ParseUInt32(point.Attribute("idx")) is uint row && row < numbers.Length
+                    && double.TryParse(point.ChildText(C, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && !double.IsNaN(value)) numbers[row] = value;
+            }
+            return numbers;
         }
 
         private void WriteCachedPoints(Reference? reference, int series) {

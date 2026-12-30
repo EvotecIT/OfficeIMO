@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 OfficeXmlNode own = point.Child(C, "spPr");
                 ReportEffects(own);
                 // A point that has only a fill or only a line keeps the other one of its series.
-                WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
+                WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette && number < pointColors!.Length ? pointColors[number] : automatic,
                     point.Child(C, "marker") is var marker && marker.Exists ? marker : series.Node.Child(C, "marker"),
                     point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0, hasOwnFormat ? point : series.Node);
             }

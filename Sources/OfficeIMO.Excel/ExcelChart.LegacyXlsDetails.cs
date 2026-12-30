@@ -203,7 +203,8 @@ public sealed partial class ExcelChart {
         if (!options.UsesAutomaticScaling && Named(0x65) == null && options.HeightOrThicknessPercent is >= 5 and <= 500) view.Append(view.NewVal(C, "hPercent", (int)options.HeightOrThicknessPercent));
         view.Append(view.NewVal(C, "rotY", (rotation % 360 + 360) % 360));
         if (options.DepthPercent is >= 20 and <= 2000) view.Append(view.NewVal(C, "depthPercent", (int)options.DepthPercent));
-        view.Append(view.NewVal(C, "rAngAx", !pie && !isSurface && !options.UsesPerspective));
+        // A contour is seen straight from above, which a view at right angles can't show.
+        view.Append(view.NewVal(C, "rAngAx", !pie && !options.UsesPerspective && !(isSurface && elevation == 90)));
         view.Append(view.NewVal(C, "perspective", Math.Min(Math.Max(perspective, 0), 240)));
         OfficeChartXml.SetOrdered(chart, view, CChartView.Order);
         Save();

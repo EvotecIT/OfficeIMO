@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool isPie = group.Kind == "pieChart", isHorizontal = IsHorizontal(group);
             var more = new MemoryStream();
             int elevation = Keep(view.Elevation, isPie ? 0 : -90, 90), rotation = Keep(view.Rotation, 0, 360);
-            int perspective = Keep(_chart.Child(C, "view3D").Child(C, "perspective").DoubleVal() ?? 30d, 0, 199);
+            int perspective = Keep(view.Perspective, 0, 199);
             if (isHorizontal) {
                 // Bars that lie down can't be turned as far as the others. Newer programs find the angles beyond that by name.
                 WriteUInt16(more, 0x02);
@@ -166,12 +166,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int count = _series[0].Values.Count;
             int split = node.ChildVal(C, "splitType") switch { "pos" => 0, "val" => 1, "percent" => 2, "cust" => 3, _ => -1 };
             double at = node.Child(C, "splitPos").DoubleVal() ?? 0d;
+            IEnumerable<int> own = node.Child(C, "custSplit").Children(C, "secondPiePt").ToList().Select(point => point.UInt32Val())
+                .Where(place => place < count).Select(place => (int)place!.Value);
+            // Without a limit the program chooses the slices.
+            if (split is 0 or 1 or 2 && node.Child(C, "splitPos").DoubleVal() == null) split = -1;
+            if (split == 0) at = Math.Floor(at);
+            if (split == 2 && at != Math.Floor(at)) {
+                // The limit is a whole percentage. Where none next to it chooses the same slices, they are named one by one.
+                double[] values = ReadNumbers(_series[0].Values);
+                int[] chosenSlices = Select(at);
+                double? same = new[] { Math.Floor(at), Math.Ceiling(at) }.Where(limit => limit is >= 0d and <= 100d && Select(limit).SequenceEqual(chosenSlices)).Select(limit => (double?)limit).FirstOrDefault();
+                if (same == null) (split, own) = (3, chosenSlices);
+                at = same ?? 0d;
+
+                int[] Select(double limit) => new OfficeChartSecondPlot(false, OfficeChartSecondPlotSplit.Percent, limit, Array.Empty<int>(), 0, 0, false, null).SelectPoints(values).ToArray();
+            }
             using (var stream = new MemoryStream()) {
                 stream.WriteByte((byte)(node.ChildVal(C, "ofPieType") == "bar" ? 2 : 1));
                 stream.WriteByte((byte)(split < 0 ? 1 : 0));
                 WriteUInt16(stream, (ushort)Math.Max(0, split));
-                WriteUInt16(stream, (ushort)(split == 0 ? Math.Max(0d, Math.Min(Math.Round(at), MaximumPoints)) : 0d));
-                WriteUInt16(stream, (ushort)(split == 2 ? Math.Max(0d, Math.Min(Math.Round(at), 100d)) : 0d));
+                WriteUInt16(stream, (ushort)(split == 0 ? Math.Max(0d, Math.Min(at, MaximumPoints)) : 0d));
+                WriteUInt16(stream, (ushort)(split == 2 ? Math.Max(0d, Math.Min(at, 100d)) : 0d));
                 WriteUInt16(stream, (ushort)Math.Max(5, Math.Min(node.Child(C, "secondPieSize").Int32Val() ?? 75, 200)));
                 WriteUInt16(stream, (ushort)Math.Max(0, Math.Min(node.Child(C, "gapWidth").Int32Val() ?? 150, 500)));
                 WriteDouble(stream, split == 1 ? at : 0d);
@@ -183,9 +198,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int bits = count + 1, length = 1 + bits / 8, padding = length * 8 - bits;
             var chosen = new byte[length];
             bool any = false;
-            foreach (OfficeXmlNode point in node.Child(C, "custSplit").Children(C, "secondPiePt")) {
-                if (point.UInt32Val() is not uint place || place >= count) continue;
-                Set((int)place);
+            foreach (int place in own) {
+                Set(place);
                 any = true;
             }
             if (!any) Set(count);
