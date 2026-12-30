@@ -33,7 +33,7 @@ public sealed partial class StructuredDataReader {
         Stream input = _jsonInput!;
         input.Position = _jsonInputStart;
         int count = FieldCount;
-        JsonReaderOptions options = _context.Options.JsonReader ?? new JsonReaderOptions { MaxDepth = 256 };
+        JsonReaderOptions options = _context.Options.CreateJsonReader();
         var state = new JsonReaderState(options);
         _rowValues = new ReadOnlyMemory<byte>?[count];
         byte[] buffer = ArrayPool<byte>.Shared.Rent(JsonBufferSize);

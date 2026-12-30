@@ -1,4 +1,5 @@
 using System.Data.Common;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Data.Conversions;
 
@@ -45,16 +46,22 @@ public static class DataConversion {
     /// happens to an existing target.
     /// </summary>
     /// <exception cref="NotSupportedException">
-    /// An extension names no format this package converts, or the output is <c>.xlsm</c>, <c>.xltx</c>, <c>.xltm</c> or
-    /// <c>.xlam</c>, which are read but not written.
+    /// An extension names no format this package converts, or the output is <c>.xlsm</c>, <c>.xltx</c>, <c>.xltm</c>,
+    /// <c>.xlam</c>, <c>.jsonc</c> or <c>.json5</c>, which are read but not written.
     /// </exception>
+    /// <remarks>
+    /// A <c>.jsonc</c> input is read as JSON with comments and trailing commas, and a <c>.json5</c> input as JSON5. Comments are
+    /// dropped, unless <see cref="DataConversionOptions.JsonReader"/> allows them for <c>.jsonc</c> and the target holds comments.
+    /// </remarks>
     public static OfficeConversionReport Convert(string inputPath, string outputPath, DataConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         DataFormat source = RequireFormat(inputPath, nameof(inputPath));
         DataFormat target = RequireFormat(outputPath, nameof(outputPath));
+        if (OfficeRelaxedJson.WhyNotWritten(outputPath) is { } reason) throw new NotSupportedException(reason);
         if (DataFormats.IsInputOnly(Path.GetExtension(outputPath)))
             throw new NotSupportedException("'" + Path.GetExtension(outputPath) + "' is read as Excel input but not written; write .xlsx instead.");
         using var input = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        options = DataConversionOptions.ForInput(options, inputPath);
         return DataConversionEngine.SaveToPath(outputPath, options, stream => Convert(input, source, stream, target, options, cancellationToken), cancellationToken);
     }
 
@@ -71,7 +78,7 @@ public static class DataConversion {
         Task.Run(() => Convert(inputPath, outputPath, options, cancellationToken), cancellationToken);
 
     /// <summary>
-    /// Gets the format a file extension names: <c>.json</c>, <c>.jsonl</c>/<c>.ndjson</c>, <c>.yaml</c>/<c>.yml</c>,
+    /// Gets the format a file extension names: <c>.json</c>/<c>.jsonc</c>/<c>.json5</c>, <c>.jsonl</c>/<c>.ndjson</c>, <c>.yaml</c>/<c>.yml</c>,
     /// <c>.toml</c>, <c>.xml</c>, <c>.csv</c>, <c>.tsv</c>/<c>.tab</c>, <c>.xlsx</c>/<c>.xlsm</c>/<c>.xltx</c>/<c>.xltm</c>/<c>.xlam</c>,
     /// <c>.xlsb</c>, <c>.xls</c> or <c>.ods</c>; otherwise <see langword="null"/>.
     /// </summary>
@@ -81,7 +88,7 @@ public static class DataConversion {
     /// Gets the file extensions, lowercase with a leading dot, of the formats <c>Convert</c> reads, or writes when
     /// <paramref name="output"/> is set, with <paramref name="options"/>: every text format, and each workbook format a
     /// provider in <see cref="DataConversionOptions.Formats"/> handles. <c>.xlsm</c>, <c>.xltx</c>, <c>.xltm</c> and
-    /// <c>.xlam</c> are read as XLSX but not written.
+    /// <c>.xlam</c> are read as XLSX but not written; <c>.jsonc</c> and <c>.json5</c> are read as JSON but not written.
     /// </summary>
     public static IReadOnlyList<string> SupportedExtensions(DataConversionOptions? options = null, bool output = false) {
         var extensions = new List<string>();

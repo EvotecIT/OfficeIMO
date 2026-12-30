@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Data.Conversions;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace OfficeIMO.Data.Conversions;
 /// reads and writes. Workbook formats are read and written by a provider in <see cref="DataConversionOptions.Formats"/>.
 /// </summary>
 public enum DataFormat {
-    /// <summary>JSON (RFC 8259).</summary>
+    /// <summary>JSON (RFC 8259). Files named <c>.jsonc</c> and <c>.json5</c> are also read, with the syntax of their extension.</summary>
     Json,
     /// <summary>JSON Lines: one JSON value per line.</summary>
     JsonLines,
@@ -61,16 +63,19 @@ internal static class DataFormats {
 
     /// <summary>Every extension a format is known by, in the order formats are listed.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, DataFormat>> Extensions = new KeyValuePair<string, DataFormat>[] {
-        new(".json", DataFormat.Json), new(".jsonl", DataFormat.JsonLines), new(".ndjson", DataFormat.JsonLines),
+        new(".json", DataFormat.Json), new(".jsonc", DataFormat.Json), new(".json5", DataFormat.Json), new(".jsonl", DataFormat.JsonLines), new(".ndjson", DataFormat.JsonLines),
         new(".yaml", DataFormat.Yaml), new(".yml", DataFormat.Yaml), new(".xml", DataFormat.Xml),
         new(".csv", DataFormat.Csv), new(".tsv", DataFormat.Tsv), new(".tab", DataFormat.Tsv), new(".toml", DataFormat.Toml),
         new(".xlsx", DataFormat.Xlsx), new(".xlsm", DataFormat.Xlsx), new(".xltx", DataFormat.Xlsx), new(".xltm", DataFormat.Xlsx),
         new(".xlam", DataFormat.Xlsx), new(".xlsb", DataFormat.Xlsb), new(".xls", DataFormat.Xls), new(".ods", DataFormat.Ods)
     };
 
-    /// <summary>Extensions read as XLSX but not written: a macro-enabled workbook, template or add-in needs its own content.</summary>
-    public static bool IsInputOnly(string extension) =>
-        extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xltx", StringComparison.OrdinalIgnoreCase)
+    /// <summary>
+    /// Extensions that are read but not written: a macro-enabled workbook, template or add-in needs its own content, and JSON
+    /// with comments or JSON5 would lose its comments.
+    /// </summary>
+    public static bool IsInputOnly(string extension) => OfficeRelaxedJson.IsRelaxed(extension)
+        || extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xltx", StringComparison.OrdinalIgnoreCase)
         || extension.Equals(".xltm", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xlam", StringComparison.OrdinalIgnoreCase);
 
     public static DataFormat? FromExtension(string? path) {

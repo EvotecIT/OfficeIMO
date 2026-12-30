@@ -1117,6 +1117,8 @@ internal static partial class DocumentReaderEngine {
             ".csv" => "text/csv",
             ".tsv" => "text/tab-separated-values",
             ".json" => "application/json",
+            ".jsonc" => "application/jsonc",
+            ".json5" => "application/json5",
             ".jsonl" or ".ndjson" => "application/x-ndjson",
             ".xml" => "application/xml",
             ".yml" or ".yaml" => "application/yaml",

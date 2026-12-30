@@ -62,6 +62,16 @@ var options = new DataConversionOptions { Sheet = "Q3", Formats = { ExcelDataFor
 DataConversion.Convert("sales.xlsb", "q3.csv", options);
 ```
 
+JSON files named `.jsonc` (comments and trailing commas) and `.json5` are read too:
+
+```csharp
+DataConversion.Convert("settings.json5", "settings.yaml");
+```
+
+Their comments are dropped without a finding; to keep `.jsonc` comments in YAML, TOML or XML output, set `CommentHandling = JsonCommentHandling.Allow` in `JsonReader`. The extension only adds to `JsonReader`: its other settings, such as the depth, still apply. A `.json5` file is loaded whole instead of streamed. Neither extension can be an output, and `SaveAsJson` refuses to replace an existing `.jsonc` or `.json5` file, because its comments would be lost.
+
+Files named `.json` and streams stay strict. For a stream, set `JsonReader`, or read JSON5 with `JsonData.Parse(text, JsonSyntax.Json5)`.
+
 Every `To{Target}` method passes its report to `DataConversionOptions.OnReport`. Set `LossPolicy = OfficeLossPolicy.Fail` in `DataConversionOptions` to throw `OfficeConversionException` instead of writing output when anything is lost.
 
 ## Read rows as a data reader
@@ -104,7 +114,7 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Convert | 0 | 40 | 0 | 0 | 0 | 0 |
+| Convert | 0 | 41 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Data.Conversions` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->
