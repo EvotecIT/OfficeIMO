@@ -67,7 +67,16 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("<figure>Before<table><tr><th>Data</th></tr></table><div>Caption</div></figure>After", "Before|Data|Caption|After")]
     [InlineData("<form>Intro<p>Question</p>Answer<ul><li>Option</li></ul><div>First</div><div>Second</div></form>", "Intro|Question|Answer|Option|First|Second")]
     [InlineData("<figure><div>One</div><div>two</div></figure>", "One two")]
-    public void Html_TextAroundBlocksInFiguresAndForms_KeepsItsOrder(string html, string expected) {
+    [InlineData("<div>Before<img src=\"image.png\" alt=\"Middle\">After</div>", "Before Middle After")]
+    [InlineData("<p>Before<img src=\"image.png\" alt=\"Middle\">After</p>", "Before Middle After")]
+    [InlineData("<div>Before<video src=\"a.mp4\">Fallback</video>After</div><img alt=\"Alone\">", "Before Fallback After|Alone")]
+    [InlineData("<ul><li>One<img alt=\"Icon\">two<h3>Title</h3>three<ul><li>Inner</li></ul>four</li></ul>", "One Icon two|Title|three|Inner|four")]
+    [InlineData("<table><caption>Stock</caption><tr><th>Name <img alt=\"Yes\"></th></tr></table>Tail", "Stock|Name Yes|Tail")]
+    [InlineData("<figure>a<label><b> b </b></label>c</figure>", "a b c")]
+    [InlineData("<div>a<label><b> b </b></label>c</div>", "a b c")]
+    [InlineData("<div>Lead</div><button>Click</button>", "Lead|Click")]
+    [InlineData("<div>Lead <button><b>Click</b> here</button><select><option>Red</option></select></div>", "Lead Click here|Red")]
+    public void Html_TextIsReadOnceAndInSourceOrder(string html, string expected) {
         OfficeDocumentReadResult result = Read(html, "order.html");
 
         Assert.Equal(expected.Split('|'), result.GetText().Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries));
@@ -214,6 +223,8 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("a;b\n1,5;2,5\n3,25;4\n", "1,5", "2,5")]
     [InlineData("sep=;\na;b\n1,x;2\n", "1,x", "2")]
     [InlineData("item,size\npipe,5\" pipe\nbolt,3\n", "pipe", "5\" pipe")]
+    [InlineData("\"a;b\nc\";d,t\n\"x\";y,t\nbolt;z,t\n", "x", "y,t")]
+    [InlineData("Name,Note;tag\nA,\"x;1\ny;2\"\nB,\"z;3\nw;4\"\n", "A", "x;1\ny;2")]
     [InlineData("\"0,5\", x;y\n\"1,5\", a;b\n\"2,5\", bolt;d\n", "1,5", " a;b")]
     [InlineData("item,note\npipe,\"open quote\nbolt,3\n", "pipe", "\"open quote")]
     [InlineData("item,note\npipe,\"two\nlines, kept\"\nbolt,3\n", "pipe", "two\nlines, kept")]
@@ -221,7 +232,7 @@ public sealed class ReaderCompleteTextTests {
         ReaderTable table = Assert.Single(Read(csv, "data.csv").Chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
 
         Assert.Equal(firstRow, table.Rows[0].Select(value => value.Replace("\r\n", "\n")));
-        Assert.Equal(csv.Contains("3,25", StringComparison.Ordinal) || csv.Contains("bolt", StringComparison.Ordinal) ? 2 : 1, table.Rows.Count);
+        Assert.Equal(csv.Contains("3,25", StringComparison.Ordinal) || csv.Contains("bolt", StringComparison.Ordinal) || csv.Contains("w;4", StringComparison.Ordinal) ? 2 : 1, table.Rows.Count);
     }
 
     [Fact]

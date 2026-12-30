@@ -187,7 +187,12 @@ Describe 'Consolidated document reading' {
         foreach ($options in (New-OfficeDocumentReaderOptions -NoDeterministicOrder), @{ FolderOptions = @{ Recurse = $false } }) {
             @(Read-OfficeDocument $folder -Options $options -As Text -WarningAction SilentlyContinue).Count | Should -Be 500
         }
-        @(Read-OfficeDocument $folder -Options @{ FolderOptions = @{ MaxFiles = 501 } } -As Text).Count | Should -Be 501
+        foreach ($options in [ordered]@{ ResourceLimits = @{}; FolderOptions = @{ MaxFiles = 501 } }, [ordered]@{ folderoptions = @{ maxfiles = 501 }; ResourceLimits = @{} }) {
+            @(Read-OfficeDocument $folder -Options $options -As Text).Count | Should -Be 501
+        }
+        $policy = [OfficeIMO.Reader.ReaderFolderOptions]::new()
+        $policy.MaxFiles = 501
+        @(Read-OfficeDocument $folder -Options ([ordered]@{ ResourceLimits = @{}; FolderOptions = $policy }) -As Text).Count | Should -Be 501
     }
 
     It 'uses the configured folder traversal policy for both reading and searching' {

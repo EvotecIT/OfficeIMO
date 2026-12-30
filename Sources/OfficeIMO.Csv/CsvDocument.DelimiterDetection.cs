@@ -80,7 +80,7 @@ public sealed partial class CsvDocument
 
     /// <summary>
     /// Settles the delimiter from a bounded prefix and returns a reader that replays it, so a stream is neither
-    /// buffered whole nor read twice. Samples are parsed exactly as the records will be.
+    /// buffered whole nor read twice.
     /// </summary>
     private static TextReader ResolveLeadingRecords(TextReader reader, CsvParsingSettings options)
     {
@@ -105,74 +105,81 @@ public sealed partial class CsvDocument
         {
             var sampleLength = ended ? prefix.Length : Math.Max(prefix.LastIndexOf('\n'), prefix.LastIndexOf('\r')) + 1;
             var sample = sampleLength == 0 ? prefix : prefix.Substring(0, sampleLength);
-            if (!ended && !options.QuotesAreData)
+            var records = ReadDetectionRecords(sample, options, textContinues: !ended, out var endedInsideQuotes);
+            if (endedInsideQuotes && records.All(static record => record.Length == 1))
             {
-                // The prefix may end inside a quoted field. What stands before that field decides, when it can.
-                var candidates = options.DelimiterCandidates is { Length: > 0 } ? options.DelimiterCandidates : DefaultDelimiterCandidates;
-                var unfinished = FindUnfinishedQuotedField(prefix, candidates);
-                if (unfinished > 0 && prefix.IndexOfAny(candidates, 0, unfinished) >= 0)
-                {
-                    sample = prefix.Substring(0, unfinished);
-                }
+                // Nothing stands before the open field, so its quote is taken for a stray one.
+                records = ReadDetectionRecords(sample, options, textContinues: false, out _);
             }
 
-            var skip = GetInitialRecordsToSkip(options);
-            options.Delimiter = SelectDetectedDelimiter(options, candidate =>
-            {
-                var candidateOptions = options.Clone();
-                candidateOptions.Delimiter = candidate;
-                candidateOptions.KeepRecoveredQuotes = true;
-                candidateOptions.ParseErrors = null;
-                candidateOptions.ProgressCallback = null;
-                return CsvParser.Parse(new StringReader(sample), candidateOptions).Skip(skip).Take(DelimiterDetectionSampleLimit).ToArray();
-            });
+            options.Delimiter = SelectDetectedDelimiter(options, candidate => records.Any(record => BreaksQuotedLines(record, candidate))
+                ? Array.Empty<string[]>()
+                : records.Select(record => JoinDetectionFields(record, candidate)).ToArray());
             options.DetectDelimiter = false;
         }
 
         return replay;
     }
 
-    /// <summary>Finds the quote of a field that starts, but does not close, within the prefix. Returns -1 without one.</summary>
-    private static int FindUnfinishedQuotedField(string prefix, char[] candidates)
+    /// <summary>Reads the sampled records once, with the quote rules of the later read and every candidate as a delimiter.</summary>
+    private static string[][] ReadDetectionRecords(string sample, CsvParsingSettings options, bool textContinues, out bool endedInsideQuotes)
     {
-        bool EndsField(char value) => value is '\r' or '\n' || Array.IndexOf(candidates, value) >= 0;
+        var candidates = options.DelimiterCandidates is { Length: > 0 } ? options.DelimiterCandidates : DefaultDelimiterCandidates;
+        var split = new CsvDetectionSplit(candidates, textContinues);
+        var detection = options.Clone();
+        detection.DetectionSplit = split;
+        detection.EscapeMode = default;
+        // The read itself reports values over a limit.
+        detection.MaxFieldLength = null;
+        detection.MaxQuotedFieldLength = null;
+        detection.ParseErrors = null;
+        detection.ProgressCallback = null;
+        var records = CsvParser.Parse(new StringReader(sample), detection)
+            .Skip(GetInitialRecordsToSkip(options)).Take(DelimiterDetectionSampleLimit).ToArray();
+        endedInsideQuotes = split.EndedInsideQuotes;
+        return records;
+    }
 
-        var atFieldStart = true;
-        for (var index = 0; index < prefix.Length; index++)
+    /// <summary>
+    /// Whether a quoted field with line breaks stands next to a delimiter other than the candidate. With the candidate
+    /// its quotes would not enclose a whole field, so the line breaks would end the record.
+    /// </summary>
+    private static bool BreaksQuotedLines(string[] record, char candidate)
+    {
+        for (var index = 0; index < record.Length; index += 2)
         {
-            var current = prefix[index];
-            if (current != '"' || !atFieldStart)
+            if (record[index].IndexOfAny(new[] { '\r', '\n' }) >= 0 &&
+                (index > 0 && record[index - 1][0] != candidate || index + 1 < record.Length && record[index + 1][0] != candidate))
             {
-                atFieldStart = EndsField(current) || atFieldStart && char.IsWhiteSpace(current);
-                continue;
-            }
-
-            atFieldStart = false;
-            var quote = prefix.IndexOf('"', index + 1);
-            while (quote >= 0 && quote + 1 < prefix.Length && prefix[quote + 1] == '"')
-            {
-                quote = prefix.IndexOf('"', quote + 2);
-            }
-
-            if (quote < 0)
-            {
-                return index;
-            }
-
-            var after = quote + 1;
-            while (after < prefix.Length && !EndsField(prefix[after]) && char.IsWhiteSpace(prefix[after]))
-            {
-                after++;
-            }
-
-            // A quote with text after it does not close the field, so the first quote is text as well.
-            if (after == prefix.Length || EndsField(prefix[after]))
-            {
-                index = quote;
+                return true;
             }
         }
 
-        return -1;
+        return false;
+    }
+
+    /// <summary>Gives the fields of a sampled record that one candidate would separate.</summary>
+    private static string[] JoinDetectionFields(string[] record, char candidate)
+    {
+        var fields = new List<string>();
+        var field = new StringBuilder(record[0]);
+        for (var index = 1; index < record.Length; index += 2)
+        {
+            if (record[index][0] == candidate)
+            {
+                fields.Add(field.ToString());
+                field.Clear();
+            }
+            else
+            {
+                field.Append(record[index]);
+            }
+
+            field.Append(record[index + 1]);
+        }
+
+        fields.Add(field.ToString());
+        return fields.ToArray();
     }
 
     private static string ReadDetectionPrefix(TextReader reader, CsvParsingSettings options, out bool ended)

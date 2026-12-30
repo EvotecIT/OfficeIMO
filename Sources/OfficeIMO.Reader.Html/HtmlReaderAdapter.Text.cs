@@ -4,21 +4,21 @@ using System.Text;
 namespace OfficeIMO.Reader.Html;
 
 internal static partial class HtmlReaderAdapter {
-    /// <summary>Which blocks an element's children emit, so each text appears in exactly one of them.</summary>
+    /// <summary>
+    /// How the text inside an element reaches a block. Text is read in source order and belongs to exactly one block:
+    /// the open one, which a nested block closes. Text after a nested block starts a paragraph of its own.
+    /// </summary>
     private enum HtmlTextScope {
-        /// <summary>No block holds the text yet. Text outside blocks becomes paragraphs.</summary>
+        /// <summary>Text goes to the open block and opens a paragraph when there is none.</summary>
         Flow,
-        /// <summary>
-        /// Like <see cref="Flow"/>, inside a figure or form. Its block takes the text up to the first nested block, so
-        /// the text after that block stays after it. The text of form controls is part of the form's text.
-        /// </summary>
-        Container,
-        /// <summary>The enclosing block holds the loose text. Nested blocks hold their own.</summary>
-        Owned,
-        /// <summary>Like <see cref="Owned"/>, and paragraphs belong to the list item.</summary>
-        ListItem,
-        /// <summary>The enclosing block holds all text. Only nested tables, images and media remain separate.</summary>
+        /// <summary>Like <see cref="Flow"/>, and a paragraph is only a line of the open block, as in a list item.</summary>
+        Lines,
+        /// <summary>Text for browsers without a feature is not document text. It counts only inside a block of its own.</summary>
+        Fallback,
+        /// <summary>The enclosing block already holds the text. Only nested tables, images and media remain separate.</summary>
         Captured,
+        /// <summary>Like <see cref="Captured"/>, in code, whose text leaves out the texts of images and media.</summary>
+        Preformatted,
         /// <summary>The enclosing block replaces everything inside it.</summary>
         Suppressed
     }
@@ -37,33 +37,38 @@ internal static partial class HtmlReaderAdapter {
             _builder.Append(text);
         }
 
+        internal void AppendSeparated(string text) {
+            Separate();
+            Append(text);
+            Separate();
+        }
+
         public override string ToString() => _builder.ToString();
     }
 
     /// <summary>
-    /// A paragraph built from text that stands outside any block, such as text between child elements of a div, or a
-    /// figure or form that collects the text before its first nested block.
+    /// The block that currently receives text: a paragraph, heading, list item, figure or form, or a paragraph opened
+    /// for text that stands outside any of them, such as text between child elements of a div.
     /// </summary>
-    private sealed class HtmlLooseParagraph {
-        internal HtmlLooseParagraph(OfficeDocumentBlock block, HtmlLogicalNode? container) {
+    private sealed class HtmlTextBlock {
+        internal HtmlTextBlock(OfficeDocumentBlock block, HtmlLogicalNode? container) {
             Block = block;
             Container = container;
         }
 
         internal OfficeDocumentBlock Block { get; }
-        /// <summary>The figure or form whose block this is. Lines inside it do not end the text.</summary>
+        /// <summary>The element whose block this is. Lines inside it do not end the text.</summary>
         internal HtmlLogicalNode? Container { get; }
         internal HtmlTextJoiner Text { get; } = new HtmlTextJoiner();
     }
 
-    private static bool EmitsHtmlBlock(HtmlLogicalNode node, HtmlTextScope scope) {
+    private static bool EmitsHtmlBlock(HtmlLogicalNode node, HtmlTextScope scope, HtmlTextBlock? open) {
         if (!IsHtmlBlock(node.Kind) || IsHtmlLayoutTable(node)) return false;
         return scope switch {
             HtmlTextScope.Suppressed => false,
-            HtmlTextScope.Captured => node.Kind is HtmlLogicalNodeKind.Table or HtmlLogicalNodeKind.Image or HtmlLogicalNodeKind.Media,
-            // A paragraph inside a list item is already part of the item's text. Emitting it again would
-            // repeat it and end the list before the item's nested lists.
-            HtmlTextScope.ListItem => node.Kind != HtmlLogicalNodeKind.Paragraph,
+            HtmlTextScope.Captured or HtmlTextScope.Preformatted => node.Kind is HtmlLogicalNodeKind.Table || IsHtmlPicture(node),
+            // Emitting a paragraph of a list item again would end the list before the item's nested lists.
+            HtmlTextScope.Lines => node.Kind != HtmlLogicalNodeKind.Paragraph || open?.Container == null,
             _ => true
         };
     }
@@ -75,33 +80,34 @@ internal static partial class HtmlReaderAdapter {
             case HtmlLogicalNodeKind.Footnote:
                 return HtmlTextScope.Suppressed;
             case HtmlLogicalNodeKind.Table when !IsHtmlLayoutTable(node):
-                return HtmlTextScope.Captured;
-        }
-        if (scope == HtmlTextScope.Captured) return scope;
-        switch (node.Kind) {
-            case HtmlLogicalNodeKind.Heading:
-            case HtmlLogicalNodeKind.Code:
-            case HtmlLogicalNodeKind.Paragraph:
             case HtmlLogicalNodeKind.Image:
             case HtmlLogicalNodeKind.Media:
-            case HtmlLogicalNodeKind.FormControl when scope != HtmlTextScope.Container:
             case HtmlLogicalNodeKind.Metadata:
                 return HtmlTextScope.Captured;
+        }
+        if (scope is HtmlTextScope.Captured or HtmlTextScope.Preformatted) return scope;
+        switch (node.Kind) {
+            case HtmlLogicalNodeKind.Code:
+                return HtmlTextScope.Preformatted;
+            case HtmlLogicalNodeKind.Heading:
+            case HtmlLogicalNodeKind.Paragraph:
             case HtmlLogicalNodeKind.ListItem:
-                return HtmlTextScope.ListItem;
+                return HtmlTextScope.Lines;
             case HtmlLogicalNodeKind.Figure:
             case HtmlLogicalNodeKind.Form:
-                return HtmlTextScope.Container;
-            // The text of a list is left out of the block around it.
             case HtmlLogicalNodeKind.List:
                 return HtmlTextScope.Flow;
         }
-        // Text for browsers without the feature is not document text.
-        return IsHtmlFlow(scope) && IsHtmlFallbackContent(node) ? HtmlTextScope.Owned : scope;
+        if (node.Name is "figcaption" or "label") return HtmlTextScope.Lines;
+        return scope == HtmlTextScope.Flow && IsHtmlFallbackContent(node) ? HtmlTextScope.Fallback : scope;
     }
 
-    /// <summary>Whether text without a block of its own is still to be placed in one.</summary>
-    private static bool IsHtmlFlow(HtmlTextScope scope) => scope is HtmlTextScope.Flow or HtmlTextScope.Container;
+    /// <summary>Whether the block takes its text from the elements inside it as they are read.</summary>
+    private static bool CollectsHtmlText(HtmlLogicalNode node) => node.Kind is HtmlLogicalNodeKind.Paragraph or HtmlLogicalNodeKind.Heading
+        or HtmlLogicalNodeKind.ListItem or HtmlLogicalNodeKind.Figure or HtmlLogicalNodeKind.Form;
+
+    /// <summary>Whether the element stands inside a sentence and shows a text only in place of its picture or media.</summary>
+    private static bool IsHtmlPicture(HtmlLogicalNode node) => node.Kind is HtmlLogicalNodeKind.Image or HtmlLogicalNodeKind.Media;
 
     private static bool IsHtmlFallbackContent(HtmlLogicalNode node) => node.Name is "noscript" or "iframe" or "noembed" or "noframes";
 
@@ -113,40 +119,35 @@ internal static partial class HtmlReaderAdapter {
     private static bool ContainsHtmlBlockLevel(HtmlLogicalNode node) =>
         node.Children.Any(static child => child.IsBlockLevel || ContainsHtmlBlockLevel(child));
 
-    /// <summary>The text a block shows, without nested blocks that show their own.</summary>
+    /// <summary>The text of a block that is read as a whole.</summary>
     private static string GetHtmlBlockText(HtmlLogicalNode node) {
-        string text = GetHtmlOwnText(node, node.Kind switch {
-            HtmlLogicalNodeKind.ListItem => static child => child.Kind == HtmlLogicalNodeKind.List || IsHtmlDataTable(child),
-            _ => static _ => false
-        });
+        string text = GetHtmlNodeText(node);
         return text.Length > 0 ? text : node.AccessibleName ?? string.Empty;
     }
 
-    private static string GetHtmlCellText(HtmlLogicalNode cell) => GetHtmlOwnText(cell, IsHtmlDataTable);
-
-    private static string GetHtmlNodeText(HtmlLogicalNode node) => GetHtmlOwnText(node, static _ => false);
+    /// <summary>The text of a table cell. Nested tables hold their own.</summary>
+    private static string GetHtmlCellText(HtmlLogicalNode cell) => GetHtmlNodeText(cell, IsHtmlDataTable);
 
     private static bool IsHtmlDataTable(HtmlLogicalNode node) => node.Kind == HtmlLogicalNodeKind.Table && !IsHtmlLayoutTable(node);
 
-    private static string GetHtmlOwnText(HtmlLogicalNode node, Func<HtmlLogicalNode, bool> hasOwnBlock) {
-        if (node.Text.Length > 0) return node.Text;
+    private static string GetHtmlNodeText(HtmlLogicalNode node, Func<HtmlLogicalNode, bool>? isSeparate = null) {
+        // Preformatted text keeps its line breaks only in its own block.
+        if (node.Children.Count == 0 || node.Kind == HtmlLogicalNodeKind.Code) return node.Text;
         var text = new HtmlTextJoiner();
-        AppendHtmlText(node, text, hasOwnBlock);
+        AppendHtmlText(node, text, isSeparate, node.Kind == HtmlLogicalNodeKind.Footnote);
         return text.ToString();
     }
 
-    private static void AppendHtmlText(HtmlLogicalNode node, HtmlTextJoiner text, Func<HtmlLogicalNode, bool> hasOwnBlock) {
+    private static void AppendHtmlText(HtmlLogicalNode node, HtmlTextJoiner text, Func<HtmlLogicalNode, bool>? isSeparate, bool skipBacklinks) {
         foreach (HtmlLogicalNode child in node.Children) {
-            if (child.Kind == HtmlLogicalNodeKind.Metadata) continue;
-            if (hasOwnBlock(child)) {
-                text.Separate();
-                continue;
-            }
-            if (child.SeparatedBefore) text.Separate();
-            // Preformatted text keeps its line breaks only in its own block.
-            if (child.Text.Length > 0 && child.Kind != HtmlLogicalNodeKind.Code) text.Append(child.Text);
-            else AppendHtmlText(child, text, hasOwnBlock);
-            if (child.SeparatedAfter) text.Separate();
+            if (child.Kind == HtmlLogicalNodeKind.Metadata || skipBacklinks && IsHtmlFootnoteBacklink(child)) continue;
+            bool isPicture = IsHtmlPicture(child);
+            if (child.SeparatedBefore || isPicture || isSeparate?.Invoke(child) == true) text.Separate();
+            if (isSeparate?.Invoke(child) == true) continue;
+            if (isPicture) text.Append(GetHtmlBlockText(child));
+            else if (child.Children.Count == 0) text.Append(child.Text);
+            else AppendHtmlText(child, text, isSeparate, skipBacklinks);
+            if (child.SeparatedAfter || isPicture) text.Separate();
         }
     }
 }

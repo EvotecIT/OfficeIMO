@@ -58,7 +58,8 @@ internal static class HtmlLogicalDocumentBuilder {
             }
         }
 
-        bool suppressCapturedTextChildren = source is IElement && node.Kind == HtmlLogicalNodeKind.Text && node.Text.Length > 0;
+        // Text between child elements is kept beside them, so that its position is not lost.
+        bool suppressCapturedTextChildren = source is IElement { Children.Length: 0 } && node.Kind == HtmlLogicalNodeKind.Text && node.Text.Length > 0;
         foreach (INode child in source.ChildNodes) {
             cancellationToken.ThrowIfCancellationRequested();
             if (child.NodeType == NodeType.Comment) {

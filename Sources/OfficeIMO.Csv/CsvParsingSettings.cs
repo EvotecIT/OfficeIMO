@@ -100,8 +100,8 @@ internal sealed class CsvParsingSettings
     /// </summary>
     internal bool RecoverStrayQuotes { get; set; }
 
-    /// <summary>Whether <see cref="RecoverStrayQuotes"/> returns quoted fields with their quotes, for delimiter detection.</summary>
-    internal bool KeepRecoveredQuotes { get; set; }
+    /// <summary>Set while records are read to detect the delimiter instead of their values.</summary>
+    internal CsvDetectionSplit? DetectionSplit { get; set; }
 
     /// <summary>Gets or sets escape decoding for unquoted fields.</summary>
     public CsvEscapeMode EscapeMode { get; set; }
