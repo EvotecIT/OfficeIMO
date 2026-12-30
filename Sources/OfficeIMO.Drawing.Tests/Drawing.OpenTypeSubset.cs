@@ -103,6 +103,7 @@ public sealed class DrawingOpenTypeSubsetTests {
     [InlineData("abc", "-\u2026x0H")]
     [InlineData("\u00E9", "e")]
     [InlineData("e\u0301", "\u00E9")]
+    [InlineData("A\u0328\u0323\u0302", "\u1EA0\u1EAC")]
     public void SubsetKeepsCharactersThatViewersChoose(string text, string chosen) {
         OfficeOpenTypeReader subset = OfficeOpenTypeReader.TryCreate(Subset(Asset("Carlito-Regular.ttf"), text))!;
 

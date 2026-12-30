@@ -33,19 +33,22 @@ internal sealed class OfficeFontSubsetText {
         if (decomposed == null) return;
         AddScalars(decomposed);
         AddScalars(Normalize(valid, NormalizationForm.FormC)!);
-        string cluster = string.Empty, letter = string.Empty;
+        // A font can have the letter with only some of its accents, and a shaper combines those it has in their order.
+        var letters = new List<string>();
         for (int index = 0; index < decomposed.Length;) {
             string scalar = char.ConvertFromUtf32(ReadScalar(decomposed, ref index));
             if (!IsMark(scalar)) {
-                cluster = letter = scalar;
+                letters.Clear();
+                letters.Add(scalar);
                 continue;
             }
-            if (cluster.Length == 0) continue;
-            // A font can have the letter with only some of its accents.
-            AddScalars(Normalize(letter + scalar, NormalizationForm.FormC)!);
-            if (cluster.Length > 64) continue;
-            cluster += scalar;
-            AddScalars(Normalize(cluster, NormalizationForm.FormC)!);
+            // Few characters are composed from one letter, so the list stays short.
+            for (int known = 0, count = letters.Count; known < count; known++) {
+                string composed = Normalize(letters[known] + scalar, NormalizationForm.FormC)!;
+                if (composed.Length != (char.IsHighSurrogate(composed[0]) ? 2 : 1) || letters.Contains(composed)) continue;
+                letters.Add(composed);
+                AddScalars(composed);
+            }
         }
     }
 

@@ -138,6 +138,8 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                         _firstLayers[paint] = known;
                         break;
                     }
+                    _font.Work(layerCount);
+                    _font.Produce(layerCount * 4);
                     var targets = new int[layerCount];
                     for (int layer = 0; layer < layerCount; layer++)
                         targets[layer] = checked(list + Offset32(_colr, checked(list + 4 + (first + layer) * 4)));
@@ -173,12 +175,14 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                     break;
             }
             if (_paints.ContainsKey(paint)) return;
+            _font.Produce(length);
             _paints.Add(paint, (length, links.ToArray()));
             _order.Add(paint);
         }
 
         private void AddLeaf(int offset, int length) {
             if (_paints.ContainsKey(offset)) return;
+            _font.Produce(length);
             _paints.Add(offset, (length, Array.Empty<(int, int)>()));
             _order.Add(offset);
         }
@@ -282,6 +286,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
         for (int strike = 0; strike < strikes; strike++) {
             int origin = Offset32(sbix, 8 + strike * 4);
             positions[strike] = (int)output.Length;
+            Work(glyphCount);
             byte[] header = new byte[4 + (glyphCount + 1) * 4];
             Buffer.BlockCopy(sbix, origin, header, 0, 4);
             using var records = new MemoryStream();
@@ -390,7 +395,11 @@ internal sealed partial class OfficeOpenTypeSubsetter {
             int position = (int)images.Length;
             images.Write(cbdt, checked(data + start), end - start);
             EnsureNotLarger(images.Length, cbdt);
-            if (run == null || run.Last + 1 != glyph) runs.Add(run = new BitmapRun(glyph, imageFormat, shared, position));
+            if (run == null || run.Last + 1 != glyph) {
+                // The index entry and subtable of a run.
+                Produce(24);
+                runs.Add(run = new BitmapRun(glyph, imageFormat, shared, position));
+            }
             run.Last = glyph;
             run.Offsets.Add((int)images.Length);
         }

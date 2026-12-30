@@ -20,6 +20,8 @@ internal sealed partial class OfficeOpenTypeSubsetter {
     private readonly CancellationToken _cancellationToken;
     // Bounds the work a damaged font can ask for.
     private long _remainingWork = 50_000_000;
+    // Bytes that rebuilt tables take for data the font may name many times.
+    private long _producedBytes;
 
     private OfficeOpenTypeSubsetter(OfficeOpenTypeReader reader, CancellationToken cancellationToken) {
         _reader = reader;
@@ -81,6 +83,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
             if (!tables.ContainsKey("loca") || !tables.ContainsKey("head")) return null;
             SubsetGlyphOutlines(tables);
         }
+        _cancellationToken.ThrowIfCancellationRequested();
         if (tables.TryGetValue("CFF ", out byte[]? outlines)) {
             tables["CFF "] = OfficeCffCidSubsetter.TryCreate(outlines, _glyphs.ToArray(), _reader.GlyphCount, keepGlyphIds: true)?.Data ?? outlines;
         }
@@ -208,7 +211,13 @@ internal sealed partial class OfficeOpenTypeSubsetter {
         ? Slice(_data, offset, length) : throw new InvalidDataException("The font has no " + tag + " table.");
 
     private void Work(int amount = 1) {
+        _cancellationToken.ThrowIfCancellationRequested();
         if ((_remainingWork -= amount) < 0) throw new NotSupportedException("The font tables ask for too much work.");
+    }
+
+    // Stops before the memory is used, because only a smaller font is of use.
+    private void Produce(int bytes) {
+        if ((_producedBytes += bytes) > _data.Length) throw new NotSupportedException("The reduced font would be larger than the whole font.");
     }
 
     // Damaged offsets can name the same data many times.

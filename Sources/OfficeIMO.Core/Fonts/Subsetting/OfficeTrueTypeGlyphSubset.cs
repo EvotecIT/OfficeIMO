@@ -17,8 +17,13 @@ internal static class OfficeTrueTypeGlyphSubset {
     /// <summary>Adds every glyph that the composite glyphs of <paramref name="glyphs"/> are built from.</summary>
     internal static void AddCompositeComponents(byte[] data, int glyf, uint[] offsets, ISet<int> glyphs) {
         var queue = new Queue<int>(glyphs);
+        long read = 0;
         while (queue.Count > 0) {
-            foreach (int component in ReadComponents(data, glyf, offsets, queue.Dequeue())) {
+            int glyph = queue.Dequeue();
+            if (glyph >= 0 && glyph < offsets.Length - 1 && offsets[glyph + 1] > offsets[glyph]) read += offsets[glyph + 1] - offsets[glyph];
+            // Damaged offsets can name the same outlines many times.
+            if (read > data.Length) throw new NotSupportedException("The TrueType glyph offsets repeat their data.");
+            foreach (int component in ReadComponents(data, glyf, offsets, glyph)) {
                 if (glyphs.Add(component)) queue.Enqueue(component);
             }
         }

@@ -104,10 +104,17 @@ internal static class OfficeCffCidSubsetter {
             var usedFds = new bool[fdArray.Count];
             foreach (int glyph in glyphs) usedFds[fdOfGlyph[glyph]] = true;
             FontDictionary? unusedDictionary = null;
+            long privateBytes = 0;
             for (int index = 0; index < fdArray.Count; index++) {
                 if (usedFds[index]) {
                     List<DictEntry> entries = ParseDict(cff, fdArray.GetObject(index));
-                    fontDictionaries.Add(ReadFontDictionary(cff, entries));
+                    // Each dictionary gets its own copy of private data, which damaged offsets can share.
+                    privateBytes += Find(entries, DictOperatorPrivate)?.Integer(0) ?? 0;
+                    if (privateBytes > cff.Length) return null;
+                    FontDictionary dictionary = ReadFontDictionary(cff, entries);
+                    privateBytes += dictionary.LocalSubrs.TotalLength;
+                    if (privateBytes > cff.Length) return null;
+                    fontDictionaries.Add(dictionary);
                 } else {
                     unusedDictionary ??= new FontDictionary(new List<DictEntry>(), new List<DictEntry>(), EmptyIndex());
                     fontDictionaries.Add(unusedDictionary);

@@ -45,7 +45,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
         for (int before = -1; before != _glyphs.Count;) {
             before = _glyphs.Count;
             foreach ((int type, int table) in tables) {
-                _cancellationToken.ThrowIfCancellationRequested();
+                Work();
                 AddSubstitutes(gsub, type, table);
             }
         }
@@ -77,6 +77,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
             if (relative == 0) continue;
             int substitution = checked(variations + relative);
             for (int index = 0, count = UInt16(gsub, substitution + 4); index < count; index++) {
+                Work();
                 int entry = substitution + 6 + index * 6;
                 int feature = UInt16(gsub, entry);
                 if (feature >= featureCount || !Applies(feature)) continue;
@@ -126,7 +127,10 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                 records = UInt16(gsub, cursor + 2);
                 cursor += 4 + UInt16(gsub, cursor) * 2;
             }
-            for (int record = 0; record < records; record++) yield return UInt16(gsub, cursor + record * 4 + 2);
+            for (int record = 0; record < records; record++) {
+                Work();
+                yield return UInt16(gsub, cursor + record * 4 + 2);
+            }
             yield break;
         }
         if (format is not (1 or 2)) throw new NotSupportedException("The font uses an unknown contextual substitution.");
