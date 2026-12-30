@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Copies the comment markers of <paramref name="sourceParagraph"/> whose comments are carried into
         /// <paramref name="targetParagraph"/>, at the words they were at; a marker whose place isn't between two runs there goes
-        /// before the content (a range start) or after it.
+        /// before the content (a range start) or after it. Both can also be the content of an inline content control.
         /// </summary>
         private static void CarryParagraphComments(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(targetParagraph);
@@ -69,8 +69,13 @@ namespace OfficeIMO.Word {
             var ends = new List<OfficeXmlNode>();
             var placed = new List<OfficeXmlNode>();
             bool afterContent = false;
+            var startedAfterContent = new HashSet<string>(StringComparer.Ordinal);
             int offset = 0;
-            foreach (OfficeXmlNode child in sourceParagraph.Children().ToList()) {
+            // A place inside a run is only certain when the redline has all of the source's text.
+            bool sameText = SourceTextLength(sourceParagraph, sourceParagraph) == SourceTextLength(targetParagraph, targetParagraph);
+            List<OfficeXmlNode> content = sourceParagraph.Children().ToList();
+            for (int index = 0; index < content.Count; index++) {
+                OfficeXmlNode child = content[index];
                 OfficeXmlNode marker = child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") ? child
                     : IsCommentReferenceRun(child) ? child.Child(W, "commentReference") : default;
                 if (marker.IsNone) {
@@ -85,11 +90,15 @@ namespace OfficeIMO.Word {
                 // A marker with nothing before it in its paragraph stays first: Word shows a comment whose range ends
                 // there without a balloon, and its compare keeps the range and the reference where they were.
                 bool start = copy.Is(W, "commentRangeStart");
-                if (offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed)) {
+                // A comment that starts after all of the content is on what follows, so its other markers stay behind its start.
+                string id = marker.Attribute(W, "id") ?? string.Empty;
+                if (start && offset > 0 && !content.Skip(index + 1).Any(node => HasVisibleContent(node) || SourceTextLength(node, sourceParagraph) > 0)) startedAfterContent.Add(id);
+                bool atEnd = startedAfterContent.Contains(id);
+                if (!atEnd && offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed, mayDivide: sameText)) {
                     placed.Add(copy);
                     continue;
                 }
-                if (start || !afterContent) targetParagraph.InsertBefore(copy, firstContent);
+                if (!atEnd && (start || !afterContent)) targetParagraph.InsertBefore(copy, firstContent);
                 else ends.Add(copy);
             }
             foreach (OfficeXmlNode end in ends) targetParagraph.Append(end);
@@ -98,6 +107,7 @@ namespace OfficeIMO.Word {
         /// <summary>The length of the source document's text in <paramref name="node"/>: what a paragraph of the redline inserts doesn't count.</summary>
         private static int SourceTextLength(OfficeXmlNode node, OfficeXmlNode paragraph) {
             int length = 0;
+            if (!paragraph.Is(W, "p")) paragraph = AncestorW(paragraph, "p");
             foreach (OfficeXmlNode element in node.DescendantElements(excludeUnknownContent: false).Prepend(node)) {
                 if (element.NamespaceId != W || !element.Parent.Is(W, "r")) continue;
                 int size = element.LocalName is "t" or "delText" ? element.InnerText.Length : element.LocalName is "tab" or "br" or "sym" ? 1 : 0;
@@ -110,7 +120,7 @@ namespace OfficeIMO.Word {
         /// Puts a source marker into a paragraph of the redline after <paramref name="offset"/> characters of the source's text:
         /// a range start before what follows, anything else right after what comes before, inside its deletion.
         /// </summary>
-        private static bool PlaceAtSourceText(OfficeXmlNode marker, OfficeXmlNode paragraph, int offset, bool before, List<OfficeXmlNode> placed) {
+        private static bool PlaceAtSourceText(OfficeXmlNode marker, OfficeXmlNode paragraph, int offset, bool before, List<OfficeXmlNode> placed, bool mayDivide) {
             OfficeXmlNode last = default;
             foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r").ToList()) {
                 int length = SourceTextLength(run, paragraph);
@@ -121,7 +131,13 @@ namespace OfficeIMO.Word {
                     next.Parent.InsertBefore(marker, next);
                     return true;
                 }
-                if (offset < length) return false;
+                if (offset < length) {
+                    // One deletion can hold more text than the comment is on.
+                    OfficeXmlNode rest = mayDivide && run.Parent.Is(W, "del") ? SplitDeletedRun(run, offset) : default;
+                    if (rest.IsNone) return false;
+                    rest.Parent.InsertBefore(marker, rest);
+                    return true;
+                }
                 offset -= length;
                 last = run;
             }
@@ -129,6 +145,21 @@ namespace OfficeIMO.Word {
             while (placed.Contains(last.NextSibling)) last = last.NextSibling;
             last.InsertAfterSelf(marker);
             return true;
+        }
+
+        /// <summary>Moves the text after <paramref name="offset"/> characters of a deleted run of plain text to a run after it, which is returned.</summary>
+        private static OfficeXmlNode SplitDeletedRun(OfficeXmlNode run, int offset) {
+            List<OfficeXmlNode> content = run.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
+            if (content.Count != 1 || !content[0].Is(W, "delText")) return default;
+            string text = content[0].InnerText;
+            // Both halves of a surrogate pair stay together.
+            if (char.IsLowSurrogate(text[offset])) return default;
+            OfficeXmlNode rest = run.InsertAfterSelf(run.Clone());
+            foreach ((OfficeXmlNode part, string value) in new[] { (content[0], text.Substring(0, offset)), (rest.Child(W, "delText"), text.Substring(offset)) }) {
+                part.SetInnerText(value);
+                part.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            }
+            return rest;
         }
 
         /// <summary>
