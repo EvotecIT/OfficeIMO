@@ -6,8 +6,9 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private PivotFieldValue GetPivotFieldValue(int row, int column, ExcelPivotGrouping? grouping) {
             string text = TryGetCellText(row, column, out string cellText) ? cellText : string.Empty;
-            var cell = TryGetExistingCell(row, column);
-            if (cell?.ValueType == ExcelCellValueType.Error)
+            // Read as it is stored: a source range can be the whole sheet, and none of its cells is edited here.
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
+            if ((storedRow != null ? stored.ValueType : cell?.ValueType) == ExcelCellValueType.Error)
                 return PivotFieldValue.FromError(text);
             if (string.IsNullOrEmpty(text)) {
                 return PivotFieldValue.Blank();
@@ -19,13 +20,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var snapshot = GetCellValueSnapshot(cell);
+            ExcelCellData snapshot = storedRow != null ? GetStoredCellValueSnapshot(stored) : GetCellValueSnapshot(cell);
             if (snapshot.Value is bool boolean) {
                 return PivotFieldValue.FromBoolean(boolean);
             }
 
             if (snapshot.Value is double number) {
-                if (TryGetPivotDateValueFromStyle(cell?.StyleIndex, number, out var styledDate)) {
+                if (TryGetPivotDateValueFromStyle(storedRow == null ? cell?.StyleIndex : stored.HasStyle ? stored.Style : null, number, out var styledDate)) {
                     return PivotFieldValue.FromDate(grouping == null
                         ? ExcelPivotCacheDateCodec.FromSerial(number, _excelDocument.DateSystem) : styledDate);
                 }

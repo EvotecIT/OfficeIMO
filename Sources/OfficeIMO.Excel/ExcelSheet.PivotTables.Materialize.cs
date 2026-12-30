@@ -17,14 +17,18 @@ namespace OfficeIMO.Excel {
         /// <exception cref="OfficeIMO.OfficeLimitExceededException">A budget is too small for the pivot table.</exception>
         public ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options = null,
             DateTime? referenceDate = null, CancellationToken cancellationToken = default) =>
-            MaterializePivotTable(pivotTableName, options, referenceDate, collectDiagnostics: true, cancellationToken);
+            MaterializePivotTable(pivotTableName, options, referenceDate, cellsOnly: false, cancellationToken)!;
 
         /// <summary>
-        /// Generates the pivot views without writing and validating the whole workbook afterwards when
-        /// <paramref name="collectDiagnostics"/> is false, for a caller that does not read the result's diagnostics.
+        /// Writes the cells of a pivot table into a workbook that is read once and then discarded: its cache keeps no
+        /// source records, and a failed write is not undone. Returns false when the write stopped halfway, so the
+        /// workbook can no longer be used; a pivot table that cannot be calculated throws before anything is written.
         /// </summary>
-        internal ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options,
-            DateTime? referenceDate, bool collectDiagnostics, CancellationToken cancellationToken) {
+        internal bool TryRenderPivotTable(string pivotTableName, CancellationToken cancellationToken) =>
+            MaterializePivotTable(pivotTableName, options: null, referenceDate: null, cellsOnly: true, cancellationToken) != null;
+
+        private ExcelPivotMaterializationResult? MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options,
+            DateTime? referenceDate, bool cellsOnly, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(pivotTableName);
             var effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
             DateTime pivotReferenceDate = DateTime.SpecifyKind((referenceDate ?? DateTime.Today).Date, DateTimeKind.Unspecified);
@@ -59,13 +63,15 @@ namespace OfficeIMO.Excel {
                         || IsMaterializedPivotRelativeDateFilter(filter))
                     .Select(filter => filter.Field).Where(field => field.HasValue)
                     .Select(field => (int)field!.Value).Distinct().ToArray();
+                // Views that share a cache are compared by the records each of them would write.
+                bool writeRecords = !cellsOnly || views.Length > 1;
                 var prepared = new List<(ExcelSheet Sheet, PivotMaterializationPlan Plan)>();
                 foreach (var view in views) {
                     PivotMaterializationPlan current = view.Sheet.PreparePivotMaterialization(
                         view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name
                             ?? throw new InvalidOperationException("A shared pivot view has no name."),
                         effective, remainingInputVisits, remainingOutputCells, dateFilterFields,
-                        pivotReferenceDate, cancellationToken)!;
+                        pivotReferenceDate, cancellationToken, buildRecords: writeRecords)!;
                     prepared.Add((view.Sheet, current));
                     remainingInputVisits -= (int)current.MeasureInputVisits;
                     remainingOutputCells -= (current.AffectedBottom - current.Top + 1)
@@ -74,36 +80,47 @@ namespace OfficeIMO.Excel {
                 var plans = prepared.ToArray();
                 PivotMaterializationPlan plan = plans.Single(item => item.Plan.Part == requestedPart).Plan;
                 int affectedCells = ValidateCoordinatedPivotPlans(plans, effective);
-                ExcelMutationResult mutation;
-                try {
-                    mutation = ApplyTransactionalMutation(token => {
+                int WriteViews(CancellationToken token) {
+                    if (plan.Records != null) {
                         ExcelPartRef recordPart = cachePart.FirstPartOfKind(ExcelPartKind.PivotCacheRecords);
                         if (recordPart.IsNone) recordPart = cachePart.AddNewPart(ExcelPartKind.PivotCacheRecords);
                         plan.Cache.Id = cachePart.GetIdOfPart(recordPart);
                         recordPart.WritePivotXml(plan.Records.PreserveExtensionPayload(recordPart.ReadPivotXml<PivotXml.PivotCacheRecords>()));
+                    }
 
-                        cachePart.WritePivotXml(plan.Cache);
-                        using (BeginNoLock()) {
-                            foreach (var item in plans) {
-                                token.ThrowIfCancellationRequested();
-                                item.Sheet.WritePivotMaterializationView(item.Plan, token);
-                            }
-                        }
-                        PivotXml.PivotRefreshValidation.ValidateRefresh(plan.Cache, plan.Records);
+                    cachePart.WritePivotXml(plan.Cache);
+                    using (BeginNoLock()) {
                         foreach (var item in plans) {
                             token.ThrowIfCancellationRequested();
-                            PivotXml.PivotRefreshValidation.ValidateRefresh(item.Plan.Definition);
+                            item.Sheet.WritePivotMaterializationView(item.Plan, token);
                         }
-                        return affectedCells;
-                    }, effective, cancellationToken, collectDiagnostics);
-                } catch {
-                    foreach (var item in plans) item.Sheet.ResetMutationCaches();
-                    throw;
+                    }
+                    if (plan.Records != null) PivotXml.PivotRefreshValidation.ValidateRefresh(plan.Cache, plan.Records);
+                    foreach (var item in plans) {
+                        token.ThrowIfCancellationRequested();
+                        PivotXml.PivotRefreshValidation.ValidateRefresh(item.Plan.Definition);
+                    }
+                    return affectedCells;
+                }
+                ExcelMutationResult mutation;
+                if (cellsOnly) {
+                    try {
+                        mutation = new ExcelMutationResult(WriteViews(cancellationToken), Array.Empty<ExcelMutationDiagnostic>());
+                    } catch (Exception exception) when (exception is not OperationCanceledException) {
+                        return;
+                    }
+                } else {
+                    try {
+                        mutation = ApplyTransactionalMutation(WriteViews, effective, cancellationToken);
+                    } catch {
+                        foreach (var item in plans) item.Sheet.ResetMutationCaches();
+                        throw;
+                    }
                 }
                 result = new ExcelPivotMaterializationResult(plan.Definition.Name!, plan.Definition.Location!.Reference!,
                     plan.SourceRecords, mutation, plans.Select(item => item.Plan.Definition.Name!).ToArray());
             });
-            return result!;
+            return result;
         }
 
         private sealed class PivotMaterializationPlan {
@@ -111,7 +128,8 @@ namespace OfficeIMO.Excel {
             internal ExcelPartRef CachePart;
             internal PivotXml.PivotTableDefinition Definition = null!;
             internal PivotXml.PivotCacheDefinition Cache = null!;
-            internal PivotXml.PivotCacheRecords Records = null!;
+            /// <summary>Null when only the cells of the view are written.</summary>
+            internal PivotXml.PivotCacheRecords? Records;
             internal ExcelCellData?[,] Values = null!;
             internal ExcelDateSystem SourceDateSystem;
             internal HashSet<(int Row, int Column)> DateCells = new();
@@ -137,7 +155,7 @@ namespace OfficeIMO.Excel {
                 PivotMaterializationPlan current = item.Plan;
                 if (plans.Length > 1 && !ReferenceEquals(current, first)
                     && (!string.Equals(current.Cache.OuterXml, first.Cache.OuterXml, StringComparison.Ordinal)
-                        || !string.Equals(current.Records.OuterXml, first.Records.OuterXml, StringComparison.Ordinal)))
+                        || !string.Equals(current.Records!.OuterXml, first.Records!.OuterXml, StringComparison.Ordinal)))
                     throw new NotSupportedException("Shared pivot views require identical generated cache fields and records.");
                 totalCells += (long)(current.AffectedBottom - current.Top + 1) * (current.AffectedRight - current.Left + 1);
                 sourceCellVisits += current.SourceCellVisits;
@@ -199,7 +217,7 @@ namespace OfficeIMO.Excel {
 
         private PivotMaterializationPlan? PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
             int remainingInputVisits, int remainingOutputCells, IReadOnlyList<int> dateFilterFields,
-            DateTime referenceDate, CancellationToken token, ExcelPivotFilterRows? filterRows = null) {
+            DateTime referenceDate, CancellationToken token, ExcelPivotFilterRows? filterRows = null, bool buildRecords = true) {
             ExcelPartRef part = FindPivotForMaterialization(name);
             if (part.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
             var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>() ?? throw new InvalidOperationException("The pivot definition is missing.");
@@ -292,8 +310,8 @@ namespace OfficeIMO.Excel {
             for (int row = r1 + 1; row <= r2; row++) {
                 token.ThrowIfCancellationRequested();
                 for (int column = c1; column <= c2; column++) {
-                    var cell = sourceSheet.TryGetExistingCell(row, column);
-                    if (cell?.CellFormula != null && cell.ValueText == null)
+                    ExcelGridCell? cell = sourceSheet.ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
+                    if (storedRow != null ? stored.HasFormula : cell?.CellFormula != null && cell.ValueText == null)
                         throw new InvalidOperationException("Pivot source formulas must have saved cached values before materialization.");
                 }
             }
@@ -409,7 +427,7 @@ namespace OfficeIMO.Excel {
             }
             for (int field = 0; field < fieldCount; field++) cacheFields[field].SharedItems = BuildSharedItems(maps[field], null);
             foreach (var pair in manualGroupings) pair.Value.RewriteCacheField(cacheFields[pair.Key], maps[pair.Value.SourceField]);
-            plan.Records = sourceSheet.BuildPivotCacheRecords(fieldCount, r1 + 1, r2, c1, grouping, maps, collect);
+            if (buildRecords) plan.Records = sourceSheet.BuildPivotCacheRecords(fieldCount, r1 + 1, r2, c1, grouping, maps, collect);
             plan.Cache.RecordCount = (uint)plan.SourceRecords;
             plan.Cache.SaveData = true;
             plan.Cache.RefreshOnLoad = false;

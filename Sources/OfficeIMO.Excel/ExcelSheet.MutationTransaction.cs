@@ -20,8 +20,7 @@ namespace OfficeIMO.Excel {
         internal ExcelMutationResult ApplyTransactionalMutation(
             Func<CancellationToken, int> operation,
             ExcelMutationPlanOptions options,
-            CancellationToken cancellationToken,
-            bool collectDiagnostics = true) {
+            CancellationToken cancellationToken) {
             ExcelMutationResult? result = null;
             Batch(_ => {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -42,9 +41,8 @@ namespace OfficeIMO.Excel {
                     int affectedCells = operation(cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     MarkRequiresSavePreparation();
-                    IReadOnlyList<ExcelMutationDiagnostic> diagnostics = collectDiagnostics
-                        ? _excelDocument.GetMutationDiagnostics(options.MaxDiagnostics, cancellationToken)
-                        : Array.Empty<ExcelMutationDiagnostic>();
+                    IReadOnlyList<ExcelMutationDiagnostic> diagnostics =
+                        _excelDocument.GetMutationDiagnostics(options.MaxDiagnostics, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     result = new ExcelMutationResult(
                         affectedCells,
