@@ -44,7 +44,7 @@ internal static partial class PdfRedactionApplier {
         if (result.Probe.HasSignatures || result.Probe.HasEncryption) {
             throw new InvalidDataException("The unsigned derivative rewrite retained signature or encryption state.");
         }
-        return new PdfUnsignedDerivativeResult(rewritten, signatureCount);
+        return new PdfUnsignedDerivativeResult(rewritten, signatureCount, ownOutput);
     }
 
     private static void RemoveReferences(

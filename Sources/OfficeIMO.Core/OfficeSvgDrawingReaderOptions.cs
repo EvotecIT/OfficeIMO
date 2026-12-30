@@ -88,7 +88,7 @@ public sealed class OfficeSvgDrawingReaderOptions {
     public int MaxGeometryCommands { get; set; } = OfficeSvgDrawingReader.MaximumSvgPathCommands;
 
     /// <summary>
-    /// Input size accepted for SVG the library wrote itself within its own limits, instead of the 8 MiB for other input.
+    /// Input size accepted for SVG the library wrote itself within its own limits, instead of the 32 MiB for other input.
     /// Such SVG may also use up to <see cref="MaxGeneratedGeometryCommands"/>, as it can repeat an outline it already counted once.
     /// </summary>
     internal int? MaxGeneratedInputBytes { get; set; }

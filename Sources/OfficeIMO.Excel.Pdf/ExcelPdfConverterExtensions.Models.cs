@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.Pdf {
             public RepeatedTitleAllowance(ExcelPdfExportOptions options) => _options = options;
 
             public long GetMaxProjectedCells(WorksheetPdfExportPlan plan, int columns) =>
-                _options.GetMaxProjectedCells((long)plan.ExportedRows * columns, _remaining);
+                _options.GetMaxProjectedCells((long)plan.ExportedRows * columns, plan.ExportData.Values.LongLength, _remaining);
 
             public void Use(WorksheetPdfExportPlan plan, int columns, long projectedCells) =>
                 _remaining = Math.Max(0L, _remaining - Math.Max(0L, projectedCells - (long)plan.ExportedRows * columns));

@@ -89,6 +89,24 @@ public partial class Excel {
         Assert.Equal(2, pdf.NumberOfPages);
     }
 
+    [Theory]
+    [InlineData(ExcelPdfWorksheetLayoutMode.FlowTable)]
+    [InlineData(ExcelPdfWorksheetLayoutMode.WorksheetCanvas)]
+    public void SaveAsPdf_ConfiguredBudgetCountsRowsThatTheRowLimitLeavesOut(ExcelPdfWorksheetLayoutMode layout) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        foreach (int row in new[] { 1, 11, 30 }) sheet.Cell(row, 1).Value("Row");
+        sheet.PageSetup.PrintArea = "A11:A30";
+        sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 10, firstColumn: null, lastColumn: null);
+        foreach (int row in new[] { 11, 12, 13 }) sheet.AddManualRowPageBreak(row);
+
+        // 30 rows are read, 20 shown, and the titles repeated on four pages make 50.
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
+            HeaderRowCount = 0, WorksheetLayout = layout, MaxRowsPerSheet = 20, MaxMaterializedWorksheetCells = 10
+        }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.True(pdf.NumberOfPages > 0);
+    }
+
     [Fact]
     public void SaveAsPdf_ProjectionUsesConfiguredWorksheetCellBudget() {
         using ExcelDocument document = ExcelDocument.Create();
