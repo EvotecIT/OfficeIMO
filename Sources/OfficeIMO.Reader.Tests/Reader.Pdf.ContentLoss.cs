@@ -382,6 +382,8 @@ public sealed class ReaderPdfContentLossTests {
     [InlineData("A400 B200 C0 A400 B200", "ABC")]
     // Two scans can start with the same image.
     [InlineData("A650 B450 A200 C0", "AB AC")]
+    // They can also share all images in another order.
+    [InlineData("A650 B450 B200 A0", "AB BA")]
     public void EveryJoinedScanIsOfferedOnceWithItsOwnImages(string strips, string expected) {
         string content = string.Concat(strips.Split(' ').Select(static strip => "q 600 0 0 200 0 " + strip.Substring(1) + " cm /" + strip[0] + " Do Q "));
 
@@ -394,6 +396,22 @@ public sealed class ReaderPdfContentLossTests {
             return new string(Enumerable.Range(0, raster.Height / 13).Select(strip => (char)raster.GetPixel(0, strip * 13).R).ToArray());
         }));
         Assert.Equal(result.Assets.Count, result.Assets.Select(static asset => asset.Id).Distinct().Count());
+    }
+
+    /// <summary>JPEG stores the height of a picture in 16 bits, so a longer scan is written in PNG.</summary>
+    [Fact]
+    public void AJoinedScanCanBeLongerThanAJpegPicture() {
+        string Strip(byte value) {
+            string jpeg = string.Concat(new OfficeRasterImage(8, 40_000, OfficeColor.FromRgb(value, value, value)).ToBytes(OfficeImageExportFormat.Jpeg).Select(static data => data.ToString("x2", CultureInfo.InvariantCulture))) + ">";
+            return "<< /Type /XObject /Subtype /Image /Width 8 /Height 40000 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length " + jpeg.Length + " >>\nstream\n" + jpeg + "\nendstream";
+        }
+
+        OfficeDocumentReadResult result = Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /A 5 0 R /B 6 0 R >> >> >>",
+            Stream("q 612 0 0 396 0 396 cm /A Do Q q 612 0 0 396 0 0 cm /B Do Q"), Strip(40), Strip(200)), ReaderProjection.Full);
+
+        OfficeDocumentAsset asset = result.Assets.Single(asset => asset.Id == Assert.Single(result.OcrCandidates).AssetId);
+        Assert.Equal((8, 80_000, "image/png"), (asset.Width, asset.Height, asset.MediaType));
     }
 
     /// <summary>Two slanted strips that would make too little of the page when joined, above seven thin images.</summary>

@@ -156,9 +156,12 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             .ToArray();
         OfficeDocumentBlock[] enrichedBlocks = applied.Select(item => BuildOcrBlock(result.Source, item, effectiveOptions)).ToArray();
         var replacedBlocks = new Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>>();
+        var splits = new SplitParts();
         IReadOnlyList<OfficeDocumentBlock> blocks = enrichedBlocks.Length == 0 ? result.Blocks ?? Array.Empty<OfficeDocumentBlock>()
-            : PlaceBlocks(PreserveFallbackBlocks(result), enrichedBlocks, result.Chunks, replacedBlocks);
+            : PlaceBlocks(PreserveFallbackBlocks(result), enrichedBlocks, result.Chunks, replacedBlocks, splits);
         ReaderChunk[] enrichedChunks = applied.Select(item => BuildOcrChunk(result, item)).ToArray();
+        IReadOnlyList<ReaderChunk> chunks = PlaceChunks(result.Chunks, enrichedChunks, splits);
+        IReadOnlyList<OfficeDocumentOcrCandidate> remaining = MovePlaces(effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates, result.Chunks, splits);
         OfficeDocumentReadResult enriched = new OfficeDocumentReadResult {
             SchemaId = string.IsNullOrWhiteSpace(result.SchemaId) ? OfficeDocumentReadResultSchema.Id : result.SchemaId,
             SchemaVersion = result.SchemaVersion == 0 ? OfficeDocumentReadResultSchema.CurrentVersion : result.SchemaVersion,
@@ -168,16 +171,16 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Markdown = BuildMarkdown(result, applied, effectiveOptions),
             Html = result.Html,
             Json = result.Json,
-            Chunks = PlaceChunks(result.Chunks, enrichedChunks),
+            Chunks = chunks,
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, remaining),
             Blocks = blocks,
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
             Links = result.Links ?? Array.Empty<OfficeDocumentLink>(),
             Forms = result.Forms ?? Array.Empty<OfficeDocumentFormField>(),
             NestedDocuments = result.NestedDocuments ?? Array.Empty<OfficeDocumentNestedResult>(),
-            OcrCandidates = effectiveOptions.RemoveResolvedCandidates ? unresolved.ToArray() : candidates,
+            OcrCandidates = remaining,
             Visuals = result.Visuals ?? Array.Empty<ReaderVisual>(),
             Diagnostics = BuildDiagnostics(result.Diagnostics, unresolved, effectiveOptions)
         };

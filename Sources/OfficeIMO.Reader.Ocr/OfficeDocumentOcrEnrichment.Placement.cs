@@ -8,17 +8,18 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     /// Inserts every recognized chunk where its picture stands, or after the last chunk of its page, slide or sheet when only that
     /// is known. A chunk with text on both sides of a picture is split.
     /// </summary>
-    internal static IReadOnlyList<ReaderChunk> PlaceChunks(IReadOnlyList<ReaderChunk>? existing, IReadOnlyList<ReaderChunk> recognized) {
+    internal static IReadOnlyList<ReaderChunk> PlaceChunks(IReadOnlyList<ReaderChunk>? existing, IReadOnlyList<ReaderChunk> recognized, SplitParts? splits = null) {
         IReadOnlyList<ReaderChunk> source = existing ?? Array.Empty<ReaderChunk>();
         if (recognized.Count == 0) return source;
         IReadOnlyList<Anchor> anchors = AnchorChunks(source);
         var result = new List<ReaderChunk>(source.Count + recognized.Count);
         int copied = 0, textStart = 0, markdownStart = 0, part = 0;
         bool followsRecognized = false;
+        HashSet<string>? ids = null;
         foreach ((int position, ChunkSplit split, ReaderChunk chunk) in recognized.Select(Find).OrderBy(static entry => entry.Position).ThenBy(static entry => entry.Split.IsInside ? entry.Split.Markdown : int.MaxValue).ThenBy(static entry => entry.Split.Text)) {
             while (copied < (split.IsInside ? position - 1 : position)) CopyRest();
             if (split.IsInside) {
-                Copy(CutChunk(source[copied], textStart, split.Text, markdownStart, split.Markdown, ref part));
+                Cut(source[copied], split.Text, split.Markdown);
                 (textStart, markdownStart) = (split.Text, split.Markdown);
             }
             result.Add(chunk);
@@ -32,14 +33,22 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             if (host < 0) return (FindPosition(chunk.Location, anchors, source.Count), ChunkSplit.AfterChunk(), chunk);
             // Chunks and blocks can count their source blocks differently.
             chunk.Location.SourceBlockIndex = source[host].Location.SourceBlockIndex;
+            splits?.AddHost(source[host]);
             return precedes ? (host, ChunkSplit.AfterChunk(), chunk) : (host + 1, FindSplit(source[host], chunk.Location.PicturePlace), chunk);
         }
 
         void CopyRest() {
             ReaderChunk chunk = source[copied++];
-            Copy(textStart == 0 && markdownStart == 0 ? chunk
-                : CutChunk(chunk, textStart, chunk.Text.Length, markdownStart, chunk.Markdown?.Length ?? 0, ref part));
+            if (textStart == 0 && markdownStart == 0 && part == 0) Copy(chunk);
+            else Cut(chunk, chunk.Text.Length, chunk.Markdown?.Length ?? 0);
             textStart = markdownStart = part = 0;
+        }
+
+        void Cut(ReaderChunk chunk, int textEnd, int markdownEnd) {
+            ids ??= new HashSet<string>(source.Select(static item => item?.Id ?? string.Empty), StringComparer.Ordinal);
+            ReaderChunk? cut = CutChunk(chunk, textStart, textEnd, markdownStart, markdownEnd, ref part, ids);
+            if (cut != null) splits?.AddPart(chunk, cut, textStart, textEnd, markdownStart);
+            Copy(cut);
         }
 
         void Copy(ReaderChunk? chunk) {
@@ -67,13 +76,18 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     private static int FindHost(ReaderLocation location, IReadOnlyList<Anchor> anchors, out bool precedes) {
         precedes = false;
         if (location.BlockIndex is not int block) return -1;
-        int next = -1;
+        int next = -1, last = -1;
+        string? id = location.PicturePlace?.ChunkId;
         for (int index = anchors.Count - 1; index >= 0; index--) {
             Anchor anchor = anchors[index];
             if (anchor.Occurrence is not null || anchor.Location?.BlockIndex is not int other || !IsSamePath(location, anchor.Location) || !IsSameContainer(location, anchor.Location)) continue;
-            if (other <= block) return index;
+            if (other <= block) {
+                if (id == null || string.Equals(anchor.Chunk!.Id, id, StringComparison.Ordinal)) return index;
+                if (last < 0) last = index;
+            }
             next = index;
         }
+        if (last >= 0) return last;
         precedes = next >= 0;
         return next;
     }

@@ -43,12 +43,79 @@ public sealed class ReaderOcrPicturePlacementTests {
     [InlineData("<ul><li>Before<br/>{0} After</li><li>Next</li></ul>", "Before After Seen1 Next")]
     [InlineData("<ol><li><p>Before</p><p>{0} After</p></li></ol><p>Next</p>", "Before After Seen1 Next")]
     [InlineData("<blockquote><p>Before<br/>{0} After</p></blockquote><p>Next</p>", "Before After Seen1 Next")]
+    // Formatted text stays whole, also when it starts on an earlier line.
+    [InlineData("<p><del>Before {0} After</del></p><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<p><mark>Before {0} After</mark></p><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<p><em>Before {0} After</em></p><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<p><u>Before {0} After</u></p><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<p><strong>Before<br/>{0} After</strong></p><p>Next</p>", "Before After Seen1 Next")]
+    [InlineData("<p><del>Before</del> a_b {0} After</p><p>Next</p>", "Before Seen1 After Next")]
     // Markdown shown as text is no picture.
     [InlineData("<pre>![](data:image/png;base64,AAAA)</pre><p>Before {0} After</p>", "Before Seen1 After")]
     [InlineData("<p><code>![](data:image/png;base64,AAAA)</code></p><p>Before {0} After</p>", "Before Seen1 After")]
     [InlineData("<p>![](data:image/png;base64,AAAA)</p><p>Before {0} After</p>", "Before Seen1 After")]
     public Task RecognizedTextKeepsTheContentAroundAPictureTogether(string body, string expected) =>
         AssertOrder(Encoding.UTF8.GetBytes("<html><body>" + string.Format(body, Picture) + "</body></html>"), "html", false, expected);
+
+    /// <summary>The marks of code can be longer than a chunk.</summary>
+    [Theory]
+    [InlineData(255)]
+    [InlineData(600)]
+    public Task RecognizedTextStandsWhereThePictureIsBehindALongRunOfBackticks(int length) =>
+        AssertOrder(Encoding.UTF8.GetBytes("<html><body><p><code>" + new string('`', length) + "</code></p><p>Before " + Picture + " After</p></body></html>"),
+            "html", false, "Before Seen1 After", new ReaderOptions { MaxChars = 256 });
+
+    /// <summary>The Markdown leaves out a picture in preformatted text, so there it follows the chunk.</summary>
+    [Fact]
+    public async Task RecognizedTextDoesNotTakeThePlaceOfAnotherEmbeddedPicture() {
+        string other = Picture.Replace(Convert.ToBase64String(Png), Convert.ToBase64String(new OfficeRasterImage(5, 3, OfficeColor.Black).ToBytes(OfficeImageExportFormat.Png)));
+        int calls = 0;
+        OfficeDocumentReadResult result = (await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            Encoding.UTF8.GetBytes("<html><body><pre>First " + other + "</pre><p>Before " + Picture + " After</p></body></html>"), "document.html")
+            .ApplyOcrAsync(new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Seen" + ++calls })))).Document;
+
+        Assert.Equal("First Seen1 Before Seen2 After", Words(result.GetText()));
+        Assert.Equal("First Before Seen2 After Seen1", Words(result.Markdown!));
+
+        static string Words(string text) => string.Join(" ", Regex.Matches(text, "First|Before|Seen[0-9]|After").Cast<Match>().Select(static match => match.Value));
+    }
+
+    /// <summary>A check box shows its state in place of the result, so nothing in the result has a place in the text.</summary>
+    [Fact]
+    public async Task RecognizedTextOfAPictureHiddenByACheckBoxDoesNotCutTheTextBehindIt() {
+        byte[] file = Encoding.ASCII.GetBytes(@"{\rtf1\ansi X{\field{\*\fldinst FORMCHECKBOX {\*\formfield{\fftype1\ffres1}}}{\fldrslt AB" + RtfPicture + @"CD}}Z12345\par}");
+        OfficeDocumentReadResult result = (await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document.rtf")
+            .ApplyOcrAsync(new DelegateOcrEngine("fixture", static (_, _) => Task.FromResult(new OcrResult { Text = "Seen" })))).Document;
+
+        Assert.Equal(new[] { "X\u2612Z12345", "Seen" }, result.Chunks.Select(static chunk => chunk.Text.Trim()));
+    }
+
+    /// <summary>A host can recognize one picture after the other and apply each result when it has it.</summary>
+    [Theory]
+    [InlineData("html", "0 1 2")]
+    [InlineData("html", "2 1 0")]
+    [InlineData("html", "1 0 2")]
+    [InlineData("rtf", "0 1 2")]
+    [InlineData("rtf", "2 0 1")]
+    public void RecognizedTextAppliedInSeparateCallsStandsWhereItDoesInOne(string format, string order) {
+        byte[] file = format == "html" ? Encoding.UTF8.GetBytes("<html><body><p>Before " + Picture + " Middle " + Picture + " Later1 " + Picture + "</p><p>Next</p></body></html>")
+            : Encoding.ASCII.GetBytes(@"{\rtf1\ansi Before " + RtfPicture + " Middle " + RtfPicture + " Later1 " + RtfPicture + @"\par Next\par}");
+        OfficeDocumentReadResult source = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(file, "document." + format);
+        OfficeDocumentOcrTextResult[] results = source.OcrCandidates.Select(static (candidate, index) => new OfficeDocumentOcrTextResult { CandidateId = candidate.Id, Text = "Seen" + index }).ToArray();
+        Assert.Equal(3, results.Length);
+        OfficeDocumentReadResult expected = source.ApplyOcrResults(results).Document;
+
+        OfficeDocumentReadResult actual = source;
+        foreach (string index in order.Split(' ')) actual = actual.ApplyOcrResults(new[] { results[int.Parse(index, System.Globalization.CultureInfo.InvariantCulture)] }).Document;
+
+        Assert.Equal(expected.Chunks.Select(static chunk => chunk.Text), actual.Chunks.Select(static chunk => chunk.Text));
+        Assert.Equal(expected.Blocks.Select(static block => block.Text), actual.Blocks.Select(static block => block.Text));
+        Assert.Equal(expected.Markdown, actual.Markdown);
+        Assert.Equal(actual.Chunks.Count, actual.Chunks.Select(static chunk => chunk.Id).Distinct().Count());
+        Assert.Equal(actual.Blocks.Count, actual.Blocks.Select(static block => block.Id).Distinct().Count());
+        // The source keeps the places of its own text.
+        Assert.Equal(expected.Markdown, source.ApplyOcrResults(results).Document.Markdown);
+    }
 
     /// <summary>Titles and addresses can hold the marks that end a picture or link.</summary>
     [Theory]

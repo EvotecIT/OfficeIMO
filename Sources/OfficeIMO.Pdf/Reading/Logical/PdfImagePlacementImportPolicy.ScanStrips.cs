@@ -20,6 +20,9 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     private const int MaximumJoinedStrips = 4096;
 
+    /// <summary>JPEG stores the sides of a picture in 16 bits.</summary>
+    private const int MaximumJpegSide = 65535;
+
     /// <summary>
     /// Finds scans that are stored as several images, each holding some of the rows. Only images that the page shows as a
     /// whole and in the same scale are joined. Nothing is decoded.
@@ -69,12 +72,12 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     /// <summary>
     /// Decodes the images of a scan one after the other and writes them as one picture, or returns null when one cannot be
-    /// decoded. A scan stored in JPEG stays JPEG, because PNG would take many times the space.
+    /// decoded. A scan stored in JPEG stays JPEG, because PNG would take many times the space, unless it is too long for JPEG.
     /// </summary>
     internal static byte[]? TryJoinStrips(PdfLogicalPage page, PdfScanStrips scan, out bool isJpeg, CancellationToken cancellationToken) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(scan, nameof(scan));
-        isJpeg = scan.ImageIndexes.All(index => page.Images[index].SourceImage.ContentType == "image/jpeg");
+        isJpeg = Math.Max(scan.Width, scan.Height) <= MaximumJpegSide && scan.ImageIndexes.All(index => page.Images[index].SourceImage.ContentType == "image/jpeg");
         OfficeRasterImage? joined = null;
         int offset = 0;
         foreach (int imageIndex in scan.ImageIndexes) {

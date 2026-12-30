@@ -42,52 +42,86 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     /// </summary>
     private static int FindMarkdownSplit(string markdown, int offset, out bool keepsBlock) {
         keepsBlock = false;
-        if (ReaderMarkdownSyntax.FindBlock(markdown, offset, out int end) == '\0') {
-            int line = offset == 0 ? 0 : markdown.LastIndexOf('\n', offset - 1) + 1;
-            int split = FindInlineSplit(markdown, ReaderMarkdownSyntax.SkipSpaces(markdown, line), offset, ReaderMarkdownSyntax.EndOfLine(markdown, offset));
+        if (ReaderMarkdownSyntax.FindBlock(markdown, offset, out int start, out int end) == '\0') {
+            int split = FindInlineSplit(markdown, ReaderMarkdownSyntax.SkipSpaces(markdown, start), offset, ReaderMarkdownSyntax.EndOfLine(markdown, offset));
             if (split >= 0) return split;
         }
         keepsBlock = true;
         return Math.Max(offset, end);
     }
 
-    /// <summary>Returns the offset behind a link that is open at <paramref name="offset"/>, or -1 when formatted text or code is.</summary>
+    /// <summary>
+    /// Returns the offset behind a link that is open at <paramref name="offset"/>, or -1 when formatted text or code is.
+    /// </summary>
+    /// <param name="markdown">The Markdown.</param>
+    /// <param name="start">The start of the paragraph, because formatted text can start on an earlier line.</param>
+    /// <param name="offset">The offset at which the text is to be split.</param>
+    /// <param name="end">The end of the line that holds the offset.</param>
     private static int FindInlineSplit(string markdown, int start, int offset, int end) {
-        int depth = 0, emphasis = 0;
-        bool code = false;
+        // The open emphasis, a bit for each kind, and the open elements such as underlined text.
+        int depth = 0, emphasis = 0, elements = 0;
         for (int index = start; index < end; index++) {
             if (index >= offset) {
-                if (code || emphasis != 0) return -1;
+                if (emphasis != 0 || elements != 0) return -1;
                 if (depth == 0) return index;
             }
             char character = markdown[index];
-            if (character == '\\') index++;
-            else if (character == '`') code = !code;
-            else if (code) continue;
-            else if (character == '*') {
-                int run = 1;
-                while (index + run < end && markdown[index + run] == '*') run++;
-                bool isolated = (index == start || char.IsWhiteSpace(markdown[index - 1])) && (index + run >= end || char.IsWhiteSpace(markdown[index + run]));
-                if (!isolated) emphasis ^= run & 3;
-                index += run - 1;
-            } else if (character == '[') depth++;
-            else if (character == ']' && depth > 0) {
-                depth--;
-                if (index + 1 < end && markdown[index + 1] == '(') {
-                    int close = ReaderMarkdownSyntax.FindLinkEnd(markdown, index + 1, end);
-                    if (close < 0) return -1;
-                    index = close - 1;
-                }
+            switch (character) {
+                case '\\':
+                    index++;
+                    break;
+                case '`':
+                    int code = ReaderMarkdownSyntax.SkipCodeSpan(markdown, index);
+                    if (index < offset && offset < code) return -1;
+                    index = code - 1;
+                    break;
+                case '*' or '_' or '~' or '=':
+                    int run = 1;
+                    while (index + run < end && markdown[index + run] == character) run++;
+                    char before = index == start ? ' ' : markdown[index - 1], after = index + run >= end ? ' ' : markdown[index + run];
+                    // Marks between spaces are text, and so is an underscore in a word.
+                    if (!(char.IsWhiteSpace(before) && char.IsWhiteSpace(after)) && !(character == '_' && char.IsLetterOrDigit(before) && char.IsLetterOrDigit(after))) {
+                        emphasis ^= character switch { '*' => run & 3, '_' => (run & 3) << 2, _ => run != 2 ? 0 : character == '~' ? 16 : 32 };
+                    }
+                    index += run - 1;
+                    break;
+                case '<':
+                    int close = markdown.IndexOf('>', index, end - index);
+                    if (close < 0) break;
+                    elements = Math.Max(0, elements + ReadElement(markdown, index + 1, close));
+                    break;
+                case '[':
+                    depth++;
+                    break;
+                case ']' when depth > 0:
+                    depth--;
+                    if (index + 1 < end && markdown[index + 1] == '(') {
+                        int link = ReaderMarkdownSyntax.FindLinkEnd(markdown, index + 1, end);
+                        if (link < 0) return -1;
+                        index = link - 1;
+                    }
+                    break;
             }
         }
-        return code || emphasis != 0 || depth != 0 ? -1 : Math.Max(offset, end);
+        return emphasis != 0 || elements != 0 || depth != 0 ? -1 : Math.Max(offset, end);
+    }
+
+    /// <summary>Returns 1 for a tag that opens an element, -1 for one that closes it, and 0 for other text between angle brackets.</summary>
+    private static int ReadElement(string markdown, int start, int end) {
+        bool closes = start < end && markdown[start] == '/';
+        if (closes) start++;
+        int index = start;
+        while (index < end && char.IsLetterOrDigit(markdown[index])) index++;
+        if (index == start || !char.IsLetter(markdown[start]) || index < end && !char.IsWhiteSpace(markdown[index]) || markdown[end - 1] == '/') return 0;
+        if (closes) return -1;
+        return markdown.Substring(start, index - start).ToLowerInvariant() is "br" or "hr" or "img" or "wbr" ? 0 : 1;
     }
 
     /// <summary>
     /// A part of a chunk that was split at a picture. The first part keeps the identity and the structured content; the later ones
     /// only hold text.
     /// </summary>
-    private static ReaderChunk? CutChunk(ReaderChunk chunk, int textStart, int textEnd, int markdownStart, int markdownEnd, ref int part) {
+    private static ReaderChunk? CutChunk(ReaderChunk chunk, int textStart, int textEnd, int markdownStart, int markdownEnd, ref int part, HashSet<string> ids) {
         string text = chunk.Text.Substring(textStart, textEnd - textStart).Trim();
         string? markdown = chunk.Markdown?.Substring(markdownStart, markdownEnd - markdownStart).Trim();
         if (text.Length == 0 && string.IsNullOrEmpty(markdown)) return null;
@@ -97,7 +131,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         copy.TokenEstimate = chunk.TokenEstimate is null ? null : Math.Max(1, (markdown ?? text).Length / 4);
         copy.ChunkHash = null; // It described the whole chunk.
         if (part++ > 0) {
-            copy.Id = chunk.Id + "-part-" + part.ToString(CultureInfo.InvariantCulture);
+            copy.Id = CreatePartId(chunk.Id, ref part, ids);
             copy.Tables = null;
             copy.Visuals = null;
             copy.FormFields = null;
@@ -108,12 +142,19 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return copy;
     }
 
+    /// <summary>Numbers a part. Earlier recognized text can have split the same content already.</summary>
+    private static string CreatePartId(string id, ref int part, HashSet<string> ids) {
+        string partId;
+        while (!ids.Add(partId = id + "-part-" + part.ToString(CultureInfo.InvariantCulture))) part++;
+        return partId;
+    }
+
     /// <summary>
     /// Adds recognized blocks after the others, where their source block gives them their place in the reading order. A paragraph
     /// with a picture in its text is split there, also on the pages that list it.
     /// </summary>
     internal static IReadOnlyList<OfficeDocumentBlock> PlaceBlocks(IReadOnlyList<OfficeDocumentBlock> blocks, IReadOnlyList<OfficeDocumentBlock> recognized,
-        IReadOnlyList<ReaderChunk>? chunks, Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced) {
+        IReadOnlyList<ReaderChunk>? chunks, Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced, SplitParts? splits = null) {
         List<(OfficeDocumentBlock Host, int Offset, OfficeDocumentBlock Text)>? inside = null;
         ILookup<int?, OfficeDocumentBlock>? hosts = null, chunkBlocks = null;
         IReadOnlyList<Anchor>? anchors = null;
@@ -139,11 +180,12 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             if (place is not { BlockOffset: >= 0 }) continue;
             hosts ??= blocks.Where(static block => block?.Location != null).ToLookup(static block => block.Location.SourceBlockIndex);
             OfficeDocumentBlock? host = hosts[text.Location.SourceBlockIndex].FirstOrDefault(block => block.Kind is "paragraph" or "figure"
-                && block.Text?.Length == place.BlockLength && IsSamePath(text.Location, block.Location) && IsSameContainer(text.Location, block.Location));
+                && block.Text?.Length == place.BlockLength && (place.BlockId == null || place.BlockId == block.Id) && IsSamePath(text.Location, block.Location) && IsSameContainer(text.Location, block.Location));
             if (host == null || string.IsNullOrWhiteSpace(host.Text.Substring(place.BlockOffset))) continue;
             (inside ??= new()).Add((host, place.BlockOffset, text));
         }
         if (inside == null) return Append(blocks, recognized);
+        var ids = new HashSet<string>(blocks.Select(static block => block?.Id ?? string.Empty), StringComparer.Ordinal);
 
         foreach (var group in inside.GroupBy(static item => item.Host)) {
             var parts = new List<OfficeDocumentBlock>();
@@ -158,11 +200,13 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             void AddPart(OfficeDocumentBlock host, int from, int to) {
                 string text = host.Text.Substring(from, to - from).Trim();
                 if (text.Length == 0) return;
-                parts.Add(new OfficeDocumentBlock {
-                    Id = part++ == 0 ? host.Id : host.Id + "-part-" + part.ToString(CultureInfo.InvariantCulture),
+                var copy = new OfficeDocumentBlock {
+                    Id = part++ == 0 ? host.Id : CreatePartId(host.Id, ref part, ids),
                     Kind = host.Kind, Text = text, Level = host.Level, Marker = host.Marker, ListIndex = host.ListIndex, ListId = host.ListId,
                     Recognition = host.Recognition, Region = host.Region, Location = host.Location
-                });
+                };
+                parts.Add(copy);
+                splits?.Blocks.Add((host, copy, from, to));
             }
         }
         return PlaceBlocks(blocks, recognized, replaced);
