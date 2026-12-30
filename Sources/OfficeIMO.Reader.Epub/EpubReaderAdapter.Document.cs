@@ -12,7 +12,7 @@ internal static partial class EpubReaderAdapter {
         if (!File.Exists(epubPath)) throw new FileNotFoundException($"EPUB file '{epubPath}' doesn't exist.", epubPath);
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(epubPath, effective.MaxInputBytes);
-        SourceMetadata source = BuildSourceMetadataFromPath(epubPath, effective.ComputeHashes);
+        ReaderSource source = ReaderSource.FromPath(epubPath, effective.ComputeHashes, cancellationToken).AsContainer();
         EpubDocument document = EpubDocument.Load(epubPath, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
         return BuildEpubDocumentResult(document, source, effective, cancellationToken);
     }
@@ -22,10 +22,9 @@ internal static partial class EpubReaderAdapter {
         ArgumentNullException.ThrowIfNull(epubStream);
         if (!epubStream.CanRead) throw new ArgumentException("EPUB stream must be readable.", nameof(epubStream));
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.epub" : sourceName!.Trim();
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
-            SourceMetadata source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, effective.ComputeHashes);
+            ReaderSource source = ReaderSource.FromStream(parseStream, sourceName, "document.epub", effective, effective.ComputeHashes, cancellationToken).AsContainer();
             if (parseStream.CanSeek) parseStream.Position = 0;
             EpubDocument document = EpubDocument.Load(parseStream, CreateRichOptions(epubOptions, effective.StrictFormatLimits), cancellationToken);
             return BuildEpubDocumentResult(document, source, effective, cancellationToken);
@@ -34,7 +33,7 @@ internal static partial class EpubReaderAdapter {
         }
     }
 
-    private static OfficeDocumentReadResult BuildEpubDocumentResult(EpubDocument document, SourceMetadata source, ReaderOptions readerOptions, CancellationToken cancellationToken,
+    private static OfficeDocumentReadResult BuildEpubDocumentResult(EpubDocument document, ReaderSource source, ReaderOptions readerOptions, CancellationToken cancellationToken,
         ReaderInputKind kind = ReaderInputKind.Epub) {
         ReaderChunk[] chunks = ReadDocument(document, source, readerOptions, cancellationToken, kind).ToArray();
         List<OfficeDocumentAsset> assets = BuildEpubAssets(document, source.Path).ToList();
@@ -178,7 +177,4 @@ internal static partial class EpubReaderAdapter {
         }
         return pages;
     }
-
-
-
 }

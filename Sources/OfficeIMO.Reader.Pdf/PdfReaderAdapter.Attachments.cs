@@ -95,7 +95,7 @@ internal static partial class PdfReaderAdapter {
 
         attachmentBudget.Charge(attachment, payload.LongLength);
         payloadLength = payload.LongLength;
-        if (readerOptions.ComputeHashes) payloadHash = ComputeSha256Hex(payload);
+        if (readerOptions.ComputeHashes) payloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload);
         try {
             using var content = new MemoryStream(payload, 0, payload.Length, writable: false, publiclyVisible: true);
             return ReaderNestedContent.ReadDocumentInContainer(content, containerPath, containerPath, readerOptions, cancellationToken);
@@ -107,7 +107,7 @@ internal static partial class PdfReaderAdapter {
 
     private static void ApplyAttachmentSourceIdentity(OfficeDocumentReadResult nested, string containerPath, PdfAttachmentInfo attachment,
         long payloadLength, string? payloadHash, bool computeHashes) {
-        string sourceId = BuildSourceId(containerPath);
+        string sourceId = ReaderSource.IdForName(containerPath);
         DateTime? lastWriteUtc = attachment.ModificationDate?.UtcDateTime;
         nested.Source.Path = containerPath;
         nested.Source.SourceId = sourceId;
@@ -122,7 +122,7 @@ internal static partial class PdfReaderAdapter {
             chunk.SourceHash = nested.Source.SourceHash;
             chunk.SourceLength = payloadLength;
             if (lastWriteUtc.HasValue) chunk.SourceLastWriteUtc = lastWriteUtc;
-            chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
+            chunk.ChunkHash = computeHashes ? DocumentReaderEngine.ComputeChunkHash(chunk) : null;
         }
     }
 
@@ -184,11 +184,11 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static ReaderChunk BuildAttachmentWarningChunk(SourceMetadata source, string containerPath, int index, string warning,
-        bool computeHashes) => EnrichChunk(new ReaderChunk {
+        bool computeHashes) => source.Enrich(new ReaderChunk {
             Id = "pdf-attachment-" + index.ToString("D4", CultureInfo.InvariantCulture) + "-warning",
             Kind = ReaderInputKind.Pdf,
             Location = new ReaderLocation { Path = containerPath, SourceBlockIndex = index, SourceBlockKind = "attachment" },
             Text = warning,
             Warnings = new[] { warning }
-        }, source, computeHashes);
+        }, computeHashes);
 }

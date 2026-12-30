@@ -69,6 +69,15 @@ public sealed class McpInputFileTests {
     [Theory]
     [InlineData("bundle.zip")]
     [InlineData("Open Notebook.onetoc2")]
+    [InlineData("book.epub")]
+    [InlineData("mail.eml")]
+    [InlineData("page.html")]
+    [InlineData("table.csv")]
+    [InlineData("data.json")]
+    [InlineData("data.toml")]
+    [InlineData("data.yaml")]
+    [InlineData("data.xml")]
+    [InlineData("letter.rtf")]
     public async Task ReadingAnOpenedFileGivesTheResultOfReadingItsPath(string name) {
         // The tools resolve links in a path before they read it.
         string root = OfficeImoToolPathSafety.ResolveExistingLinks(Directory.CreateTempSubdirectory("officeimo-mcp-read-").FullName);
@@ -82,6 +91,25 @@ public sealed class McpInputFileTests {
             notebook.SaveToDirectory(folder);
             using (ZipArchive zip = ZipFile.Open(Path.Combine(folder, "bundle.zip"), ZipArchiveMode.Create))
             using (var writer = new StreamWriter(zip.CreateEntry("notes.txt").Open())) writer.Write("Inside the archive");
+            using (ZipArchive book = ZipFile.Open(Path.Combine(folder, "book.epub"), ZipArchiveMode.Create)) {
+                foreach ((string entry, string content) in new[] {
+                    ("mimetype", "application/epub+zip"),
+                    ("META-INF/container.xml", "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"book.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"),
+                    ("book.opf", "<package version=\"3.0\" xmlns=\"http://www.idpf.org/2007/opf\"><manifest><item id=\"c\" href=\"Ch1.xhtml\" media-type=\"application/xhtml+xml\"/></manifest><spine><itemref idref=\"c\"/></spine></package>"),
+                    ("Ch1.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><h1>One</h1><p>Chapter text</p></body></html>")
+                }) {
+                    using var part = new StreamWriter(book.CreateEntry(entry).Open());
+                    part.Write(content);
+                }
+            }
+            File.WriteAllText(Path.Combine(folder, "mail.eml"), "From: a@example.com\r\nSubject: Plan\r\n\r\nHello\r\n");
+            File.WriteAllText(Path.Combine(folder, "page.html"), "<h1>Plan</h1><p>Text</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table>");
+            File.WriteAllText(Path.Combine(folder, "table.csv"), "A,B\n1,2\n");
+            File.WriteAllText(Path.Combine(folder, "data.json"), "{\"a\":1}");
+            File.WriteAllText(Path.Combine(folder, "data.toml"), "a = 1\n");
+            File.WriteAllText(Path.Combine(folder, "data.yaml"), "a: 1\n");
+            File.WriteAllText(Path.Combine(folder, "data.xml"), "<a><b>1</b></a>");
+            File.WriteAllText(Path.Combine(folder, "letter.rtf"), @"{\rtf1 Hello}");
 
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers(new ReaderAllOptions {
                 OneNote = new ReaderOneNoteOptions { AllowTableOfContentsSiblingFileReads = true }
@@ -95,6 +123,11 @@ public sealed class McpInputFileTests {
 
             Assert.NotEmpty(byPath.Chunks);
             Assert.Equal(JsonSerializer.Serialize(byPath), JsonSerializer.Serialize(opened));
+            // Bytes named by the full path are the same source. Email keeps the case of a name that is not a file.
+            if (name != "mail.eml") {
+                OfficeDocumentReadResult bytes = reader.ReadDocument(File.ReadAllBytes(path), path.Replace('\\', '/'));
+                Assert.Equal((byPath.Source.SourceId, byPath.Source.SourceHash), (bytes.Source.SourceId, bytes.Source.SourceHash));
+            }
             // Sections that the notebook file names are opened the same way.
             if (name.EndsWith(".onetoc2", StringComparison.Ordinal)) Assert.Contains("Work.one", openedFiles);
             else Assert.Equal([name], openedFiles);

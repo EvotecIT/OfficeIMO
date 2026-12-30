@@ -49,7 +49,10 @@ internal static partial class ArchiveReaderAdapter {
         ReaderInputLimits.EnforceSeekableStreamSize(archiveStream, InputLimit(effectiveReaderOptions, archiveOptions));
         long length = archiveStream.Length;
         DateTime lastWrite = File.GetLastWriteTimeUtc(zipPath);
-        var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
+        ReaderSource source = ReaderSource.FromPath(zipPath, computeHash: false, cancellationToken).AsContainer();
+        // The hash of this read, when it is known. Otherwise the opened archive gives it.
+        if (effectiveReaderOptions.ComputeHashes) source.SourceHash = ReaderReadScope.KnownHash(zipPath);
+        source.Measure(archiveStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
         var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken) {
             // The source path is resolved through symbolic links; format selection and member names use the name supplied.
             TopLevelName = Path.GetFileName(zipPath)
@@ -98,13 +101,13 @@ internal static partial class ArchiveReaderAdapter {
             }
             yield break;
         }
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "archive.zip" : sourceName!.Trim();
         var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, archiveOptions), out var ownsArchiveStream,
             cancellationToken);
         try {
-            var source = BuildArchiveSourceMetadataFromStream(archiveStream, logicalSourceName, effectiveReaderOptions.ComputeHashes);
+            var source = ReaderSource.FromStream(archiveStream, sourceName, "archive.zip", effectiveReaderOptions,
+                effectiveReaderOptions.ComputeHashes, cancellationToken);
             var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
-            foreach (var chunk in ReadContainer(archiveStream, logicalSourceName, nestedDepth: 0,
+            foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
                          OperationBudget(archiveOptions), context)) {
                 yield return chunk;
             }
@@ -285,7 +288,7 @@ internal static partial class ArchiveReaderAdapter {
 
         if (document == null) yield break;
 
-        string entrySourceId = BuildSourceId(virtualPath);
+        string entrySourceId = ReaderSource.IdForMember(virtualPath);
         DocumentReaderEngine.ApplyExternalSourceMetadata(document, entrySourceId,
             lastWriteTime.HasValue ? NormalizeLastWriteUtc(lastWriteTime.Value) : null, length, readerOptions.ComputeHashes,
             descendantContainerPath: entryName);
@@ -422,7 +425,7 @@ internal static partial class ArchiveReaderAdapter {
         private List<OfficeDocumentDiagnostic>? _skippedMembers;
         private bool _skippedMemberDiagnosticsTruncated;
 
-        internal ReadContext(ArchiveSourceMetadata source, ReaderOptions readerOptions, ArchiveTraversalOptions traversal,
+        internal ReadContext(ReaderSource source, ReaderOptions readerOptions, ArchiveTraversalOptions traversal,
             ReaderArchiveOptions archive, CancellationToken token) {
             Source = source;
             ReaderOptions = readerOptions;
@@ -431,7 +434,7 @@ internal static partial class ArchiveReaderAdapter {
             Token = token;
         }
 
-        internal ArchiveSourceMetadata Source { get; }
+        internal ReaderSource Source { get; }
         internal ReaderOptions ReaderOptions { get; }
         internal ArchiveTraversalOptions Traversal { get; }
         internal ReaderArchiveOptions Archive { get; }

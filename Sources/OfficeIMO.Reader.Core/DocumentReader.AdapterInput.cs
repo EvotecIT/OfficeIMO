@@ -17,23 +17,13 @@ internal static partial class DocumentReaderEngine {
 
         using var stream = openFile?.Invoke(path)
             ?? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        ReaderAdapterInputSnapshot snapshot = CaptureAdapterInput(
+        return CaptureAdapterInput(
             stream,
-            path,
+            ReaderSource.FromPath(path, computeHash: false, cancellationToken),
+            hashKey: path,
             options,
             cancellationToken,
             maxInputBytes);
-        DateTime? lastWriteUtc = null;
-        try {
-            lastWriteUtc = File.GetLastWriteTimeUtc(path);
-        } catch (IOException) {
-        } catch (UnauthorizedAccessException) {
-        }
-
-        snapshot.Source.Path = path;
-        snapshot.Source.SourceId = BuildSourceId(NormalizePathForId(path));
-        snapshot.Source.LastWriteUtc = lastWriteUtc;
-        return snapshot;
     }
 
     internal static ReaderAdapterInputSnapshot ReadAdapterInput(
@@ -44,13 +34,14 @@ internal static partial class DocumentReaderEngine {
         long? maximumInputBytes = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
-        string logicalName = NormalizeLogicalSourceName(sourceName, "memory", options.LocalPath);
+        ReaderSource source = ReaderSource.FromName(sourceName, "memory", options);
         return CaptureAdapterInput(
             stream,
-            logicalName,
+            source,
+            hashKey: stream,
             options,
             cancellationToken,
-            BoundAdapterInputBytes(ResolveStreamMaxInputBytes(logicalName, options,
+            BoundAdapterInputBytes(ResolveStreamMaxInputBytes(source.Path, options,
                 stream.CanSeek), maximumInputBytes));
     }
 
@@ -60,7 +51,8 @@ internal static partial class DocumentReaderEngine {
 
     private static ReaderAdapterInputSnapshot CaptureAdapterInput(
         Stream stream,
-        string logicalName,
+        ReaderSource source,
+        object hashKey,
         ReaderOptions options,
         CancellationToken cancellationToken,
         long? maxInputBytes) {
@@ -73,14 +65,11 @@ internal static partial class DocumentReaderEngine {
             out bool ownsSnapshot);
         try {
             byte[] payload = ReadSnapshotPayload(snapshot, ownsSnapshot, cancellationToken, maxInputBytes);
-            return new ReaderAdapterInputSnapshot(
-                payload,
-                new OfficeDocumentSource {
-                    Path = logicalName,
-                    SourceId = BuildSourceId(logicalName),
-                    SourceHash = options.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(payload) : null,
-                    Length = payload.LongLength
-                });
+            source.Length = payload.LongLength;
+            source.SourceHash = options.ComputeHashes
+                ? ReaderReadScope.KnownHash(hashKey) ?? OfficeDocumentAssetHash.ComputeSha256Hex(payload)
+                : null;
+            return new ReaderAdapterInputSnapshot(payload, source.ToDocumentSource());
         } finally {
             if (ownsSnapshot) {
                 snapshot.Dispose();
@@ -143,7 +132,7 @@ internal static partial class DocumentReaderEngine {
         chunk.SourceHash = computeHashes ? input.Source.SourceHash : null;
         chunk.SourceLastWriteUtc = input.Source.LastWriteUtc;
         chunk.SourceLength = input.Source.Length;
-        chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
+        chunk.TokenEstimate ??= ReaderSource.EstimateTokens(chunk.Markdown ?? chunk.Text);
         chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
         return chunk;
     }

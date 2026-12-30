@@ -35,8 +35,8 @@ internal static partial class DocumentReaderEngine {
         ReaderOptions effective,
         ReaderHandlerDescriptor handler,
         CancellationToken cancellationToken,
-        out SourceInfo source) {
-        source = BuildSourceInfoFromPath(path, ShouldComputeSourceHash(handler, effective), cancellationToken);
+        out ReaderSource source) {
+        source = ReaderSource.FromPath(path, ShouldComputeSourceHash(handler, effective), cancellationToken, reuseHash: false);
         IEnumerable<ReaderChunk> chunks;
         if (handler.ReadPath != null) {
             chunks = handler.ReadPath(path, effective, cancellationToken)
@@ -56,8 +56,8 @@ internal static partial class DocumentReaderEngine {
             throw new NotSupportedException($"Reader handler '{handler.Id}' does not support path input.");
         }
 
-        SourceInfo chunkSource = source;
-        ReaderChunk[] resultChunks = chunks.Select(chunk => EnrichChunk(chunk, chunkSource, effective.ComputeHashes)).ToArray();
+        ReaderSource chunkSource = source;
+        ReaderChunk[] resultChunks = chunks.Select(chunk => chunkSource.Enrich(chunk, effective.ComputeHashes)).ToArray();
         ValidateUnchangedPathSource(source, cancellationToken);
         return resultChunks;
     }
@@ -192,7 +192,7 @@ internal static partial class DocumentReaderEngine {
             BytesRead = documents.Where(static document => document.Parsed).Sum(static document => document.SourceLength ?? 0),
             ChunksProduced = documents.Sum(static document => document.ChunksProduced),
             ChunksReturned = returned.Length,
-            TokenEstimateReturned = returned.Sum(static chunk => chunk.TokenEstimate ?? EstimateTokenCount(chunk.Text)),
+            TokenEstimateReturned = returned.Sum(static chunk => chunk.TokenEstimate ?? ReaderSource.EstimateTokens(chunk.Text)),
             Truncated = truncated,
             Warnings = MergeWarnings(shaped)
         };
@@ -219,7 +219,7 @@ internal static partial class DocumentReaderEngine {
             string file = files.Current;
             cancellationToken.ThrowIfCancellationRequested();
             state.FilesScanned++;
-            SourceInfo source = BuildSourceInfoFromPath(file, computeHash: false, cancellationToken);
+            ReaderSource source = ReaderSource.FromPath(file, computeHash: false, cancellationToken);
             NotifyProgress(onProgress, ReaderProgressEventKind.FileStarted, state, source, null, null);
             ReaderSourceDocument document;
             long remainingBytes = effectiveFolder.MaxTotalBytes.HasValue
@@ -243,7 +243,7 @@ internal static partial class DocumentReaderEngine {
             }
             if (!document.Parsed && includeSkippedWarningChunks) {
                 string warning = document.Warnings?.FirstOrDefault() ?? "Skipped file because it could not be read.";
-                ReaderChunk warningChunk = EnrichChunk(BuildFolderWarningChunk(file, 0, warning), source, computeHashes: false);
+                ReaderChunk warningChunk = source.Enrich(BuildFolderWarningChunk(file, 0, warning), computeHashes: false);
                 string? errorCode = document.ErrorCode;
                 document = BuildSourceDocument(source, false, new[] { warningChunk }, document.Warnings);
                 document.ErrorCode = errorCode;
@@ -255,7 +255,7 @@ internal static partial class DocumentReaderEngine {
                 if (limitWarning != null) {
                     AddDocumentWarning(document, limitWarning);
                     if (includeSkippedWarningChunks && document.Chunks.Count == 0) {
-                        document.Chunks = new[] { EnrichChunk(BuildFolderWarningChunk(file, 0, limitWarning), source, computeHashes: false) };
+                        document.Chunks = new[] { source.Enrich(BuildFolderWarningChunk(file, 0, limitWarning), computeHashes: false) };
                         document.ChunksProduced = 1;
                     }
                 }
@@ -297,7 +297,7 @@ internal static partial class DocumentReaderEngine {
 
     private static ReaderSourceDocument ReadSingleDocument(string path, ReaderOptions? options, CancellationToken cancellationToken,
         Func<string, ReaderOptions?, CancellationToken, OfficeDocumentReadResult>? read = null) {
-        SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
+        ReaderSource source = ReaderSource.FromPath(path, computeHash: false, cancellationToken);
         try {
             OfficeDocumentReadResult result = read == null
                 ? ReadDocument(path, options, cancellationToken)
@@ -415,7 +415,7 @@ internal static partial class DocumentReaderEngine {
         return warnings.Length == 0 ? null : warnings;
     }
 
-    private static void NotifyProgress(Action<ReaderProgress>? callback, ReaderProgressEventKind kind, FolderIngestState state, SourceInfo? source, string? message, int? fileChunks) {
+    private static void NotifyProgress(Action<ReaderProgress>? callback, ReaderProgressEventKind kind, FolderIngestState state, ReaderSource? source, string? message, int? fileChunks) {
         callback?.Invoke(new ReaderProgress {
             Kind = kind,
             Path = source?.Path,

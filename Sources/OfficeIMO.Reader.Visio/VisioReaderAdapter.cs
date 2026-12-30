@@ -17,7 +17,7 @@ internal static partial class VisioReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(visioPath, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(visioPath, effectiveReaderOptions.ComputeHashes);
+        var source = new SourceMetadata(ReaderSource.FromPath(visioPath, effectiveReaderOptions.ComputeHashes, cancellationToken));
         VisioDocument document = LoadForReader(visioPath, effectiveReaderOptions, source, cancellationToken);
         foreach (var chunk in Read(document, source, effectiveReaderOptions, cancellationToken)) {
             yield return chunk;
@@ -32,20 +32,18 @@ internal static partial class VisioReaderAdapter {
         if (!visioStream.CanRead) throw new ArgumentException("Visio stream must be readable.", nameof(visioStream));
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.vsdx");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.vsdx", effectiveReaderOptions));
 
         Stream parseStream = EnsureParseStream(visioStream, effectiveReaderOptions.MaxInputBytes, cancellationToken, out bool ownsParseStream);
         try {
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
+            // The parser reads a copy, so take the hash of this read when there is one.
+            if (effectiveReaderOptions.ComputeHashes) source.SourceHash = ReaderReadScope.KnownHash(visioStream);
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
             if (parseStream.CanSeek) {
                 parseStream.Position = 0;
             }
 
-            VisioDocument document = LoadForReader(parseStream, logicalSourceName, effectiveReaderOptions, source, cancellationToken);
+            VisioDocument document = LoadForReader(parseStream, source.Path, effectiveReaderOptions, source, cancellationToken);
             foreach (var chunk in Read(document, source, effectiveReaderOptions, cancellationToken)) {
                 yield return chunk;
             }
@@ -63,11 +61,7 @@ internal static partial class VisioReaderAdapter {
         ArgumentNullException.ThrowIfNull(document);
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName ?? document.FilePath, "document.vsdx");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName ?? document.FilePath, "document.vsdx", effectiveReaderOptions));
 
         foreach (var chunk in Read(document, source, effectiveReaderOptions, cancellationToken)) {
             yield return chunk;
@@ -311,52 +305,7 @@ internal static partial class VisioReaderAdapter {
 
     internal static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
         if (source.ImportDiagnostics.Count > 0) chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(source.ImportDiagnostics.Select(item => item.Message)).Distinct().ToArray();
-        chunk.SourceId ??= source.SourceId;
-        chunk.SourceHash ??= source.SourceHash;
-        chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLength ??= source.Length;
-        chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
-        }
-        return chunk;
-    }
-
-    internal static int EstimateTokenCount(string? text) {
-        string safeText = text ?? string.Empty;
-        return safeText.Length == 0 ? 0 : Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    internal static SourceMetadata BuildSourceMetadataFromPath(string path, bool computeHash) {
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        return new SourceMetadata {
-            Path = path,
-            SourceId = BuildSourceId(NormalizePathForId(path)),
-            SourceHash = computeHash ? TryComputeFileSha256(path) : null,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    internal static void UpdateSourceMetadataFromSeekableStream(SourceMetadata source, Stream stream, bool computeHash) {
-        if (stream.CanSeek) {
-            source.Length = stream.Length;
-        }
-
-        if (computeHash) {
-            source.SourceHash = TryComputeStreamSha256(stream);
-        }
+        return source.Enrich(chunk, computeHashes);
     }
 
     internal static Stream EnsureParseStream(Stream stream, long? maxInputBytes, CancellationToken cancellationToken, out bool ownsStream) {
@@ -388,86 +337,11 @@ internal static partial class VisioReaderAdapter {
         return buffer;
     }
 
-    internal static string NormalizeLogicalSourceName(string? sourceName, string fallback) {
-        if (!string.IsNullOrWhiteSpace(sourceName)) {
-            return sourceName!.Trim();
-        }
+    /// <summary>The source, with what importing an older format reported.</summary>
+    internal sealed class SourceMetadata : ReaderSource {
+        internal SourceMetadata() { }
+        internal SourceMetadata(ReaderSource source) : base(source) { }
 
-        return fallback;
-    }
-
-    internal static string BuildSourceId(string sourceKey) {
-        string normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar == '\\') {
-            normalized = normalized.ToLowerInvariant();
-        }
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    internal static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-        try {
-            return Path.GetFullPath(path).Replace('\\', '/');
-        } catch {
-            return path.Replace('\\', '/');
-        }
-    }
-
-    internal static string? TryComputeFileSha256(string path) {
-        try {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(stream);
-        } catch {
-            return null;
-        }
-    }
-
-    internal static string? TryComputeStreamSha256(Stream stream) {
-        if (stream == null || !stream.CanSeek) return null;
-        long position = stream.Position;
-        try {
-            stream.Position = 0;
-            string hash = ComputeSha256Hex(stream);
-            stream.Position = position;
-            return hash;
-        } catch {
-            try {
-                stream.Position = position;
-            } catch {
-                // ignore
-            }
-            return null;
-        }
-    }
-
-    internal static string ComputeSha256Hex(string value) {
-        return ComputeSha256Hex(Encoding.UTF8.GetBytes(value ?? string.Empty));
-    }
-
-    internal static string ComputeSha256Hex(Stream stream) {
-        using var sha = SHA256.Create();
-        return ConvertToHexLower(sha.ComputeHash(stream));
-    }
-
-    internal static string ComputeSha256Hex(byte[] bytes) {
-        using var sha = SHA256.Create();
-        return ConvertToHexLower(sha.ComputeHash(bytes));
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var builder = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            builder.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-        return builder.ToString();
-    }
-
-    internal sealed class SourceMetadata {
-        public IReadOnlyList<OfficeDiagnostic> ImportDiagnostics { get; set; } = Array.Empty<OfficeDiagnostic>();
-        public string? Path { get; set; }
-        public string? SourceId { get; set; }
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
+        internal IReadOnlyList<OfficeDiagnostic> ImportDiagnostics { get; set; } = Array.Empty<OfficeDiagnostic>();
     }
 }

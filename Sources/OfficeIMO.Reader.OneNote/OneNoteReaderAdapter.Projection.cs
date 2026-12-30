@@ -8,7 +8,7 @@ internal static partial class OneNoteReaderAdapter {
 
     private static IEnumerable<ReaderChunk> BuildChunks(
         OneNoteSection section,
-        SourceInfo source,
+        ReaderSource source,
         ReaderOptions options,
         CancellationToken cancellationToken,
         IReadOnlyList<string>? hierarchyOverride = null) {
@@ -37,18 +37,13 @@ internal static partial class OneNoteReaderAdapter {
                         (partCount == 1 ? string.Empty : "-part-" + (partIndex + 1).ToString("D4", CultureInfo.InvariantCulture)),
                     Kind = ReaderInputKind.OneNote,
                     Location = BuildLocation(source, pageIndex, "page", anchor, hierarchy[pageIndex]),
-                    SourceId = source.SourceId,
-                    SourceHash = source.SourceHash,
-                    SourceLastWriteUtc = source.LastWriteUtc,
-                    SourceLength = source.Length,
                     Text = part.Text,
                     Markdown = part.Markdown,
                     ContinuesPreviousChunk = part.ContinuesPreviousChunk,
                     Tables = partIndex == 0 && tables.Length > 0 ? tables : null,
                     Warnings = chunkWarnings.Count > 0 ? chunkWarnings.ToArray() : null
                 };
-                chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-                if (options.ComputeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
+                source.Enrich(chunk, options.ComputeHashes);
                 yield return chunk;
             }
         }
@@ -70,7 +65,7 @@ internal static partial class OneNoteReaderAdapter {
         return result;
     }
 
-    private static IEnumerable<ReaderTable> BuildTables(OneNotePage page, SourceInfo source, int pageIndex, int maxRows) {
+    private static IEnumerable<ReaderTable> BuildTables(OneNotePage page, ReaderSource source, int pageIndex, int maxRows) {
         int tableIndex = 0;
         foreach (OneNoteElement element in EnumerateAllElements(page)) {
             if (!(element is OneNoteTable table)) continue;
@@ -126,7 +121,7 @@ internal static partial class OneNoteReaderAdapter {
         }
     }
 
-    private static ReaderLocation BuildLocation(SourceInfo source, int pageIndex, string blockKind, string anchor, string? hierarchy = null, int? tableIndex = null) {
+    private static ReaderLocation BuildLocation(ReaderSource source, int pageIndex, string blockKind, string anchor, string? hierarchy = null, int? tableIndex = null) {
         return new ReaderLocation {
             Path = source.Path,
             PageNumber = pageIndex + 1,
@@ -143,5 +138,4 @@ internal static partial class OneNoteReaderAdapter {
         if (string.IsNullOrEmpty(value)) return string.Empty;
         return value!.Replace("\\", "\\\\").Replace("*", "\\*").Replace("_", "\\_").Replace("[", "\\[").Replace("]", "\\]").Replace("|", "\\|");
     }
-
 }

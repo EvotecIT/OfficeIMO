@@ -23,15 +23,7 @@ internal static class EmailAddressBookReaderAdapter {
         ReaderEmailAddressBookOptions adapterOptions, CancellationToken cancellationToken) {
         ReaderEmailAddressBookEntryResult[] entries = EmailAddressBookEntryReader.Read(
             path, readerOptions, adapterOptions, cancellationToken).ToArray();
-        string? sourceHash = adapterOptions.ComputeSourceHash ? TryHashFile(path) : null;
-        var source = new OfficeDocumentSource {
-            Path = path,
-            SourceId = entries.SelectMany(entry => entry.Chunks).FirstOrDefault()?.SourceId,
-            SourceHash = sourceHash,
-            Length = TryGetLength(path),
-            LastWriteUtc = TryGetLastWrite(path)
-        };
-        return CreateDocumentResult(entries, source);
+        return CreateDocumentResult(entries, ReaderSource.FromPath(path, adapterOptions.ComputeSourceHash, cancellationToken));
     }
 
     internal static OfficeDocumentReadResult ReadDocument(
@@ -40,24 +32,21 @@ internal static class EmailAddressBookReaderAdapter {
         string logicalName = NormalizeSourceName(sourceName);
         ReaderEmailAddressBookEntryResult[] entries = EmailAddressBookEntryReader.Read(
             stream, logicalName, readerOptions, adapterOptions, cancellationToken).ToArray();
-        string? sourceHash = adapterOptions.ComputeSourceHash ? TryHashStream(stream) : null;
-        var source = new OfficeDocumentSource {
-            Path = logicalName,
-            SourceId = entries.SelectMany(entry => entry.Chunks).FirstOrDefault()?.SourceId,
-            SourceHash = sourceHash,
-            Length = TryGetLength(stream)
-        };
-        return CreateDocumentResult(entries, source);
+        return CreateDocumentResult(entries, ReaderSource.FromStream(stream, logicalName, "address-book.oab", readerOptions,
+            adapterOptions.ComputeSourceHash, cancellationToken));
     }
 
     private static OfficeDocumentReadResult CreateDocumentResult(
         IReadOnlyList<ReaderEmailAddressBookEntryResult> entries,
-        OfficeDocumentSource source) {
+        ReaderSource source) {
         ReaderChunk[] chunks = entries.SelectMany(entry => entry.Chunks).ToArray();
+        // The entries carry the identity of their address list.
+        OfficeDocumentSource documentSource = source.ToDocumentSource();
+        documentSource.SourceId = chunks.FirstOrDefault()?.SourceId;
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Email,
-            source,
+            documentSource,
             new[] { OfficeDocumentReaderBuilderEmailAddressBookExtensions.HandlerId });
         result.Diagnostics = entries.SelectMany(entry => entry.Diagnostics)
             .Select(EmailAddressBookReaderProjection.MapDiagnostic)
@@ -83,61 +72,4 @@ internal static class EmailAddressBookReaderAdapter {
 
     private static string NormalizeSourceName(string? sourceName) =>
         string.IsNullOrWhiteSpace(sourceName) ? "address-book.oab" : sourceName!.Trim();
-
-    private static long? TryGetLength(string path) {
-        try {
-            return File.Exists(path) ? new FileInfo(path).Length : (long?)null;
-        } catch {
-            return null;
-        }
-    }
-
-    private static DateTime? TryGetLastWrite(string path) {
-        try {
-            return File.Exists(path) ? new FileInfo(path).LastWriteTimeUtc : (DateTime?)null;
-        } catch {
-            return null;
-        }
-    }
-
-    private static long? TryGetLength(Stream stream) {
-        try {
-            return stream.CanSeek ? stream.Length : (long?)null;
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryHashFile(string path) {
-        try {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete)) {
-                return Hash(stream);
-            }
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryHashStream(Stream stream) {
-        if (!stream.CanSeek) return null;
-        long position = stream.Position;
-        try {
-            stream.Position = 0;
-            return Hash(stream);
-        } catch {
-            return null;
-        } finally {
-            stream.Position = position;
-        }
-    }
-
-    private static string Hash(Stream stream) {
-        using (SHA256 sha = SHA256.Create()) {
-            byte[] hash = sha.ComputeHash(stream);
-            var result = new StringBuilder(hash.Length * 2);
-            foreach (byte item in hash) result.Append(item.ToString("x2", CultureInfo.InvariantCulture));
-            return result.ToString();
-        }
-    }
 }

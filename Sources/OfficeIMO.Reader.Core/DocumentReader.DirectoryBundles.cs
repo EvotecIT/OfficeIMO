@@ -37,7 +37,7 @@ internal static partial class DocumentReaderEngine {
         if (!length.HasValue || length.Value < 0) {
             throw new InvalidDataException("The directory-package handler must report a nonnegative source byte length.");
         }
-        SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
+        ReaderSource source = ReaderSource.FromPath(path, computeHash: false, cancellationToken);
         source.Length = length;
         source.SourceHash = effective.ComputeHashes ? result.Source?.SourceHash : null;
         if (effective.ComputeHashes && string.IsNullOrWhiteSpace(source.SourceHash)) {

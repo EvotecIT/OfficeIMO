@@ -23,7 +23,7 @@ internal static partial class DocumentReaderEngine {
             documentSource.SourceId,
             sourceFallback.SourceId,
             null,
-            BuildSourceId(sourcePath));
+            ReaderSource.IdForName(sourcePath));
         string? sourceHash = FirstNonEmptyOrNull(
             documentSource.SourceHash,
             sourceFallback.SourceHash,
@@ -60,7 +60,7 @@ internal static partial class DocumentReaderEngine {
                 chunk.SourceLastWriteUtc = sourceLastWriteUtc;
                 chunk.SourceLength = sourceLengthBytes;
             }
-            chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
+            chunk.TokenEstimate = ReaderSource.EstimateTokens(chunk.Markdown ?? chunk.Text);
             if (computeHashes) chunk.ChunkHash = ComputeChunkHash(chunk);
         }
 

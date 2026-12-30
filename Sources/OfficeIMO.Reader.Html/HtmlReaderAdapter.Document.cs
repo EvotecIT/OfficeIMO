@@ -1,7 +1,6 @@
 using OfficeIMO.Html;
 using OfficeIMO.Markdown.Html;
 using OfficeIMO.Reader;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace OfficeIMO.Reader.Html;
@@ -14,7 +13,7 @@ internal static partial class HtmlReaderAdapter {
         if (!File.Exists(htmlPath)) throw new FileNotFoundException($"HTML file '{htmlPath}' doesn't exist.", htmlPath);
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(htmlPath, effective.MaxInputBytes);
-        SourceMetadata source = BuildSourceMetadataFromPath(htmlPath, effective.ComputeHashes);
+        ReaderSource source = ReaderSource.FromPath(htmlPath, effective.ComputeHashes, cancellationToken);
         using var stream = new FileStream(htmlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
         string html = ReadAllText(stream, effectiveHtmlOptions.Encoding, cancellationToken);
@@ -26,11 +25,10 @@ internal static partial class HtmlReaderAdapter {
         ArgumentNullException.ThrowIfNull(htmlStream);
         if (!htmlStream.CanRead) throw new ArgumentException("HTML stream must be readable.", nameof(htmlStream));
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.html" : sourceName!.Trim();
-        var source = new SourceMetadata { Path = logicalSourceName, SourceId = BuildSourceId(logicalSourceName) };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.html", effective);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(htmlStream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
+            source.Measure(parseStream, effective.ComputeHashes, cancellationToken);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
             string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
             return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
@@ -44,12 +42,11 @@ internal static partial class HtmlReaderAdapter {
         ArgumentNullException.ThrowIfNull(html);
         ArgumentNullException.ThrowIfNull(sourceName);
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
-        string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.html" : sourceName.Trim();
-        SourceMetadata source = BuildSourceMetadataFromHtmlString(logicalSourceName, html, effective.ComputeHashes);
+        ReaderSource source = BuildSourceFromHtml(sourceName, html, effective);
         return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
     }
 
-    internal static OfficeDocumentReadResult ReadContentDocument(string html, SourceMetadata source, ReaderOptions readerOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
+    internal static OfficeDocumentReadResult ReadContentDocument(string html, ReaderSource source, ReaderOptions readerOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(html);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(readerOptions);
@@ -59,7 +56,7 @@ internal static partial class HtmlReaderAdapter {
     // Archive adapters need the parser's source count to enforce a budget across topic projections.
     internal static OfficeDocumentReadResult ReadContentDocument(string html, string sourceName, ReaderOptions readerOptions,
         ReaderHtmlOptions htmlOptions, CancellationToken cancellationToken, out int sourceNodeCount) {
-        SourceMetadata source = BuildSourceMetadataFromHtmlString(sourceName, html, readerOptions.ComputeHashes);
+        ReaderSource source = BuildSourceFromHtml(sourceName, html, readerOptions);
         return BuildHtmlDocumentResult(html, source, readerOptions, htmlOptions, cancellationToken, true, out sourceNodeCount);
     }
 
@@ -68,11 +65,11 @@ internal static partial class HtmlReaderAdapter {
         return OfficeDocumentReadResultJson.ToJson(ReadContentDocument(html, sourceName, readerOptions, htmlOptions, cancellationToken), indented);
     }
 
-    private static OfficeDocumentReadResult BuildHtmlDocumentResult(string html, SourceMetadata source,
+    private static OfficeDocumentReadResult BuildHtmlDocumentResult(string html, ReaderSource source,
         ReaderOptions readerOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) =>
         BuildHtmlDocumentResult(html, source, readerOptions, htmlOptions, cancellationToken, false, out _);
 
-    private static OfficeDocumentReadResult BuildHtmlDocumentResult(string html, SourceMetadata source,
+    private static OfficeDocumentReadResult BuildHtmlDocumentResult(string html, ReaderSource source,
         ReaderOptions readerOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken, bool countSourceNodes, out int sourceNodeCount) {
         ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
         HtmlMarkdownExportOptions projectionOptions = effectiveHtmlOptions.HtmlToMarkdownOptions ?? HtmlMarkdownExportOptions.CreateOfficeIMOProfile();
@@ -307,7 +304,7 @@ internal static partial class HtmlReaderAdapter {
             AltText = altText,
             Title = title,
             Length = payload?.LongLength,
-            PayloadHash = payload == null ? null : ComputeHtmlHash(payload),
+            PayloadHash = payload == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(payload),
             PayloadBytes = payload,
             SourceObjectId = payload == null ? resolvedSource : "data-uri",
             Location = BuildHtmlLocation(path, null, "image", id)
@@ -543,11 +540,6 @@ internal static partial class HtmlReaderAdapter {
     private static ReaderLocation BuildHtmlLocation(string? path, int? blockIndex, string kind, string anchor, int? tableIndex = null) => new ReaderLocation {
         Path = path, SourceBlockIndex = blockIndex, SourceBlockKind = kind, BlockAnchor = anchor, TableIndex = tableIndex
     };
-
-    internal static string ComputeHtmlHash(byte[] bytes) {
-        using var sha = SHA256.Create();
-        return string.Concat(sha.ComputeHash(bytes).Select(static value => value.ToString("x2", CultureInfo.InvariantCulture)));
-    }
 
     private sealed class HtmlProjection {
         internal List<OfficeDocumentBlock> Blocks { get; } = new List<OfficeDocumentBlock>();

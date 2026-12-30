@@ -8,12 +8,4 @@ internal static partial class DocumentReaderEngine {
         public long BytesRead { get; set; }
         public int ChunksProduced { get; set; }
     }
-
-    private sealed class SourceInfo {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
-    }
 }

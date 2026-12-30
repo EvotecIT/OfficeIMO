@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Archives",
+    "OfficeIMO.Reader.Epub",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Tool"
+  ],
+  "description": "Files read by the MCP server keep the same source and chunk identifiers as files read by path. Members of archives, EPUB, FB2, Mobipocket and comic books, HTML pages and emails had other identifiers on Windows. Reading a file with `ComputeHashes` hashes it fewer times and stops when the read is cancelled."
+}

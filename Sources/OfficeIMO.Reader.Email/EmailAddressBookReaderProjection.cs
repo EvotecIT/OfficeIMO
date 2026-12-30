@@ -58,7 +58,7 @@ internal static class EmailAddressBookReaderProjection {
                 : markdownValue.Substring(0, readerOptions.MaxChars);
             warnings.Add("Address-book entry projection was truncated due to ReaderOptions.MaxChars.");
         }
-        string sourceId = BuildSourceId(entry.AddressList.SourcePath);
+        string sourceId = ReaderSource.IdForName(entry.AddressList.SourcePath);
         var chunk = new ReaderChunk {
             Id = string.Concat("oab:", entry.Reference.AddressListIndex.ToString("D4", CultureInfo.InvariantCulture),
                 ":", entry.Reference.EntryIndex.ToString("D10", CultureInfo.InvariantCulture)),
@@ -79,7 +79,7 @@ internal static class EmailAddressBookReaderProjection {
             SourceLength = entry.AddressList.SourceLength,
             Text = textValue,
             Markdown = markdownValue,
-            TokenEstimate = textValue.Length == 0 ? 0 : Math.Max(1, (textValue.Length + 3) / 4),
+            TokenEstimate = ReaderSource.EstimateTokens(textValue),
             Warnings = warnings.Count == 0 ? null : warnings
         };
         if (readerOptions.ComputeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
@@ -156,16 +156,4 @@ internal static class EmailAddressBookReaderProjection {
         .Replace("]", "\\]")
         .Replace("<", "\\<")
         .Replace(">", "\\>");
-
-    private static string BuildSourceId(string sourceKey) => "src:" + ComputeSha256(
-        Path.DirectorySeparatorChar == '\\' ? sourceKey.ToLowerInvariant() : sourceKey);
-
-    private static string ComputeSha256(string value) {
-        using (SHA256 sha = SHA256.Create()) {
-            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(value));
-            var result = new StringBuilder(hash.Length * 2);
-            foreach (byte item in hash) result.Append(item.ToString("x2", CultureInfo.InvariantCulture));
-            return result.ToString();
-        }
-    }
 }

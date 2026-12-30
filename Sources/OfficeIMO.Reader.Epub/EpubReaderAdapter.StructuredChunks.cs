@@ -14,7 +14,7 @@ internal static partial class EpubReaderAdapter {
     /// </summary>
     private static IReadOnlyList<ReaderChunk> ReadStructuredChapter(
         EpubChapter chapter,
-        SourceMetadata source,
+        ReaderSource source,
         ReaderOptions options,
         int firstBlockIndex,
         ReaderInputKind kind,
@@ -64,7 +64,7 @@ internal static partial class EpubReaderAdapter {
                 Diagnostics = htmlChunk.Diagnostics,
                 Warnings = htmlChunk.Warnings
             };
-            EnrichChunk(chunk, source, options.ComputeHashes);
+            source.Enrich(chunk, options.ComputeHashes);
             ApplyVirtualSourceMetadata(chunk, virtualPath, options.ComputeHashes);
             chunks.Add(chunk);
         }
@@ -119,7 +119,7 @@ internal static partial class EpubReaderAdapter {
 
     private static ReaderChunk BuildEmptyChapterChunk(
         EpubChapter chapter,
-        SourceMetadata source,
+        ReaderSource source,
         ReaderOptions options,
         int blockIndex,
         ReaderInputKind kind,
@@ -142,7 +142,7 @@ internal static partial class EpubReaderAdapter {
             Markdown = BuildMarkdown(ChapterTitle(chapter), string.Empty),
             Warnings = warnings?.Distinct(StringComparer.Ordinal).ToArray()
         };
-        EnrichChunk(chunk, source, options.ComputeHashes);
+        source.Enrich(chunk, options.ComputeHashes);
         ApplyVirtualSourceMetadata(chunk, virtualPath, options.ComputeHashes);
         return chunk;
     }

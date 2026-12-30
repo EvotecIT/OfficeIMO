@@ -71,7 +71,7 @@ internal static partial class PdfReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
         ReaderInputLimits.EnforceFileSize(pdfPath, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(pdfPath, effectiveReaderOptions.ComputeHashes);
+        var source = new SourceMetadata(ReaderSource.FromPath(pdfPath, effectiveReaderOptions.ComputeHashes, cancellationToken));
         PdfDocument pdf = OpenReaderPdf(pdfPath, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
         PdfDocumentPreflight preflight = WithNativeLimits(() => pdf.Preflight(null, cancellationToken));
         PdfInspectionReadResult? inspection = LoadInspection(pdf, source, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
@@ -88,15 +88,11 @@ internal static partial class PdfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.pdf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.pdf", effectiveReaderOptions));
 
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocument pdf = OpenReaderPdf(pdfStream, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
-        UpdateSourceMetadataFromPdfDocument(source, pdf, effectiveReaderOptions.ComputeHashes);
+        MeasurePdf(source, pdfStream, pdf, effectiveReaderOptions.ComputeHashes);
         PdfDocumentPreflight preflight = WithNativeLimits(() => pdf.Preflight(null, cancellationToken));
         PdfInspectionReadResult? inspection = LoadInspection(pdf, source, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
         PdfDocumentReadResult document = inspection?.Document ?? LoadDocument(pdf, effectiveReaderOptions, effectivePdfOptions, cancellationToken);
@@ -122,11 +118,7 @@ internal static partial class PdfReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
-        var logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.pdf");
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.pdf", effectiveReaderOptions));
 
         return BuildDocumentResult(document, source, effectiveReaderOptions, effectivePdfOptions, preflight: null, applyPageRanges: true, cancellationToken);
     }
@@ -366,7 +358,7 @@ internal static partial class PdfReaderAdapter {
                     Width = image.Width,
                     Height = image.Height,
                     Length = image.SourceImage.Bytes.LongLength,
-                    PayloadHash = ComputeSha256Hex(image.SourceImage.Bytes),
+                    PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(image.SourceImage.Bytes),
                     PayloadBytes = image.SourceImage.Bytes,
                     SourceObjectId = imageObjectId,
                     Region = BuildImageAssetRegion(image),

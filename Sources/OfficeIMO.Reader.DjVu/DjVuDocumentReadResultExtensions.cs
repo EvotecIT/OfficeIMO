@@ -12,7 +12,7 @@ public static class DjVuDocumentReadResultExtensions {
         var reader = options ?? ReaderOptions.CreateSafeIngestion();
         string name = sourceName ?? "document.djvu";
         return DjVuReaderAdapter.Project(document, new OfficeDocumentSource { Path = name,
-            SourceId = DocumentReaderEngine.BuildSourceId(name), SourceHash = reader.ComputeHashes ? document.SourceSha256 : null,
+            SourceId = ReaderSource.IdForName(name), SourceHash = reader.ComputeHashes ? document.SourceSha256 : null,
             Length = document.SourceLengthBytes },
             reader, (formatOptions ?? new ReaderDjVuOptions()).Clone(), cancellationToken);
     }

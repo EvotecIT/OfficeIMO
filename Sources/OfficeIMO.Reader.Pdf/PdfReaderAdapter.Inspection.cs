@@ -8,8 +8,7 @@ internal static partial class PdfReaderAdapter {
         ReaderPdfOptions effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
         if (effectivePdfOptions.LoadOptions.PageSelector is not null)
             throw new ArgumentException("A loaded PDF inspection preserves its native page selection. Select pages in ReadForInspection.", nameof(pdfOptions));
-        string logicalName = NormalizeLogicalSourceName(sourceName, "document.pdf");
-        var source = new SourceMetadata { Path = logicalName, SourceId = BuildSourceId(logicalName) };
+        var source = new SourceMetadata(ReaderSource.FromName(sourceName, "document.pdf", readerOptions));
         SetInspectionSelections(source, inspection);
         return BuildDocumentResult(inspection.Document, source, readerOptions, effectivePdfOptions,
             preflight: null, applyPageRanges: false, token, inspection);
@@ -41,13 +40,13 @@ internal static partial class PdfReaderAdapter {
         foreach (PdfPageReadOutcome outcome in inspection.PageOutcomes) {
             if (outcome.Succeeded) continue;
             string message = GetInspectionFailureMessage(outcome);
-            yield return EnrichChunk(new ReaderChunk {
+            yield return source.Enrich(new ReaderChunk {
                 Id = "pdf-inspection-failure-" + outcome.SelectionIndex.ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Pdf,
                 Location = InspectionLocation(source, outcome.PageNumber, outcome.SelectionIndex),
                 Text = includeWarningText ? message : string.Empty,
                 Warnings = new[] { message }
-            }, source, computeHashes: false);
+            }, computeHashes: false);
         }
     }
 

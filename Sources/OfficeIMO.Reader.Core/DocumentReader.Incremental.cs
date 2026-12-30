@@ -25,11 +25,11 @@ internal static partial class DocumentReaderEngine {
             }
             yield break;
         }
-        var source = BuildSourceInfoFromPath(path, ShouldComputeSourceHash(handler, options), token);
+        var source = ReaderSource.FromPath(path, ShouldComputeSourceHash(handler, options), token, reuseHash: false);
         foreach (var chunk in handler.ReadPath!(path, options, token)) {
             token.ThrowIfCancellationRequested();
             ValidateUnchangedPathSource(source, token, verifyHash: false);
-            yield return EnrichChunk(chunk, source, options.ComputeHashes);
+            yield return source.Enrich(chunk, options.ComputeHashes);
         }
         ValidateUnchangedPathSource(source, token);
     }
@@ -72,10 +72,10 @@ internal static partial class DocumentReaderEngine {
                 if (stream.CanSeek) ReaderInputLimits.EnforceSeekableStreamSize(stream, bounded.Maximum);
                 input = new ReaderPrefixStream(bounded, prefix, 0, length);
             }
-            var source = BuildSourceInfoFromStream(stream, sourceName, ShouldComputeSourceHash(handler, options), token);
+            var source = ReaderSource.FromStream(stream, sourceName, "memory", options, ShouldComputeSourceHash(handler, options), token, reuseHash: false);
             foreach (var chunk in handler.ReadStream!(input, sourceName, options, token)) {
                 token.ThrowIfCancellationRequested();
-                yield return EnrichChunk(chunk, source, options.ComputeHashes);
+                yield return source.Enrich(chunk, options.ComputeHashes);
             }
         } finally {
             if (initialPosition.HasValue) stream.Position = initialPosition.Value;

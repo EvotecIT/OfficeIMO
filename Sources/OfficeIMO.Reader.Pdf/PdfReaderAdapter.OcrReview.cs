@@ -159,7 +159,7 @@ internal static partial class PdfReaderAdapter {
                     Width = payload is null ? null : width,
                     Height = payload is null ? null : height,
                     Length = payload?.LongLength,
-                    PayloadHash = payload is null ? null : ComputeSha256Hex(payload),
+                    PayloadHash = payload is null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(payload),
                     PayloadBytes = payload,
                     SourceObjectId = image.SourceImage.ObjectNumber > 0 ? image.SourceImage.ObjectNumber.ToString(CultureInfo.InvariantCulture) : image.ResourceName,
                     Region = new OfficeDocumentRegion { X = visible.X, Y = visible.Y, Width = visible.Width, Height = visible.Height },

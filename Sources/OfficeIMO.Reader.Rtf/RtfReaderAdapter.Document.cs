@@ -13,7 +13,7 @@ internal static partial class RtfReaderAdapter {
         ReaderOptions effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
-        SourceMetadata source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
+        ReaderSource source = ReaderSource.FromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
         RtfDocument readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
         return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
@@ -24,12 +24,11 @@ internal static partial class RtfReaderAdapter {
         if (!rtfStream.CanRead) throw new ArgumentException("RTF stream must be readable.", nameof(rtfStream));
         ReaderOptions effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
-        var source = new SourceMetadata { Path = logicalSourceName, SourceId = BuildSourceId(logicalSourceName) };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.rtf", effectiveReaderOptions);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             long start = parseStream.CanSeek ? parseStream.Position : 0L;
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, start, cancellationToken);
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken, start);
             if (parseStream.CanSeek) parseStream.Position = start;
             RtfDocument readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
             return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
@@ -44,23 +43,21 @@ internal static partial class RtfReaderAdapter {
         ArgumentNullException.ThrowIfNull(sourceName);
         ReaderOptions effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
-        var source = new SourceMetadata { Path = logicalSourceName, SourceId = BuildSourceId(logicalSourceName) };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.rtf", effectiveReaderOptions);
         return BuildRtfDocumentResult(document, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
 
     internal static OfficeDocumentReadResult ProjectDocument(RtfDocument readResult, string sourceName,
         ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
-        string name = NormalizeLogicalSourceName(sourceName, "document.rtf");
-        var source = new SourceMetadata { Path = name, SourceId = BuildSourceId(name) };
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.rtf", readerOptions);
         return BuildRtfDocumentResult(readResult, source, readerOptions, rtfOptions, cancellationToken);
     }
 
-    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
+    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument readResult, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         return BuildRtfDocumentResult(readResult, readResult.Diagnostics, source, readerOptions, rtfOptions, cancellationToken);
     }
 
-    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument document, IReadOnlyList<RtfDiagnostic> sourceDiagnostics, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
+    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument document, IReadOnlyList<RtfDiagnostic> sourceDiagnostics, ReaderSource source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         if (readerOptions.Projection == ReaderProjection.TextAndMetadata)
             return BuildTextAndMetadataResult(document, sourceDiagnostics, source, readerOptions, rtfOptions, cancellationToken);
         IReadOnlyList<RtfDiagnostic> includedDiagnostics = rtfOptions.IncludeDiagnostics ? sourceDiagnostics : Array.Empty<RtfDiagnostic>();
@@ -239,10 +236,10 @@ internal static partial class RtfReaderAdapter {
             Id = id, Kind = "image", MediaType = mediaType, Extension = extension,
             FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension), AltText = image.AltText,
             Width = image.SourceWidth, Height = image.SourceHeight, Length = image.Data.LongLength,
-            PayloadHash = ComputeSha256Hex(image.Data), PayloadBytes = image.Data, Location = location
+            PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(image.Data), PayloadBytes = image.Data, Location = location
         });
         projection.Visuals.Add(new ReaderVisual {
-            Kind = "image", Language = "rtf-image", Content = image.AltText ?? id, PayloadHash = ComputeSha256Hex(image.Data),
+            Kind = "image", Language = "rtf-image", Content = image.AltText ?? id, PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(image.Data),
             MimeType = mediaType, Width = image.SourceWidth, Height = image.SourceHeight,
             PlacedWidth = image.DesiredWidthTwips, PlacedHeight = image.DesiredHeightTwips,
             PlacementCount = 1, HasGeometry = image.DesiredWidthTwips.HasValue || image.DesiredHeightTwips.HasValue, Location = location
@@ -255,7 +252,7 @@ internal static partial class RtfReaderAdapter {
         return new OfficeDocumentAsset {
             Id = id, Kind = "embedded-object", FileName = OfficeDocumentAssetNaming.BuildFileName(id, ".bin"),
             Title = value.Name ?? value.ClassName, Length = value.Data.LongLength,
-            PayloadHash = ComputeSha256Hex(value.Data), PayloadBytes = value.Data,
+            PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(value.Data), PayloadBytes = value.Data,
             Location = BuildRtfRichLocation(owner.Path!, owner.SourceBlockIndex, "embedded-object", id)
         };
     }

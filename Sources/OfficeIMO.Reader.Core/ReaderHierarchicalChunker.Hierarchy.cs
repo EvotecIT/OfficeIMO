@@ -14,7 +14,7 @@ internal static partial class ReaderHierarchicalChunker {
                 ? "path:" + source.Path!
                 : "title:" + rawRootTitle;
         var root = new MutableHierarchyNode(
-            "node:" + ComputeSha256Hex("document|" + rootIdentity),
+            "node:" + OfficeDocumentAssetHash.ComputeSha256Hex("document|" + rootIdentity),
             parentNodeId: null,
             ReaderChunkHierarchyNodeKind.Document,
             rootTitle,
@@ -81,7 +81,7 @@ internal static partial class ReaderHierarchicalChunker {
                 : "Chunk " + (index + 1).ToString(CultureInfo.InvariantCulture);
             string leafTitle = LimitHierarchyValue(rawLeafTitle, state);
             var leaf = new MutableHierarchyNode(
-                "node:" + ComputeSha256Hex(parent.Id + "|chunk|" + chunk.Id),
+                "node:" + OfficeDocumentAssetHash.ComputeSha256Hex(parent.Id + "|chunk|" + chunk.Id),
                 parent.Id,
                 ReaderChunkHierarchyNodeKind.Chunk,
                 leafTitle,
@@ -114,7 +114,7 @@ internal static partial class ReaderHierarchicalChunker {
         if (reusable.TryGetValue(lookup, out MutableHierarchyNode? existing)) return existing;
 
         var created = new MutableHierarchyNode(
-            "node:" + ComputeSha256Hex(lookup),
+            "node:" + OfficeDocumentAssetHash.ComputeSha256Hex(lookup),
             parent.Id,
             kind,
             title,

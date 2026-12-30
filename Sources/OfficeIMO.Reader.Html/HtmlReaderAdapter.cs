@@ -17,7 +17,7 @@ internal static partial class HtmlReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(htmlPath, effectiveReaderOptions.MaxInputBytes);
-        var source = BuildSourceMetadataFromPath(htmlPath, effectiveReaderOptions.ComputeHashes);
+        var source = ReaderSource.FromPath(htmlPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
         using var fs = new FileStream(htmlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         foreach (var chunk in Read(fs, source, effectiveReaderOptions, htmlOptions, cancellationToken)) {
@@ -33,26 +33,16 @@ internal static partial class HtmlReaderAdapter {
         if (!htmlStream.CanRead) throw new ArgumentException("HTML stream must be readable.", nameof(htmlStream));
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        var logicalSourceName = "document.html";
-        if (sourceName != null) {
-            var trimmedSourceName = sourceName.Trim();
-            if (trimmedSourceName.Length > 0) {
-                logicalSourceName = trimmedSourceName;
-            }
-        }
-        var source = new SourceMetadata {
-            Path = logicalSourceName,
-            SourceId = BuildSourceId(logicalSourceName)
-        };
+        var source = ReaderSource.FromName(sourceName, "document.html", effectiveReaderOptions);
         foreach (var chunk in Read(htmlStream, source, effectiveReaderOptions, htmlOptions, cancellationToken)) {
             yield return chunk;
         }
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream htmlStream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(Stream htmlStream, ReaderSource source, ReaderOptions effectiveReaderOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(htmlStream, effectiveReaderOptions.MaxInputBytes, out var ownsParseStream, cancellationToken);
         try {
-            UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
+            source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
             string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
             foreach (var chunk in ReadContent(html, source, effectiveReaderOptions, htmlOptions, cancellationToken)) {
@@ -73,16 +63,14 @@ internal static partial class HtmlReaderAdapter {
         ArgumentNullException.ThrowIfNull(sourceName);
 
         var effective = readerOptions ?? new ReaderOptions();
-        var trimmedSourceName = sourceName.Trim();
-        var logicalSourceName = trimmedSourceName.Length == 0 ? "document.html" : trimmedSourceName;
-        var source = BuildSourceMetadataFromHtmlString(logicalSourceName, html, effective.ComputeHashes);
+        var source = BuildSourceFromHtml(sourceName, html, effective);
 
         foreach (var chunk in ReadContent(html, source, effective, htmlOptions, cancellationToken)) {
             yield return chunk;
         }
     }
 
-    internal static IEnumerable<ReaderChunk> ReadContent(string html, SourceMetadata source, ReaderOptions effective, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
+    internal static IEnumerable<ReaderChunk> ReadContent(string html, ReaderSource source, ReaderOptions effective, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
         var effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
         HtmlConversionDocument conversionDocument = ParseConversionDocument(
             html,
@@ -95,12 +83,12 @@ internal static partial class HtmlReaderAdapter {
         return ChunkMarkdown(markdown, source, effective, effectiveHtmlOptions, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> ChunkMarkdown(string markdown, SourceMetadata source,
+    private static IEnumerable<ReaderChunk> ChunkMarkdown(string markdown, ReaderSource source,
         ReaderOptions effective, ReaderHtmlOptions effectiveHtmlOptions, CancellationToken cancellationToken) {
         int maxChars = effective.MaxChars > 0 ? effective.MaxChars : 8_000;
         string logicalSourceName = source.Path;
         if (string.IsNullOrWhiteSpace(markdown)) {
-            yield return EnrichChunk(BuildWarningChunk(logicalSourceName, "html-warning-0000", "HTML content produced no markdown text."), source, effective.ComputeHashes);
+            yield return source.Enrich(BuildWarningChunk(logicalSourceName, "html-warning-0000", "HTML content produced no markdown text."), effective.ComputeHashes);
             yield break;
         }
 
@@ -125,7 +113,7 @@ internal static partial class HtmlReaderAdapter {
                 HeadingPath = part.HeadingPath
             };
             ReaderHeadingPath.SetHierarchyPath(location, part.HierarchyHeadingPath);
-            yield return EnrichChunk(new ReaderChunk {
+            yield return source.Enrich(new ReaderChunk {
                 Id = string.Concat("html-", chunkIndex.ToString("D4", CultureInfo.InvariantCulture)),
                 Kind = ReaderInputKind.Html,
                 Location = location,
@@ -133,7 +121,7 @@ internal static partial class HtmlReaderAdapter {
                 Markdown = part.Text,
                 Tables = tables.Count > 0 ? tables : null,
                 Warnings = part.Warnings
-            }, source, effective.ComputeHashes);
+            }, effective.ComputeHashes);
 
             chunkIndex++;
         }
@@ -381,160 +369,11 @@ internal static partial class HtmlReaderAdapter {
         return sb.ToString().Trim();
     }
 
-    private static ReaderChunk EnrichChunk(ReaderChunk chunk, SourceMetadata source, bool computeHashes) {
-        ArgumentNullException.ThrowIfNull(chunk);
-        ArgumentNullException.ThrowIfNull(source);
-
-        chunk.SourceId ??= source.SourceId;
-        chunk.SourceHash ??= source.SourceHash;
-        chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLength ??= source.Length;
-        if (!chunk.TokenEstimate.HasValue) {
-            chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
-        }
-        if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
-            chunk.ChunkHash = ComputeChunkHash(chunk);
-        }
-
-        return chunk;
-    }
-
-    private static int EstimateTokenCount(string? text) {
-        var safeText = text ?? string.Empty;
-        if (safeText.Length == 0) return 0;
-        return Math.Max(1, (safeText.Length + 3) / 4);
-    }
-
-    private static string ComputeChunkHash(ReaderChunk chunk) => DocumentReaderEngine.ComputeChunkHash(chunk);
-
-    internal static SourceMetadata BuildSourceMetadataFromPath(string path, bool computeHash) {
-        var normalizedPath = NormalizePathForId(path);
-        var sourceId = BuildSourceId(normalizedPath);
-
-        DateTime? lastWriteUtc = null;
-        long? lengthBytes = null;
-        try {
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Exists) {
-                lastWriteUtc = fileInfo.LastWriteTimeUtc;
-                lengthBytes = fileInfo.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        return new SourceMetadata {
-            Path = path,
-            SourceId = sourceId,
-            SourceHash = computeHash ? TryComputeFileSha256(path) : null,
-            LastWriteUtc = lastWriteUtc,
-            Length = lengthBytes
-        };
-    }
-
-    private static SourceMetadata BuildSourceMetadataFromHtmlString(string sourcePath, string html, bool computeHash) {
-        return new SourceMetadata {
-            Path = sourcePath,
-            SourceId = BuildSourceId(sourcePath),
-            SourceHash = computeHash ? ComputeSha256Hex(html) : null,
-            Length = Encoding.UTF8.GetByteCount(html)
-        };
-    }
-
-    internal static void UpdateSourceMetadataFromSeekableStream(SourceMetadata source, Stream stream, bool computeHash) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(stream);
-
-        try {
-            if (stream.CanSeek) {
-                source.Length = stream.Length;
-            }
-        } catch {
-            // Best-effort metadata.
-        }
-
-        if (computeHash) {
-            source.SourceHash ??= TryComputeStreamSha256(stream);
-        }
-    }
-
-    private static string? TryComputeFileSha256(string path) {
-        try {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return ComputeSha256Hex(fs);
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryComputeStreamSha256(Stream stream) {
-        if (stream == null || !stream.CanSeek) return null;
-
-        long position;
-        try {
-            position = stream.Position;
-        } catch {
-            return null;
-        }
-
-        try {
-            stream.Position = 0;
-            var hash = ComputeSha256Hex(stream);
-            stream.Position = position;
-            return hash;
-        } catch {
-            try {
-                stream.Position = position;
-            } catch {
-                // ignore
-            }
-
-            return null;
-        }
-    }
-
-    private static string ComputeSha256Hex(string value) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
-        var hash = sha.ComputeHash(bytes);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ComputeSha256Hex(Stream stream) {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(stream);
-        return ConvertToHexLower(hash);
-    }
-
-    private static string ConvertToHexLower(byte[] bytes) {
-        var sb = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-        }
-
-        return sb.ToString();
-    }
-
-    internal static string BuildSourceId(string sourceKey) {
-        var normalized = sourceKey ?? string.Empty;
-        if (Path.DirectorySeparatorChar == '\\') {
-            normalized = normalized.ToLowerInvariant();
-        }
-
-        return "src:" + ComputeSha256Hex(normalized);
-    }
-
-    private static string NormalizePathForId(string path) {
-        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-
-        string fullPath;
-        try {
-            fullPath = Path.GetFullPath(path);
-        } catch {
-            fullPath = path;
-        }
-
-        return fullPath.Replace('\\', '/');
+    private static ReaderSource BuildSourceFromHtml(string sourceName, string html, ReaderOptions options) {
+        ReaderSource source = ReaderSource.FromName(sourceName, "document.html", options);
+        source.Length = Encoding.UTF8.GetByteCount(html);
+        source.SourceHash = options.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(html) : null;
+        return source;
     }
 
     private sealed class MarkdownPart {
@@ -551,13 +390,5 @@ internal static partial class HtmlReaderAdapter {
         public string? HeadingPath { get; }
         public string? HierarchyHeadingPath { get; }
         public IReadOnlyList<string>? Warnings { get; }
-    }
-
-    internal sealed class SourceMetadata {
-        public string Path { get; set; } = string.Empty;
-        public string SourceId { get; set; } = string.Empty;
-        public string? SourceHash { get; set; }
-        public DateTime? LastWriteUtc { get; set; }
-        public long? Length { get; set; }
     }
 }

@@ -19,7 +19,6 @@ using ReaderLink = OfficeIMO.Reader.OfficeDocumentLink;
 using ReaderMetadata = OfficeIMO.Reader.OfficeDocumentMetadataEntry;
 using ReaderPage = OfficeIMO.Reader.OfficeDocumentPage;
 using ReaderRegion = OfficeIMO.Reader.OfficeDocumentRegion;
-using ReaderSource = OfficeIMO.Reader.OfficeDocumentSource;
 
 namespace OfficeIMO.Reader.Visio;
 
@@ -37,7 +36,7 @@ internal static partial class VisioReaderAdapter {
 
         return new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Visio,
-            Source = new ReaderSource {
+            Source = new OfficeDocumentSource {
                 Path = source.Path,
                 SourceId = source.SourceId,
                 SourceHash = source.SourceHash,
