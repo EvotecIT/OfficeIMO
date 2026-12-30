@@ -140,10 +140,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, noTotalData.Series.Count);
         }
 
-#if EXCEL_PERFORMANCE_EVIDENCE
-        [Trait("Category", "Performance")]
-        [Trait("Category", "ExcelPerformanceEvidence")]
-#endif
         [Theory]
         [InlineData(new[] { 120D, -40D }, "#,##0", "#,##0")]
         // Steps of a small axis can have decimals.
@@ -152,6 +148,8 @@ namespace OfficeIMO.Tests {
         [InlineData(new[] { 0.1D, 0.2D, 0.30000000000000004D }, "#,##0.0", "General")]
         [InlineData(new[] { 1000D, 1D / 3D }, "#,##0.0000", "#,##0")]
         [InlineData(new[] { 0.000012D, 0.00001D }, "#,##0.000000", "General")]
+        // Decimals stay beside very large values.
+        [InlineData(new[] { 1E12D, 0.25D }, "#,##0.00", "#,##0")]
         public void Test_WaterfallChart_NumberFormatsFollowTheValues(double[] changes, string labels, string axis) {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Waterfall").AddChart(OfficeChartType.Waterfall, new OfficeChartData(changes.Select((_, index) => "C" + index).ToArray(),
@@ -164,6 +162,22 @@ namespace OfficeIMO.Tests {
             Assert.Contains(chart.Descendants<C.DataLabel>(), label => label.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value == "+" + labels);
         }
 
+        [Fact]
+        public void Test_ClassicChartLabels_ShowValuesBelowTwelveDecimalsWithAnExponent() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Funnel").AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" },
+                new[] { new OfficeSeries("Value", new[] { 2D, 1E-13D }) }), new ExcelChartOptions { UseClassicChart = true, Row = 1, Column = 5 });
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
+            string format = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<C.DataLabels>().Select(labels => labels.GetFirstChild<C.NumberingFormat>()?.FormatCode?.Value).Single(code => code != null)!;
+
+            Assert.Equal("[=0]0;[<0.0000000001]0.00E+00;#,##0", format);
+        }
+
+#if EXCEL_PERFORMANCE_EVIDENCE
+        [Trait("Category", "Performance")]
+        [Trait("Category", "ExcelPerformanceEvidence")]
+#endif
         [Fact]
         public void Test_WaterfallChart_BatchesLargePointLabelSets() {
             string filePath = Path.Combine(_directoryWithFiles, "Excel.ModernChartRecipes.LargeWaterfall.xlsx");

@@ -92,6 +92,59 @@ public sealed class ExcelChartLegendEntryTests {
         Assert.Equal("0", (string?)Assert.Single(ReadChart(document).Descendants(C + "legendEntry")).Element(C + "idx")!.Attribute("val"));
     }
 
+    [Fact]
+    public void SeriesWithoutAnyPointInTheLegendStaysHiddenBesideItsTrendline() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, 1);
+        using ExcelDocument document = EditChart(created, chart => {
+            for (int point = 2; point >= 0; point--) Hide(chart, "r", point);
+            chart.Descendants(C + "varyColors").Single().SetAttributeValue("val", 1);
+        });
+        ExcelChart loaded = document.Sheets[0].Charts.Single();
+
+        loaded.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
+        Assert.Equal(new[] { "0" }, HiddenPlaces(document));
+        Assert.DoesNotContain("North", ReadLegend(document));
+
+        loaded.SetSeriesTrendline(0, null);
+        Assert.Equal(new[] { "0", "1", "2" }, HiddenPlaces(document));
+    }
+
+    [Fact]
+    public void OnlyTheHiddenOneOfTwoTrendlinesIsHiddenInXls() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, 2);
+        using ExcelDocument document = EditChart(created, chart => {
+            Hide(chart, "b", 3);
+            AddTrendline(chart.Descendants(C + "ser").First());
+            AddTrendline(chart.Descendants(C + "ser").First());
+        });
+        using ExcelDocument xls = SaveAsXls(document);
+
+        Assert.Equal(2, ReadChart(xls).Descendants(C + "trendline").Count());
+        Assert.Equal(new[] { "3" }, HiddenPlaces(xls));
+    }
+
+    // The legend lists the series, although the only trendline is left out of the picture.
+    [Fact]
+    public void PointsAreNotListedForATrendlineThatIsNotDrawn() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, 1);
+        using ExcelDocument document = EditChart(created, chart => {
+            Hide(chart, "r", 0);
+            chart.Descendants(C + "varyColors").Single().SetAttributeValue("val", 1);
+            AddTrendline(chart.Descendants(C + "ser").Single());
+            XElement type = chart.Descendants(C + "trendlineType").Single();
+            type.SetAttributeValue("val", "movingAvg");
+            type.AddAfterSelf(Value("period", 256));
+        });
+        string svg = Encoding.UTF8.GetString(document.Sheets[0].Charts.Single().ToImage(new OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.BestEffort }
+        }).Bytes);
+
+        Assert.Single(Regex.Matches(svg, ">Q1<"));
+    }
+
+    private static string?[] HiddenPlaces(ExcelDocument document) =>
+        ReadChart(document).Descendants(C + "legendEntry").Select(entry => (string?)entry.Element(C + "idx")!.Attribute("val")).ToArray();
+
     private static ExcelDocument CreateWorkbook(OfficeChartType type, int count) {
         ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Sales");

@@ -263,6 +263,26 @@ public sealed class ExcelChartStyleFormattingTests {
         Assert.Empty(series[1].Descendants<A.SchemeColor>().Where(color => color.Val!.InnerText is "accent1" or "accent3"));
     }
 
+    // A shape has either a list or a graph of effects.
+    [Fact]
+    public void APointWithAGraphOfEffectsGetsNoListOfEffects() {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, Data(1), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+            C.ChartSpace space = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
+            space.Descendants<C.VaryColors>().Single().Val = true;
+            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.DataPoint(new C.Index { Val = 1 }, new C.ChartShapeProperties(new A.EffectDag())), true);
+        });
+        edited.Sheets[0].Charts.Single().ApplyStylePreset().UpdateData(Data(2));
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(edited.ToBytes()), false);
+        C.BarChartSeries first = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
+            .Descendants<C.BarChartSeries>().First();
+        C.ChartShapeProperties look = first.Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 1).GetFirstChild<C.ChartShapeProperties>()!;
+
+        Assert.Single(look.Elements<A.EffectDag>());
+        Assert.Empty(look.Elements<A.EffectList>());
+    }
+
     [Fact]
     public void OwnFontsOfOtherScriptsStay() {
         C.ChartSpace space = SaveEdited(native => native.Descendants<C.Legend>().Single().AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),

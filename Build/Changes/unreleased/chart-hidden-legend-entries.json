@@ -1,10 +1,11 @@
 {
   "kind": "fixed",
+  "pr": 5200,
   "packages": [
     "OfficeIMO.Excel",
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Word",
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Pictures and PDFs of charts leave out the legend entries that Office hides, such as the baseline of a waterfall, and name the right one in bar, stacked and combined charts and charts with trendlines. `ShowInLegend` hides the right entry in Office too, also after the legend moves. XLS files keep hidden legend entries."
+  "description": "Pictures and PDFs of charts leave out the legend entries that Office hides, such as the baseline of a waterfall, and name the right one in bar, stacked and combined charts and charts with trendlines. `ShowInLegend` hides the right entry in Office too, also after the legend moves and in XLS files."
 }

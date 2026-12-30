@@ -233,13 +233,13 @@ public sealed partial class ExcelChart {
     /// <summary>Titles the axis along which the series of a 3-D chart stand behind each other.</summary>
     internal void SetLegacySeriesAxisTitle(string title) => SetAxisTitle(title, OfficeChartAxisGroup.Primary, AxisKind.Series);
 
-    /// <summary>Leaves entries out of the legend: points or bands by their number, or series and trendlines by that of the series.</summary>
-    internal void HideLegacyLegendEntries(IReadOnlyList<ushort> points, ISet<int> series, ISet<int> trendlines) {
+    /// <summary>Leaves entries out of the legend: points or bands by their number, series by theirs, or trendlines by that of the series and their place in it.</summary>
+    internal void HideLegacyLegendEntries(IReadOnlyList<ushort> points, ISet<int> series, ISet<(int Series, int Place)> trendlines) {
         OfficeXmlNode chart = ChartNode(), legend = chart.Child(C, "legend");
         if (legend.IsNone || points.Count + series.Count + trendlines.Count == 0) return;
         var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
         if (entries.ListsPoints || entries.ListsBands) OfficeOpenXmlChartLegendEntries.Write(legend, points.Select(point => (uint)point));
-        else OfficeOpenXmlChartLegendEntries.Hide(chart, index => series.Contains((int)index), index => trendlines.Contains((int)index));
+        else OfficeOpenXmlChartLegendEntries.Hide(chart, index => series.Contains((int)index), (index, place) => trendlines.Contains(((int)index, place)));
         Save();
     }
 

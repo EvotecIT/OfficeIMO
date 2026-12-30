@@ -9,10 +9,15 @@ namespace OfficeIMO.OpenXml.Internal;
 /// stands beside the plot. Trendlines come after all series. Pies, and a single series whose points differ in color, list
 /// points instead.</remarks>
 internal sealed class OfficeOpenXmlChartLegendEntries {
+    // No legend has room for more points, and a file can claim any number of them.
+    private const uint MaximumHiddenPoints = 1000U;
+
     // Series by c:idx, with the place of a trendline among those of its series or -1 for the series itself.
     private readonly List<(uint Series, int Trendline)> _entries = new();
     private readonly HashSet<uint> _hidden;
     private readonly HashSet<(uint Series, int Trendline)> _hiddenEntries = new();
+    // The only series of a chart whose legend lists points, and how many it has.
+    private readonly (uint Series, uint Points)? _pointSeries;
 
     private OfficeOpenXmlChartLegendEntries(OfficeXmlNode chart) {
         _hidden = ReadHidden(chart);
@@ -21,6 +26,9 @@ internal sealed class OfficeOpenXmlChartLegendEntries {
         ListsBands = layers.Any(layer => layer.LocalName is "surfaceChart" or "surface3DChart");
         ListsPoints = layers.Any(layer => layer.LocalName is "pieChart" or "pie3DChart" or "ofPieChart" or "doughnutChart") ||
             OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
+        if (ListsPoints && layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Take(2).ToList() is { Count: 1 } only)
+            _pointSeries = (ReadIndex(only[0]), new[] { "cat", "val" }.SelectMany(name => only[0].Child(NsC, name).ContentDescendants(NsC, "ptCount"))
+                .Select(count => count.UIntVal() ?? 0U).DefaultIfEmpty(0U).Max());
         if (ListsBands || ListsPoints) return;
 
         bool beside = chart.Child(NsC, "legend").ChildVal(NsC, "legendPos") is not ("t" or "b");
@@ -60,11 +68,11 @@ internal sealed class OfficeOpenXmlChartLegendEntries {
     internal bool HidesTrendline(OfficeXmlNode series, int place = 0) => ListsPoints || _hiddenEntries.Contains((ReadIndex(series), place));
 
     /// <summary>Leaves out the given series, and shows all others. Trendlines stay as they are unless they are given as well.</summary>
-    internal static void Hide(OfficeXmlNode chart, Func<uint, bool> hidesSeries, Func<uint, bool>? hidesTrendline = null) {
+    internal static void Hide(OfficeXmlNode chart, Func<uint, bool> hidesSeries, Func<uint, int, bool>? hidesTrendline = null) {
         OfficeOpenXmlChartLegendEntries current = Read(chart);
         Write(chart.Child(NsC, "legend"), current._entries.Select((entry, index) => (entry, index))
             .Where(item => item.entry.Trendline < 0 ? hidesSeries(item.entry.Series)
-                : hidesTrendline?.Invoke(item.entry.Series) ?? current._hidden.Contains((uint)item.index))
+                : hidesTrendline?.Invoke(item.entry.Series, item.entry.Trendline) ?? current._hidden.Contains((uint)item.index))
             .Select(item => (uint)item.index));
     }
 
@@ -101,6 +109,18 @@ internal sealed class OfficeOpenXmlChartLegendEntries {
         OfficeOpenXmlChartLegendEntries current = Read(chart);
         if (ListsBands && current.ListsBands || ListsPoints && current.ListsPoints ||
             _entries.Count > 0 && _entries.SequenceEqual(current._entries)) return;
+        // A series without any entry has none either once it is listed itself instead of its points, or the other way round.
+        if (_pointSeries is { Points: > 0 } points && !current.ListsBands && !current.ListsPoints) {
+            bool none = Enumerable.Range(0, (int)Math.Min(points.Points, int.MaxValue)).All(point => _hidden.Contains((uint)point));
+            foreach (OfficeXmlNode entry in stored) entry.Remove();
+            Hide(chart, series => none && series == points.Series, (_, _) => false);
+            return;
+        }
+        if (current._pointSeries is { } listed && HidesSeries(listed.Series)) {
+            foreach (OfficeXmlNode entry in stored) entry.Remove();
+            Write(legend, Enumerable.Range(0, (int)Math.Min(listed.Points, MaximumHiddenPoints)).Select(point => (uint)point));
+            return;
+        }
         var places = new Dictionary<(uint, int), int>();
         for (int index = current._entries.Count - 1; index >= 0; index--) places[current._entries[index]] = index;
         foreach (OfficeXmlNode entry in stored) entry.Remove();

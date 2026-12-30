@@ -50,6 +50,28 @@ public sealed class WordPdfPaperChartsTests {
         Assert.Contains("Evidence counts", PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText());
     }
 
+    // The area of this chart is stored where only the simple reader takes it from.
+    [Fact]
+    public void SeriesWhosePointsAreAllHiddenHasNoLegendEntry() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Passed", "Failed" },
+            new[] { new OfficeSeries("Checks", new double[] { 4, 1 }) }), new WordChartOptions());
+        chart.SetLegend(OfficeChartLegendPosition.Right);
+        WordChartXml.Edit(document, chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            native.Descendants<C.VaryColors>().First().Val = true;
+            foreach (uint point in new uint[] { 1, 0 }) native.Legend!.InsertAfter(new C.LegendEntry(new C.Index { Val = point }, new C.Delete { Val = true }), native.Legend.LegendPosition);
+            native.AppendChild(new C.ShapeProperties());
+        });
+        Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
+
+        Assert.True(snapshot!.Layout.ListsPointsInLegend);
+        Assert.Equal(new[] { 0, 1 }, snapshot.Layout.HiddenCategoryLegendIndexes);
+        string[] texts = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        Assert.DoesNotContain("Checks", texts);
+        Assert.Single(texts, "Passed");
+    }
+
     [Theory]
     [InlineData("clustered", true)]
     [InlineData("stacked", false)]

@@ -1101,7 +1101,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             string? separator = labels.IsNone ? null : labels.Child(C, "separator") is { IsNone: false } separatorElement ? separatorElement.InnerText : null;
-            int[]? hiddenCategoryLegendIndexes = IsNativeWordPieLikeChart(chartKind)
+            bool listsPoints = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plotArea);
+            int[]? hiddenCategoryLegendIndexes = listsPoints || IsNativeWordPieLikeChart(chartKind)
                 ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(chart) : null;
             var layout = new OfficeChartLayout() {
                 MaxCategoryAxisLabels = OfficeChartValues.Or(maximumCategoryAxisLabels, OfficeChartLayout.Default.MaxCategoryAxisLabels),
@@ -1138,6 +1139,8 @@ namespace OfficeIMO.Word.Pdf {
                 DataLabelPointIndexes = dataLabels.PointIndexes,
                 HiddenDataLabelPointIndexes = dataLabels.HiddenPointIndexes,
                 HiddenCategoryLegendIndexes = hiddenCategoryLegendIndexes,
+                ListsPointsInLegend = listsPoints,
+                VaryColorsByPoint = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotSemantics.GetPointColoredSeries(plotArea).Exists,
                 OverlayLegend = overlayLegend
             };
 

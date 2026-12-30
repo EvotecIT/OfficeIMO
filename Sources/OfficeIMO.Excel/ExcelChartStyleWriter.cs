@@ -176,7 +176,8 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode child in source.Children().ToList()) {
                 if (child.NamespaceId != A) continue;
                 bool join = child.LocalName is "round" or "bevel" or "miter";
-                OfficeXmlNode own = IsFill(child) ? Fill(target) : join ? Join(target) : target.Child(A, child.LocalName);
+                OfficeXmlNode own = IsFill(child) ? Fill(target) : join ? Join(target)
+                    : child.LocalName is "effectLst" or "effectDag" && target.Child(A, "effectDag") is { IsNone: false } effects ? effects : target.Child(A, child.LocalName);
                 if (own.IsNone) target.AddOrdered(child.Clone(), order);
                 else if (child.LocalName == "ln") AddMissing(own, child, DmlLinePropertiesView.Order);
             }

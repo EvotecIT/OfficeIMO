@@ -18,14 +18,15 @@ internal sealed partial class LegacyXlsEditableChart {
         for (int index = 0; index < _series.Length; index++) WriteSeries(chart, index, _series[index]);
         foreach (Group group in _series.Select(series => series.Group!).Distinct()) WriteGroup(chart, group);
         for (int index = 0; index < _series.Length; index++) WriteLabels(chart, index, _series[index]);
-        var hiddenTrendlines = new HashSet<int>();
+        var hiddenTrendlines = new HashSet<(int, int)>();
         foreach (var extra in _all.Where(item => item.Parent is > 0).GroupBy(item => item.Parent!.Value - 1)) {
             int index = extra.Key < _all.Count ? Array.IndexOf(_series, _all[extra.Key]) : -1;
             if (index < 0) continue; // Its series is left out as well.
+            int place = 0;
             foreach (Series item in extra.Where(item => item.Trendline != null)) {
-                WriteTrendline(chart, index, item);
-                if (item.HiddenEntries.Contains(0xffff)) hiddenTrendlines.Add(index);
-                else hiddenTrendlines.Remove(index);
+                if (!WriteTrendline(chart, index, item)) continue;
+                if (item.HiddenEntries.Contains(0xffff)) hiddenTrendlines.Add((index, place));
+                place++;
             }
             foreach (var bars in extra.Where(item => item.ErrorBars != null).GroupBy(item => item.ErrorBars!.Direction is 1 or 2)) WriteErrorBars(chart, index, bars.Key, bars.ToArray());
         }
@@ -160,7 +161,7 @@ internal sealed partial class LegacyXlsEditableChart {
         return template;
     }
 
-    private void WriteTrendline(ExcelChart chart, int index, Series item) {
+    private bool WriteTrendline(ExcelChart chart, int index, Series item) {
         LegacyXlsChartTrendline trend = item.Trendline!;
         OfficeChartTrendlineType? kind = trend.Kind switch {
             0 when trend.OrderOrPeriod <= 1 => OfficeChartTrendlineType.Linear,
@@ -171,7 +172,9 @@ internal sealed partial class LegacyXlsEditableChart {
             4 when trend.OrderOrPeriod >= 2 => OfficeChartTrendlineType.MovingAverage,
             _ => null
         };
-        if (kind is not { } known || !chart.AddLegacyTrendline(index, known, trend, item.Name, item.Line)) Lose($"a trendline of the series '{SeriesName(index)}'");
+        if (kind is { } known && chart.AddLegacyTrendline(index, known, trend, item.Name, item.Line)) return true;
+        Lose($"a trendline of the series '{SeriesName(index)}'");
+        return false;
     }
 
     private string SeriesName(int index) => string.IsNullOrWhiteSpace(_series[index].Name) ? "Series " + (index + 1) : _series[index].Name!;
