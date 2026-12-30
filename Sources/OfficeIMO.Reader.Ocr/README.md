@@ -90,7 +90,7 @@ The defaults allow 10,000 pictures and 24 hours, so an ordinary long scan finish
 
  Document/depth limits preserve skipped subtrees and report them through `SkippedDocumentCount`. These bounds do not replace Reader's decoding limits or a provider's own process-memory limits.
 
-`OfficeDocumentOcrProcessor` remains a per-document Reader processor. Use `ApplyOcrTreeAsync` after reading a container when the whole operation needs a shared budget and refreshed parent text. Reader JSON excludes binary payloads: materialize asset bytes again before executing OCR on a transported result.
+`OfficeDocumentOcrProcessor` remains a per-document Reader processor. Use `ApplyOcrTreeAsync` after reading a container when the whole operation needs a shared budget and refreshed parent text. Reader JSON excludes binary payloads: materialize asset bytes again before executing OCR on a transported result. It keeps the crop and orientation of each picture, but not the position of a picture inside its paragraph: text recognized after transport follows the text around the picture. Apply OCR before writing JSON to keep it inline.
 
 ## Targets and dependency footprint
 

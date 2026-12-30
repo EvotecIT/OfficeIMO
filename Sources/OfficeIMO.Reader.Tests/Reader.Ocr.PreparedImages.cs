@@ -60,6 +60,22 @@ public sealed class ReaderOcrPreparedImageTests {
             .Select(static region => (region.X, region.Y)).OrderBy(static place => place));
         // The asset stays the picture that the file holds.
         Assert.All(result.Document.Assets, asset => Assert.Equal(png, asset.PayloadBytes));
+
+        // JSON leaves out the picture. With its bytes back, still only the visible part is recognized.
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(source.ToJson());
+        foreach (OfficeDocumentAsset asset in transported.Assets) asset.PayloadBytes = png;
+        corners.Clear();
+        await transported.ApplyOcrAsync(engine);
+        Assert.Equal(new[] { (5, 2, 2, 1), (10, 4, 0, 0) }, corners.OrderBy(static corner => corner.Item1));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void JsonKeepsWhetherAPhotoIsTurnedAsTheCameraRecorded(bool turned) {
+        var source = new OfficeDocumentReadResult { Assets = new[] { new OfficeDocumentAsset { Id = "a", Kind = "image", UsesRecordedOrientation = turned } } };
+
+        Assert.Equal(turned, Assert.Single(OfficeDocumentReadResult.Parse(source.ToJson()).Assets).UsesRecordedOrientation);
     }
 
     [Fact]

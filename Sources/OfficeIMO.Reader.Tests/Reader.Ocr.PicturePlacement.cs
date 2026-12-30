@@ -130,6 +130,8 @@ public sealed class ReaderOcrPicturePlacementTests {
     [InlineData("rtf", "2 0 1", "Before {0}{0}{0}")]
     [InlineData("html", "0 1 2", "<b>Before {0} {0} {0} After</b>")]
     [InlineData("html", "2 0 1", "<b>Before {0} {0} {0} After</b>")]
+    // The text behind a picture reads like the text recognized in it.
+    [InlineData("rtf", "0 1 2", @"Before {0}Se{0}en0\par More {0}")]
     public void RecognizedTextAppliedInSeparateCallsStandsWhereItDoesInOne(string format, string order, string text = "Before {0} Middle {0} Later1 {0}") {
         text = text.Replace("{0}", format == "html" ? Picture : RtfPicture);
         byte[] file = format == "html" ? Encoding.UTF8.GetBytes("<html><body><p>" + text + "</p><p>Next</p></body></html>")

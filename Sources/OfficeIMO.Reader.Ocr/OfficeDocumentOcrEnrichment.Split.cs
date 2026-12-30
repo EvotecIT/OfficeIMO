@@ -181,6 +181,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 ChunkSplit split = precedes ? new ChunkSplit(0, 0, keepsBlock: false) : FindSplit(owner, place);
                 chunkBlocks ??= blocks.Where(static block => block?.Location?.BlockIndex != null).ToLookup(static block => block.Location.BlockIndex);
                 OfficeDocumentBlock? copy = chunkBlocks[owner.Location.BlockIndex].FirstOrDefault(block => string.Equals(block.Text, owner.Text, StringComparison.Ordinal)
+                    // Recognized text can read like the text beside it.
+                    && (block.Location.PictureOrder == null) == (owner.Location.PictureOrder == null)
                     && block.Location.SourceBlockIndex == owner.Location.SourceBlockIndex && IsSamePath(owner.Location, block.Location) && IsSameContainer(owner.Location, block.Location));
                 if (copy != null) {
                     // The block is the chunk, so both are split alike.
