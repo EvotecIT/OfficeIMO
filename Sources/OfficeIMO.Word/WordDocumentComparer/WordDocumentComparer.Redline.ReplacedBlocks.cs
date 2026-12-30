@@ -97,6 +97,8 @@ namespace OfficeIMO.Word {
             foreach (string name in new[] { "ins", "del", "rPrChange" }) shown.Child(W, "rPr").RemoveChildren(W, name);
 
             if (kept.Count > 0) TrackParagraphMark(kept[0], "del", options);
+            // Accepting takes the removed table away, so the edited text before it has to join the story's last mark.
+            if (addedBefore && end.Is(W, "p") && endMark.Child(W, "ins").Exists && IsRemovedTable(end.NextSibling)) TrackPassingMark(end, options);
             if (addedEnd) {
                 end.Remove();
             } else if (endKept || newText) {

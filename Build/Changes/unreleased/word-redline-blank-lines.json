@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word redlines no longer match unrelated blank lines and page breaks, which put removed content in the middle of new text. Accepting the changes no longer leaves a blank line at the end when the original ended with a table.",
+  "pr": 0
+}

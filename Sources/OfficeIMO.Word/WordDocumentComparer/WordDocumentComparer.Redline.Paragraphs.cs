@@ -268,9 +268,9 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            // Equal text on different sides of a kept table has no finding either: it is removed on one side and new on the other.
+            // Equal text on different sides of a kept table and unrelated page breaks have no finding either: they are removed on one side and new on the other.
             foreach ((RedlineParagraphEntry before, RedlineParagraphEntry after) in options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph) && deletedParagraphPlaces != null
-                ? deletedParagraphPlaces.EqualTextAcrossTables(sourceParagraphs, targetParagraphs) : new()) {
+                ? deletedParagraphPlaces.EqualTextApart(sourceParagraphs, targetParagraphs) : new()) {
                 // Body entries precede the other stories, so their local index is absolute.
                 int place = after.LocalIndex;
                 if (deletedCopies.ContainsKey(before.Paragraph) || rewrittenParagraphs.Contains(place)) continue;
@@ -1808,9 +1808,13 @@ namespace OfficeIMO.Word {
         private sealed class DeletedParagraphPlaces {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
-            private static bool IsBlankMark(OfficeXmlNode paragraph) =>
-                IsBodySibling(paragraph) && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
-                paragraph.Children().ToList().All(child => child.Is(W, "pPr"));
+            /// <summary>What opens the body before a paragraph: a table (<c>tbl</c>), another paragraph (<c>p</c>) or nothing.</summary>
+            private static string? OpeningBefore(OfficeXmlNode paragraph) => IsBodySibling(paragraph) &&
+                paragraph.Parent.Children().ToList().FirstOrDefault(node => node.Is(W, "tbl") || node.Is(W, "p") || node.Is(W, "sdt")) is var first &&
+                first != paragraph && !first.Is(W, "sdt") ? first.LocalName : null;
+
+            /// <summary>Whether a paragraph shows no text. It can still hold spaces or a page break.</summary>
+            private static bool IsBlankText(string text) => string.IsNullOrWhiteSpace(text.Replace("[PageBreak]", string.Empty));
 
             internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result,
                 ISet<WordComparisonFinding> unrelatedPairs, IReadOnlyList<(OfficeXmlNode Source, OfficeXmlNode Target)>? pairedBodyTables = null) {
@@ -1826,25 +1830,19 @@ namespace OfficeIMO.Word {
                             tables.Add(new TableAnchor(ParagraphsBefore(sourceTable, sourcePlaces), ParagraphsBefore(targetTable, targetPlaces), targetTable));
                         }
                     }
-                    // A separator between removed tables or the final blank after a table
-                    // doesn't share the start of the story with an opening blank line.
-                    OfficeXmlNode first = sourcePart.First().Paragraph;
-                    bool startsAfterRemovedTables = IsBodySibling(first) && targetPart.Count > 0 &&
-                        IsBodySibling(targetPart[0].Paragraph) &&
-                        !targetPart[0].Paragraph.Parent.Child(W, "tbl").Exists &&
-                        !targetPart[0].Paragraph.Parent.Child(W, "sdt").Exists &&
-                        (first.Parent.Children(W, "tbl").ToList().Count > 1 ||
-                         (sourcePart.Count() == 1 && IsBlankMark(first) && IsBlankMark(targetPart[targetPart.Count - 1].Paragraph))) &&
-                        first.Parent.Children().ToList().FirstOrDefault(node => node.Is(W, "tbl") || node.Is(W, "p")).Is(W, "tbl");
+                    // A blank line after an opening table or picture, which isn't one of these paragraphs, doesn't share the start of
+                    // the story with a blank line that opens it or follows something else.
+                    string? opening = OpeningBefore(sourcePart.First().Paragraph);
+                    bool startsApart = targetPart.Count > 0 && (opening == "tbl" || opening != OpeningBefore(targetPart[0].Paragraph));
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
                         targetPart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
-                        tables, startsAfterRemovedTables,
+                        tables, startsApart,
                         // A section break on the source's last paragraph goes in with its deleted copy, so that paragraph
                         // isn't paired with the target's last one.
                         pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists,
-                        tables.Count == 0 ? null : sourcePart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray(),
-                        tables.Count == 0 ? null : targetPart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray()));
+                        sourcePart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray(),
+                        targetPart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray()));
                 }
 
                 // Every finding of an unrelated pair (its text and its formatting) is left out: the two aren't one paragraph.
@@ -1874,10 +1872,13 @@ namespace OfficeIMO.Word {
             private static bool IsPlainBodyText(OfficeXmlNode paragraph) => IsBodySibling(paragraph) && HasFollowingParagraph(paragraph) &&
                 !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && !HasPicture(paragraph) && !IsContentControlParagraph(paragraph);
 
-            /// <summary>The body paragraphs with the same text that stand on different sides of a table both documents have.</summary>
-            internal List<(RedlineParagraphEntry Source, RedlineParagraphEntry Target)> EqualTextAcrossTables(
+            /// <summary>
+            /// The body paragraphs with the same text that stand on different sides of a table both documents have, and page
+            /// breaks of their own with nothing else in common around them.
+            /// </summary>
+            internal List<(RedlineParagraphEntry Source, RedlineParagraphEntry Target)> EqualTextApart(
                 IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
-                if (!_parts.TryGetValue(BodyPartKey, out PartPlaces? part) || part.EqualAcrossTables() is not { Count: > 0 } pairs) return new();
+                if (!_parts.TryGetValue(BodyPartKey, out PartPlaces? part) || part.EqualApart() is not { Count: > 0 } pairs) return new();
                 List<RedlineParagraphEntry> sourceBody = source.Where(entry => entry.PartKey == BodyPartKey).ToList(), targetBody = target.Where(entry => entry.PartKey == BodyPartKey).ToList();
                 return pairs.Select(pair => (sourceBody[pair.Source], targetBody[pair.Target])).ToList();
             }
@@ -1949,20 +1950,20 @@ namespace OfficeIMO.Word {
                 private readonly string[] _sourceTexts;
                 private readonly string[] _targetTexts;
                 private readonly List<TableAnchor> _tables;
-                private readonly bool _startsAfterRemovedTables;
+                private readonly bool _startsApart;
                 private readonly bool _pairsStoryEnds;
-                private readonly bool[]? _sourcePlain, _targetPlain;
-                private readonly List<(int Source, int Target)> _equalAcrossTables = new();
+                private readonly bool[] _sourcePlain, _targetPlain;
+                private readonly List<(int Source, int Target)> _equalApart = new();
 
-                internal List<(int Source, int Target)> EqualAcrossTables() {
+                internal List<(int Source, int Target)> EqualApart() {
                     EnsureOrdered();
-                    return _equalAcrossTables;
+                    return _equalApart;
                 }
 
-                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsAfterRemovedTables, bool pairsStoryEnds, bool[]? sourcePlain, bool[]? targetPlain) {
+                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsApart, bool pairsStoryEnds, bool[] sourcePlain, bool[] targetPlain) {
                     _sourcePlain = sourcePlain;
                     _targetPlain = targetPlain;
-                    _startsAfterRemovedTables = startsAfterRemovedTables;
+                    _startsApart = startsApart;
                     _tables = tables;
                     _pairsStoryEnds = pairsStoryEnds;
                     _sourceTexts = sourceTexts;
@@ -2034,8 +2035,8 @@ namespace OfficeIMO.Word {
                 }
 
                 /// <summary>
-                /// Unpairs empty paragraphs that sit inside replaced content. An empty paragraph stays paired only when the
-                /// paragraph with text next to it on one side, before or after, is paired too (the start and the end of the
+                /// Unpairs empty paragraphs, also ones with only a page break, that sit inside replaced content. One stays paired
+                /// only when the paragraph with text next to it on one side, before or after, is paired too (the start and the end of the
                 /// story count as paired). Otherwise the pair would pull the new content to wherever the other document had
                 /// a blank line; Word's compare shows such blank lines as removed and added with the content around them. The
                 /// story's last paragraph keeps its pair.
@@ -2052,10 +2053,10 @@ namespace OfficeIMO.Word {
                         int target = _matchedTarget[index];
                         if (target < 0) continue;
                         if (_sourceTexts[index].Length > 0) {
-                            if (_sourcePlain == null || !_sourcePlain[index] || !_targetPlain![target] ||
-                                !string.Equals(_sourceTexts[index], _targetTexts[target], StringComparison.Ordinal) || SameTableGap(index, target)) continue;
+                            if (!_sourcePlain[index] || !_targetPlain[target] || !string.Equals(_sourceTexts[index], _targetTexts[target], StringComparison.Ordinal) ||
+                                SameTableGap(index, target) && (!IsBlankText(_sourceTexts[index]) || IsAnchored(index, target))) continue;
                             dropped.Add(index);
-                            _equalAcrossTables.Add((index, target));
+                            _equalApart.Add((index, target));
                             continue;
                         }
                         // A blank line on opposite sides of a kept table would pull deleted text across it.
@@ -2065,13 +2066,17 @@ namespace OfficeIMO.Word {
                         }
                         // Otherwise keep the last paragraph paired, since its mark can't be tracked.
                         if (target == _targetCount - 1) continue;
-                        sourceNeighbours ??= new TextNeighbours(_sourceTexts);
-                        targetNeighbours ??= new TextNeighbours(_targetTexts);
-                        if (!Anchored(index, target, -1, sourceNeighbours, targetNeighbours) && !Anchored(index, target, 1, sourceNeighbours, targetNeighbours)) dropped.Add(index);
+                        if (!IsAnchored(index, target)) dropped.Add(index);
                     }
                     foreach (int index in dropped) {
                         sourceOfTarget[_matchedTarget[index]] = -1;
                         _matchedTarget[index] = -1;
+                    }
+
+                    bool IsAnchored(int source, int target) {
+                        sourceNeighbours ??= new TextNeighbours(_sourceTexts);
+                        targetNeighbours ??= new TextNeighbours(_targetTexts);
+                        return Anchored(source, target, -1, sourceNeighbours, targetNeighbours) || Anchored(source, target, 1, sourceNeighbours, targetNeighbours);
                     }
 
                     // Stories that both end with an empty paragraph keep those two paired, as neither mark can be tracked.
@@ -2093,7 +2098,7 @@ namespace OfficeIMO.Word {
                     int sourceTable = NeighbourTable(sourceIndex, sourceText, step, anchor => anchor.Source);
                     int targetTable = NeighbourTable(targetIndex, targetText, step, anchor => anchor.Target);
                     if (sourceTable >= 0 || targetTable >= 0) return sourceTable == targetTable;
-                    if (sourceText < 0) return targetText < 0 && (step > 0 || !_startsAfterRemovedTables);
+                    if (sourceText < 0) return targetText < 0 && (step > 0 || !_startsApart);
                     return targetText >= 0 && _matchedTarget[sourceText] == targetText;
                 }
 
@@ -2121,11 +2126,11 @@ namespace OfficeIMO.Word {
                         _after = new int[texts.Length];
                         for (int index = 0, nearest = -1; index < texts.Length; index++) {
                             _before[index] = nearest;
-                            if (texts[index].Length > 0) nearest = index;
+                            if (!IsBlankText(texts[index])) nearest = index;
                         }
                         for (int index = texts.Length - 1, nearest = -1; index >= 0; index--) {
                             _after[index] = nearest;
-                            if (texts[index].Length > 0) nearest = index;
+                            if (!IsBlankText(texts[index])) nearest = index;
                         }
                     }
 
