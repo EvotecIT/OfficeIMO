@@ -36,9 +36,10 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         // Several series are bars over each other, each as wide as its own largest value.
         OfficeChartPointPlacement[] bars = Place(OfficeChartType.Funnel, categories, new OfficeSeries("A", new[] { 1d, 2d, 4d }), new OfficeSeries("B", new[] { 40d, 20d, 10d }));
         Assert.Equal(6, bars.Length);
-        Assert.Equal(bars[2].Width, bars[3].Width, 6);
-        Assert.Equal(bars[0].Y, bars[3].Y, 6);
-        Assert.True(bars[0].Y < bars[2].Y);
+        OfficeChartPointPlacement Bar(string name, string stage) => bars.Single(bar => bar.Series == name && bar.Category == stage);
+        Assert.Equal(Bar("A", "Won").Width, Bar("B", "Leads").Width, 6);
+        Assert.Equal(Bar("A", "Leads").Y, Bar("B", "Leads").Y, 6);
+        Assert.True(Bar("A", "Leads").Y < Bar("A", "Won").Y);
     }
 
     [Theory]
