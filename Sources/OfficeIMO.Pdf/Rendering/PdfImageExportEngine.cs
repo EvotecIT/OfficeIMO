@@ -361,49 +361,91 @@ internal static class PdfImageExportEngine {
         string source = pageNumber.HasValue ? "PDF page " + pageNumber.Value : "PDF page";
         // The capability scan and the drawing read the same page content; decode it once for both.
         using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent();
-        IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilityDiagnostics = page.GetRenderCapabilityDiagnostics(
-            options.MaxDiagnosticsPerPage, options.MaxDiagnosticCharactersPerPage, cancellationToken);
-        // Raster output composites knockout groups; only SVG has no equivalent for them.
-        if (format.IsRaster() && capabilityDiagnostics.Any(static item => item.Code == PdfRenderCapabilities.KnockoutGroupId)) {
-            capabilityDiagnostics = capabilityDiagnostics.Where(static item => item.Code != PdfRenderCapabilities.KnockoutGroupId).ToArray();
+        IReadOnlyList<PdfRenderCapabilityDiagnostic> ReadCapabilityDiagnostics() {
+            IReadOnlyList<PdfRenderCapabilityDiagnostic> found = page.GetRenderCapabilityDiagnostics(
+                options.MaxDiagnosticsPerPage, options.MaxDiagnosticCharactersPerPage, cancellationToken);
+            // Raster output composites knockout groups; only SVG has no equivalent for them.
+            if (format.IsRaster() && found.Any(static item => item.Code == PdfRenderCapabilities.KnockoutGroupId)) {
+                found = found.Where(static item => item.Code != PdfRenderCapabilities.KnockoutGroupId).ToArray();
+            }
+            reportCapabilityDiagnostics?.Invoke(found);
+            return found;
         }
-        reportCapabilityDiagnostics?.Invoke(capabilityDiagnostics);
 
-        var pageSize = page.GetVisualPageSize();
         OfficeRasterExportPlan plan = default;
-        double functionScale;
-        if (format.IsRaster()) {
-            plan = OfficeRasterExportPlanner.Resolve(pageSize.Width, pageSize.Height, format, options, source);
-            functionScale = plan.Limit.Scale;
-        } else if (format == OfficeImageExportFormat.Svg) {
-            functionScale = options.GetEffectiveScale(pageSize.Width, pageSize.Height);
-        } else {
-            throw new ArgumentOutOfRangeException(nameof(options), format, "Unsupported image export format.");
-        }
-
         IReadOnlyList<PdfRenderCapabilityDiagnostic> renderDegradations = Array.Empty<PdfRenderCapabilityDiagnostic>();
         void ReportRenderDegradations(IReadOnlyList<PdfRenderCapabilityDiagnostic> skipped) => renderDegradations = skipped;
         void Configure(OfficeDrawing scene) => scene.ApplyImageExportOptions(options);
         bool printing = options.Target == PdfImageTarget.Print;
-        OfficeDrawing drawing = ProducesPixelsOnly(options)
-            ? page.ToDisplayDrawing(cancellationToken, Configure, functionScale, options.MaxRasterPixels, printing: printing,
-                reportRenderDegradations: ReportRenderDegradations)
-            : page.ToDrawing(cancellationToken, Configure, functionScale, options.MaxRasterPixels, ReportRenderDegradations, printing);
+        OfficeDrawing CreateScene(bool defersLargeImages) {
+            var pageSize = page.GetVisualPageSize();
+            double functionScale;
+            if (format.IsRaster()) {
+                plan = OfficeRasterExportPlanner.Resolve(pageSize.Width, pageSize.Height, format, options, source);
+                functionScale = plan.Limit.Scale;
+            } else if (format == OfficeImageExportFormat.Svg) {
+                functionScale = options.GetEffectiveScale(pageSize.Width, pageSize.Height);
+            } else {
+                throw new ArgumentOutOfRangeException(nameof(options), format, "Unsupported image export format.");
+            }
+            return ProducesPixelsOnly(options)
+                ? page.ToDisplayDrawing(cancellationToken, Configure, functionScale, options.MaxRasterPixels, printing: printing,
+                    reportRenderDegradations: ReportRenderDegradations, defersLargeImages: defersLargeImages)
+                : page.ToDrawing(cancellationToken, Configure, functionScale, options.MaxRasterPixels, ReportRenderDegradations, printing);
+        }
 
-        var diagnostics = new List<OfficeDiagnostic>((initialDiagnostics?.Count ?? 0) + capabilityDiagnostics.Count);
-        if (initialDiagnostics != null) diagnostics.AddRange(initialDiagnostics);
+        var diagnostics = new List<OfficeDiagnostic>(initialDiagnostics ?? Array.Empty<OfficeDiagnostic>());
         int pageDiagnosticsStart = diagnostics.Count;
-        drawing.AppendFontDiagnostics(diagnostics, source);
         IOfficeRasterImageCodec? callerCodec = options.ImageCodec == null
             ? null : new PixelLimitedCodec(options.ImageCodec, options.MaxRasterPixels);
         var fallbackCodec = new OfficeRasterImageFallbackCodec(callerCodec, diagnostics, source);
+        OfficeRasterImage RenderScene(bool defersLargeImages) {
+            OfficeDrawing scene = CreateScene(defersLargeImages);
+            scene.AppendFontDiagnostics(diagnostics, source);
+            if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
+            cancellationToken.ThrowIfCancellationRequested();
+            return OfficeDrawingRasterRenderer.Render(scene, new OfficeDrawingRasterRenderOptions {
+                Scale = plan.Limit.Scale,
+                Background = options.BackgroundColor,
+                ImageCodec = fallbackCodec,
+                TextShapingProvider = options.TextShapingProvider,
+                TextShapingLanguage = options.TextShapingLanguage,
+                DiagnosticSink = diagnostics,
+                DiagnosticSource = source,
+                MaxRasterPixels = options.MaxRasterPixels,
+                PdfRasterConventions = true,
+                CancellationToken = cancellationToken
+            });
+        }
 
+        // The page is drawn before the scan of its capabilities, which then need not decode the images again.
+        OfficeDrawing? drawing = null;
+        OfficeRasterImage? raster = null;
+        try {
+            if (!format.IsRaster()) {
+                drawing = CreateScene(defersLargeImages: false);
+                drawing.AppendFontDiagnostics(diagnostics, source);
+            } else {
+                try {
+                    raster = RenderScene(defersLargeImages: true);
+                } catch (PdfDeferredImageException) {
+                    // A damaged image takes the way that decides what replaces it before anything is drawn.
+                    diagnostics.RemoveRange(pageDiagnosticsStart, diagnostics.Count - pageDiagnosticsStart);
+                    fallbackCodec = new OfficeRasterImageFallbackCodec(callerCodec, diagnostics, source);
+                    raster = RenderScene(defersLargeImages: false);
+                }
+            }
+        } catch {
+            // The page is still reported with its diagnostics, and an error of the scan goes before one of the drawing.
+            ReadCapabilityDiagnostics();
+            throw;
+        }
+        IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilityDiagnostics = ReadCapabilityDiagnostics();
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes;
         int width;
         int height;
-        OfficeRasterImage? raster = null;
-        if (format == OfficeImageExportFormat.Svg) {
+        if (drawing != null) {
             double scale = options.GetEffectiveScale(drawing.Width, drawing.Height);
             drawing = AddBackground(drawing, options.BackgroundColor);
             bytes = encodingBudget.EncodeWithinRemainingBudget(
@@ -427,21 +469,7 @@ internal static class PdfImageExportEngine {
             width = options.GetSvgReportedDimension(drawing.Width * scale);
             height = options.GetSvgReportedDimension(drawing.Height * scale);
         } else {
-            if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
-            cancellationToken.ThrowIfCancellationRequested();
-            raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-                Scale = plan.Limit.Scale,
-                Background = options.BackgroundColor,
-                ImageCodec = fallbackCodec,
-                TextShapingProvider = options.TextShapingProvider,
-                TextShapingLanguage = options.TextShapingLanguage,
-                DiagnosticSink = diagnostics,
-                DiagnosticSource = source,
-                MaxRasterPixels = options.MaxRasterPixels,
-                PdfRasterConventions = true,
-                CancellationToken = cancellationToken
-            });
-            width = raster.Width;
+            width = raster!.Width;
             height = raster.Height;
             if (keepRaster) {
                 bytes = Array.Empty<byte>();

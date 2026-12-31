@@ -113,6 +113,8 @@ internal static partial class OfficeJpegReader {
         public bool RotateInPlace { get; private set; }
         // Set when the picture is rendered while its only scan is read, see BaselineBands.
         public BaselineBands? Bands { get; private set; }
+        // Set when the color components are written while the only scan is read.
+        public BaselineComponentBands? ComponentBands { get; private set; }
 
         /// <summary>
         /// Prepares a picture whose complete sample planes do not fit next to its pixels. Its rows are rendered while the
@@ -152,6 +154,37 @@ internal static partial class OfficeJpegReader {
                 Bands = new BaselineBands(plan!, rings, mcuRows),
                 RotateInPlace = rotateInPlace,
                 _reservedBytes = aggregateBytes,
+                _orientationCanvasReserved = orientation > 1
+            };
+        }
+
+        /// <summary>
+        /// Prepares a grayscale or three-component picture whose components are wanted without interpolation. Each row of blocks is
+        /// written to the output once it is read, so only one is kept. Admits what <see cref="Create"/> admits.
+        /// </summary>
+        public static BaselineState? TryCreateComponentBands(JpegFrame frame, ScanHeader scan, int orientation, long retainedEncodedBytes,
+            bool transformYccToRgb) {
+            if (frame.Precision != 8 || frame.ComponentCount is not (1 or 3) || scan.ComponentIndices.Length != frame.ComponentCount ||
+                frame.ComponentCount == 1 && (frame.MaxH != 1 || frame.MaxV != 1)) return null;
+            int mcuCols = (frame.Width + frame.MaxH * 8 - 1) / (frame.MaxH * 8);
+            int mcuRows = (frame.Height + frame.MaxV * 8 - 1) / (frame.MaxV * 8);
+            long planeBytes = GetSamplePlaneBytes(frame, mcuCols, mcuRows, 8);
+            if (!TryReserveOutput(retainedEncodedBytes, frame, orientation, planeBytes, 4, 1, out long aggregateBytes, out bool rotateInPlace) ||
+                aggregateBytes + planeBytes > OfficeRasterGuards.MaxDecodedBytes) return null;
+            var components = new BaselineComponentState[frame.ComponentCount];
+            long bandBytes = 0L; // part of planeBytes
+            for (int i = 0; i < components.Length; i++) {
+                Component component = frame.Components[i];
+                components[i] = new BaselineComponentState(component, mcuCols * component.H, component.V, ref bandBytes);
+            }
+            return new BaselineState {
+                Components = components,
+                DecodedComponents = new bool[frame.ComponentCount],
+                McuCols = mcuCols,
+                McuRows = mcuRows,
+                ComponentBands = new BaselineComponentBands(frame, components, transformYccToRgb),
+                RotateInPlace = rotateInPlace,
+                _reservedBytes = aggregateBytes + planeBytes,
                 _orientationCanvasReserved = orientation > 1
             };
         }
@@ -225,6 +258,10 @@ internal static partial class OfficeJpegReader {
                 if (!DecodedComponents[i]) throw new FormatException("Missing JPEG component scan.");
             }
 
+            if (ComponentBands != null) {
+                componentCount = frame.ComponentCount;
+                return ComponentBands.Output;
+            }
             return ComposeColorComponents(
                 frame,
                 Components,

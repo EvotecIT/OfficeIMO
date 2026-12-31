@@ -33,7 +33,7 @@ internal static partial class OfficeJpegReader {
         for (var my = 0; my < scanMcuRows; my++) {
             cancellationToken.ThrowIfCancellationRequested();
             state.Bands?.BeginRow(my);
-            int storedRow = state.Bands == null ? my : 0;
+            int storedRow = state.Bands == null && state.ComponentBands == null ? my : 0;
             for (var mx = 0; mx < scanMcuCols; mx++) {
                 if (restartInterval > 0 && mcuIndex > 0 && mcuIndex % restartInterval == 0) {
                     reader.ExpectRestartMarker();
@@ -84,6 +84,7 @@ internal static partial class OfficeJpegReader {
                 mcuIndex++;
             }
             state.Bands?.CompleteRow(my);
+            state.ComponentBands?.CompleteRow(my, cancellationToken);
         }
 
         for (var i = 0; i < scan.ComponentIndices.Length; i++) {

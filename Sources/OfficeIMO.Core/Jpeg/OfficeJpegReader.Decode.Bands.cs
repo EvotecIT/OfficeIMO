@@ -150,6 +150,38 @@ internal static partial class OfficeJpegReader {
         }
     }
 
+    // Writes the color components of a baseline picture while its only scan is read. Without interpolation a row of blocks needs
+    // nothing from its neighbors, and its rows divide by the sampling factors exactly as they do in the whole picture.
+    private sealed class BaselineComponentBands {
+        private readonly JpegFrame _frame;
+        private readonly BaselineComponentState[] _components;
+        private readonly bool _transformYccToRgb;
+        private readonly int _first, _second, _third;
+
+        public BaselineComponentBands(JpegFrame frame, BaselineComponentState[] components, bool transformYccToRgb) {
+            _frame = frame;
+            _components = components;
+            _transformYccToRgb = transformYccToRgb;
+            if (components.Length == 3) FindThreeComponents(frame, transformYccToRgb, out _first, out _second, out _third);
+            Output = new byte[checked(frame.Width * frame.Height * components.Length)];
+        }
+
+        public byte[] Output { get; }
+
+        public void CompleteRow(int band, CancellationToken cancellationToken) {
+            int firstRow = band * _frame.MaxV * 8;
+            int rows = Math.Min(_frame.MaxV * 8, _frame.Height - firstRow);
+            for (int row = 0; row < rows; row++) {
+                if (_components.Length == 1) {
+                    Buffer.BlockCopy(_components[0].Buffer, row * _components[0].Stride, Output, (firstRow + row) * _frame.Width, _frame.Width);
+                } else {
+                    ComposeThreeComponentNearestRow(Output, _frame.Width, row, firstRow + row, _components[_first], _components[_second],
+                        _components[_third], _frame.MaxH, _frame.MaxV, _transformYccToRgb, outputRgba: false, cancellationToken);
+                }
+            }
+        }
+    }
+
     // Renders the bands while the final progressive scan is still decoding. The scan reports
     // how many of its MCU rows are complete; a band is rendered once every row it reads,
     // including the neighboring bands used as chroma context, has its final coefficients.
