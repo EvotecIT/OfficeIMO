@@ -35,6 +35,14 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the hyperlink target URI or internal workbook location.</summary>
         public string Target { get; }
 
+        /// <summary>The target as the address of a relationship. The path of a file is plain text in the record and escaped in an address.</summary>
+        internal string RelationshipTarget { get; private set; } = string.Empty;
+
+        internal LegacyXlsHyperlink WithRelationshipTarget(string target) {
+            RelationshipTarget = target;
+            return this;
+        }
+
         /// <summary>Gets optional display text stored in the hyperlink object.</summary>
         public string? DisplayText { get; }
 

@@ -156,8 +156,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     "This drawing has a link that can't be read and is left out.", legacySheet.Name, recordOffset, (ushort)BiffRecordType.Drawing, "Drawing:Link"));
                 return;
             }
-            // A place in the workbook is plain text here and an escaped address in XLSX, so a percent sign in a sheet name must not read as an escape.
-            string id = part.AddHyperlink(ExcelPartRef.ToUri(target!.IsExternal ? target.Target : "#" + target.Target.Replace("%", "%25")), target.IsExternal);
+            string id = part.AddHyperlink(ExcelPartRef.ToUri(target!.RelationshipTarget), target.IsExternal);
             OfficeXmlNode node = names.AddOrdered(names.New(A, "hlinkClick"), ExcelDrawingXml.NonVisualDrawingPropertiesOrder);
             node.SetAttribute(ExcelChartXml.R, "id", id);
             if (ReadText(properties, LegacyXlsDrawingLinks.TooltipProperty) is { Length: > 0 } tooltip) node.SetAttribute("tooltip", tooltip);

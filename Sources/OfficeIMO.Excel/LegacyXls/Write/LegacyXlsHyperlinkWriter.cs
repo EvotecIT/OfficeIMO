@@ -230,12 +230,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             using var stream = new MemoryStream();
             if (target.Length == 0) {
                 if (string.IsNullOrWhiteSpace(location)) return null;
-                // Drawing relationships may hold spaces of sheet names as %20, and this object holds the plain text.
+                // Drawing relationships may hold spaces of sheet and file names as %20, and this object holds the plain text.
                 WriteHyperlinkObject(stream, null, null, 0U, null, Uri.UnescapeDataString(location!));
             } else if (IsSupportedAbsoluteExternalUri(target)) {
                 WriteHyperlinkObject(stream, UrlMonikerClsid, target, IsAbsolute, null, location);
-            } else if (IsSupportedRelativeFileTarget(target)) {
-                WriteHyperlinkObject(stream, FileMonikerClsid, target, 0U, null, location);
+            } else if (Uri.UnescapeDataString(target) is var path && IsSupportedRelativeFileTarget(path)) {
+                WriteHyperlinkObject(stream, FileMonikerClsid, path, 0U, null, location == null ? null : Uri.UnescapeDataString(location));
             } else {
                 return null;
             }
@@ -245,7 +245,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static byte[] BuildPayload(int firstRow, int firstColumn, int lastRow, int lastColumn, byte[]? moniker, string? target, string? displayName, string? location) {
             using var stream = new MemoryStream();
             WriteRange(stream, firstRow, firstColumn, lastRow, lastColumn);
-            WriteHyperlinkObject(stream, moniker, target, target == null ? 0U : IsAbsolute, displayName, location);
+            WriteHyperlinkObject(stream, moniker, target, target == null ? 0U : IsAbsolute, displayName, location == null ? null : NormalizeInternalLocation(location));
             return stream.ToArray();
         }
 
@@ -276,7 +276,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     WriteUnicodeFileMonikerPath(stream, target!);
                 }
             }
-            if (!string.IsNullOrWhiteSpace(location)) WriteHyperlinkString(stream, NormalizeInternalLocation(location!));
+            if (!string.IsNullOrWhiteSpace(location)) WriteHyperlinkString(stream, location!);
         }
 
         private static byte[] BuildTooltipPayload(
