@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The value a number of steps after the last one, with a straight line between two steps. Negative steps go back.</summary>
         internal double Forecast(double steps) {
-            if (steps < 1 - _values.Length - 1e-9) return double.NaN;
+            if (!IsFinite(steps) || steps < 1 - _values.Length - 1e-9) return double.NaN;
             double whole = WholeSteps(steps);
             double value = At(whole);
             return whole == steps ? value : value + (steps - whole) * (At(whole + 1) - value);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The distance from the forecast to each end of its confidence interval.</summary>
         internal double ConfidenceInterval(double steps, double level) {
-            if (steps <= -1 + 1e-9 || Math.Abs(steps) < 1e-9) return double.NaN;
+            if (!IsFinite(steps) || steps <= -1 + 1e-9 || Math.Abs(steps) < 1e-9) return double.NaN;
             double whole = Math.Floor(steps + 1e-9), part = Math.Abs(steps - whole) < 1e-9 ? 0 : steps - whole;
             double variance = Variance(whole);
             if (part > 0) variance += part * (Variance(whole + 1) - variance);
@@ -169,6 +169,9 @@ namespace OfficeIMO.Excel {
             return repeats >= 0.3 && cycles >= 4 && power[cycles] >= 4 * other ? season : null;
         }
 
+        private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
+        /// <summary>The step before a target. Between two past points Excel continues the line of the next two steps, not the one around it.</summary>
         private static double WholeSteps(double steps) {
             double nearest = Math.Round(steps);
             return Math.Abs(steps - nearest) < 1e-9 ? nearest : Math.Truncate(steps);

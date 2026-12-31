@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel {
                 : Math.Round((monthNumbers[index] - monthNumbers[0]) / (double)months);
             double first = SlotOf(0), length = SlotOf(points.Length - 1) - first + 1;
             // The share of missing points also bounds the length by the number of values given.
-            if (length - points.Length > MaximumMissingShare * length) { error = "#NUM!"; return null; }
+            if (double.IsInfinity(length) || length - points.Length > MaximumMissingShare * length) { error = "#NUM!"; return null; }
 
             var filled = new double[(int)length];
             int previous = -1;

@@ -2298,7 +2298,7 @@ results. The `FORECAST.ETS` functions are calculated when the seasonality argume
 gives the season, or 0 for none. Without it the season has to be found, which Excel
 does by a rule it does not document. A season that clearly repeats, or a series that
 clearly has none, is calculated and other formulas keep their cached results. The same
-applies to a season longer than 60% of the series, some series of 7 to 13 points, dates
+applies to a season between 60% and 70% of the length of the series, some series of 7 to 13 points, dates
 without one common step, and ranges calculated inside the function.
 `SetArrayFormula` writes the Excel compatibility prefixes for `SEQUENCE`,
 `FILTER`, `SORT` and `UNIQUE`, including nested calls, while preserving literals
