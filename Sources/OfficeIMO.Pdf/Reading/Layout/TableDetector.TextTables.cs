@@ -11,7 +11,11 @@ internal static partial class TableDetector {
         for (int index = 0; index < tables.Count; index++) {
             context.ConsumeWork();
             PdfStructuredTable table = tables[index];
-            if (table.Kind is not ("band-group" or "band-splits" or "positioned-cells-bounded" or "wrapped-positioned-cells-bounded") || table.SourceRuns.Count == 0) continue;
+            if (table.Kind == "ruling-lattice" && IsChartGrid(table)) {
+                tables.RemoveAt(index--);
+                continue;
+            }
+            if (table.Kind is not ("band-group" or "band-splits" or "positioned-cells-bounded" or "wrapped-positioned-cells-bounded" or "number-columns") || table.SourceRuns.Count == 0) continue;
             lines ??= ReadRegionLines(candidates.Lines, context);
             if (lines.Count == 0) return;
             if (!TryVerify(table, lines, candidates, out PdfStructuredTable? whole)) tables.RemoveAt(index--);
@@ -45,6 +49,7 @@ internal static partial class TableDetector {
         }
         List<RegionLine> inside = TakeRegion(lines, left - 1D, right + 1D, bottom, top, context);
         if (inside.Count < 2) return true;
+        if (table.Kind == "number-columns") return !BelongsToDrawing(inside, null, candidates);
         double[]? x = null;
         List<RegionLine> body = inside;
         // The names of groups of columns run across the strips. Without them the lines below still show the columns.
@@ -54,7 +59,7 @@ internal static partial class TableDetector {
             x = found;
             body = below;
         }
-        if (x is null) return false;
+        if (x is null || BelongsToDrawing(body, x, candidates)) return false;
         int crossed = body.Count(line => line.CrossesAny(x));
         if (crossed * 4 > body.Count) return false;
         List<RegionLine>? list = x.Length == 3 && body.Count == inside.Count ? GrowList(lines, body, x, context) : null;

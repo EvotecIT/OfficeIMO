@@ -1,0 +1,232 @@
+using System.Globalization;
+
+namespace OfficeIMO.Pdf;
+
+internal static partial class TableDetector {
+    // A year next to a year steps by one as the marks of an axis do.
+    private const double EarliestYear = 1900D, LatestYear = 2100D;
+
+    /// <summary>
+    /// Whether the lines are the text of something drawn or set in place: a formula, the marks of an axis, the legend or the
+    /// bars of a chart, or a list that goes on in the next column.
+    /// </summary>
+    private static bool BelongsToDrawing(List<RegionLine> lines, double[]? x, PdfPageTableCandidates candidates) {
+        candidates.Context.ConsumeWork(lines.Sum(static line => (long)line.Words.Count) * 4L);
+        if (StacksMarks(lines) || HoldsBars(lines, candidates)) return true;
+        return x is not null && (HoldsAxisMarks(lines, x) || ListsInColumns(lines, x) || HoldsLegend(lines, x, candidates));
+    }
+
+    /// <summary>
+    /// Fractions, limits and raised signs put lines closer together than lines of text can be, and what they hold is short.
+    /// Cells centred beside taller ones overlap too, but are made of words and amounts.
+    /// </summary>
+    private static bool StacksMarks(List<RegionLine> lines) {
+        int overlapping = 0, rows = 1, words = 0, marks = 0, formulaRows = 0;
+        bool inFormula = false;
+        for (int index = 0; index < lines.Count; index++) {
+            RegionLine line = lines[index];
+            if (index > 0) {
+                if (lines[index - 1].Y - line.Y < Math.Max(lines[index - 1].FontSize, line.FontSize) * 0.75D) overlapping++;
+                else {
+                    rows++;
+                    inFormula = false;
+                }
+            }
+            foreach (NumberPiece word in line.Words) {
+                words++;
+                if (word.Text.Length <= 3) marks++;
+                if (!inFormula && HoldsFormulaSign(word.Text)) {
+                    inFormula = true;
+                    formulaRows++;
+                }
+            }
+        }
+        if (overlapping == 0 || overlapping * 2 < lines.Count - 1 || marks * 2 < words) return false;
+        return formulaRows * 2 >= rows || rows <= 3 && overlapping >= rows && marks * 5 >= words * 4;
+    }
+
+    // Signs of comparison stand beside the amounts of a table, and a plus or minus sign before them.
+    private static bool HoldsFormulaSign(string text) {
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] is '<' or '>' or '+' or '|' or '~' or '\u00B1' or '\u2212' or '\u2264' or '\u2265' or '\u00AC') continue;
+            UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(text, index);
+            // Glyphs of formula fonts without a name of their own are read as private characters.
+            if (category is UnicodeCategory.MathSymbol or UnicodeCategory.PrivateUse || text[index] is >= '\u0370' and <= '\u03FF' && text.Length <= 3) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a column is the scale of an axis, from the highest mark down, or one of the cells holds an axis from end to end.
+    /// The charts of a row of charts have the same marks beside each other.
+    /// </summary>
+    private static bool HoldsAxisMarks(List<RegionLine> lines, double[] x) {
+        int columnCount = x.Length - 1, same = 0;
+        var columns = new List<string>[columnCount];
+        var letters = new int[columnCount];
+        for (int column = 0; column < columnCount; column++) columns[column] = new List<string>();
+        foreach (RegionLine line in lines) {
+            NumberPiece?[] cells = line.GetCells(x);
+            for (int column = 0; column < columnCount; column++) {
+                if (cells[column] is not { } cell) continue;
+                string[] parts = cell.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (CountEvenSteps(parts) >= 4 || parts.Length <= 2 && Array.Exists(parts, HoldsJoinedMarks)) return true;
+                columns[column].AddRange(parts);
+                letters[column] += cell.Text.Count(char.IsLetter);
+            }
+            if (cells[0] is { } first && TryReadMark(first.Text, out _) && Array.TrueForAll(cells, cell => cell is { } other && other.Text == first.Text)) same++;
+        }
+        if (same >= 3 && same * 4 >= lines.Count * 3) return true;
+        for (int column = 0; column < columnCount; column++) {
+            List<string> marks = columns[column];
+            if (marks.Count < 3 || CountEvenSteps(marks) < marks.Count || !TryReadMark(marks[0], out double top) || !TryReadMark(marks[1], out double next) || top <= next) continue;
+            // Three marks beside whole lines of text are a scale as well.
+            if (marks.Count >= 4 || letters.Where((_, other) => other != column).All(count => count >= lines.Count * 25)) return true;
+        }
+        return false;
+    }
+
+    // The most numbers in a row that differ by the same amount, years apart.
+    private static int CountEvenSteps(IReadOnlyList<string> parts) {
+        int best = 0, run = 0;
+        double previous = 0D, step = 0D;
+        foreach (string part in parts) {
+            if (!TryReadMark(part, out double value)) {
+                run = 0;
+                continue;
+            }
+            double difference = value - previous;
+            bool years = Math.Abs(difference) == 1D && value is >= EarliestYear and <= LatestYear;
+            if (run == 0 || difference == 0D || years) run = 1;
+            else if (run > 1 && Math.Abs(difference - step) <= Math.Abs(step) * 0.01D) run++;
+            else run = 2;
+            step = difference;
+            previous = value;
+            best = Math.Max(best, run);
+        }
+        return best;
+    }
+
+    private static bool TryReadMark(string text, out double value) {
+        text = text.Trim().Replace('\u2212', '-').Replace('\u2013', '-');
+        int comma = text.IndexOf(',');
+        // A comma parts thousands when three digits follow it.
+        text = comma > 0 && text.Length - text.LastIndexOf(',') == 4 && text.IndexOf('.') < 0 ? text.Replace(",", string.Empty) : text.Replace(',', '.');
+        return double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
+    }
+
+    // "50040030020010": the marks of an axis without the spaces between them.
+    private static bool HoldsJoinedMarks(string text) {
+        if (text.Length < 8 || !text.All(char.IsDigit)) return false;
+        for (int first = 1; first <= 5; first++) {
+            for (int second = 1; second <= 5 && first + second < text.Length; second++) {
+                if (text[0] == '0' && first > 1 || text[first] == '0' && second > 1) continue;
+                long value = long.Parse(text.Substring(0, first), CultureInfo.InvariantCulture), next = long.Parse(text.Substring(first, second), CultureInfo.InvariantCulture);
+                long step = next - value;
+                if (step == 0 || Math.Abs(step) == 1 && value >= EarliestYear && value <= LatestYear) continue;
+                int position = first + second, marks = 2;
+                while (position < text.Length) {
+                    next += step;
+                    if (next < 0) break;
+                    string mark = next.ToString(CultureInfo.InvariantCulture);
+                    int length = Math.Min(mark.Length, text.Length - position);
+                    if (string.CompareOrdinal(text, position, mark, 0, length) != 0) break;
+                    position += length;
+                    if (length == mark.Length) marks++;
+                }
+                if (position == text.Length && marks >= 4) return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether every column is a list of its own, its entries set off by bullets or numbers.</summary>
+    private static bool ListsInColumns(List<RegionLine> lines, double[] x) {
+        for (int column = 0; column < x.Length - 1; column++) {
+            int filled = 0, marked = 0;
+            foreach (RegionLine line in lines) {
+                if (line.GetCells(x)[column] is not { } cell) continue;
+                bool starts = StartsListEntry(cell.Text);
+                if (filled++ == 0 && !starts) return false;
+                if (starts) marked++;
+            }
+            if (marked < 2 || marked * 3 < filled) return false;
+        }
+        return true;
+    }
+
+    private static bool StartsListEntry(string text) {
+        int digits = 0;
+        while (digits < text.Length && char.IsDigit(text[digits])) digits++;
+        int after = digits == 0 ? 1 : digits + 1;
+        if (text.Length <= after || !text.Skip(after).Any(char.IsLetter)) return false;
+        if (digits == 0) return IsBullet(text.Substring(0, 1)) || text[0] is '-' or '\u2013' or '*' && text[1] == ' ';
+        string rest = text.Substring(after).TrimStart();
+        return digits <= 2 && text[digits] is '.' or ')' or '-' or '\u2013' && rest.Length > 0 && char.IsLetter(rest[0]);
+    }
+
+    /// <summary>Whether the page draws a bar for the amounts of the rows: from one edge on, as long as the amount is large.</summary>
+    private static bool HoldsBars(List<RegionLine> lines, PdfPageTableCandidates candidates) {
+        if (lines.Exists(static line => line.Phrases.Count > 2)) return false;
+        double left = lines.Min(static line => line.Words[0].From), right = lines.Max(static line => line.Words[line.Words.Count - 1].To);
+        var bars = new List<(double Length, double Value, double Left)>();
+        int amounts = 0;
+        List<PdfTableFill>? fills = null;
+        foreach (RegionLine line in lines) {
+            // The amounts stand at the ends of the bars, seldom below each other.
+            if (!TryReadMark(line.Words[line.Words.Count - 1].Text.TrimEnd('%'), out double value) || value <= 0D) continue;
+            amounts++;
+            fills ??= candidates.GetFills();
+            if (fills.Count == 0) return false;
+            candidates.Context.ConsumeWork(fills.Count);
+            foreach (PdfTableFill fill in fills) {
+                if (fill.Bottom >= line.Middle || fill.Top <= line.Middle || fill.Top - fill.Bottom > line.FontSize * 4D || fill.Right < left || fill.Left > right) continue;
+                bars.Add((fill.Right - fill.Left, value, fill.Left));
+            }
+        }
+        if (amounts < 3) return false;
+        // Shading behind the rows is as wide in each of them.
+        return bars.GroupBy(static bar => Math.Round(bar.Left / 2D)).Any(group => {
+            List<double> scales = group.Select(static bar => bar.Length / bar.Value).ToList();
+            if (scales.Count * 4 < amounts * 3 || scales.Count < 3) return false;
+            double spread = group.Max(static bar => bar.Length) / group.Min(static bar => bar.Length) - 1D, error = scales.Max() / scales.Min() - 1D;
+            return spread > 0.03D && error <= Math.Min(spread * 0.5D, 0.15D);
+        });
+    }
+
+    /// <summary>Whether a small box in a colour of its own stands before each of the names, as in the legend of a chart.</summary>
+    private static bool HoldsLegend(List<RegionLine> lines, double[] x, PdfPageTableCandidates candidates) {
+        if (x.Length != 3 || lines.Count > 12) return false;
+        List<PdfTableFill> fills = candidates.GetFills();
+        if (fills.Count < 3) return false;
+        candidates.Context.ConsumeWork((long)fills.Count * lines.Count);
+        var colors = new HashSet<OfficeColor>();
+        var named = new int[2];
+        var keyed = new int[2];
+        foreach (RegionLine line in lines) {
+            NumberPiece?[] cells = line.GetCells(x);
+            for (int column = 0; column < 2; column++) {
+                if (cells[column] is not { } cell || !cell.Text.Any(char.IsLetter)) continue;
+                named[column]++;
+                PdfTableFill box = fills.Find(fill => fill.Bottom < line.Middle && fill.Top > line.Middle && fill.Right <= cell.From + 1D && fill.Right > cell.From - line.FontSize * 2D &&
+                    fill.Top - fill.Bottom <= line.FontSize * 1.3D && fill.Right - fill.Left <= line.FontSize * 2.5D);
+                if (box.Right > box.Left && colors.Add(box.Color)) keyed[column]++;
+            }
+        }
+        return keyed[0] + keyed[1] >= 3 && keyed[0] * 3 >= named[0] * 2 && keyed[1] * 3 >= named[1] * 2;
+    }
+
+    /// <summary>
+    /// Whether the rules are the grid lines of a chart: most rows between them are empty and no line of names stands above.
+    /// </summary>
+    private static bool IsChartGrid(PdfStructuredTable table) {
+        if (table.Rows.Count < 4) return false;
+        int empty = 0;
+        foreach (string[] row in table.Rows) {
+            int filled = row.Count(static cell => !string.IsNullOrWhiteSpace(cell));
+            if (filled == 0) empty++;
+            else if (filled * 2 >= row.Length && row.Count(static cell => PdfUnicodeScalarAnalysis.ContainsLetter(cell)) * 2 >= row.Length) return false;
+        }
+        return empty * 5 >= table.Rows.Count * 2 && table.Rows.Any(static row => row.Any(static cell => IsFigure(cell)));
+    }
+}

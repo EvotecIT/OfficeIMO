@@ -147,7 +147,9 @@ internal static partial class TableDetector {
         if (rules.Count >= MinimumFrameRules) {
             headerPart = 0;
             while (headerPart + 1 < rules.Count - 1 && !inside.Where((_, index) => parts[index] == headerPart).Any(static line => line.Phrases.Count > 1)) headerPart++;
-            if (headerPart == rules.Count - 2) headerPart = -1;
+            // Names above the first rule leave rows below it: figures behind a label, line after line.
+            if (headerPart == rules.Count - 2 || inside.Where((_, index) => parts[index] == headerPart).Count(static line => line.Phrases.Count > 1 &&
+                !IsFigure(line.Phrases[0].Text) && line.Phrases.Skip(1).All(static phrase => IsFigure(phrase.Text))) > 1) headerPart = -1;
         }
         List<RegionLine> header = inside.Where((_, index) => parts[index] <= headerPart).ToList();
         List<RegionLine> body = inside.Where((_, index) => parts[index] > headerPart).ToList();
@@ -165,6 +167,8 @@ internal static partial class TableDetector {
         if (crossed > Math.Max(1, body.Count / 4)) return null;
         // Two rules alone also set off a pull quote or a page's text, so more of the lines have to show the columns.
         if (headerPart < 0 && (parted < 3 || parted * 2 < body.Count) || parted == 0) return null;
+        // A chart between rules has its unit and dates on one line, and nothing else beside them.
+        if (inside.Count(line => !line.CrossesAny(x) && line.GetCells(x).Skip(1).Any(static cell => cell is not null)) < 2) return null;
         if (HoldsPageColumns(inside, parts, x)) return null;
 
         double[] separators = FindRowRules(horizontals, rules, inside, x, left, right, context);

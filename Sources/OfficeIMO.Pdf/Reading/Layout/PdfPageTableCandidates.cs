@@ -8,6 +8,7 @@ namespace OfficeIMO.Pdf;
 /// if every heuristic had built the view itself.
 /// </summary>
 internal sealed class PdfPageTableCandidates {
+    private List<PdfTableFill>? _fills;
     private List<PdfTableRuling>? _mergedHorizontal;
     private List<PdfTableRuling>? _mergedVertical;
     private long _mergedWork;
@@ -122,7 +123,31 @@ internal sealed class PdfPageTableCandidates {
         return (_latticeHorizontal, _latticeVertical!);
     }
 
+    /// <summary>The coloured areas the page paints, in the space its text is read in.</summary>
+    internal List<PdfTableFill> GetFills() {
+        if (_fills is not null) return _fills;
+        _fills = new List<PdfTableFill>();
+        if (Context.Page.GetCollectedTablePaint() is not { Fills.Count: > 0 } paint) return _fills;
+        var (box, rotation, userUnit) = Context.Page.GetVisualMapping();
+        (_, double height) = PdfVisualCoordinateMapper.GetVisualSize(box, rotation, userUnit);
+        Matrix2D inverse = PdfVisualCoordinateMapper.InvertVisualTransform(PdfVisualCoordinateMapper.CreateTransform(box, rotation, userUnit));
+        Context.ConsumeWork(paint.Fills.Count);
+        foreach (PdfLogicalTableCellStyleAnalysis.FillRectangle fill in paint.Fills) {
+            (double X, double Y) first = Map(fill.Left, fill.Top), second = Map(fill.Right, fill.Bottom);
+            _fills.Add(new PdfTableFill(Math.Min(first.X, second.X), Math.Min(first.Y, second.Y), Math.Max(first.X, second.X), Math.Max(first.Y, second.Y), fill.Color));
+        }
+        return _fills;
+
+        (double X, double Y) Map(double x, double y) {
+            (double X, double Y) user = inverse.Transform(x, height - y);
+            return Context.ReadingFrame is null ? user : Context.ReadingFrame.ToFrame(user.X, user.Y);
+        }
+    }
+
     private void ChargeAgain(long work) {
         if (work > 0) Context.ConsumeWork(work);
     }
 }
+
+/// <summary>A coloured area of the page, from its lower left to its upper right corner.</summary>
+internal readonly record struct PdfTableFill(double Left, double Bottom, double Right, double Top, OfficeColor Color);
