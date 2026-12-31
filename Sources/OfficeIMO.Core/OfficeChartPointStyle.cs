@@ -117,7 +117,7 @@ public sealed class OfficeChartPointStyle {
     /// <summary>This style with the fill of a negative bar that Office inverts: a pattern swaps its colors and a gradient turns around.</summary>
     internal OfficeChartPointStyle InvertFill() {
         OfficeChartPointStyle inverted = Fill != null
-            ? CreateFilled(Fill.Invert(), OutlineColor, OutlineWidth, ShowOutline, OutlineJoin)
+            ? CreateFilled(Fill.Inverted, OutlineColor, OutlineWidth, ShowOutline, OutlineJoin)
             : CreateGradient(Reverse(FillGradient!.Stops), FillGradientAngle, OutlineColor, OutlineWidth, ShowOutline, OutlineJoin, FillGradientScaled);
         inverted.OutlineCap = OutlineCap;
         inverted.Effects = Effects;

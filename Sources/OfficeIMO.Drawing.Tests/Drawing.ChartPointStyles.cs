@@ -354,6 +354,8 @@ public sealed class DrawingChartPointStylesTests {
         var pattern = (OfficeChartPatternFill)OfficeChartPointStyle.CreateFilled(new OfficeChartPatternFill(OfficePresetPatternType.Wave, OfficeColor.Red, OfficeColor.Blue)).InvertFill().Fill!;
         var path = (OfficeChartPathFill)OfficeChartPointStyle.CreateFilled(new OfficeChartPathFill(OfficeChartGradientPath.Circle, new(0.5D, 0.5D, 0.5D, 0.5D), default, stops)).InvertFill().Fill!;
 
+        var shared = OfficeChartPointStyle.CreateFilled(new OfficeChartPatternFill(OfficePresetPatternType.Wave, OfficeColor.Red, OfficeColor.Blue));
+        Assert.Same(shared.InvertFill().Fill, shared.InvertFill().Fill);
         Assert.Equal((OfficeColor.Blue, OfficeColor.Red), (pattern.Foreground, pattern.Background));
         Assert.Equal(new[] { (0D, OfficeColor.Blue), (0.75D, OfficeColor.Green), (1D, OfficeColor.Red) }, path.Stops.Select(stop => (stop.Offset, stop.Color)));
     }
@@ -369,6 +371,41 @@ public sealed class DrawingChartPointStylesTests {
             Layout = new OfficeChartLayout { ShowLegend = false, FillRadarSeries = true }
         });
 
-        Assert.Contains("data:image/png", OfficeDrawingSvgExporter.ToSvg(drawing), StringComparison.Ordinal);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);
+        Assert.Contains(lines, Enumerable.Range(0, image.Width * image.Height).Select(pixel => image.GetPixel(pixel % image.Width, pixel / image.Width)));
+    }
+
+    [Theory]
+    [InlineData(255, 1D)]
+    [InlineData(128, 0.8D)]
+    public void PatternsKeepTheirShadowWhenTheBackgroundShowsThrough(int alpha, double strength) {
+        // The lines cover a third or more of the tile, so the shadow is weaker than that of an opaque fill but stronger than that of the lines alone.
+        var style = new OfficeChartPointStyle(OfficeColor.FromRgba(255, 255, 255, (byte)alpha), hatch: OfficeChartHatchPattern.WideForwardDiagonal, hatchColor: OfficeColor.Red)
+            .WithEffects(new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 0D), null));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1D }) { SeriesStyle = style } })) { Layout = new OfficeChartLayout { ShowLegend = false } });
+
+        Assert.InRange(Assert.Single(Shadows(drawing)).Opacity, 0.5D * strength - 0.1D, 0.5D * strength);
+
+        static IEnumerable<OfficeShadow> Shadows(OfficeDrawing part) => part.Elements.SelectMany(element => element is OfficeDrawingGroup group ? Shadows(group.InnerDrawing)
+            : element is OfficeDrawingShape { Shape.Shadow: OfficeShadow shadow } ? new[] { shadow } : Array.Empty<OfficeShadow>());
+    }
+
+    [Theory]
+    [InlineData(new[] { 1D, 1D }, false)]
+    [InlineData(new[] { 0D, 1D }, true)]
+    public void GradientsThatFollowTheShapeAreRectanglesOnlyInARectangularArea(double[] values, bool circles) {
+        var fill = new OfficeChartPathFill(OfficeChartGradientPath.Shape, new(0.5D, 0.5D, 0.5D, 0.5D), default, [new(0D, OfficeColor.White), new(1D, OfficeColor.Blue)]);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Area,
+            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("S", values) { SeriesStyle = OfficeChartPointStyle.CreateFilled(fill) } })) { Layout = new OfficeChartLayout { ShowLegend = false } });
+
+        Assert.Equal(circles, OfficeDrawingSvgExporter.ToSvg(drawing).Contains("<radialGradient", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void HatchesAcceptThemeColors() {
+        var fill = (OfficeChartPatternFill)new OfficeChartPointStyle(hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Accent1).Fill!;
+
+        Assert.Equal(OfficeColor.Accent1.Resolve(OfficeTheme.Default), fill.Foreground);
     }
 }

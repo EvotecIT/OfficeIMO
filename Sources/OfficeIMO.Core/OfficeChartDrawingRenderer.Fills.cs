@@ -14,8 +14,12 @@ public static partial class OfficeChartDrawingRenderer {
     };
 
     private static bool IsRectangle(OfficeShape shape) => shape.Kind == OfficeShapeKind.Rectangle ||
-        shape.Kind == OfficeShapeKind.Polygon && shape.Points.Count == 4 && shape.Points.All(point =>
-            (point.X <= 0.001D || point.X >= shape.Width - 0.001D) && (point.Y <= 0.001D || point.Y >= shape.Height - 0.001D));
+        shape.Kind == OfficeShapeKind.Polygon && shape.Points.Count == 4 && Enumerable.Range(0, 4).All(index => {
+            // Every side leads from one corner of the box to the next, so a triangle with a repeated point does not count.
+            OfficePoint point = shape.Points[index], next = shape.Points[(index + 1) & 3];
+            return (point.X <= 0.001D || point.X >= shape.Width - 0.001D) && (point.Y <= 0.001D || point.Y >= shape.Height - 0.001D) &&
+                Math.Abs(point.X - next.X) <= 0.001D != Math.Abs(point.Y - next.Y) <= 0.001D;
+        });
 
     /// <summary>Draws a pattern, a gradient or a picture inside a shape.</summary>
     private static void AddShapeFill(OfficeDrawing drawing, OfficeShape shape, double x, double y, OfficeChartFill fill, OfficeChartBarFrame? bar) {

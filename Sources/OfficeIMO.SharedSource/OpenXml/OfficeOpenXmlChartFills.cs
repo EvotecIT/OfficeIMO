@@ -81,7 +81,8 @@ internal static class OfficeOpenXmlChartFills {
     private static OfficeChartPictureFill? ReadPicture(OfficeXmlNode fill) {
         OfficeXmlNode blip = fill.Child(NsA, "blip"), tile = fill.Child(NsA, "tile");
         // Cropped, inset, mirrored and recolored pictures are not drawn.
-        if (IsThreeDimensional(fill) || fill.Child(NsA, "srcRect").HasAttributes || fill.Child(NsA, "stretch").Child(NsA, "fillRect").HasAttributes ||
+        if (IsThreeDimensional(fill) || ReadInsets(fill.Child(NsA, "srcRect")) != default(OfficeChartInsets) ||
+            ReadInsets(fill.Child(NsA, "stretch").Child(NsA, "fillRect")) != default(OfficeChartInsets) ||
             tile.Attribute("flip") is not (null or "none") ||
             blip.Children().ToList().Any(child => !child.IsDrawing("alphaModFix") && !child.IsDrawing("extLst")) || LoadPicture(blip) is not { } picture) return null;
         double opacity = blip.Child(NsA, "alphaModFix") is { IsNone: false } alpha && alpha.Attribute("amt") != null

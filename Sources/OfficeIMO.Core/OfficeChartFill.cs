@@ -11,8 +11,15 @@ internal abstract class OfficeChartFill {
     /// <summary>The color below the edges of the fill, or null when something shows through it.</summary>
     internal abstract OfficeColor? Base { get; }
 
-    /// <summary>The fill of a negative bar that is inverted.</summary>
-    internal virtual OfficeChartFill Invert() => this;
+    private OfficeChartFill? _inverted;
+
+    /// <summary>The fill of a negative bar that is inverted. All bars of a series share it, and so its image.</summary>
+    internal OfficeChartFill Inverted => _inverted ??= Invert();
+
+    private protected virtual OfficeChartFill Invert() => this;
+
+    /// <summary>How strong the shadow of a fill without a <see cref="Base"/> is, from 0 to 1.</summary>
+    internal virtual double ShadowOpacity => 0D;
 
     /// <summary>Whether the fill covers what is below it.</summary>
     private protected static OfficeColor? Opaque(OfficeColor color, bool opaque) => opaque ? color : null;
@@ -27,8 +34,9 @@ internal sealed class OfficeChartPatternFill : OfficeChartFill {
 
     internal OfficeChartPatternFill(OfficePresetPatternType pattern, OfficeColor foreground, OfficeColor background) {
         Pattern = pattern;
-        Foreground = foreground;
-        Background = background;
+        // The image needs real colors, and a chart has no theme of its own.
+        Foreground = foreground.Resolve(OfficeTheme.Default);
+        Background = background.Resolve(OfficeTheme.Default);
     }
 
     internal OfficePresetPatternType Pattern { get; }
@@ -37,7 +45,14 @@ internal sealed class OfficeChartPatternFill : OfficeChartFill {
 
     internal override OfficeColor? Color => Background;
     internal override OfficeColor? Base => Opaque(Background, Foreground.A == 255 && Background.A == 255);
-    internal override OfficeChartFill Invert() => new OfficeChartPatternFill(Pattern, Background, Foreground);
+    private protected override OfficeChartFill Invert() => new OfficeChartPatternFill(Pattern, Background, Foreground);
+
+    internal override double ShadowOpacity {
+        get {
+            double coverage = Enumerable.Range(0, 64).Average(pixel => OfficePresetPatterns.GetCoverage(Pattern, pixel & 7, pixel >> 3));
+            return (coverage * Foreground.A + (1D - coverage) * Background.A) / 255D;
+        }
+    }
 
     /// <summary>The pattern as a PNG image that holds whole tiles.</summary>
     internal byte[] Tile {
@@ -108,7 +123,8 @@ internal sealed class OfficeChartPathFill : OfficeChartFill {
 
     internal override OfficeColor? Color => Stops[0].Color;
     internal override OfficeColor? Base => Opaque(Stops[Stops.Count - 1].Color, IsOpaque);
-    internal override OfficeChartFill Invert() => new OfficeChartPathFill(Path, Focus, Tile, OfficeChartPointStyle.Reverse(Stops));
+    internal override double ShadowOpacity => Stops.Average(stop => stop.Color.A) / 255D;
+    private protected override OfficeChartFill Invert() => new OfficeChartPathFill(Path, Focus, Tile, OfficeChartPointStyle.Reverse(Stops));
 
     /// <summary>The circles of the gradient in a shape of the given size. They stay round whatever its proportions, and the last one
     /// goes around the box of the gradient.</summary>

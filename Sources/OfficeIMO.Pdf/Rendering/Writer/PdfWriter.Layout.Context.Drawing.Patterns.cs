@@ -30,7 +30,7 @@ internal static partial class PdfWriter {
             bool previousText = _suppressCanvasActualTextChildren;
             OfficeTransform previousEffectToPage = _canvasEffectToPage;
             var previousSourceStructure = _drawingSourceStructure;
-            int annotationStart = currentPage!.Annotations.Count;
+            int annotationStart = currentPage!.Annotations.Count, imageStart = currentPage.Images.Count;
             _drawingSourceStructure = null;
             _suppressCanvasAccessibilityWrappers = true;
             _suppressCanvasActualTextChildren = true;
@@ -57,6 +57,13 @@ internal static partial class PdfWriter {
             effect.BoundsBottom = originTopY - pattern.Area.Y - pattern.Area.Height;
             effect.BoundsRight = effect.BoundsLeft + pattern.Area.Width;
             effect.BoundsTop = effect.BoundsBottom + pattern.Area.Height;
+            // An image of the tile shows anywhere in the area, so an enclosing clip has to judge it by the area.
+            foreach (PageImage image in currentPage.Images.Skip(imageStart)) {
+                image.EffectiveX = effect.BoundsLeft;
+                image.EffectiveY = effect.BoundsBottom;
+                image.EffectiveW = pattern.Area.Width;
+                image.EffectiveH = pattern.Area.Height;
+            }
 
             // Paint is stored once. Only interactive annotations need expansion,
             // because PDF pattern cells cannot themselves contain annotations.

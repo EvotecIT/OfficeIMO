@@ -126,7 +126,7 @@ namespace OfficeIMO.PowerPoint {
 
         public Stream? OpenImage(string id) {
             foreach (PowerPointRelationship relationship in _part.InternalRelationships())
-                if (relationship.Id == id) return relationship.TargetPart.OpenRead();
+                if (relationship.Id == id) return relationship.TargetPart.OpenContentStream(CancellationToken.None);
             return null;
         }
 

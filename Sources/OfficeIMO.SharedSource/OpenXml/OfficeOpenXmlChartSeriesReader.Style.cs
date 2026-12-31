@@ -136,7 +136,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 LegendBackgroundColor = legendSurface.NoFill ? null : legendSurface.Fill,
                 LegendBorderColor = legendSurface.NoOutline ? null : legendSurface.Stroke,
                 LegendBorderWidth = OfficeChartValues.Points(legendSurface.Width),
-                ShowBackground = !area.NoFill && (automatic.ShowBackground || area.Fill.HasValue)
+                ShowBackground = !area.NoFill && (automatic.ShowBackground || area.Fill.HasValue || area.Paint != null)
             };
         }
 

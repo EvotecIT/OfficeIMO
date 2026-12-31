@@ -381,7 +381,7 @@ namespace OfficeIMO.Excel {
                 style.PointColorArgb = SelectShown(GetImageExportPointColors(series, storedCount, markerFill, workbookPart));
                 IReadOnlyList<OfficeXmlNode> pointOverrides = ImageExportBoundedPoints(series);
                 style.PointStyles = ImageExportApplyNegativeFill(series, data.Series[index],
-                    SelectShown(ImageExportReadPointStyles(pointOverrides, storedCount, scheme)), scheme);
+                    SelectShown(ImageExportReadPointStyles(pointOverrides, storedCount, scheme)), scheme, shown);
                 style.PointStyles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(series, valueCount, style.PointStyles, scheme, useSpreadsheetDefaultTheme: true);
                 style.SeriesStyle = OfficeChartPointStyle.Inherit(style.SeriesStyle, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(series, scheme,
                     OfficeColor.TryParse(style.SeriesColorArgb ?? string.Empty, out OfficeColor seriesColor) ? seriesColor : null));

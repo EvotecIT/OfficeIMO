@@ -36,8 +36,8 @@ namespace OfficeIMO.Excel {
             OfficeOpenXmlChartErrorBars.Read(series, scheme, maximumPoints, selectVisibleAmounts);
 
         private static IReadOnlyList<OfficeChartPointStyle?>? ImageExportApplyNegativeFill(OfficeXmlNode series, ExcelChartSeries data,
-            IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme) =>
-            OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(series, data.Values, styles, scheme, data.Name);
+            IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, IReadOnlyList<int>? shown) =>
+            OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(series, data.Values, styles, scheme, data.Name, shown);
 
         // Data points where the series' schema has none (surface series) are not schema-placed, and the point reader
         // never read them; the export keeps ignoring them.

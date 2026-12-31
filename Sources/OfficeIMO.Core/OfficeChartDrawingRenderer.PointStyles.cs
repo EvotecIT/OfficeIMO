@@ -58,6 +58,14 @@ public static partial class OfficeChartDrawingRenderer {
         AddShape(drawing, baseShape, x, y, drawn == null ? fill : drawn.Base, drawn == null ? outline : null, drawn == null && outline.HasValue ? width : 0);
         AddShapeEffects(drawing, added, style);
         if (drawn == null) return;
+        if (drawn.Base == null && drawing.Elements.Count > added && drawing.Elements[added] is OfficeDrawingShape { Shape: OfficeShape caster } &&
+            style?.Effects?.Shadow is OfficeShadow shadow && drawn.ShadowOpacity > 0D) {
+            // The shape shows only its shadow, since the background shows through the fill.
+            caster.FillColor = drawn.Color;
+            caster.FillOpacity = 0D;
+            caster.StrokeOpacity = 0D;
+            caster.Shadow = new OfficeShadow(shadow.Color, shadow.Opacity * drawn.ShadowOpacity, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
+        }
         if (shape.Width > 0 && shape.Height > 0) AddShapeFill(drawing, shape, x, y, drawn, bar);
         if (outline.HasValue && width > 0D) {
             shape.StrokeLineJoin = style?.OutlineJoin;
