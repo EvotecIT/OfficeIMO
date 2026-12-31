@@ -209,7 +209,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             private static Dictionary<string, int> Index(string?[] names) {
                 var positions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 for (int index = 0; index < names.Length; index++) {
-                    if (names[index] is string name && !positions.ContainsKey(name)) positions.Add(name, index);
+                    // A text and a number can look the same, and a formula can't tell which of them it means.
+                    if (names[index] is string name) positions[name] = positions.ContainsKey(name) ? NoItem : index;
                 }
                 return positions;
             }

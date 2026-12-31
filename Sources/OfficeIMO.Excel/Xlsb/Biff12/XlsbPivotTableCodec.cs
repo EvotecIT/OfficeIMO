@@ -57,8 +57,12 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         /// <summary>Encodes a pivotTableDefinition element. Throws <see cref="NotSupportedException"/> for content without a record.</summary>
-        internal static byte[] Write(byte[] markup, ExcelSheet sheet) {
+        /// <param name="markup">The definition.</param>
+        /// <param name="sheet">The worksheet of the PivotTable.</param>
+        /// <param name="context">The worksheet as it is written, or null when a caller only asks whether the PivotTable can be written.</param>
+        internal static byte[] Write(byte[] markup, ExcelSheet sheet, XlsbWorksheetFeatureContext? context = null) {
             OfficeXmlNode definition = XlsbWorksheetMarkup.Parse(markup);
+            if (context != null) LeaveOutExtendedRules(definition, context);
             XlsbDifferentialFormats.Require(definition, sheet);
             var tree = new XlsbRecordTree();
             new XlsbPivotTableCodec(tree, sheet).Definition(definition);
@@ -72,6 +76,25 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             new XlsbPivotTableCodec(tree, null).Definition(definition);
             skippedExtensions = tree.SkippedExtensions;
             return definition.OuterXml();
+        }
+
+        /// <summary>
+        /// Leaves out the scope of rules that refer to other sheets. The worksheet has them in the Excel 2010 form, and a PivotTable
+        /// can only name ordinary rules here. Such a rule keeps formatting the cells it covers now.
+        /// </summary>
+        private static void LeaveOutExtendedRules(OfficeXmlNode definition, XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode formats = definition.Child(Spreadsheet, "conditionalFormats");
+            if (formats.IsNone) return;
+            var extended = new HashSet<string?>(context.WorksheetMarkup.Children(Spreadsheet, "conditionalFormatting").ToList()
+                .SelectMany(static collection => collection.Children(Spreadsheet, "cfRule").ToList())
+                .Where(rule => XlsbWorksheetConditionalFormattingWriter.NeedsExtendedForm(rule, context)).Select(static rule => rule.Attribute("priority")));
+            foreach (OfficeXmlNode format in formats.Children(Spreadsheet, "conditionalFormat").ToList()) {
+                if (!extended.Contains(format.Attribute("priority"))) continue;
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PivotTable, context.Sheet,
+                    $"A conditional formatting rule of pivot table '{definition.Attribute("name")}' refers to another sheet, so native XLSB generation cannot let it follow the pivot table.");
+                format.Remove();
+            }
+            if (formats.Children(Spreadsheet, "conditionalFormat").Count == 0) formats.Remove();
         }
 
         private void Definition(OfficeXmlNode definition) => _tree.Root(definition, 280, 315, ViewFields, view => {

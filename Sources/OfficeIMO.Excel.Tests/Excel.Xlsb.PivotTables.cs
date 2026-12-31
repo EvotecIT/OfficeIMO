@@ -189,6 +189,43 @@ public sealed class ExcelXlsbPivotTableTests {
     }
 
     [Fact]
+    public void A_formula_with_an_item_name_that_two_items_share_is_reported() {
+        // The text 1 and the number 1 look the same in a formula.
+        byte[] xlsx = Edit(Generated("pivot-calculated-item.xlsx"), "pivotCacheDefinition", static cache => {
+            XElement[] items = cache.Descendants().Where(static node => node.Name.LocalName == "s").ToArray();
+            items[0].SetAttributeValue("v", "1");
+            items[1].ReplaceWith(new XElement(items[1].Name.Namespace + "n", new XAttribute("v", "1")));
+            foreach (XAttribute formula in cache.Descendants().Attributes("formula")) formula.Value = formula.Value.Replace("Product[Tea]", "Product['1']").Replace("Product[Coffee]", "Product[Juice]");
+        });
+        using ExcelDocument document = Load(xlsx);
+
+        Assert.Contains("calculatedItem", Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb)).Message);
+    }
+
+    // The worksheet stores such a rule in the Excel 2010 form, which this part of a pivot table can't name.
+    [Fact]
+    public void A_rule_that_refers_to_another_sheet_stops_following_its_pivot_table() {
+        byte[] xlsx = Edit(Generated("pivot-conditional-formats.xlsx"), "worksheets/sheet2", static sheet =>
+            sheet.Descendants().Single(static node => node.Name.LocalName == "formula").Value = "Data!$D$2");
+        using ExcelDocument document = Load(xlsx);
+        Assert.Contains("refers to another sheet", Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb)).Message);
+
+        using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        byte[] saved = loaded.ToBytes(ExcelFileFormat.Xlsx);
+        Assert.Equal(new[] { "1", "2" }, Elements("pivotTable", "conditionalFormat").Select(static format => (string)format.Attribute("priority")!));
+        XElement rule = Assert.Single(Elements("worksheets/sheet2", "cfRule"), static item => (string?)item.Attribute("priority") == "3");
+        Assert.Contains("'Data'!$D$2", rule.Value);
+        Assert.Null(rule.Parent!.Attribute("pivot"));
+
+        XElement[] Elements(string part, string name) => XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved,
+            PackageEntries.Names(saved).Single(entry => entry.Contains(part) && entry.EndsWith(".xml", StringComparison.Ordinal))))).Descendants().Where(node => node.Name.LocalName == name).ToArray();
+    }
+
+    private static byte[] Generated(string name) =>
+        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "XlsbCorpus", "excel-generated", name));
+
+    [Fact]
     public void A_pivot_table_that_xlsb_cannot_hold_is_reported() {
         using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", "Amount/A2"));
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
