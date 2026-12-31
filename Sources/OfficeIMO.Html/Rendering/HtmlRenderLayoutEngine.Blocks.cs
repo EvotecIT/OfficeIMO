@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget,
         int continuationLogicalCharacters,
         PagedFloatBoundary? pageBoundary,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats,
+        HtmlFloatExclusionHistory? inheritedFloats,
         ICollection<HtmlFloatExclusion>? emittedFloats, InlineFloatContext? surroundingFloats,
         out ConstrainedEntryRelayoutState? entryRelayout, out ConstrainedInteriorGap? interiorGap) {
         entryRelayout = null;
@@ -126,7 +126,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? ResolveVerticalLineLength(element, style, parentStyle, containingWidth, contentWidth, verticalFlowChild, depth) : contentWidth;
         double marginOverlap = 0D;
         if (!ownsFloatContext && _marginOverlaps.TryGetValue(element, out marginOverlap) && inheritedFloats != null)
-            inheritedFloats = inheritedFloats.Select(item => item.Shift(0D, marginOverlap)).ToArray();
+            inheritedFloats = new HtmlFloatExclusionHistory(inheritedFloats, 0D, marginOverlap);
         int firstLocalFloat = surroundingFloats?.CapturePlacementState().Placements ?? 0;
         InlineFloatContext ContentFloatsBelowMargins(double overlap) => surroundingFloats!.At(contentWidth,
             style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft, style.MarginTop + style.BorderTopWidth + style.PaddingTop - overlap);
@@ -572,11 +572,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);
+            bool hasFloatsAbove = false;
             IReadOnlyList<InlineFloatPlacement> fragmentPlacements = hasPagedFloats
-                ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin) : Array.Empty<InlineFloatPlacement>();
+                ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin, out hasFloatsAbove) : Array.Empty<InlineFloatPlacement>();
             breakOffsets = hasPagedFloats
                 ? CollectSafeFloatBreaks(breakOffsets, fragmentPlacements, atomicRanges,
-                    pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight)
+                    pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight, hasFloatsAbove)
                 : breakOffsets.Where(offset => !CrossesAtomicParallelVisual(atomicRanges, offset));
             safeBreakRanges = hasPagedFloats
                 ? CollectSafeFloatBreakRanges(safeBreakRanges, fragmentPlacements, atomicRanges,

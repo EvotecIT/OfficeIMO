@@ -49,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double extent,
         IEnumerable<HtmlRenderBreakRange>? sourceRanges = null,
         double fullPageHeight = 0D) {
-        (HtmlRenderFlowBlock Block, double Y)[] placements = sourcePlacements.ToArray();
+        (HtmlRenderFlowBlock Block, double Y)[] placements = sourcePlacements.OrderBy(placement => placement.Y).ToArray();
         var imported = new List<HtmlRenderBreakRange>();
         foreach (HtmlRenderBreakRange range in sourceRanges
             ?? placements.SelectMany(placement => placement.Block.SafeBreakRanges.Select(range => range.Translate(placement.Y)))) {
@@ -57,27 +57,40 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("parallel source break intervals");
             imported.Add(range);
         }
-        IReadOnlyList<HtmlRenderBreakRange> result = HtmlRenderBreakRange.Normalize(imported, extent);
-        if (result.Count == 0) return result;
+        IReadOnlyList<HtmlRenderBreakRange> candidates = HtmlRenderBreakRange.Normalize(imported, extent);
+        if (candidates.Count == 0) return candidates;
+        // Items come in the order of their tops, so a range that ends above one item is not cut by the items after it.
+        // The first of the remaining ranges is on top.
+        var remaining = new Stack<HtmlRenderBreakRange>(candidates.Reverse());
+        var result = new List<HtmlRenderBreakRange>();
         var safety = new Dictionary<HtmlRenderFlowBlock, IReadOnlyList<HtmlRenderBreakRange>>();
         foreach ((HtmlRenderFlowBlock block, double y) in placements) {
             CheckCancellation();
             ChargeLayoutOperation("parallel break interval ownership");
-            ChargeLayoutOperations(result.Count, "parallel break interval overlap");
-            if (!result.Any(range => range.End > y + 0.0001D
-                && range.Start < y + block.PagedPaintExtent - 0.0001D)) continue;
+            double itemEnd = y + block.PagedPaintExtent;
+            while (remaining.Count > 0 && remaining.Peek().End < y) result.Add(remaining.Pop());
+            var beside = new List<HtmlRenderBreakRange>();
+            while (remaining.Count > 0 && remaining.Peek().Start <= itemEnd) beside.Add(remaining.Pop());
+            ChargeLayoutOperations(beside.Count, "parallel break interval overlap");
+            if (!beside.Any(range => range.End > y + 0.0001D && range.Start < itemEnd - 0.0001D)) {
+                Return(beside);
+                continue;
+            }
             if (!safety.TryGetValue(block, out IReadOnlyList<HtmlRenderBreakRange>? allowed)) {
                 allowed = ResolveParallelItemBreakRanges(block, fullPageHeight);
                 safety.Add(block, allowed);
             }
             IEnumerable<HtmlRenderBreakRange> shared = allowed.Select(range => range.Translate(y));
             if (y >= 0D) shared = shared.Prepend(new HtmlRenderBreakRange(0D, Math.Min(extent, y)));
-            double itemEnd = y + block.PagedPaintExtent;
             if (itemEnd <= extent) shared = shared.Append(new HtmlRenderBreakRange(Math.Max(0D, itemEnd), extent));
-            result = HtmlRenderBreakRange.Intersect(result, HtmlRenderBreakRange.Normalize(shared, extent));
-            if (result.Count == 0) break;
+            Return(HtmlRenderBreakRange.Intersect(beside, HtmlRenderBreakRange.Normalize(shared, extent)));
         }
+        result.AddRange(remaining);
         return result;
+
+        void Return(IReadOnlyList<HtmlRenderBreakRange> ranges) {
+            for (int index = ranges.Count - 1; index >= 0; index--) remaining.Push(ranges[index]);
+        }
     }
 
     private IReadOnlyList<HtmlRenderBreakRange> ResolveParallelItemBreakRanges(HtmlRenderFlowBlock block, double fullPageHeight) {
