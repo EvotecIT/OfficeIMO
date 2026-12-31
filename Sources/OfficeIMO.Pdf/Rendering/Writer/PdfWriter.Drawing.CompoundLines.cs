@@ -66,8 +66,16 @@ internal static partial class PdfWriter {
         double from, double to, PdfCellBorderSide? start, PdfCellBorderSide? end, bool artifact, PaintGrid? grid, bool interior) {
         double outer = position - inward * (GetCellBorderPairOutset(border) + border.Width.ToPoints() / 2D);
         bool reversed = horizontal ? inward > 0D : inward < 0D;
-        foreach (LineStroke stroke in GetLineStrokes(border.GetStrokes(), reversed)) {
-            DrawStroke(sb, border.Color!.Value, border.DashStyle, stroke, horizontal, outer + inward * stroke.Center,
+        LineStroke[] strokes = GetLineStrokes(border.GetStrokes(), reversed);
+        if (border.StrokeColors != null) {
+            // Strokes of their own color touch each other. The middle one goes under the others, so that rounding leaves no gap.
+            strokes = strokes.Select(stroke => stroke.IsOuter || stroke.IsInner ? stroke
+                : stroke with { Width = stroke.Width + strokes[stroke.Index - 1].Width / 2D + strokes[stroke.Index + 1].Width / 2D })
+                .OrderBy(stroke => stroke.IsOuter || stroke.IsInner).ToArray();
+        }
+        foreach (LineStroke stroke in strokes) {
+            OfficeColor color = border.StrokeColors?[reversed ? stroke.Count - 1 - stroke.Index : stroke.Index] ?? border.Color!.Value;
+            DrawStroke(sb, color, border.DashStyle, stroke, horizontal, outer + inward * stroke.Center,
                 from - Reach(start, startsLine: true), to + Reach(end, startsLine: false), artifact, grid);
 
             double Reach(PdfCellBorderSide? side, bool startsLine) {
