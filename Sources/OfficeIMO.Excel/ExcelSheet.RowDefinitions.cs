@@ -14,7 +14,20 @@ namespace OfficeIMO.Excel {
             }
 
             using Locking.ReadScope read = EnterCellReadLock();
-            return ReadRowDefinitions(WorksheetGridRoot, includesPlainRows);
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            if (grid.VirtualRowCount == 0) return ReadRowDefinitions(grid.Root, includesPlainRows);
+
+            // Rows without markup have no settings, and reading them must not make markup for them.
+            IReadOnlyList<ExcelRowInfo> stored = ReadRowDefinitions(grid.RootBesideVirtualRows, includesPlainRows);
+            if (!includesPlainRows) return stored;
+            Dictionary<int, ExcelRowInfo> settings = stored.ToDictionary(static row => row.Index);
+            var rows = new List<ExcelRowInfo>(grid.Rows.Count);
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (row.RowIndex is not > 0U) continue;
+                int index = checked((int)row.RowIndex.Value);
+                rows.Add(settings.TryGetValue(index, out ExcelRowInfo? info) ? info : new ExcelRowInfo { Index = index });
+            }
+            return rows.AsReadOnly();
         }
 
         private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode sheetData, bool includesPlainRows) {

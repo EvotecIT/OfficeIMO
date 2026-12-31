@@ -81,8 +81,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void NoteNewerErrors(ExcelDocument document) {
             RichValueErrorLookup errors = RichValueErrorLookup.TryFromWorkbook(ExcelPartRef.Workbook(document));
             foreach (ExcelSheet sheet in _sheets) {
-                foreach (var cells in sheet.GetWorksheetGridIncludingPendingCells().Rows.SelectMany(static row => row.Cells())
-                    .Where(static cell => cell.ValueType == ExcelCellValueType.Error)
+                foreach (var cells in sheet.GetWorksheetGridIncludingPendingCells().Rows
+                    // A newer error is in the cell's metadata, which only markup has.
+                    .SelectMany(static row => row.MarkupCellsBesideStoredFormulas).Where(static cell => cell.ValueType == ExcelCellValueType.Error)
                     .Select(cell => (cell.Reference, Stored: cell.ValueText, Newer: errors.Find(cell.ValueMetadataIndex)))
                     .Where(static cell => cell.Newer != null).GroupBy(static cell => (cell.Newer!.Text, cell.Stored)).ToList()) {
                     LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet,

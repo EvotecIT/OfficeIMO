@@ -502,16 +502,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             var rows = new List<LegacyXlsWorksheetRow>();
-            foreach (IGrouping<ushort, LegacyXlsCell> group in cells.GroupBy(static cell => cell.Row)) {
-                LegacyXlsRowLayout? layout = layoutsByRow.TryGetValue(group.Key, out LegacyXlsRowLayout value)
+            // The cells are sorted, so those of a row stand together.
+            for (int first = 0, next; first < cells.Count; first = next) {
+                ushort row = cells[first].Row;
+                next = first + 1;
+                while (next < cells.Count && cells[next].Row == row) next++;
+                LegacyXlsRowLayout? layout = layoutsByRow.TryGetValue(row, out LegacyXlsRowLayout value)
                     ? value
                     : null;
-                rows.Add(new LegacyXlsWorksheetRow(group.Key, group.ToArray(), layout));
-                layoutsByRow.Remove(group.Key);
+                rows.Add(new LegacyXlsWorksheetRow(row, cells, first, next - first, layout));
+                layoutsByRow.Remove(row);
             }
 
             foreach (LegacyXlsRowLayout layout in layoutsByRow.Values) {
-                rows.Add(new LegacyXlsWorksheetRow(layout.Row, Array.Empty<LegacyXlsCell>(), layout));
+                rows.Add(new LegacyXlsWorksheetRow(layout.Row, cells, 0, 0, layout));
             }
 
             rows.Sort(static (left, right) => left.Row.CompareTo(right.Row));
@@ -570,12 +574,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 var firstCellPositions = new List<long>(blockCount);
                 for (int index = 0; index < blockCount; index++) {
                     LegacyXlsWorksheetRow row = rows[blockStart + index];
-                    if (row.Cells.Count == 0) {
+                    if (row.CellCount == 0) {
                         continue;
                     }
 
                     firstCellPositions.Add(stream.Position);
-                    WriteCellRecords(stream, sheetIndex, row.Cells, sharedStrings);
+                    WriteCellRecords(stream, sheetIndex, row.Cells, row.FirstCell, row.CellCount, sharedStrings);
                 }
 
                 long dbCellPosition = stream.Position;
@@ -590,9 +594,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Stream stream,
             int sheetIndex,
             IReadOnlyList<LegacyXlsCell> cells,
+            int firstCell,
+            int cellCount,
             LegacyXlsSharedStringTable sharedStrings) {
             byte[] fixedCellRecord = new byte[18];
-            foreach (LegacyXlsCell cell in cells) {
+            for (int cellIndex = firstCell; cellIndex < firstCell + cellCount; cellIndex++) {
+                LegacyXlsCell cell = cells[cellIndex];
                 switch (cell.Kind) {
                     case LegacyXlsCellKind.Blank:
                         WriteBlankCellRecord(stream, fixedCellRecord, cell.Row, cell.Column, cell.StyleIndex);
@@ -637,14 +644,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        internal static OfficeXmlNode ReadWorksheetGrid(ExcelSheet sheet) {
-            ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
-            foreach (ExcelGridRow row in grid.Rows) {
-                if (row.CompactCount != 0) row.Cells();
-            }
-            return grid.Root;
-        }
-
         private static List<LegacyXlsCell> ExtractCells(
             ExcelSheet sheet,
             SharedStringLookup sharedStrings,
@@ -653,25 +652,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDateSystem dateSystem,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsFontTable fontTable) {
-            OfficeXmlNode data = ReadWorksheetGrid(sheet);
+            ExcelWorksheetGrid data = sheet.GetWorksheetGridIncludingPendingCells();
             var cells = new List<LegacyXlsCell>();
-            if (data.IsNone) {
-                return cells;
-            }
-
-            var cellsByCoordinate = new Dictionary<(ushort Row, ushort Column), LegacyXlsCell>();
+            // Cells in worksheet order go straight into the list; one out of order or stored twice needs them by coordinate.
+            Dictionary<(ushort Row, ushort Column), LegacyXlsCell>? cellsByCoordinate = null;
+            int lastPosition = -1;
             LegacyXlsSharedFormulaTable sharedFormulaTable = LegacyXlsSharedFormulaTable.Create(data, sheet, sheetIndex, formulaNameIndex);
             LegacyXlsArrayFormulaTable arrayFormulaTable = LegacyXlsArrayFormulaTable.Create(data, sheet, sheetIndex, formulaNameIndex);
-            foreach (OfficeXmlNode row in data.Children(ViewNamespace, "row")) {
-                uint rowIndex = row.UInt32Attribute("r") ?? 0U;
+            foreach (ExcelGridRow row in data.Rows) {
+                uint rowIndex = row.RowIndex ?? 0U;
                 int sequentialColumn = 1;
-                foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
-                    uint effectiveRow = rowIndex;
-                    int effectiveColumn = sequentialColumn;
-                    string? reference = ReadCellReference(cell);
-                    if (!string.IsNullOrEmpty(reference)) {
-                        ParseCellReference(reference!, out effectiveRow, out effectiveColumn);
-                    }
+                foreach (ExcelSavedCell cell in ExcelSavedCell.Read(row)) {
+                    ReadCellPosition(cell, rowIndex, sequentialColumn, out uint effectiveRow, out int effectiveColumn);
 
                     if (effectiveRow == 0 || effectiveColumn <= 0) {
                         sequentialColumn++;
@@ -688,6 +680,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     ushort legacyColumn = checked((ushort)(effectiveColumn - 1));
                     var coordinate = (legacyRow, legacyColumn);
                     LegacyXlsCell? legacyCell = ConvertCell(sheet, sharedStrings, sheetIndex, cell, legacyRow, legacyColumn, styleTable, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable, fontTable);
+                    int position = (legacyRow << 16) | legacyColumn;
+                    if (cellsByCoordinate == null) {
+                        if (position > lastPosition) {
+                            lastPosition = position;
+                            if (legacyCell.HasValue) cells.Add(legacyCell.Value);
+                            sequentialColumn = effectiveColumn + 1;
+                            continue;
+                        }
+                        cellsByCoordinate = cells.ToDictionary(static item => (item.Row, item.Column));
+                    }
                     if (legacyCell.HasValue) {
                         cellsByCoordinate[coordinate] = legacyCell.Value;
                     } else {
@@ -700,6 +702,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
+            if (cellsByCoordinate == null) return cells;
+            cells.Clear();
             cells.AddRange(cellsByCoordinate.Values);
             cells.Sort(static (left, right) => {
                 int rowComparison = left.Row.CompareTo(right.Row);
@@ -795,7 +799,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelSheet sheet,
             SharedStringLookup sharedStrings,
             int sheetIndex,
-            OfficeXmlNode cell,
+            ExcelSavedCell cell,
             ushort row,
             ushort column,
             LegacyXlsStyleTable styleTable,
@@ -806,18 +810,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable,
             ushort? preservedStyleIndex = null) {
             string? dataType = ReadCellType(cell);
-            OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
-            string rawValue = ReadCellScalarText(cell.Child(ViewNamespace, "v"));
+            OfficeXmlNode formula = cell.Formula;
             uint? authoredStyle = ReadCellStyleIndex(cell);
             ushort styleIndex = preservedStyleIndex ?? styleTable.GetBiffStyleIndex(authoredStyle);
+            bool arrayMember = arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
+                && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column);
+            if (!arrayMember && cell.TryGetStoredNumber(out double storedNumber)) {
+                return LegacyXlsCell.Number(row, column, styleIndex, storedNumber);
+            }
+            string rawValue = ReadCellValueText(cell);
 
             // A formula BIFF8 can't hold is left out and the cell keeps its cached result as a value.
             if (formula.Exists && ConvertFormulaCell(sheet, sharedStrings, sheetIndex, cell, formula, row, column, styleIndex, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable) is LegacyXlsCell formulaCell) {
                 return formulaCell;
             }
 
-            if (arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
-                && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column)) {
+            if (arrayMember) {
                 return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn, arrayDefinition.IsDataTable), Array.Empty<byte>(), null, null, ToA1Address(row, column));
             }
 
@@ -890,7 +898,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelSheet sheet,
             SharedStringLookup sharedStrings,
             int sheetIndex,
-            OfficeXmlNode cell,
+            ExcelSavedCell cell,
             OfficeXmlNode formula,
             ushort row,
             ushort column,
@@ -956,19 +964,34 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        internal static string? ReadCellType(OfficeXmlNode cell) {
-            string? type = cell.Attribute("t");
+        internal static string? ReadCellType(ExcelSavedCell cell) {
+            string? type = cell.TypeText;
+            if (cell.IsStored) return type;
             return ExcelGridCell.ParseValueType(type).HasValue ? type : null;
         }
 
-        internal static uint? ReadCellStyleIndex(OfficeXmlNode cell) {
-            if (cell.Attribute("s") is not string style) return null;
+        internal static uint? ReadCellStyleIndex(ExcelSavedCell cell) {
+            if (cell.IsStored) return cell.StoredStyle;
+            if (cell.Markup.Attribute("s") is not string style) return null;
             return OfficeXmlViewValues.ParseUInt32(style)
                 ?? throw new NotSupportedException($"Native XLS saving cannot parse cell style index '{style}'.");
         }
 
-        internal static string? ReadCellReference(OfficeXmlNode cell) =>
-            cell.Attribute("r");
+        /// <summary>The text of the cell's value, or empty without one.</summary>
+        internal static string ReadCellValueText(ExcelSavedCell cell) =>
+            cell.IsStored ? cell.ValueText : ReadCellScalarText(cell.Markup.Child(ViewNamespace, "v"));
+
+        /// <summary>Reads where a cell is: its reference, or else the row it is in and the column after the cell before it.</summary>
+        private static void ReadCellPosition(ExcelSavedCell cell, uint rowIndex, int sequentialColumn, out uint row, out int column) {
+            row = rowIndex;
+            column = sequentialColumn;
+            if (cell.IsStored) {
+                row = checked((uint)cell.Row);
+                column = cell.Column;
+            } else if (cell.Reference is { Length: > 0 } reference) {
+                ParseCellReference(reference, out row, out column);
+            }
+        }
 
         internal sealed class SharedStringLookup {
             private readonly ExcelDocument _document;
@@ -1399,10 +1422,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static byte[] BuildRowPayload(LegacyXlsWorksheetRow row, double? defaultRowHeight) {
             using var stream = new MemoryStream();
             WriteUInt16(stream, row.Row);
-            WriteUInt16(stream, row.Cells.Count == 0 ? (ushort)0 : row.Cells[0].Column);
-            WriteUInt16(stream, row.Cells.Count == 0
+            WriteUInt16(stream, row.CellCount == 0 ? (ushort)0 : row.Cells[row.FirstCell].Column);
+            WriteUInt16(stream, row.CellCount == 0
                 ? (ushort)0
-                : checked((ushort)(row.Cells[row.Cells.Count - 1].Column + 1)));
+                : checked((ushort)(row.Cells[row.FirstCell + row.CellCount - 1].Column + 1)));
             WriteUInt16(stream, checked((ushort)Math.Round((row.Layout?.Height ?? defaultRowHeight ?? StandardRowHeightPoints) * 20d)));
             WriteUInt16(stream, 0);
             WriteUInt16(stream, 0);
@@ -2246,15 +2269,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal LegacyXlsWorksheetRow(
                 ushort row,
                 IReadOnlyList<LegacyXlsCell> cells,
+                int firstCell,
+                int cellCount,
                 LegacyXlsRowLayout? layout) {
                 Row = row;
                 Cells = cells;
+                FirstCell = firstCell;
+                CellCount = cellCount;
                 Layout = layout;
             }
 
             internal ushort Row { get; }
 
+            /// <summary>The cells of the sheet. The row has <see cref="CellCount"/> of them from <see cref="FirstCell"/>.</summary>
             internal IReadOnlyList<LegacyXlsCell> Cells { get; }
+
+            internal int FirstCell { get; }
+
+            internal int CellCount { get; }
 
             internal LegacyXlsRowLayout? Layout { get; }
         }

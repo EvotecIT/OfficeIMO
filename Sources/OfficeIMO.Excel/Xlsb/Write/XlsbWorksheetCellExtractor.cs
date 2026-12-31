@@ -47,14 +47,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var result = new List<XlsbWriteCell>();
             IReadOnlyDictionary<string, string> resolvedFormulaTexts = sheet.BuildResolvedFormulaTextMap();
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
-            OfficeXmlNode sheetData = grid.Root;
             foreach (ExcelGridRow row in grid.Rows) {
                 uint sequentialRow = row.RowIndex ?? 0U;
                 int sequentialColumn = 1;
-                foreach (ExcelGridCell source in row.Cells()) {
-                    OfficeXmlNode node = source.Markup;
-                    var cell = new CellMarkup(node);
-                    ParseCellReference(cell.Reference, sequentialRow, sequentialColumn, out int cellRow, out int cellColumn);
+                foreach (ExcelSavedCell source in ExcelSavedCell.Read(row)) {
+                    var cell = new CellMarkup(source);
+                    ReadCellPosition(source, sequentialRow, sequentialColumn, out int cellRow, out int cellColumn);
                     if (cellRow <= 0 || cellRow > 1_048_576 || cellColumn <= 0 || cellColumn > 16_384) {
                         throw new NotSupportedException($"Native XLSB rewriting cannot encode invalid cell reference '{cell.Reference}'.");
                     }
@@ -69,7 +67,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         cellColumn,
                         allowNewStyles: sourceSheet == null,
                         availableCellFormatCount);
-                    uint? valueMetadata = XlsbWorkbookMarkup.ReadUInt32(node, "vm");
+                    uint? valueMetadata = source.IsStored ? null : XlsbWorkbookMarkup.ReadUInt32(source.Markup, "vm");
                     if (sourceCell != null
                         && richValues.Matches(sourceCell, valueMetadata)
                         && !(unreadReplaced && sourceCell.FormulaBytes != null && sourceCell.FormulaText == null)
@@ -116,7 +114,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 int row = left.Row.CompareTo(right.Row);
                 return row != 0 ? row : left.Column.CompareTo(right.Column);
             });
-            return ApplyArrayFormulaGroups(document, sheet, sheetData, result, formulas, dynamicArrayIndex).AsReadOnly();
+            return ApplyArrayFormulaGroups(document, sheet, grid, result, formulas, dynamicArrayIndex).AsReadOnly();
         }
 
         // Worksheet parts that a feature writer encodes or that the rewrite validates separately: the DrawingML
@@ -164,9 +162,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyDictionary<string, string> formulaTexts = sheet.BuildResolvedFormulaTextMap();
             foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
                 int column = 1;
-                foreach (ExcelGridCell source in row.Cells()) {
-                    var cell = new CellMarkup(source.Markup);
-                    ParseCellReference(cell.Reference, row.RowIndex ?? 0U, column, out int cellRow, out int cellColumn);
+                foreach (ExcelSavedCell source in ExcelSavedCell.Read(row)) {
+                    var cell = new CellMarkup(source);
+                    ReadCellPosition(source, row.RowIndex ?? 0U, column, out int cellRow, out int cellColumn);
                     column = cellColumn + 1;
                     if (unread.TryGetValue((cellRow, cellColumn), out XlsbCell? loaded)
                         && CellMatchesSource(sheet, cell, loaded, formulaTexts, formulas: null, textRuns)) result.Add((cellRow, cellColumn));
@@ -191,8 +189,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (formulaCell != null) return formulaCell;
             }
 
+            if (cell.Source.TryGetStoredNumber(out double storedNumber)) {
+                return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Number, storedNumber);
+            }
+
             string? dataType = cell.DataType;
-            string rawValue = cell.Value.InnerText;
+            string rawValue = cell.ValueText;
             if (dataType == "b") {
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Boolean, rawValue == "1" || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase));
             }
@@ -222,13 +224,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 || dataType == "inlineStr"
                 || dataType == "str"
                 || !string.IsNullOrEmpty(rawValue)) {
-                string text = textRuns.ReadText(sheet, cell.Node, dataType, rawValue);
+                string text = textRuns.ReadText(sheet, cell.Source, dataType, rawValue);
                 EnsureCellTextLength(text, row, column);
-                if (richText == null && textRuns.HasFormattedRuns(cell.Node)) {
+                if (richText == null && textRuns.HasFormattedRuns(cell.Source)) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot add rich text runs at {sheet.Name}!{ToAddress(row, column)}; save as .xlsx to retain that change.");
                 }
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Text, text) {
-                    TextRuns = richText?.CreateRuns(cell.Node, styleIndex, text)
+                    TextRuns = richText?.CreateRuns(cell.Source, styleIndex, text)
                 };
             }
 
@@ -271,13 +273,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
             // A value element without text or a type is no result either.
-            if (cell.InlineString.IsNone && (cell.Value.IsNone || cell.DataType is null or "n" && string.IsNullOrWhiteSpace(cell.Value.InnerText))) {
+            if (!cell.HasInlineString && (!cell.HasValue || cell.DataType is null or "n" && string.IsNullOrWhiteSpace(cell.ValueText))) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
             }
 
             string? dataType = cell.DataType;
-            string rawValue = cell.Value.InnerText;
+            string rawValue = cell.ValueText;
             if (dataType == "b") {
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaBoolean, rawValue == "1" || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase), formulaPayload);
             }
@@ -292,7 +294,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (dataType == "s" || dataType == "inlineStr" || dataType == "str") {
-                string text = textRuns.ReadText(sheet, cell.Node, dataType, rawValue);
+                string text = textRuns.ReadText(sheet, cell.Source, dataType, rawValue);
                 EnsureCellTextLength(text, row, column);
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, text, formulaPayload);
             }
@@ -342,9 +344,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return false;
             }
 
-            string rawValue = cell.Value.InnerText;
+            string rawValue = cell.ValueText;
             if (sourceCell.AwaitsCalculation && currentFormula != null && cell.DataType is null or "n") {
-                return rawValue.Length == 0 && cell.InlineString.IsNone;
+                return rawValue.Length == 0 && !cell.HasInlineString;
             }
             // The same stored value means something else in another type, such as 5 and the fifth shared string.
             bool sameType = sourceCell.Kind switch {
@@ -358,15 +360,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             switch (sourceCell.Kind) {
                 case XlsbCellValueKind.Blank:
                     return string.IsNullOrEmpty(rawValue)
-                        && cell.InlineString.IsNone;
+                        && !cell.HasInlineString;
                 case XlsbCellValueKind.Number:
                     return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                         && sourceCell.Value is double sourceNumber
                         && number.Equals(sourceNumber);
                 case XlsbCellValueKind.Text:
                     // Equal text with added, changed or removed runs is an edit, so the source record is not kept.
-                    return string.Equals(textRuns.ReadText(sheet, cell.Node, cell.DataType, rawValue), sourceCell.Value as string ?? string.Empty, StringComparison.Ordinal)
-                        && (sourceCell.FormulaBytes != null || textRuns.MatchesSource(cell.Node, sourceCell));
+                    return string.Equals(textRuns.ReadText(sheet, cell.Source, cell.DataType, rawValue), sourceCell.Value as string ?? string.Empty, StringComparison.Ordinal)
+                        && (sourceCell.FormulaBytes != null || textRuns.MatchesSource(cell.Source, sourceCell));
                 case XlsbCellValueKind.Boolean:
                     bool value = rawValue == "1" || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase);
                     return sourceCell.Value is bool sourceBoolean && value == sourceBoolean;
@@ -407,25 +409,23 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return current;
         }
 
-        private static OfficeXmlNode.ChildList WorksheetChildren(OfficeXmlNode parent, string name) =>
-            parent.Children(OfficeXmlNamespaces.SpreadsheetML, name);
-
         private readonly struct CellMarkup {
-            internal CellMarkup(OfficeXmlNode node) => Node = node;
+            internal CellMarkup(ExcelSavedCell source) => Source = source;
 
-            internal OfficeXmlNode Node { get; }
-            internal string? Reference => Node.Attribute("r");
-            internal string? DataType => XlsbCellTextRuns.ReadCellType(Node);
-            internal uint? StyleIndex => XlsbWorkbookMarkup.ReadUInt32(Node, "s");
+            internal ExcelSavedCell Source { get; }
+            internal string? Reference => Source.Reference;
+            internal string? DataType => XlsbCellTextRuns.ReadCellType(Source);
+            internal uint? StyleIndex => Source.IsStored ? Source.StoredStyle : XlsbWorkbookMarkup.ReadUInt32(Source.Markup, "s");
             /// <summary>The formula of the cell. The empty element that Excel writes for the other cells of a volatile spilled result is none.</summary>
             internal OfficeXmlNode Formula {
                 get {
-                    OfficeXmlNode formula = XlsbWorksheetMarkup.Child(Node, "f");
+                    OfficeXmlNode formula = Source.Formula;
                     return formula.Exists && formula.Attribute("t") is null or "normal" && string.IsNullOrWhiteSpace(formula.InnerText) ? OfficeXmlNode.None : formula;
                 }
             }
-            internal OfficeXmlNode Value => XlsbWorksheetMarkup.Child(Node, "v");
-            internal OfficeXmlNode InlineString => XlsbWorksheetMarkup.Child(Node, "is");
+            internal bool HasValue => Source.HasValue;
+            internal string ValueText => Source.ValueText;
+            internal bool HasInlineString => Source.HasInlineString;
         }
 
         private static bool TryGetErrorCode(ExcelSheet sheet, string value, int row, int column, out byte code) {
@@ -438,6 +438,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void EnsureCellTextLength(string text, int row, int column) {
             if (text.Length > 32_767) {
                 throw new NotSupportedException($"Native XLSB rewriting supports at most 32,767 characters in cell {ToAddress(row, column)}.");
+            }
+        }
+
+        private static void ReadCellPosition(ExcelSavedCell cell, uint fallbackRow, int fallbackColumn, out int row, out int column) {
+            if (cell.IsStored) {
+                row = cell.Row;
+                column = cell.Column;
+            } else {
+                ParseCellReference(cell.Reference, fallbackRow, fallbackColumn, out row, out column);
             }
         }
 

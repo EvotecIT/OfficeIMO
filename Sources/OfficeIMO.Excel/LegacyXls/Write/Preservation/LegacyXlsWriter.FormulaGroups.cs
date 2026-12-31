@@ -14,7 +14,7 @@ internal static partial class LegacyXlsWriter {
             string currentName = structure?.CurrentName(sheet.Name) ?? (structure == null ? sheet.Name : string.Empty);
             var current = document.Sheets.FirstOrDefault(item => item.Name == currentName);
             if (current == null) continue;
-            var currentCells = ExcelWorksheetScan.Cells(current.GetOrCreateSheetData())
+            var currentCells = ExcelWorksheetScan.ReadCells(current.GetOrCreateSheetData())
                 .Where(cell => cell.Reference != null).ToDictionary(cell => cell.Reference!, StringComparer.Ordinal);
             var nativeCells = new Dictionary<string, List<BiffRecord>>(StringComparer.Ordinal);
             var groups = new List<(BiffRecord Record, string Anchor)>();
@@ -38,7 +38,7 @@ internal static partial class LegacyXlsWriter {
                     if (nativeCells.TryGetValue(edit.Address, out var native)) encoding.NativeFormulaCells[(currentName, edit.Address)] = native;
                 continue;
             }
-            var cellIndex = new ExcelCellRangeIndex<KeyValuePair<string, ExcelGridCell>>(currentCells.Select(entry => {
+            var cellIndex = new ExcelCellRangeIndex<KeyValuePair<string, ExcelWorksheetScan.CellValueView>>(currentCells.Select(entry => {
                 var position = ExcelA1.ParseCellRef(entry.Key);
                 return (position.Row, position.Col, position.Row, position.Col, entry);
             }));
@@ -66,20 +66,20 @@ internal static partial class LegacyXlsWriter {
                     if (result.TryGetValue(key, out var edit) && !edit.PreserveFormula) continue;
                     if (shared || preserveArray) {
                         encoding.NativeFormulaCells[key] = shared ? ExpandNativeSharedFormula(entry.Value, group.Record) : entry.Value;
-                        if (!result.ContainsKey(key)) result.Add(key, new LegacyXlsCellEdit(currentName, entry.Key, cell.Clone(), PreserveFormula: true, PreserveStyle: true));
+                        if (!result.ContainsKey(key)) result.Add(key, new LegacyXlsCellEdit(currentName, entry.Key, cell.CopyMarkup(), PreserveFormula: true, PreserveStyle: true));
                     }
                 }
                 if (!shared && !preserveArray) {
                     // A replacement/clear of the array owner rewrites every member through the typed array encoder.
                     // Unknown arrays cannot be split into cached literals by a partial edit.
                     bool typedArray = currentCells.TryGetValue(group.Anchor, out var anchor)
-                        && anchor.CellFormula?.FormulaType == ExcelFormulaKind.Array;
+                        && anchor.Cell?.CellFormula?.FormulaType == ExcelFormulaKind.Array;
                     if (!typedArray && !sheet.ArrayFormulaRecords.Any(array => array.FirstRow == top && array.FirstColumn == left && array.FormulaTextProjected)
                         && nativeMembers.Any(entry => !result.ContainsKey((currentName, entry.Key))))
                         throw new NotSupportedException("Clear or replace the complete native array formula range before editing its members.");
                     foreach (var entry in cellIndex.Intersect(top, left, bottom, right))
                         if (!result.ContainsKey((currentName, entry.Key)))
-                            result.Add((currentName, entry.Key), new LegacyXlsCellEdit(currentName, entry.Key, (ExcelGridCell)entry.Value.Clone(), PreserveStyle: true));
+                            result.Add((currentName, entry.Key), new LegacyXlsCellEdit(currentName, entry.Key, entry.Value.CopyMarkup(), PreserveStyle: true));
                 }
             }
             foreach (var edit in sheetEdits.Where(edit => edit.PreserveFormula))
@@ -89,9 +89,11 @@ internal static partial class LegacyXlsWriter {
         // An array's followers may be existing blank/style-only cells, so a newly
         // authored owner can be the only snapshot delta. Emit its entire range.
         foreach (var sheet in document.Sheets) {
-            var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            if (!ExcelWorksheetScan.FormulaCellsBesideStoredFormulas(grid).Any(static cell => cell.CellFormula?.FormulaType == ExcelFormulaKind.Array)) continue;
+            var cells = ExcelWorksheetScan.ReadCells(grid)
                 .Where(cell => cell.Reference != null).ToDictionary(cell => cell.Reference!, StringComparer.Ordinal);
-            foreach (var owner in cells.Values.Where(cell => cell.CellFormula?.FormulaType == ExcelFormulaKind.Array)) {
+            foreach (var owner in cells.Values.Select(static cell => cell.Cell).OfType<ExcelGridCell>().Where(cell => cell.CellFormula?.FormulaType == ExcelFormulaKind.Array)) {
                 var ownerKey = (sheet.Name, owner.Reference!);
                 if (!result.TryGetValue(ownerKey, out var ownerEdit) || ownerEdit.PreserveFormula) continue;
                 string[] range = (owner.CellFormula!.Reference ?? string.Empty).Split(':');
@@ -107,7 +109,7 @@ internal static partial class LegacyXlsWriter {
                         var key = (sheet.Name, address);
                         encoding.NativeFormulaCells.Remove(key); encoding.FormulaCaches.Remove(key);
                         bool preserveStyle = !result.TryGetValue(key, out var previousEdit) || previousEdit.PreserveStyle;
-                        result[key] = new LegacyXlsCellEdit(sheet.Name, address, member.Clone(), PreserveStyle: preserveStyle);
+                        result[key] = new LegacyXlsCellEdit(sheet.Name, address, member.CopyMarkup(), PreserveStyle: preserveStyle);
                     }
                 }
             }

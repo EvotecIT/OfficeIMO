@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static bool TryGetCellRichTextRuns(
-            OfficeXmlNode cell,
+            ExcelSavedCell cell,
             LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
             out string? text,
@@ -18,13 +18,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
             reason = null;
 
-            OfficeXmlNode container = cell.Child(Spreadsheet, "is");
+            OfficeXmlNode container = cell.InlineString;
             if (container.IsNone && LegacyXlsWriter.ReadCellType(cell) == "s") {
-                container = sharedStrings.Find(ReadScalarText(cell.Child(Spreadsheet, "v")));
+                container = sharedStrings.Find(LegacyXlsWriter.ReadCellValueText(cell));
             }
 
             if (container.Child(Spreadsheet, "rPh").Exists || container.Child(Spreadsheet, "phoneticPr").Exists) {
-                string? address = LegacyXlsWriter.ReadCellReference(cell);
+                string? address = cell.Reference;
                 reason = $"phonetic cell text at {(string.IsNullOrWhiteSpace(address) ? "a worksheet cell" : address)}";
                 return false;
             }
@@ -93,10 +93,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        internal static string GetCellText(OfficeXmlNode cell, LegacyXlsWriter.SharedStringLookup sharedStrings, string? dataType, string rawValue) {
+        internal static string GetCellText(ExcelSavedCell cell, LegacyXlsWriter.SharedStringLookup sharedStrings, string? dataType, string rawValue) {
             return dataType switch {
                 "s" => sharedStrings.GetText(rawValue),
-                "inlineStr" => ReadTextContainer(cell.Child(Spreadsheet, "is")),
+                "inlineStr" when cell.StoredInlineText is string inline => Utilities.ExcelSanitizer.DecodeXString(inline),
+                "inlineStr" => ReadTextContainer(cell.InlineString),
                 "str" => Utilities.ExcelSanitizer.DecodeXString(rawValue),
                 _ => rawValue
             };

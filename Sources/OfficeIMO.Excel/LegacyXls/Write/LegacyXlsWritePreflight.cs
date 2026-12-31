@@ -210,14 +210,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void InspectWorksheetCells(ExcelSheet sheet,
             LegacyXlsWriter.SharedStringLookup sharedStrings, LegacyXlsFontTable fontTable) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode data = LegacyXlsWriter.ReadWorksheetGrid(sheet);
-            foreach (OfficeXmlNode row in data.Children(spreadsheet, "row")) {
-                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
-                    ValidateCellScalars(sheet, cell);
-                    if (!LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out string? reason)) {
-                        Omit(sheet, Codes.RichText, reason ?? "rich-text cells");
-                    }
+            foreach (ExcelSavedCell cell in ExcelSavedCell.Read(sheet.GetWorksheetGridIncludingPendingCells())) {
+                if (!cell.IsStored) ValidateCellScalars(sheet, cell.Markup);
+                if (!LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out string? reason)) {
+                    Omit(sheet, Codes.RichText, reason ?? "rich-text cells");
                 }
             }
         }
@@ -229,7 +225,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 if (scalar.NamespaceId != spreadsheet || scalar.LocalName is not ("v" or "f")) continue;
                 if (!HasUnsupportedMarkup(scalar)) continue;
                 string kind = scalar.LocalName == "v" ? "value" : "formula";
-                string address = LegacyXlsWriter.ReadCellReference(cell) ?? "an implicit cell address";
+                string address = cell.Attribute("r") ?? "an implicit cell address";
                 Omit(sheet, Codes.CellMarkup, $"child markup in the cell {kind} at {address}");
             }
 
