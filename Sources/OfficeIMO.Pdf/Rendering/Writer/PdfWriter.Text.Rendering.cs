@@ -716,7 +716,8 @@ internal static partial class PdfWriter {
                     double x2 = x1 + wSeg;
                     double y1 = baselineY - desc;
                     double y2 = baselineY + asc;
-                    AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex);
+                    AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex,
+                        afterTab: s.LeadingIsTab && s.LeadingTabLeader == PdfTabLeaderStyle.None);
                 }
                 if (s.LayoutAnchor != null) {
                     var (above, below) = GetRichLineBand(lines[li], s, runFontSize, opts);
@@ -945,7 +946,7 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void AddRichTextLinkAnnotation(System.Collections.Generic.List<LinkAnnotation> annots, LayoutResult.Page? structurePage, double x1, double y1, double x2, double y2, string? uri, string? destinationName, string? contents, int? structElementIndex) {
+    private static void AddRichTextLinkAnnotation(System.Collections.Generic.List<LinkAnnotation> annots, LayoutResult.Page? structurePage, double x1, double y1, double x2, double y2, string? uri, string? destinationName, string? contents, int? structElementIndex, bool afterTab) {
         // Optional breaks and other non-painting runs retain their logical text,
         // but have no clickable area. Do not serialize or merge empty rectangles.
         if (x2 <= x1 || y2 <= y1) { return; }
@@ -962,7 +963,7 @@ internal static partial class PdfWriter {
             bool sameLine =
                 Math.Abs(previous.Y1 - y1) <= 0.5D &&
                 Math.Abs(previous.Y2 - y2) <= 0.5D;
-            if (sameTarget && sameLine && gap >= -0.25D && gap <= 18D) {
+            if (sameTarget && sameLine && gap >= -0.25D && (gap <= 18D || afterTab)) {
                 if (structElementIndex.HasValue && previous.StructElementIndex.HasValue && structurePage != null) {
                     if (!TryMergeLinkStructureElements(structurePage, previous.StructElementIndex.Value, structElementIndex.Value)) {
                         annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = uri, DestinationName = destinationName, Contents = contents, StructElementIndex = structElementIndex });

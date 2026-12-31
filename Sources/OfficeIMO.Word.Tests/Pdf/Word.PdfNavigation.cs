@@ -94,10 +94,7 @@ public partial class Word {
         hidden.Hidden = true;
         source.AddParagraph("Anchor").AddTextBox("In a box", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText }).Paragraphs[0].Style = WordParagraphStyle.Heading1;
         source.PageSetup.Header.AddParagraph("Header heading").Style = WordParagraphStyle.Heading1;
-        WordPartXml.EditDocument(source, markup => {
-            foreach (W.SimpleField field in markup.Descendants<W.SimpleField>().Where(field => field.Instruction!.Value!.Contains("TOC"))) field.Instruction = instruction;
-            foreach (W.FieldCode code in markup.Descendants<W.FieldCode>().Where(code => code.Text.Contains("TOC"))) code.Text = instruction;
-        });
+        SetContentsInstruction(source, instruction);
 
         byte[] bytes = ReloadToPdf(source);
 
@@ -121,6 +118,67 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Contains("Cut off", PdfDocument.Load(document.ToPdf(FootnoteDiagnosticOptions()).ToBytes()).Reader.TextByPage()[0]);
     }
+
+    [Theory]
+    [InlineData(@" TOC \o ""1-2"" \h ", "1 First 2|1.1 Second 2")]
+    [InlineData(@" TOC \o ""1-2"" \h \n 2-2 ", "1 First 2|1.1 Second")]
+    [InlineData(@" TOC \o ""1-2"" \h \p "" - "" ", "1 First - 2|1.1 Second - 2")]
+    public void SaveAsPdf_GeneratedContentsPlaceNumbersByTheField(string instruction, string expected) {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        source.AddTableOfContents();
+        source.AddPageBreak();
+        WordList list = source.AddList(WordListStyle.Headings111);
+        list.AddItem("First").Style = WordParagraphStyle.Heading1;
+        list.AddItem("Second", 1).Style = WordParagraphStyle.Heading2;
+        SetContentsInstruction(source, instruction);
+
+        byte[] bytes = ReloadToPdf(source);
+
+        Assert.Equal(2, PdfInspector.Inspect(bytes).LinkAnnotations.Count(link => link.DestinationName != null));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        UglyToad.PdfPig.Content.Letter[] letters = pdf.GetPage(1).Letters.ToArray();
+        // The title of the table comes first. The dots that lead to the page number are not part of the text.
+        Assert.Equal(expected, string.Join("|", pdf.GetPage(1).GetWords().GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y)).OrderByDescending(line => line.Key).Skip(1)
+            .Select(line => string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text.Trim('.')).Where(text => text.Length > 0)))));
+        double number = letters.First(letter => letter.Value == "1").StartBaseLine.X, size = letters.First(letter => letter.Value == "1").PointSize;
+        Assert.Equal(number + 2 * size, FindRichNoteToken(letters, "First")[0].StartBaseLine.X, 1);
+    }
+
+    [Theory]
+    [InlineData(WordPdfMarkupView.Final, "Region: Europe|Kept entry")]
+    [InlineData(WordPdfMarkupView.Inline, "Region: Europe|Deleted entry|Kept entry")]
+    public void SaveAsPdf_GeneratedContentsListWhatTheViewShows(WordPdfMarkupView view, string expected) {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        source.AddTableOfContents();
+        const string field = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Region\"/><w:enabled/><w:ddList><w:result w:val=\"1\"/>" +
+            "<w:listEntry w:val=\"Asia\"/><w:listEntry w:val=\"Europe\"/></w:ddList></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMDROPDOWN </w:instrText></w:r>" +
+            "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        const string open = "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">";
+        WordPartXml.EditDocument(source, markup => {
+            W.SectionProperties? last = markup.Body!.Elements<W.SectionProperties>().LastOrDefault();
+            foreach (W.Paragraph paragraph in new[] {
+                new W.Paragraph(open + "<w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">Region: </w:t></w:r>" + field + "</w:p>"),
+                new W.Paragraph(open + "<w:r><w:t>Text</w:t></w:r><w:del w:id=\"900\" w:author=\"Editor\"><w:fldSimple w:instr=\" TC &quot;Deleted entry&quot; \"/></w:del>" +
+                    "<w:fldSimple w:instr=\" TC &quot;Kept entry&quot; \"/></w:p>") }) {
+                if (last == null) markup.Body.Append(paragraph);
+                else last.InsertBeforeSelf(paragraph);
+            }
+        });
+        SetContentsInstruction(source, @" TOC \o ""1-3"" \f \h ");
+
+        using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
+        WordPdfExportOptions options = FootnoteDiagnosticOptions();
+        options.Markup = view;
+        PdfDocumentInfo info = PdfInspector.Inspect(document.ToPdf(options).ToBytes());
+
+        Assert.Equal(expected, string.Join("|", info.LinkAnnotations.Where(link => link.DestinationName != null)
+            .Select(link => link.Contents!.Replace("Table of contents: ", string.Empty))));
+    }
+
+    private static void SetContentsInstruction(WordDocument source, string instruction) => WordPartXml.EditDocument(source, markup => {
+        foreach (W.SimpleField field in markup.Descendants<W.SimpleField>().Where(field => field.Instruction!.Value!.Contains("TOC"))) field.Instruction = instruction;
+        foreach (W.FieldCode code in markup.Descendants<W.FieldCode>().Where(code => code.Text.Contains("TOC"))) code.Text = instruction;
+    });
 
     private static byte[] ReloadToPdf(WordDocument source) {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

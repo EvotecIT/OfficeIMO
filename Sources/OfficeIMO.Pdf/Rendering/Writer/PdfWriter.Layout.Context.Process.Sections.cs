@@ -77,6 +77,7 @@ internal static partial class PdfWriter {
                     };
                 }
                 style.IndentsFromRight = tableOfContents.IsRightToLeft;
+                if (entry.Number != null) AddEntryNumberStop(style, entry.Number);
                 style.AddTabStop(global::OfficeIMO.OfficeLength.Points(1D), PdfTabAlignment.Right, options.Leader).IsFrameRightRelative = true;
                 // A mark for text that is on no page, such as that of a shape that is not drawn, has no page number.
                 bool unplaced = hasResolvedSectionPages && IsUnplacedPageMark(entry.DestinationName, sectionPageNumbers);
@@ -86,12 +87,22 @@ internal static partial class PdfWriter {
                 // Tagged output nests each entry as TOCI > Reference > (Link, page number);
                 // the dot leader is painted as a layout artifact.
                 PdfTextRun title = PdfTextRun.LinkToBookmark(entry.Title, entry.DestinationName, underline: false, contents: entry.LinkContents);
+                var runs = new List<PdfTextRun>();
+                if (entry.Number != null) {
+                    runs.Add(PdfTextRun.LinkToBookmark(entry.Number, entry.DestinationName, underline: false, contents: entry.LinkContents));
+                    runs.Add(title.WithText("\t"));
+                }
+                runs.Add(title);
+                if (!unplaced && entry.PageNumberSeparator is { } separator) {
+                    string[] parts = separator.Split('\t');
+                    for (int index = 0; index < parts.Length; index++) {
+                        if (index > 0) runs.Add(PdfTextRun.Tab(options.Leader, PdfTabAlignment.Right));
+                        if (parts[index].Length > 0) runs.Add(PdfTextRun.Create(parts[index]));
+                    }
+                    runs.Add(PdfTextRun.Create(pageText));
+                }
                 var paragraph = new RichParagraphBlock(
-                    unplaced ? new[] { title } : new[] {
-                        title,
-                        PdfTextRun.Tab(options.Leader, PdfTabAlignment.Right),
-                        PdfTextRun.Create(pageText)
-                    },
+                    runs,
                     tableOfContents.IsRightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
                     defaultColor: null,
                     style).InheritRightToLeft(tableOfContents.IsRightToLeft).AsStructure("Reference");
@@ -102,6 +113,17 @@ internal static partial class PdfWriter {
 
             if (items.Count > 0) entries.Add(new SemanticBlock("TOC", CreateTableOfContentsItems(items, 0, items.Count)));
             return entries;
+        }
+
+        // Word puts the title at the first multiple of the font size that leaves at least that size after the number, unless the entry
+        // has a stop of its own there.
+        private void AddEntryNumberStop(PdfParagraphStyle style, string number) {
+            double size = (style.FontSize ?? documentOptions.DefaultFontSize).ToPoints(), indent = style.IndentStart.ToPoints();
+            var run = PdfTextRun.Create(number, fontSize: global::OfficeIMO.OfficeLength.Points(size));
+            double end = indent + style.FirstLineIndent.ToPoints() + (MeasurePositionedText(run, documentOptions) ?? number.Length * size * 0.5D);
+            if (style.FirstLineIndent.ToPoints() < 0D && end < indent || style.TabStops.Any(stop => !stop.IsDefaultStopOrigin &&
+                stop.Alignment is not (PdfTabAlignment.Right or PdfTabAlignment.Bar) && stop.Position.ToPoints() + indent > end)) return;
+            style.AddTabStop(global::OfficeIMO.OfficeLength.Points(Math.Ceiling((end + size) / size - 0.01D) * size - indent));
         }
 
         // A deeper entry belongs to a nested TOC inside the preceding shallower entry's TOCI (ISO 32000-1, 14.8.4.3.2).

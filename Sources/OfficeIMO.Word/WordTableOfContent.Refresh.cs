@@ -100,7 +100,13 @@ namespace OfficeIMO.Word {
         /// A paragraph that a table of contents lists. The text is that of its TC field, or null for the text of the paragraph
         /// itself, which can be empty.
         /// </summary>
-        internal readonly record struct ListedParagraph(OfficeXmlNode Paragraph, string? FieldText, int Level, bool ApplyLevelRange, int PageNumber);
+        internal readonly record struct ListedParagraph(OfficeXmlNode Paragraph, OfficeXmlNode Field, string? FieldText, int Level, bool ApplyLevelRange, int PageNumber);
+
+        /// <summary>The levels whose entries show no page number, and the text between the entry and the page number of the others.</summary>
+        internal (ISet<int> LevelsWithoutPageNumber, string Separator) ReadPageNumberSwitches() {
+            string instruction = GetTocInstruction();
+            return (GetTocPageNumberSuppressedLevels(instruction), GetTocPageNumberSeparator(instruction));
+        }
 
         /// <summary>
         /// The paragraphs that this table lists by the switches of its field, in the order of its entries. Reads what a refresh
@@ -166,12 +172,12 @@ namespace OfficeIMO.Word {
                 if (scopedParagraphs != null && !scopedParagraphs.Contains(paragraph)) yield break;
 
                 if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } heading)
-                    yield return new ListedParagraph(paragraph, null, heading.Level, heading.ApplyLevelRange, pageNumber);
+                    yield return new ListedParagraph(paragraph, default, null, heading.Level, heading.ApplyLevelRange, pageNumber);
 
                 if (!sourceOptions.IncludeTocEntryFields) yield break;
-                foreach (string code in EnumerateTocEntryInstructions(paragraph)) {
+                foreach ((OfficeXmlNode field, string code) in EnumerateTocEntryInstructions(paragraph)) {
                     if (TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level))
-                        yield return new ListedParagraph(paragraph, text, level, ApplyLevelRange: false, pageNumber);
+                        yield return new ListedParagraph(paragraph, field, text, level, ApplyLevelRange: false, pageNumber);
                 }
             }
         }
@@ -215,29 +221,31 @@ namespace OfficeIMO.Word {
             return default;
         }
 
-        private static IEnumerable<string> EnumerateTocEntryInstructions(OfficeXmlNode paragraph) {
+        private static IEnumerable<(OfficeXmlNode Field, string Instruction)> EnumerateTocEntryInstructions(OfficeXmlNode paragraph) {
             const int W = TocNamespace;
             OfficeXmlNode[] content = WordFieldInventory.EnumerateFieldContent(paragraph).ToArray();
             foreach (OfficeXmlNode node in content) {
                 if (node.Is(W, "fldSimple") && node.Attribute(W, "instr") is { } instruction && IsTocEntryInstruction(instruction))
-                    yield return instruction;
+                    yield return (node, instruction);
             }
 
             List<string>? current = null;
+            OfficeXmlNode start = default;
             foreach (OfficeXmlNode node in content) {
                 if (node.Is(W, "fldChar")) {
                     string? marker = node.Attribute(W, "fldCharType");
                     if (marker == "begin") {
                         current = new List<string>();
+                        start = node;
                     } else if (marker == "end" && current != null) {
                         string instruction = string.Concat(current);
-                        if (IsTocEntryInstruction(instruction)) yield return instruction;
+                        if (IsTocEntryInstruction(instruction)) yield return (start, instruction);
                         current = null;
                     }
                 } else if (node.Is(W, "instrText")) {
                     string instruction = node.InnerText;
                     if (current != null) current.Add(instruction);
-                    else if (IsTocEntryInstruction(instruction)) yield return instruction;
+                    else if (IsTocEntryInstruction(instruction)) yield return (node, instruction);
                 }
             }
         }

@@ -29,7 +29,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode control in document.BodyNode().ModelDescendants("sdt")) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (WordTableOfContents.WrapGalleryControl(document, control) is { } contents && !ShowsNativeStoredEntries(contents))
-                    _contents[control] = contents.ReadListedParagraphs();
+                    _contents[control] = contents.ReadListedParagraphs().Where(listed => ShowsNativeRevisionMarkup || listed.Field.IsNone || !IsInsideNativeRemovedRevision(listed.Field)).ToArray();
             }
             var inContents = new HashSet<OfficeXmlNode>(_contents.Values.SelectMany(listed => listed).Select(listed => listed.Paragraph));
             foreach (OfficeXmlNode paragraph in document.BodyNode().ModelDescendants("p")) {
@@ -39,7 +39,7 @@ public static partial class WordPdfConverterExtensions {
                 int level = paragraph.Ancestor(WordXml.W, "tc").Exists ? 0 : GetNativeOutlineLevel(view);
                 if (level == 0 && !inContents.Contains(paragraph)) continue;
                 List<RunPiece> pieces = ReadRuns(document, paragraph);
-                string title = Regex.Replace(AppendNativeTextWithEquation(string.Concat(pieces.Select(piece => piece.Text)), view), "\\s+", " ").Trim();
+                string title = Regex.Replace(AppendNativeTextWithEquation(string.Concat(pieces.Select(piece => piece.FieldState ?? piece.Text)), view), "\\s+", " ").Trim();
                 int mark = AddNavigationMark();
                 foreach (RunPiece piece in pieces.Where(piece => !piece.IsBreak)) AddMark(piece.Run, GetMark(mark));
                 if (pieces.All(piece => piece.IsBreak)) AddMark(paragraph, GetMark(mark));
@@ -84,10 +84,17 @@ public static partial class WordPdfConverterExtensions {
                 GetNativeUnprojectedTargetMessage(name));
         }
 
-        private string GetTitle(WordDocument document, OfficeXmlNode paragraph, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers) {
-            string title = _listed[paragraph].Title;
-            return title.Length > 0 && markers.TryGetValue(document.ParagraphView(paragraph), out WordDocumentTraversal.ResolvedListMarker marker) &&
-                marker.Info.Ordered && !string.IsNullOrWhiteSpace(marker.Marker) ? marker.Marker.Trim() + " " + title : title;
+        private string GetTitle(WordDocument document, OfficeXmlNode paragraph, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers) =>
+            GetNumber(document, paragraph, markers, out _) is { } number ? number + " " + _listed[paragraph].Title : _listed[paragraph].Title;
+
+        // Null for a heading without a number or without text of its own.
+        private string? GetNumber(WordDocument document, OfficeXmlNode paragraph, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers,
+            out bool hasTab) {
+            hasTab = false;
+            if (_listed[paragraph].Title.Length == 0 || !markers.TryGetValue(document.ParagraphView(paragraph), out WordDocumentTraversal.ResolvedListMarker marker) ||
+                !marker.Info.Ordered || string.IsNullOrWhiteSpace(marker.Marker)) return null;
+            hasTab = marker.Info.LevelSuffix is not (WordListLevelSuffix.Space or WordListLevelSuffix.Nothing);
+            return marker.Marker.Trim();
         }
 
         /// <summary>
@@ -105,6 +112,7 @@ public static partial class WordPdfConverterExtensions {
                 foreach (WordTableOfContents.ListedParagraph listed in contents.Value) {
                     if (!_listed.TryGetValue(listed.Paragraph, out (string Title, int Mark) target)) continue;
                     string text = listed.FieldText ?? GetTitle(document, listed.Paragraph, markers);
+                    string? number = listed.FieldText == null && GetNumber(document, listed.Paragraph, markers, out bool hasTab) is { } own && hasTab ? own : null;
                     if (string.IsNullOrWhiteSpace(text)) continue;
                     if (!headingDestinations.TryGetValue(listed.Paragraph, out string? destination) && !marked.TryGetValue(listed.Paragraph, out destination)) {
                         destination = CreateNativeHeadingDestinationName(target.Title.Length > 0 ? target.Title : text, used.Count + 1, used, suffixes);
@@ -112,7 +120,7 @@ public static partial class WordPdfConverterExtensions {
                         marked.Add(listed.Paragraph, destination);
                         Navigation.AddDestination(target.Mark, destination);
                     }
-                    entries.Add(new NativeTableOfContentsEntry(text, listed.Level, destination));
+                    entries.Add(new NativeTableOfContentsEntry(text, listed.Level, destination, number));
                 }
                 result.Add(contents.Key, entries);
             }
