@@ -40,4 +40,26 @@ public sealed class LayerCompositingTests {
 
         Assert.Equal(expected.GetPixels(), actual.GetPixels());
     }
+
+    [Fact]
+    public void LayerUnderAClipThatCutsPixelsMatchesItsColumnsDrawnOneByOne() {
+        const int Width = 24, Height = 5;
+        var layer = new OfficeRasterImage(Width, Height, OfficeColor.FromRgba(200, 40, 90, 255));
+        var actual = new OfficeRasterImage(Width, Height, OfficeColor.White);
+        var expected = new OfficeRasterImage(Width, Height, OfficeColor.White);
+        var clip = new[] { new OfficePoint(4.5D, 1D), new OfficePoint(16.75D, 1D), new OfficePoint(16.75D, 4.5D), new OfficePoint(4.5D, 4.5D) };
+        var whole = new OfficeRasterCanvas(actual) { AntialiasedClipping = true };
+        using (whole.PushClipPolygon(clip)) whole.DrawAffineImage(layer, OfficeTransform.Identity);
+
+        var column = new OfficeRasterImage(1, Height, OfficeColor.FromRgba(200, 40, 90, 255));
+        var single = new OfficeRasterCanvas(expected) { AntialiasedClipping = true };
+        using (single.PushClipPolygon(clip)) {
+            for (int x = 0; x < Width; x++) single.DrawAffineImage(column, OfficeTransform.Translate(x, 0D));
+        }
+
+        // The clip covers only a part of the pixels in columns 4 and 16.
+        Assert.NotEqual(OfficeColor.White, actual.GetPixel(16, 2));
+        Assert.NotEqual(actual.GetPixel(15, 2), actual.GetPixel(16, 2));
+        Assert.Equal(expected.GetPixels(), actual.GetPixels());
+    }
 }
