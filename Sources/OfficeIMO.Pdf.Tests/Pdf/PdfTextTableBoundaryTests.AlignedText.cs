@@ -62,7 +62,8 @@ public sealed partial class PdfTextTableBoundaryTests {
         string[] numbers = { "1", "2", "2.1", "2.2", "3", "3.1", "3.2", "4" };
         for (int entry = 0; entry < names.Length; entry++) {
             string page = (entry + 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            Row(content, 700 - entry * 14, numbers[entry], dotted ? names[entry].PadRight(40, '.') + page : names[entry], dotted ? "" : page);
+            if (dotted) Row(content, 700 - entry * 14, numbers[entry], names[entry].PadRight(40, '.') + page);
+            else Row(content, 700 - entry * 14, numbers[entry] + " " + names[entry], "", page);
         }
 
         Assert.DoesNotContain(Assert.Single(Read(content.ToString())).Tables, static table => table.DetectionKind == "ruling-lattice");
