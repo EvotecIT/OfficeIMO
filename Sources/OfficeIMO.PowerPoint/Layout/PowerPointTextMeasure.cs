@@ -31,6 +31,9 @@ namespace OfficeIMO.PowerPoint {
         internal static double FamilyFactor(string family) =>
             FamilyFactors.TryGetValue(family ?? string.Empty, out double factor) ? factor : 1.0D;
 
+        /// <summary>Whether Office installs the family, so that text shows in it wherever the file is opened.</summary>
+        internal static bool IsOfficeFamily(string? family) => family != null && FamilyFactors.ContainsKey(family);
+
         /// <summary>Advance width in points of <paramref name="text" /> at <paramref name="size" /> points.</summary>
         internal static double Width(string text, double size, string family, bool bold = false, double tracking = 0D) {
             if (string.IsNullOrEmpty(text)) return 0D;

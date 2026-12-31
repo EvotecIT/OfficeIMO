@@ -12,7 +12,7 @@ namespace OfficeIMO.OpenXml.Internal {
     /// Office writes the stored drawing so that consumers without the SmartArt layout engine can draw the diagram as
     /// Office laid it out. Each format finds the parts and the frame itself and draws the group with its own shape renderer.
     /// </remarks>
-    internal sealed class OfficeSmartArtDrawing {
+    internal sealed partial class OfficeSmartArtDrawing {
         private const int MaximumShapes = 4096;
         private const int MaximumElements = 500_000;
         private const int MaximumDepth = 128;

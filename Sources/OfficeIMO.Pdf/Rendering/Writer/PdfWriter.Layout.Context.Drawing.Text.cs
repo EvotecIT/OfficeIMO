@@ -209,7 +209,9 @@ internal static partial class PdfWriter {
                 if (value.Length == 0) return;
                 var run = new PdfTextRun(value, segment.Bold, segment.Underline, ToPdfColor(segment.Color),
                     segment.Italic, segment.Strikethrough, global::OfficeIMO.OfficeLength.Points(size), ResolveDrawingTextFont(segment.FontFamily),
-                    linkUri: segment.LinkUri, linkDestinationName: segment.LinkDestinationName,
+                    // Justified text paints each space on its own, and a link needs words to stand on.
+                    linkUri: string.IsNullOrWhiteSpace(value) ? null : segment.LinkUri,
+                    linkDestinationName: string.IsNullOrWhiteSpace(value) ? null : segment.LinkDestinationName,
                     backgroundColor: ToPdfColor(segment.BackgroundColor),
                     fontFamily: segment.FontFamily, underlineStyle: segment.UnderlineStyle,
                     strikethroughStyle: segment.StrikethroughStyle, decorationColor: ToPdfColor(decorationColor))

@@ -12,6 +12,9 @@ internal sealed class RenderedType3TextTracker {
         }
     }
 
+    /// <summary>The position of the text that a glyph drawing belongs to, or null when it belongs to none.</summary>
+    internal PdfContentOrderKey? FindText(PdfContentOrderKey? drawing) => drawing?.FindPrefix(_contentOrderKeys);
+
     /// <summary>Indicates whether no Type 3 text has been rendered.</summary>
     internal bool IsEmpty => _paintOrders.Count == 0 && _contentOrderKeys.Count == 0;
 

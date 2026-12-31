@@ -16,6 +16,7 @@ public sealed partial class OfficeDrawing {
                 OfficeDrawingText renamed = text.CloneWithFont(text.Font.WithFamilyName(family));
                 renamed.PreparedShaping = text.PreparedShaping;
                 renamed.SourceElementIds = text.SourceElementIds;
+                renamed.SourcePaintOrder = text.SourcePaintOrder;
                 ReplaceElement(index, text, renamed);
             } else if (element is OfficeDrawingGroup group) {
                 group.InnerDrawing.RenameFonts(renameFace, renameRequest, cancellationToken);

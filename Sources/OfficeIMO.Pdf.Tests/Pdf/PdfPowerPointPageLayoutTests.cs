@@ -1,0 +1,204 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.PowerPoint;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+/// <summary>What a slide keeps of the page it is made from: the painting order, the pictures and shapes, and the text boxes.</summary>
+public sealed class PdfPowerPointPageLayoutTests {
+    private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> " +
+        "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [97 /afii10087 /afii10077 /afii10071] >> >> >>";
+
+    [Fact]
+    public void ObjectsStackInThePaintingOrderAndAPageWideFillBecomesTheBackground() {
+        using PowerPointDocument deck = Convert(Build(
+            "0 0.2 0.4 rg 0 0 300 200 re f 1 0 0 rg 20 20 100 100 re f q 60 0 0 60 80 80 cm /Im1 Do Q 0 1 0 rg 100 100 60 60 re f " +
+            "0 g BT /F1 14 Tf 30 60 Td (On the red square) Tj ET",
+            "/XObject << /Im1 5 0 R >>", Image));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        Assert.Equal(OfficeColor.FromRgb(0, 51, 102), slide.BackgroundColor);
+        PowerPointShape[] shapes = slide.Shapes.ToArray();
+        Assert.Equal(4, shapes.Length);
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), shapes[0].FillColor);
+        Assert.IsType<PowerPointImage>(shapes[1]);
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), shapes[2].FillColor);
+        Assert.Equal("On the red square", Assert.IsType<PowerPointTextBox>(shapes[3]).Text);
+    }
+
+    [Fact]
+    public void ATurnedPictureKeepsItsSizeCentreAndAngle() {
+        // 80 x 40 points, turned 30 degrees to the left around its lower left corner.
+        using PowerPointDocument deck = Convert(Build("q 69.282 40 -20 34.641 100 50 cm /Im1 Do Q", "/XObject << /Im1 5 0 R >>", Image));
+
+        PowerPointImage picture = Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
+        Assert.Equal(80D, picture.Width.ToPoints(), 1);
+        Assert.Equal(40D, picture.Height.ToPoints(), 1);
+        Assert.Equal(330D, ((picture.Rotation ?? 0D) + 360D) % 360D, 1);
+        Assert.Equal(100D + (69.282D - 20D) / 2D, picture.Left.ToPoints() + 40D, 1);
+        Assert.Equal(200D - 50D - (40D + 34.641D) / 2D, picture.Top.ToPoints() + 20D, 1);
+    }
+
+    [Fact]
+    public void ContentWithoutAnEditableFormIsKeptAsATransparentPictureInItsPlace() {
+        PdfDocument source = PdfDocument.Load(Build("1 0 0 rg 0 0 300 100 re f q /GS1 gs 0 0 1 rg 40 40 200 120 re f Q",
+            "/ExtGState << /GS1 << /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 5 0 R >> >> >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /S1 << /ShadingType 2 /ColorSpace /DeviceGray /Coords [40 0 240 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> /Extend [true true] >> >> >>", "/S1 sh")));
+        PdfPowerPointConversionResult result = source.ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());
+        using PowerPointDocument deck = result.Value;
+
+        PowerPointImage picture = Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointImage>());
+        Assert.Contains(result.Report.Warnings, static warning => warning.Code == "pdf-vector-figure-rasterized");
+        OfficeRasterImage pixels = OfficeRasterImageDecoder.Decode(picture.ToBytes());
+        Assert.InRange(picture.Width.ToPoints(), 180D, 202D);
+        Assert.InRange(pixels.GetPixel(pixels.Width / 10, pixels.Height / 2).A, 1, 80);
+        Assert.InRange(pixels.GetPixel(pixels.Width * 9 / 10, pixels.Height / 2).A, 180, 255);
+    }
+
+    [Fact]
+    public void LettersDrawnAsShapesInNestedFormsComeOnceAndLeaveTheDrawingWhole() {
+        // The orders of drawings this deep in forms are too close together to tell letters and shapes apart.
+        string[] forms = Enumerable.Range(0, 4).Select(level => Stream(
+            "/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Resources << " + (level < 3
+                ? "/XObject << /Fm " + (6 + level).ToString(CultureInfo.InvariantCulture) + " 0 R >>"
+                : "/Font << /T3 << /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 65 /LastChar 66 /Widths [800 800] " +
+                  "/Encoding << /Type /Encoding /Differences [65 /A /B] >> /CharProcs << /A 9 0 R /B 9 0 R >> /ToUnicode 10 0 R >> >>") + " >>",
+            level < 3 ? "/Fm Do" : "0 0 1 rg 20 20 30 60 re f BT /T3 20 Tf 60 100 Td (AB) Tj ET 0 0 1 rg 70 20 30 40 re f 120 20 30 50 re f")).ToArray();
+        using PowerPointDocument deck = Convert(Build("/Fm Do", "/XObject << /Fm 5 0 R >>", forms.Concat(new[] {
+            Stream(string.Empty, "800 0 0 0 700 700 d1 0 0 700 700 re f"),
+            Stream(string.Empty, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <41> <0041> <42> <0042> endbfchar endcmap end end")
+        }).ToArray()));
+
+        PowerPointShape[] shapes = Assert.Single(deck.Slides).Shapes.ToArray();
+        Assert.Equal("AB", Assert.Single(shapes.OfType<PowerPointTextBox>(), static box => box.Text.Length > 0).Text);
+        Assert.Equal(3, shapes.Count(static shape => shape.FillColor == OfficeColor.FromRgb(0, 0, 255)));
+        Assert.Equal(4, shapes.Length);
+    }
+
+    [Fact]
+    public void ParagraphsOfAColumnShareOneTextBoxThatShrinksInsteadOfRunningOver() {
+        string[] left = {
+            "Paragraphs that follow each other in a", "column belong to one text box, so that the", "second moves down with the first one.",
+            "Here the font of the page is much narrow-", "er than the one that the slide shows, and", "all of this text needs more lines there."
+        };
+        string[] right = { "The next column is narrower, has its own", "box and starts beside the first one, not in", "the middle of its sentences." };
+        var content = new StringBuilder("0 g BT /F1 10 Tf 70 Tz ");
+        for (int index = 0; index < left.Length; index++) content.Append(FormattableString.Invariant($"1 0 0 1 20 {170 - index * 12 - (index > 2 ? 8 : 0)} Tm ({left[index]}) Tj "));
+        for (int index = 0; index < right.Length; index++) content.Append(FormattableString.Invariant($"1 0 0 1 165 {170 - index * 12} Tm ({right[index]}) Tj "));
+        using PowerPointDocument deck = Convert(Build(content.Append("ET").ToString(), string.Empty));
+
+        PowerPointTextBox[] boxes = Assert.Single(deck.Slides).TextBoxes.ToArray();
+        Assert.True(boxes.Length == 2, string.Join(" | ", boxes.Select(static box => box.Text)));
+        Assert.Equal(2, boxes[0].Paragraphs.Count());
+        Assert.Contains("much narrower than", boxes[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("The next column is narrower, has its own box and starts", boxes[1].Text, StringComparison.Ordinal);
+        Assert.InRange(boxes[0].TextAutoFitOptions?.FontScalePercent ?? 100D, 40D, 99D);
+    }
+
+    [Fact]
+    public void EveryWordOfThePageComesOnceAlsoWhereNoTableCanBeTold() {
+        // A header with four stacked columns below it, text cut a little by its clip, Cyrillic letters known by glyph name, and struck text.
+        string[] names = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot" };
+        var content = new StringBuilder("0 g BT /F1 9 Tf ");
+        var expected = new List<string>();
+        void Write(string text, double x, double y) {
+            content.Append(FormattableString.Invariant($"1 0 0 1 {x} {y} Tm ({text}) Tj "));
+            expected.AddRange(text.Split(' '));
+        }
+        string[] heads = { "Model", "Left", "Middle", "Right" };
+        for (int column = 0; column < heads.Length; column++) Write(heads[column], 20 + column * 65, 180);
+        for (int row = 0; row < names.Length; row++) {
+            Write(names[row], 20, 166 - row * 10);
+            for (int column = 1; column < heads.Length; column++) Write((column * 100 + row).ToString(CultureInfo.InvariantCulture) + ".5", 20 + column * 65, 166 - row * 10);
+        }
+        content.Append("ET q 20 78.5 200 9 re W n BT /F1 9 Tf ");
+        Write("Registration closes on Friday", 20, 80);
+        content.Append("ET Q BT /F1 9 Tf ");
+        Write("Cancelled meeting", 20, 60);
+        content.Append("/F2 9 Tf 1 0 0 1 20 40 Tm (abc) Tj ET 20 62.4 76 0.6 re f");
+        expected.Add("\u0445\u043B\u0451");
+        using PowerPointDocument deck = Convert(Build(content.ToString(), string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox[] boxes = slide.TextBoxes.ToArray();
+        IEnumerable<string> cells = slide.Tables.SelectMany(static table => Enumerable.Range(0, table.RowCount * table.ColumnCount)
+            .Select(index => table.GetCell(index / table.ColumnCount, index % table.ColumnCount).Text));
+        string[] words = boxes.Select(static box => box.Text).Concat(cells).SelectMany(static text => text.Split(new[] { ' ', '\n', '\r', '\v' }, StringSplitOptions.RemoveEmptyEntries)).ToArray();
+        Assert.Equal(expected.OrderBy(static word => word, StringComparer.Ordinal), words.OrderBy(static word => word, StringComparer.Ordinal));
+        PowerPointTextBox struck = Assert.Single(boxes, static box => box.Text == "Cancelled meeting");
+        Assert.All(struck.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.True(run.Strikethrough));
+    }
+
+    [Fact]
+    public void TurnedTextStaysOnItsBaselineAndALineInAnotherColourStaysALine() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 0 1 -1 0 100 50 Tm (Axis title) Tj 1 0 0 1 150 100 Tm (Linked words) Tj ET 1 0 0 rg 150 97 58 1 re f", string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox axis = Assert.Single(slide.TextBoxes, static box => box.Text == "Axis title");
+        Assert.InRange(axis.Left.ToPoints() + axis.Width.ToPoints() / 2D, 94D, 98.5D);
+        Assert.InRange(axis.Top.ToPoints() + axis.Height.ToPoints() / 2D + axis.Width.ToPoints() / 2D, 149D, 151D);
+        PowerPointTextBox words = Assert.Single(slide.TextBoxes, static box => box.Text == "Linked words");
+        Assert.All(words.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
+        Assert.Contains(slide.Shapes, static shape => shape.FillColor == OfficeColor.FromRgb(255, 0, 0) || shape.StrokeColor == OfficeColor.FromRgb(255, 0, 0));
+    }
+
+    [Fact]
+    public void OnlyTheUnderlinedLineOfAParagraphIsUnderlinedAndALineOutsideItsClipIsLeftOut() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 150 Tm (This first line of the text is underlined) Tj 1 0 0 1 20 138 Tm (and the second line of it is not marked) Tj ET " +
+            "20 148 162.3 0.6 re f 20 153 162.3 0.6 re f q 100 0 100 100 re W n 0 G 1 w 0 50 m 100 50 l S Q", string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextRun[] runs = slide.TextBoxes.SelectMany(static box => box.Paragraphs).SelectMany(static paragraph => paragraph.Runs).ToArray();
+        Assert.Equal("This first line of the text is underlined", string.Concat(runs.Where(static run => run.Underline).Select(static run => run.Text)).Trim());
+        Assert.All(runs, static run => Assert.Equal(run.Underline, run.Strikethrough));
+        Assert.Contains("second line of it is not marked", string.Concat(runs.Where(static run => !run.Underline).Select(static run => run.Text)), StringComparison.Ordinal);
+        Assert.All(slide.Shapes, static shape => Assert.IsType<PowerPointTextBox>(shape));
+    }
+
+    [Theory]
+    [InlineData("/Fm1 Do", "/Group << /S /Transparency /I true /CS /DeviceGray >>")]
+    [InlineData("/GS1 gs /Fm1 Do", "")]
+    public void AnImageInsideAGroupOrABlendedPageComesOnceBelowTheTextAfterIt(string content, string group) {
+        using PowerPointDocument deck = Convert(Build("q " + content + " Q 0 g BT /F1 14 Tf 60 70 Td (Caption) Tj ET",
+            "/XObject << /Fm1 6 0 R >> /ExtGState << /GS1 << /Type /ExtGState /BM /Multiply >> >>",
+            Image, Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] " + group + " /Resources << /XObject << /Im1 5 0 R >> >>", "q 100 0 0 60 50 50 cm /Im1 Do Q")));
+
+        PowerPointShape[] shapes = Assert.Single(deck.Slides).Shapes.ToArray();
+        Assert.Equal(2, shapes.Length);
+        Assert.IsType<PowerPointImage>(shapes[0]);
+        Assert.Equal("Caption", Assert.IsType<PowerPointTextBox>(shapes[1]).Text);
+    }
+
+    [Fact]
+    public void ImagesInAHalfTransparentGroupArePartOfItsPictureOnly() {
+        using PowerPointDocument deck = Convert(Build("/GS1 gs /Fm1 Do", "/XObject << /Fm1 6 0 R >> /ExtGState << /GS1 << /Type /ExtGState /ca 0.5 >> >>",
+            Image, Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Group << /S /Transparency /I true /CS /DeviceGray >> /Resources << /XObject << /Im1 5 0 R >> >>",
+                "q 100 0 0 60 50 50 cm /Im1 Do Q q 100 0 0 60 80 70 cm /Im1 Do Q")));
+
+        Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
+    }
+
+    private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
+
+    private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;
+
+    private static string Stream(string entries, string data) =>
+        "<< " + entries + " /Length " + data.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + data + "\nendstream";
+
+    /// <summary>One page of 300 x 200 points. The given objects are numbered from 5.</summary>
+    private static byte[] Build(string content, string resources, params string[] objects) {
+        string[] all = new[] {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << " + Fonts + " " + resources + " >> >>",
+            Stream(string.Empty, content)
+        }.Concat(objects).ToArray();
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        for (int index = 0; index < all.Length; index++) pdf.Append(index + 1).Append(" 0 obj\n").Append(all[index]).Append("\nendobj\n");
+        return Encoding.ASCII.GetBytes(pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(all.Length + 1).Append(" >>\n%%EOF\n").ToString());
+    }
+}

@@ -954,6 +954,11 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
             grid.Add(row);
         }
+        // Some producers tag every row as a header; only the first one can then name the columns. Two rows that the table
+        // declares as its head are a real one, whose body is empty.
+        if (grid.Count > (rows.TrueForAll(static row => row.IsHeader) ? 2 : 1) && grid.TrueForAll(static row => row.IsHeader)) {
+            foreach (TaggedGridRow row in grid.Skip(1)) row.IsHeader = false;
+        }
         return null;
     }
 

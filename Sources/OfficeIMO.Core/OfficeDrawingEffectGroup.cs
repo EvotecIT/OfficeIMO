@@ -44,6 +44,8 @@ public sealed class OfficeDrawingEffectGroup : OfficeDrawingElement {
         IsSvgMarkerPaint = source.IsSvgMarkerPaint;
         HasCompleteLocalPaintBounds = source.HasCompleteLocalPaintBounds;
         SourceElementIds = source.SourceElementIds;
+        SourcePaintOrder = source.SourcePaintOrder;
+        SourceTextKey = source.SourceTextKey;
     }
 
     /// <summary>The same group at another placement, for a drawing with <see cref="OfficeDrawing.SharesNestedContent"/>.</summary>

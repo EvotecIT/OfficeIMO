@@ -71,6 +71,15 @@ internal static partial class PowerPointSlideImageRenderer {
         return changed;
     }
 
+    /// <summary>The height in points that PowerPoint shows a table with, once its rows have grown to their text.</summary>
+    internal static double MeasureShownTableHeight(PowerPointTable table) {
+        double[] rowHeights = CreateTableRowHeights(table, table.Height.ToPoints());
+        OfficeXmlNode colors = table.OwnerSlide == null ? default : GetSlideColorScheme(table.OwnerSlide);
+        GrowRowsToText(table, CreateTableColumnWidths(table, table.Width.ToPoints()), rowHeights, ResolveTableStyleElement(table),
+            PowerPointShapeBoundsMapping.Identity, colors, MeasureForFitting);
+        return rowHeights.Sum();
+    }
+
     private static bool TryValidateTableRasterLimits(
         PowerPointTable table, out string? reason) {
         long cellCount = checked((long)table.RowCount * table.ColumnCount);

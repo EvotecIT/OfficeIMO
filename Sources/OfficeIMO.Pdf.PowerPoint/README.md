@@ -40,7 +40,11 @@ foreach (OfficeDiagnostic finding in visualReport.Diagnostics) {
 
 This is a new semantic projection, not recovery of the original slide deck. Original charts, groups, themes, animations, notes, and authoring intent cannot be recovered reliably from arbitrary PDFs; omissions and simplifications remain explicit warnings. `OfficeConversionReport.HasLoss` and `ThrowIfLoss()` use typed approximation, omission, and failure evidence. Editable-content and visual-page modes therefore report their inherent reconstruction or non-editability instead of claiming lossless conversion.
 
-The default editable mode writes the slide's one largest heading as its title, joins the lines of a wrapped paragraph in one text box, turns recognized bullets and numbers into native PowerPoint lists, and carries `http`, `https` and `mailto` links and links between imported pages onto the text. Lines it cannot group safely, such as rotated text, stay in text boxes of their own.
+The default editable mode writes the slide's one largest heading as its title, puts the paragraphs of a column into one text box, turns recognized bullets and numbers into native PowerPoint lists, and carries `http`, `https` and `mailto` links and links between imported pages onto the text. Lines it cannot group safely stay in text boxes of their own. Text that needs more room than on the page, because its font is replaced by a wider one, shrinks to fit its box.
+
+Text, pictures and shapes are stacked in the order the page paints them, and a picture or fill behind the whole page stays behind everything else. Pictures keep their crop, round outline and rotation, and paths become freeform shapes with their fill, line and opacity. Drawn content that PowerPoint has no editable form for, such as a gradient with a soft mask, is kept as a transparent picture in its place, and the report counts these as `pdf-vector-figure-rasterized`. Text whose letters the PDF doesn't name, such as some chart labels, stays visible in such a picture and counts as `pdf-text-not-reconstructed`.
+
+A table becomes a PowerPoint table when its rows and columns are certain and it fits its place on the page. Otherwise its text is placed line by line as on the page, and the report says so as `pdf-table-placed-as-text`. A thin line drawn under or through text becomes underlined or struck text.
 
 Slides take the size of the first PDF page, and with it the original font sizes, when that page fits PowerPoint's 1 to 56 inch range. Set `KeepSourcePageSize = false` to scale them so the longer side is 10 inches:
 

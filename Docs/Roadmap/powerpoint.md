@@ -4,7 +4,7 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 
 ## PDF and image export
 
-- **SmartArt**: Lay out diagrams from other programs by the layout definition in the file when it has no current stored drawing. Only the layouts that OfficeIMO writes are laid out today.
+- **SmartArt**: Follow the layout definitions of hierarchies, organization charts and pyramids, and definitions with pictures, when a diagram has no current stored drawing. Take text colors that Office leaves out of a stored drawing from the color definition.
 - **Reflections, depth and bevel materials**: Draw the reflections, compound lines, depth and turned views of shapes, and bevels of metal, plastic and other materials or under other lights, which are reported today, checked against PowerPoint-produced pages.
 - **Text effects**: Draw the gradients and reflections of letters, and curved text, which are reported today, and check the outlines, shadows and glows of letters against PowerPoint-produced pages.
 - **PPT and PPTX side by side**: Save the same decks from PowerPoint as PPT and PPTX and compare page count, text and pages, because the test decks have no such pairs yet.
@@ -13,4 +13,4 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 
 ## OpenDocument conversion
 
-- **PowerPoint and ODP**: Carry over more fields, notes formatting, master layout, advanced shapes, media and animation timing. Check with files from several producers, and report every loss under strict conversion.
+- **PowerPoint and ODP**: Write bullets, numbering, paragraph spacing and indents, and text that shrinks to fit its box. Carry over more fields, notes formatting, master layout, advanced shapes, media and animation timing. Check with files from several producers, and report every loss under strict conversion.
