@@ -43,8 +43,13 @@ namespace OfficeIMO.Word {
         /// <summary>The pieces a bracket in this one offers when it is wider than its line, none when it stays whole.</summary>
         internal IReadOnlyList<WordEquationLayoutPiece> GetParts() => _parts();
 
+        /// <summary>The piece with another text, which its first part takes over when it is split.</summary>
         internal WordEquationLayoutPiece WithText(string text) =>
-            new WordEquationLayoutPiece(Expression, text, StartsLine, StartsRelation, HasManualBreak, IsAlignmentPoint, LineStart, _parts) { ClosingBracket = ClosingBracket };
+            new WordEquationLayoutPiece(Expression, text, StartsLine, StartsRelation, HasManualBreak, IsAlignmentPoint, LineStart,
+                () => WithTextOnTheFirst(_parts(), text)) { ClosingBracket = ClosingBracket };
+
+        internal static IReadOnlyList<WordEquationLayoutPiece> WithTextOnTheFirst(IReadOnlyList<WordEquationLayoutPiece> pieces, string text) =>
+            pieces.Select((piece, index) => piece.WithText(index == 0 ? text : string.Empty)).ToArray();
     }
 
     // How Word sets OMML on the page: letter shapes, spacing around operators, limits and hidden parts.

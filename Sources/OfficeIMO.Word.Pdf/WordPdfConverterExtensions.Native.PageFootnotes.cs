@@ -274,7 +274,7 @@ public static partial class WordPdfConverterExtensions {
         if (recordDiagnostics)
             foreach (OfficeXmlNode source in note.ModelDescendants("p"))
                 RecordNativeParagraphBarTabDiagnostics(section._document.ParagraphView(source), options, "note paragraph");
-        if (recordDiagnostics) RecordNativeDeferredEquations(section._document, note.ModelDescendants("p"), defaults, fonts);
+        if (recordDiagnostics) RecordNativeDeferredEquations(section._document, note.ModelDescendants("p"), section, options, defaults, fonts);
         return true;
     }
 

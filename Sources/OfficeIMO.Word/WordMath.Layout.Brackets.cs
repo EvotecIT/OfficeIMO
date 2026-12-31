@@ -17,29 +17,29 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>The parts of a piece that may stand on lines of their own when the piece is wider than its line; empty when it has none.</summary>
-        private static IReadOnlyList<WordEquationLayoutPiece> SplitPiece(MathItem[] items, string text, bool display, BreakLevel level) {
+        private static IReadOnlyList<WordEquationLayoutPiece> SplitPiece(MathItem[] items, string text, bool display, BreakLevel level, bool startsLine) {
             for (; level < BreakLevel.Anywhere; level++) {
                 BreakLevel next = level + 1;
-                List<WordEquationLayoutPiece> parts = CollectPieces(new[] { Expand(items, next == BreakLevel.Anywhere) }, display, next);
+                List<WordEquationLayoutPiece> parts = CollectPieces(new[] { Expand(items, next == BreakLevel.Anywhere) }, display, next, startsLine);
                 if (parts.Count < 2) continue;
                 if (string.Equals(string.Concat(parts.Select(part => part.Text)), text, StringComparison.Ordinal)) return parts;
                 // Text that does not split along the parts stays whole on the first one.
-                return parts.Select((part, index) => part.WithText(index == 0 ? text : string.Empty)).ToArray();
+                return WordEquationLayoutPiece.WithTextOnTheFirst(parts, text);
             }
             return Array.Empty<WordEquationLayoutPiece>();
         }
 
         // Splits items at the operators of a level: before them in a display equation, after them in a line of text.
-        private static List<WordEquationLayoutPiece> CollectPieces(IEnumerable<IEnumerable<MathItem>> equations, bool display, BreakLevel level) {
+        private static List<WordEquationLayoutPiece> CollectPieces(IEnumerable<IEnumerable<MathItem>> equations, bool display, BreakLevel level,
+            bool startsLine = false) {
             var pieces = new List<WordEquationLayoutPiece>();
             var current = new List<MathItem>();
-            bool startsLine = false;
             foreach (IEnumerable<MathItem> items in equations) {
                 int depth = 0;
                 foreach (MathItem item in items) {
                     if (item.Atom == MathAtom.Break) {
                         Flush();
-                        startsLine = pieces.Count > 0;
+                        startsLine |= pieces.Count > 0;
                         continue;
                     }
                     bool breaks = IsOperator(item) && (depth == 0 || level > BreakLevel.Outside);
@@ -69,9 +69,10 @@ namespace OfficeIMO.Word {
                     first.Expression = opening;
                 }
                 string text = string.Concat(content.Select(item => item.Text));
+                bool opensLine = startsLine;
                 pieces.Add(new WordEquationLayoutPiece(piece, text, startsLine, first.Atom == MathAtom.Relation,
                     IsOperator(first) && first.HasManualBreak, IsOperator(first) && first.IsAlignmentPoint, lineStart,
-                    () => SplitPiece(content, text, display, level)) {
+                    () => SplitPiece(content, text, display, level, opensLine)) {
                     ClosingBracket = level > BreakLevel.Outside && content[content.Length - 1] is { Atom: MathAtom.Closing } closing ? closing.Expression : null
                 });
                 startsLine = false;

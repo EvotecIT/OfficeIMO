@@ -69,6 +69,41 @@ public partial class Word {
         Assert.True(page.Letters.First(letter => letter.Value == "t").Location.X >= link.Rectangle.Right - 0.5D);
     }
 
+    [Fact]
+    public void SaveAsPdf_TwoEquationsWithTheSameLinkAreTwoLinks() {
+        const string link = "<w:hyperlink w:anchor=\"target\"><m:oMath><m:r><m:t>a+b</m:t></m:r></m:oMath></w:hyperlink>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + link + "<w:r><w:t>.</w:t></w:r>" + link + "</w:p>" +
+            "<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:r><w:t>Target</w:t></w:r><w:bookmarkEnd w:id=\"1\"/></w:p>");
+
+        using PdfPigDocument? pdf = ExportEquationStory(document);
+        if (pdf == null) return;
+        UglyToad.PdfPig.Content.Page page = pdf.GetPage(1);
+        var links = page.GetAnnotations().OrderBy(item => item.Rectangle.Left).ToList();
+        Assert.Equal(2, links.Count);
+        UglyToad.PdfPig.Content.Letter dot = page.Letters.Single(letter => letter.Value == ".");
+        Assert.InRange((dot.StartBaseLine.X + dot.EndBaseLine.X) / 2D, links[0].Rectangle.Right, links[1].Rectangle.Left);
+    }
+
+    // One run may hold the end of a page number field, a line break and more text; a field may also store no result.
+    [Theory]
+    [InlineData("<w:r><w:br/></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText> PAGE </w:instrText><w:fldChar w:fldCharType=\"separate\"/><w:t>7</w:t><w:fldChar w:fldCharType=\"end\"/><w:br/><w:t>Suffix</w:t></w:r>")]
+    [InlineData("<w:r><w:br/></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText> PAGE </w:instrText><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:br/><w:t>Suffix</w:t></w:r>")]
+    public void SaveAsPdf_AFieldBesideAnEquationKeepsTheBreaksAroundIt(string field) {
+        using WordDocument document = LoadImportedLayoutDocument("<w:p><w:r><w:t>Body</w:t></w:r></w:p>", "<w:pgSz w:w=\"12240\" w:h=\"15840\"/>" + ImportedLayoutPageMargins,
+            "<w:ftr " + SilentOmissionNamespaces + " xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><w:p>" + TypesetFraction + field + "</w:p><w:p><w:r><w:t>End</w:t></w:r></w:p></w:ftr>");
+
+        using PdfPigDocument? pdf = ExportEquationStory(document);
+        if (pdf == null) return;
+        UglyToad.PdfPig.Content.Page page = Assert.Single(pdf.GetPages());
+        double Baseline(string value) => page.Letters.Single(letter => letter.Value == value).StartBaseLine.Y;
+        Assert.DoesNotContain(page.Letters, letter => letter.Value == "7");
+        double number = Baseline("1"), suffix = Baseline("S"), end = Baseline("E");
+        Assert.True(number - suffix > 5D);
+        // Three single lines follow each other: a repeated break would leave one empty.
+        Assert.InRange(suffix - end, 5D, (number - suffix) * 1.8D);
+        Assert.InRange(number - suffix, 5D, 25D);
+    }
+
     /// <summary>The exported document, or null on a host without a mathematical font, where the linear text stays and is reported.</summary>
     private static PdfPigDocument? ExportEquationStory(WordDocument document) {
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);

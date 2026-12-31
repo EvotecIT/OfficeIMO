@@ -413,7 +413,7 @@ public static partial class WordPdfConverterExtensions {
                     RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options, "header/footer paragraph");
             }
         }
-        if (story != null && !geometryOnly) RecordNativeDeferredEquations(story.Document, EnumerateNativeRunningStoryParagraphs(story), defaults, fontMap);
+        if (story != null && !geometryOnly) RecordNativeDeferredEquations(story.Document, EnumerateNativeRunningStoryParagraphs(story), section, options, defaults, fontMap);
         // A text-free source footer owns blank geometry; its generated number
         // keeps the established text projection and physical margin. Missing
         // variants have no native story and must not acquire an exclusion.

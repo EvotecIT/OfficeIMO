@@ -146,17 +146,28 @@ namespace OfficeIMO.Word.Pdf {
         /// Sets the equations of a header, a footer or a note once in advance: such a story is laid out while the PDF is written,
         /// after the equations left as text are reported.
         /// </summary>
-        private static void RecordNativeDeferredEquations(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+        private static void RecordNativeDeferredEquations(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs, WordSection section, WordPdfExportOptions? options,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             if (nativeFontMap.MathFonts == null) return;
             foreach (OfficeXmlNode source in paragraphs) {
                 if (!source.HasDescendant(WordXml.M, "oMath")) continue;
                 WordParagraph paragraph = document.ParagraphView(source);
+                if (WritesNativeEquationsAsText(paragraph, section, options)) continue;
                 foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
                     if (segment.EquationElement.IsNone || nativeFontMap.DrawnEquations.Contains(segment.EquationElement)) continue;
                     TryCreateNativeEquationRuns(segment, CreateNativeEquationSegmentRun(segment, paragraph), paragraph, NativeTableRunStyleDefaults.Empty,
                         nativeDefaults, nativeFontMap, out _);
                 }
             }
+        }
+
+        // A paragraph with text boxes between its words writes its equations as text, except in a table cell and beside groups that are drawn whole.
+        private static bool WritesNativeEquationsAsText(WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
+            OfficeXmlNode source = paragraph.Node();
+            if (!source.HasDescendant(WordXml.W, "txbxContent")) return false;
+            OfficeXmlNode owner = source.Ancestors().FirstOrDefault(node => node.IsW("tc") || node.IsW("txbxContent"));
+            return !owner.IsW("tc") && GetNativeVisibleTextBoxes(paragraph, GetNativeRuns(paragraph)).Count > 0 &&
+                (owner.IsW("txbxContent") || !DrawsNativeRunningGroupTextBoxes(GetNativePageSize(section, options), paragraph, section, options));
         }
 
         private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent) {

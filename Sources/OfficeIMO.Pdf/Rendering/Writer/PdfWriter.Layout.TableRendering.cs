@@ -150,7 +150,7 @@ internal static partial class PdfWriter {
     }
 
     private static void AddImageLinkAnnotation(List<LinkAnnotation> annotations, PageImage pageImage, string? linkUri,
-        string? linkContents, TableCellContentFrame? clipFrame = null, string? destinationName = null) {
+        string? linkContents, TableCellContentFrame? clipFrame = null, string? destinationName = null, PdfInlineEquation? equation = null) {
         if (string.IsNullOrEmpty(linkUri) && string.IsNullOrEmpty(destinationName)) {
             return;
         }
@@ -165,7 +165,7 @@ internal static partial class PdfWriter {
         if (x2 <= x1 || y2 <= y1) return;
 
         // The parts of an equation that stand side by side are one link.
-        if (pageImage.EquationText != null && annotations.Count > 0 && annotations[annotations.Count - 1] is { LinkedImage.EquationText: not null } previous &&
+        if (equation != null && annotations.Count > 0 && annotations[annotations.Count - 1] is { } previous && ReferenceEquals(previous.EquationSource, equation) &&
             previous.Uri == linkUri && previous.DestinationName == destinationName && previous.Contents == linkContents &&
             x1 >= previous.X1 && x1 - previous.X2 <= 18D && y1 < previous.Y2 && y2 > previous.Y1) {
             previous.X2 = Math.Max(previous.X2, x2);
@@ -174,7 +174,7 @@ internal static partial class PdfWriter {
             return;
         }
 
-        annotations.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = linkUri, DestinationName = destinationName, Contents = linkContents, LinkedImage = pageImage });
+        annotations.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = linkUri, DestinationName = destinationName, Contents = linkContents, LinkedImage = pageImage, EquationSource = equation });
     }
 
     // True when slicing would copy every list unchanged: all lines from the first, with one entry per line in each list.
