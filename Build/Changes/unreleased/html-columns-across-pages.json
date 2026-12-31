@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 5255,
+  "pr": 5265,
   "packages": [
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
