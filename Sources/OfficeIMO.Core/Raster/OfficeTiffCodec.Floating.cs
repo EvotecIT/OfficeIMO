@@ -29,10 +29,7 @@ internal static partial class OfficeTiffCodec {
             if (colorComponents != null) {
                 colorComponents[0] = c; colorComponents[1] = m; colorComponents[2] = y; colorComponents[3] = k;
             }
-            int black = QuantizeFloatingComponent(k, scale);
-            red = scale - Math.Min(scale, QuantizeFloatingComponent(c, scale) + black);
-            green = scale - Math.Min(scale, QuantizeFloatingComponent(m, scale) + black);
-            blue = scale - Math.Min(scale, QuantizeFloatingComponent(y, scale) + black);
+            ProjectInks(c, m, y, k, scale, out red, out green, out blue);
         }
     }
 

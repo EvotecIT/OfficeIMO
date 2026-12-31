@@ -14,6 +14,7 @@ public static class OfficeColorSpaceConverter {
         0, 173, 239,  0, 15, 36,  0, 166, 80,  0, 19, 0,
         46, 49, 146,  0, 0, 2,  54, 54, 57,  0, 0, 0
     };
+    private static readonly double[] ProcessTerms = CreateProcessTerms();
 
     /// <summary>Converts normalized subtractive device components to sRGB.</summary>
     /// <remarks>
@@ -32,19 +33,31 @@ public static class OfficeColorSpaceConverter {
         red = ToByte(r / 255D); green = ToByte(g / 255D); blue = ToByte(b / 255D);
     }
 
-    private static void CmykToRgb(double c, double m, double y, double k, out double red, out double green, out double blue) {
-        red = green = blue = 0D;
-        for (int solid = 0, inks = 0; inks < 8; inks++) {
-            double weight = ((inks & 4) != 0 ? c : 1D - c) * ((inks & 2) != 0 ? m : 1D - m) * ((inks & 1) != 0 ? y : 1D - y);
-            double unprinted = weight * (1D - k), printed = weight * k;
-            red += unprinted * ProcessSolids[solid];
-            green += unprinted * ProcessSolids[solid + 1];
-            blue += unprinted * ProcessSolids[solid + 2];
-            red += printed * ProcessSolids[solid + 3];
-            green += printed * ProcessSolids[solid + 4];
-            blue += printed * ProcessSolids[solid + 5];
-            solid += 6;
+    /// <summary>Converts components from 0 to 1 with <see cref="FromCmyk(double, double, double, double)"/> to sRGB from 0 to 255 without rounding.</summary>
+    internal static void CmykToRgb(double c, double m, double y, double k, out double red, out double green, out double blue) {
+        double[] terms = ProcessTerms;
+        double my = m * y, cy = c * y, cm = c * m, cmy = cm * y;
+        red = Channel(0); green = Channel(16); blue = Channel(32);
+
+        double Channel(int at) {
+            ReadOnlySpan<double> t = terms.AsSpan(at, 16);
+            return t[0] + t[2] * y + t[4] * m + t[6] * my + t[8] * c + t[10] * cy + t[12] * cm + t[14] * cmy +
+                k * (t[1] + t[3] * y + t[5] * m + t[7] * my + t[9] * c + t[11] * cy + t[13] * cm + t[15] * cmy);
         }
+    }
+
+    // Interpolating between the solids is a polynomial of the inks. Each term is the change that a set of inks makes beyond
+    // what its subsets make: 16 terms for red, then for green and blue.
+    private static double[] CreateProcessTerms() {
+        var terms = new double[48];
+        for (int channel = 0; channel < 3; channel++) {
+            int start = channel * 16;
+            for (int solid = 0; solid < 16; solid++) terms[start + solid] = ProcessSolids[solid * 3 + channel];
+            for (int ink = 1; ink < 16; ink <<= 1)
+                for (int solid = 0; solid < 16; solid++)
+                    if ((solid & ink) != 0) terms[start + solid] -= terms[start + (solid ^ ink)];
+        }
+        return terms;
     }
 
     /// <summary>Converts linear-light sRGB components to encoded sRGB.</summary>
