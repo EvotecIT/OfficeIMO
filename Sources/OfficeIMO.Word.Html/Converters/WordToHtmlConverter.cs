@@ -164,11 +164,7 @@ namespace OfficeIMO.Word.Html {
                         OfficeConversionLossKind.Omission);
                     return false;
                 }
-                if (omitted != null) {
-                    AddExportDiagnostic(options, "word-image-metafile-approximated",
-                        "An EMF or WMF picture was converted to SVG without some of its content: " + omitted + ".",
-                        OfficeConversionLossKind.Approximation);
-                }
+                if (omitted != null) ReportMetafileOmission(options, omitted);
                 return true;
             }
 
@@ -381,6 +377,7 @@ namespace OfficeIMO.Word.Html {
             HashSet<string> paragraphStyles = new();
             HashSet<string> runStyles = new();
             var listDefinitions = new HtmlListDefinitions();
+            var pictureBullets = new HtmlPictureBullets(document, options);
             int formListIndex = 0;
             // The text boxes a paragraph's runs anchored, handed from AppendRuns to AppendParagraph, which places them
             // beside the paragraph element because a paragraph cannot hold a block.
@@ -2261,6 +2258,8 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
+                // A heading has no list marker that could hold a picture.
+                if (resolved.PictureBulletId is { } pictureBulletId) pictureBullets.ReportTextFallback(pictureBulletId);
                 var number = CreateOutputElement(htmlDoc, "span");
                 SetOutputAttribute(number, "class", HtmlWordRoundTripMarkers.HeadingNumberClass, "Heading:number");
                 // Word follows the number with a tab or a space unless its level says nothing.
@@ -2370,6 +2369,7 @@ namespace OfficeIMO.Word.Html {
                     numberIds.Pop();
                 }
 
+                HtmlPictureBullets.SizedPicture? pictureBullet = pictureBullets.Find(paragraph, listInfo);
                 while (lists.Count < desiredListDepth) {
                     var listEl = CreateOutputElement(htmlDoc, listTag);
                     if (ordered) {
@@ -2390,6 +2390,7 @@ namespace OfficeIMO.Word.Html {
                     if (options.IncludeListDefinitions) {
                         ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions, options.AltChunkDepth > 0);
                     }
+                    pictureBullets.ApplyToList(listEl, pictureBullet, lists.Concat(items), ref embeddedImageBytes);
                     if (items.Count > 0) {
                         items.Peek().AppendChild(listEl);
                     } else {
@@ -2408,6 +2409,7 @@ namespace OfficeIMO.Word.Html {
                 } else {
                     ApplyManualHyphens(htmlDoc, li, paragraph);
                 }
+                pictureBullets.ApplyToItem(li, lists.Peek(), pictureBullet, ref embeddedImageBytes);
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 if (InheritedAlignmentCss(li, paragraph, 0) is { } alignment) AddStyle(li, new List<string> { "text-align:" + alignment });
@@ -2895,6 +2897,7 @@ namespace OfficeIMO.Word.Html {
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
+            pictureBullets.AppendStyles(htmlDoc, head);
             bool fragmentStyles = options.DocumentOutput.Shell == OfficeHtmlShell.Fragment &&
                 options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None;
             bool nestedChunk = options.AltChunkDepth > 0;

@@ -39,10 +39,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.
 
-## Lists
-
-- **Picture bullets**: Draw the bullet picture of a Word list at its size and position in PDF, HTML and image output. A text bullet and a warning stand in for it today.
-
 ## OpenDocument conversion
 
 - **Word and ODT**: Carry over more fields, note settings, section-specific layout, advanced shapes and media between Word and ODT. Check with files from several producers, and report every loss under strict conversion.
