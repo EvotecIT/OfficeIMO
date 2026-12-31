@@ -31,6 +31,9 @@ namespace OfficeIMO.Pdf.Word {
             public PdfCore.PdfImagePlacement? ImagePlacement { get; private set; }
             public PdfCore.PdfLogicalFormWidget? FormWidget { get; private set; }
             public PdfCore.PdfLogicalLinkAnnotation? Link { get; private set; }
+
+            /// <summary>Whether the picture in the document carries <see cref="Link"/>.</summary>
+            public bool IsPictureLinked { get; set; }
             public string? LinkText { get; private set; }
 
             /// <summary>Source lines of a heading, paragraph or text block; none for other content.</summary>

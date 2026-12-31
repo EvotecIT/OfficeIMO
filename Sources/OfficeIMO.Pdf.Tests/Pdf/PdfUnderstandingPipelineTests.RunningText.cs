@@ -140,9 +140,9 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.DoesNotContain(result.Warnings, static warning => warning.Code == "pdf-navigation-not-reconstructed");
     }
 
-    private static WordprocessingDocument ToWordPackage(byte[] pdf) {
+    private static WordprocessingDocument ToWordPackage(byte[] pdf, PdfWordExportOptions? options = null) {
         using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf));
-        using OfficeIMO.Word.WordDocument word = document.ToWord();
+        using OfficeIMO.Word.WordDocument word = document.ToWord(options);
         return WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
     }
 

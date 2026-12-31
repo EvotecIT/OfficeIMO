@@ -233,6 +233,7 @@ namespace OfficeIMO.Pdf.Word {
                 ApplyImagePlacementEffects(embeddedImage, image, assessment, options);
                 if (item.Link != null && TryResolveWordLinkTarget(item.Link, options, navigation, out WordLinkTarget target) && target.IsUri) {
                     embeddedImage.Hyperlink = target.Uri;
+                    item.IsPictureLinked = true;
                     ReportReconstructedLink(item.Link, target, string.Empty, options);
                 }
                 AddWarning(

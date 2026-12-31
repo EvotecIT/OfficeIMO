@@ -184,6 +184,24 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.DoesNotContain("example.com", word.MainDocumentPart.Document!.Body!.InnerText);
     }
 
+    [Theory]
+    [InlineData(PdfWordImageImport.Embedded)]
+    [InlineData(PdfWordImageImport.EmbeddedWithPlaceholders)]
+    public void LinkOverAPictureThatCannotBeEmbeddedStaysInTheText(PdfWordImageImport import) {
+        // A raw JPEG 2000 codestream, which Word does not read.
+        const string picture = "FF4FFF51002900000000000200000002000000000000000000000002000000020000000000000000000107010100FFD9>";
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(Line(50, 720, "Text above the badge.") + "q 60 0 0 60 50 600 cm /Im1 Do Q\n" + Line(50, 560, "Text below the badge.")))
+            .Replace("/Resources << ", "/Annots [<< /Type /Annot /Subtype /Link /Rect [50 600 110 660] /Border [0 0 0] /A << /S /URI /URI (https://example.com/badge) >> >>] /Resources << /XObject << /Im1 9 0 R >> ")
+            .Replace("trailer\n", "9 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter [/ASCIIHexDecode /JPXDecode] /Length " +
+                picture.Length + " >>\nstream\n" + picture + "\nendstream\nendobj\ntrailer\n").Replace("/Size 6", "/Size 10");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf), new PdfWordExportOptions { ImageImport = import });
+
+        Assert.Empty(word.MainDocumentPart!.ImageParts);
+        Assert.Equal("https://example.com/badge", Assert.Single(word.MainDocumentPart.HyperlinkRelationships).Uri.ToString());
+        Assert.Contains("https://example.com/badge", Assert.Single(word.MainDocumentPart.Document!.Body!.Descendants<Hyperlink>()).InnerText);
+    }
+
     [Fact]
     public void HeaderPiecesAtBothEdgesStayApart() {
         // The left piece is ordinary page text on the same line, as some producers write it.

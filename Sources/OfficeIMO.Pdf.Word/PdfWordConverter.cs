@@ -161,6 +161,11 @@ namespace OfficeIMO.Pdf.Word {
                             break;
                         case ImportItemKind.Image:
                             itemEmitted = AddImage(target, page, item, sourcePageSizeApplied, options, navigation, imageContext);
+                            // A picture that Word can't show leaves its link as text.
+                            if (item.Link != null && !item.IsPictureLinked) {
+                                AddStandaloneLink(target, item.Link, item.LinkText, options, navigation);
+                                itemEmitted = true;
+                            }
                             break;
                         case ImportItemKind.FormWidget:
                             PdfCore.PdfLogicalFormWidget widget = item.FormWidget!;
