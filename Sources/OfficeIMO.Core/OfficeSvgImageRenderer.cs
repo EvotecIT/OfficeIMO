@@ -397,8 +397,24 @@ internal static partial class OfficeSvgImageRenderer {
         CancellationToken cancellationToken,
         out string dataUri) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumCharacters, 1);
-        cancellationToken.ThrowIfCancellationRequested();
         dataUri = string.Empty;
+        if (!TryGetEmbeddedImage(declaredContentType, bytes, fileName, imageCodec, cancellationToken, out string contentType, out byte[] embedded)) return false;
+        dataUri = CreateBoundedDataUri(contentType, embedded, maximumCharacters, cancellationToken);
+        return true;
+    }
+
+    /// <summary>Finds the bytes, and their content type, that SVG can embed for an image.</summary>
+    internal static bool TryGetEmbeddedImage(
+        string? declaredContentType,
+        byte[]? bytes,
+        string? fileName,
+        IOfficeRasterImageCodec? imageCodec,
+        CancellationToken cancellationToken,
+        out string contentType,
+        out byte[] embedded) {
+        cancellationToken.ThrowIfCancellationRequested();
+        contentType = string.Empty;
+        embedded = Array.Empty<byte>();
         if (bytes == null || bytes.Length == 0) {
             return false;
         }
@@ -411,26 +427,24 @@ internal static partial class OfficeSvgImageRenderer {
             return false;
         }
 
-        if (TryResolveEmbeddableContentType(declaredContentType, bytes, fileName, out string contentType)) {
-            dataUri = CreateBoundedDataUri(contentType, bytes, maximumCharacters, cancellationToken);
+        if (TryResolveEmbeddableContentType(declaredContentType, bytes, fileName, out contentType)) {
+            embedded = bytes;
             return true;
         }
 
         // A complete Windows metafile stays a vector picture. One drawn in part may have a better source in the caller's codec.
         if (OfficeMetafileSvgConverter.TryConvertPreferred(bytes, imageCodec, out byte[] metafileSvg, out string? omitted, cancellationToken)) {
             if (omitted != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddMetafileOmissionDiagnostic(omitted);
-            dataUri = CreateBoundedDataUri("image/svg+xml", metafileSvg, maximumCharacters, cancellationToken);
+            contentType = "image/svg+xml";
+            embedded = metafileSvg;
             return true;
         }
 
         if (TryDecodeRasterForSvg(bytes, declaredContentType, imageCodec, cancellationToken, out OfficeRasterImage? raster, out _, out string? colorNote) && raster != null) {
             cancellationToken.ThrowIfCancellationRequested();
             if (colorNote != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddColorNoteDiagnostic(colorNote);
-            dataUri = CreateBoundedDataUri(
-                "image/png",
-                OfficePngWriter.Encode(raster, cancellationToken: cancellationToken),
-                maximumCharacters,
-                cancellationToken);
+            contentType = "image/png";
+            embedded = OfficePngWriter.Encode(raster, cancellationToken: cancellationToken);
             return true;
         }
 
