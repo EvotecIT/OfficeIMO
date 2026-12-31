@@ -185,9 +185,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _balancedHeight = height;
         }
 
+        /// <summary>Gives the balanced page more height while it is below the height of the page.</summary>
+        internal bool GrowBalancedBand(double factor) {
+            if (_balancedBand < 0 || _balancedHeight * factor >= (_balancedBand == 0 ? FirstHeight : FreshHeight) - 0.0001D) return false;
+            _balancedHeight *= factor;
+            return true;
+        }
+
         internal double Height(int column) {
+            ValidateBand(BandForColumn(column));
+            return PlannedHeight(column);
+        }
+
+        /// <summary>The height of a column that the content may not reach, so that its page does not have to exist.</summary>
+        internal double PlannedHeight(int column) {
             int band = BandForColumn(column);
-            ValidateBand(band);
             double physical = Math.Min(_maximumHeight, band == 0 ? FirstHeight : Nested != null ? NestedHeight(band) : FreshHeight);
             if (band == _balancedBand) physical = Math.Min(physical, _balancedHeight);
             return !Supported ? _sourceHeight : _declaredExtent.HasValue

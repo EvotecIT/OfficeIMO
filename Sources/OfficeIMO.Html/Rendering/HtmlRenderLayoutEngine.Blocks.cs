@@ -509,6 +509,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 contentHeight, childPaintLayers, contentSafeBreakRanges,
                 pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight);
         }
+        // The pages place the positioned boxes on their own, so an otherwise empty container can end anywhere.
+        if (_options.Mode == HtmlRenderMode.Paged && _columnContentDepth == 0 && children.Count == 0 && contentVisuals.Count == 0
+            && _localPositionedElements.ContainsKey(element) && boxHeight > style.VerticalInsets
+            && !style.AvoidBreakInside && !HasBlockSizeContainment(element)) {
+            contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
+        }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
             // Positioned descendants leave the flow empty in a fixed-height
@@ -592,14 +598,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Its blank source interval cannot cut those sibling carriers.
             safeBreakRanges = ConstrainParallelPaintBreakRanges(
                 HtmlRenderBreakRange.Normalize(safeBreakRanges, Math.Max(pagedPaintExtent, columnOverflowExtent)), visuals);
-        }
-        if (children.Count == 0 && contentVisuals.Count == 0) {
-            breakOffsets = breakOffsets.Concat(CollectPositionedContainerBreakOffsets(
-                element,
-                Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-                style.MarginTop + style.BorderTopWidth,
-                outerHeight));
         }
         IEnumerable<double> adjustedLineBreakOffsets = lineBreakOffsets.Project(offset => contentYForBreaks + offset);
         IEnumerable<HtmlRenderLineBreakGroup> adjustedLineBreakGroups = lineBreakGroups.Project(group => group.Translate(contentYForBreaks));

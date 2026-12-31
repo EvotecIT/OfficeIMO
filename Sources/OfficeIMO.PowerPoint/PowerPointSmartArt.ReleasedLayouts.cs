@@ -22,10 +22,16 @@ namespace OfficeIMO.PowerPoint {
         /// from which PowerPoint draws items over each other.
         /// </summary>
         private void ReplaceReleasedLayout(int nodeCount) {
-            if (TryGetDiagramPart(GraphicDataRelationshipIds.Attribute(OfficeXmlNamespaces.Relationships, "lo"),
-                    DiagramLayoutRelationshipType, out PowerPointPartRef part)
-                && LoadPartXml(part).Root is { } layout && layout.Name == DiagramNamespace + "layoutDef"
-                && TryFindReleasedLayout(layout, nodeCount, out PowerPointSmartArtType type)) {
+            if (!TryGetDiagramPart(GraphicDataRelationshipIds.Attribute(OfficeXmlNamespaces.Relationships, "lo"),
+                    DiagramLayoutRelationshipType, out PowerPointPartRef part)) return;
+            XElement? layout;
+            try {
+                layout = LoadPartXml(part).Root;
+            } catch (Exception exception) when (IsUnreadable(exception)) {
+                // The labels are already changed, and a layout that can't be read isn't one of those versions.
+                return;
+            }
+            if (layout?.Name == DiagramNamespace + "layoutDef" && TryFindReleasedLayout(layout, nodeCount, out PowerPointSmartArtType type)) {
                 WritePartXml(part, XDocument.Parse(CanonicalLayoutDefinitionXml(type, nodeCount)));
             }
         }

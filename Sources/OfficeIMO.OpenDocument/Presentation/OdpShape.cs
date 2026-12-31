@@ -20,6 +20,7 @@ public abstract partial class OdpShape : OdfShape {
         if (element.Name == OdfNamespaces.Draw + "rect") return new OdpRectangle(presentation, element);
         if (element.Name == OdfNamespaces.Draw + "ellipse") return new OdpEllipse(presentation, element);
         if (element.Name == OdfNamespaces.Draw + "line") return new OdpLine(presentation, element);
+        if (element.Name == OdfNamespaces.Draw + "path") return new OdpPath(presentation, element);
         if (element.Name == OdfNamespaces.Draw + "g") return new OdpGroup(presentation, element);
         return null;
     }
@@ -31,6 +32,11 @@ public sealed class OdpRectangle : OdpShape {
     internal static OdpRectangle Create(OdpDocument presentation, OfficeRect bounds, string name) {
         var element = new XElement(OdfNamespaces.Draw + "rect", new XAttribute(OdfNamespaces.Draw + "name", name)); ApplyBounds(element, bounds); return new OdpRectangle(presentation, element);
     }
+}
+
+/// <summary>A freeform shape, which has the members of every shape only.</summary>
+internal sealed class OdpPath : OdpShape {
+    internal OdpPath(OdpDocument presentation, XElement element) : base(presentation, element) { }
 }
 
 /// <summary>An ODP ellipse.</summary>

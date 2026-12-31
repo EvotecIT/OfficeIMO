@@ -797,12 +797,15 @@ internal sealed class HtmlRenderLineBreakGroup {
 
 
 internal readonly struct HtmlFloatExclusion {
-    internal HtmlFloatExclusion(double x, double y, double width, double height, string side) {
+    internal HtmlFloatExclusion(double x, double y, double width, double height, string side,
+        IReadOnlyList<HtmlRenderBreakRange>? gaps = null, AngleSharp.Dom.IElement? element = null) {
         X = x;
         Y = y;
         Width = width;
         Height = height;
         Side = side;
+        Gaps = gaps;
+        Element = element;
     }
 
     internal double X { get; }
@@ -812,7 +815,20 @@ internal readonly struct HtmlFloatExclusion {
     internal string Side { get; }
     internal double Right => X + Width;
     internal double Bottom => Y + Height;
-    internal HtmlFloatExclusion Shift(double x, double y) => new HtmlFloatExclusion(X + x, Y + y, Width, Height, Side);
+    /// <summary>The empty places below the parts of a float that goes on in the next column, by their distance from its top.</summary>
+    internal IReadOnlyList<HtmlRenderBreakRange>? Gaps { get; }
+    internal AngleSharp.Dom.IElement? Element { get; }
+    internal HtmlFloatExclusion Shift(double x, double y) => new HtmlFloatExclusion(X + x, Y + y, Width, Height, Side, Gaps, Element);
+
+    /// <summary>The parts of the height that the content of the float takes.</summary>
+    internal IEnumerable<HtmlRenderBreakRange> ContentRanges() {
+        double start = Y;
+        foreach (HtmlRenderBreakRange gap in Gaps ?? Array.Empty<HtmlRenderBreakRange>()) {
+            yield return new HtmlRenderBreakRange(start, Y + gap.Start);
+            start = Y + gap.End;
+        }
+        yield return new HtmlRenderBreakRange(start, Bottom);
+    }
 }
 
 internal readonly struct HtmlInlineBreakProgress {

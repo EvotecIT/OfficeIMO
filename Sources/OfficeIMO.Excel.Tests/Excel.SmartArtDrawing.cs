@@ -42,11 +42,27 @@ public sealed class ExcelSmartArtDrawingTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void DiagramWithoutACurrentStoredDrawing_IsReported(bool outdated) {
-        byte[] workbook = outdated
+    public void DiagramWithoutACurrentStoredDrawing_IsLaidOutByItsDefinition(bool outdated) {
+        using ExcelDocument document = Load(outdated
             ? CreateWorkbook(data: xml => xml.Replace("<a:t>Discover<", "<a:t>Explore<"))
-            : CreateWorkbook(storesDrawing: false);
-        using ExcelDocument document = Load(workbook);
+            : CreateWorkbook(storesDrawing: false));
+
+        OfficeImageExportResult png = document.Sheets[0].Range("A1:N20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+        Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        // The same places as in the stored drawing.
+        Assert.Equal(Accent, image!.GetPixel(12, 160));
+        Assert.Equal(Accent, image.GetPixel(785, 160));
+        Assert.NotEqual(Accent, image.GetPixel(160, 160));
+        var result = document.ConvertToPdfWithEvidence(Canvas());
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code is "worksheet-smart-art" or "worksheet-drawing-object");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Contains(outdated ? "Explore" : "Discover", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiagramWithAnUnknownAlgorithm_IsReported() {
+        using ExcelDocument document = Load(CreateWorkbook(storesDrawing: false, layout: xml => xml.Replace("type=\"lin\"", "type=\"later\"")));
 
         var result = document.ConvertToPdfWithEvidence(Canvas());
         Assert.Contains(result.Warnings, warning => warning.Code == "worksheet-smart-art" && warning.Message.Contains("Process", StringComparison.Ordinal));
@@ -198,7 +214,7 @@ public sealed class ExcelSmartArtDrawingTests {
     private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook, writable: false));
 
     // The diagram and its drawing were written by PowerPoint. Excel stores the same parts below a worksheet drawing.
-    internal static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, int column = 0, int rotation = 0) {
+    internal static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, Func<string, string>? layout = null, int column = 0, int rotation = 0) {
         const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         const string packageRelationships = "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
         var parts = new (string Name, string Type, string ContentType)[] {
@@ -239,6 +255,7 @@ public sealed class ExcelSmartArtDrawingTests {
                     xml = Regex.Replace(xml, "relId=\"[^\"]*\"", "relId=\"drawing\"");
                     xml = data?.Invoke(xml) ?? xml;
                 }
+                if (part.Name == "layout") xml = layout?.Invoke(xml) ?? xml;
                 if (part.Name == "drawing") xml = drawing?.Invoke(xml) ?? xml;
                 Write($"xl/diagrams/{part.Name}1.xml", xml);
             }

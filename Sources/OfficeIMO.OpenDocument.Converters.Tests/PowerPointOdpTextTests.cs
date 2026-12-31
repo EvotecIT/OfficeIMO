@@ -36,6 +36,42 @@ public sealed class PowerPointOdpTextTests {
             Assert.Equal($"{i / 5}-{i % 5}\n{notes}", string.Join("\n", annotations[i].Elements(text + "p").Select(line => line.Value)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellMarginsAreWrittenInTheStandardPropertiesAndReadFromTheExtensionToo(bool extension) {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTableCell cell = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 1).GetCell(0, 0);
+        cell.Text = "Cell";
+        cell.PaddingLeft = OfficeLength.Points(12);
+        cell.PaddingTop = OfficeLength.Points(1);
+
+        OdpDocument converted = source.ConvertToOdpWithEvidence().Value;
+        // PowerPoint reads the margins only there.
+        XElement properties = Assert.Single(converted.Package.GetXml("content.xml").Descendants(OdfNamespaces.Style + "table-cell-properties"),
+            static element => element.Attribute(OdfNamespaces.Fo + "padding-left") != null);
+        if (extension) {
+            XAttribute[] margins = properties.Attributes().Where(static attribute => attribute.Name.LocalName.StartsWith("padding", StringComparison.Ordinal)).ToArray();
+            margins.Remove();
+            properties.Parent!.Element(OdfNamespaces.LoExt + "graphic-properties")!.Add(margins);
+        }
+
+        using PowerPointDocument back = converted.ConvertToPowerPointWithEvidence().Value;
+        PowerPointTableCell copy = Assert.Single(back.Slides[0].Shapes.OfType<PowerPointTable>()).GetCell(0, 0);
+        Assert.Equal(12D, copy.PaddingLeft!.Value.ToPoints(), 1);
+        Assert.Equal(1D, copy.PaddingTop!.Value.ToPoints(), 1);
+    }
+
+    [Fact]
+    public void ACellWithoutTextKeepsTheHeightOfItsFontSize() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 1).GetCell(0, 0).FontSize = OfficeLength.Points(11.5);
+
+        OdpDocument converted = source.ConvertToOdpWithEvidence().Value;
+        OdpParagraph paragraph = Assert.Single(Assert.Single(converted.Slides[0].Shapes.OfType<OdpTable>()).Cell(0, 0).Paragraphs);
+        Assert.Equal(11.5D, paragraph.FontSize!.Value.ToPoints(), 2);
+    }
+
     [Fact]
     public void GroupsDiagramsChartsAndCommentsKeepTheirText() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());

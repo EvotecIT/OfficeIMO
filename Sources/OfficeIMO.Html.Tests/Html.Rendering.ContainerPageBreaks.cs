@@ -100,14 +100,14 @@ public sealed partial class HtmlRenderingTests {
             string.Join(" ", EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().OrderBy(text => text.Y).Select(text => text.Text.Trim())))));
     }
 
-    /// <summary>The spacing around a break that a box of fixed height rules out is the same as without the break.</summary>
+    /// <summary>The spacing around a break that an inline block rules out is the same as without the break.</summary>
     [Theory]
     [InlineData("display:grid;grid-template-columns:50px 1fr")]
     [InlineData("display:flex")]
     public void HtmlPagedContainers_CollapseMarginsAroundAnIgnoredBreak(string container) {
         double Distance(string breakBefore) {
             HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body{margin:0}p{margin:0;font:16px/20px Arial}</style>"
-                + "<section style='height:150px'><div style='" + container + "'><p>S<br>S<br>S<br>S</p><div><p style='margin-bottom:16px'>A</p><p style='margin-top:18px;break-before:" + breakBefore + "'>B</p></div></div></section>",
+                + "<section style='display:inline-block;height:150px'><div style='" + container + "'><p>S<br>S<br>S<br>S</p><div><p style='margin-bottom:16px'>A</p><p style='margin-top:18px;break-before:" + breakBefore + "'>B</p></div></div></section>",
                 new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
             HtmlRenderText[] texts = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>().ToArray();
             return texts.Single(text => text.Text == "B").Y - texts.Single(text => text.Text == "A").Y;
@@ -161,7 +161,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { 200D, 120D }, rendered.Pages.Select(page => page.Height));
     }
 
-    /// <summary>A column break in one flex item splits the row where the item beside it can split too.</summary>
+    /// <summary>A column break in one flex item moves only the rest of that item to the next column.</summary>
     [Fact]
     public void HtmlPagedContainers_BreakColumnsInsideAFlexRow() {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
@@ -170,7 +170,7 @@ public sealed partial class HtmlRenderingTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
 
         HtmlRenderText[] texts = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>().ToArray();
-        Assert.Equal("A C|B D", string.Join("|", texts.GroupBy(text => text.X >= 200D).OrderBy(column => column.Key)
+        Assert.Equal("A B C|D", string.Join("|", texts.GroupBy(text => text.X >= 200D).OrderBy(column => column.Key)
             .Select(column => string.Join(" ", column.OrderBy(text => text.X).Select(text => text.Text)))));
     }
 }

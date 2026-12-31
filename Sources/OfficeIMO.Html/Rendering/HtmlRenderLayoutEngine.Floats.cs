@@ -41,6 +41,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         using OrdinaryPageSourceScope pageSource = EnterOrdinaryPageSource(style);
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
             element, layoutWidth, floatStyle, parentStyle, depth + 1);
+        block = DivideColumnFloat(element, floatStyle, block, (used, boundary) => LayoutElementWithoutEditableRegionMarker(
+            element, layoutWidth, used, parentStyle, depth + 1, pageBoundary: boundary), out IReadOnlyList<HtmlRenderBreakRange>? gaps);
         block = WrapEditableLayoutRegion(block, element, style, HtmlRenderLayoutRegionKind.Floating);
         runs.Add(new HtmlInlineRun(
             block,
@@ -49,7 +51,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(element),
             style.FloatSide,
             style.ClearSide,
-            element) { FloatOuterWidth = outerWidth });
+            element) { FloatOuterWidth = outerWidth, FloatGaps = gaps });
     }
 
     /// <summary>Rejects a used-style walk only when the immutable element snapshot proves floats absent.</summary>

@@ -89,6 +89,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         boundaries ??= _fixedLegacyClipBoundaries;
         foreach (HtmlRenderVisual visual in visuals) {
             CheckCancellation();
+            if (TryGetPositionedAnchorPaint(visual, out IReadOnlyList<HtmlRenderVisual> placed)) {
+                CaptureFixedLegacyClipBoundaries(placed, path, boundaries);
+                continue;
+            }
             bool envelope = visual is HtmlRenderEffectGroup or HtmlRenderPathClipGroup
                 || visual is HtmlRenderClipGroup { LegacyClipOwnerNodeId: not null };
             if (envelope) path.Add(visual);

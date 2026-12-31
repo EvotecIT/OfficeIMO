@@ -130,7 +130,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedPowerPointShapeAppearance(OfficeXmlNode properties) {
         if (properties.HasAttributes) return true;
         OfficeXmlNode[] fills = properties.Children().ToList().Where(IsFillElement).ToArray();
-        if (fills.Length > 1 || fills.Length == 1 && !IsDirectRgbFill(fills[0]) && !fills[0].Is(Drawing, "noFill")) return true;
+        if (fills.Length > 1 || fills.Length == 1 && !IsDirectShapeFill(fills[0]) && !fills[0].Is(Drawing, "noFill")) return true;
         OfficeXmlNode outline = properties.Child(Drawing, "ln");
         if (outline.Exists && !IsDirectRgbOutline(outline)) return true;
         return properties.Children().ToList().Any(child => child.LocalName is "effectLst" or "effectDag" or "scene3d" or "sp3d");
@@ -142,11 +142,15 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsDirectRgbFill(OfficeXmlNode element) => element.Is(Drawing, "solidFill") &&
         element.Children().Count == 1 && IsUntransformedRgb(element.FirstChild);
 
+    // Shapes keep the opacity of a color.
+    private static bool IsDirectShapeFill(OfficeXmlNode element) => element.Is(Drawing, "solidFill") && element.Children().Count == 1 &&
+        element.FirstChild.Is(Drawing, "srgbClr") && element.FirstChild.Children().ToList().All(static transform => transform.Is(Drawing, "alpha"));
+
     private static bool IsUntransformedRgb(OfficeXmlNode element) => element.Is(Drawing, "srgbClr") && element.FirstChild.IsNone;
 
     private static bool IsDirectRgbOutline(OfficeXmlNode outline) =>
         outline.Attributes().All(attribute => attribute.LocalName == "w") &&
-        outline.Children().Count == 1 && (IsDirectRgbFill(outline.FirstChild) || outline.FirstChild.Is(Drawing, "noFill"));
+        outline.Children().Count == 1 && (IsDirectShapeFill(outline.FirstChild) || outline.FirstChild.Is(Drawing, "noFill"));
 
     private static bool HasUnmappedPictureBlipAppearance(OfficeXmlNode picture) {
         OfficeXmlNode fill = picture.Child(Presentation, "blipFill");
