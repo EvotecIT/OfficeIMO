@@ -7,7 +7,12 @@ namespace OfficeIMO.Excel {
     internal static partial class ExcelNativeFormulaOperandTypes {
         internal const byte Reference = 0x20, Value = 0x40, Array = 0x60;
 
-        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason) {
+        /// <param name="bytes">The formula tokens, which get their classes.</param>
+        /// <param name="binary12">Whether the tokens are those of XLSB.</param>
+        /// <param name="resultType">The class of the result.</param>
+        /// <param name="reason">Why the tokens have no classes.</param>
+        /// <param name="referenceCalls">The names whose calls give a reference where one can stand.</param>
+        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason, ICollection<uint>? referenceCalls = null) {
             reason = null;
             var tokens = new List<TypeToken>();
             if (binary12) {
@@ -58,11 +63,13 @@ namespace OfficeIMO.Excel {
                     string name = (binary12
                         ? XlsbFunctions.TryGetName(token.Function.Value, out string? known)
                         : BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out known)) ? known! : string.Empty;
-                    byte output = required == Reference ? ReturnsReference(name) ? Reference : ReturnsArray(name) ? Array : Value : required;
+                    bool returnsReference = ReturnsReference(name) || token.Function.Value == 0x00FF && referenceCalls is { Count: > 0 }
+                        && node.Children.Length != 0 && node.Children[0].Token is { Code: 0x23 or 0x43 or 0x63 } called && referenceCalls.Contains(BitConverter.ToUInt32(bytes, called.Offset + 1));
+                    byte output = required == Reference ? returnsReference ? Reference : ReturnsArray(name) ? Array : Value : required;
                     // Array evaluation survives scalar functions and value operators even when
                     // an aggregate requests its argument as a reference. Reference-returning
                     // functions keep scalar address/size arguments outside that evaluation.
-                    bool scalarFunction = !ReturnsReference(name) && !ReturnsArray(name);
+                    bool scalarFunction = !returnsReference && !ReturnsArray(name);
                     bool conditionalFunction = name is "IF" or "CHOOSE";
                     bool arrayEvaluation = (scalarFunction || conditionalFunction) && (work.ArrayEvaluation || output == Array);
                     if ((scalarFunction || conditionalFunction) && work.ArrayEvaluation) output = Array;

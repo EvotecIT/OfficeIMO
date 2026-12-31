@@ -62,6 +62,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return false;
         }
 
+        /// <summary>Resolves <c>[1]</c>.</summary>
+        internal bool TryFindWorkbook(string qualifier, out Link? link, out string? reason) {
+            if (!TrySplit(qualifier, out link, out string sheets, out reason)) return false;
+            if (sheets.Length != 0) reason = $"The formula refers to a table behind '{qualifier}', but only the workbook can stand in front of its name.";
+            else if (link!.IsWorkbook) return true;
+            else reason = $"The formula refers to a table of '{qualifier}', which is not a link to another workbook.";
+            return false;
+        }
+
         /// <summary>Resolves a name behind <c>[1]</c> or <c>[1]Sheet1</c> to its one-based position in the link.</summary>
         internal bool TryFindName(string qualifier, string name, out Link? link, out uint index, out string? reason) {
             index = 0;
@@ -135,6 +144,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             internal IReadOnlyList<(string Name, int Sheet)> Names { get; set; } = Array.Empty<(string, int)>();
 
+            /// <summary>Whether the link is one to a workbook, rather than to a DDE topic or an OLE object.</summary>
+            internal bool IsWorkbook => _part.Exists && _part.Root.FirstChild is { Exists: true } link && link.LocalName == "externalBook";
+
             /// <summary>Where the sheets of the loaded link are now, or -1 for a removed one; null while all are where they were.</summary>
             internal int[]? SheetPositions { get; private set; }
 
@@ -200,6 +212,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (!_links.TryFindSheets(qualifier, out XlsbExternalLinkTable.Link? link, out int first, out int last, out reason)) return false;
             entry = _refer(link!, first, last);
             spansSheets = first != last;
+            return true;
+        }
+
+        internal bool TryGetWorkbook(string qualifier, out ushort entry, out string? reason) {
+            entry = 0;
+            if (!_links.TryFindWorkbook(qualifier, out XlsbExternalLinkTable.Link? link, out reason)) return false;
+            entry = _refer(link!, -2, -2);
             return true;
         }
 
