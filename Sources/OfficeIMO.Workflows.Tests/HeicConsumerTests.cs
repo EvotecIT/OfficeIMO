@@ -13,7 +13,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class HeicConsumerCollection { }
 
 [Collection("HEIC consumers")]
-public sealed class HeicConsumerTests {
+public sealed partial class HeicConsumerTests {
     private static string Fixture => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Heic", "basic-8bit-srgb.heic");
 
     [Theory]
@@ -106,6 +106,7 @@ public sealed class HeicConsumerTests {
         Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
         Assert.Equal("Heic", diagnostic.Format);
+        Assert.Equal("NoPlatformCodec", diagnostic.Details["reason"]);
         Assert.False(File.Exists(output));
         Assert.Empty(System.IO.Directory.GetFiles(scope.Directory, ".*.tmp"));
     }

@@ -689,7 +689,8 @@ namespace OfficeIMO.Excel {
                 OfficeImageFormat detectedFormat = identifiedImage
                     ? info.Format
                     : OfficeImageFormat.Unknown;
-                if (detectedFormat == OfficeImageFormat.Unknown) {
+                // The renderer reports why an AVIF or HEIC picture cannot be read.
+                if (detectedFormat == OfficeImageFormat.Unknown && OfficeImageReader.DescribeHeifFailure(bytes, default) == null) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ImageFormatUnknown,
