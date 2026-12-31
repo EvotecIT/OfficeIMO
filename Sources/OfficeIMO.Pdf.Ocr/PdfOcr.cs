@@ -46,6 +46,7 @@ internal static partial class PdfOcr {
         CancellationToken cancellationToken) {
         PdfTextLayoutOptions layoutOptions = effectiveOptions.ReadOptions.LayoutOptions;
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(effectiveOptions.ReadOptions.Pipeline);
+        var reducedLayouts = new Dictionary<PdfOcrPageMergeResult, PdfOcrReducedLayout>();
         PdfDocumentReadResult enriched = PdfOcrLogicalDocumentBuilder.Build(
             readDocument,
             logical,
@@ -54,7 +55,8 @@ internal static partial class PdfOcr {
             layoutOptions,
             pipelineOptions,
             cancellationToken,
-            effectiveOptions.ReconstructLayout);
+            effectiveOptions.ReconstructLayout,
+            reducedLayouts);
         var canonicalTextByPage = new Dictionary<int, Queue<string>>();
         for (int pageIndex = 0; pageIndex < enriched.Pages.Count; pageIndex++) {
             PdfLogicalPage page = enriched.Pages[pageIndex];
@@ -70,7 +72,20 @@ internal static partial class PdfOcr {
             string text = canonicalTextByPage.TryGetValue(page.PageNumber, out Queue<string>? texts) && texts.Count > 0
                 ? texts.Dequeue()
                 : string.Empty;
-            canonicalPages[pageIndex] = page.WithCanonicalText(text, effectiveOptions.MaxMergedTextCharactersPerPage);
+            string? diagnostic = null;
+            if (reducedLayouts.TryGetValue(page, out PdfOcrReducedLayout? reduced)) {
+                if (reduced.LacksDocumentStructure) {
+                    diagnostic = "ocr-layout-limit: The page has no structure from the other pages of the document because " + reduced.LimitName + " was reached.";
+                } else if (reduced.HasProviderLayout) {
+                    diagnostic = "ocr-layout-limit: The page follows the lines of the provider because " + reduced.LimitName + " was reached.";
+                } else {
+                    diagnostic = "ocr-layout-limit: The recognized words are in the words and the text of the page, but not in its layout, because " + reduced.LimitName + " was reached.";
+                    text = string.Join(Environment.NewLine, new[] { text }.Concat(PdfOcrLogicalDocumentBuilder
+                        .BuildTextLines(page.Words, layoutOptions.ReadingDirection, cancellationToken).Select(static line => line.Text))
+                        .Where(static line => line.Length > 0));
+                }
+            }
+            canonicalPages[pageIndex] = page.WithCanonicalText(text, effectiveOptions.MaxMergedTextCharactersPerPage, diagnostic);
         }
         return new PdfOcrMergeResult(logical, enriched, Array.AsReadOnly(canonicalPages));
     }
@@ -134,6 +149,8 @@ internal static partial class PdfOcr {
         long inspectedHierarchyCharacters = 0;
         bool usedFallbackConfidence = false;
         bool discardedHierarchyId = false;
+        // A page can have thousands of such spans, so they are counted instead of filling the diagnostics.
+        int unplaced = 0, outsideSource = 0, invalidConfidence = 0;
         for (int index = 0; index < selected.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             OcrTextSpan span = selected[index];
@@ -145,7 +162,7 @@ internal static partial class PdfOcr {
             if (string.IsNullOrWhiteSpace(spanText)) continue;
             if (span.PageNumber.HasValue && span.PageNumber.Value != request.PageNumber && span.PageNumber.Value != 1) continue;
             if (span.Region == null || !TryConvertRegion(span.Region, span.CoordinateUnit, request, out double x, out double y, out double width, out double height)) {
-                diagnostics.Add("ocr-span-geometry: A recognized span did not contain valid page geometry.");
+                unplaced++;
                 continue;
             }
             PdfLogicalVisualBounds? recognitionBounds = prepared?.HasGeometryTransform == true
@@ -153,13 +170,15 @@ internal static partial class PdfOcr {
             PdfSelectionQuad geometry = MapWordGeometry(x, y, width, height, prepared);
             if (prepared != null && (geometry.Left < -0.01D || geometry.Top < -0.01D ||
                     geometry.Right > prepared.SourceWidth + 0.01D || geometry.Bottom > prepared.SourceHeight + 0.01D)) {
-                diagnostics.Add("ocr-span-outside-source: A processed-image span mapped outside the original page and was retained only as a diagnostic.");
-                continue;
+                if (!TryClampToPage(ref geometry, prepared.SourceWidth, prepared.SourceHeight)) {
+                    outsideSource++;
+                    continue;
+                }
             }
             x = geometry.Left; y = geometry.Top; width = geometry.Width; height = geometry.Height;
             double confidence = span.Confidence ?? result.Confidence ?? options.ConfidenceWhenUnavailable;
             if (!IsFinite(confidence) || confidence < 0D || confidence > 1D) {
-                diagnostics.Add("ocr-confidence-invalid: A recognized span reported an invalid confidence value.");
+                invalidConfidence++;
                 continue;
             }
             if (!span.Confidence.HasValue && !result.Confidence.HasValue) usedFallbackConfidence = true;
@@ -188,6 +207,9 @@ internal static partial class PdfOcr {
                     ref discardedHierarchyId), geometry, recognitionBounds));
         }
 
+        if (unplaced > 0) diagnostics.Add("ocr-span-geometry: " + Count(unplaced) + " recognized spans were left out because they have no valid place on the page.");
+        if (outsideSource > 0) diagnostics.Add("ocr-span-outside-source: " + Count(outsideSource) + " recognized spans were left out because they lie outside the original page once the image cleanup is undone.");
+        if (invalidConfidence > 0) diagnostics.Add("ocr-confidence-invalid: " + Count(invalidConfidence) + " recognized spans were left out because their confidence is not a value from 0 through 1.");
         if (words.Count == 0 && !string.IsNullOrWhiteSpace(returnedText)) {
             diagnostics.Add("ocr-span-geometry-missing: The OCR engine returned text without usable word or line geometry, so it could not be placed on the PDF page.");
         }
@@ -218,6 +240,8 @@ internal static partial class PdfOcr {
             languageValue, Array.AsReadOnly(returnedDiagnostics.Where(item => item != null).Select(item => new PdfOcrProviderDiagnostic(item)).ToArray()));
     }
 
+    private static string Count(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private static PdfOcrPageMergeResult MergePage(
         PdfLogicalPage nativePage,
         IReadOnlyList<PdfSelectionQuad> nativeTextBounds,
@@ -233,6 +257,9 @@ internal static partial class PdfOcr {
         int lowConfidence = 0;
         int nativeOverlap = 0;
         long overlapComparisons = 0;
+        int uncheckedWords = 0;
+        string? exceededLimit = null;
+        var nativeText = new PdfOcrNativeTextIndex(nativeTextBounds);
         for (int index = 0; index < result.Words.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ProjectedOcrWord word = result.Words[index];
@@ -252,14 +279,23 @@ internal static partial class PdfOcr {
                 evidence.Add(new PdfOcrWordEvidence(normalized, PdfOcrWordDisposition.LowConfidence));
                 continue;
             }
-            if (OverlapsNativeText(
+            bool overlaps = false;
+            if (exceededLimit == nameof(options.MaxNativeTextOverlapComparisonsPerPage)) uncheckedWords++;
+            else try {
+                overlaps = OverlapsNativeText(
                     normalized,
-                    nativeTextBounds,
+                    nativeText,
                     options.NativeTextOverlapThreshold,
                     options.MaxNativeTextOverlapComparisonsPerPage,
                     options.MaxNativeTextOverlapIntersectionsPerWord,
                     ref overlapComparisons,
-                    cancellationToken)) {
+                    cancellationToken);
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
+                // The page is recognized already. A word that may repeat the native text is better than losing it.
+                uncheckedWords++;
+                exceededLimit = exception.LimitName;
+            }
+            if (overlaps) {
                 nativeOverlap++;
                 evidence.Add(new PdfOcrWordEvidence(normalized, PdfOcrWordDisposition.NativeTextOverlap));
                 continue;
@@ -277,12 +313,29 @@ internal static partial class PdfOcr {
             accepted.AsReadOnly(),
             lowConfidence,
             nativeOverlap,
-            result.Diagnostics,
+            AddMergeDiagnostics(result.Diagnostics, lowConfidence, options.MinConfidence, uncheckedWords, exceededLimit),
             string.Empty,
             result.Provider,
             result.Model,
             result.Language,
             evidence.AsReadOnly(), prepared?.Report, prepared?.RecognitionWidth, prepared?.RecognitionHeight, result.ProviderDiagnostics);
+    }
+
+    private static IReadOnlyList<string> AddMergeDiagnostics(IReadOnlyList<string> diagnostics, int lowConfidence, double minimumConfidence,
+        int uncheckedWords, string? exceededLimit) {
+        if (lowConfidence == 0 && uncheckedWords == 0) return diagnostics;
+        var result = new List<string>(diagnostics);
+        if (lowConfidence > 0) {
+            result.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "ocr-low-confidence: {0} of the recognized words were left out because their confidence is below MinConfidence ({1:0.###}).",
+                lowConfidence, minimumConfidence));
+        }
+        if (uncheckedWords > 0) {
+            result.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "ocr-overlap-limit: {0} recognized words were kept without a complete check for native text in the same place because {1} was reached.",
+                uncheckedWords, exceededLimit));
+        }
+        return result.AsReadOnly();
     }
 
     // Shared by scanned-format PDF adapters after engine-neutral OCR execution.
@@ -324,14 +377,30 @@ internal static partial class PdfOcr {
             default:
                 return false;
         }
-        return IsFinite(x) && IsFinite(y) && IsFinite(width) && IsFinite(height) &&
-            x >= 0D && y >= 0D && width > 0D && height > 0D &&
-            x + width <= pageWidth + 0.01D && y + height <= pageHeight + 0.01D;
+        if (!IsFinite(x) || !IsFinite(y) || !IsFinite(width) || !IsFinite(height) || width <= 0D || height <= 0D) return false;
+        if (x >= 0D && y >= 0D && x + width <= pageWidth + 0.01D && y + height <= pageHeight + 0.01D) return true;
+        // Engines round or pad the box of a word at the edge of the page. A word whose middle is on the page belongs to it.
+        if (!IsOnPage(x + width / 2D, y + height / 2D, pageWidth, pageHeight)) return false;
+        double right = Math.Min(pageWidth, x + width), bottom = Math.Min(pageHeight, y + height);
+        x = Math.Max(0D, x);
+        y = Math.Max(0D, y);
+        width = right - x;
+        height = bottom - y;
+        return width > 0D && height > 0D;
+    }
+
+    private static bool IsOnPage(double x, double y, double width, double height) => x >= 0D && y >= 0D && x <= width && y <= height;
+
+    private static bool TryClampToPage(ref PdfSelectionQuad geometry, double width, double height) {
+        PdfSelectionPoint Clamp(PdfSelectionPoint point) => new(Math.Min(width, Math.Max(0D, point.X)), Math.Min(height, Math.Max(0D, point.Y)));
+        if (!IsOnPage((geometry.Left + geometry.Right) / 2D, (geometry.Top + geometry.Bottom) / 2D, width, height)) return false;
+        geometry = new PdfSelectionQuad(Clamp(geometry.TopLeft), Clamp(geometry.TopRight), Clamp(geometry.BottomRight), Clamp(geometry.BottomLeft));
+        return geometry.Width > 0D && geometry.Height > 0D;
     }
 
     private static bool OverlapsNativeText(
         PdfRecognizedWord word,
-        IReadOnlyList<PdfSelectionQuad> nativeTextBounds,
+        PdfOcrNativeTextIndex nativeText,
         double threshold,
         long maximumComparisons,
         int maximumRetainedIntersections,
@@ -339,12 +408,15 @@ internal static partial class PdfOcr {
         CancellationToken cancellationToken) {
         long spent = comparisons;
         try {
-            return PdfSelectionCoverage.Covers(word.Geometry, nativeTextBounds, threshold, work => {
-                if (work > maximumComparisons - spent)
-                    throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), maximumComparisons, maximumComparisons + 1);
-                spent += work;
-            }, cancellationToken, maximumRetainedIntersections, nameof(PdfOcrMergeOptions.MaxNativeTextOverlapIntersectionsPerWord));
+            return PdfSelectionCoverage.Covers(word.Geometry, nativeText.FindNear(word.Geometry, Consume), threshold, Consume,
+                cancellationToken, maximumRetainedIntersections, nameof(PdfOcrMergeOptions.MaxNativeTextOverlapIntersectionsPerWord));
         } finally { comparisons = spent; }
+
+        void Consume(long work) {
+            if (work > maximumComparisons - spent)
+                throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), maximumComparisons, maximumComparisons + 1);
+            spent += work;
+        }
     }
     private static string? NormalizeHierarchyId(
         string? value,

@@ -74,13 +74,13 @@ public sealed partial class OfficeTrueTypeFont {
         return positions;
     }
 
-    bool IOfficeColorFontProgram.HasColorGlyph(int glyphId) => _colorGlyphs?.HasColorGlyph(glyphId) == true;
+    bool IOfficeColorFontProgram.HasColorGlyph(int glyphId) => ColorGlyphs?.HasColorGlyph(glyphId) == true;
 
     bool IOfficeColorFontProgram.IsColorGlyphApproximated(int glyphId, CancellationToken cancellationToken) {
-        if (_colorGlyphs == null) return false;
+        if (ColorGlyphs == null) return false;
         // A gradient beyond the drawing limits shows only when the glyph is drawn.
-        if (_colorGlyphs.HasPaintGraph(glyphId)) TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
-        return _colorGlyphs.IsApproximated(glyphId);
+        if (ColorGlyphs.HasPaintGraph(glyphId)) TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
+        return ColorGlyphs.IsApproximated(glyphId);
     }
 
     bool IOfficeColorFontProgram.TryGetColorLayers(
@@ -88,7 +88,7 @@ public sealed partial class OfficeTrueTypeFont {
         string? palette,
         OfficeColor foreground,
         out IReadOnlyList<OfficeColorGlyphLayer> layers) {
-        if (_colorGlyphs != null) return _colorGlyphs.TryGetLayers(glyphId, palette, foreground, out layers);
+        if (ColorGlyphs != null) return ColorGlyphs.TryGetLayers(glyphId, palette, foreground, out layers);
         layers = Array.Empty<OfficeColorGlyphLayer>();
         return false;
     }

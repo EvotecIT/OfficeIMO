@@ -175,6 +175,23 @@ public sealed class DrawingFontOpticalSizeTests {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LaidOutTextIsMeasuredWithItsAuthoredOpticalSizeAtEveryOutputScale(bool wrap) {
+        const double size = 10D;
+        byte[] Render(OfficeFontFaceCollection fonts) {
+            var drawing = new OfficeDrawing(200D, 480D);
+            // Many widths, so that a line measured with another optical size breaks or is cut elsewhere.
+            for (int i = 0; i < 24; i++)
+                drawing.AddText("Aging fjords wake", 4D, 4D + i * 19D, 30D + i * 3D, 14D, new OfficeFontInfo("Probe", size, OfficeFontStyle.Underline),
+                    OfficeColor.Black, wrapText: wrap);
+            drawing.Fonts.AddRange(fonts);
+            return OfficeDrawingRasterRenderer.Render(drawing, 4D, OfficeColor.White).GetPixels();
+        }
+        Assert.Equal(Render(Fonts((float)size)), Render(Fonts(null)));
+    }
+
+    [Theory]
     [InlineData(0D)]
     [InlineData(-1D)]
     [InlineData(double.NaN)]

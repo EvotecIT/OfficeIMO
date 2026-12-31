@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5211,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Theme and palette colors in XLSB files saved by OfficeIMO carry their RGB value, as in files saved by Excel. Excel showed the colors of custom slicer and timeline styles as black without it."
+}

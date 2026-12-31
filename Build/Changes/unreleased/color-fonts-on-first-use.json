@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Converting documents to PDF takes less processor time in a new process when an emoji font such as Segoe UI Emoji is involved. Its color artwork is now read once per font, and only when a glyph needs it.",
+  "pr": 5261
+}

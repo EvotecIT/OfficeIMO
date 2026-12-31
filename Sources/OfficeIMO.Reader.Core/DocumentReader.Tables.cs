@@ -67,6 +67,7 @@ internal static partial class DocumentReaderEngine {
             PayloadHash = table.PayloadHash,
             Location = MergeLocation(table.Location, chunkLocation, fallbackTableIndex),
             Columns = table.Columns,
+            GeneratedColumns = table.GeneratedColumns,
             ColumnProfiles = table.ColumnProfiles,
             Diagnostics = table.Diagnostics,
             Rows = table.Rows,

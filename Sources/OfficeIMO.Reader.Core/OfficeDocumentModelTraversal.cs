@@ -416,6 +416,7 @@ internal static partial class OfficeDocumentModelTraversal {
             PayloadHash = table.PayloadHash,
             Location = MergeLocation(table.Location, fallback, tableIndex),
             Columns = table.Columns,
+            GeneratedColumns = table.GeneratedColumns,
             ColumnProfiles = table.ColumnProfiles,
             Diagnostics = table.Diagnostics,
             Rows = table.Rows,

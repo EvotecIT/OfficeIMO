@@ -429,6 +429,8 @@ namespace OfficeIMO.Excel {
 
             string resolvedName = string.Empty;
             WriteLock(() => {
+                // Recorded values may reach the cell buffer only when the package opens, so it opens before the buffer is read.
+                _excelDocument.OpenDeferredPackageBeforeReadingRecordedChanges();
                 IReadOnlyList<string>? pendingHeaders = null;
                 bool pendingTable = hasHeaderRow && TryGetPendingTableHeaders(range, out pendingHeaders);
                 if (_excelDocument.HasPendingDirectCellValues && !pendingTable) {

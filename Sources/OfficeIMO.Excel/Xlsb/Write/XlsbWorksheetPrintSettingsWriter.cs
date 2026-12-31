@@ -60,7 +60,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ushort flags = (ushort)((XlsbWorkbookMarkup.ReadBoolean(options, "horizontalCentered") == true ? 0x0001 : 0)
                 | (XlsbWorkbookMarkup.ReadBoolean(options, "verticalCentered") == true ? 0x0002 : 0)
                 | (XlsbWorkbookMarkup.ReadBoolean(options, "headings") == true ? 0x0004 : 0)
-                | (XlsbWorkbookMarkup.ReadBoolean(options, "gridLines") == true ? 0x0008 : 0));
+                | (XlsbWorkbookMarkup.ReadBoolean(options, "gridLines") == true ? 0x0008 : 0)
+                | (XlsbWorkbookMarkup.ReadBoolean(options, "gridLinesSet") == false ? 0 : 0x0010));
             return new[] { (byte)flags, (byte)(flags >> 8) };
         }
 

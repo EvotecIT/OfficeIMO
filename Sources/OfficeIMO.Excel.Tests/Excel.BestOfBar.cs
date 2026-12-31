@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests
             CalculationProperties calculationProperties = spreadsheet.WorkbookPart!.Workbook.GetFirstChild<CalculationProperties>()!;
 
             Assert.True(calculationProperties.FullCalculationOnLoad!.Value);
-            Assert.True(calculationProperties.ForceFullCalculation!.Value);
+            Assert.Null(calculationProperties.ForceFullCalculation);
         }
 
         [Fact]

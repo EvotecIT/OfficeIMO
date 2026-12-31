@@ -11,6 +11,7 @@ public sealed class ReaderMixedPdfOcrTests {
     [InlineData(false, 180, 120, false)]
     [InlineData(true, 180, 120, true)]
     [InlineData(true, 20, 10, false)]
+    [InlineData(false, 20, 10, false)]
     public void MixedPagePolicyRetainsNativeTextAndOffersSubstantialImagesForOcr(bool includeMixed, int width, int height, bool candidateExpected) {
         byte[] pdf = BuildRasterPage(width, height, includeFooter: true);
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = includeMixed }).Build();
@@ -20,6 +21,9 @@ public sealed class ReaderMixedPdfOcrTests {
         Assert.Contains(result.Blocks, block => block.Text.Contains("Footer 1", StringComparison.Ordinal));
         Assert.Equal(candidateExpected ? 1 : 0, result.OcrCandidates.Count);
         Assert.Equal(candidateExpected, result.Diagnostics.Any(diagnostic => diagnostic.Code == "ocr-needed"));
+        OfficeDocumentDiagnostic[] notOffered = result.Diagnostics.Where(diagnostic => diagnostic.Code == "ocr-mixed-pages-not-offered").ToArray();
+        if (includeMixed || width < 100) Assert.Empty(notOffered);
+        else Assert.Equal(("1", "1"), (Assert.Single(notOffered).Attributes["pageCount"], notOffered[0].Attributes["pages"]));
         if (candidateExpected) {
             var candidate = Assert.Single(result.OcrCandidates);
             Assert.Equal(1, candidate.Location.PageNumber);

@@ -227,7 +227,7 @@ namespace OfficeIMO.Excel {
                 ExcelSheet? selectVisibleAmountsFrom = null;
                 if (OfficeOpenXmlChartSourceVisibility.PlotsVisibleCellsOnly(chartPart.Root.Child(C, "chart"))) {
                     ExcelChartData? allPoints = chartData;
-                    chartData = ExcelChartUtils.SelectVisiblePoints(chartPart, sheet, chartData, pivot, out hiddenSeries);
+                    chartData = ExcelChartUtils.SelectVisiblePoints(chartPart, sheet, chartData, pivot, modern: _waterfall != null, out hiddenSeries);
                     if (chartData == null) {
                         data = null!;
                         return false;

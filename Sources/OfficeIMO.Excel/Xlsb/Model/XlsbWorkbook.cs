@@ -139,6 +139,15 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The pivot caches that could be decoded.</summary>
         internal List<XlsbPivotCache> PivotCaches { get; } = new List<XlsbPivotCache>();
 
+        /// <summary>The slicer and timeline caches the workbook lists.</summary>
+        internal List<(Biff12.XlsbFilterControlKind Kind, string RelationshipId)> FilterControlIds { get; } = new();
+
+        /// <summary>The slicer and timeline caches, when all of them could be decoded.</summary>
+        internal List<XlsbFilterControlPart> FilterControls { get; } = new();
+
+        /// <summary>Whether the workbook has slicers or timelines that stay in their native parts only.</summary>
+        internal bool HasUndecodedFilterControls { get; set; }
+
         /// <summary>Decoded parts with content that only their native form keeps.</summary>
         internal HashSet<string> PartiallyDecodedParts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -167,6 +176,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal XlsbCalculationProperties? CalculationProperties { get; set; }
 
         internal XlsbWorkbookProtection? WorkbookProtection { get; set; }
+
+        /// <summary>The record with salted password hashes in front of the protection, when the workbook has one.</summary>
+        internal XlsbWorkbookProtection? StrongProtection { get; set; }
+
+        /// <summary>Whether the protection has salted password hashes that could not be read or don't belong to it.</summary>
+        internal bool HasUnreadableProtection => StrongProtection != null && !ReferenceEquals(StrongProtection, WorkbookProtection);
 
         internal XlsbStylesheet? Stylesheet { get; set; }
 

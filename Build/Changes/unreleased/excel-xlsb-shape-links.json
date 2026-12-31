@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with a shape that links to a cell or a name are loaded from .xlsb files and saved to them.",
+  "pr": 5248
+}

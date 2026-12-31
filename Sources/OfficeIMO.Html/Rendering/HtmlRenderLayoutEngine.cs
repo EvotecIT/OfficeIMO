@@ -38,24 +38,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly List<PositionedElementRequest> _fixedPositionedElements = new List<PositionedElementRequest>();
     private readonly List<PositionedElementRequest> _rootPositionedElements = new List<PositionedElementRequest>();
     private readonly Dictionary<IElement, List<PositionedElementRequest>> _localPositionedElements = new Dictionary<IElement, List<PositionedElementRequest>>();
-    private readonly Dictionary<IElement, NormalFlowPlacement> _normalFlowPlacements = new Dictionary<IElement, NormalFlowPlacement>();
+    private readonly HtmlRenderJournaledDictionary<IElement, NormalFlowPlacement> _normalFlowPlacements = new();
     private readonly Dictionary<IElement, PositionedContainingRect> _positionedContainingRects = new Dictionary<IElement, PositionedContainingRect>();
     private readonly Dictionary<IElement, InlineContainingRect> _inlineContainingRects = new Dictionary<IElement, InlineContainingRect>();
     private readonly Dictionary<IElement, InlineStaticPosition> _inlineStaticPositions = new Dictionary<IElement, InlineStaticPosition>();
     private readonly HashSet<IElement> _inlineStackingElements = new HashSet<IElement>();
     private readonly HashSet<IElement> _suppressedEditableLayoutRegionMarkers = new HashSet<IElement>();
-    private readonly Dictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new Dictionary<IElement, HtmlRenderBoxStyle>();
-    private readonly HashSet<IElement> _pagedRowFlexElements = new HashSet<IElement>();
+    private readonly HtmlRenderJournaledDictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new();
+    private readonly HashSet<IElement> _pagedRowFlexOwners = new HashSet<IElement>();
     private readonly HashSet<IElement> _pagedRowFlexEligibleElements = new HashSet<IElement>();
+    private readonly HashSet<IElement> _pagedRowFlexEligibleOwners = new HashSet<IElement>();
     private readonly Dictionary<IElement, HtmlRenderFlowBlock> _pagedRowFlexBlocks = new Dictionary<IElement, HtmlRenderFlowBlock>();
     private readonly Dictionary<IElement, FlexLine> _pagedRowFlexLines = new Dictionary<IElement, FlexLine>();
     private readonly HashSet<HtmlRenderFlowBlock> _pagedFlexAlignedBlocks = new HashSet<HtmlRenderFlowBlock>();
     private bool _pagedFlexAlignedInRelayout;
     private readonly Dictionary<IElement, bool> _containsInFlowFloatCache = new Dictionary<IElement, bool>();
-    private readonly Dictionary<IElement, double> _inlineFloatOverhangs = new Dictionary<IElement, double>();
+    private readonly HtmlRenderJournaledDictionary<IElement, double> _inlineFloatOverhangs = new();
     private readonly Dictionary<int, int> _rootStackingPaintOrders = new Dictionary<int, int>();
     private readonly Dictionary<IElement, int> _positionedSourceOrdersByElement = new Dictionary<IElement, int>();
-    private readonly Dictionary<IElement, int> _semanticNodeIds = new Dictionary<IElement, int>();
+    private readonly HtmlRenderJournaledDictionary<IElement, int> _semanticNodeIds = new();
     private readonly Dictionary<IElement, FlattenedSemanticBoundary> _flattenedSemanticBoundaries = new Dictionary<IElement, FlattenedSemanticBoundary>();
     private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, int> _documentOrderByElement = new();
     private readonly Dictionary<IElement, int> _footnoteNumbers = new Dictionary<IElement, int>();
@@ -320,7 +321,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return rendered;
     }
 
+    // Each pass returns before the next one starts, so the blocks and pages of a discarded pass can be released.
     private HtmlRenderDocument RenderSinglePass() {
+        while (true) {
+            if (LayOutAndFit() is { } rendered) return rendered;
+        }
+    }
+
+    private HtmlRenderDocument? LayOutAndFit() {
+        HtmlRenderDocument rendered = LayOutSinglePass();
+        if (_fontLayoutRebuilt) return rendered;
+        CheckCancellation();
+        return CompletePrintLayout(rendered);
+    }
+
+    private HtmlRenderDocument LayOutSinglePass() {
         CheckCancellation();
         IElement root = _document.Body ?? _document.DocumentElement ?? throw new InvalidOperationException("The parsed HTML document has no renderable root element.");
         HtmlCssPageGeometry initialGeometry = _options.Mode == HtmlRenderMode.Paged
@@ -339,11 +354,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         if (TryRebuildWithPreparedFontMetrics(blocks, out HtmlRenderDocument prepared)) return prepared;
-        HtmlRenderDocument rendered = _options.Mode == HtmlRenderMode.Paged
+        return _options.Mode == HtmlRenderMode.Paged
             ? RenderPaged(blocks)
             : RenderContinuous(blocks);
-        CheckCancellation();
-        return CompletePrintLayout(rendered);
     }
 
     private IReadOnlyList<HtmlRenderFlowBlock> LayoutRootBlocks(IElement root, double contentWidth) {
@@ -612,8 +625,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ResetColumnPagination();
         ResetParallelTablePagination();
         ResetConstrainedSourceProjection();
-        _pagedRowFlexElements.Clear();
+        _pagedRowFlexOwners.Clear();
         _pagedRowFlexEligibleElements.Clear();
+        _pagedRowFlexEligibleOwners.Clear();
         _pagedRowFlexBlocks.Clear();
         _pagedRowFlexLines.Clear();
         _pagedFlexAlignedBlocks.Clear();
@@ -663,6 +677,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _reportedPositionStaticAnchorFallbacks.Clear();
         _reportedParallelTableRepeats.Clear();
         _suppressedParallelTableRepeats.Clear();
+        _tablesRepeatedInsideEffects.Clear();
+        ResetBoxDecorations();
         _activeSubgridOwner = null;
         _activeSubgridColumnSizes = null;
         _activeSubgridColumnLineNames = null;
@@ -747,7 +763,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyFixedAncestorLegacyClips(visuals);
         ApplyViewportOverflow(visuals, width, height);
         var page = new HtmlRenderPage(1, width, height, OrderPageFloatPaint(visuals), fonts: _fonts);
-        return new HtmlRenderDocument(HtmlRenderMode.Continuous, ProjectPaintEffects(new[] { page }), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        return new HtmlRenderDocument(HtmlRenderMode.Continuous, CompleteBoxDecorations(ProjectPaintEffects(new[] { page })), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
     private void ExpandContinuousSurfaceForRootPositionedContent(
@@ -950,7 +966,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static HtmlInlineBreakProgress? ResolveInlineContinuationProgress(HtmlRenderFlowBlock block, double fragmentEnd) {
         if (!block.SupportsInlineContinuationReflow) return null;
         HtmlInlineBreakProgress? selected = null;
-        foreach (HtmlInlineBreakProgress item in block.InlineBreakProgress) {
+        foreach (HtmlInlineBreakProgress item in HtmlRenderFragmentIndex.InlineBreakProgress(block, fragmentEnd)) {
             if (!item.IsBlockExit && !item.IsFlexGap && item.OwnerElement != null && Math.Abs(item.Offset - fragmentEnd) <= 0.0001D) selected = item;
         }
         return selected;

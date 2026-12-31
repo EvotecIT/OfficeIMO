@@ -29,6 +29,8 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.TransformedTextBudget,
                 canvas.ImageCache,
                 maximumRasterPixels,
+                drawingImage.Opacity < 1D,
+                drawingImage.Interpolate || canvas.PdfImageSampling,
                 cancellationToken,
                 out OfficeRasterImage? image,
                 out bool reduced) &&
@@ -39,7 +41,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             }
 
             canvas.DrawImage(image, projection, drawingImage.Interpolate);
-            if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, consumedPixels);
+            ReleaseImage(canvas.TransformedTextBudget, consumedPixels, reduced);
         }
     }
 
@@ -73,6 +75,8 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.TransformedTextBudget,
                 canvas.ImageCache,
                 maximumRasterPixels,
+                drawingImage.Opacity < 1D,
+                drawingImage.Interpolate || canvas.PdfImageSampling,
                 cancellationToken,
                 out OfficeRasterImage? image,
                 out bool reduced) &&
@@ -83,7 +87,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             }
 
             canvas.DrawImage(image, scaled, drawingImage.Interpolate);
-            if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, consumedPixels);
+            ReleaseImage(canvas.TransformedTextBudget, consumedPixels, reduced);
         }
     }
 
@@ -109,6 +113,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeRasterTransformedTextBudget transformedTextBudget,
         OfficeRasterImageCache? imageCache,
         long maximumRasterPixels,
+        bool copied,
+        bool filtered,
         System.Threading.CancellationToken cancellationToken,
         out OfficeRasterImage? image,
         out bool reduced) {
@@ -144,7 +150,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 transformedTextBudget.IntermediatePixels = pixelsBefore;
             }
         }
-        reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels,
+        reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels, copied, filtered,
             diagnosticSink, diagnosticSource, cancellationToken, out image);
         if (reduced) return true;
         bool identifiedManagedRaster = OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo identified) &&
@@ -342,29 +348,35 @@ internal static partial class OfficeDrawingRasterRenderer {
     }
 
     /// <summary>
-    /// Decodes a PNG or baseline JPEG that no full decode can hold at the detail the output needs. A scan is usually many
+    /// Decodes a PNG or baseline JPEG that no full decode can hold, or that does not fit beside the surfaces already in
+    /// use, at the detail the output needs. A scan is usually many
     /// times finer than the picture it lands on, so the reduced image shows the same page. A lower limit set by the caller
     /// is not worked around: such an image is left out and reported.
     /// </summary>
     private static bool TryDecodeReducedImage(byte[] bytes, double targetWidth, double targetHeight,
-        OfficeRasterTransformedTextBudget transformedTextBudget, long maximumRasterPixels,
+        OfficeRasterTransformedTextBudget transformedTextBudget, long maximumRasterPixels, bool copied, bool filtered,
         ICollection<OfficeDiagnostic>? diagnosticSink, string? diagnosticSource,
         System.Threading.CancellationToken cancellationToken, out OfficeRasterImage? image) {
         image = null;
         if (!OfficeRasterReducedDecoder.TryIdentify(bytes, out OfficeImageFormat format, out int width, out int height) ||
-            maximumRasterPixels < OfficeRasterGuards.MaxPixels && (long)width * height > maximumRasterPixels ||
-            (long)width * height <= OfficeRasterGuards.MaxPixels && bytes.Length <= OfficeRasterGuards.MaxEncodedBytes) return false;
-        // Drawing the image may need a smoothed copy at output size and a copy with opacity applied. Keep room for both,
-        // so an image that does not fit is left out here instead of failing the export later.
+            maximumRasterPixels < OfficeRasterGuards.MaxPixels && (long)width * height > maximumRasterPixels) return false;
+        // Drawing a filtered image below its own size needs a smoothed copy at output size, and opacity needs a copy too.
+        // Keep room for both, so an image that does not fit is left out here instead of failing the export later.
         int outputWidth = (int)Math.Min(width, Math.Ceiling(targetWidth) + 1D), outputHeight = (int)Math.Min(height, Math.Ceiling(targetHeight) + 1D);
-        long available = (transformedTextBudget.GetRemainingIntermediateSurfacePixels(maximumRasterPixels) -
-            OfficeRasterResampler.GetStreamingAreaPixelCost(outputWidth, outputHeight)) / 2L;
+        bool smoothed = filtered && (Math.Ceiling(targetWidth) < width || Math.Ceiling(targetHeight) < height);
+        long available = transformedTextBudget.GetRemainingIntermediateSurfacePixels(maximumRasterPixels) -
+            (smoothed ? OfficeRasterResampler.GetStreamingAreaPixelCost(outputWidth, outputHeight) : 0L);
+        bool fullDecodeFits = maximumRasterPixels < OfficeRasterGuards.MaxPixels ||
+            (long)width * height * (copied ? 2L : 1L) <= available;
+        if ((long)width * height <= OfficeRasterGuards.MaxPixels && bytes.Length <= OfficeRasterGuards.MaxEncodedBytes && fullDecodeFits) return false;
+        available /= 2L;
         if (available <= 0L) return false;
         int reduction = OfficeRasterReducedDecoder.ChooseReduction(format, width, height, targetWidth, targetHeight,
             Math.Min(OfficeRasterGuards.MaxPixels, available));
         if (reduction == 0 || !transformedTextBudget.TryChargeReducedSource(Math.Max((long)width * height, bytes.Length))) return false;
-        if (!OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image) || image == null) return false;
-        if (OfficeRasterImageDecoder.ApplyEmbeddedColorProfile(bytes, format, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, ref image) is string colorNote)
+        if (!OfficeRasterReducedDecoder.TryDecodeToSrgb(bytes, format, width, height, reduction, cancellationToken,
+                out image, out string? colorNote) || image == null) return false;
+        if (colorNote != null)
             diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateColorNote(colorNote, diagnosticSource));
         transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
         if (reduction > 1 && (image.Width < targetWidth || image.Height < targetHeight)) {
@@ -376,9 +388,14 @@ internal static partial class OfficeDrawingRasterRenderer {
         return true;
     }
 
-    /// <summary>Returns the pixels of a reduced image, which nothing holds once it is drawn, to later content.</summary>
-    private static void ReleaseReducedImage(OfficeRasterTransformedTextBudget budget, long consumedPixels) =>
-        budget.ReleaseIntermediateSurfacePixels(budget.IntermediatePixels - consumedPixels);
+    /// <summary>
+    /// Returns the pixels of an image, which nothing holds once it is drawn, to later content. The source of a reduced
+    /// image is already charged; other images count against the pixels that one operation may read.
+    /// </summary>
+    private static void ReleaseImage(OfficeRasterTransformedTextBudget budget, long consumedPixels, bool reduced, long sourcePixels = 0L) {
+        long pixels = budget.IntermediatePixels - consumedPixels;
+        if (pixels > 0L && (reduced || budget.TryChargeReleasedImage(Math.Max(pixels, sourcePixels)))) budget.ReleaseIntermediateSurfacePixels(pixels);
+    }
 
     private static void AddImageDecodeOmission(
         ICollection<OfficeDiagnostic>? diagnostics, string? source, string message) =>

@@ -36,7 +36,7 @@ internal sealed partial class OfficeRasterCanvas {
         bool bold = (style & OfficeFontStyle.Bold) != 0, italic = (style & OfficeFontStyle.Italic) != 0;
         if (font != null) {
             var contours = TransformTextContours(GetResolvedTextContours(text, font, 0D,
-                ResolveRasterTextLineOutlineTop(font, size, 0D), size, features), size,
+                ResolveRasterTextLineOutlineTop(font, size, 0D), size, features), size * .84D,
                 italic && (resolvedStyle & OfficeFontStyle.Italic) == 0, 0D, 0D, 0D, false, false);
             double boldOffset = bold && (resolvedStyle & OfficeFontStyle.Bold) == 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D;
             foreach (var contour in contours) {

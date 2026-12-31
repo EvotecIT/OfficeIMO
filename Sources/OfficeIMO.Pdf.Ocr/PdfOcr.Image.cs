@@ -33,8 +33,12 @@ internal static partial class PdfOcr {
         // occurs before recognition; the PDF snapshot supplies geometry and subsequent searchable output only.
         PdfDocument.PreparedImage preparedImage = PdfDocument.PrepareImageDocumentSource(bytes, cancellationToken);
         OfficeImageInfo info = preparedImage.Info;
+        // A camera or scanner can store the pixels turned and record how they are seen. The page shows them upright, so the
+        // provider gets them upright too. A format that was converted for the PDF has lost that record.
+        byte[] upright = TurnUpright(preparedImage, decodeOptions, effective, cancellationToken);
+        byte[] pageImage = preparedImage.WasTranscoded ? upright : preparedImage.Data;
         PdfDocument source = PdfDocument.CreateFromImages(
-            new[] { new PdfImageDocumentSource(preparedImage.Data, image.Name) },
+            new[] { new PdfImageDocumentSource(pageImage, image.Name) },
             new ImagePdfExportOptions { MaxEncodedImageBytes = effective.MaxRenderedBytesPerPage }, cancellationToken);
         PdfReadDocument readDocument = PdfReadDocument.Open(source.GetBytesForOperation(cancellationToken), source.ReadOptions, cancellationToken);
         PdfDocumentReadResult native = PdfDocumentReadEngine.Read(readDocument, effective.ReadOptions,
@@ -42,7 +46,7 @@ internal static partial class PdfOcr {
         PdfLogicalPage page = native.Pages.Single();
         (double width, double height) = page.GetVisualPageSize();
         OcrEngineExecution execution = OcrEngineRunner.CreateExecution(engine);
-        byte[] payload = preparedImage.Data;
+        byte[] payload = upright;
         string mediaType = info.ContentType;
         if (!execution.Capabilities.SupportsMediaType(mediaType)) {
             EnsurePngSupport(execution.Capabilities);
@@ -82,5 +86,20 @@ internal static partial class PdfOcr {
         PdfOcrMergeResult result = BuildMergedResult(readDocument, native, analyses, new[] { merged }, effective, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return new PdfSearchableOcrReview(source, effective, result);
+    }
+
+    private static byte[] TurnUpright(PdfDocument.PreparedImage image, OfficeRasterDecodeOptions limits, PdfOcrMergeOptions options, CancellationToken token) {
+        OfficeImageOrientation orientation = image.PreparedStream?.Orientation ?? OfficeImageOrientation.Normal;
+        if (orientation == OfficeImageOrientation.Normal) return image.Data;
+        OfficeRasterDecodeOptions stored = limits.Clone();
+        stored.ApplyExifOrientation = false;
+        if (!OfficeRasterImageDecoder.TryDecode(image.Data, stored, out OfficeRasterImage? raster, out _) || raster == null)
+            throw new NotSupportedException("The image could not be turned upright for recognition.");
+        // The size of a prepared image is already the upright one.
+        return OfficeRasterImageEncoder.Encode(raster.Orient(orientation, token), image.Info.Format == OfficeImageFormat.Jpeg ? OfficeImageExportFormat.Jpeg : OfficeImageExportFormat.Png,
+            new OfficeRasterEncodingOptions {
+                Png = { DpiX = image.Info.DpiX, DpiY = image.Info.DpiY },
+                Jpeg = { DpiX = image.Info.DpiX, DpiY = image.Info.DpiY }
+            }, options.MaxRenderedBytesPerPage, token);
     }
 }

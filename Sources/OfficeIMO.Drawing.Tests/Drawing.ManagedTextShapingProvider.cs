@@ -53,12 +53,12 @@ public class DrawingManagedTextShapingProviderTests {
         var regular = new OfficeRasterCanvas(regularImage, font: null, fonts: fonts, textShapingProvider: provider);
         var bold = new OfficeRasterCanvas(boldImage, font: null, fonts: fonts, textShapingProvider: provider);
 
-        Assert.True(regular.TryDrawVerticalText(
+        regular.DrawVerticalText(
             "A", 10D, 10D, 50D, 60D, OfficeColor.Black, 36D,
-            OfficeFontStyle.Regular, "Vertical Color", featureSettings: null, fontPalette: "light"));
-        Assert.True(bold.TryDrawVerticalText(
+            OfficeFontStyle.Regular, "Vertical Color", featureSettings: null, fontPalette: "light");
+        bold.DrawVerticalText(
             "A", 10D, 10D, 50D, 60D, OfficeColor.Black, 36D,
-            OfficeFontStyle.Bold, "Vertical Color", featureSettings: null, fontPalette: "light"));
+            OfficeFontStyle.Bold, "Vertical Color", featureSettings: null, fontPalette: "light");
 
         Assert.True(CountInk(boldImage) > CountInk(regularImage));
     }
@@ -77,12 +77,12 @@ public class DrawingManagedTextShapingProviderTests {
         var image = new OfficeRasterImage(80, 80, OfficeColor.White);
         var canvas = new OfficeRasterCanvas(image, font: null, fonts: fonts, textShapingProvider: new FixedShapingProvider(run));
 
-        Assert.True(canvas.TryDrawVerticalText(
+        canvas.DrawVerticalText(
             "A", 10D, 10D, 50D, 60D, OfficeColor.Black, 36D,
             OfficeFontStyle.Regular, "Vertical Decoration", featureSettings: null, fontPalette: "light",
             underlineStyle: OfficeTextDecorationStyle.Double,
             strikethroughStyle: OfficeTextDecorationStyle.Wavy,
-            decorationColor: OfficeColor.FromRgb(255, 0, 255)));
+            decorationColor: OfficeColor.FromRgb(255, 0, 255));
 
         static bool IsDecoration(OfficeColor pixel) => pixel.R > 180 && pixel.G < 80 && pixel.B > 180;
         Assert.Contains(Enumerable.Range(30, 10), x => Enumerable.Range(10, 60).Any(y => IsDecoration(image.GetPixel(x, y))));

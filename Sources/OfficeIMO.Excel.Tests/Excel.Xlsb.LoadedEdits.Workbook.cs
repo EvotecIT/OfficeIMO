@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Write;
@@ -282,22 +283,119 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     }
 
     [Fact]
-    public void An_editable_range_for_named_users_stays_and_blocks_only_changes_to_the_ranges() {
+    public void Ranges_for_named_users_can_be_added_and_changed() {
+        // The descriptor of the example in MS-DTYP 2.5.1.4, without its audit entry.
+        const string users = "O:BAG:BAD:P(A;OICI;GRGX;;;BU)(A;OICI;GA;;;BA)(A;OICI;GA;;;SY)(A;OICI;GA;;;CO)";
+        byte[] entries = Convert.FromBase64String("AgBgAAQAAAAAAxgAAAAAoAECAAAAAAAFIAAAACECAAAAAxgAAAAAEAECAAAAAAAFIAAAACACAAAAAxQAAAAAEAEBAAAAAAAFEgAAAAADFAAAAAAQAQEAAAAAAAMAAAAA");
+        const string person = "D:(A;;CC;;;S-1-5-21-1004336348-1177238915-682003330-1001)(D;;0x3;;;WD)";
         using ExcelDocument plain = Load(CreateSource());
         plain["Data"].Protect();
-        plain["Data"].SetAllowedEditRange("Amounts", new[] { "B2:B3" });
-        byte[] descriptor = Encoding.Unicode.GetBytes("D:(A;;CC;;;WD)");
+        using ExcelDocument document = Load(Save(plain));
+        document["Data"].SetAllowedEditRange("Amounts", new[] { "B2:B3" }, "secret", users);
+        byte[] saved = Save(document);
+        string record = BitConverter.ToString(Records(saved, Worksheet).Single(static item => item.Type == 536).Data);
+        Assert.EndsWith(BitConverter.ToString(entries), record);
+        using ExcelDocument reloaded = Load(saved);
+        reloaded["Data"].SetAllowedEditRange("Notes", new[] { "F1:F9" }, null, person);
+        using ExcelDocument last = Load(Save(reloaded));
+        Assert.Equal(new[] { users, person.Replace("0x3", "CCDC") }, last["Data"].GetAllowedEditRanges().Select(static range => range.SecurityDescriptor));
+
+        // The administrators of a domain have another identifier in each one.
+        last["Data"].SetAllowedEditRange("Notes", new[] { "F1:F9" }, null, "D:(A;;CC;;;DA)");
+        Assert.Contains("DA", Assert.Throws<OfficeConversionException>(() => Save(last)).Message);
+    }
+
+    [Fact]
+    public void A_range_with_damaged_users_stays_and_blocks_only_changes_to_the_ranges() {
+        using ExcelDocument plain = Load(CreateSource());
+        plain["Data"].Protect();
+        plain["Data"].SetAllowedEditRange("Amounts", new[] { "B2:B3" }, null, "D:(A;;CC;;;WD)");
         byte[] native = Array.Empty<byte>();
         byte[] source = Rewrite(Save(plain), Worksheet, (record, write) => {
-            // The descriptor is the last field, a length and its text.
-            if (record.Type == 536) native = record.Data.Take(record.Data.Length - 4).Concat(BitConverter.GetBytes(descriptor.Length / 2)).Concat(descriptor).ToArray();
-            write(record.Type, record.Type == 536 ? native : record.Data);
+            // The last sub-authority count of the descriptor, larger than the descriptor.
+            if (record.Type == 536) (native = record.Data)[record.Data.Length - 11] = 9;
+            write(record.Type, record.Data);
         });
         using ExcelDocument document = Load(source);
         document["Data"].Cell(8, 1).Value("Changed");
         Assert.Equal(native, Records(Save(document), Worksheet).Single(static record => record.Type == 536).Data);
         document["Data"].SetAllowedEditRange("Notes", new[] { "F1:F9" });
-        Assert.Contains("named users", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
+        Assert.Contains("could not be read", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
+    }
+
+    [Fact]
+    public void Workbook_properties_are_changed_and_nothing_else() {
+        byte[] source = Asset("XlsbCorpus", "excel-generated", "styles-dates-formulas.xlsb");
+        using ExcelDocument document = Load(source);
+        OfficeXmlNode properties = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "workbookPr");
+        properties.SetAttribute("hidePivotFieldList", "1");
+        properties.SetAttribute("updateLinks", "never");
+        properties.SetAttribute("showObjects", "placeholders");
+        byte[] saved = Save(document);
+        XElement read = PackageEntries.ReadXml(ToXlsx(Load(saved)), "xl/workbook.xml").Descendants().Single(static node => node.Name.LocalName == "workbookPr");
+        Assert.Equal(new[] { "1", "never", "placeholders" }, new[] { "hidePivotFieldList", "updateLinks", "showObjects" }.Select(name => (string?)read.Attribute(name)));
+        Assert.Equal(Describe(source), Describe(saved));
+
+        static string[] Describe(byte[] workbook) => Records(workbook, "xl/workbook.bin").Where(static record => record.Type != 153).Select(static record => record.Type + " " + BitConverter.ToString(record.Data))
+            .Concat(PackageEntries.Names(workbook).Where(static name => name.EndsWith(".bin", StringComparison.Ordinal) && name != "xl/workbook.bin").Select(name => name + " " + BitConverter.ToString(PackageEntries.ReadBytes(workbook, name)))).ToArray();
+    }
+
+    [Fact]
+    public void Printer_settings_are_added_kept_and_removed() {
+        byte[] settings = { 1, 2, 3, 4 };
+        using ExcelDocument document = Load(CreateSource());
+        document["Data"].PageSetup.Orientation = OfficePageOrientation.Landscape;
+        using ExcelDocument oriented = Load(Save(document));
+        ExcelSheet sheet = oriented["Data"];
+        OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetForMetadata(sheet).AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.PrinterSettings, "rIdPrinter").Feed(settings);
+        sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "pageSetup").SetAttribute(OfficeXmlNamespaces.Relationships, "id", "rIdPrinter");
+        byte[] added = Save(oriented);
+        Assert.Equal(settings, PackageEntries.ReadBytes(added, Part(added)!));
+
+        using ExcelDocument changed = Load(added);
+        changed["Data"].PageSetup.Orientation = OfficePageOrientation.Portrait;
+        byte[] kept = Save(changed);
+        Assert.Equal(settings, PackageEntries.ReadBytes(kept, Part(kept)!));
+        changed.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.PrinterSettings });
+        byte[] removed = Save(changed);
+        Assert.Null(Part(removed));
+        Assert.Equal(OfficePageOrientation.Portrait, Load(removed)["Data"].PageSetup.Orientation);
+
+        static string? Part(byte[] workbook) => PackageEntries.Names(workbook).SingleOrDefault(static name => name.IndexOf("printerSettings", StringComparison.Ordinal) >= 0);
+    }
+
+    [Fact]
+    public void Sheets_and_names_of_a_link_can_be_removed_and_reordered() {
+        using ExcelDocument created = Load(CreateSource());
+        ExcelSheet data = created["Data"];
+        created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
+        data.Cell(10, 1).Formula("[First.xlsx]Data!A1");
+        data.Cell(11, 1).Formula("[First.xlsx]More!A1");
+        OfficeXmlNode names = Link(created).Child(OfficeXmlNamespaces.SpreadsheetML, "sheetNames");
+        OfficeXmlNode defined = names.Parent.InsertBefore(names.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "definedNames"), names.NextSibling);
+        foreach (string name in new[] { "Gone", "Kept" }) {
+            OfficeXmlNode item = defined.Append(defined.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "definedName"));
+            item.SetAttribute("name", name);
+            item.SetAttribute("refersTo", "=More!$A$1");
+        }
+        data.Cell(12, 1).Formula("ABS(Rate)+[1]!Kept+[1]More!B2");
+        data.Cell(13, 1).Formula("ABS(Rate)+[1]!Gone+[1]Data!B2");
+        byte[] plain = Save(created);
+        using ExcelDocument document = Load(HideFormulas(plain, Worksheet));
+        document["Data"].Cell(10, 1).Formula("[First.xlsx]More!A1*2");
+        OfficeXmlNode link = Link(document);
+        link.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetNames").FirstChild.Remove();
+        link.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames").FirstChild.Remove();
+        OfficeXmlNode cache = link.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetDataSet");
+        if (cache.Exists) cache.Remove();
+
+        byte[] saved = Save(document);
+        using ExcelDocument read = Load(HideFormulas(saved, Worksheet, hide: false));
+        Assert.Equal("[First.xlsx]More!A1", read["Data"].GetFormulaText(11, 1));
+        Assert.Contains("+[1]!Kept+[1]More!B2", PackageEntries.ReadText(ToXlsx(read), "xl/worksheets/sheet1.xml"));
+        Assert.Contains("+#REF!", PackageEntries.ReadText(ToXlsx(read), "xl/worksheets/sheet1.xml"));
+
+        static OfficeXmlNode Link(ExcelDocument workbook) => workbook.ExternalLinkParts().Single().Part.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "externalBook");
     }
 
     private static byte[] Asset(params string[] path) => File.ReadAllBytes(Path.Combine(new[] { RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents" }.Concat(path).ToArray()));

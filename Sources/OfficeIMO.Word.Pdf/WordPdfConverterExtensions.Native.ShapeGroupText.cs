@@ -30,6 +30,12 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>Whether the group is a diagram. Its text runs over a frame that is too small for it, where a text box clips it.</summary>
         internal bool IsDiagram { get; init; }
 
+        /// <summary>Whether content that cannot be drawn is left out, instead of the group taking another route.</summary>
+        internal bool LeavesOutUnsupported { get; private init; }
+
+        /// <summary>An empty scene of the same frame that leaves out what cannot be drawn.</summary>
+        internal NativeGroupScene WithoutUnsupported() => new(Width, Height, _layOutText) { IsDiagram = IsDiagram, LeavesOutUnsupported = true };
+
         /// <summary>The drawing that takes the group's next shapes. A group without text is this one drawing.</summary>
         internal OfficeDrawing Drawing {
             get {

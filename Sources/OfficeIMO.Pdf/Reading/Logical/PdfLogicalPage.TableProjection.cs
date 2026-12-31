@@ -104,7 +104,7 @@ public sealed partial class PdfLogicalPage {
                         subset.Average(static run => run.RotationDegrees),
                         Array.AsReadOnly(subset), word.Confidence, word.Evidence,
                         subset.Sum(static run => Math.Max(0D, run.Advance)),
-                        sourceSequence: word.SourceSequence) { IsSelectionBox = word.IsSelectionBox });
+                        sourceSequence: word.SourceSequence) { IsSelectionBox = word.IsSelectionBox, ProviderLine = word.ProviderLine });
                     start = end;
                 }
             }

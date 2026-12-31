@@ -45,7 +45,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             item.RequestedRow = OffsetGridPosition(item.RequestedRow, leadingRowCount);
         }
         columnCount = Math.Max(1, explicitColumnCount + leadingColumnCount);
+        int authoredRowCount = Math.Max(1, explicitRowCount + leadingRowCount);
         foreach (GridItem item in gridItems) {
+            if (item.RequestedRow.HasValue) authoredRowCount = Math.Max(authoredRowCount, GridPlacementEnd(item.RequestedRow.Value, item.RowSpan));
             if (item.RequestedColumn.HasValue) columnCount = Math.Max(columnCount, GridPlacementEnd(item.RequestedColumn.Value, item.ColumnSpan));
             else columnCount = Math.Max(columnCount, item.ColumnSpan);
         }
@@ -60,6 +62,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         var occupied = new HashSet<long>();
+        var searches = new Dictionary<(int Column, int RowSpan, int ColumnSpan), (int Row, int Column)>();
+        var contentRows = new HashSet<int>();
         var placed = new HashSet<GridItem>();
         int cursorRow = 0;
         int cursorColumn = 0;
@@ -77,11 +81,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 item.Column = FindGridColumn(occupied, item.Row, item.RowSpan, item.ColumnSpan, columnCount);
             } else if (columnFlow && item.RequestedColumn.HasValue && !item.RequestedRow.HasValue) {
                 item.Column = item.RequestedColumn.Value;
-                item.Row = FindGridRow(occupied, item.Column, item.RowSpan, item.ColumnSpan);
+                item.Row = FindGridRow(occupied, searches, item.Column, item.RowSpan, item.ColumnSpan);
             } else {
                 continue;
             }
             CommitGridPlacement(item, occupied, placed, ref columnCount, ref rowCount);
+            EnsureGridRowLimit(item, authoredRowCount, rowCount, contentRows, gridItems.Count - placed.Count);
         }
 
         foreach (GridItem item in gridItems) {
@@ -112,16 +117,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     cursorRow = 0;
                 }
             } else {
-                int searchRow = dense ? 0 : cursorRow;
-                int searchColumn = dense ? 0 : cursorColumn;
+                // Cells never become free again, so a dense search for the same area goes on where the last one ended.
+                var area = (Column: -1, item.RowSpan, item.ColumnSpan);
+                (int Row, int Column) denseStart = default;
+                if (dense) searches.TryGetValue(area, out denseStart);
+                int searchRow = dense ? denseStart.Row : cursorRow;
+                int searchColumn = dense ? denseStart.Column : cursorColumn;
                 int columnFlowRowCount = Math.Max(explicitRowCount + leadingRowCount, item.RowSpan);
                 EnsureGridPlacementLimit(columnFlowRowCount);
                 if (columnFlow) FindAutomaticGridPositionColumn(occupied, item.RowSpan, item.ColumnSpan, columnFlowRowCount, ref searchRow, ref searchColumn);
                 else FindAutomaticGridPosition(occupied, item.RowSpan, item.ColumnSpan, columnCount, ref searchRow, ref searchColumn);
+                if (dense) searches[area] = (searchRow, searchColumn);
                 item.Row = searchRow;
                 item.Column = searchColumn;
                 if (columnFlow) {
-                    cursorRow = GridPlacementEnd(searchRow, item.RowSpan);
+                    cursorRow = searchRow + item.RowSpan;
                     cursorColumn = searchColumn;
                     if (cursorRow >= columnFlowRowCount) {
                         cursorColumn++;
@@ -137,6 +147,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
             CommitGridPlacement(item, occupied, placed, ref columnCount, ref rowCount);
+            EnsureGridRowLimit(item, authoredRowCount, rowCount, contentRows, gridItems.Count - placed.Count);
         }
 
         rowCount = Math.Max(1, rowCount);
@@ -149,12 +160,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ISet<GridItem> placed,
         ref int columnCount,
         ref int rowCount) {
-        int itemRowEnd = GridPlacementEnd(item.Row, item.RowSpan);
+        int itemRowEnd = item.Row + item.RowSpan;
         int itemColumnEnd = GridPlacementEnd(item.Column, item.ColumnSpan);
         MarkGridArea(occupied, item.Row, item.Column, item.RowSpan, item.ColumnSpan);
         rowCount = Math.Max(rowCount, itemRowEnd);
         columnCount = Math.Max(columnCount, itemColumnEnd);
         placed.Add(item);
+    }
+
+    /// <summary>
+    /// Rows in which automatic placement starts an item grow with the content, and the operation limit bounds them.
+    /// The rows that templates, line numbers and spans create stay limited, whether or not they hold anything.
+    /// </summary>
+    private void EnsureGridRowLimit(GridItem item, int authoredRowCount, int rowCount, HashSet<int> contentRows, int unplacedItems) {
+        if (item.Row >= authoredRowCount) contentRows.Add(item.Row);
+        // Each item that is still to be placed can start in one of the empty rows.
+        EnsureGridPlacementLimit((long)rowCount - contentRows.Count - unplacedItems);
     }
 
     private GridItem CreateGridItem(
@@ -244,9 +265,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return columnCount;
     }
 
-    private int FindGridRow(HashSet<long> occupied, int column, int rowSpan, int columnSpan) {
-        for (int row = 0; ; row++) {
-            if (CanPlaceGridArea(occupied, row, column, rowSpan, columnSpan)) return row;
+    private int FindGridRow(
+        HashSet<long> occupied,
+        Dictionary<(int Column, int RowSpan, int ColumnSpan), (int Row, int Column)> searches,
+        int column,
+        int rowSpan,
+        int columnSpan) {
+        var area = (column, rowSpan, columnSpan);
+        searches.TryGetValue(area, out (int Row, int Column) start);
+        for (int row = start.Row; ; row++) {
+            if (!CanPlaceGridArea(occupied, row, column, rowSpan, columnSpan)) continue;
+            searches[area] = (row, column);
+            return row;
         }
     }
 

@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             ValidateWorksheetChildren(worksheet, sheet.Name);
-            EnsureOnlyAttributes(grid.Root, sheet.Name);
+            EnsureOnlyAttributes(grid.RootBesideVirtualRows, sheet.Name);
 
             List<XlsbCellRange> merges = ReadMergedRanges(worksheet, sheet.Name);
             byte[] dimension = CreateDimensionPayload(worksheet.Child(Spreadsheet, "dimension"), cells, merges, sheet.Name);
@@ -419,17 +419,20 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string sheetName,
             double defaultHeight) {
             var result = new Dictionary<int, byte[]>();
+            byte[]? plainRow = null;
             foreach (ExcelGridRow row in sheetData.Rows) {
                 int index = ReadRowIndex(row, sheetName);
                 if (result.ContainsKey(index)) throw new NotSupportedException($"Native XLSB generation found row {index + 1} twice on worksheet '{sheetName}'.");
-                result.Add(index, CreateRowProperties(row, cellFormatCount, sheetName, defaultHeight));
+                // A row without markup has no settings, so all of those have the same bytes.
+                result.Add(index, !row.IsVirtual ? CreateRowProperties(row, cellFormatCount, sheetName, defaultHeight)
+                    : plainRow ??= CreateRowProperties(new ExcelGridRow(checked(index + 1)), cellFormatCount, sheetName, defaultHeight));
             }
             return result;
         }
 
         /// <summary>The zero-based position of a row whose content the cell writers can carry.</summary>
         internal static int ReadRowIndex(ExcelGridRow row, string sheetName) {
-            if (row.MarkupCells.Count != ExcelGridMarkup.ChildCount(row.Markup))
+            if (!row.IsVirtual && row.MarkupCells.Count != ExcelGridMarkup.ChildCount(row.Markup))
                 throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet row in worksheet '{sheetName}'.");
             uint index = row.RowIndex ?? 0U;
             if (index < 1U || index > ExcelA1.MaxRows) {

@@ -60,11 +60,10 @@ public sealed class ExcelSvgImageExportTests {
     }
 
     [Fact]
-    public void SvgRasterizationSharesIntermediatePixelBudgetAcrossImages() {
+    public void SvgImagesOnOneSheetDoNotAddUpAgainstThePixelLimit() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         AddImage(document, SupportedSvg);
         var options = new ExcelImageExportOptions { Gridlines = null, MaxRasterPixels = 1_500 };
-        document.Sheets[0].Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         document.Sheets[0].AddImage(1, 1, Encoding.UTF8.GetBytes(SupportedSvg), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/svg+xml",
             Width = OfficeIMO.OfficeLength.Pixels(32),
@@ -78,8 +77,9 @@ public sealed class ExcelSvgImageExportTests {
             Name = "Third probe"
         });
 
-        Assert.Throws<OfficeLimitExceededException>(() => document.Sheets[0].Range("A1:A1")
-            .ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+        OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
+        Assert.Equal(OfficeColor.Red, image!.GetPixel(8, 8));
     }
 
     [Theory]

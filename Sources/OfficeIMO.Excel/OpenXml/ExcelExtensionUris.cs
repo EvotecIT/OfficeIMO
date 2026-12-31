@@ -7,6 +7,8 @@ namespace OfficeIMO.Excel.OpenXml;
 /// </summary>
 internal static class ExcelExtensionUris {
     internal const string PivotCacheId = "{725AE2AE-9491-48be-B2B4-4EB974FC3084}";
+    internal const string PivotCacheVersionInfo = "{9F748A41-CAEA-4470-BF7A-CE61E8FFA7F9}";
+    internal const string PivotCacheDataSourceClean = "{F4336242-56EE-4DD3-A5F7-E900642BF6E9}";
     internal const string PivotTable2010 = "{962EF5D1-5CA2-4c93-8EF4-DBF5C05439D2}";
     internal const string PivotTableDefaults = "{747A6164-185A-40DC-8AA5-F01512510D54}";
     internal const string PivotField2010 = "{2946ED86-A175-432a-8AC1-64E0C546D7DE}";

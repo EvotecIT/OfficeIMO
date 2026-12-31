@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             CalculationProperties calculation =
                 document.SdkWorkbookPart().Workbook.GetFirstChild<CalculationProperties>()!;
             Assert.True(calculation.FullCalculationOnLoad!.Value);
-            Assert.True(calculation.ForceFullCalculation!.Value);
+            Assert.False(calculation.ForceFullCalculation!.Value);
         }
     }
 }

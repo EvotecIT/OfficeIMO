@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static IReadOnlyList<XlsbGeneratedRecord> EncodeProtection(OfficeXmlNode element, string sheetName) {
-            CheckAttributes(element, sheetName, XlsbPasswordHash.Attributes.Concat(new[] { "password", "content", "objects" }).ToArray());
+            CheckAttributes(element, sheetName, ExcelProtectionHash.StrongHashAttributes.Concat(new[] { "password", "content", "objects" }).ToArray());
             XlsbPasswordHash password = XlsbPasswordHash.FromMarkup(element, "password", $"chart sheet '{sheetName}'");
             var result = new List<XlsbGeneratedRecord>();
             using var payload = new MemoryStream();

@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget,
         PagedFloatBoundary? pageBoundary,
         out HtmlRenderFlowBlock block) {
-        if (_options.Mode == HtmlRenderMode.Paged) _pagedRowFlexElements.Add(element);
+        if (_options.Mode == HtmlRenderMode.Paged) AddElementAndAncestors(_pagedRowFlexOwners, element);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
@@ -118,7 +118,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 foreach (FlexLine line in lines) {
                     foreach (FlexItem item in line.Items) {
                         if (item.Element == null || (!ContainsFloatingDescendant(item.Element, item.MainSize, item.Style, depth + 1)
-                            && !_pagedRowFlexElements.Any(row => ContainsElementOrSelf(item.Element, row)))) continue;
+                            && !_pagedRowFlexOwners.Contains(item.Element))) continue;
                         if (!style.ExplicitHeight.HasValue && !item.HasExplicitCrossSize && item.Style.ExplicitHeight.HasValue) {
                             HtmlRenderBoxStyle autoHeight = item.Style.Clone();
                             autoHeight.ExplicitHeight = null;
@@ -179,7 +179,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double outerHeight = Math.Max(0.01D, style.MarginTop + boxHeight + style.MarginBottom);
         var visuals = new List<HtmlRenderVisual>();
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
-        AddBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         var itemPaintLayers = new List<FlowPaintLayer>();
@@ -218,15 +218,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             itemPaintLayers, 0D, 0D,
             visuals,
             positionedRunningStringAssignments);
-        AddBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
-        var atomicVisualBottoms = new Dictionary<HtmlRenderFlowBlock, double>();
-        var atomicVisualRanges = new Dictionary<HtmlRenderFlowBlock, IReadOnlyList<(double Top, double Bottom)>>();
-        bool IsSafeRowBreak(double offset) => lines.All(line => line.Items.All(item =>
-            IsSafeParallelItemBreak(item.Block!, offset - contentY - line.CrossOffset - item.CrossOffset,
-                atomicVisualBottoms, atomicVisualRanges)));
+        (HtmlRenderFlowBlock Block, double RowY, double OffsetY)[] breakPlacements = lines.SelectMany(line =>
+            line.Items.Select(item => (item.Block!, line.CrossOffset, item.CrossOffset))).ToArray();
+        bool IsSafeRowBreak(double offset) => FilterSafeParallelBreaks(new[] { offset }, breakPlacements, contentY).Any();
 
-        IEnumerable<double> breakOffsets = lines.SelectMany(line => line.Items.SelectMany(item =>
+        IEnumerable<double> breakOffsets = FilterSafeParallelBreaks(lines.SelectMany(line => line.Items.SelectMany(item =>
                 // A flex item's zero offset is its entry, not content. Keep the row
                 // boundary below, but do not strand the container's top border.
                 item.Block!.BreakOffsets
@@ -235,12 +233,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Concat(style.FlexWrap == "nowrap"
                 ? Array.Empty<double>()
                 : lines.Skip(1).Select(line => contentY + line.CrossOffset))
-            .Where(IsSafeRowBreak)
             .Distinct()
-            .OrderBy(offset => offset);
+            .OrderBy(offset => offset), breakPlacements, contentY);
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = lines.SelectMany(line => line.Items.SelectMany(item =>
             item.Block!.LineBreakGroups.Select(group => group.Translate(contentY + line.CrossOffset + item.CrossOffset).WithInteriorBreaks())));
         IReadOnlyList<(FlexLine Line, FlexItem Item)> repeatingItems = ResolveRepeatableRowFlexItems(lines);
+        var repeatingBlocks = new HashSet<HtmlRenderFlowBlock>(repeatingItems.Select(pair => pair.Item.Block!));
         IEnumerable<HtmlRenderContinuationGroup> continuationGroups = repeatingItems.SelectMany(pair =>
             pair.Item.Block!.ContinuationGroups.Select(group => group.Translate(
                 contentX + pair.Item.MainOffset, contentY + pair.Line.CrossOffset + pair.Item.CrossOffset)));
@@ -270,7 +268,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak, IsSafeRowBreak);
         RecordRowFragmentation(element, ignoredBreak, lines.SelectMany(line => line.Items).All(item =>
             item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0
-            || repeatingItems.Any(repeating => ReferenceEquals(repeating.Item, item))), parallelTables, lines.Count, outerHeight);
+            || repeatingBlocks.Contains(item.Block)), parallelTables, lines.Count, outerHeight);
         // Prefer keeping a fitting flex row together when little page space
         // remains. This is a layout preference, not authored break-inside:avoid:
         // legal interior breaks may use substantial space on the current page.
@@ -322,7 +320,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Preserve the discrete fallback for other repeated-table arrangements.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers
             .Where(layer => (layer.Block.ContinuationGroups.Count > 0 || layer.Block.TrailingGroups.Count > 0)
-                && !repeatingItems.Any(pair => ReferenceEquals(pair.Item.Block, layer.Block)))
+                && !repeatingBlocks.Contains(layer.Block))
             .Select(layer => new HtmlRenderBreakRange(layer.Y, layer.Y + layer.Block.PagedPaintExtent)));
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
 
@@ -364,6 +362,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (parallelTables) _parallelTableRegions[element] = block;
             if (style.FlexWrap == "nowrap" && lines.Count == 1 && CanAlignPagedRowFlex(element, style, lines[0])) {
                 _pagedRowFlexEligibleElements.Add(element);
+                AddElementAndAncestors(_pagedRowFlexEligibleOwners, element);
                 _pagedRowFlexLines[element] = lines[0];
             }
         }

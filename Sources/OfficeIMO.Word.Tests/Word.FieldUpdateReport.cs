@@ -10,8 +10,7 @@ namespace OfficeIMO.Tests {
         private readonly string _directoryWithFiles;
 
         public WordFieldUpdateReportTests() {
-            _directoryWithFiles = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TempDocuments2", Guid.NewGuid().ToString("N"));
-            Word.Setup(_directoryWithFiles);
+            _directoryWithFiles = TestSupport.TestRunFolder.CreateDirectory();
         }
 
         [Fact]

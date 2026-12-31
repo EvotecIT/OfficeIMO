@@ -10,6 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private ColumnPaginationAttempt? _columnPaginationAttempt;
 
     private void ResetColumnPagination() {
+        _columnFlowBreaks = null;
         _pagedColumnRegions.Clear();
         _pagedColumnContexts.Clear();
         _retainedSourceColumnRegions.Clear();

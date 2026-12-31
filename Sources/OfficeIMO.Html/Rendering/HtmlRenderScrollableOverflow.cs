@@ -31,7 +31,7 @@ internal static class HtmlRenderScrollableOverflow {
             }
             if (children != null) {
                 right = Measure(children, current, clips, cancellationToken, absoluteOverflowCap, right);
-            } else if (visual is HtmlRenderLayoutBox || visual is HtmlRenderText { IsPaintOnly: false } || visual is HtmlRenderImage
+            } else if (visual is HtmlRenderLayoutBox { BoxDecoration: null } || visual is HtmlRenderText { IsPaintOnly: false } || visual is HtmlRenderImage
                 || visual is HtmlRenderDrawing || visual is HtmlRenderFormField) {
                 OfficePoint topLeft = current.TransformPoint(new OfficePoint(visual.X, visual.Y));
                 OfficePoint topRight = current.TransformPoint(new OfficePoint(visual.X + visual.Width, visual.Y));

@@ -186,7 +186,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
         sheet.Cell(1, 1).Formula("1+2"); sheet.Calculate();
         byte[] source = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-        byte[] refError = { 0x4A, 0, 0, 0, 0, 0, 0 }; // Valid BIFF12 PtgRefErrV, deliberately outside the text projection subset.
+        byte[] unknown = { 0x42, 0, 0xFF, 0x0F }; // A PtgFuncVar whose function has no name, so the formula has no text.
         using var edited = new MemoryStream(); edited.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(edited, ZipArchiveMode.Update, leaveOpen: true)) {
             var entry = archive.GetEntry("xl/worksheets/sheet1.bin")!;
@@ -196,8 +196,8 @@ public sealed class ExcelXlsbCalculationSaveTests {
             foreach (var record in records) {
                 byte[] payload = record.Data;
                 if (record.Type == 9) {
-                    payload = new byte[22 + refError.Length + 4]; Buffer.BlockCopy(record.Data, 0, payload, 0, 18);
-                    BitConverter.GetBytes(refError.Length).CopyTo(payload, 18); refError.CopyTo(payload, 22);
+                    payload = new byte[22 + unknown.Length + 4]; Buffer.BlockCopy(record.Data, 0, payload, 0, 18);
+                    BitConverter.GetBytes(unknown.Length).CopyTo(payload, 18); unknown.CopyTo(payload, 22);
                 }
                 XlsbRecordWriter.Write(output, record.Type, payload);
             }
@@ -210,9 +210,9 @@ public sealed class ExcelXlsbCalculationSaveTests {
         if (encryptedOutput) document.SaveEncrypted(cleared, "test-password", ExcelFileFormat.Xlsb, options); else document.Save(cleared, ExcelFileFormat.Xlsb, options);
         using var readback = encryptedOutput ? ExcelDocument.LoadEncrypted(cleared, "test-password") : ExcelDocument.Load(cleared);
         var first = XlsbWorkbookReader.Load(readback.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single();
-        Assert.Equal(refError, first.FormulaBytes); Assert.Equal(string.Empty, first.Value);
+        Assert.Equal(unknown, first.FormulaBytes); Assert.Equal(string.Empty, first.Value);
         document.Sheets[0].Cell(2, 1).Value("later edit");
         var second = XlsbWorkbookReader.Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single(cell => cell.Row == 1);
-        Assert.Equal(refError, second.FormulaBytes); Assert.Equal(string.Empty, second.Value);
+        Assert.Equal(unknown, second.FormulaBytes); Assert.Equal(string.Empty, second.Value);
     }
 }

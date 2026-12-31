@@ -104,7 +104,7 @@ public static partial class OfficeChartDrawingRenderer {
         internal void Paint(IReadOnlyList<OfficeChartSpacePoint> points, OfficeChartSpacePoint normal, OfficeColor color, OfficeChartPointStyle? style, bool front) {
             OfficePoint[] projected = points.Select(Project).ToArray();
             // Patterns and gradients stay on the front; the other sides have their colour.
-            if (style != null && front && (style.Hatch != null || style.FillGradient != null)) {
+            if (style != null && front && style.HasDrawnFill) {
                 AddStyledPointPolygon(Drawing, projected, color, style, null, 0.75D);
                 return;
             }
@@ -140,7 +140,8 @@ public static partial class OfficeChartDrawingRenderer {
         double fontSize = WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints();
         // An axis that is seen from its end has no labels to make room for, and only bands to tell apart.
         return length <= fontSize ? layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals = 5 } }
-            : layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals = FitIntervals(length / (fontSize * ThreeDIntervalFontHeights)) } };
+            : layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals =
+                (int)Math.Max(2D, Math.Min(MaximumOfficeAxisIntervals, Math.Floor(length / (fontSize * ThreeDIntervalFontHeights)))) } };
     }
 
     /// <summary>Where the upright axis stands: in front of the side wall, at the end of the back wall, or in front of the columns that it crosses.</summary>

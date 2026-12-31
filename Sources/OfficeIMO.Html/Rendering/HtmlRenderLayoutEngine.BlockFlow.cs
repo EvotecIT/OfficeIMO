@@ -11,8 +11,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
-        ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? floatContext = null) =>
+        HtmlFloatExclusionHistory? inheritedFloats = null,
+        ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? floatContext = null,
+        OrdinaryChildPager? pager = null) =>
         BuildChildBlocks(
             container,
             SelectedColumnChildNodes(container),
@@ -25,7 +26,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             continuationLogicalCharacters,
             pageBoundary,
             inheritedFloats,
-            emittedFloats, floatContext);
+            emittedFloats, floatContext, pager: pager);
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildChildBlocks(
         IElement container,
@@ -38,9 +39,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? floatContext = null,
-        double? placedLeadingFloatMargin = null) {
+        double? placedLeadingFloatMargin = null, OrdinaryChildPager? pager = null) {
         EnsureDepth(depth, container);
         includeGeneratedBefore &= IncludeColumnGeneratedContent(container, HtmlPseudoElementKind.Before);
         includeGeneratedAfter &= IncludeColumnGeneratedContent(container, HtmlPseudoElementKind.After);
@@ -61,16 +62,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double flowHeight = blocks.Sum(block => block.NormalFlowAdvance);
         var adjoiningMargins = new AdjoiningMarginState();
         var inlineNodes = new List<INode>();
-        int inheritedFloatCount = inheritedFloats?.Count ?? 0;
         double? leadingFloatMargin = placedLeadingFloatMargin;
         if (leadingFloatMargin == null && continuationChild == null
             && _leadingFloatMargins.TryGetValue(container, out var known) && known.Width == width && nodes.Contains(known.Child))
             leadingFloatMargin = known.Margin;
         double leadingFloatShift = leadingFloatMargin ?? 0D;
         double leadingExclusionShift = 0D;
-        List<HtmlFloatExclusion>? activeFloats = pageBoundary.HasValue || emittedFloats != null
-            ? inheritedFloats == null ? new List<HtmlFloatExclusion>() : new List<HtmlFloatExclusion>(inheritedFloats)
-            : null;
+        HtmlFloatExclusionHistory? activeFloats = pageBoundary.HasValue || emittedFloats != null
+            ? new HtmlFloatExclusionHistory(inheritedFloats) : null;
         // The floats before the first paragraph stand at the edge of this box, which the paragraph's margin moves down.
         void ShiftLeadingFloats(double margin) {
             floatContext.ShiftPlacements(firstLocalFloat, margin - leadingFloatShift);
@@ -78,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double offset = margin - leadingExclusionShift;
             if (Math.Abs(offset) <= 0.0001D) return;
             leadingExclusionShift = margin;
-            for (int index = inheritedFloatCount; index < activeFloats?.Count; index++) activeFloats[index] = activeFloats[index].Shift(0D, offset);
+            activeFloats?.MoveOwn(offset);
             if (emittedFloats is not List<HtmlFloatExclusion> emitted) return;
             for (int index = 0; index < emitted.Count; index++) emitted[index] = emitted[index].Shift(0D, offset);
         }
@@ -91,7 +90,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return BuildChildBlocks(container, nodes, width, parentStyle, depth, includeGeneratedBefore, includeGeneratedAfter,
                 continuationTarget, continuationLogicalCharacters, pageBoundary, inheritedFloats, emittedFloats, floatContext, margin);
         }
-        foreach (TableFlowEntry entry in EnumerateTableFlowEntries(container, nodes, width, parentStyle)) {
+        using IEnumerator<TableFlowEntry> entries = EnumerateTableFlowEntries(container, nodes, width, parentStyle).GetEnumerator();
+        // The entries read so far, for a pager that returns to an earlier one.
+        List<TableFlowEntry>? readEntries = pager == null ? null : new List<TableFlowEntry>();
+        double trailingInlineHeight = 0D;
+        bool hasTrailingLineBoxes = false;
+        for (int entryIndex = 0; ; entryIndex++) {
+            if (pager != null && (activeFloats?.Count > 0 || floatContext.HasFloats)) pager = null;
+            if (pager != null) {
+                if (pager.TryRestart(blocks, complete: false, out ChildFlowRestart restart)) entryIndex = ReturnTo(restart);
+                if (inlineNodes.Count == 0) pager.Remember(entryIndex, blocks.Count, flowHeight, adjoiningMargins);
+            }
+            TableFlowEntry entry;
+            if (entryIndex < readEntries?.Count) {
+                entry = readEntries[entryIndex];
+            } else if (entries.MoveNext()) {
+                entry = entries.Current;
+                readEntries?.Add(entry);
+            } else {
+                trailingInlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out hasTrailingLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                flowHeight += trailingInlineHeight;
+                if (pager == null || !pager.TryRestart(blocks, complete: true, out ChildFlowRestart restart)) break;
+                // The loop moves on to the entry that starts the next page.
+                entryIndex = ReturnTo(restart) - 1;
+                continue;
+            }
             if (entry.TableNodes != null) {
                 if (seekingContinuation && !entry.TableNodes.OfType<IElement>().Any(element => ReferenceEquals(element, continuationChild))) continue;
                 seekingContinuation = false;
@@ -118,7 +141,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             INode node = entry.Node!;
             CheckCancellation();
-            ChargeLayoutOperations(activeFloats?.Count ?? 0, "active float exclusion history");
             // Later negative margins can return normal flow to an earlier float
             // band. Keep the exclusions; their consumers filter intersections at
             // the current position rather than assuming this cursor is monotone.
@@ -181,7 +203,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         carriesContinuation ? continuationTarget : null,
                         carriesContinuation ? continuationLogicalCharacters : 0,
                         pageBoundary?.Shift(flowHeight),
-                        activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -flowHeight)).ToArray() : null,
+                        activeFloats?.Count > 0 ? new HtmlFloatExclusionHistory(activeFloats, 0D, -flowHeight) : null,
                         flattenedFloats, floatContext.At(width, 0D, flowHeight));
                     if (flattenedFloats != null) {
                         foreach (HtmlFloatExclusion exclusion in flattenedFloats) {
@@ -313,9 +335,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             carriesContinuation ? continuationTarget : null,
                             carriesContinuation ? continuationLogicalCharacters : 0,
                             pageBoundary?.Shift(flowHeight - anticipatedMarginAdjustment),
-                            activeFloats?.Count > 0 && !EstablishesFloatContainingBlock(childStyle) ? activeFloats.Select(item => item.Shift(
+                            activeFloats?.Count > 0 && !EstablishesFloatContainingBlock(childStyle) ? new HtmlFloatExclusionHistory(activeFloats,
                                 -childStyle.MarginLeft - childStyle.BorderLeftWidth - childStyle.PaddingLeft,
-                                -flowHeight + anticipatedMarginAdjustment - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop)).ToArray() : null,
+                                -flowHeight + anticipatedMarginAdjustment - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop) : null,
                             childFloats, floatContext.At(width, 0D, flowHeight - anticipatedMarginAdjustment));
                     }
                     _marginOverlaps.TryGetValue(element, out double expectedOverlap);
@@ -456,8 +478,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineNodes.Add(node);
         }
 
-        double trailingInlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out bool hasTrailingLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
-        flowHeight += trailingInlineHeight;
         if (ownsFloatContext && floatContext.Bottom > flowHeight) {
             blocks.Add(CreateFloatClearanceBlock(width, floatContext.Bottom - flowHeight));
             flowHeight = floatContext.Bottom;
@@ -465,6 +485,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (trailingInlineHeight > 0D || hasTrailingLineBoxes) adjoiningMargins.Clear();
         if (includeGeneratedAfter) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.After, width, parentStyle, floatContext, flowHeight);
         return blocks;
+
+        int ReturnTo(ChildFlowRestart restart) {
+            blocks.RemoveRange(restart.Blocks, blocks.Count - restart.Blocks);
+            inlineNodes.Clear();
+            flowHeight = restart.FlowHeight;
+            adjoiningMargins = restart.Margins;
+            return restart.Entry;
+        }
     }
 
     private static IElement? FindDirectChildContaining(IElement container, IElement? target) {
@@ -474,6 +502,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             current = current.ParentElement;
         }
         return current?.ParentElement != null && ReferenceEquals(current.ParentElement, container) ? current : null;
+    }
+
+    /// <summary>Lets a set of elements also tell which elements contain one of them.</summary>
+    private static void AddElementAndAncestors(HashSet<IElement> elements, IElement element) {
+        for (IElement? current = element; current != null && elements.Add(current); current = current.ParentElement) { }
     }
 
     private static bool ContainsElementOrSelf(IElement candidate, IElement? target) {

@@ -20,9 +20,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<double> existingBreaks,
         IReadOnlyList<InlineFloatPlacement> placements,
         IReadOnlyList<(double Top, double Bottom)> atomicVisualRanges,
-        double fullPageHeight) {
+        double fullPageHeight,
+        bool hasFloatsAbove = false) {
         var breakOffsets = new SortedSet<double>(existingBreaks);
-        double firstBottom = double.PositiveInfinity;
+        double firstBottom = hasFloatsAbove ? 0D : double.PositiveInfinity;
         foreach (InlineFloatPlacement placement in placements) {
             // No line of text ends between two rows of floats, so the start of the next row is the only place to break there.
             if (placement.Y >= firstBottom - 0.0001D) breakOffsets.Add(placement.Y);
@@ -35,13 +36,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var atomicBottoms = new Dictionary<HtmlRenderFlowBlock, double>();
         var atomicRanges = new Dictionary<HtmlRenderFlowBlock, IReadOnlyList<(double Top, double Bottom)>>();
+        var safeBreaks = new List<double>(breakOffsets.Count);
+        HtmlFloatReach reach = CollectFloatReach(placements);
+        Action<long> charge = count => ChargeLayoutOperations(count, "parallel float break safety");
+        int started = 0;
+        foreach (double offset in breakOffsets) {
+            // Floats come in the order of their tops, so the rest starts below this offset.
+            while (started < placements.Count && offset > placements[started].Y + 0.0001D) started++;
+            if (!IsUnsafe(offset)) safeBreaks.Add(offset);
+        }
+
+        // These are container break opportunities, not paragraph character
+        // progress. Inline continuation/reflow metadata remains with its owner.
+        return safeBreaks;
+
         bool IsUnsafe(double offset) {
             ChargeLayoutOperation("floated page break safety");
             if (CrossesAtomicParallelVisual(atomicVisualRanges, offset)) return true;
-            foreach (InlineFloatPlacement placement in placements) {
-                ChargeLayoutOperation("parallel float break safety");
-                // Floats come in the order of their tops, so the rest starts below this offset.
-                if (offset <= placement.Y + 0.0001D) break;
+            foreach (int index in reach.Below(offset, started, charge)) {
+                InlineFloatPlacement placement = placements[index];
                 if (offset >= placement.Bottom - 0.0001D) continue;
                 HtmlRenderFlowBlock block = placement.Run.FloatingBlock!;
                 double localOffset = offset - placement.Y;
@@ -57,11 +70,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             return false;
         }
+    }
 
-        breakOffsets.RemoveWhere(IsUnsafe);
-        // These are container break opportunities, not paragraph character
-        // progress. Inline continuation/reflow metadata remains with its owner.
-        return breakOffsets.ToArray();
+    private static HtmlFloatReach CollectFloatReach(IReadOnlyList<InlineFloatPlacement> placements) {
+        var reach = new HtmlFloatReach();
+        foreach (InlineFloatPlacement placement in placements) reach.Add(placement.Run.FloatSide, placement.Y, placement.Bottom);
+        return reach;
     }
 
     /// <summary>Qualifies imported float intervals against every crossing float and surrounding line carrier.</summary>

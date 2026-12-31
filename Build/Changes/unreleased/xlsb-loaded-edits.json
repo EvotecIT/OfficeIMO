@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 5221,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks loaded from XLSB save more edits: workbook properties, printer settings, protection with a salted password, notes beside form controls, allowed edit ranges for named users, and links that lost or reordered sheets and names. A table column can go while a formula that could not be read uses it; the formula then shows `#REF!`, as in Excel."
+}

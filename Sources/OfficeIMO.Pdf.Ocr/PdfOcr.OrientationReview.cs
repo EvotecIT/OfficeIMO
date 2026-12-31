@@ -36,12 +36,7 @@ internal static partial class PdfOcr {
                     new[] { "ocr-orientation-unsupported: The provider does not detect orientation." }));
                 continue;
             }
-            var render = RenderOcrPage(read, page, new PdfImageExportOptions {
-                Format = global::OfficeIMO.OfficeImageExportFormat.Png, Scale = options.Dpi / 96D, ImageCodec = options.ImageCodec,
-                MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw, MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
-                MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
-                MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
-            }, token);
+            var render = RenderOcrPage(read, page, CreateRenderOptions(read.Pages[page - 1], options, token), token);
             var (width, height) = read.Pages[page - 1].GetInteractionPageSize();
             var request = new OcrRequest {
                 Operation = OcrOperation.DetectOrientation, Payload = render.Bytes!, MediaType = "image/png",

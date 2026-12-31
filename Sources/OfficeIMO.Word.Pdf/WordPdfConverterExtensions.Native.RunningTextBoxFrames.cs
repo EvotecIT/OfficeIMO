@@ -103,7 +103,7 @@ public static partial class WordPdfConverterExtensions {
             double room = pdf.PageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - startSpacing;
             double inlineHeight = startSpacing > 0D && room > 1D ? Math.Min(boxes[0].Frame.InlineHeight, room) : boxes[0].Frame.InlineHeight;
             OfficeXmlNode boxDrawing = boxes[0].Box.DrawingNode();
-            NativeInlineObjectLine line = runs.Where(run => run.GetTextBoxes().Any(box => box.DrawingNode() == boxDrawing))
+            NativeInlineObjectLine line = runs.Where(run => run.NativeTextBoxes().Any(box => box.DrawingNode() == boxDrawing))
                 .Select(run => MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap)).FirstOrDefault();
             PdfCore.PdfTextRun boxLine = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineBox(OfficeLength.Points(0.01D), OfficeLength.Points(inlineHeight),
                 borderWidth: OfficeLength.Zero) { LeadingBelow = line.Leading });
@@ -163,7 +163,7 @@ public static partial class WordPdfConverterExtensions {
         if (paragraph.Node().WChild("pPr").WChild("framePr").Exists || paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
         foreach (WordParagraph run in runs) {
             options?.CancellationToken.ThrowIfCancellationRequested();
-            if (IsNativeHiddenTextRun(run, paragraph) || !run.GetTextBoxes().Any()) {
+            if (IsNativeHiddenTextRun(run, paragraph) || !run.NativeTextBoxes().Any()) {
                 own.Add(run);
                 continue;
             }
@@ -176,7 +176,7 @@ public static partial class WordPdfConverterExtensions {
                     hasGroup = true;
                     continue;
                 }
-                List<WordTextBox> childBoxes = CreateNativeRunContentView(run, new[] { child }).GetTextBoxes().ToList();
+                List<WordTextBox> childBoxes = CreateNativeRunContentView(run, new[] { child }).NativeTextBoxes().ToList();
                 if (childBoxes.Count == 0) {
                     rest.Add(child);
                     continue;
@@ -442,9 +442,9 @@ public static partial class WordPdfConverterExtensions {
                     groupCount++;
                     continue;
                 }
-                List<WordTextBox> childBoxes = view.GetTextBoxes().ToList();
+                List<WordTextBox> childBoxes = view.NativeTextBoxes().ToList();
                 if (childBoxes.Count > 0) {
-                    if (view.GetGroupTextBoxes().Any()) return false;
+                    if (view.NativeGroupTextBoxes().Any()) return false;
                     foreach (WordTextBox box in childBoxes) {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
                             running && !CanPaintNativePlacedTextBox(box, frame!))
@@ -457,7 +457,7 @@ public static partial class WordPdfConverterExtensions {
                 }
                 // A body picture that does not wrap text and has fixed geometry floats beside the boxes, as does
                 // any anchored picture a header or footer places.
-                if (view.Image is { } picture && view.Shape == null && GetNativeChart(view) == null && !view.GetGroupTextBoxes().Any() &&
+                if (view.Image is { } picture && view.NativeShape() == null && GetNativeChart(view) == null && !view.NativeGroupTextBoxes().Any() &&
                     (running ? picture.DrawingNode().Child(WordXml.Wp, "anchor").Exists &&
                             IsNativeRunningPictureDrawing(picture.DrawingNode(), section, options, GetNativeMargins(section, options, (0D, 0D)))
                         : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize))) {
@@ -467,14 +467,14 @@ public static partial class WordPdfConverterExtensions {
                     continue;
                 }
                 // So does a body shape without text that leaves the text alone.
-                if (view.Shape is { } sibling && !view.IsImage && GetNativeChart(view) == null && !view.GetGroupTextBoxes().Any() &&
+                if (view.NativeShape() is { } sibling && !view.IsImage && GetNativeChart(view) == null && !view.NativeGroupTextBoxes().Any() &&
                     (running || IsNativePlainBodyParagraph(paragraph)) && !HasNativeParagraphShapeGroups(new[] { view }) &&
                     TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, out PdfCore.PdfImageTextExclusion? exclusion, out _, storedMargins: running) && exclusion == null) {
                     shapes?.Add(sibling);
                     continue;
                 }
                 // Other drawables keep their established routes.
-                if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || GetNativeChart(view) != null ||
+                if (view.NativeGroupTextBoxes().Any() || view.IsImage || view.NativeShape() != null || GetNativeChart(view) != null ||
                     HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) return false;
                 own.Add(view);
             }

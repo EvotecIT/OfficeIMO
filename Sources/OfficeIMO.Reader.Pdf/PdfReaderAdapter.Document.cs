@@ -134,7 +134,8 @@ internal static partial class PdfReaderAdapter {
         var markdownOptions = ReaderPdfOptions.CloneMarkdownOptions(pdfOptions.MarkdownOptions) ?? ReaderPdfOptions.CreateOfficeIMOProfile().MarkdownOptions!;
         markdownOptions.IncludePageSeparators = false;
         IReadOnlyList<PdfLogicalPage> pages = applyPageRanges ? GetReaderPages(document, pdfOptions) : document.Pages;
-        string markdown = BuildMarkdown(pages, markdownOptions);
+        var pageEnds = new List<int>(pages.Count);
+        string markdown = BuildMarkdown(pages, markdownOptions, pageEnds);
         ReaderChunk[] chunks = Read(document, source, readerOptions, pdfOptions, applyPageRanges, cancellationToken, pdf)
             .Concat(BuildInspectionWarningChunks(inspection, source, includeWarningText: !pdfOptions.AllowPartialPageResults)).ToArray();
         // Attachment tables and visuals belong to their nested documents, not to this PDF's pages.
@@ -145,6 +146,7 @@ internal static partial class PdfReaderAdapter {
         OfficeDocumentLink[] links = BuildDocumentLinks(pages, source, cancellationToken).ToArray();
         OfficeDocumentFormField[] forms = BuildDocumentForms(pages, source).ToArray();
         OfficeDocumentOcrCandidate[] ocrCandidates = BuildDocumentOcrCandidates(pages, source, assets, pdfOptions, cancellationToken).ToArray();
+        if (!pdfOptions.ChunkByPage && ocrCandidates.Length > 0) SetPageEnds(ocrCandidates, ownChunks, pages, source, markdown, pageEnds);
 
         var result = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Pdf,
@@ -163,7 +165,7 @@ internal static partial class PdfReaderAdapter {
             Markdown = markdown,
             Chunks = chunks,
             Metadata = BuildDocumentMetadata(document, source, preflight, applyPageRanges ? pages : null, tables, ocrCandidates, pdfOptions),
-            Pages = BuildDocumentPages(pages, source, blocks, tables, assets, links, forms, ocrCandidates),
+            Pages = BuildDocumentPages(pages, source, blocks, tables, assets, links, forms, ocrCandidates, cancellationToken),
             Blocks = blocks,
             Tables = tables,
             Assets = assets,
@@ -174,7 +176,8 @@ internal static partial class PdfReaderAdapter {
                 .Where(chunk => chunk.Visuals != null)
                 .SelectMany(chunk => chunk.Visuals!)
                 .ToArray(),
-            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight, pages, source, inspection is not null)
+            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight, pages, source, inspection is not null,
+                FindUnreviewedImagePages(pages, pdfOptions, cancellationToken))
         };
         return AddInspectionEvidence(result, pages, inspection, readerOptions, source, cancellationToken);
     }
@@ -192,7 +195,7 @@ internal static partial class PdfReaderAdapter {
         return capabilities.AsReadOnly();
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildDocumentPages(
+    internal static IReadOnlyList<OfficeDocumentPage> BuildDocumentPages(
         IReadOnlyList<PdfLogicalPage> pages,
         SourceMetadata source,
         IReadOnlyList<OfficeDocumentBlock> blocks,
@@ -200,27 +203,36 @@ internal static partial class PdfReaderAdapter {
         IReadOnlyList<OfficeDocumentAsset> assets,
         IReadOnlyList<OfficeDocumentLink> links,
         IReadOnlyList<OfficeDocumentFormField> forms,
-        IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates) {
+        IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates,
+        CancellationToken cancellationToken) {
         if (pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
 
+        var blocksByPage = ReaderContainers.Group(blocks, static block => block.Location, bySelection: true, cancellationToken);
+        var tablesByPage = ReaderContainers.Group(tables, static table => table.Location, bySelection: true, cancellationToken);
+        var assetsByPage = ReaderContainers.Group(assets, static asset => asset.Location, bySelection: true, cancellationToken);
+        var linksByPage = ReaderContainers.Group(links, static link => link.Location, bySelection: true, cancellationToken);
+        var formsByPage = ReaderContainers.Group(forms, static form => form.Location, bySelection: true, cancellationToken);
+        var candidatesByPage = ReaderContainers.Group(ocrCandidates, static candidate => candidate.Location, bySelection: true, cancellationToken);
         var result = new List<OfficeDocumentPage>(pages.Count);
         for (int i = 0; i < pages.Count; i++) {
             PdfLogicalPage page = pages[i];
             int selectionIndex = GetPageSelectionIndex(source, i);
+            ReaderLocation location = BuildLocation(source, page.PageNumber, selectionIndex, "page", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture));
+            var key = ReaderContainers.GetKey(location, bySelection: true);
             result.Add(new OfficeDocumentPage {
                 Number = page.PageNumber,
                 Width = page.Width,
                 Height = page.Height,
                 RotationDegrees = page.RotationDegrees,
-                Location = BuildLocation(source, page.PageNumber, selectionIndex, "page", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture)),
-                Blocks = blocks.Where(block => IsPageSelection(block.Location, page.PageNumber, selectionIndex)).ToArray(),
-                Tables = tables.Where(table => table.Location != null && IsPageSelection(table.Location, page.PageNumber, selectionIndex)).ToArray(),
-                Assets = assets.Where(asset => IsPageSelection(asset.Location, page.PageNumber, selectionIndex)).ToArray(),
-                Links = links.Where(link => IsPageSelection(link.Location, page.PageNumber, selectionIndex)).ToArray(),
-                Forms = forms.Where(form => IsPageSelection(form.Location, page.PageNumber, selectionIndex)).ToArray(),
-                OcrCandidates = ocrCandidates.Where(candidate => IsPageSelection(candidate.Location, page.PageNumber, selectionIndex)).ToArray()
+                Location = location,
+                Blocks = blocksByPage[key].ToArray(),
+                Tables = tablesByPage[key].ToArray(),
+                Assets = assetsByPage[key].ToArray(),
+                Links = linksByPage[key].ToArray(),
+                Forms = formsByPage[key].ToArray(),
+                OcrCandidates = candidatesByPage[key].ToArray()
             });
         }
 
@@ -236,6 +248,10 @@ internal static partial class PdfReaderAdapter {
             PdfLogicalListItem[] projectedLists = readingOrder
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.ListItem)
                 .Select(item => page.ListItems[item.SourceIndex]).ToArray();
+            var headings = new Dictionary<PdfLogicalTextBlock, PdfLogicalHeading>();
+            foreach (PdfLogicalHeading heading in page.Headings) {
+                foreach (PdfLogicalTextBlock line in heading.Lines) headings[line] = heading;
+            }
             int tableIndex = 0;
             for (int elementIndex = 0; elementIndex <= page.Elements.Count; elementIndex++) {
                 // Filled form values follow the element they come after in reading order.
@@ -246,7 +262,8 @@ internal static partial class PdfReaderAdapter {
                 IPdfLogicalElement element = page.Elements[elementIndex];
                 if (element is PdfLogicalTextBlock textBlock) {
                     if (textBlock.IsTableContent) continue;
-                    PdfLogicalHeading? heading = FindHeading(page, textBlock);
+                    // The first line stands for a heading that wraps.
+                    if (headings.TryGetValue(textBlock, out PdfLogicalHeading? heading) && !ReferenceEquals(heading.Line, textBlock)) continue;
                     PdfLogicalListItem? listItem = FindListItem(projectedLists, textBlock);
                     if (listItem is not null && !ReferenceEquals(listItem.Line, textBlock)) continue;
                     string kind = heading != null
@@ -711,16 +728,6 @@ internal static partial class PdfReaderAdapter {
         return pageNumber.HasValue ? BuildLocation(source, pageNumber.Value, 0, sourceBlockKind, blockAnchor) : null;
     }
 
-    private static PdfLogicalHeading? FindHeading(PdfLogicalPage page, PdfLogicalTextBlock textBlock) {
-        for (int i = 0; i < page.Headings.Count; i++) {
-            if (ReferenceEquals(page.Headings[i].Line, textBlock)) {
-                return page.Headings[i];
-            }
-        }
-
-        return null;
-    }
-
     // A contents entry's title is its list text; its printed page number stays with it.
     private static string FormatListItemText(PdfLogicalListItem item) =>
         item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel) ? item.Text + " \u2014 " + item.TargetPageLabel : item.Text;
@@ -772,10 +779,6 @@ internal static partial class PdfReaderAdapter {
         if (link.IsNamedActionLink) return "named-action";
         if (link.IsRemoteGoToLink) return "remote";
         return "link";
-    }
-
-    private static bool IsPageSelection(ReaderLocation location, int pageNumber, int selectionIndex) {
-        return location.PageNumber == pageNumber && location.SourceBlockIndex == selectionIndex;
     }
 
     private static ReaderLocation BuildLocation(SourceMetadata source, int pageNumber, int selectionIndex, string sourceBlockKind, string blockAnchor) {

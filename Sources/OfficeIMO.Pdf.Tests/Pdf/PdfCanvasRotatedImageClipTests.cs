@@ -34,6 +34,16 @@ public sealed class PdfCanvasRotatedImageClipTests {
         Assert.Contains("/Im1 Do", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CanvasClip_KeepsTheImageOfATileThatRepeatsAwayFromThePageCorner() {
+        var tile = new OfficeDrawing(5D, 5D).AddImage(Png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 5D, 5D)));
+        var drawing = new OfficeDrawing(60D, 50D).AddTilingPattern(tile, new OfficeImagePlacement(0D, 0D, 60D, 50D), 5D, 5D);
+
+        byte[] bytes = RenderClippedDrawing(drawing);
+
+        Assert.Contains("/Resources << /XObject << /Im1 ", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
+    }
+
     private static byte[] RenderClippedDrawing(OfficeDrawing drawing, double rotationAngle = 0D) =>
         PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {

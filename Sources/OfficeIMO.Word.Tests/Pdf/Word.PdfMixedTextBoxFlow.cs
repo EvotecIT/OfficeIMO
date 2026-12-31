@@ -89,7 +89,9 @@ public partial class Word {
     [Theory]
     [InlineData("body")]
     [InlineData("nested")]
-    public void NativeCellTextBoxesOfBodyTablesStandAtTheirAnchorWithoutAWarning(string scope) {
+    [InlineData("header")]
+    [InlineData("footer")]
+    public void NativeCellTextBoxesStandAtTheirAnchorWithoutAWarning(string scope) {
         using WordDocument document = CreateCellTextBoxDiagnosticControl(scope, includeBox: true, hidden: false, out _);
         var result = document.ConvertToPdfWithEvidence(CellTextBoxDiagnosticOptions());
         Assert.DoesNotContain(result.Report.Warnings, item => item.LossKind != OfficeIMO.OfficeConversionLossKind.None);
@@ -103,6 +105,9 @@ public partial class Word {
     public void NativeCellTextBoxesReportFlattenedLayoutBeforeDeferredPaint(string scope) {
         using WordDocument document = CreateCellTextBoxDiagnosticControl(scope, includeBox: true, hidden: false,
             out WordParagraph cell);
+        // Turned text is not placed at the anchor.
+        cell.Edit(p => p.Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.TextBodyProperties>().Single().Vertical =
+            DocumentFormat.OpenXml.Drawing.TextVerticalValues.Vertical270);
         string sourceXml = cell.Xml().OuterXml;
         var result = document.ConvertToPdfWithEvidence(CellTextBoxDiagnosticOptions());
         var warning = Assert.Single(result.Report.Warnings,

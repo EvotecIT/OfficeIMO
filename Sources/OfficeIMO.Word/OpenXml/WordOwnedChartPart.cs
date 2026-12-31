@@ -124,6 +124,8 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
 
     public bool IsExternalRelationship(string? id) => _part.Relationships.Any(relationship => relationship.IsExternal && relationship.Id == id);
 
+    public Stream? OpenImage(string id) => _part.GetPartById(id)?.OpenRead();
+
     public void MarkEdited() => _document._ownedModel?.MarkChanged();
 
     private sealed class EmbeddedPackage : IOfficeChartEmbeddedPackage {

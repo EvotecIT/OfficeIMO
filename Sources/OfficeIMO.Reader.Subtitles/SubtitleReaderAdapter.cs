@@ -84,7 +84,7 @@ internal static class SubtitleReaderAdapter {
                     Severity = OfficeDiagnosticSeverity.Warning,
                     Category = warning.Contains("MaxCues", StringComparison.Ordinal)
                         ? OfficeDocumentDiagnosticCategory.Limit
-                        : OfficeDocumentDiagnosticCategory.Parsing,
+                        : OfficeDocumentDiagnosticCategory.Content,
                     Code = warning.Contains("MaxCues", StringComparison.Ordinal)
                         ? "subtitle-cue-limit"
                         : "subtitle-invalid-block",

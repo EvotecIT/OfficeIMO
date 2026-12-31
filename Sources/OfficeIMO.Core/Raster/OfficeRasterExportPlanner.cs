@@ -68,7 +68,7 @@ internal static class OfficeRasterExportPlanner {
 
         long maximumPixels = Math.Min(
             Math.Min(options.MaxRasterPixels, rendererMaximumPixels),
-            OfficeRasterImageEncoder.GetMaximumPixelCount(format));
+            OfficeRasterImageEncoder.GetMaximumPixelCount(format, options.RasterEncoding.Tiff));
         int maximumDimension = OfficeRasterImageEncoder.GetMaximumDimension(format);
         double requestedScale = options.GetEffectiveScale(width, height);
         OfficeRasterScaleLimit limit = OfficeRasterScaleLimiter.Resolve(

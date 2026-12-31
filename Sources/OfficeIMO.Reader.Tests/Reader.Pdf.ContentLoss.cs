@@ -70,16 +70,19 @@ public sealed class ReaderPdfContentLossTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ScanTilesAreRecognizedInOrderAndPlacedAtTheirPage(bool attached) {
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task ScanTilesAreRecognizedInOrderAndPlacedAtTheirPage(bool attached, bool chunkByPage) {
         // The first page shows two scans, one above the other; the second page has its own text.
         byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /XObject << /Lower 8 0 R /Upper 9 0 R >> >> >>",
             Helvetica, Page(7),
             Stream("q 612 0 0 396 0 0 cm /Lower Do Q q 612 0 0 200 0 592 cm /Upper Do Q"),
             Stream(Line("Second page", 700)), Image('A'), Image('z'));
-        OfficeDocumentReadResult source = attached ? ReadAttached(pdf) : Read(pdf, ReaderProjection.Full);
+        OfficeDocumentReadResult source = attached ? ReadAttached(pdf, chunkByPage)
+            : PdfReaderAdapter.ReadDocument(pdf, "document.pdf", pdfOptions: new ReaderPdfOptions { ChunkByPage = chunkByPage });
         var engine = new DelegateOcrEngine("fixture", (request, _) => Task.FromResult(new OcrResult {
             Text = request.Region!.Y > 0 ? "Upper half" : "Lower half"
         }));
@@ -92,27 +95,96 @@ public sealed class ReaderPdfContentLossTests {
             Assert.DoesNotContain(-1, positions);
             Assert.Equal(positions.OrderBy(static position => position), positions);
         }
+        Assert.DoesNotContain(result.Diagnostics, static item => item.Code == "ocr-needed");
+    }
+
+    [Theory]
+    [InlineData(true, 8000, false)]
+    [InlineData(true, 8000, true)]
+    // One chunk for the whole document, and one that is cut inside a page.
+    [InlineData(false, 8000, false)]
+    [InlineData(false, 8000, true)]
+    [InlineData(false, 30, false)]
+    [InlineData(false, 30, true)]
+    public void RecognizedTextStandsAtEachSelectionOfItsPage(bool chunkByPage, int maxChars, bool lastPageFirst) {
+        OfficeDocumentReadResult result = ReadSelectedTwice(new ReaderPdfOptions { ChunkByPage = chunkByPage }, new ReaderOptions { MaxChars = maxChars });
+        string[] candidates = result.OcrCandidates.Select(static candidate => candidate.Id).ToArray();
+        OfficeDocumentOcrTextResult[] texts = candidates.Select(static (id, index) => new OfficeDocumentOcrTextResult { CandidateId = id, Text = "Scan " + (index + 1) }).ToArray();
+
+        if (!lastPageFirst) result = result.ApplyOcrResults(texts).Document;
+        else foreach (OfficeDocumentOcrTextResult recognized in Enumerable.Reverse(texts)) result = result.ApplyOcrResults(new[] { recognized }).Document;
+
+        const string expected = "FirstpageScan1SecondpageScan2FirstpageScan3";
+        Assert.Equal(expected, Letters(result.Markdown!));
+        string text = Letters(string.Concat(result.Chunks.Select(static chunk => chunk.Text)));
+        // Parts of a document hold more of its text than of its Markdown, and the place in the Markdown counts.
+        if (maxChars < 8000) Assert.Equal("FirstpageSecondpageFirstpage", System.Text.RegularExpressions.Regex.Replace(text, "Scan[1-3]", string.Empty));
+        else Assert.Equal(expected, text);
+        Assert.Equal(expected, Letters(string.Concat(result.Chunks.Select(static chunk => chunk.Markdown))));
+        Assert.Equal(expected, Letters(string.Concat(result.Blocks.Select(static block => block.Text))));
+        Assert.Equal(expected, Letters(string.Concat(result.Pages.SelectMany(static page => page.Blocks).Select(static block => block.Text))));
+        Assert.Equal(new int?[] { 1, 2, 1 }, result.Blocks.Where(static block => block.Kind == "ocr-text").Select(static block => block.Location.PageNumber));
+
+        static string Letters(string text) => string.Concat(System.Text.RegularExpressions.Regex.Replace(text, @"\[Image[^\]]*\]", string.Empty).Where(static character => !char.IsWhiteSpace(character)));
+    }
+
+    [Theory]
+    // The text projection reports the pages without candidates to recognize.
+    [InlineData(ReaderProjection.TextAndMetadata, 0, new[] { "1/0", "2/1", "1/2" })]
+    [InlineData(ReaderProjection.Full, 0, new[] { "1/0", "2/1", "1/2" })]
+    [InlineData(ReaderProjection.Full, 1, new[] { "2/1", "1/2" })]
+    // The other part of the first page is still not recognized.
+    [InlineData(ReaderProjection.Full, 1, new[] { "1/0", "2/1", "1/2" }, "q 0 500 612 200 re W n 612 0 0 500 0 200 cm /Upper Do Q q 0 200 612 200 re W n 612 0 0 500 0 200 cm /Upper Do Q")]
+    [InlineData(ReaderProjection.Full, 3, new string[0])]
+    public void EveryPageThatIsNotRecognizedKeepsOneWarning(ReaderProjection projection, int recognized, string[] expected, string? scans = null) {
+        OfficeDocumentReadResult source = ReadSelectedTwice(new ReaderPdfOptions(), new ReaderOptions { Projection = projection }, scans);
+
+        OfficeDocumentReadResult result = source.ApplyOcrResults(source.OcrCandidates.Take(recognized)
+            .Select(static candidate => new OfficeDocumentOcrTextResult { CandidateId = candidate.Id, Text = "Recognized" })).Document;
+
+        Assert.Equal(expected, result.Diagnostics.Where(static item => item.Code == "ocr-needed")
+            .Select(static item => item.Location!.PageNumber + "/" + item.Location.SourceBlockIndex));
+    }
+
+    /// <summary>Reads pages 1, 2 and 1 again of a file whose pages have a line of text above and a scan below.</summary>
+    private static OfficeDocumentReadResult ReadSelectedTwice(ReaderPdfOptions options, ReaderOptions readerOptions, string? scans = null) {
+        scans ??= "q 612 0 0 500 0 200 cm /Upper Do Q";
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+            MixedPage(6), Helvetica, MixedPage(7), Stream(Line("First page", 20) + scans), Stream(Line("Second page", 20) + scans), Image('A'));
+        options.IncludeMixedPageOcrCandidates = options.AllowPartialPageResults = true;
+        options.LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 2, 1) };
+        return PdfReaderAdapter.ReadDocument(pdf, "document.pdf", readerOptions, options);
     }
 
     [Fact]
-    public async Task RecognizedTextOfAPageSelectedTwiceStaysWithEachSelection() {
-        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
-            MixedPage(6), Helvetica, MixedPage(7),
-            Stream(Line("First page", 20) + "q 612 0 0 500 0 200 cm /Upper Do Q"),
-            Stream(Line("Second page", 20) + "q 612 0 0 500 0 200 cm /Upper Do Q"), Image('A'), Image('z'));
-        OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
-            IncludeMixedPageOcrCandidates = true, LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 2, 1) }
-        }).Build().ReadDocument(pdf, "document.pdf");
-        int calls = 0;
-        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Scan " + ++calls }));
+    public void AHeadingThatWrapsIsOneBlock() {
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /StructParents 0 /Resources << /Font << /F1 4 0 R >> >> >>", Helvetica,
+            Stream("/H1 << /MCID 0 >> BDC BT /F1 24 Tf 72 700 Td (Quarterly review of) Tj 0 -28 Td (regional programmes) Tj ET EMC\n/P << /MCID 1 >> BDC " + Line("Body text", 600) + "EMC"),
+            "<< /Type /StructTreeRoot /K [7 0 R 8 0 R] /ParentTree 9 0 R /ParentTreeNextKey 1 >>", "<< /Type /StructElem /S /H1 /P 6 0 R /Pg 3 0 R /K 0 >>",
+            "<< /Type /StructElem /S /P /P 6 0 R /Pg 3 0 R /K 1 >>", "<< /Nums [0 [7 0 R 8 0 R]] >>");
 
-        OfficeDocumentReadResult result = (await source.ApplyOcrAsync(engine)).Document;
+        OfficeDocumentReadResult result = Read(pdf, ReaderProjection.Full);
 
-        foreach (string text in new[] { result.Markdown!, string.Join("\n", result.Chunks.Select(static chunk => chunk.Text)) }) {
-            Assert.Equal(new[] { "First page", "Scan 1", "Second page", "Scan 2", "First page", "Scan 3" },
-                text.Split('\n').Select(static line => line.Trim()).Where(static line => line.Length > 0 && !line.StartsWith("[Image", StringComparison.Ordinal)));
-        }
-        Assert.Equal(new[] { "Scan 1", "Scan 2", "Scan 3" }, result.Pages.Select(static page => Assert.Single(page.Blocks, block => block.Kind == "ocr-text").Text));
+        Assert.Equal(new[] { "heading:Quarterly review of regional programmes", "text-block:Body text" },
+            result.Blocks.Select(static block => block.Kind + ":" + block.Text));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void SplitMarkdownKeepsCharactersOutsideTheBasicPlaneWhole(int maxChars) {
+        const string text = "a\U0001F600\U0001F601b\U0001F602\U0001F603";
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", Page(5),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>", Stream(Line("aBCbDE", 700)),
+            Stream("1 begincodespacerange <00> <FF> endcodespacerange 6 beginbfchar <61> <0061> <42> <D83DDE00> <43> <D83DDE01> <62> <0062> <44> <D83DDE02> <45> <D83DDE03> endbfchar"));
+
+        OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(pdf, "document.pdf", new ReaderOptions { MaxChars = maxChars });
+
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(result.ToJson());
+        Assert.Equal(text, string.Concat(restored.Chunks.Select(static chunk => chunk.Markdown)));
+        Assert.Equal(text, string.Concat(restored.Chunks.Select(static chunk => chunk.Text)));
     }
 
     [Theory]
@@ -186,10 +258,11 @@ public sealed class ReaderPdfContentLossTests {
 
         Assert.Equal(expectedCalls, payloads.Count);
         Assert.Contains("Visible part", result.GetText());
-        Assert.All(payloads, static payload => {
+        Assert.All(payloads, payload => {
             Assert.True(OfficeRasterImageDecoder.TryDecode(payload, out OfficeRasterImage? decoded));
             OfficeRasterImage image = decoded!;
-            Assert.Equal(10, image.Width);
+            // A scan that the page turns is recognized upright.
+            Assert.Equal(10, content.Contains("0 792 -612 0") ? image.Height : image.Width);
             for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) Assert.Equal((byte)'z', image.GetPixel(x, y).R);
         });
         Assert.All(source.OcrCandidates, static candidate => {
@@ -487,11 +560,11 @@ public sealed class ReaderPdfContentLossTests {
     private static OfficeDocumentReadResult Read(byte[] pdf, ReaderProjection projection) =>
         new OfficeDocumentReaderBuilder().AddPdfHandler().Build().ReadDocument(pdf, "document.pdf", new ReaderOptions { Projection = projection });
 
-    private static OfficeDocumentReadResult ReadAttached(byte[] pdf) {
+    private static OfficeDocumentReadResult ReadAttached(byte[] pdf, bool chunkByPage = true) {
         EmailDocument message = EmailDocument.Create();
         message.Body.Text = "Message body";
         message.AddAttachment(new EmailAttachment { FileName = "scan.pdf", ContentType = "application/pdf", Content = pdf });
-        return new OfficeDocumentReaderBuilder().AddEmailHandlers().AddPdfHandler().Build().ReadDocument(message.ToBytes(), "message.eml");
+        return new OfficeDocumentReaderBuilder().AddEmailHandlers().AddPdfHandler(new ReaderPdfOptions { ChunkByPage = chunkByPage }).Build().ReadDocument(message.ToBytes(), "message.eml");
     }
 
     private static byte[] CreateForm() => BuildPdf(

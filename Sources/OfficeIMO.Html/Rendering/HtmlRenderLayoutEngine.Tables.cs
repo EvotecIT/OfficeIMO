@@ -30,7 +30,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 "HTML table row count exceeded the configured maximum.",
                 nameof(HtmlRenderOptions.MaxTableRows), sourceRows.Count, _options.MaxTableRows);
         }
-        foreach (TableFormattingRow row in sourceRows) ReportTableRowGroupPercentageHeight(row, style);
         IReadOnlyList<TableFormattingRow> headerRows = formatting.HeaderRows;
         IReadOnlyList<TableFormattingRow> footerRows = formatting.FooterRows;
         var headerRowSet = new HashSet<TableFormattingRow>(headerRows);
@@ -45,9 +44,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (continuationRow != null) {
             int continuationIndex = bodyRows.FindIndex(row => ReferenceEquals(row, continuationRow));
             if (continuationIndex > 0) {
-                // An authored table minimum distributes surplus across the full
-                // table. Preserve that sizing before removing earlier rows.
-                if (style.ExplicitHeight.HasValue || style.MinHeight.HasValue) skippedBodyRows = continuationIndex;
+                // An authored table or row group height distributes surplus across
+                // all of its rows. Preserve that sizing before removing earlier rows.
+                if (style.ExplicitHeight.HasValue || style.MinHeight.HasValue
+                    || HasAuthoredRowGroupHeight(continuationRow)) skippedBodyRows = continuationIndex;
                 else bodyRows.RemoveRange(0, continuationIndex);
             }
         }
@@ -154,13 +154,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 } else if (fragmentBorders?.Cells.TryGetInsets(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
                     cellStyle = usedStyles.Get(cellStyle, collapsedInsets);
                 } else cellStyle = usedStyles.Get(cellStyle, null);
-                if (rowSpan == 1) cellStyle = PrepareTablePercentageHeight(cellStyle, style);
-                else if (style.ExplicitHeight.HasValue && cellStyle.TablePercentageHeight.Length > 0) {
-                    ReportTablePercentageHeightFallback(cell.Element, cellStyle, "percentage rowspan height");
-                }
+                cellStyle = PrepareTablePercentageHeight(cellStyle, style);
 
                 double cellContentWidth = Math.Max(1D, cellOuterWidth - cellStyle.HorizontalInsets);
-                TableCellPercentageContent? percentageContent = PrepareTableCellPercentageContent(cell, cellContentWidth, cellStyle, style, rowSpan, depth + 1);
+                TableCellPercentageContent? percentageContent = PrepareTableCellPercentageContent(cell, cellContentWidth, cellStyle, style, depth + 1);
                 HtmlRenderBoxStyle contentStyle = cellStyle;
                 if (percentageContent?.Supported == true) {
                     // Percentage content does not feed its final cell-height
@@ -197,9 +194,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         ResolveTableBaselines(rowLayouts);
         ResolveSpanningRowHeights(rowLayouts, verticalSpacing);
-        ApplyTableMinimumHeight(rowLayouts, style, verticalSpacing);
+        ApplyTableHeights(rowLayouts, style, verticalSpacing);
         ResolveTableCellPercentageContent(rowLayouts, verticalSpacing, depth + 1);
-        ResolveTableCellContentOffsets(rowLayouts, verticalSpacing);
+        double freshRowCapacity = Math.Max(0D, _activePageGeometry.ContentHeight - style.VerticalInsets
+            - rowLayouts.Where(row => row.IsHeader || row.IsFooter).Sum(row => row.Height + verticalSpacing));
+        ResolveTableCellContentOffsets(rowLayouts, verticalSpacing, _options.Mode == HtmlRenderMode.Paged ? freshRowCapacity : double.PositiveInfinity);
         ApplyTableCellContentOverflow(rowLayouts, verticalSpacing);
         if (skippedBodyRows > 0) rowLayouts.RemoveRange(headerRows.Count, skippedBodyRows);
 
@@ -219,14 +218,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double trailingHeight = 0D;
         var navigationDestinations = new List<HtmlRenderVisual>();
         bool collectingLeadingHeaders = true;
-        double freshRowCapacity = Math.Max(0D, _activePageGeometry.ContentHeight - style.VerticalInsets
-            - rowLayouts.Where(row => row.IsHeader || row.IsFooter).Sum(row => row.Height + verticalSpacing));
         if (_options.Mode == HtmlRenderMode.Paged) LeaveOutTransformsOfTallTableBoxes(rowLayouts, verticalSpacing, freshRowCapacity);
+        IReadOnlyList<(int Start, int End)> tallKeeps = _options.Mode == HtmlRenderMode.Paged
+            ? DivideKeepsOfTallTableBoxes(rowLayouts, verticalSpacing, freshRowCapacity) : Array.Empty<(int Start, int End)>();
         IReadOnlyList<bool> canBreakAfterRows = ResolveRowBreakAvailability(rowLayouts, verticalSpacing,
             tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing,
             freshRowCapacity,
             out IReadOnlyList<bool> hasSpanningCellsAfterRows,
             out IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges);
+        IReadOnlyList<HtmlRenderAvoidBreakRange> tallKeepRanges = ResolveTallTableKeepRanges(tallKeeps, rowLayouts, verticalSpacing,
+            tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing, canBreakAfterRows, hasSpanningCellsAfterRows);
         foreach (HtmlRenderBreakRange range in safeBreakRanges) {
             breakOffsets.Add(range.Start);
             breakOffsets.Add(range.End);
@@ -487,6 +488,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     columnWidths, columnOffsets, contentX, boundaryY, style.Direction == "rtl", source);
             }
         }
+        _hasRepeatedTableGroups |= _options.Mode == HtmlRenderMode.Paged && continuationVisuals.Count + trailingVisuals.Count > 0;
         double continuationSourceEnd = headerStart + continuationHeight;
         if (style.BorderCollapse == "collapse") {
             // Repeated row groups start at grid centerlines. Reserve the outside
@@ -576,6 +578,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             supportsInlineContinuationReflow: continuationBreakProgress.Count > 0,
             forcedBreaks: forcedBreaks,
             pagedPaintExtent: Math.Max(outerHeight, contentPaintExtent),
+            avoidBreakRanges: tallKeepRanges,
             safeBreakRanges: safeBreakRanges);
     }
 
@@ -688,19 +691,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int count = 0;
         for (int index = rowIndex; count < limit && index < rows.Count && ReferenceEquals(rows[index].GroupElement, group); index++) count++;
         return Math.Max(1, count);
-    }
-
-    private static void ResolveSpanningRowHeights(IReadOnlyList<TableRowLayout> rows, double verticalSpacing) {
-        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
-            foreach (TableCellLayout cell in rows[rowIndex].Cells) {
-                if (cell.RowSpan <= 1) continue;
-                double currentHeight = GetSpanningHeight(rows, rowIndex, cell.RowSpan, verticalSpacing);
-                double deficit = cell.MinimumHeight - currentHeight;
-                if (deficit <= 0.0001D) continue;
-                double addition = deficit / cell.RowSpan;
-                for (int offset = 0; offset < cell.RowSpan && rowIndex + offset < rows.Count; offset++) rows[rowIndex + offset].Height += addition;
-            }
-        }
     }
 
     private static double GetSpanningHeight(IReadOnlyList<TableRowLayout> rows, int rowIndex, int rowSpan, double verticalSpacing) {

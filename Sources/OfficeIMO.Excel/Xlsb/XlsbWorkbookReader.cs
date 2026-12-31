@@ -68,6 +68,8 @@ namespace OfficeIMO.Excel.Xlsb {
         private const int BrtHLink = 494;
         private const int BrtBookProtection = 534;
         private const int BrtSheetProtection = 535;
+        private const int BrtBookProtectionIso = 677;
+        private const int BrtSheetProtectionIso = 678;
         private const int BrtBeginExternals = 353;
         private const int BrtEndExternals = 354;
         private const int BrtBeginPivotCacheIDs = 384;
@@ -192,6 +194,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 ReadLinkedParts(parts, sheetPartName, worksheetRelationships, Write.XlsbThreadedCommentParts.CommentRelationshipType,
                     worksheet.ThreadedCommentParts, resolved, workbook);
             }
+            ReadFilterControls(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
@@ -317,10 +320,8 @@ namespace OfficeIMO.Excel.Xlsb {
                         PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtBookProtection:
-                        if (workbook.WorkbookProtection != null) {
-                            throw new InvalidDataException($"The XLSB workbook contains more than one BrtBookProtection record; duplicate found at offset {record.Offset}.");
-                        }
-                        workbook.WorkbookProtection = ParseWorkbookProtection(record);
+                    case BrtBookProtectionIso:
+                        if (!TryReadWorkbookProtection(record, workbook)) PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtName:
                         workbook.AddDefinedName(ParseDefinedName(record, options));
@@ -343,13 +344,23 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtExternSheet:
                         ParseExternalSheetReferences(record, workbook);
                         break;
+                    case BrtWbProp14 when record.Data.SequenceEqual(DefaultWorkbookOptions):
+                        break;
                     default:
+                        if (XlsbFilterControlKind.FindWorkbookKind(record) is { } control) {
+                            if (control.ReadReference(record) is { } reference) workbook.FilterControlIds.Add((control, reference));
+                            break;
+                        }
                         if (!XlsbWriteReservation.TryRead(record, workbook)) PreserveRecord(options, workbook, partName, record);
                         break;
                 }
             }
             // Defined names are decoded once every table is known (see Load), so names such as Sales[Amount] resolve.
         }
+
+        // Excel writes its picture and calculation options even when none was changed: images of 220 dpi that keep their editing data.
+        private const int BrtWbProp14 = 1117;
+        private static readonly byte[] DefaultWorkbookOptions = { 0, 0, 0, 0, 0, 0xDC, 0, 0, 0, 0, 0, 0, 0 };
 
         private static XlsbDefinedName ParseDefinedName(XlsbRecord record, XlsbImportOptions options) {
             var cursor = new XlsbBinaryCursor(record.Data);
@@ -479,18 +490,41 @@ namespace OfficeIMO.Excel.Xlsb {
                 flags);
         }
 
-        private static XlsbWorkbookProtection ParseWorkbookProtection(XlsbRecord record) {
+        /// <summary>
+        /// Reads BrtBookProtection, or BrtBookProtectionIso (MS-XLSB 2.4.312), which holds salted password hashes and stands in front
+        /// of the former. Returns false when the record has to stay native because the hashes can't be read.
+        /// </summary>
+        private static bool TryReadWorkbookProtection(XlsbRecord record, XlsbWorkbook workbook) {
+            var cursor = new XlsbBinaryCursor(record.Data);
+            if (record.Type == BrtBookProtectionIso) {
+                try {
+                    uint workbookSpins = cursor.ReadUInt32(), revisionsSpins = cursor.ReadUInt32();
+                    ushort strongFlags = cursor.ReadUInt16();
+                    XlsbPasswordHash first = XlsbPasswordHash.Read(cursor, workbookSpins, optional: true), second = XlsbPasswordHash.Read(cursor, revisionsSpins, optional: true);
+                    if (cursor.Remaining == 0 && workbook.StrongProtection == null && workbook.WorkbookProtection == null && !(first.IsEmpty && second.IsEmpty)) {
+                        workbook.StrongProtection = new XlsbWorkbookProtection(first, second, strongFlags);
+                        return true;
+                    }
+                } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                }
+                workbook.StrongProtection = new XlsbWorkbookProtection(new XlsbPasswordHash(0), new XlsbPasswordHash(0), 0);
+                return false;
+            }
+            if (workbook.WorkbookProtection != null) {
+                throw new InvalidDataException($"The XLSB workbook contains more than one BrtBookProtection record; duplicate found at offset {record.Offset}.");
+            }
             if (record.Data.Length != 6) {
                 throw new InvalidDataException($"The BrtBookProtection record at offset {record.Offset} has invalid payload length {record.Data.Length}.");
             }
-            var cursor = new XlsbBinaryCursor(record.Data);
             ushort workbookPassword = cursor.ReadUInt16();
             ushort revisionsPassword = cursor.ReadUInt16();
             ushort flags = cursor.ReadUInt16();
             if ((flags & 0xFFF8) != 0) {
                 throw new InvalidDataException($"The BrtBookProtection record at offset {record.Offset} contains reserved protection flags.");
             }
-            return new XlsbWorkbookProtection(workbookPassword, revisionsPassword, flags);
+            workbook.WorkbookProtection = workbook.StrongProtection is { IsEmpty: false } strong && workbookPassword == 0 && revisionsPassword == 0 && flags == strong.Flags
+                ? strong : new XlsbWorkbookProtection(new XlsbPasswordHash(workbookPassword), new XlsbPasswordHash(revisionsPassword), flags);
+            return true;
         }
 
         private static XlsbStylesheet? ReadStyles(
@@ -785,10 +819,8 @@ namespace OfficeIMO.Excel.Xlsb {
                         worksheet.AddHyperlink(ParseHyperlink(record, worksheetRelationships, options));
                         break;
                     case BrtSheetProtection:
-                        if (worksheet.Protection != null) {
-                            throw new InvalidDataException($"The XLSB worksheet part '{partName}' contains more than one BrtSheetProtection record.");
-                        }
-                        worksheet.Protection = XlsbWorksheetProtectionReader.Read(record);
+                    case BrtSheetProtectionIso:
+                        if (!XlsbWorksheetProtectionReader.TryRead(record, worksheet, partName)) PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtBeginAFilter:
                         if (currentAutoFilter != null || worksheet.AutoFilter != null) {

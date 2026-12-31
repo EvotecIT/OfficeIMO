@@ -99,6 +99,12 @@ public abstract partial class HtmlRenderVisual {
         set { if (!ReferenceEquals(BoxPaintOwner, value)) OwnContext().BoxPaintOwner = value; }
     }
 
+    // The decoration that a layout box paints again for each part, on that box and on the visuals it replaces.
+    internal HtmlRenderBoxDecoration? BoxDecoration {
+        get => _context?.BoxDecoration;
+        set { if (!ReferenceEquals(BoxDecoration, value)) OwnContext().BoxDecoration = value; }
+    }
+
     // Boxed so a reader on another thread sees either nothing or the complete value.
     private object? _cachedChildScrollBottom;
 

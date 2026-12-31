@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -443,11 +444,23 @@ namespace OfficeIMO.Excel {
             }
             if (_xlsbAdvancedWorkbook != null)
                 foreach (var mapping in _xlsbAdvancedWorkbook.ProjectionPartUris.Where(mapping => workbook.RelatedParts.ContainsKey(mapping.Key))) workbook.ProjectionPartUris[mapping.Key] = mapping.Value;
+            RestoreNoteDrawings(workbook);
             XlsbRelatedPartProjector.MapRelatedParts(this, workbook);
             foreach (var sheet in Sheets) {
                 var native = workbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
                 if (native == null) continue;
                 XlsbWorksheetIdentity.Restore(sheet, native);
+            }
+        }
+
+        // Notes added beside other objects were written into the loaded drawing, which the document now shows as well.
+        private void RestoreNoteDrawings(XlsbWorkbook workbook) {
+            foreach (XlsbSheet native in workbook.Worksheets) {
+                if (native.Comments?.VmlPartName is not { } name || Sheets.FirstOrDefault(item => item.Name == native.Name) is not { } sheet) continue;
+                string? id = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
+                ExcelPartRef drawing = ExcelPartRef.WorksheetForMetadata(sheet).GetPartById(id);
+                byte[] bytes = workbook.RelatedParts[name].Bytes;
+                if (drawing.Kind == ExcelPartKind.VmlDrawing && !drawing.ReadAllBytes().AsSpan().SequenceEqual(bytes)) drawing.Feed(bytes);
             }
         }
 

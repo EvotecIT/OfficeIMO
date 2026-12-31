@@ -242,7 +242,7 @@ internal static partial class OfficeTextLayoutEngine {
         bool hardBreakStartsParagraph = true, OfficeTextTabStops? tabStops = null,
         OfficeTextTabLeaderLayout.Budget? leaderBudget = null,
         Func<OfficeRichTextSegment, double, OfficeTextPaintBounds?>? measureSegmentPaint = null,
-        OfficeRichTextHyphenation? hyphenation = null, double hyphenationScale = 1D) {
+        OfficeRichTextHyphenation? hyphenation = null, double layoutScale = 1D) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(runs);
 
@@ -255,7 +255,7 @@ internal static partial class OfficeTextLayoutEngine {
         if (shrinkToFit && shrinkToHeight) {
             normalizedRuns = FitRichTextRunsToFrame(normalizedRuns, width, maxHeight,
                 lineHeightFactor, measure, wrap, minimumFontSize,
-                effectiveParagraphIndent, cancellationToken, measurePaint, measureSegmentPaint, out double appliedScale);
+                effectiveParagraphIndent, cancellationToken, measurePaint, measureSegmentPaint, layoutScale, out double appliedScale);
             effectiveParagraphIndent = effectiveParagraphIndent.Scale(appliedScale);
         } else if (shrinkToFit && !wrap) {
             double unwrappedWidth = MeasureMaxUnwrappedRichTextWidth(
@@ -283,7 +283,7 @@ internal static partial class OfficeTextLayoutEngine {
             effectiveParagraphIndent,
             inputTruncated,
             cancellationToken,
-            hardBreakStartsParagraph, tabStops, leaderBudget, hyphenation: hyphenation, hyphenationScale: hyphenationScale);
+            hardBreakStartsParagraph, tabStops, leaderBudget, hyphenation: hyphenation, layoutScale: layoutScale);
     }
 
     private static OfficeRichTextBlockLayout LayoutRichTextBlockCore(
@@ -299,15 +299,15 @@ internal static partial class OfficeTextLayoutEngine {
         CancellationToken cancellationToken,
         bool hardBreakStartsParagraph = true, OfficeTextTabStops? tabStops = null,
         OfficeTextTabLeaderLayout.Budget? leaderBudget = null, IReadOnlyList<int>? nativeFlowLineEnds = null,
-        IReadOnlyList<OfficeTextTabPlacement>? nativeFlowTabs = null, double nativeFlowScale = 1D,
+        IReadOnlyList<OfficeTextTabPlacement>? nativeFlowTabs = null,
         IReadOnlyList<int>? nativeGeneratedHyphens = null,
-        OfficeRichTextHyphenation? hyphenation = null, double hyphenationScale = 1D) {
+        OfficeRichTextHyphenation? hyphenation = null, double layoutScale = 1D) {
         cancellationToken.ThrowIfCancellationRequested();
         double width = NormalizeNonNegative(maxWidth);
         double height = NormalizeNonNegative(maxHeight);
         double maxFontSize = ResolveMaxEffectiveRichTextFontSize(runs);
         double lineFactor = NormalizePositive(lineHeightFactor, 1.2D);
-        double lineHeight = Math.Max(1D, Math.Ceiling(maxFontSize * lineFactor));
+        double lineHeight = RoundLineHeight(maxFontSize * lineFactor, layoutScale);
         var lines = new List<OfficeRichTextLine>();
         var builder = new RichTextLineBuilder(measure);
         OfficeTextParagraphIndent currentParagraphIndent = runs.Count > 0
@@ -375,7 +375,7 @@ internal static partial class OfficeTextLayoutEngine {
                 double advance;
                 OfficeTextTabStop? selectedStop;
                 if (retainedTab is { } retained) {
-                    advance = retained.Advance * nativeFlowScale;
+                    advance = retained.Advance * layoutScale;
                     selectedStop = retained.StopIndex >= 0 && retained.StopIndex < tabStops.Stops.Count ? tabStops.Stops[retained.StopIndex] : null;
                 } else advance = ResolveTabAdvance(tabStops, builder.OffsetX + builder.Width, tabTokens!, currentToken, measure, cancellationToken, out selectedStop);
                 double room = Math.Max(0, width - builder.OffsetX - builder.Width);
@@ -411,7 +411,7 @@ internal static partial class OfficeTextLayoutEngine {
             double availableWidth = Math.Max(0D, width - builder.OffsetX);
             if (wrap && hyphenation != null && !token.IsWhitespace && builder.MeasureWidthAfter(token) > availableWidth
                 && TryAddHyphenatedRichTextToken(lines, builder, token, width, currentParagraphIndent, hyphenation,
-                    hyphenationScale, cancellationToken, out bool completed)) {
+                    layoutScale, cancellationToken, out bool completed)) {
                 if (!completed) { clipped = true; processingStopped = true; break; }
                 continue;
             }
@@ -472,7 +472,7 @@ internal static partial class OfficeTextLayoutEngine {
             lines.Add(new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>()));
         }
 
-        ApplyRichTextLineHeights(lines, lineFactor, maxFontSize);
+        ApplyRichTextLineHeights(lines, lineFactor, maxFontSize, layoutScale);
         lineHeight = ResolveMaximumRichTextLineHeight(lines, lineHeight);
 
         bool clippedByOtherCauses = clipped;
@@ -493,7 +493,7 @@ internal static partial class OfficeTextLayoutEngine {
             clipped = true;
         }
 
-        if (TryFitRoundedRichTextLines(lines, height, lineFactor, maxFontSize)) lineHeight = lines.Max(line => line.LineHeight);
+        if (TryFitRoundedRichTextLines(lines, height, lineFactor, maxFontSize, layoutScale)) lineHeight = lines.Max(line => line.LineHeight);
         if (ClipRichTextLinesToHeight(lines, height, width, measure, overflowBehavior)) {
             clipped = true;
             clippedByOtherCauses = true;
@@ -586,11 +586,11 @@ internal static partial class OfficeTextLayoutEngine {
         return max;
     }
 
-    private static void ApplyRichTextLineHeights(List<OfficeRichTextLine> lines, double lineHeightFactor, double fallbackFontSize) {
+    private static void ApplyRichTextLineHeights(List<OfficeRichTextLine> lines, double lineHeightFactor, double fallbackFontSize, double scale) {
         for (int i = 0; i < lines.Count; i++) {
             OfficeRichTextLine line = lines[i];
             lines[i] = line.WithPlacement(line.Segments,
-                ResolveRichTextLineHeight(line, lineHeightFactor, fallbackFontSize), line.OffsetX);
+                ResolveRichTextLineHeight(line, lineHeightFactor, fallbackFontSize, scale), line.OffsetX);
         }
     }
 
@@ -598,27 +598,27 @@ internal static partial class OfficeTextLayoutEngine {
     /// Takes back as much of the rounding of the line heights as it needs for all lines to end inside the frame.
     /// Lines that do not fit without the rounding either are left as they are.
     /// </summary>
-    private static bool TryFitRoundedRichTextLines(List<OfficeRichTextLine> lines, double height, double lineHeightFactor, double fallbackFontSize) {
+    private static bool TryFitRoundedRichTextLines(List<OfficeRichTextLine> lines, double height, double lineHeightFactor, double fallbackFontSize, double scale) {
         double rounded = lines.Sum(line => line.LineHeight);
-        // Rounding adds less than one unit to a line.
-        if (rounded <= height + 0.01D || rounded - lines.Count >= height) return false;
-        double exact = lines.Sum(line => ExactRichTextLineHeight(line, lineHeightFactor, fallbackFontSize));
+        // Rounding adds less than one document unit to a line.
+        if (rounded <= height + 0.01D || rounded - lines.Count * scale >= height) return false;
+        double exact = lines.Sum(line => ExactRichTextLineHeight(line, lineHeightFactor, fallbackFontSize, scale));
         if (exact > height + 0.01D) return false;
         double kept = Math.Max(0D, (height - exact) / (rounded - exact));
         for (int i = 0; i < lines.Count; i++) {
-            double lineHeight = ExactRichTextLineHeight(lines[i], lineHeightFactor, fallbackFontSize);
+            double lineHeight = ExactRichTextLineHeight(lines[i], lineHeightFactor, fallbackFontSize, scale);
             lines[i] = lines[i].WithPlacement(lines[i].Segments, lineHeight + (lines[i].LineHeight - lineHeight) * kept, lines[i].OffsetX);
         }
         return true;
     }
 
-    private static double ExactRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {
+    private static double ExactRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize, double scale) {
         ResolveRichTextVerticalExtents(line.Segments, out double top, out double bottom);
-        double exact = Math.Max(1D, (bottom > top ? bottom - top : Math.Max(1D, fallbackFontSize)) * lineHeightFactor);
-        return line.LineHeight > 0D && (line.LineHeight < exact || line.LineHeight >= exact + 1D) ? line.LineHeight : exact;
+        double exact = Math.Max(scale, (bottom > top ? bottom - top : Math.Max(1D, fallbackFontSize)) * lineHeightFactor);
+        return line.LineHeight > 0D && (line.LineHeight < exact || line.LineHeight >= exact + scale) ? line.LineHeight : exact;
     }
 
-    private static double ResolveRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {
+    private static double ResolveRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize, double scale) {
         if (line.LineHeight > 0D) {
             return line.LineHeight;
         }
@@ -626,11 +626,11 @@ internal static partial class OfficeTextLayoutEngine {
         ResolveRichTextVerticalExtents(line.Segments, out double top, out double bottom);
         double extent = bottom - top;
         if (extent <= 0D) extent = Math.Max(1D, fallbackFontSize);
-        return Math.Max(1D, Math.Ceiling(extent * lineHeightFactor));
+        return RoundLineHeight(extent * lineHeightFactor, scale);
     }
 
     private static double ResolveMaximumRichTextLineHeight(IReadOnlyList<OfficeRichTextLine> lines, double fallbackLineHeight) {
-        double maximum = Math.Max(1D, fallbackLineHeight);
+        double maximum = fallbackLineHeight;
         for (int i = 0; i < lines.Count; i++) {
             maximum = Math.Max(maximum, lines[i].LineHeight);
         }

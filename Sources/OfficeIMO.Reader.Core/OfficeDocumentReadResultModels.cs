@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Text.Json.Serialization;
 
 namespace OfficeIMO.Reader;
@@ -702,6 +703,11 @@ public sealed class OfficeDocumentOcrCandidate {
     /// Related asset identifier when the candidate maps to an image asset.
     /// </summary>
     public string? AssetId { get; set; }
+
+    /// <summary>How the page turns the stored pixels of the asset to show them, when that differs from the asset itself.</summary>
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    internal OfficeImageOrientation? ShownOrientation { get; set; }
 
     /// <summary>
     /// Number of image resources contributing to this candidate.

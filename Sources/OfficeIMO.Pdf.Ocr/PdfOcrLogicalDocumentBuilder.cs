@@ -4,6 +4,12 @@ using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Pdf.Ocr;
 
+/// <summary>How a page that was too dense for the full layout analysis is read.</summary>
+/// <param name="LimitName">The limit that was reached.</param>
+/// <param name="HasProviderLayout">Whether the page follows the lines of the provider; otherwise only its words and text have the recognized content.</param>
+/// <param name="LacksDocumentStructure">Whether the page has its full layout, but no structure from the document as a whole.</param>
+internal sealed record PdfOcrReducedLayout(string LimitName, bool HasProviderLayout, bool LacksDocumentStructure = false);
+
 /// <summary>
 /// Projects accepted OCR geometry into the canonical PDF understanding pipeline. This type owns
 /// only OCR evidence normalization; table, region, reading-order, and semantic decisions remain
@@ -80,7 +86,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         IReadOnlyList<PdfOcrPageMergeResult> mergePages,
         PdfTextLayoutOptions layoutOptions,
         PdfUnderstandingPipelineOptions pipelineOptions,
-        CancellationToken cancellationToken, bool reconstructLayout = false) {
+        CancellationToken cancellationToken, bool reconstructLayout = false,
+        IDictionary<PdfOcrPageMergeResult, PdfOcrReducedLayout>? reducedLayouts = null) {
         if (mergePages.All(static page => page.Words.Count == 0)) return nativeDocument;
         if (nativePageAnalyses.Count != nativeDocument.Pages.Count) {
             throw new ArgumentException(
@@ -109,36 +116,70 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             PdfOcrPageMergeResult mergePage = pageMerges.Dequeue();
             if (mergePage.Words.Count == 0) continue;
             PdfReadPage sourcePage = sourceDocument.Pages[nativePage.PageNumber - 1];
-            OcrArtifacts ocr = BuildArtifacts(nativePage, mergePage.Words, layoutOptions.ReadingDirection, cancellationToken);
-            long orderingWork = reconstructLayout ? 0 : ApplyRecognitionFrameOrder(pipeline, sourcePage, nativePage, mergePage, ocr, cancellationToken);
             PdfUnderstandingPageResult nativeAnalysis = nativePageAnalyses[pageIndex];
-            PdfUnderstandingWord[] combinedWords = nativeAnalysis.Words.Concat(ocr.Words).ToArray();
-            PdfUnderstandingLine[] combinedLines = nativeAnalysis.Lines.Concat(ocr.Lines).ToArray();
-            analyses[pageIndex] = pipeline.RunPositionedPage(
-                sourcePage,
-                nativePage.PageNumber,
-                nativeAnalysis.DecodedRuns,
-                combinedWords,
-                combinedLines,
-                typeof(PdfOcrLogicalDocumentBuilder),
-                cancellationToken,
-                orderingWork,
-                reconstructLayout,
-                textDecodingDiagnostics: nativeAnalysis.TextDecodingDiagnostics);
+            if (reducedLayouts == null) {
+                analyses[pageIndex] = Analyze(reconstructLayout);
+                continue;
+            }
+            // The words are already recognized. A page too dense for the full analysis keeps them in a simpler layout.
+            string? limit = null;
+            try {
+                analyses[pageIndex] = Analyze(reconstructLayout);
+                continue;
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
+                limit = exception.LimitName;
+            }
+            bool analyzed = false;
+            if (reconstructLayout) {
+                try {
+                    analyses[pageIndex] = Analyze(reconstruct: false);
+                    analyzed = true;
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
+                    limit = exception.LimitName;
+                }
+            }
+            reducedLayouts[mergePage] = new PdfOcrReducedLayout(limit, analyzed);
+
+            PdfUnderstandingPageResult Analyze(bool reconstruct) {
+                OcrArtifacts ocr = BuildArtifacts(nativePage, mergePage.Words, layoutOptions.ReadingDirection, cancellationToken);
+                long orderingWork = reconstruct ? 0 : ApplyRecognitionFrameOrder(pipeline, sourcePage, nativePage, mergePage, ocr, cancellationToken);
+                PdfUnderstandingWord[] combinedWords = nativeAnalysis.Words.Concat(ocr.Words).ToArray();
+                PdfUnderstandingLine[] combinedLines = nativeAnalysis.Lines.Concat(ocr.Lines).ToArray();
+                return pipeline.RunPositionedPage(
+                    sourcePage,
+                    nativePage.PageNumber,
+                    nativeAnalysis.DecodedRuns,
+                    combinedWords,
+                    combinedLines,
+                    typeof(PdfOcrLogicalDocumentBuilder),
+                    cancellationToken,
+                    orderingWork,
+                    reconstruct,
+                    textDecodingDiagnostics: nativeAnalysis.TextDecodingDiagnostics);
+            }
         }
 
         int[] pageNumbers = nativeDocument.Pages.Select(static page => page.PageNumber).ToArray();
-        IReadOnlyList<PdfUnderstandingPageResult> enrichedAnalyses = nativeDocument.Profile == PdfReadProfile.Structured
-            ? PdfDocumentSemanticEnricher.Enrich(
-                sourceDocument,
-                pageNumbers,
-                analyses,
-                layoutOptions,
-                pipelineOptions.MaxRegionsPerPage,
-                pipelineOptions.MaxDocumentWorkUnits,
-                pipelineOptions.InferTableHeaderFromColumnTypes,
-                cancellationToken)
-            : analyses;
+        IReadOnlyList<PdfUnderstandingPageResult> enrichedAnalyses = analyses;
+        if (nativeDocument.Profile == PdfReadProfile.Structured) {
+            try {
+                enrichedAnalyses = PdfDocumentSemanticEnricher.Enrich(
+                    sourceDocument,
+                    pageNumbers,
+                    analyses,
+                    layoutOptions,
+                    pipelineOptions.MaxRegionsPerPage,
+                    pipelineOptions.MaxDocumentWorkUnits,
+                    pipelineOptions.InferTableHeaderFromColumnTypes,
+                    cancellationToken);
+            } catch (OfficeLimitExceededException exception) when (reducedLayouts != null && exception.Owner == OfficeLimitOwners.Pdf) {
+                // The pages are complete on their own. Only what compares them with each other is left out.
+                foreach (PdfOcrPageMergeResult page in mergePages) {
+                    if (!reducedLayouts.ContainsKey(page))
+                        reducedLayouts.Add(page, new PdfOcrReducedLayout(exception.LimitName, HasProviderLayout: true, LacksDocumentStructure: true));
+                }
+            }
+        }
         PdfDocumentReadResult result = PdfDocumentReadResult.FromPageNumbers(
             sourceDocument,
             layoutOptions,
@@ -172,6 +213,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             cancellationToken.ThrowIfCancellationRequested();
             OcrLine source = sourceLines[lineIndex];
             if (source.LineId is not null) {
+                foreach (PdfRecognizedWord word in source.Words) projectedBySource[word].ProviderLine = lineIndex;
                 understandingLines.Add(CreateUnderstandingLine(source, source.Words, projectedBySource, readingDirection));
                 continue;
             }
@@ -282,10 +324,16 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             .OrderBy(static word => word.ReadingBounds.Top)
             .ThenBy(static word => word.ReadingBounds.Left)
             .ToArray();
+        double slope = PdfSelectionBoxSkew.Estimate(Array.ConvertAll(orderedWords, static word => (word.ReadingBounds.Left, word.ReadingBounds.Right,
+            word.ReadingBounds.Top + word.ReadingBounds.Height / 2D, word.ReadingBounds.Height)));
+        if (slope != 0D) orderedWords = orderedWords.OrderBy(word => LevelCenter(word) - word.ReadingBounds.Height / 2D).ThenBy(static word => word.ReadingBounds.Left).ToArray();
+        // Words of a leaning line have one center only once the lean is taken out.
+        double LevelCenter(PdfRecognizedWord word) => word.ReadingBounds.Top + word.ReadingBounds.Height / 2D -
+            slope * (word.ReadingBounds.Left + word.ReadingBounds.Width / 2D);
         for (int wordIndex = 0; wordIndex < orderedWords.Length; wordIndex++) {
             if ((wordIndex & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
             PdfRecognizedWord word = orderedWords[wordIndex];
-            double center = word.ReadingBounds.Top + (word.ReadingBounds.Height / 2D);
+            double center = LevelCenter(word);
             double maximumCenterDistance = Math.Max(2D, word.ReadingBounds.Height * 0.6D);
             long firstBucket = GetCenterBucket(center - maximumCenterDistance, centerBucketSize);
             long lastBucket = GetCenterBucket(center + maximumCenterDistance, centerBucketSize);
@@ -304,13 +352,13 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             }
             if (line is null) {
                 line = new OcrLine(nextLineSequence++, readingDirection, word.BlockId, word.ParagraphId);
-                line.Add(word);
+                line.Add(word, slope);
                 lines.Add(line);
                 AddToBucket(line, buckets, centerBucketSize);
                 continue;
             }
             long previousBucket = GetCenterBucket(line.CenterY, centerBucketSize);
-            line.Add(word);
+            line.Add(word, slope);
             long currentBucket = GetCenterBucket(line.CenterY, centerBucketSize);
             if (previousBucket != currentBucket) {
                 buckets[previousBucket].Remove(line);
@@ -372,6 +420,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
 
     private sealed class OcrLine {
         private double _confidenceTotal;
+        // The extent across the line once the lean of the page is taken out.
+        private double _levelTop, _levelBottom;
         private readonly PdfReadingDirection _readingDirection;
 
         internal OcrLine(
@@ -396,8 +446,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         internal double Top { get; private set; }
         internal double Right { get; private set; }
         internal double Bottom { get; private set; }
-        internal double CenterY => (Top + Bottom) / 2D;
-        internal double Height => Bottom - Top;
+        internal double CenterY => (_levelTop + _levelBottom) / 2D;
+        internal double Height => _levelBottom - _levelTop;
         internal double Confidence => Words.Count == 0 ? 0D : _confidenceTotal / Words.Count;
         internal IEnumerable<PdfRecognizedWord> OrderedWords {
             get {
@@ -406,8 +456,11 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         }
         internal string Text => JoinWords(OrderedWords);
 
-        internal void Add(PdfRecognizedWord word) {
+        internal void Add(PdfRecognizedWord word, double slope = 0D) {
             Sequence = Math.Min(Sequence, word.ProviderSequence);
+            double lean = slope * (word.ReadingBounds.Left + word.ReadingBounds.Width / 2D);
+            _levelTop = Words.Count == 0 ? word.ReadingBounds.Top - lean : Math.Min(_levelTop, word.ReadingBounds.Top - lean);
+            _levelBottom = Words.Count == 0 ? word.ReadingBounds.Bottom - lean : Math.Max(_levelBottom, word.ReadingBounds.Bottom - lean);
             if (Words.Count == 0) {
                 Left = word.ReadingBounds.Left;
                 Top = word.ReadingBounds.Top;

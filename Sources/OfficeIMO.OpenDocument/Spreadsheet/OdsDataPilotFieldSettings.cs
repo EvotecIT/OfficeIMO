@@ -28,6 +28,24 @@ internal sealed class OdsDataPilotFieldReference {
     internal string? MemberName { get; }
 }
 
+/// <summary>A condition that the records of the source range meet; blank cells have neither text nor number.</summary>
+internal sealed class OdsDataPilotCondition {
+    internal OdsDataPilotCondition(int column, string? text, double? number, bool isEqual) {
+        Column = column;
+        Text = text;
+        Number = number;
+        IsEqual = isEqual;
+    }
+
+    /// <summary>The position of the column in the source range, from zero.</summary>
+    internal int Column { get; }
+    internal string? Text { get; }
+
+    /// <summary>The value of a number, date, time or boolean, which readers compare without regard to its format and language.</summary>
+    internal double? Number { get; }
+    internal bool IsEqual { get; }
+}
+
 /// <summary>Groups of the values of a source field: number or date ranges, or named lists of members.</summary>
 internal sealed class OdsDataPilotFieldGroups {
     internal OdsDataPilotFieldGroups(string sourceFieldName) => SourceFieldName = sourceFieldName;

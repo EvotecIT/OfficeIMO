@@ -116,21 +116,25 @@ internal static partial class OfficeJpegReader {
 
         /// <summary>
         /// Prepares a picture whose complete sample planes do not fit next to its pixels. Its rows are rendered while the
-        /// scan is read, so only three rows of blocks are kept.
+        /// scan is read, so only three rows of blocks are kept. A picture that is reduced takes this way to have its colors
+        /// converted before they are averaged.
         /// </summary>
         public static BaselineState? TryCreateBands(JpegFrame frame, ScanHeader scan, int orientation, long retainedEncodedBytes,
-            int? adobeTransform, bool highQualityChroma) {
+            int? adobeTransform, bool highQualityChroma, int reduction = 1, OfficeIccPixelConverter? colors = null) {
             if (frame.Precision != 8 || scan.ComponentIndices.Length != frame.ComponentCount) return null;
             // Blocks of a single component are stored one by one and not in groups.
             if (frame.ComponentCount == 1 && (frame.MaxH != 1 || frame.MaxV != 1)) return null;
             int mcuCols = (frame.Width + frame.MaxH * 8 - 1) / (frame.MaxH * 8);
             int mcuRows = (frame.Height + frame.MaxV * 8 - 1) / (frame.MaxV * 8);
-            if (TryInitializeDecodeWorkingSet(retainedEncodedBytes, frame.Width, frame.Height, 1, out long complete) &&
+            if (reduction == 1 && TryInitializeDecodeWorkingSet(retainedEncodedBytes, frame.Width, frame.Height, 1, out long complete) &&
                 complete + GetSamplePlaneBytes(frame, mcuCols, mcuRows, 8) + 128L * 1024L <= OfficeRasterGuards.MaxDecodedBytes) return null;
             long bandBytes = 3L * GetSamplePlaneBytes(frame, mcuCols, 1, 8) + GetChromaAxisBytes(frame.Width, frame.Height);
-            if (!TryReserveOutput(retainedEncodedBytes, frame, orientation, bandBytes, 4, 1, out long aggregateBytes, out bool rotateInPlace) ||
-                aggregateBytes + bandBytes > OfficeRasterGuards.MaxDecodedBytes ||
-                !TryCreateBandPlan(frame, mcuRows, adobeTransform, highQualityChroma, output: null, out BandPlan? plan)) return null;
+            if (reduction > 1) bandBytes += frame.Width * 4L + OfficeReducedImageRows.GetWorkingBytes(frame.Width, reduction);
+            if (!TryReserveOutput(retainedEncodedBytes, ReduceFrame(frame, reduction), orientation, bandBytes, 4, 1, out long aggregateBytes, out bool rotateInPlace) ||
+                aggregateBytes + bandBytes > OfficeRasterGuards.MaxDecodedBytes) return null;
+            OfficeReducedImageRows? reduced = reduction > 1 ? new OfficeReducedImageRows(frame.Width, frame.Height, reduction, colors) : null;
+            if (!TryCreateBandPlan(frame, mcuRows, adobeTransform, highQualityChroma, output: null,
+                    out BandPlan? plan, reduced, colors?.HasInks == true)) return null;
             aggregateBytes += bandBytes;
             var components = new BaselineComponentState[frame.ComponentCount];
             var rings = new BandRing[frame.ComponentCount];

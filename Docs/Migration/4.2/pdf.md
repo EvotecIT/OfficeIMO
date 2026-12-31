@@ -7,3 +7,11 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Pdf.Ocr`. [All 4.2 changes](README.m
 ## OCR keeps the recognized pages when others fail
 
 `ReadWithOcrAsync` and `PrepareSearchableOcrAsync` no longer stop at the first page that fails. When some pages were recognized, they throw `PdfOcrIncompleteException` at the end, with the recognized pages in `Result` and the reasons in `FailedPages`; when none was, the first page's exception is thrown as before. `MaxPages` defaults to 10,000 instead of 100. Lower it to cap the bill of a paid service.
+
+## Scans are recognized in their own resolution
+
+When you leave `PdfOcrMergeOptions.Dpi` unset, a scanned page is recognized in the resolution of its scan, up to 300 DPI for A4, instead of always 150. Fewer words are missed and recognition takes about a quarter longer. Set `Dpi = 150` for the previous resolution.
+
+## Scan cleanup straightens and turns more pages
+
+`MinOrientationConfidence` defaults to 0.2 instead of 0.75, and `MaximumDeskewAngleDegrees` to 15 instead of 7. They apply when you turn on orientation detection or deskewing. Set the old values to turn and straighten only what 4.1 did.

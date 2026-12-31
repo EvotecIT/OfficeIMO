@@ -20,6 +20,17 @@ namespace OfficeIMO.Excel {
     }
 
     internal static partial class ExcelRangeImageRenderer {
+        /// <summary>Adds the options that keep a large worksheet readable to the warning about its smaller scale.</summary>
+        internal static OfficeDiagnostic DescribeReducedSheet(OfficeDiagnostic reduced) =>
+            AddAdvice(reduced, " To keep the text readable, export a smaller Range, split the sheet at manual page breaks with PageBreaks, or use SVG.");
+
+        /// <summary>Adds what helps when the paper itself, whatever is on it, is larger than the image can be.</summary>
+        internal static OfficeDiagnostic DescribeReducedPage(OfficeDiagnostic reduced) =>
+            AddAdvice(reduced, " The paper size sets the size of the page. To keep the detail, choose a smaller paper size or use SVG.");
+
+        private static OfficeDiagnostic AddAdvice(OfficeDiagnostic reduced, string advice) =>
+            OfficeImageExportDiagnostics.Create(reduced.Severity, reduced.Code, reduced.Message + advice, reduced.Location, reduced.LossKind);
+
         internal static OfficeImageExportResult Render(
             ExcelRangeVisualInfo snapshot,
             OfficeImageExportFormat format,
@@ -107,7 +118,9 @@ namespace OfficeIMO.Excel {
                 options,
                 source);
             rasterState = ExcelRasterRenderState.FromPlan(plan);
-            if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
+            if (plan.Diagnostic != null) {
+                diagnostics.Add(DescribeReducedSheet(plan.Diagnostic));
+            }
             ExcelImageExportOptions renderOptions = options.Clone();
             renderOptions.Scale = rasterState.Scale;
             OfficeRasterImage image = RenderRaster(snapshot, renderOptions, diagnostics, cancellationToken);
@@ -397,7 +410,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
-            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, chart.Width, chart.Height, diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
+            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, ChartPoints(chart.Width), ChartPoints(chart.Height), diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
                 return;
             }
 
@@ -408,8 +421,8 @@ namespace OfficeIMO.Excel {
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             OfficeColor chartBackground = officeSnapshot.Style?.ShowBackground == false ? OfficeColor.Transparent : OfficeColor.White;
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
-                drawing.Width,
-                drawing.Height,
+                OfficeLength.Points(drawing.Width).ToPixels(),
+                OfficeLength.Points(drawing.Height).ToPixels(),
                 OfficeImageExportFormat.Png,
                 options,
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
@@ -417,7 +430,7 @@ namespace OfficeIMO.Excel {
             OfficeRasterImage chartImage = OfficeDrawingRasterRenderer.Render(
                 drawing,
                 new OfficeDrawingRasterRenderOptions {
-                    Scale = plan.Limit.Scale,
+                    Scale = plan.Limit.Scale * 96D / 72D,
                     Background = chartBackground,
                     TextShapingProvider = options.TextShapingProvider,
                     TextShapingLanguage = options.TextShapingLanguage,
@@ -437,7 +450,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
-            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, chart.Width, chart.Height, diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
+            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, ChartPoints(chart.Width), ChartPoints(chart.Height), diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
                 return;
             }
 
@@ -464,6 +477,9 @@ namespace OfficeIMO.Excel {
                 drawing.Height,
                 OfficeSvgFormatting.ExtractSvgInner(chartSvg));
         }
+
+        // The range is laid out in pixels, and a chart in points as in Excel, so its text and lines keep their size beside its frame.
+        private static double ChartPoints(double pixels) => OfficeLength.Pixels(pixels).ToPoints();
 
         // The renderer rejects charts it cannot draw as Office does; the range keeps its other content.
         private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,

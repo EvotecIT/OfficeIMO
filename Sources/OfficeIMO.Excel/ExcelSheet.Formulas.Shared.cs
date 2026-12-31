@@ -3,17 +3,31 @@ using System.Globalization;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal sealed class SharedFormulaDefinition {
+            private readonly (int FirstRow, int FirstColumn, int LastRow, int LastColumn)? _area;
+            private IReadOnlyList<ExcelFormulaReferenceCandidate>? _references;
+
             internal SharedFormulaDefinition(int row, int column, string formula, string? reference) {
                 Row = row;
                 Column = column;
                 Formula = formula;
-                Reference = reference;
+                if (string.IsNullOrWhiteSpace(reference)) {
+                    _area = (1, 1, int.MaxValue, int.MaxValue);
+                } else if (ExcelA1.TryParseRange(reference!.Replace("$", string.Empty),
+                    out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    _area = (firstRow, firstColumn, lastRow, lastColumn);
+                }
             }
 
             internal int Row { get; }
             internal int Column { get; }
             internal string Formula { get; }
-            internal string? Reference { get; }
+
+            /// <summary>The references of the formula, which every cell of the group moves; they are read once for all of them.</summary>
+            internal IReadOnlyList<ExcelFormulaReferenceCandidate> References =>
+                _references ??= ExcelFormulaReferenceRewriter.FindReferences(Formula);
+
+            internal bool Contains(int row, int column) =>
+                _area is { } area && row >= area.FirstRow && row <= area.LastRow && column >= area.FirstColumn && column <= area.LastColumn;
         }
 
         private IReadOnlyDictionary<uint, SharedFormulaDefinition> BuildSharedFormulaDefinitions(
@@ -93,14 +107,15 @@ namespace OfficeIMO.Excel {
 
             sharedFormulaDefinitions ??= BuildSharedFormulaDefinitions(effectiveCoordinates);
             if (!sharedFormulaDefinitions.TryGetValue(sharedIndex, out SharedFormulaDefinition? definition)
-                || !ContainsSharedFormulaCell(definition, row, column)) {
+                || !definition.Contains(row, column)) {
                 return string.Empty;
             }
 
             return TranslateSharedFormula(
                 definition.Formula,
                 row - definition.Row,
-                column - definition.Column);
+                column - definition.Column,
+                references: definition.References);
         }
 
         private IReadOnlyDictionary<uint, SharedFormulaDefinition> GetFormulaEvaluationSharedDefinitions(
@@ -153,23 +168,6 @@ namespace OfficeIMO.Excel {
             return coordinates;
         }
 
-        private static bool ContainsSharedFormulaCell(SharedFormulaDefinition definition, int row, int column) {
-            if (string.IsNullOrWhiteSpace(definition.Reference)) {
-                return true;
-            }
-
-            return ExcelA1.TryParseRange(
-                    definition.Reference!.Replace("$", string.Empty),
-                    out int firstRow,
-                    out int firstColumn,
-                    out int lastRow,
-                    out int lastColumn)
-                && row >= firstRow
-                && row <= lastRow
-                && column >= firstColumn
-                && column <= lastColumn;
-        }
-
         /// <summary>Relocates a shared formula for evaluation and native serialization through the same reference rules.</summary>
         /// <param name="formula">The formula to relocate.</param>
         /// <param name="rowOffset">Rows to move relative references down.</param>
@@ -177,13 +175,15 @@ namespace OfficeIMO.Excel {
         /// <param name="wrap">
         /// Continues at the other side of the sheet. The result can be longer than a formula may be, and has to go back to what it was.
         /// </param>
-        internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset, bool wrap = false) {
+        /// <param name="references">The references of the formula, when they are known already.</param>
+        internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset, bool wrap = false,
+            IReadOnlyList<ExcelFormulaReferenceCandidate>? references = null) {
             if (formula.Length == 0 || !wrap && formula.Length > MaxSupportedFormulaLength
                 || (rowOffset == 0 && columnOffset == 0)) {
                 return formula;
             }
 
-            return ExcelFormulaReferenceRewriter.RewriteReferences(formula, reference =>
+            return ExcelFormulaReferenceRewriter.RewriteReferences(formula, references ?? ExcelFormulaReferenceRewriter.FindReferences(formula), reference =>
                 IsSharedFormulaFunctionToken(formula, reference)
                     ? reference.Text
                     : TranslateSharedFormulaReference(reference, rowOffset, columnOffset, wrap));

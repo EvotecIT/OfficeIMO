@@ -13,10 +13,11 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private readonly ExcelDocument _document;
     private readonly IReadOnlyList<ExcelSheet> _sheets;
     private readonly Dictionary<ushort, ushort> _mapped = new();
+    private readonly XlsbFormulaShapes _shapes = new();
     private readonly List<(int Link, int First, int Last)> _ranges = new();
     private readonly XlsbExternalReferences _otherWorkbooks;
-    private readonly List<string> _addedFutureFunctions = new();
-    private readonly Dictionary<string, int> _futureFunctionIndices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<(string Name, bool Undefined)> _declaredNames = new();
+    private readonly Dictionary<string, int> _declaredIndices = new(StringComparer.OrdinalIgnoreCase);
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
@@ -48,6 +49,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
 
     internal XlsbExternalLinkTable ExternalLinks { get; }
 
+    internal bool LeavesOutTables(ExcelSheet sheet) => _leftOutTableSheets?.Contains(sheet.Name) == true;
+
     /// <summary>The workbook relationships of the written links, once their parts have names.</summary>
     internal IReadOnlyList<string> ExternalLinkIds { get; set; } = Array.Empty<string>();
 
@@ -58,10 +61,10 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     internal bool UsesExternalSheets => _mapped.Count + _ranges.Count != 0;
 
     /// <summary>
-    /// Future-function names that encoded formulas call but the workbook doesn't define. The workbook writes
+    /// Names that encoded formulas use but the workbook doesn't define, mostly those of future functions. The workbook writes
     /// them after its planned names (<see cref="XlsbDefinedNameWriter.CountPlannedRecords"/>), in this order.
     /// </summary>
-    internal IReadOnlyList<string> AddedFutureFunctions => _addedFutureFunctions;
+    internal IReadOnlyList<(string Name, bool Undefined)> DeclaredNames => _declaredNames;
 
     public bool TryEncode(string text, string sheetName, out byte[] payload, out string? reason, bool arrayFormula = false, byte resultClass = 0) {
         _links ??= CreateSheetReferences();
@@ -73,7 +76,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
             ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
         return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
-            ResolveFutureFunction, _tables, _otherWorkbooks);
+            Declare, _tables, _otherWorkbooks, _shapes);
     }
 
     // Only references between the workbook's own sheets are taken from this table. XlsbExternalLinkTable answers for other
@@ -82,26 +85,27 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         using (ExcelBinaryWriteLoss.BeginProbe(_document, xlsb: true)) return LegacyXlsExternSheetTable.Create(_document, _sheets);
     }
 
-    private uint? ResolveFutureFunction(string name) {
+    private uint? Declare(string name, bool undefined) {
         for (int index = 0; index < Names.Count; index++) {
             if (Names[index].Scope == uint.MaxValue && string.Equals(Names[index].Name, name, StringComparison.OrdinalIgnoreCase)) return (uint)(index + 1);
         }
-        if (!CanDeclare(name, _document, _leftOutNames)) return null;
-        if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
-            added = _addedFutureFunctions.Count;
-            _addedFutureFunctions.Add(name);
-            _futureFunctionIndices.Add(name, added);
+        if (!_declaredIndices.TryGetValue(name, out int added)) {
+            if (!CanDeclare(name, _document, _leftOutNames)) return null;
+            added = _declaredNames.Count;
+            _declaredNames.Add((name, undefined));
+            _declaredIndices.Add(name, added);
         }
         return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(Names, _sheets) + added + 1));
     }
 
     /// <summary>
-    /// Whether a formula can add a name for what it calls. A function the workbook doesn't define may be one of its VBA project,
-    /// whose names have another form, or a defined name that the save leaves out.
+    /// Whether a formula can add a name for what it uses. What the workbook doesn't define may be a function of its VBA project,
+    /// whose names have another form, or a defined name or a table that the save leaves out.
     /// </summary>
     internal static bool CanDeclare(string name, ExcelDocument document, IEnumerable<XlsbDefinedNameSource> leftOutNames) =>
         !XlsbFutureFunctions.IsUndefinedFunctionName(name)
-            || !document.HasVbaProject && !leftOutNames.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+            || !document.HasVbaProject && !leftOutNames.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
+                && !XlsbTableReferenceIndex.Create(document.Sheets).TryGet(name, out _);
 
     public bool MatchesSource(string? source, string? current) => string.Equals(source, current, StringComparison.Ordinal);
 

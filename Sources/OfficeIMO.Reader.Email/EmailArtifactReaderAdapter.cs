@@ -102,16 +102,16 @@ internal static partial class EmailArtifactReaderAdapter {
     private static IEnumerable<ReaderChunk> ChunkText(string text, string sourceName, ReaderInputKind kind, int maxChars) {
         int limit = Math.Max(256, maxChars);
         string normalized = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-        int index = 0;
-        foreach (string part in DocumentReaderEngine.SplitAdapterProjection(normalized, limit)) {
+        IReadOnlyList<string> parts = DocumentReaderEngine.SplitAdapterProjection(normalized, limit);
+        for (int index = 0; index < parts.Count; index++) {
             yield return new ReaderChunk {
                 Id = $"{(kind == ReaderInputKind.VCard ? "vcard" : "calendar")}:{Path.GetFileName(sourceName)}:{index.ToString("D4", CultureInfo.InvariantCulture)}",
                 Kind = kind,
                 Location = new ReaderLocation { Path = sourceName, BlockIndex = index, SourceBlockIndex = index, SourceBlockKind = kind == ReaderInputKind.VCard ? "vcard" : "icalendar" },
-                Text = part,
-                Markdown = "```text\n" + part + "\n```"
+                Text = parts[index],
+                Markdown = EmailReaderProjection.FencePart("text", parts[index], isLast: index == parts.Count - 1),
+                ContinuesPreviousChunk = index > 0
             };
-            index++;
         }
     }
 

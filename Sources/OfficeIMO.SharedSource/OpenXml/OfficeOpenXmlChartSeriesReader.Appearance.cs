@@ -31,6 +31,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             if (drawing && name == "noFill") continue;
             if (drawing && name == "pattFill" && filled && OfficeOpenXmlChartPointStyles.IsSupportedPattern(child, scheme)) continue;
             if (drawing && name == "gradFill" && filled && OfficeOpenXmlChartPointStyles.IsSupportedGradient(child, scheme)) continue;
+            if (drawing && name == "blipFill" && filled && OfficeOpenXmlChartFills.IsSupported(child, scheme)) continue;
             if (!(drawing && name == "ln")) return false;
             OfficeXmlNode outline = child;
             // Marker-only series retain native line metadata that has no rendered

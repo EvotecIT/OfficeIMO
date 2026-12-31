@@ -42,11 +42,6 @@ internal static class OfficeOpenXmlChartAutomaticColors {
 
     private const string Chart2010Namespace = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
     private static readonly double[] GreyscaleTints = { 0.88D, 0.55D, 0.78D, 0.92D, 0.70D, 0.30D };
-    private static readonly OfficeChartMarkerShape[] AutomaticMarkers = {
-        OfficeChartMarkerShape.Diamond, OfficeChartMarkerShape.Square, OfficeChartMarkerShape.Triangle,
-        OfficeChartMarkerShape.X, OfficeChartMarkerShape.Star, OfficeChartMarkerShape.Dot,
-        OfficeChartMarkerShape.Dash, OfficeChartMarkerShape.Circle, OfficeChartMarkerShape.Plus
-    };
 
     /// <summary>Office's automatic marker size in points.</summary>
     internal const int AutomaticMarkerSize = 7;
@@ -209,7 +204,7 @@ internal static class OfficeOpenXmlChartAutomaticColors {
 
     /// <summary>Returns Office's automatic marker symbol for a series index.</summary>
     internal static OfficeChartMarkerShape ResolveMarker(uint seriesIndex) =>
-        AutomaticMarkers[(int)(seriesIndex % (uint)AutomaticMarkers.Length)];
+        OfficeChartAutomaticMarkers.Get(seriesIndex);
 
     /// <summary>The fills and the outline that a chart style gives to up and down bars without stored formatting.</summary>
     internal static (OfficeColor Up, OfficeColor Down, OfficeColor? Outline) ResolveUpDownBars(int style, OfficeXmlNode scheme) {

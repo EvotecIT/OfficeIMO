@@ -171,14 +171,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Xlsb_FormulaEncoder_RejectsExcessiveLegacyOperatorChains() {
-            string postfix = "1" + new string('%', 300);
-            string binary = string.Join("+", Enumerable.Repeat("1", 300));
+        public void Xlsb_FormulaEncoder_TakesLongChainsOfOperators() {
+            string postfix = "1" + new string('%', 3_000);
+            string binary = string.Join("+", Enumerable.Repeat("1", 4_000));
 
-            Assert.False(XlsbFormulaEncoder.TryEncode(postfix, out _, out string? postfixReason));
-            Assert.False(XlsbFormulaEncoder.TryEncode(binary, out _, out string? binaryReason));
-            Assert.Contains("nesting", postfixReason, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("nesting", binaryReason, StringComparison.OrdinalIgnoreCase);
+            foreach (string formula in new[] { postfix, binary }) {
+                Assert.True(XlsbFormulaEncoder.TryEncode(formula, out byte[] payload, out string? reason), reason);
+                Assert.True(XlsbFormulaTextReader.TryRead(payload.Skip(6).Take(payload.Length - 10).ToArray(), out string? text));
+                Assert.Equal(formula, text);
+            }
         }
 
         [Fact]
@@ -1175,7 +1176,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_UnsupportedMutation_RejectsBeforeWriting() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Cell(1, 1).Formula("LAMBDA(x,x+1)(1)");
+            document.Sheets[0].Cell(1, 1).Formula("_xlfn.LET(_xlpm.x,2)");
             using var destination = new MemoryStream();
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
@@ -1747,7 +1748,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(records, record => record.Type == 166);
                 Assert.Single(records, record => record.Type == 164);
                 XlsbRecord printOptions = Assert.Single(records, record => record.Type == 477);
-                Assert.Equal((ushort)0x000D, BitConverter.ToUInt16(printOptions.Data, 0));
+                Assert.Equal((ushort)0x001D, BitConverter.ToUInt16(printOptions.Data, 0));
                 XlsbRecord margins = Assert.Single(records, record => record.Type == 476);
                 Assert.Equal(0.25D, BitConverter.ToDouble(margins.Data, 0));
                 Assert.Equal(0.3D, BitConverter.ToDouble(margins.Data, 40));

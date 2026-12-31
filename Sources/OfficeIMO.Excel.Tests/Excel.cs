@@ -15,9 +15,7 @@ namespace OfficeIMO.Tests {
             _directoryDocuments = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents");
             _directoryWithImages = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images");
             // Create a unique per-test directory to avoid parallel write collisions between Excel tests.
-            string unique = Guid.NewGuid().ToString("N");
-            _directoryWithFiles = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TempDocuments1", unique);
-            Directory.CreateDirectory(_directoryWithFiles);
+            _directoryWithFiles = TestSupport.TestRunFolder.CreateDirectory();
         }
 
         internal static void AssertRoundTripNumericText(double expected, string? actual) {

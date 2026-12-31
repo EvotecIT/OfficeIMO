@@ -22,7 +22,8 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
             Array.Empty<byte>(), null, 0, 0));
         Assert.True(XlsbFormulaTextReader.TryRead(token, out string? otherSheet, workbook, sheetIndex: 0));
         Assert.Equal("Rate", otherSheet);
-        Assert.False(XlsbFormulaTextReader.TryRead(token, out _, workbook, sheetIndex: 1));
+        Assert.True(XlsbFormulaTextReader.TryRead(token, out string? hidden, workbook, sheetIndex: 1));
+        Assert.Equal("[0]!Rate", hidden);
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
         data.Cell(1, 2).Formula("Alias+Last");
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         Assert.True(loaded.RemoveNamedRange("BaseRate"));
-        loaded.SetNamedFormula("Alias", "LAMBDA(x,x+4)(1)", save: false);
+        loaded.SetNamedFormula("Alias", "_xlfn.LET(_xlpm.x,2)", save: false);
         loaded.SetNamedFormula("Bonus", "BaseRate*3", save: false);
         loaded["Data"].Cell(2, 2).Formula("Last+Bonus");
 

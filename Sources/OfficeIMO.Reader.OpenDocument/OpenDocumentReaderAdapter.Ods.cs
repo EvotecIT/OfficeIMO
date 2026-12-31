@@ -107,10 +107,10 @@ internal static partial class OpenDocumentReaderAdapter {
         IReadOnlyList<ReaderTableMergedCell> mergedCells = Array.Empty<ReaderTableMergedCell>();
         if (options.Projection != ReaderProjection.Text) {
             var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
-            foreach ((long row, long column, long rowSpan, long columnSpan) in sheet.ReadMergedCells(range)) {
+            foreach ((int tableRow, long column, long rowSpan, long columnSpan) in sheet.ReadMergedCells(range, sheetRows)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int tableRow = sheetRows.BinarySearch(row);
-                if (tableRow < 0 || column - range.FirstColumn >= columnCount) continue;
+                if (column - range.FirstColumn >= columnCount) continue;
+                long row = sheetRows[tableRow];
                 int end = sheetRows.BinarySearch(rowSpan > long.MaxValue - row ? long.MaxValue : row + rowSpan);
                 spans.Add((tableRow, (int)(column - range.FirstColumn), (end < 0 ? ~end : end) - tableRow, (int)Math.Min(columnSpan, columnCount)));
             }
@@ -123,6 +123,7 @@ internal static partial class OpenDocumentReaderAdapter {
         };
         var table = new ReaderTable {
             Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows, MergedCells = mergedCells,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, index => headers != null && headers[index].Length > 0),
             TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
             Truncated = rowLimitReached || cellLimitReached || sourceColumns > columnCount,
             Location = location

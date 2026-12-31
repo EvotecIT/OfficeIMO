@@ -19,16 +19,7 @@ internal static partial class PdfOcr {
         PdfOcrMergeOptions options,
         CancellationToken cancellationToken) {
         int concurrency = engine.Capabilities.SupportsConcurrentRequests ? options.MaxConcurrentPages : 1;
-        var renderOptions = new PdfImageExportOptions {
-            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
-            Scale = options.Dpi / 96D,
-            ImageCodec = options.ImageCodec,
-            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
-            MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
-            MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
-            MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
-        };
-        renderOptions.Validate();
+
         var results = new PdfOcrPageMergeResult[selectedPages.Count];
         var pending = new List<Task>();
         var failures = new ConcurrentDictionary<int, Exception>();
@@ -52,8 +43,8 @@ internal static partial class PdfOcr {
                     continue;
                 }
                 try {
-                    PdfPageRenderResult render = RenderOcrPage(
-                        document, pageNumber, renderOptions, workCancellation.Token);
+                    PdfPageRenderResult render = RenderOcrPage(document, pageNumber,
+                        CreateRenderOptions(document.Pages[pageNumber - 1], options, workCancellation.Token), workCancellation.Token);
                     if (render.Diagnostics.Count > options.MaxDiagnosticsPerPage)
                         throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
                     EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
@@ -154,7 +145,7 @@ internal static partial class PdfOcr {
             : engine.RecognizeAsync(request, options.ProviderTimeout, limits, token);
     }
 
-    private static PdfPageRenderResult RenderOcrPage(PdfReadDocument document, int pageNumber,
+    internal static PdfPageRenderResult RenderOcrPage(PdfReadDocument document, int pageNumber,
         PdfImageExportOptions options, CancellationToken cancellationToken) {
         try {
             return PdfImageExportEngine.RenderPage(document, pageNumber, options, cancellationToken);

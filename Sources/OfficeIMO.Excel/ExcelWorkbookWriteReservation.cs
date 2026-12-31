@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel {
                 sharing.SetAttribute("userName", userName);
                 sharing.SetAttribute("reservationPassword", hash);
                 // The salted hash of another password.
-                foreach (string name in new[] { "algorithmName", "hashValue", "saltValue", "spinCount" }) sharing.SetAttribute(name, null);
+                foreach (string name in ExcelProtectionHash.StrongHashAttributes) sharing.SetAttribute(name, null);
                 return true;
             }, preserveCalculationChain: true);
         }

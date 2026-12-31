@@ -333,6 +333,30 @@ public sealed class ExcelChartPlotSemanticsTests {
         Assert.Equal(!drawn, image.Diagnostics.Any(diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation));
     }
 
+    [Fact]
+    public void HiddenPointsKeepTheirInversionToThemselves() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(2, 2).Value(-10);
+        sheet.Cell(3, 2).Value(-20);
+        sheet.RowHidden(2, true);
+        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("S", "A2:A3", "B2:B3") }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            chartSpace.Descendants<C.Legend>().SingleOrDefault()?.Remove();
+            C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().Single();
+            series.RemoveAllChildren<C.InvertIfNegative>();
+            series.RemoveAllChildren<C.ChartShapeProperties>();
+            var paint = new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "7300A3" }));
+            series.InsertAfter(paint, series.GetFirstChild<C.SeriesText>());
+            var invert = series.InsertAfter(new C.InvertIfNegative { Val = true }, paint);
+            series.InsertAfter(new C.DataPoint(new C.Index { Val = 0U }, new C.InvertIfNegative { Val = false }), invert);
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(Assert.Single(edited.Sheets[0].Charts).ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+
+        Assert.DoesNotContain("#7300A3", svg, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static ExcelDocument EditChart(ExcelDocument document, Action<C.ChartSpace> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => {
             ChartPart part = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts);

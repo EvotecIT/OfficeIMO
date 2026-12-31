@@ -345,6 +345,7 @@ public sealed class ExcelXlsbWorkbookContentTests {
         Assert.Equal(0U, setup.FitToHeight?.Value);
         Assert.Equal(100U, setup.Scale?.Value);
         Assert.Equal(OrientationValues.Landscape, setup.Orientation?.Value);
+        Assert.NotEqual(false, setup.UsePrinterDefaults?.Value); // Excel would print in portrait
     }
 
     [Fact]

@@ -52,9 +52,9 @@ namespace OfficeIMO.Excel {
             if (rowCount <= 0L || columnCount <= 0L) throw new InvalidOperationException("The requested Excel visual range is empty.");
             if (rowCount > options.MaxRenderedCells / columnCount) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxRenderedCells), options.MaxRenderedCells, message:
-                    "The requested Excel visual range exceeds the configured limit of " +
-                    options.MaxRenderedCells.ToString(CultureInfo.InvariantCulture) +
-                    " rendered cells.");
+                    "The requested Excel visual range has " + (rowCount * columnCount).ToString(CultureInfo.InvariantCulture) +
+                    " cells, exceeding the configured limit of " + options.MaxRenderedCells.ToString(CultureInfo.InvariantCulture) +
+                    " rendered cells. Raise MaxRenderedCells, export a smaller Range, or split the sheet at manual page breaks with PageBreaks.");
             }
 
             var diagnostics = initialDiagnostics == null
@@ -689,7 +689,8 @@ namespace OfficeIMO.Excel {
                 OfficeImageFormat detectedFormat = identifiedImage
                     ? info.Format
                     : OfficeImageFormat.Unknown;
-                if (detectedFormat == OfficeImageFormat.Unknown) {
+                // The renderer reports why an AVIF or HEIC picture cannot be read.
+                if (detectedFormat == OfficeImageFormat.Unknown && OfficeImageReader.DescribeHeifFailure(bytes, default) == null) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ImageFormatUnknown,

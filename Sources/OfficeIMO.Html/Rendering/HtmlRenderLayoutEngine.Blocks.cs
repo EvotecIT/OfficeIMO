@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget,
         int continuationLogicalCharacters,
         PagedFloatBoundary? pageBoundary,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats,
+        HtmlFloatExclusionHistory? inheritedFloats,
         ICollection<HtmlFloatExclusion>? emittedFloats, InlineFloatContext? surroundingFloats,
         out ConstrainedEntryRelayoutState? entryRelayout, out ConstrainedInteriorGap? interiorGap) {
         entryRelayout = null;
@@ -126,7 +126,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? ResolveVerticalLineLength(element, style, parentStyle, containingWidth, contentWidth, verticalFlowChild, depth) : contentWidth;
         double marginOverlap = 0D;
         if (!ownsFloatContext && _marginOverlaps.TryGetValue(element, out marginOverlap) && inheritedFloats != null)
-            inheritedFloats = inheritedFloats.Select(item => item.Shift(0D, marginOverlap)).ToArray();
+            inheritedFloats = new HtmlFloatExclusionHistory(inheritedFloats, 0D, marginOverlap);
         int firstLocalFloat = surroundingFloats?.CapturePlacementState().Placements ?? 0;
         InlineFloatContext ContentFloatsBelowMargins(double overlap) => surroundingFloats!.At(contentWidth,
             style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft, style.MarginTop + style.BorderTopWidth + style.PaddingTop - overlap);
@@ -140,16 +140,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || TryGetLocallyPositionedGeneratedContentZIndex(element, HtmlPseudoElementKind.After, positionedContainingWidth, style, out _);
         var contentVisuals = new List<HtmlRenderVisual>();
         var childPaintLayers = new List<FlowPaintLayer>();
-        var contentBreakOffsets = new List<double>();
-        var contentSafeBreakRanges = new List<HtmlRenderBreakRange>();
-        var contentAvoidBreakRanges = new List<HtmlRenderAvoidBreakRange>();
-        var forcedBreaks = new List<HtmlRenderForcedBreak>();
+        var flow = new ChildFlowFacts();
+        List<double> contentBreakOffsets = flow.BreakOffsets;
+        List<HtmlRenderBreakRange> contentSafeBreakRanges = flow.SafeBreakRanges;
+        List<HtmlRenderAvoidBreakRange> contentAvoidBreakRanges = flow.AvoidBreakRanges;
+        List<HtmlRenderForcedBreak> forcedBreaks = flow.ForcedBreaks;
         var lineBreakOffsets = new List<double>();
-        var lineBreakGroups = new List<HtmlRenderLineBreakGroup>();
-        var continuationGroups = new List<HtmlRenderContinuationGroup>();
-        var trailingGroups = new List<HtmlRenderTrailingGroup>();
-        var runningStringAssignments = new List<HtmlCssRunningStringAssignment>();
-        var continuationBreakProgress = new List<HtmlInlineBreakProgress>();
+        List<HtmlRenderLineBreakGroup> lineBreakGroups = flow.LineBreakGroups;
+        List<HtmlRenderContinuationGroup> continuationGroups = flow.ContinuationGroups;
+        List<HtmlRenderTrailingGroup> trailingGroups = flow.TrailingGroups;
+        List<HtmlCssRunningStringAssignment> runningStringAssignments = flow.RunningStringAssignments;
+        List<HtmlInlineBreakProgress> continuationBreakProgress = flow.InlineBreakProgress;
         HtmlInlineLayout? inlineLayout = null;
         double contentHeight = 0D;
         bool usesBlockFormatting = HasBlockChildren(element, contentWidth, style, depth);
@@ -161,6 +162,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool usesVerticalBlockFormatting = usesBlockFormatting && vertical;
         double childContainingWidth = lineLength;
         List<HtmlFloatExclusion>? childContentFloats = emittedFloats != null ? new List<HtmlFloatExclusion>() : null;
+        OrdinaryChildPager? childPager = entryRelayout?.AllowsInteriorRelayout == true && usesBlockFormatting && !vertical
+            && descendantContinuationTarget == null && tag != "summary" && !(inheritedFloats?.Count > 0)
+                ? new OrdinaryChildPager(this, _constrainedSourceProjection!, style,
+                    pageBoundary!.Value.Shift(style.MarginTop + style.BorderTopWidth + style.PaddingTop),
+                    _constrainedOverflowElements.Contains(element))
+                : null;
         List<HtmlRenderFlowBlock> children = usesBlockFormatting
             ? BuildChildBlocks(
                 element,
@@ -171,7 +178,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 descendantContinuationTarget == null ? 0 : continuationLogicalCharacters,
                 pageBoundary?.Shift(style.MarginTop + style.BorderTopWidth + style.PaddingTop),
                 inheritedFloats,
-                EstablishesFloatContainingBlock(style) ? null : childContentFloats, contentFloats).ToList()
+                EstablishesFloatContainingBlock(style) ? null : childContentFloats, contentFloats, childPager).ToList()
             : new List<HtmlRenderFlowBlock>();
         if (tag == "summary" && !_leadingDisclosureMarkers.Remove(element) && children.Count > 0
             && descendantContinuationTarget == null && IsFirstColumnSourceFragment(element)
@@ -284,87 +291,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ? childPaintLayers.Where(layer => !layer.Block.StackingZIndex.HasValue)
                 : childPaintLayers);
         } else if (usesBlockFormatting) {
-            string? childPageName = children.Count > 0 ? children[0].PageName : null;
             object[] childBoundaries = CreateFlowBoundaries(children);
             for (int childIndex = 0; childIndex < children.Count; childIndex++) {
-                HtmlRenderFlowBlock child = children[childIndex];
-                double childStart = contentHeight;
-                if (childIndex > 0 && !string.Equals(childPageName, child.PageName, StringComparison.Ordinal)) {
-                    forcedBreaks.Add(new HtmlRenderForcedBreak(childStart, HtmlPageBreakTarget.Page, child.PageName,
-                        changesPageName: true, boundary: childBoundaries[childIndex]));
-                }
-                childPageName = child.PageName;
-                AppendChildForcedBreaks(children, childIndex, childStart, forcedBreaks, childBoundaries);
-                if (child.HasCollapsibleMargins && child.CollapsibleMarginBottom > 0.0001D
-                    && child.Height > child.CollapsibleMarginBottom + 0.0001D && child.OwnerElement != null) {
-                    // A break after the child's last painted line may leave only
-                    // its trailing margin to carry onto the next page.
-                    continuationBreakProgress.Add(new HtmlInlineBreakProgress(
-                        childStart + child.Height - child.CollapsibleMarginBottom,
-                        0,
-                        child.OwnerElement,
-                        pageStartDiscardableMargin: child.CollapsibleMarginBottom,
-                        isBlockExit: true));
-                }
-                if (childIndex > 0 && child.OwnerElement != null) {
-                    continuationBreakProgress.Add(new HtmlInlineBreakProgress(
-                        childStart,
-                        0,
-                        child.OwnerElement,
-                        isBlockEntry: true,
-                        pageStartDiscardableMargin: child.HasCollapsibleMargins
-                            ? Math.Max(0D, child.CollapsibleMarginTop - child.LeadingFlowAdjustment)
-                            : 0D));
-                }
-                childPaintLayers.Add(new FlowPaintLayer(child, 0D, childStart, childPaintLayers.Count));
-                AppendKeepWithNextRange(children, childIndex, childStart, contentAvoidBreakRanges);
-
-                contentHeight += child.NormalFlowAdvance;
-                if (child.AvoidBreakInsideScope != HtmlFragmentationScope.None)
-                    contentAvoidBreakRanges.Add(new HtmlRenderAvoidBreakRange(
-                        childStart + child.PagedSourceEntryGap, contentHeight, Scope: child.AvoidBreakInsideScope));
-                contentAvoidBreakRanges.AddRange(child.AvoidBreakRanges.Project(range => range.Translate(childStart)));
-                contentSafeBreakRanges.AddRange(child.SafeBreakRanges.Project(range => range.Translate(childStart)));
-                foreach (double offset in child.BreakOffsets) {
-                    // A child's zero offset is its entry, not a break inside it. The
-                    // preceding sibling already contributes that boundary; forwarding
-                    // zero through a bordered parent can strand its top edge on the
-                    // previous page before any child content fits.
-                    // An anonymous float chunk can have a painted tail beyond its
-                    // normal-flow height. Keep its internal opportunities, while
-                    // the float context owns its final boundary and deferral.
-                    bool isAnonymousFloatTail = child.OwnerElement == null
-                        && child.PagedPaintExtent > child.Height + 0.0001D
-                        && offset >= child.PagedPaintExtent - 0.0001D;
-                    if (offset > 0.0001D && !isAnonymousFloatTail) contentBreakOffsets.Add(childStart + offset);
-                }
-
-                foreach (HtmlRenderLineBreakGroup group in child.LineBreakGroups) {
-                    lineBreakGroups.Add(group.Translate(childStart));
-                }
-
-                foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) {
-                    continuationGroups.Add(group.Translate(0D, childStart));
-                }
-
-                foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) {
-                    trailingGroups.Add(group.Translate(0D, childStart));
-                }
-                foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) {
-                    runningStringAssignments.Add(assignment.Translate(childStart));
-                }
-                foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) {
-                    continuationBreakProgress.Add(new HtmlInlineBreakProgress(
-                        childStart + progress.Offset,
-                        progress.LogicalCharacters,
-                        progress.OwnerElement,
-                        progress.IsBlockEntry,
-                        progress.PageStartDiscardableMargin,
-                        progress.IsBlockExit, progress.IsFlexGap));
-                }
-
-                contentBreakOffsets.Add(contentHeight);
+                childPaintLayers.Add(new FlowPaintLayer(children[childIndex], 0D, flow.Height, childPaintLayers.Count));
+                AppendChildFlow(flow, children, childIndex, childBoundaries);
             }
+            contentHeight = flow.Height;
             AppendFlowPaintLayers(contentVisuals, hasLocallyPositionedPseudo
                 ? childPaintLayers.Where(layer => !layer.Block.StackingZIndex.HasValue)
                 : childPaintLayers);
@@ -424,19 +356,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ChargeLayoutOperation("ordinary source projection extent");
                 sourceExtent = Math.Max(sourceExtent, child.Y + ResolveNormalFlowPaintExtent(child.Block));
             }
-            ChargeLayoutOperations(1L + contentVisuals.Count + contentBreakOffsets.Count + lineBreakOffsets.Count
-                + lineBreakGroups.Count + continuationGroups.Count + trailingGroups.Count
-                + runningStringAssignments.Count + continuationBreakProgress.Count + forcedBreaks.Count
-                + contentAvoidBreakRanges.Count + contentSafeBreakRanges.Count,
-                "ordinary source projection metadata");
-            var source = new HtmlRenderFlowBlock(contentWidth, Math.Max(0D, contentHeight), contentVisuals,
-                HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, style.AvoidBreakInside,
-                HtmlRenderStyleResolver.DescribeSource(element), contentBreakOffsets, lineBreakOffsets,
-                style.Orphans, style.Widows, lineBreakGroups, continuationGroups, trailingGroups,
-                unclampedHeight: contentHeight, runningStringAssignments: runningStringAssignments,
-                inlineBreakProgress: inlineLayout?.BreakProgress ?? continuationBreakProgress,
-                forcedBreaks: forcedBreaks, avoidBreakRanges: contentAvoidBreakRanges,
-                pagedPaintExtent: sourceExtent, safeBreakRanges: contentSafeBreakRanges);
+            flow.Height = contentHeight;
+            HtmlRenderFlowBlock source = CreateOrdinarySource(flow, contentVisuals, contentWidth, style,
+                HtmlRenderStyleResolver.DescribeSource(element), sourceExtent, lineBreakOffsets, inlineLayout?.BreakProgress);
             projectedContent = ProjectOrdinaryContent(source,
                 pageBoundary.Value.Shift(style.MarginTop + style.BorderTopWidth + style.PaddingTop),
                 entryRelayout != null ? childPaintLayers : null, entryRelayout?.AllowsInteriorRelayout == true,
@@ -502,7 +424,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         var overflowContent = new List<HtmlRenderVisual>();
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
-        AddBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
         if (HtmlRenderSourceIdentity.TryGet(element, out string interactionSource)) {
             OfficeShape geometry = OfficeShape.Rectangle(Math.Max(0.01D, boxWidth), Math.Max(0.01D, boxHeight));
             geometry.FillColor = null;
@@ -560,7 +482,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.MarginTop + style.BorderTopWidth,
             Math.Max(0.01D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
             Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth));
-        AddBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
         ReportUnsupportedLayout(element, style);
         double contentYForBreaks = contentY;
@@ -650,11 +572,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);
+            bool hasFloatsAbove = false;
             IReadOnlyList<InlineFloatPlacement> fragmentPlacements = hasPagedFloats
-                ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin) : Array.Empty<InlineFloatPlacement>();
+                ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin, out hasFloatsAbove) : Array.Empty<InlineFloatPlacement>();
             breakOffsets = hasPagedFloats
                 ? CollectSafeFloatBreaks(breakOffsets, fragmentPlacements, atomicRanges,
-                    pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight)
+                    pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight, hasFloatsAbove)
                 : breakOffsets.Where(offset => !CrossesAtomicParallelVisual(atomicRanges, offset));
             safeBreakRanges = hasPagedFloats
                 ? CollectSafeFloatBreakRanges(safeBreakRanges, fragmentPlacements, atomicRanges,

@@ -103,7 +103,12 @@ internal static partial class OpenDocumentReaderAdapter {
             if (split.Diagnostics.Any(diagnostic => diagnostic.Code == "hierarchical-output-chunk-limit")) {
                 throw ReaderLimit.Exceeded("OpenDocument.MaxOutputChunks", chunking.MaxOutputChunks);
             }
-            foreach (ReaderChunk chunk in split.Chunks) {
+            string content = string.IsNullOrWhiteSpace(source.Markdown) ? source.Text ?? string.Empty : source.Markdown!;
+            for (int index = 0; index < split.Chunks.Count; index++) {
+                ReaderChunk chunk = split.Chunks[index];
+                // The parts of a table are cut between rows.
+                chunk.ContinuesPreviousChunk = index > 0 && split.Segments[index].TableRowOffset == null
+                    && DocumentReaderEngine.IsInsideWord(content, split.Segments[index].StartCharacter);
                 chunk.TokenEstimate = ReaderHeuristicTokenCounter.Instance.CountTokens(chunk.Text ?? string.Empty);
                 yield return chunk;
             }

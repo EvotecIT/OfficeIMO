@@ -6,11 +6,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool AvoidsActiveFloatsAsBlock(HtmlRenderBoxStyle style) =>
         style.Display == "table" || EstablishesFloatContainingBlock(style);
 
-    private static HtmlRenderBoxStyle AvoidActiveFloatsForFormattingContext(
+    private HtmlRenderBoxStyle AvoidActiveFloatsForFormattingContext(
         HtmlRenderBoxStyle style,
         double containingWidth,
         double flowHeight,
-        IReadOnlyList<HtmlFloatExclusion>? activeFloats,
+        HtmlFloatExclusionHistory? activeFloats,
         double? measuredHeight = null,
         double? minimumOuterWidth = null) {
         if (activeFloats == null || activeFloats.Count == 0
@@ -32,7 +32,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double right = containingWidth;
             double nextTop = double.PositiveInfinity;
             bool intersectsFloat = false;
-            foreach (HtmlFloatExclusion exclusion in activeFloats) {
+            foreach (HtmlFloatExclusion exclusion in activeFloats.Between(top, top + extent,
+                count => ChargeLayoutOperations(count, "active float exclusion history"))) {
                 if (exclusion.Width <= 0.01D) continue;
                 if (exclusion.Y >= top + extent - 0.0001D || exclusion.Bottom <= top + 0.0001D) continue;
                 intersectsFloat = true;

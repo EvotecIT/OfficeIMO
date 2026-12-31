@@ -121,6 +121,7 @@ internal static partial class OfficeDocumentModelTraversal {
         SourceOrderKey KeyOf(int index) {
             T item = items[index];
             ReaderLocation? location = locationSelector(item);
+            location = location?.PicturePlace?.Host ?? location;
             return new SourceOrderKey(!string.IsNullOrWhiteSpace(location?.Path) ? pathOrder[location!.Path!] : int.MaxValue,
                 location?.LogicalOrder ?? long.MaxValue, BuildContainerOrderKey(location, sheetOrder), BuildBlockPosition(location),
                 encounterOrder?.Invoke(item) ?? index, index);

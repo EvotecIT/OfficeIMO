@@ -106,7 +106,7 @@ namespace OfficeIMO.Pdf {
         /// Returns <see cref="Empty"/> for an unknown parent or malformed ranges, so text keeps the unmapped diagnostic.
         /// </summary>
         internal static PdfPredefinedCMap FromEmbeddedCMap(byte[] data, string? unicodeOrdering) {
-            string text = Encoding.ASCII.GetString(data);
+            string text = PdfCMapSyntax.RemoveCommentsAndStrings(Encoding.ASCII.GetString(data));
             PdfPredefinedCMap? parent = null;
             Match useCMap = UseCMapRegex.Match(text);
             if (useCMap.Success) {

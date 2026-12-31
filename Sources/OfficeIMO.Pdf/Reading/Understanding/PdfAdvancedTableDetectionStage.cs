@@ -150,8 +150,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 sourceLines.Select(static line => line.Text));
             if (direction == PdfReadingDirection.RightToLeft && !string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) {
                 context.ConsumeWork(table.Columns.Count + table.Rows.Sum(static row => (long)row.Length));
-                table.MutableColumns.Reverse();
-                foreach (string[] row in table.Rows) Array.Reverse(row);
+                table.ReverseColumns();
             }
 
             double confidence = PdfInference.Clamp(sourceLines.Average(static line => line.Confidence));
@@ -291,7 +290,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             if (table.Kind is "closed-ruling-cells" or "ruling-lattice") return;
             covered.Add(table);
         }
-        if (covered.Count == 1 && HasEquivalentGridProjection(covered[0], lattice, latticeRuns.Count, context)) return;
+        if (covered.Count == 1 && HasEquivalentGridProjection(covered[0], lattice, latticeRuns.Count, context)) {
+            covered[0].SetCellSpans(lattice.GetCellSpans());
+            return;
+        }
         // Text a covering table places inside the grid that the grid itself could not place is an assignment
         // conflict; the text-aligned table stands.
         double left = lattice.Columns[0].From, right = lattice.Columns[lattice.Columns.Count - 1].To;

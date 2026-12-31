@@ -147,8 +147,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssPageGeometry geometry,
         out HtmlRenderFlowBlock reflowed) {
         reflowed = block;
-        if (block.OwnerElement == null || HasInternalForcedBreak(block) || _pagedRowFlexEligibleElements.Count == 0
-            || !_pagedRowFlexEligibleElements.Any(element => ContainsElementOrSelf(block.OwnerElement, element))) return false;
+        if (block.OwnerElement == null || HasInternalForcedBreak(block) || !_pagedRowFlexEligibleOwners.Contains(block.OwnerElement)) return false;
         if (!HasPagedRowFlexAtBoundary(block.OwnerElement, blockOffset, available, pageHeight,
             out bool restoresTextLines)) return false;
         double remainingPages = Math.Ceiling(Math.Max(0D, block.Height - blockOffset - available) / pageHeight);
@@ -330,7 +329,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 bool absorbInStretchTail = !line.Items[index].HasExplicitCrossSize
                     && line.Items[index].Style.ExplicitHeight.HasValue
                     && retainedEnd + gap <= item.Height + 0.0001D;
-                line.Items[index].Block = InsertPagedSourceBreakGap(item, cuts[index], gap, absorbInStretchTail);
+                line.Items[index].Block = InsertPagedSourceGaps(item,
+                    new[] { new PagedSourceGap(cuts[index], gap, gap) }, absorbInStretchTail);
                 changed = true;
             }
 

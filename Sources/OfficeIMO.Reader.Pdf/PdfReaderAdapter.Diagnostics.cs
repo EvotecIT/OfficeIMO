@@ -6,7 +6,8 @@ internal static partial class PdfReaderAdapter {
     private static IReadOnlyList<OfficeDocumentDiagnostic> BuildDocumentDiagnostics(
         IReadOnlyList<ReaderChunk> chunks,
         IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates,
-        PdfDocumentPreflight? preflight, IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source, bool hasPageOutcomes) {
+        PdfDocumentPreflight? preflight, IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source, bool hasPageOutcomes,
+        IReadOnlyList<int>? unreviewedImagePages = null) {
         var diagnostics = new List<OfficeDocumentDiagnostic>();
         AddMissingPageDiagnostics(diagnostics, pages, source);
         // An inspection read already reports every page whose text could not be decoded.
@@ -22,6 +23,7 @@ internal static partial class PdfReaderAdapter {
         }
         AddChunkWarnings(diagnostics, chunks);
         AddOcrDiagnostics(diagnostics, ocrCandidates);
+        AddUnreviewedImageDiagnostic(diagnostics, unreviewedImagePages);
         AddPdfPreflightDiagnostics(diagnostics, preflight);
 
         return diagnostics.Count == 0 ? Array.Empty<OfficeDocumentDiagnostic>() : diagnostics.AsReadOnly();
@@ -84,6 +86,22 @@ internal static partial class PdfReaderAdapter {
                 && ocrCandidates[i - 1].Location.SourceBlockIndex == candidate.Location.SourceBlockIndex) continue;
             diagnostics.Add(BuildOcrDiagnostic(candidate.Reason ?? "OCR should be considered for this source region.", candidate.Location));
         }
+    }
+
+    /// <summary>Says once that pages with native text also have large images, which are not offered for recognition by default.</summary>
+    private static void AddUnreviewedImageDiagnostic(List<OfficeDocumentDiagnostic> diagnostics, IReadOnlyList<int>? pageNumbers) {
+        if (pageNumbers is not { Count: > 0 }) return;
+        const int shownPages = 20;
+        string count = pageNumbers.Count.ToString(CultureInfo.InvariantCulture);
+        string shown = string.Join(", ", pageNumbers.Take(shownPages).Select(static page => page.ToString(CultureInfo.InvariantCulture)));
+        diagnostics.Add(new OfficeDocumentDiagnostic {
+            Severity = OfficeDiagnosticSeverity.Information,
+            Category = OfficeDocumentDiagnosticCategory.Ocr,
+            Code = "ocr-mixed-pages-not-offered",
+            Message = count + (pageNumbers.Count == 1 ? " page has" : " pages have") + " native text and also large images, whose text is not read unless " +
+                nameof(ReaderPdfOptions.IncludeMixedPageOcrCandidates) + " is set. Pages: " + shown + (pageNumbers.Count > shownPages ? " and others." : "."),
+            Attributes = new Dictionary<string, string> { ["pageCount"] = count, ["pages"] = shown }
+        });
     }
 
     private static OfficeDocumentDiagnostic BuildOcrDiagnostic(string message, ReaderLocation location) => new() {

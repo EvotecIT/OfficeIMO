@@ -42,7 +42,7 @@ internal sealed partial class OfficeRasterCanvas {
         }
         OfficeTextFeatureSettings resolvedFeatures = featureSettings ?? OfficeTextFeatureSettings.Default;
         IOfficeTextShapingProvider? provider = _textShapingProvider;
-        if (provider == null && !resolvedFeatures.IsDefault) provider = OfficeManagedTextShapingProvider.Instance;
+        if (provider == null && (!resolvedFeatures.IsDefault || OfficeManagedTextShaper.RequiresComplexLayout(text))) provider = OfficeManagedTextShapingProvider.Instance;
         if (provider == null) {
             shapedRun = null!;
             return false;
@@ -81,7 +81,8 @@ internal sealed partial class OfficeRasterCanvas {
         return resolved != null;
     }
 
-    internal bool TryDrawVerticalText(
+    /// <summary>Draws top-to-bottom text with the vertical glyph positions of the shaper, or else with letters turned on their side.</summary>
+    internal void DrawVerticalText(
         string text,
         double x,
         double y,
@@ -96,9 +97,13 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeTextDecorationStyle underlineStyle = OfficeTextDecorationStyle.None,
         OfficeTextDecorationStyle strikethroughStyle = OfficeTextDecorationStyle.None,
         OfficeColor? decorationColor = null) {
-        if (string.IsNullOrEmpty(text) || color.A == 0 || width <= 0D || height <= 0D) return true;
+        if (string.IsNullOrEmpty(text) || color.A == 0 || width <= 0D || height <= 0D) return;
         if (!TryResolveVerticalTextRun(text, fontSize, style, fontFamily, featureSettings,
-            out IOfficeFontProgram font, out OfficeFontStyle resolvedStyle, out OfficeTextShapingResult run)) return false;
+            out IOfficeFontProgram font, out OfficeFontStyle resolvedStyle, out OfficeTextShapingResult run)) {
+            DrawTurnedVerticalText(text, x, y, width, height, color, fontSize, style, fontFamily, featureSettings, fontPalette,
+                underlineStyle, strikethroughStyle, decorationColor ?? color);
+            return;
+        }
 
         double size = Math.Max(1D, fontSize);
         double originX = x + width / 2D;
@@ -111,12 +116,12 @@ internal sealed partial class OfficeRasterCanvas {
             double inkBottom = double.NegativeInfinity;
             foreach (OfficeColorGlyphContours layer in colorLayers) {
                 inkBottom = Math.Max(inkBottom, FindMaximumContourY(layer.Contours));
-                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, originY, size);
+                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, originY + size);
                 PaintColorGlyphLayer(layer, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
             }
             DrawVerticalTextDecorations(originX, y, height, inkBottom, size, style,
                 underlineStyle, strikethroughStyle, decorationColor ?? color);
-            return true;
+            return;
         }
 
         List<List<OfficePoint>> contours;
@@ -130,37 +135,24 @@ internal sealed partial class OfficeRasterCanvas {
         }
         AlignVerticalContoursToTop(contours, y);
         double contourBottom = FindMaximumContourY(contours);
-        if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, originY, size);
+        if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, originY + size);
         PaintTextContours(contours, color, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
         DrawVerticalTextDecorations(originX, y, height, contourBottom, size, style,
             underlineStyle, strikethroughStyle, decorationColor ?? color);
-        return true;
     }
-
-    internal bool CanDrawVerticalText(string text, double fontSize, OfficeFontStyle style,
-        string? fontFamily, OfficeTextFeatureSettings? featureSettings) =>
-        string.IsNullOrEmpty(text) || TryResolveVerticalTextRun(text, fontSize, style, fontFamily, featureSettings,
-            out _, out _, out _);
 
     private bool TryResolveVerticalTextRun(string text, double fontSize, OfficeFontStyle style,
         string? fontFamily, OfficeTextFeatureSettings? featureSettings, out IOfficeFontProgram font,
         out OfficeFontStyle resolvedStyle, out OfficeTextShapingResult run) {
         font = ResolveTextFont(text, fontFamily, style, fontSize, out resolvedStyle)!;
         run = null!;
-        if (font != null && TryGetShapedTextRun(text, font, featureSettings, OfficeTextDirection.TopToBottom, out run) &&
-            HasUsableVerticalPositioning(run)) return true;
-        if (_capturesTextPaint) {
-            // The letters are stacked upright instead, which is a layout and not a wrong glyph choice.
-            CapturedVerticalFallback = true;
-            return false;
-        }
-        ReportTextShapingFallback(incomplete: true);
-        return false;
+        return font != null && TryGetShapedTextRun(text, font, featureSettings, OfficeTextDirection.TopToBottom, out run) &&
+            HasUsableVerticalPositioning(run);
     }
 
     private void DrawVerticalTextDecorations(
         double originX, double top, double height, double inkBottom, double size, OfficeFontStyle fontStyle,
-        OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeColor color) {
+        OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeColor color, double? underlineOffset = null) {
         if (color.A == 0 || double.IsNegativeInfinity(inkBottom)) return;
         double length = Math.Min(height, Math.Max(0D, inkBottom - top));
         if (length <= 0D) return;
@@ -169,7 +161,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeTextDecorationStyle strike = strikethroughStyle != OfficeTextDecorationStyle.None ? strikethroughStyle :
             (fontStyle & OfficeFontStyle.Strikethrough) != 0 ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
         if (underline != OfficeTextDecorationStyle.None) {
-            double x = originX + size * .45D;
+            double x = originX + (underlineOffset ?? size * .45D);
             DrawTransformedTextDecoration(x, length, top, color, size, Math.PI / 2D, x, top, underline, false, false);
         }
         if (strike != OfficeTextDecorationStyle.None) {

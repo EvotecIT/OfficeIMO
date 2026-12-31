@@ -58,6 +58,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// Encodes and decodes table structured references as PtgList tokens (MS-XLSB 2.5.98.52).
     /// </summary>
     internal static class XlsbStructuredReferences {
+        private const ushort InvalidArea = 0x1000, OtherWorkbook = 0x2000;
         private const byte RowData = 0x00, RowAll = 0x01, RowHeaders = 0x02, RowData2 = 0x04, RowTotals = 0x08, RowCurrent = 0x10;
 
         /// <summary>Encodes a reference to a table. Without a selector, it stands for the data rows of every column.</summary>
@@ -70,27 +71,126 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 && TryCreateList(table, rowType, columns, first, last, names, mapExternal, out token, out reason);
         }
 
+        /// <summary>
+        /// Encodes a reference to a table of another workbook. Its token only says so, and a PtgExtraList (2.5.98.43) behind the
+        /// formula names the table and its columns.
+        /// </summary>
+        internal static bool TryEncodeLinked(string selector, string table, ushort workbook, out byte[] token, out byte[] extra, out string? reason) {
+            token = extra = Array.Empty<byte>();
+            // Files store the row of the formula as #This Row, so [@Amount] is a column whose name starts with @.
+            if (selector.Length > 3 && selector.StartsWith("[@", StringComparison.Ordinal) && selector[2] != '[') selector = "[['" + selector.Substring(1) + "]";
+            if (!TryReadSelector(selector, table, out byte rowType, out List<string> columns, out reason)) return false;
+            if (table.Length > 255 || columns.Any(static column => column.Length is 0 or > 255)) {
+                reason = $"Structured reference '{table}{selector}' has a name that is empty or too long.";
+                return false;
+            }
+            token = new byte[14];
+            token[0] = 0x18;
+            token[1] = 0x19;
+            token[2] = (byte)workbook;
+            token[3] = (byte)(workbook >> 8);
+            token[5] = OtherWorkbook >> 8;
+            using var data = new MemoryStream();
+            data.WriteByte(columns.Count == 0 ? (byte)0 : (byte)1);
+            XlsbPayloadWriter.WriteUInt16(data, rowType);
+            WriteText(data, table);
+            if (columns.Count != 0) {
+                // SxSu (2.5.98.100) with one or two SxOs (2.5.98.99).
+                XlsbPayloadWriter.WriteUInt16(data, 0);
+                data.WriteByte((byte)columns.Count);
+                for (int index = 0; index < columns.Count; index++) {
+                    data.WriteByte(index + 1 < columns.Count ? (byte)1 : (byte)0);
+                    XlsbPayloadWriter.WriteUInt16(data, 2);
+                    WriteText(data, columns[index]);
+                }
+            }
+            extra = data.ToArray();
+            return true;
+
+            static void WriteText(Stream output, string text) {
+                XlsbPayloadWriter.WriteUInt16(output, (ushort)text.Length);
+                byte[] bytes = Encoding.Unicode.GetBytes(text);
+                output.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        private static bool TryReadLinked(byte[] extra, ref int offset, out string table, out byte rowType, out string[] columns) {
+            table = string.Empty;
+            rowType = 0;
+            columns = Array.Empty<string>();
+            if (offset > extra.Length - 3) return false;
+            bool hasColumns = extra[offset] != 0;
+            rowType = (byte)(extra[offset + 1] & 0x1F);
+            offset += 3;
+            if (!TryReadText(ref offset, out table) || table.Length == 0) return false;
+            if (!hasColumns) return true;
+            if (offset > extra.Length - 3 || extra[offset + 2] is not (1 or 2)) return false;
+            columns = new string[extra[offset + 2]];
+            offset += 3;
+            for (int index = 0; index < columns.Length; index++) {
+                offset += 3;
+                if (!TryReadText(ref offset, out columns[index])) return false;
+            }
+            return true;
+
+            bool TryReadText(ref int position, out string text) {
+                text = string.Empty;
+                if (position > extra.Length - 2) return false;
+                int bytes = (extra[position] | extra[position + 1] << 8) * 2;
+                position += 2;
+                if (bytes > extra.Length - position) return false;
+                text = Encoding.Unicode.GetString(extra, position, bytes);
+                position += bytes;
+                return true;
+            }
+        }
+
         /// <summary>Sets the PtgList data type (bits 10-11 of its flags) from an operand class byte (0x20, 0x40, 0x60).</summary>
         internal static void ApplyOperandClass(byte[] tokens, int offset, byte operandClass) {
             int type = (operandClass >> 5) - 1;
             tokens[offset + 5] = (byte)((tokens[offset + 5] & ~0x0C) | (type << 2));
         }
 
-        /// <summary>Formats the PtgList that starts with eptg at <paramref name="offset"/> and advances past it.</summary>
-        internal static bool TryFormat(byte[] tokens, ref int offset, XlsbWorkbook? workbook, out string? text) {
+        /// <summary>
+        /// Formats the PtgList that starts with eptg at <paramref name="offset"/> and advances past it, and past its data in
+        /// <paramref name="extra"/> for a table of another workbook.
+        /// </summary>
+        internal static bool TryFormat(byte[] tokens, ref int offset, XlsbWorkbook? workbook, byte[]? extra, ref int extraOffset, out string? text) {
             text = null;
             if (offset > tokens.Length - 13 || tokens[offset] != 0x19) return false;
             ushort flags = (ushort)(tokens[offset + 3] | tokens[offset + 4] << 8);
+            int sheet = tokens[offset + 1] | tokens[offset + 2] << 8;
             uint listIndex = BitConverter.ToUInt32(tokens, offset + 5);
             ushort first = (ushort)(tokens[offset + 9] | tokens[offset + 10] << 8);
             ushort last = (ushort)(tokens[offset + 11] | tokens[offset + 12] << 8);
             offset += 13;
             int columns = flags & 0x03;
             byte rowType = (byte)((flags >> 2) & 0x1F);
-            bool invalid = (flags & 0x1000) != 0, nonResident = (flags & 0x2000) != 0;
-            if (invalid || nonResident || workbook == null || !workbook.Tables.TryGetValue(listIndex, out XlsbTable? table) || !table.IsProjected) return false;
+            if ((flags & InvalidArea) != 0) {
+                text = "#REF!";
+                return true;
+            }
+            if ((flags & OtherWorkbook) != 0) {
+                if (extra == null || workbook == null || sheet >= workbook.ExternalSheetReferences.Count
+                    || workbook.FindExternalLink(workbook.ExternalSheetReferences[sheet]) is not { IsWorkbook: true } link
+                    || !TryReadLinked(extra, ref extraOffset, out string linkedTable, out rowType, out string[] linkedColumns)
+                    || !TryFormatSelector(rowType, linkedColumns, out string linkedSelector)) return false;
+                // A bare name would stand for a defined name of that workbook.
+                text = "[" + link.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]!" + linkedTable + (linkedSelector.Length == 0 ? "[]" : linkedSelector);
+                return true;
+            }
+            if (workbook == null || !workbook.Tables.TryGetValue(listIndex, out XlsbTable? table) || !table.IsProjected) return false;
             if (columns == 3 || (columns != 0 && (first > last || last >= table.Columns.Count)) || (columns == 1 && first != last)) return false;
 
+            string[] names = columns == 0 ? Array.Empty<string>() : columns == 1 ? new[] { table.Columns[first] } : new[] { table.Columns[first], table.Columns[last] };
+            if (!TryFormatSelector(rowType, names, out string selector)) return false;
+            text = table.DisplayName + selector;
+            return true;
+        }
+
+        private static bool TryFormatSelector(byte rowType, string[] columns, out string selector) {
+            selector = string.Empty;
+            // Files store the row of the formula as #This Row. The [@Qty] of the formula bar would name a column there.
             string? rows = rowType switch {
                 RowData => null,
                 RowAll => "#All",
@@ -99,31 +199,26 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 0x06 => "#Headers],[#Data",
                 RowTotals => "#Totals",
                 0x0C => "#Data],[#Totals",
-                RowCurrent => "@",
+                RowCurrent => "#This Row",
                 _ => "?"
             };
             if (rows == "?") return false;
-            string? columnText = columns == 0 ? null
-                : columns == 1 ? "[" + EncodeColumn(table.Columns[first]) + "]"
-                : "[" + EncodeColumn(table.Columns[first]) + "]:[" + EncodeColumn(table.Columns[last]) + "]";
-            var builder = new StringBuilder(table.DisplayName);
+            string? columnText = columns.Length == 0 ? null : string.Join(":", columns.Select(static column => "[" + EncodeColumn(column) + "]"));
+            bool plain = columns.Length == 1 && !NeedsBrackets(columns[0]);
+            var builder = new StringBuilder();
             if (rows == null) {
                 // Excel shows a reference to every data row and column as the bare table name.
                 if (columnText != null) {
-                    if (columns == 1 && !NeedsBrackets(table.Columns[first])) builder.Append(columnText);
+                    if (plain) builder.Append(columnText);
                     else builder.Append('[').Append(columnText).Append(']');
                 }
-            } else if (rows == "@") {
-                if (columnText == null) builder.Append("[@]");
-                else if (columns == 1 && !NeedsBrackets(table.Columns[first])) builder.Append("[@").Append(EncodeColumn(table.Columns[first])).Append(']');
-                else builder.Append("[@").Append(columnText).Append(']');
             } else if (columnText == null) {
                 // One special item keeps one bracket pair; two items list each in its own pair.
                 builder.Append(rows.IndexOf(']') >= 0 ? "[[" + rows + "]]" : "[" + rows + "]");
             } else {
                 builder.Append("[[").Append(rows).Append("],").Append(columnText).Append(']');
             }
-            text = builder.ToString();
+            selector = builder.ToString();
             return true;
         }
 
@@ -156,21 +251,42 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>Parses the bracketed selector of a structured reference into PtgList rows and columns.</summary>
         private static bool TryParseSelector(string selector, XlsbTableReferenceIndex.Entry table, out byte rowType, out byte columns,
             out ushort first, out ushort last, out string? reason) {
-            rowType = RowData; columns = 0; first = 0; last = 0; reason = null;
+            columns = 0; first = 0; last = 0;
+            // Excel stores the row of the formula as #This Row, and a column whose name starts with @ without an escape.
+            if (selector.StartsWith("[@", StringComparison.Ordinal) && selector.EndsWith("]", StringComparison.Ordinal)
+                && !TryFindColumn(table, selector.Substring(2, selector.Length - 3), out _) && TryFindColumn(table, selector.Substring(1, selector.Length - 2), out first)) {
+                rowType = RowData; reason = null;
+                last = first;
+                columns = 1;
+                return true;
+            }
+            if (!TryReadSelector(selector, table.Name, out rowType, out List<string> names, out reason)) return false;
+            if (names.Count == 0) return true;
+            if (!TryFindName(table, names[0], out first)) {
+                reason = $"Table '{table.Name}' has no column '{names[0]}'.";
+                return false;
+            }
+            last = first;
+            if (names.Count == 2 && !TryFindName(table, names[1], out last)) {
+                reason = $"Table '{table.Name}' has no column '{names[1]}'.";
+                return false;
+            }
+            if (first > last) (first, last) = (last, first);
+            columns = first == last ? (byte)1 : (byte)2;
+            return true;
+        }
+
+        /// <summary>Splits the bracketed selector of a structured reference into its rows and the name of its column, or of its first and last one.</summary>
+        private static bool TryReadSelector(string selector, string table, out byte rowType, out List<string> columns, out string? reason) {
+            rowType = RowData; columns = new List<string>(); reason = null;
             if (selector.Length < 2 || selector[0] != '[' || selector[selector.Length - 1] != ']') {
-                reason = $"Structured reference '{table.Name}{selector}' is malformed.";
+                reason = $"Structured reference '{table}{selector}' is malformed.";
                 return false;
             }
             // Whitespace is skipped only between bracketed items; a column name keeps its own leading and trailing
             // spaces, because "Amount" and " Amount " are different headers.
             string inner = selector.Substring(1, selector.Length - 2);
             bool current = false;
-            // Excel stores the row of the formula as #This Row, and a column whose name starts with @ without an escape.
-            if (inner.StartsWith("@", StringComparison.Ordinal) && !TryFindColumn(table, inner.Substring(1), out _) && TryFindColumn(table, inner, out first)) {
-                last = first;
-                columns = 1;
-                return true;
-            }
             if (inner.TrimStart().StartsWith("@", StringComparison.Ordinal)) {
                 current = true;
                 inner = inner.TrimStart().Substring(1);
@@ -183,7 +299,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             } else if (inner[0] != '[') {
                 items.Add(inner);
             } else if (!TrySplitItems(inner, items, ranges)) {
-                reason = $"Structured reference '{table.Name}{selector}' is malformed.";
+                reason = $"Structured reference '{table}{selector}' is malformed.";
                 return false;
             }
 
@@ -194,7 +310,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 else columnItems.Add(item);
             }
             if (current && specials.Count != 0) {
-                reason = $"Structured reference '{table.Name}{selector}' mixes a row context with special items.";
+                reason = $"Structured reference '{table}{selector}' mixes a row context with special items.";
                 return false;
             }
             if (current) rowType = RowCurrent;
@@ -202,7 +318,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 bool all = specials.Contains("#ALL"), headers = specials.Contains("#HEADERS"), data = specials.Contains("#DATA"),
                     totals = specials.Contains("#TOTALS"), thisRow = specials.Contains("#THIS ROW");
                 if (specials.Distinct().Count() != specials.Count || specials.Any(item => item is not ("#ALL" or "#HEADERS" or "#DATA" or "#TOTALS" or "#THIS ROW"))) {
-                    reason = $"Structured reference '{table.Name}{selector}' uses an unsupported special item.";
+                    reason = $"Structured reference '{table}{selector}' uses an unsupported special item.";
                     return false;
                 }
                 if (all && specials.Count == 1) rowType = RowAll;
@@ -211,30 +327,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 else if (data && totals && specials.Count == 2) rowType = 0x0C;
                 else if (specials.Count == 1) rowType = headers ? RowHeaders : data ? RowData2 : RowTotals;
                 else {
-                    reason = $"Structured reference '{table.Name}{selector}' combines special items Excel cannot store.";
+                    reason = $"Structured reference '{table}{selector}' combines special items Excel cannot store.";
                     return false;
                 }
             }
 
             if (columnItems.Count + ranges.Count > 1) {
-                reason = $"Structured reference '{table.Name}{selector}' names more than one column area.";
+                reason = $"Structured reference '{table}{selector}' names more than one column area.";
                 return false;
             }
-            if (columnItems.Count == 1) {
-                if (!TryFindColumn(table, columnItems[0], out first)) {
-                    reason = $"Table '{table.Name}' has no column '{columnItems[0]}'.";
-                    return false;
-                }
-                last = first;
-                columns = 1;
-            } else if (ranges.Count == 1) {
-                if (!TryFindColumn(table, ranges[0].First, out first) || !TryFindColumn(table, ranges[0].Last, out last)) {
-                    reason = $"Structured reference '{table.Name}{selector}' names a missing column.";
-                    return false;
-                }
-                if (first > last) (first, last) = (last, first);
-                columns = first == last ? (byte)1 : (byte)2;
-            }
+            foreach (string column in ranges.Count == 1 ? new[] { ranges[0].First, ranges[0].Last } : columnItems.ToArray()) columns.Add(ExcelFormulaSyntaxTree.DecodeStructuredColumnName(column));
             return true;
         }
 
@@ -275,8 +377,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private static bool TryFindColumn(XlsbTableReferenceIndex.Entry table, string raw, out ushort index) {
-            string name = ExcelFormulaSyntaxTree.DecodeStructuredColumnName(raw);
+        private static bool TryFindColumn(XlsbTableReferenceIndex.Entry table, string raw, out ushort index) =>
+            TryFindName(table, ExcelFormulaSyntaxTree.DecodeStructuredColumnName(raw), out index);
+
+        private static bool TryFindName(XlsbTableReferenceIndex.Entry table, string name, out ushort index) {
             for (int column = 0; column < table.Columns.Count; column++) {
                 if (string.Equals(table.Columns[column], name, StringComparison.OrdinalIgnoreCase)) {
                     index = (ushort)column;

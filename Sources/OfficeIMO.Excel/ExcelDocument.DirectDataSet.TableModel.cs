@@ -45,7 +45,9 @@ namespace OfficeIMO.Excel {
 #endif
             }
 
-            private readonly DataTable? _sourceTable;
+            // Held through a class of its own, because compiling a use of a DataTable field loads System.Data, which a model
+            // of other rows does not need.
+            private readonly DataTableSource? _source;
             private readonly DirectDataSetColumnModel[]? _columns;
             private readonly int[]? _stringCandidateColumnIndexes;
             private readonly object?[][]? _arrayRows;
@@ -61,14 +63,22 @@ namespace OfficeIMO.Excel {
             private readonly bool _legacyDictionaryExactKeyLookup;
             private string[]? _columnNameArray;
 
+            private sealed class DataTableSource {
+                internal DataTableSource(DataTable table) => Table = table;
+
+                internal DataTable Table { get; }
+
+                internal int RowCount => Table.Rows.Count;
+            }
+
             private DirectDataSetTableModel(DataTable sourceTable) {
-                _sourceTable = sourceTable;
+                _source = new DataTableSource(sourceTable);
                 _columns = CreateColumns(sourceTable);
                 _stringCandidateColumnIndexes = CreateStringCandidateColumnIndexes(_columns);
             }
 
             private DirectDataSetTableModel(DataTable sourceTable, DirectDataSetColumnModel[] columns) {
-                _sourceTable = sourceTable;
+                _source = new DataTableSource(sourceTable);
                 _columns = columns;
                 _stringCandidateColumnIndexes = CreateStringCandidateColumnIndexes(columns);
             }
@@ -324,8 +334,8 @@ namespace OfficeIMO.Excel {
                     columns[i] = new DirectDataSetColumnModel(columnNames[i], GetColumnType(i));
                 }
 
-                if (_sourceTable != null) {
-                    return new DirectDataSetTableModel(_sourceTable, columns);
+                if (_source != null) {
+                    return new DirectDataSetTableModel(_source.Table, columns);
                 }
 
                 if (_exactDictionaryRows != null || _dictionaryRows != null || _legacyDictionaryRows != null) {
@@ -547,7 +557,7 @@ namespace OfficeIMO.Excel {
 
             internal int ColumnCount => _columns!.Length;
 
-            internal int RowCount => _sourceTable?.Rows.Count ?? _cellValueBuffer?.RowCount ?? _typedCells?.RowCount ?? _arrayRows?.Length ?? _listRows?.Count ?? _objectRows?.Count ?? (_hasCellValueRows ? _cellValueRows.Count : (int?)null) ?? _exactDictionaryRows?.Count ?? _dictionaryRows?.Count ?? _legacyDictionaryRows!.Count;
+            internal int RowCount => _source != null ? _source.RowCount : _cellValueBuffer?.RowCount ?? _typedCells?.RowCount ?? _arrayRows?.Length ?? _listRows?.Count ?? _objectRows?.Count ?? (_hasCellValueRows ? _cellValueRows.Count : (int?)null) ?? _exactDictionaryRows?.Count ?? _dictionaryRows?.Count ?? _legacyDictionaryRows!.Count;
 
             internal string GetColumnName(int index) => _columns![index].Name;
 
@@ -634,9 +644,9 @@ namespace OfficeIMO.Excel {
                 return indexes;
             }
 
-            internal DataRow? GetSourceRow(int rowIndex) => _sourceTable?.Rows[rowIndex];
+            internal DataRow? GetSourceRow(int rowIndex) => _source?.Table.Rows[rowIndex];
 
-            internal bool HasSourceRows => _sourceTable != null;
+            internal bool HasSourceRows => _source != null;
 
             internal bool TryGetExactDictionaryRows(out IReadOnlyList<Dictionary<string, object?>> rows) {
                 if (_exactDictionaryRows != null) {
@@ -719,8 +729,8 @@ namespace OfficeIMO.Excel {
 
             internal object? GetValue(int rowIndex, int columnIndex) {
                 object? value;
-                if (_sourceTable != null) {
-                    value = _sourceTable.Rows[rowIndex][columnIndex];
+                if (_source != null) {
+                    value = _source.Table.Rows[rowIndex][columnIndex];
                 } else if (_exactDictionaryRows != null) {
                     value = _exactDictionaryRows[rowIndex].TryGetValue(GetColumnName(columnIndex), out object? dictionaryValue)
                         ? dictionaryValue

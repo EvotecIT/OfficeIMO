@@ -239,7 +239,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlTables_ForcedRowBreakAndOversizedAvoidFallbackAreDeterministic() {
+    public void HtmlTables_ForcedRowBreaksApplyAndAKeptRowTallerThanAPageIsCutBetweenLines() {
         const string forcedHtml = "<style>@page{size:160px 90px;margin:0}table{margin:0}td,th{font-size:8px;line-height:12px;padding:2px}</style>"
             + "<table><thead><tr><th>Header</th></tr></thead><tbody><tr style='break-after:page'><td>First</td></tr>"
             + "<tr><td>Second</td></tr></tbody></table>";
@@ -254,11 +254,44 @@ public sealed partial class HtmlRenderingTests {
         const string avoidedHtml = "<style>@page{size:160px 45px;margin:0}table{margin:0}td{font-size:8px;line-height:14px;padding:2px}</style>"
             + "<table id='oversized'><tr style='break-inside:avoid'><td>A1<br>A2<br>A3<br>A4</td><td>B1<br>B2<br>B3<br>B4</td></tr></table>";
         HtmlRenderDocument avoided = HtmlRenderTestDriver.Render(avoidedHtml, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
-        HtmlDiagnostic diagnostic = Assert.Single(avoided.NativeDiagnostics,
-            item => item.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
+        Assert.Equal(new[] { "A1,A2,B1,B2", "A3,A4,B3,B4" }, avoided.Pages.Select(page => string.Join(",",
+            page.Visuals.OfType<HtmlRenderText>().Select(text => text.Text).OrderBy(text => text, StringComparer.Ordinal))));
+        Assert.DoesNotContain(avoided.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
+    }
 
-        Assert.Equal("table#oversized", diagnostic.Source);
-        Assert.Contains("no safe break opportunity", diagnostic.Message, StringComparison.Ordinal);
+    [Theory]
+    [InlineData("td.tall")]
+    [InlineData("tr.first")]
+    [InlineData("tbody.group")]
+    public void HtmlTables_AKeptBoxTallerThanAPageStartsOnANewPageAndKeepsItsHeader(string kept) {
+        string lines = string.Join("<br>", Enumerable.Range(10, 12).Select(i => "S" + i));
+        string html = "<style>@page{size:200px 140px;margin:0}table{margin:0;border-spacing:0;border-collapse:collapse}td,th{font-size:8px;line-height:20px;padding:0;vertical-align:middle}"
+            + kept + "{break-inside:avoid}</style><table><thead><tr><th>Header</th><th>H</th></tr></thead><tbody><tr><td>Lead</td><td>L</td></tr></tbody>"
+            + "<tbody class='group'><tr class='first' style='height:200px'><td class='tall' rowspan='2'>" + lines + "</td><td>First</td></tr><tr><td>Second</td></tr></tbody></table>";
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        string[][] pages = rendered.Pages.Select(page => page.Visuals.OfType<HtmlRenderText>().Select(text => text.Text).ToArray()).ToArray();
+
+        Assert.All(pages, page => Assert.Contains("Header", page));
+        Assert.DoesNotContain("S10", pages[0]);
+        // The content of a divided cell starts at the top of the cell, whatever its vertical alignment.
+        Assert.Contains("S10", pages[1]);
+        Assert.Contains("First", pages[1]);
+        Assert.Equal(Enumerable.Range(10, 12).Select(i => "S" + i), pages.SelectMany(page => page).Where(text => text.StartsWith("S1", StringComparison.Ordinal) || text.StartsWith("S2", StringComparison.Ordinal)));
+        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
+    }
+
+    [Fact]
+    public void HtmlTables_KeptRowsBesideACellTallerThanAPageStayTogether() {
+        static string Lines(string name, int count) => string.Join("<br>", Enumerable.Range(10, count).Select(i => name + i));
+        string html = "<style>@page{size:200px 130px;margin:0}table{margin:0;border-spacing:0}td{font-size:8px;line-height:10px;padding:2px;vertical-align:top}tr{break-inside:avoid}</style>"
+            + "<table><tr><td rowspan='3'>" + Lines("S", 25) + "</td><td>" + Lines("A", 7) + "</td></tr><tr><td>" + Lines("B", 7) + "</td></tr><tr><td>" + Lines("C", 7) + "</td></tr></table>";
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        foreach (string name in new[] { "A", "B", "C" }) {
+            Assert.Single(rendered.Pages, page => page.Visuals.OfType<HtmlRenderText>().Any(text => text.Text.StartsWith(name, StringComparison.Ordinal)));
+        }
+        Assert.Equal(25, rendered.Pages.SelectMany(page => page.Visuals.OfType<HtmlRenderText>()).Count(text => text.Text.StartsWith("S", StringComparison.Ordinal)));
+        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
     [Fact]
