@@ -157,4 +157,23 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render(table + Exact("END", 20D));
         Assert.Equal(100D, Left(pdf.GetPage(1), "B") - Left(pdf.GetPage(1), "A"), 0.3D);
     }
+
+    // Word draws a right-to-left table from the right edge of the text: alignment, indent and the left border count from there,
+    // while cell margins keep their side of the page.
+    [Theory]
+    [InlineData("", "", 0D)]
+    [InlineData("<w:jc w:val=\"left\"/>", "<w:tblInd w:w=\"400\" w:type=\"dxa\"/>", 20D)]
+    [InlineData("<w:jc w:val=\"right\"/>", "", 223.3D)]
+    public void SaveAsPdf_RightToLeftTableStartsAtTheRight(string alignment, string indent, double fromRight) {
+        const string border = "<w:tcBorders><w:left w:val=\"single\" w:sz=\"24\" w:color=\"FF0000\"/></w:tcBorders><w:tcMar><w:left w:w=\"200\" w:type=\"dxa\"/></w:tcMar>";
+        string table = Table(300D, Row(Cell(100D, Exact("A", 20D), border) + Cell(200D, Exact("B", 20D))))
+            .Replace("<w:tblPr>", "<w:tblPr><w:bidiVisual/>").Replace("<w:tblLayout", alignment + indent + "<w:tblLayout");
+        using PdfPigDocument pdf = Render(table + Exact("END", 20D));
+        Page page = pdf.GetPage(1);
+        double rightEdge = 36D + 523.3D - fromRight;
+        Assert.Equal(rightEdge - 90D, Left(page, "A"), 1.6D);
+        Assert.InRange(Left(page, "B"), rightEdge - 300D - 1.6D, rightEdge - 293D);
+        var red = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(rightEdge, (red.Left + red.Right) / 2D, 1.6D);
+    }
 }

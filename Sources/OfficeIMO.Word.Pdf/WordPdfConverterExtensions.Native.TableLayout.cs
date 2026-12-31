@@ -674,9 +674,22 @@ namespace OfficeIMO.Word.Pdf {
             return global::OfficeIMO.OfficeAlignment.Left;
         }
 
+        /// <summary>
+        /// Draws the first column on the right. Until here the table was laid out from the left, which for Word is where any table
+        /// starts: left alignment, indents and the left border all stand for the right side of a right-to-left table.
+        /// </summary>
+        private static PdfCore.TableBlock MirrorNativeTable(PdfCore.TableBlock block) {
+            // The place of a floating table counts from the left in both directions.
+            if (block.Style?.Position != null) return block.ToWordRightToLeft(block.Alignment);
+            PdfCore.TableBlock mirrored = block.ToWordRightToLeft(block.Alignment == OfficeAlignment.Right ? OfficeAlignment.Left :
+                block.Alignment == OfficeAlignment.Left ? OfficeAlignment.Right : block.Alignment);
+            if (mirrored.Style is { } style) style.HorizontalOffset = OfficeLength.Points(-style.HorizontalOffset.ToPoints());
+            return mirrored;
+        }
+
         private static string? ResolveNativeTableAlignment(WordTable table, NativeTableStyleDefaults tableStyleDefaults) =>
             ResolveNativeTablePositionAlignment(GetNativeTablePosition(table)) ??
-            WordConverterNodes.ReadTableAlignment(table.PropertiesNode().WChild("jc"), tableStyleDefaults.RightToLeft) ??
+            WordConverterNodes.ReadTableAlignment(table.PropertiesNode().WChild("jc"), rightToLeft: false) ??
             tableStyleDefaults.Alignment;
 
         private static string? ResolveNativeTablePositionAlignment(OfficeXmlNode position) {
