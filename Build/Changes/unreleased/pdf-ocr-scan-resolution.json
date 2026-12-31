@@ -2,5 +2,6 @@
   "kind": "changed",
   "packages": ["OfficeIMO.Pdf.Ocr", "OfficeIMO.Tool", "PSWriteOffice"],
   "description": "Without a value for `PdfOcrMergeOptions.Dpi`, scanned pages are recognized in the resolution of the scan, up to 300 DPI for A4, instead of always 150 DPI. Fewer words are missed, and recognition takes about a quarter longer. Set `Dpi = 150` for the previous resolution.",
-  "pr": 5269
+  "pr": 5269,
+  "breaking": ["pdf/pdf-ocr-scan-resolution"]
 }

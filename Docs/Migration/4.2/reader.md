@@ -11,3 +11,7 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Reader.Core`, `OfficeIMO.Reader.Word
 ## Higher default limits for pictures, archives, mailboxes and OCR
 
 A Word, Excel or PowerPoint file over a picture limit is now read without the extra pictures and reports `reader.image-limit` instead of throwing. Archives are read up to 200,000 members, a mail store up to 25,000 items, and OCR up to 10,000 pictures and 24 hours. If you relied on the old defaults to cap the cost of a paid OCR service or of files from others, set `MaxCandidates`, `TotalTimeout` and the other limits explicitly.
+
+## Divided content has its own diagnostic code
+
+Content that was only divided into several chunks is reported as `content-split`. It was `content-truncated`, although nothing was missing. If you look for `content-truncated` to find divided content, look for `content-split`.

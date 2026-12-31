@@ -2,5 +2,6 @@
   "kind": "changed",
   "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf.Ocr"],
   "description": "Scan cleanup corrects a lean of up to 15 instead of 7 degrees by default, reports `ocr-skew-uncorrected` when it leaves one, and tells the engine the real resolution of the cleaned image. Words that end just outside the image are cut to the page instead of dropped, and `DetectOrientation` accepts the usual confidence of Tesseract because `MinOrientationConfidence` is now 0.2 instead of 0.75.",
-  "pr": 5269
+  "pr": 5269,
+  "breaking": ["pdf/pdf-ocr-cleanup-defaults"]
 }
