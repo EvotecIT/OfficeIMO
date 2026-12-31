@@ -113,6 +113,7 @@ internal static class AccessReaderAdapter {
             };
             var projected = new ReaderTable {
                 Title = table.Name, Kind = "access", Location = location, Columns = columns, Rows = rows.ToArray(),
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, static _ => true),
                 TotalRowCount = rows.Count, ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows)
             };
             yield return new ReaderChunk { Text = text.ToString(), Tables = new[] { projected }, Location = location, Warnings = warnings.ToArray() };

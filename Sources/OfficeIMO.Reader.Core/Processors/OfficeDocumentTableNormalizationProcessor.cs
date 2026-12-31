@@ -75,6 +75,8 @@ public sealed class OfficeDocumentTableNormalizationProcessor : OfficeDocumentPr
             rows[rowIndex] = row;
         }
 
+        table.GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column =>
+            column < sourceColumns.Count && !string.IsNullOrWhiteSpace(sourceColumns[column]) && !table.HasGeneratedName(column));
         table.Columns = columns;
         table.Rows = rows;
         table.TotalRowCount = Math.Max(table.TotalRowCount, rows.Length);

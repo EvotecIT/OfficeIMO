@@ -25,7 +25,11 @@ internal sealed partial class ExtractionDocumentMapper {
     private readonly List<(int Level, ExtractionDocumentSection Section)> _headings = new();
     private readonly Dictionary<string, OfficeDocumentBlock> _ocrTextByAssetId = new(StringComparer.Ordinal);
     private readonly HashSet<string> _consumedOcrBlockIds = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _tableAnchors = new(StringComparer.Ordinal);
+    // The last source line of the tables with an anchor, where the reader counts lines.
+    private readonly Dictionary<string, int?> _tableAnchors = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _tableSignatures = new(StringComparer.Ordinal);
+    private readonly Dictionary<ReaderChunkPart, OfficeDocumentContentItem> _tablesOfParts = new();
+    private readonly HashSet<ReaderTable> _tablesInParts = new();
     private readonly HashSet<ReaderTable> _duplicateTables = new();
     private readonly Dictionary<OfficeDocumentBlock, OfficeDocumentAsset> _imagesForBlocks = new();
     private readonly List<(int Level, ExtractionDocumentSection Section, string? ListId)> _lists = new();
@@ -147,9 +151,10 @@ internal sealed partial class ExtractionDocumentMapper {
         Dictionary<string, List<string?>> anchoredContainers = new(StringComparer.Ordinal);
         foreach (OfficeDocumentContentItem item in content) {
             ReaderLocation? location = ItemLocation(item);
+            if (item.Table != null) _tableSignatures.Add(TableSignature(item.Table));
             if (item.Block != null && location?.BlockAnchor is { Length: > 0 } blockAnchor) _blockAnchors.Add(blockAnchor);
             if (item.Table != null && location?.BlockAnchor is { Length: > 0 } anchor) {
-                _tableAnchors.Add(anchor);
+                _tableAnchors[anchor] = _tableAnchors.TryGetValue(anchor, out int? end) && !(location.EndLine > end) ? end : location.EndLine;
                 string signature = TableSignature(item.Table);
                 if (!anchoredContainers.TryGetValue(signature, out List<string?>? containers)) {
                     anchoredContainers[signature] = containers = new List<string?>();
@@ -169,6 +174,7 @@ internal sealed partial class ExtractionDocumentMapper {
                 _duplicateTables.Add(item.Table);
             }
         }
+        IndexTablesOfParts(content);
     }
 
     private static string? ContainerKey(ReaderLocation? location) {
@@ -205,11 +211,13 @@ internal sealed partial class ExtractionDocumentMapper {
 
     private void AddContent(OfficeDocumentContentItem item) {
         if (item.Table != null) {
-            AddTable(item.Table, item.Location);
+            if (!_tablesInParts.Contains(item.Table)) AddTable(item.Table, item.Location);
+        } else if (PartsOf(item) is { } parts) {
+            AddParts(item, parts);
         } else if (item.Block != null) {
             AddBlock(item.Block, item.Location ?? item.Block.Location);
-        } else if (item.Chunk != null && !string.IsNullOrWhiteSpace(item.Chunk.Text)) {
-            var payload = new TextContent(item.Chunk.Text) { RawRepresentation = item.Chunk };
+        } else if (item.Chunk != null && WithoutTables(item.Chunk.Text, item.Chunk) is { } chunkText && !string.IsNullOrWhiteSpace(chunkText)) {
+            var payload = new TextContent(chunkText) { RawRepresentation = item.Chunk };
             var element = new ExtractionDocumentTextElement(payload, null);
             AddLocationProperties(payload, item.Location ?? item.Chunk.Location);
             AddSources(element.Sources, item.Location ?? item.Chunk.Location, null);
@@ -233,13 +241,27 @@ internal sealed partial class ExtractionDocumentMapper {
             return;
         }
         // A block that shares a table's anchor is that table's text projection (a Word table block, a worksheet
-        // block); the structured table is emitted instead.
-        if (!string.IsNullOrEmpty(location.BlockAnchor) && _tableAnchors.Contains(location.BlockAnchor!)) return;
+        // block); the structured table is emitted instead. A block that ends after the table holds more text.
+        if (!string.IsNullOrEmpty(location.BlockAnchor) && _tableAnchors.TryGetValue(location.BlockAnchor!, out int? tableEnd)
+            && !(location.EndLine > tableEnd)) return;
+        string ownText = WithoutTables(block.Text, block.ChunkProjection);
+        if (string.IsNullOrWhiteSpace(ownText)) return;
+        if (SplitMarkdownHeading(block, ownText) is { } heading) {
+            AddTextBlock(heading.Block, location, "heading", heading.Block.Text);
+            if (heading.Remainder.Length > 0) AddTextBlock(block, location, null, heading.Remainder);
+            return;
+        }
+        // What is left beside a table is not a table.
+        AddTextBlock(block, location, role == "table" && ownText.Length != block.Text.Length ? null : role, ownText);
+    }
 
+    private void AddTextBlock(OfficeDocumentBlock block, ReaderLocation location, string? role, string ownText) {
+        string kind = block.Kind ?? string.Empty;
+        bool isListItem = role == ListItemRole;
         // The marker is part of the item text so numbering stays visible to consumers that read text only.
-        string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !StartsWithMarker(block.Text, block.Marker!)
-            ? block.Marker + " " + block.Text
-            : block.Text;
+        string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !StartsWithMarker(ownText, block.Marker!)
+            ? block.Marker + " " + ownText
+            : ownText;
         var payload = new TextContent(text) { RawRepresentation = block };
         var element = new ExtractionDocumentTextElement(payload, role);
         AddProperty(payload, OfficeIMOExtractionPropertyNames.BlockKind, kind);
@@ -386,8 +408,8 @@ internal sealed partial class ExtractionDocumentMapper {
 
     private void AddTable(ReaderTable table, ReaderLocation? location) {
         if (_duplicateTables.Contains(table)) return;
-        // Readers name columns "Column 1", "Column 2"... when the source has no header row; those are not headers.
-        bool hasHeader = table.Columns.Count > 0 && !IsFallbackHeader(table.Columns);
+        // Readers name the columns themselves when the source has no header row; those names are not headers.
+        bool hasHeader = HasHeader(table);
         int headerRows = hasHeader ? 1 : 0;
         int columnCount = table.Columns.Count;
         foreach (IReadOnlyList<string> row in table.Rows) columnCount = Math.Max(columnCount, row?.Count ?? 0);
@@ -412,7 +434,7 @@ internal sealed partial class ExtractionDocumentMapper {
             if (merged.RowIndex < 0 && !hasHeader) continue;
             IReadOnlyList<string>? cells = merged.RowIndex < 0 ? table.Columns : table.Rows[merged.RowIndex];
             string? text = cells != null && merged.ColumnIndex < cells.Count ? cells[merged.ColumnIndex] : null;
-            if (merged.RowIndex < 0 && IsFallbackColumnName(text, merged.ColumnIndex)) text = null;
+            if (merged.RowIndex < 0 && merged.ColumnIndex < table.Columns.Count && table.HasGeneratedName(merged.ColumnIndex)) text = null;
             element.Cells[headerRows + merged.RowIndex, merged.ColumnIndex] =
                 CreateCell(text, merged.RowIndex < 0 ? ColumnHeaderRole : null, merged.RowSpan, merged.ColumnSpan);
             for (int row = 0; row < merged.RowSpan; row++) {
@@ -422,7 +444,7 @@ internal sealed partial class ExtractionDocumentMapper {
         for (int column = 0; hasHeader && column < table.Columns.Count; column++) {
             string name = table.Columns[column];
             if (!taken.Contains((0, column))) {
-                element.Cells[0, column] = CreateCell(IsFallbackColumnName(name, column) ? null : name, ColumnHeaderRole);
+                element.Cells[0, column] = CreateCell(table.HasGeneratedName(column) ? null : name, ColumnHeaderRole);
             }
         }
         for (int row = 0; row < table.Rows.Count; row++) {
@@ -445,8 +467,8 @@ internal sealed partial class ExtractionDocumentMapper {
     /// </summary>
     private void AddOversizedTable(ReaderTable table, ReaderLocation? location, int rowCount, int columnCount) {
         var builder = new StringBuilder();
-        bool hasHeader = table.Columns.Count > 0 && !IsFallbackHeader(table.Columns);
-        if (hasHeader) builder.Append(string.Join("\t", table.Columns));
+        bool hasHeader = HasHeader(table);
+        if (hasHeader) builder.Append(string.Join("\t", table.Columns.Select((name, column) => table.HasGeneratedName(column) ? string.Empty : name)));
         bool rowEmitted = hasHeader;
         foreach (IReadOnlyList<string> row in table.Rows) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -475,15 +497,12 @@ internal sealed partial class ExtractionDocumentMapper {
         }
     }
 
-    private static bool IsFallbackHeader(IReadOnlyList<string> columns) {
-        for (int i = 0; i < columns.Count; i++) {
-            if (!IsFallbackColumnName(columns[i], i)) return false;
+    private static bool HasHeader(ReaderTable table) {
+        for (int column = 0; column < table.Columns.Count; column++) {
+            if (!table.HasGeneratedName(column)) return true;
         }
-        return true;
+        return false;
     }
-
-    private static bool IsFallbackColumnName(string? name, int index) =>
-        string.Equals(name, "Column " + (index + 1).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     private static ExtractionDocumentTableCell CreateCell(string? text, string? role, int rowSpan = 1, int columnSpan = 1) {
         if (string.IsNullOrEmpty(text)) return new ExtractionDocumentTableCell(rowSpan, columnSpan, role);

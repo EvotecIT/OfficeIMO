@@ -511,6 +511,7 @@ public static partial class OfficeDocumentReadResultJson {
             payloadHash = table.PayloadHash,
             location = ProjectLocation(table.Location),
             columns = OrEmpty(table.Columns),
+            generatedColumns = table.GeneratedColumns,
             columnProfiles = ProjectCollection(table.ColumnProfiles, ProjectColumnProfile),
             diagnostics = ProjectTableDiagnostics(table.Diagnostics),
             rows = ProjectRows(table.Rows),

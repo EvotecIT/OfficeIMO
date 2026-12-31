@@ -769,6 +769,7 @@ internal static partial class PdfReaderAdapter {
                         + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture)
                         + "-table-" + table.TableIndex.ToString(CultureInfo.InvariantCulture)
                 },
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(data.Columns, column => !string.IsNullOrWhiteSpace(data.Columns[column])),
                 Columns = data.Columns,
                 ColumnProfiles = BuildColumnProfiles(data),
                 Diagnostics = BuildTableDiagnostics(data.Diagnostics),

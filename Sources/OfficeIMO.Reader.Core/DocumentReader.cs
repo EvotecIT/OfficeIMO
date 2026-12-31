@@ -108,6 +108,7 @@ internal static partial class DocumentReaderEngine {
                 Columns = columns,
                 Rows = rows,
                 TotalRowCount = sourceRows,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => !string.IsNullOrWhiteSpace(headers[column])),
                 Truncated = sourceRows > rows.Count,
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                 Location = new ReaderLocation { StartLine = index + 1, EndLine = Math.Max(index + 2, cursor) }

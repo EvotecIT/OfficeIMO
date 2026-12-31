@@ -1,0 +1,20 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Access",
+    "OfficeIMO.Reader.Csv",
+    "OfficeIMO.Reader.Dbf",
+    "OfficeIMO.Reader.DocumentExtraction",
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.IWork",
+    "OfficeIMO.Reader.Markdown",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Reader.PowerPoint",
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ToExtractionDocument` keeps the text around Markdown tables, with each block in its place and with its own kind, and no longer repeats CSV, JSON, XML, YAML, TOML and database tables as text. Headers that are really named `Column 1` stay, and names made up for a file without headers are no longer reported as headers. `ReaderTable.GeneratedColumns` lists the made-up names where the names alone don't show it."
+}

@@ -43,6 +43,8 @@ internal static partial class HtmlReaderAdapter {
             Kind = "html-table",
             Location = BuildHtmlLocation(path, blockIndex, "table", anchor, tableIndex),
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => hasHeaderRow
+                && rows[0].Cells.Any(cell => cell.Column == column && !string.IsNullOrWhiteSpace(GetHtmlCellText(cell.Cell)))),
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, values),
             Rows = values,
             MergedCells = ReaderTableMergedCells.Create(rows.Take(dataStart + emittedRows).SelectMany(static (row, index) =>

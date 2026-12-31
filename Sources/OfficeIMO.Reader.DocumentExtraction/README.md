@@ -143,6 +143,7 @@ property are rejected with `NotSupportedException`, as the abstraction requires 
 - A merged cell carries its row and column span, and the positions it covers are `null`. Formats whose reader reports no
   `ReaderTable.MergedCells`, and header cells of tables with several header rows, keep 1×1 cells.
 - Readers name columns `Column 1`, `Column 2`... when the source has no header row; those tables get no header cells.
+  Headers that really have such names are kept: `ReaderTable.GeneratedColumns` tells them apart.
 - PDF text lines are reported as baselines, so text elements reference their page without a polygon. Tables and images
   carry polygons.
 - Word images have no position in the read result, so they are placed in a trailing section.
