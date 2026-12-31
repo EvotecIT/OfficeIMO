@@ -260,6 +260,23 @@ public sealed partial class PdfRuleLatticeTableTests {
                 .Select(static cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)));
     }
 
+    // The text alone gives the same rows and columns as the borders.
+    [Fact]
+    public void MergedCellIsKeptWhereTextAndBordersGiveTheSameTable() {
+        double[] y = { 700, 680, 660, 640, 620 };
+        var content = new StringBuilder();
+        foreach (double border in GridX) Line(content, border, y[0], border, y[4]);
+        for (int boundary = 0; boundary < y.Length; boundary++) Line(content, boundary == 2 ? GridX[1] : GridX[0], y[boundary], GridX[3], y[boundary]);
+        for (int row = 0; row < 4; row++) for (int column = 0; column < 3; column++) {
+            if (row != 2 || column > 0) Write(content, GridX[column] + 3, y[row] - 14, "R" + row + "C" + column);
+        }
+
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
+
+        PdfLogicalTableCell tall = Assert.Single(table.Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
+        Assert.Equal(("R1C0", 1, 0, 2, 1), (tall.Text, tall.RowIndex, tall.ColumnIndex, tall.RowSpan, tall.ColumnSpan));
+    }
+
     [Fact]
     public void GridsWithTheSameColumnsStayTwoTables() {
         var content = new StringBuilder();

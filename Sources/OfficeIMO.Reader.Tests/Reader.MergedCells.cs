@@ -1,5 +1,4 @@
 using System.Text;
-using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
@@ -9,6 +8,7 @@ using OfficeIMO.Reader.Excel;
 using OfficeIMO.Reader.Tests;
 using OfficeIMO.Word;
 using Xunit;
+using XDocument = System.Xml.Linq.XDocument;
 
 namespace OfficeIMO.Tests;
 
