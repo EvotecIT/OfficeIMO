@@ -42,7 +42,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>The definition from which Word lays the diagram out, or none for the exported designs, which have their own.</summary>
-        private static byte[]? LayoutDefinition(WordSmartArtType type) {
+        internal static byte[]? LayoutDefinition(WordSmartArtType type) {
             (string Id, string Category, XElement Root)? layout = type switch {
                 WordSmartArtType.BasicProcess => ("process1", "process", OfficeDiagramLayoutDefinitions.CreateLinearSmartArtLayout()),
                 WordSmartArtType.ContinuousBlockProcess => ("process6", "process", OfficeDiagramLayoutDefinitions.CreateLinearSmartArtLayout()),

@@ -90,19 +90,26 @@ public static partial class WordPdfConverterExtensions {
             // More height than the text can take, on the sides where it runs over.
             double room = paragraphs.Sum(paragraph => {
                 double size = paragraph.Runs.Max(run => run.FontSize.ToPoints());
-                return paragraph.Margins.Top + paragraph.Margins.Bottom + 3D * size * (1D + paragraph.Runs.Sum(run => run.Text.Length) * Math.Max(1D, size / textWidth));
+                double line = Math.Max(3D * size, paragraph.LineSpacing?.Height?.ToPoints() ?? 1.5D * size * (paragraph.LineSpacing?.MultipleValue ?? 1D));
+                return paragraph.Margins.Top + paragraph.Margins.Bottom + line * (1D + paragraph.Runs.Sum(run => run.Text.Length) * Math.Max(1D, size / textWidth));
             });
-            room = Math.Min(room, 10000D);
+            const double maximumRoom = 10000D;
+            bool mayNotFit = room > maximumRoom;
+            room = Math.Min(room, maximumRoom);
             (OfficeTextVerticalAlignment anchor, double above, double below) = body.Attr("anchor") switch {
                 "ctr" => (OfficeTextVerticalAlignment.Center, room, room), "b" => (OfficeTextVerticalAlignment.Bottom, room, 0D), _ => (OfficeTextVerticalAlignment.Top, 0D, room)
             };
+            bool wrap = body.Attr("wrap") != "none";
             var text = new OfficeDrawing(textWidth, above + textHeight + below);
             try {
-                text.AddRichTextParagraphs(paragraphs, 0D, 0D, text.Width, text.Height, anchor, wrapText: body.Attr("wrap") != "none");
+                text.AddRichTextParagraphs(paragraphs, 0D, 0D, text.Width, text.Height, anchor, wrapText: wrap);
             } catch (ArgumentException) {
                 // More text than a drawing takes.
                 return false;
             }
+            // The estimate is generous, so only the measured text says whether its last lines are cut.
+            LeftOut |= mayNotFit && OfficeDrawingTextLayout.CreateParagraphs(paragraphs, text.Width, double.MaxValue,
+                OfficeDrawingTextLayout.CreateMetrics(text).MeasureText, wrap).Height > text.Height;
             Drawing.AddEffectDrawing(text, OfficeTransform.Translate(left, top - above).Then(OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D)).Then(OfficeTransform.Translate(x, y)));
             return HasText = true;
         }
