@@ -71,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
                 AllowFrameOverflow = true, PaintsAboveExactLine = true,
-                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
+                SpaceAbove = line.RoomAbove(drawing.Height + top + bottom), LeadingBelow = line.LeadingBelow
             }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
         }

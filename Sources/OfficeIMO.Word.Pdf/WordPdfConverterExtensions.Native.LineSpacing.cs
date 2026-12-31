@@ -119,11 +119,13 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults = default) {
             double? minimum = null;
             bool endsWithLineBreak = false;
+            bool endsWithTab = false;
             // Headers and footers have no pages to break, so a page break in them ends a line like any other break.
             bool running = paragraph.Node().Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
             foreach (WordParagraph run in GetNativeRuns(paragraph)) {
                 string text = run.IsImage || IsNativeHiddenTextRun(run, paragraph) ? string.Empty : run.Text ?? string.Empty;
                 if (running) text = text.Replace('\u2028', '\n');
+                if (run.IsImage || text.Length > 0) endsWithTab = text.EndsWith("\t", StringComparison.Ordinal);
                 // A picture after the break shares its line with the paragraph mark, and a hidden one takes no part.
                 if (!IsNativeTrailingSpacingOnly(text)) endsWithLineBreak = EndsWithNativeLineBreak(text);
                 if (text.IndexOf('\n') < 0 && !IsNativeParagraphMetricBearingRun(run, paragraph, nativeDefaults.NoteContentSection != null)) continue;
@@ -131,10 +133,11 @@ namespace OfficeIMO.Word.Pdf {
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;
             }
             if (minimum.HasValue && !endsWithLineBreak) return minimum.Value;
-            // The pictures alone size their lines on a line grid, so the paragraph asks for no more than one row.
-            if (!minimum.HasValue && GetNativeRuns(paragraph, includeInlineContentControls: true).Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
-                    run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") && GetNativeInlinePictureFrame(node).Exists)) &&
-                PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) return 1D;
+            // The pictures size their lines, so the paragraph asks for no height of its own. Before Word 2013 the paragraph mark
+            // counts beside them, and tabs after them can wrap onto a line that the mark sizes.
+            if (!minimum.HasValue && (UsesModernNativeWordLayout(paragraph._document) && !endsWithTab || PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) &&
+                GetNativeRuns(paragraph, includeInlineContentControls: true).Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
+                    run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") && GetNativeInlinePictureFrame(node).Exists))) return 1D;
             double markFontSize = ResolveNativeParagraphMarkFontSize(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults);
             return minimum.HasValue ? Math.Min(minimum.Value, markFontSize) : markFontSize;
         }

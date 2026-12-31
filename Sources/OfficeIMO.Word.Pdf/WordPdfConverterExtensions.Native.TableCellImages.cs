@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static (double Above, double Below) GetNativeInlineImageRoom(WordImage image, double height, NativeInlineObjectLine line) {
             double top = GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "t"), bottom = GetNativeInlineImageBottomExtent(image);
-            return (Math.Max(0D, line.Height - height - top - bottom), bottom);
+            return (line.RoomAbove(height + top + bottom), bottom);
         }
 
         /// <summary>One side of an inline drawing's effect extent in points, or zero without a usable one.</summary>
@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.Pdf {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,
                 SpaceAbove = above,
-                LeadingBelow = line.Leading
+                LeadingBelow = line.LeadingBelow
             };
             run = PdfCore.PdfTextRun.Inline(allowFrameOverflow ? WithNativeInlineImageMargin(image, inline) : inline);
             return true;

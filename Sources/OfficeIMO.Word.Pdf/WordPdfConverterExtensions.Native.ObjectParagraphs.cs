@@ -42,19 +42,25 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    /// <summary>The single line that an inline object stands in, and the leading its spacing multiple adds below that line.</summary>
-    private readonly record struct NativeInlineObjectLine(double Height, double Leading);
+    /// <summary>
+    /// The single line that an inline object stands in, and the leading its spacing multiple adds to that line. Spacing below
+    /// single has a negative leading, which is cut from the line's top.
+    /// </summary>
+    private readonly record struct NativeInlineObjectLine(double Height, double Leading) {
+        internal double LeadingBelow => Math.Max(0D, Leading);
+        internal double RoomAbove(double objectHeight) => Math.Max(0D, Height - objectHeight) + Math.Min(0D, Leading);
+    }
 
     /// <summary>
-    /// Measures the line that the font of an inline object's own run takes. Word applies a line-spacing multiple to that
-    /// line, not to the object, and leaves the added part below it. Empty under other line spacing.
+    /// Measures the line that the font of a run on an inline object's line takes. Word applies a line-spacing multiple to that
+    /// line, not to the object, and leaves the added part below it. Empty under other line spacing, where the font takes no room.
     /// </summary>
     private static NativeInlineObjectLine MeasureNativeInlineObjectLine(WordParagraph run, WordParagraph paragraph, NativeDocumentDefaults defaults,
         NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
         table ??= NativeTableStyleDefaults.Empty;
         NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
         NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, defaults, table);
-        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto") || spacing.Value < 240D) return default;
+        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto")) return default;
         double size = ResolveNativeTextRunStyle(run, paragraph, table.RunStyle, defaults).FontSize ?? defaults.FontSize;
         double height = size * (UsesNativeWordPerfectLineHeight(paragraph._document)
             ? ResolveNativeParagraphSingleLineHeight(paragraph, defaults, styleDefaults, table.RunStyle, fontMap)
@@ -64,9 +70,9 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// The lines that the pictures, shape groups and inline text boxes of a paragraph stand on, by source node. The text of a line carries
-    /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
-    /// to carry it, and since Word 2013 a line whose picture has a larger font than its text. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
-    /// for a picture that is lower.
+    /// the line's leading. A line of pictures, plain spaces and tabs takes it from the largest font of its pictures since Word 2013, and
+    /// from the break or paragraph mark that ends it before. Since Word 2013 a picture with a larger font than the text of its line
+    /// counts as well.
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeInlineObjectLine> MeasureNativePictureLines(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs,
         NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
@@ -83,13 +89,13 @@ public static partial class WordPdfConverterExtensions {
             for (int index = 0; index < children.Count; index++) {
                 if (!children[index].IsW("ptab") || children[index].WAttr("alignment") != "left" || children[index].WAttr("relativeTo") != "margin") continue;
                 if (index > start) AddContent(CreateNativeRunContentView(run, children.GetRange(start, index - start)));
-                EndLine();
+                EndLine(run);
                 start = index + 1;
             }
             if (start == 0) AddContent(run);
             else if (start < children.Count) AddContent(CreateNativeRunContentView(run, children.GetRange(start, children.Count - start)));
         }
-        EndLine();
+        EndLine(paragraph.ParagraphMarkRunView());
         return lines;
 
         void AddContent(WordParagraph run) {
@@ -108,13 +114,19 @@ public static partial class WordPdfConverterExtensions {
                 .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.NativeTextBoxes().Any()).Select(view => view.Text));
             foreach (char character in text) {
                 if (character is not (' ' or '\t') && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
-                if (character is '\n' or '\u2028') EndLine();
+                if (character is '\n' or '\u2028') EndLine(run);
             }
         }
 
-        void EndLine() {
-            if (texts.Count == 0 || modern && pictures.Count > 0 && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D))
-                foreach (OfficeXmlNode picture in pictures) lines[picture] = modern ? line : line with { Height = 0D };
+        void EndLine(WordParagraph end) {
+            if (pictures.Count > 0 && (texts.Count == 0 || modern && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D))) {
+                if (!modern) {
+                    line = MeasureNativeInlineObjectLine(end, paragraph, defaults, fontMap, table);
+                    // The strut of the ending character already gives the line its height; spacing below single has none.
+                    if (line.Leading >= 0D) line = line with { Height = 0D };
+                }
+                foreach (OfficeXmlNode picture in pictures) lines[picture] = line;
+            }
             pictures.Clear();
             line = default;
             texts.Clear();

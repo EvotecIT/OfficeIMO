@@ -223,8 +223,8 @@ namespace OfficeIMO.Word.Pdf {
                 formFieldControls.Count == 0 && repeatingSectionControls.Count == 0;
             NativeObjectParagraphSpacing? objectSpacing = objectOnly
                 ? new NativeObjectParagraphSpacing(pdf, style, MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap),
-                    runs.Where(run => !IsNativeHiddenTextRun(run, paragraph))
-                        .Select(run => MeasureNativeInlineObjectLine(run, paragraph, nativeDefaults, nativeFontMap).Leading).DefaultIfEmpty().Max())
+                    (UsesModernNativeWordLayout(paragraph._document) ? runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)) : new[] { paragraph.ParagraphMarkRunView() })
+                        .Select(run => MeasureNativeInlineObjectLine(run, paragraph, nativeDefaults, nativeFontMap).LeadingBelow).DefaultIfEmpty().Max())
                 : null;
             bool currentChartFollowsText = currentChartRun != null && IsNativeRunAfterVisibleText(runs, currentChartRun, paragraph);
             OfficeDrawing? directChartDrawing = PrepareNativeChart(GetNativeChart(currentChartRun), options, "body paragraph chart");
@@ -972,7 +972,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             builder.ReplaceRunsFrom(bodyRunStart, added => StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
-                AddNativePictureLineMarks(added, paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap), nativeDefaults, nativeFontMap)));
+                AddNativePictureLineMarks(added, paragraph, runs, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap), nativeDefaults, nativeFontMap)));
             builder.AddRuns(CreateNativeNoteReferenceRuns(paragraph, paragraphFootnoteNumbers, footnoteNumbersById,
                 nativeDefaults, nativeFontMap, emittedNoteTokens: emittedNoteTokens));
             // Inspect emitted content rather than a wrapper's first-run text.
@@ -985,8 +985,9 @@ namespace OfficeIMO.Word.Pdf {
             bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart)) &&
                 !PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults);
             if (needsParagraphMark || pictureNeedsMinimumMark) {
-                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph,
-                    NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
+                PdfCore.PdfTextRun mark = needsParagraphMark
+                    ? CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap)
+                    : CreateNativePictureLineStrut(paragraph, runs, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                 // A nonprinting mark supplies the minimum text ascent without
                 // adding descent to an image-dominated line. Real text and
                 // explicit trailing line breaks retain their ordinary metrics.
