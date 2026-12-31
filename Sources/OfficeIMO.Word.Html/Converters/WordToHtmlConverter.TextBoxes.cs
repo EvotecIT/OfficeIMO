@@ -23,20 +23,22 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
-        /// Whether a run holds text, a tab, a hyphen control or a line break of its own as well as a text box, shape or
-        /// shape group. Its content then goes through the converter's segment path in child order, because the run's
+        /// Whether a run holds text, a tab, a hyphen control or a line break of its own as well as a text box, shape, shape
+        /// group or diagram, or a diagram beside another drawing. Its content then goes through the converter's segment path in child order, because the run's
         /// text includes the box's.
         /// </summary>
         private static bool HasOwnTextBesideDrawing(WordParagraph run, OfficeXmlNode runNode, IReadOnlyList<OfficeXmlNode>? visibleChildren) {
             if (runNode.IsNone) return false;
             IEnumerable<OfficeXmlNode> children = visibleChildren ?? (IEnumerable<OfficeXmlNode>)runNode.Elements();
-            bool hasText = false, hasGraphic = false;
+            bool hasText = false;
+            int graphics = 0;
             foreach (OfficeXmlNode child in children) {
                 if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("br") || child.IsW("cr") ||
                     child.IsW("noBreakHyphen") || child.IsW("softHyphen")) hasText = true;
-                else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) hasGraphic = true;
+                else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) graphics++;
             }
-            return hasText && hasGraphic && (run.GetTextBoxes().Any() || run.EnumerateShapes().Any() || run.IsShapeGroup);
+            bool hasDiagram = graphics > 0 && run.EffectiveRunContentNodes().Any(WordSmartArt.IsDiagram);
+            return hasDiagram && graphics > 1 || hasText && graphics > 0 && (hasDiagram || run.GetTextBoxes().Any() || run.EnumerateShapes().Any() || run.IsShapeGroup);
         }
 
         /// <summary>Whether the run artifact the converter was handed holds this text box.</summary>

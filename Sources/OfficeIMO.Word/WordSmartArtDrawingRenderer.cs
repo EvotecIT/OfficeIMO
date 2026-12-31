@@ -11,8 +11,8 @@ internal static class WordSmartArtDrawingRenderer {
     private const double SmartArtFallbackPadding = 8D;
 
     /// <summary>
-    /// Projects persisted preset geometry when it represents all editable node text, otherwise paints a named approximate layout.
-    /// Persisted painting retains positions and presets, with simplified colors and typography.
+    /// Paints a named approximate layout of the nodes, for a diagram without a current stored drawing.
+    /// <see cref="WordSmartArt.CreateStoredDrawingGroup"/> gives the shapes of one that has it.
     /// </summary>
     internal static OfficeDrawing? CreateDrawing(WordSmartArt smartArt, out string projection, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -22,9 +22,8 @@ internal static class WordSmartArtDrawingRenderer {
             cancellationToken.ThrowIfCancellationRequested();
             texts.Add(smartArt.GetNodeText(index));
         }
-        IReadOnlyList<WordSmartArtPersistedShape> persisted = smartArt.GetPersistedLayoutShapes();
         projection = "unavailable";
-        if (nodeCount == 0 && persisted.Count == 0) return null;
+        if (nodeCount == 0) return null;
 
         bool process = IsHorizontalProcessSmartArt(smartArt);
         bool cycle = IsCycleSmartArt(smartArt);
@@ -37,19 +36,13 @@ internal static class WordSmartArtDrawingRenderer {
         }
         width = Math.Max(cycle || hierarchy ? 160D : 120D, width);
         height = Math.Max(48D, height);
-        var drawing = new OfficeDrawing(width, height);
-        if (HasAllNodeText(persisted, texts) && TryAddSmartArtPersistedLayoutDrawing(persisted, drawing, width, height)) {
-            projection = "persisted";
-            return drawing;
-        }
-        if (nodeCount == 0) return null;
 
         double neededHeight = process ? SmartArtFallbackPadding * 2D + SmartArtFallbackNodeHeight
             : cycle ? 144D : hierarchy ? 112D
             : SmartArtFallbackPadding * 2D + nodeCount * SmartArtFallbackNodeHeight +
                 Math.Max(0, nodeCount - 1) * SmartArtFallbackNodeGap;
         height = Math.Max(height, neededHeight);
-        drawing = new OfficeDrawing(width, height);
+        var drawing = new OfficeDrawing(width, height);
         if (process && TryAddSmartArtHorizontalProcessDrawing(texts, nodeCount, drawing, width, height, SmartArtFallbackNodeHeight))
             projection = "process";
         else if (cycle && TryAddSmartArtCycleDrawing(texts, nodeCount, drawing, width, height, SmartArtFallbackNodeHeight))
@@ -67,18 +60,6 @@ internal static class WordSmartArtDrawingRenderer {
         return drawing;
     }
 
-    private static bool HasAllNodeText(IReadOnlyList<WordSmartArtPersistedShape> shapes, IReadOnlyList<string> texts) {
-        var available = shapes.Where(shape => !string.IsNullOrWhiteSpace(shape.Text))
-            .GroupBy(shape => shape.Text, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        foreach (string text in texts) {
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            if (!available.TryGetValue(text, out int count) || count == 0) return false;
-            available[text] = count - 1;
-        }
-        return true;
-    }
-
     private static bool IsHorizontalProcessSmartArt(WordSmartArt smartArt) =>
         smartArt.LayoutType == WordSmartArtType.BasicProcess || smartArt.LayoutType == WordSmartArtType.ContinuousBlockProcess;
 
@@ -87,86 +68,6 @@ internal static class WordSmartArtDrawingRenderer {
 
     private static bool IsHierarchySmartArt(WordSmartArt smartArt) =>
         smartArt.LayoutType == WordSmartArtType.Hierarchy || smartArt.LayoutType == WordSmartArtType.PictureOrgChart;
-
-    private static bool TryAddSmartArtPersistedLayoutDrawing(IReadOnlyList<WordSmartArtPersistedShape> persistedShapes, OfficeDrawing drawing, double width, double height) {
-        if (persistedShapes.Count == 0) {
-            return false;
-        }
-
-        double minX = persistedShapes.Min(shape => shape.X);
-        double minY = persistedShapes.Min(shape => shape.Y);
-        double maxX = persistedShapes.Max(shape => shape.X + shape.Width);
-        double maxY = persistedShapes.Max(shape => shape.Y + shape.Height);
-        double sourceWidth = maxX - minX;
-        double sourceHeight = maxY - minY;
-        if (sourceWidth <= 0D || sourceHeight <= 0D) {
-            return false;
-        }
-
-        double scaleX = width / sourceWidth;
-        double scaleY = height / sourceHeight;
-        for (int i = 0; i < persistedShapes.Count; i++) {
-            WordSmartArtPersistedShape persistedShape = persistedShapes[i];
-            double left = Math.Max(0D, (persistedShape.X - minX) * scaleX);
-            double top = Math.Max(0D, (persistedShape.Y - minY) * scaleY);
-            // Normalize rounding at the far edge before the strict drawing bounds check.
-            double shapeWidth = Math.Min(Math.Max(1D, persistedShape.Width * scaleX), width - left);
-            double shapeHeight = Math.Min(Math.Max(1D, persistedShape.Height * scaleY), height - top);
-            if (!OfficeShapePresets.TryCreate(persistedShape.PresetName, shapeWidth, shapeHeight, out OfficeShape? drawingShape) || drawingShape == null) {
-                return false;
-            }
-        }
-
-        for (int i = 0; i < persistedShapes.Count; i++) {
-            WordSmartArtPersistedShape persistedShape = persistedShapes[i];
-            double left = Math.Max(0D, (persistedShape.X - minX) * scaleX);
-            double top = Math.Max(0D, (persistedShape.Y - minY) * scaleY);
-            // Normalize rounding at the far edge before the strict drawing bounds check.
-            double shapeWidth = Math.Min(Math.Max(1D, persistedShape.Width * scaleX), width - left);
-            double shapeHeight = Math.Min(Math.Max(1D, persistedShape.Height * scaleY), height - top);
-            OfficeShapePresets.TryCreate(persistedShape.PresetName, shapeWidth, shapeHeight, out OfficeShape? drawingShape);
-            if (drawingShape == null) {
-                continue;
-            }
-
-            ApplyPersistedSmartArtShapeStyle(drawingShape, persistedShape);
-            if (Math.Abs(persistedShape.RotationDegrees) > 0.000001D) {
-                drawingShape.Transform = OfficeTransform.Translate(-shapeWidth / 2D, -shapeHeight / 2D)
-                    .Then(OfficeTransform.RotateDegrees(persistedShape.RotationDegrees))
-                    .Then(OfficeTransform.Translate(shapeWidth / 2D, shapeHeight / 2D));
-            }
-
-            drawing.AddShape(drawingShape, left, top);
-            if (!string.IsNullOrWhiteSpace(persistedShape.Text)) {
-                drawing.AddText(
-                    persistedShape.Text,
-                    left + 4D,
-                    top + 4D,
-                    Math.Max(1D, shapeWidth - 8D),
-                    Math.Max(1D, shapeHeight - 8D),
-                    new OfficeFontInfo("Calibri", Math.Max(7D, Math.Min(10D, shapeHeight * 0.28D)), OfficeFontStyle.Bold),
-                    OfficeColor.White,
-                    OfficeAlignment.Center,
-                    Math.Max(9D, Math.Min(13D, shapeHeight * 0.34D)),
-                    wrapText: true, shrinkToFit: true);
-            }
-        }
-
-        return true;
-    }
-
-    private static void ApplyPersistedSmartArtShapeStyle(OfficeShape shape, WordSmartArtPersistedShape persistedShape) {
-        if (string.Equals(persistedShape.PresetName, "rightArrow", StringComparison.OrdinalIgnoreCase)) {
-            shape.FillColor = OfficeColor.FromRgb(191, 219, 254);
-            shape.StrokeColor = OfficeColor.FromRgb(37, 99, 235);
-            shape.StrokeWidth = 1D;
-            return;
-        }
-
-        shape.FillColor = OfficeColor.FromRgb(37, 99, 235);
-        shape.StrokeColor = OfficeColor.White;
-        shape.StrokeWidth = 1D;
-    }
 
     private static bool TryAddSmartArtHorizontalProcessDrawing(IReadOnlyList<string> texts, int nodeCount, OfficeDrawing drawing, double width, double height, double nodeHeight) {
         double availableWidth = Math.Max(1D, width - (SmartArtFallbackPadding * 2D));

@@ -86,7 +86,7 @@ namespace OfficeIMO.Word.Pdf {
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
                         paragraph => getMarker?.Invoke(paragraph) != null ? null
                             : MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults),
-                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks);
+                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks, nativeFontMap: nativeFontMap);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,

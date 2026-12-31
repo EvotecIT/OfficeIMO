@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
                     failureReason = "The SmartArt cached drawing has no shape tree.";
                     return false;
                 }
-                if (!OfficeSmartArtDrawing.MatchesDiagramText(dataDocument, drawing, tree, out _)) {
+                if (!OfficeSmartArtDrawing.MatchesDiagramText(dataDocument, drawing, tree)) {
                     failureReason = "The SmartArt cached drawing no longer matches the diagram text.";
                     return false;
                 }

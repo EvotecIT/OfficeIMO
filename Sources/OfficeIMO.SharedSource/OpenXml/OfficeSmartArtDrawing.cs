@@ -21,9 +21,18 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The namespace of the stored drawing and of the data model extension that names it.</summary>
         internal const string Namespace = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 
-        private readonly int _markup;
+        private const string WordGroupNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+        private const string WordShapeNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 
-        private OfficeSmartArtDrawing(int markup) => _markup = markup;
+        // The namespaces of groups and shapes. Only Word has two.
+        private readonly int _groups, _shapes;
+        private readonly bool _word;
+
+        private OfficeSmartArtDrawing(int groups, int shapes, bool word = false) {
+            _groups = groups;
+            _shapes = shapes;
+            _word = word;
+        }
 
         /// <summary>Where the diagram is, in EMUs, and how it is turned in 60,000ths of a degree.</summary>
         internal readonly record struct Frame(long X, long Y, long Width, long Height, int Rotation = 0, bool FlipHorizontal = false, bool FlipVertical = false);
@@ -37,18 +46,29 @@ namespace OfficeIMO.OpenXml.Internal {
         /// Builds a group of ordinary shapes from the shape tree of a stored drawing. Its colours are literal, and text
         /// that Office placed apart from its shape is a shape of its own.
         /// </summary>
-        /// <param name="drawing">The stored drawing, which <see cref="MatchesDiagramText"/> has checked against the diagram.</param>
+        /// <param name="drawing">The stored drawing, whose text was checked against the diagram.</param>
         /// <param name="shapeTree">The shape tree <see cref="FindShapeTree"/> found.</param>
-        /// <param name="markup">The namespace of the shapes: PresentationML or the drawings of a worksheet.</param>
+        /// <param name="markup">The namespace of the shapes: PresentationML or the drawings of a worksheet. <see cref="CreateWordGroup"/> writes those of Word.</param>
         /// <param name="name">The name of the diagram.</param>
         /// <param name="frame">The frame of the diagram.</param>
         /// <param name="colorScheme">The colour scheme of the theme.</param>
         /// <param name="colorMap">What the text and background colours stand for, or none.</param>
         internal static OfficeXmlTree CreateGroup(OfficeXmlTree drawing, int shapeTree, int markup, string name, Frame frame,
+            OfficeXmlNode colorScheme, OfficeXmlNode colorMap) =>
+            new OfficeSmartArtDrawing(markup, markup).CreateGroup(drawing, shapeTree, "grpSp", name, frame, colorScheme, colorMap);
+
+        /// <summary>
+        /// Builds the group as <c>wpg:wgp</c>. All text is in rectangles of its own, still as DrawingML in a <c>txBody</c>
+        /// element, which the caller replaces with the paragraphs of a Word text box.
+        /// </summary>
+        internal static OfficeXmlTree CreateWordGroup(OfficeXmlTree drawing, int shapeTree, Frame frame, OfficeXmlNode colorScheme) =>
+            new OfficeSmartArtDrawing(drawing.Namespaces.GetId(WordGroupNamespace), drawing.Namespaces.GetId(WordShapeNamespace), word: true)
+                .CreateGroup(drawing, shapeTree, "wgp", string.Empty, frame, colorScheme, default);
+
+        private OfficeXmlTree CreateGroup(OfficeXmlTree drawing, int shapeTree, string element, string name, Frame frame,
             OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
-            var projection = new OfficeSmartArtDrawing(markup);
             // The group is built in a tree of its own that shares the drawing's names, so copies need no mapping.
-            OfficeXmlTree output = OfficeXmlTree.Create(drawing.Namespaces, markup, "grpSp", 256);
+            OfficeXmlTree output = OfficeXmlTree.Create(drawing.Namespaces, _groups, element, 256);
             uint nextId = 1U;
             int transform = output.CreateElement(D, "xfrm");
             if (frame.Rotation != 0) output.SetAttribute(transform, OfficeXmlNamespaces.None, "rot", Format(frame.Rotation));
@@ -58,9 +78,9 @@ namespace OfficeIMO.OpenXml.Internal {
             AppendPoint(output, transform, "ext", "cx", frame.Width, "cy", frame.Height);
             AppendPoint(output, transform, "chOff", "x", 0L, "y", 0L);
             AppendPoint(output, transform, "chExt", "cx", frame.Width, "cy", frame.Height);
-            projection.FillGroup(output, output.Root, name, ref nextId, transform);
+            FillGroup(output, output.Root, name, ref nextId, transform);
             int count = 0;
-            projection.AppendShapes(output, output.Root, drawing, shapeTree, new Colors(colorScheme, colorMap), ref nextId, ref count);
+            AppendShapes(output, output.Root, drawing, shapeTree, new Colors(colorScheme, colorMap), ref nextId, ref count);
             RemoveFormattingWhitespace(output, output.Root);
             return output;
         }
@@ -133,7 +153,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 } else if (localName == "grpSp") {
                     int properties = FirstChildNamed(drawing, child, "grpSpPr");
                     int transform = properties == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : drawing.FindChild(properties, D, "xfrm");
-                    int nested = output.CreateElement(_markup, "grpSp");
+                    int nested = output.CreateElement(_groups, "grpSp");
                     FillGroup(output, nested, string.Empty, ref nextId,
                         transform == OfficeXmlTree.NoNode ? output.CreateElement(D, "xfrm") : output.ImportElement(drawing, transform));
                     AppendShapes(output, nested, drawing, child, colors, ref nextId, ref count);
@@ -157,30 +177,33 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode shapeTransform = properties == OfficeXmlTree.NoNode
                 ? default
                 : new OfficeXmlNode(drawing, properties).Child(D, "xfrm");
-            // A text transform that only turns the text has the position and size of the shape.
-            bool separateText = text != OfficeXmlTree.NoNode && textTransform != OfficeXmlTree.NoNode && (
+            // A text transform that only turns the text has the position and size of the shape. Word keeps text off the
+            // outline of its own shape, which a diagram does not, so there all text has a rectangle of its own.
+            bool separateText = text != OfficeXmlTree.NoNode && (_word ? ReadVisibleText(drawing, text, false).Trim().Length > 0 : textTransform != OfficeXmlTree.NoNode && (
                 ReadLong(drawing, textTransform, shapeTransform, "off", "x") != (ReadInt64(shapeTransform.Child(D, "off"), "x") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "off", "y") != (ReadInt64(shapeTransform.Child(D, "off"), "y") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "ext", "cx") != (ReadInt64(shapeTransform.Child(D, "ext"), "cx") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "ext", "cy") != (ReadInt64(shapeTransform.Child(D, "ext"), "cy") ?? 0L) ||
-                GetRotation(drawing, textTransform) != (ReadInt32(shapeTransform, "rot") ?? 0));
+                GetRotation(drawing, textTransform) % 21600000 != 0));
             int shape = CreateShape(output, ref nextId);
-            int shapeProperties = output.CreateElement(_markup, "spPr");
+            int shapeProperties = output.CreateElement(_shapes, "spPr");
             ImportChildren(output, shapeProperties, drawing, properties);
             output.Append(shape, shapeProperties);
             if (style != OfficeXmlTree.NoNode) output.Append(shape, CloneStyle(output, drawing, style));
-            if (text != OfficeXmlTree.NoNode && !separateText) output.Append(shape, colors.WithTextColor(output, CloneTextBody(output, drawing, text), drawing, style));
+            if (text != OfficeXmlTree.NoNode && !separateText && !_word) output.Append(shape, colors.WithTextColor(output, CloneTextBody(output, drawing, text), drawing, style));
             output.Append(target, colors.Resolve(output, shape));
             if (!separateText) return;
             // The cached text rectangle (dsp:txXfrm) can differ from the shape, for example for the
             // label area of a chevron. Draw the text in its own unfilled rectangle at that position.
             int rectangle = output.CreateElement(D, "xfrm");
-            int labelRotation = GetRotation(drawing, textTransform);
+            // It turns with the shape, and by its own angle on top of that. A shape turned upside down turns its text around.
+            int labelRotation = (int)(((ReadInt32(shapeTransform, "rot") ?? 0L) + GetRotation(drawing, textTransform)
+                + (shapeTransform.BooleanAttribute("flipV") == true ? 10800000L : 0L)) % 21600000L);
             if (labelRotation != 0) output.SetAttribute(rectangle, OfficeXmlNamespaces.None, "rot", Format(labelRotation));
             AppendPoint(output, rectangle, "off", "x", ReadLong(drawing, textTransform, shapeTransform, "off", "x"), "y", ReadLong(drawing, textTransform, shapeTransform, "off", "y"));
             AppendPoint(output, rectangle, "ext", "cx", ReadLong(drawing, textTransform, shapeTransform, "ext", "cx"), "cy", ReadLong(drawing, textTransform, shapeTransform, "ext", "cy"));
             int label = CreateShape(output, ref nextId);
-            int labelProperties = output.CreateElement(_markup, "spPr");
+            int labelProperties = output.CreateElement(_shapes, "spPr");
             output.Append(labelProperties, rectangle);
             int geometry = output.CreateElement(D, "prstGeom");
             output.SetAttribute(geometry, OfficeXmlNamespaces.None, "prst", "rect");
@@ -192,7 +215,9 @@ namespace OfficeIMO.OpenXml.Internal {
             output.Append(labelProperties, outline);
             output.Append(label, labelProperties);
             if (style != OfficeXmlTree.NoNode) output.Append(label, CloneStyle(output, drawing, style));
-            output.Append(label, colors.WithTextColor(output, CloneTextBody(output, drawing, text), drawing, style));
+            int body = CloneTextBody(output, drawing, text);
+            // Word reads the colour of the diagram's text from more places, so the caller picks it.
+            output.Append(label, _word ? body : colors.WithTextColor(output, body, drawing, style));
             output.Append(target, colors.Resolve(output, label));
         }
 
@@ -277,41 +302,41 @@ namespace OfficeIMO.OpenXml.Internal {
 
         // Fills a detached p:grpSp with its non-visual properties and group properties around a transform.
         private void FillGroup(OfficeXmlTree output, int group, string name, ref uint nextId, int transform) {
-            int nonVisual = output.CreateElement(_markup, "nvGrpSpPr");
-            int drawingProperties = output.CreateElement(_markup, "cNvPr");
+            int nonVisual = _word ? group : output.CreateElement(_groups, "nvGrpSpPr");
+            int drawingProperties = output.CreateElement(_groups, "cNvPr");
             output.SetAttribute(drawingProperties, OfficeXmlNamespaces.None, "id", Format(nextId++));
             output.SetAttribute(drawingProperties, OfficeXmlNamespaces.None, "name", name);
             output.Append(nonVisual, drawingProperties);
-            output.Append(nonVisual, output.CreateElement(_markup, "cNvGrpSpPr"));
-            if (_markup == OfficeXmlNamespaces.PresentationML) output.Append(nonVisual, output.CreateElement(_markup, "nvPr"));
-            output.Append(group, nonVisual);
-            int properties = output.CreateElement(_markup, "grpSpPr");
+            output.Append(nonVisual, output.CreateElement(_groups, "cNvGrpSpPr"));
+            if (_groups == OfficeXmlNamespaces.PresentationML) output.Append(nonVisual, output.CreateElement(_groups, "nvPr"));
+            if (!_word) output.Append(group, nonVisual);
+            int properties = output.CreateElement(_groups, "grpSpPr");
             output.Append(properties, transform);
             output.Append(group, properties);
         }
 
         private int CreateShape(OfficeXmlTree output, ref uint nextId) {
-            int shape = output.CreateElement(_markup, "sp");
-            int nonVisual = output.CreateElement(_markup, "nvSpPr");
-            int drawingProperties = output.CreateElement(_markup, "cNvPr");
+            int shape = output.CreateElement(_shapes, _word ? "wsp" : "sp");
+            int nonVisual = _word ? shape : output.CreateElement(_shapes, "nvSpPr");
+            int drawingProperties = output.CreateElement(_shapes, "cNvPr");
             output.SetAttribute(drawingProperties, OfficeXmlNamespaces.None, "id", Format(nextId));
             output.SetAttribute(drawingProperties, OfficeXmlNamespaces.None, "name", "SmartArt shape " + Format(nextId++));
             output.Append(nonVisual, drawingProperties);
-            output.Append(nonVisual, output.CreateElement(_markup, "cNvSpPr"));
-            if (_markup == OfficeXmlNamespaces.PresentationML) output.Append(nonVisual, output.CreateElement(_markup, "nvPr"));
-            output.Append(shape, nonVisual);
+            output.Append(nonVisual, output.CreateElement(_shapes, "cNvSpPr"));
+            if (_shapes == OfficeXmlNamespaces.PresentationML) output.Append(nonVisual, output.CreateElement(_shapes, "nvPr"));
+            if (!_word) output.Append(shape, nonVisual);
             return shape;
         }
 
         private int CloneStyle(OfficeXmlTree output, OfficeXmlTree drawing, int style) {
-            int clone = output.CreateElement(_markup, "style");
+            int clone = output.CreateElement(_shapes, "style");
             ImportChildren(output, clone, drawing, style);
             return clone;
         }
 
         /// <summary>Clones a cached text body, keeping text that a CDATA section splits within one a:t element.</summary>
         private int CloneTextBody(OfficeXmlTree output, OfficeXmlTree drawing, int source) {
-            int body = output.CreateElement(_markup, "txBody");
+            int body = output.CreateElement(_shapes, "txBody");
             ImportChildren(output, body, drawing, source);
             List<int> sourceTexts = Descendants(drawing, source).Where(node => IsDrawingText(drawing, node)).ToList();
             List<int> clonedTexts = Descendants(output, body).Where(node => IsDrawingText(output, node)).ToList();
@@ -381,11 +406,11 @@ namespace OfficeIMO.OpenXml.Internal {
             element.Attribute(localName) is { } value ? XmlConvert.ToInt32(value) : null;
 
         private static int GetRotation(OfficeXmlTree tree, int transform) =>
-            int.TryParse(tree.GetAttribute(transform, OfficeXmlNamespaces.None, "rot"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rotation)
+            transform != OfficeXmlTree.NoNode && int.TryParse(tree.GetAttribute(transform, OfficeXmlNamespaces.None, "rot"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rotation)
                 ? rotation : 0;
 
         private static long ReadLong(OfficeXmlTree tree, int transform, OfficeXmlNode inherited, string child, string attribute) {
-            int element = FirstChildNamed(tree, transform, child);
+            int element = transform == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : FirstChildNamed(tree, transform, child);
             string? value = element == OfficeXmlTree.NoNode ? inherited.Child(D, child).Attribute(attribute)
                 : tree.GetAttribute(element, OfficeXmlNamespaces.None, attribute);
             return long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long result)
@@ -393,19 +418,40 @@ namespace OfficeIMO.OpenXml.Internal {
                 : throw new InvalidDataException("The SmartArt cached text rectangle is incomplete.");
         }
 
-        // Cached shapes reference presentation points, which map back to source nodes.
-        // Comparing a bag of words loses node placement and significant whitespace.
+        /// <summary>
+        /// Whether every shape says what the nodes it presents say now, and every node with text is in a shape. A diagram
+        /// edited since it was drawn differs. Comparing a bag of words would lose the places of the nodes.
+        /// </summary>
+        internal static bool MatchesDiagramText(XDocument dataDocument, OfficeXmlTree drawing, int tree) =>
+            MatchesDiagramText(dataDocument, drawing, tree, out _, singleNodes: false, changes: null);
+
+        /// <summary>
+        /// Whether every node with text has a shape, although <paramref name="changes"/> says which shapes show an older text.
+        /// The lines of the new texts are the paragraphs of the nodes.
+        /// </summary>
+        internal static bool HasShapesForDiagramText(XDocument dataDocument, OfficeXmlTree drawing, int tree, out List<(int Shape, string Text)> changes) =>
+            MatchesDiagramText(dataDocument, drawing, tree, out _, singleNodes: false, changes = new List<(int, string)>());
+
+        /// <summary>
+        /// Whether the text is current and every shape presents one node, which <paramref name="associations"/> gives for
+        /// the points that present it. Text can then be written to the shapes.
+        /// </summary>
         internal static bool MatchesDiagramText(XDocument dataDocument, OfficeXmlTree drawing, int tree,
-            out Dictionary<string, string> associations) {
+            out Dictionary<string, string> associations) =>
+            MatchesDiagramText(dataDocument, drawing, tree, out associations, singleNodes: true, changes: null);
+
+        private static bool MatchesDiagramText(XDocument dataDocument, OfficeXmlTree drawing, int tree,
+            out Dictionary<string, string> associations, bool singleNodes, List<(int Shape, string Text)>? changes) {
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             var nodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var connected = new Dictionary<string, List<(int Order, string Node)>>(StringComparer.OrdinalIgnoreCase);
             associations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement point in dataDocument.Descendants(dgm + "pt")) {
                 string? id = (string?)point.Attribute("modelId");
                 if (string.IsNullOrEmpty(id)) return false;
                 string type = (string?)point.Attribute("type") ?? "node";
-                if (type == "node") {
+                if (type is "node" or "asst") {
                     if (nodes.ContainsKey(id!)) return false;
                     nodes.Add(id!, ReadVisibleText(point.Element(dgm + "t"), a));
                 } else if (type == "pres") {
@@ -413,36 +459,69 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (!string.IsNullOrEmpty(source)) associations[id!] = source!;
                 }
             }
-            // Some producers express the association through presOf connections.
+            // The connections name the nodes a point presents, one below the other. Some producers write only them.
             foreach (XElement connection in dataDocument.Descendants(dgm + "cxn")
                 .Where(item => (string?)item.Attribute("type") == "presOf")) {
                 string? source = (string?)connection.Attribute("srcId");
                 string? target = (string?)connection.Attribute("destId");
                 if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(target)) return false;
-                if (associations.TryGetValue(target!, out string? previous) &&
+                if (associations.TryGetValue(target!, out string? previous) && singleNodes &&
                     !string.Equals(previous, source, StringComparison.OrdinalIgnoreCase)) return false;
                 associations[target!] = source!;
+                if (!connected.TryGetValue(target!, out var sources)) connected.Add(target!, sources = new List<(int, string)>());
+                int.TryParse((string?)connection.Attribute("destOrd"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int order);
+                sources.Add((order, source!));
             }
-            var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var missing = new HashSet<string>(nodes.Where(node => ComparableText(node.Value).Length > 0).Select(node => node.Key), StringComparer.OrdinalIgnoreCase);
+            var empty = new List<(int Shape, string[] Nodes)>();
             foreach (int shape in Descendants(drawing, tree)) {
-                if (drawing.LocalNameOf(shape) != "sp") continue;
+                if (drawing.LocalNameOf(shape) != "sp" || IsInExtension(drawing, shape, tree)) continue;
                 int body = FirstChildNamed(drawing, shape, "txBody");
-                string text = body == OfficeXmlTree.NoNode ? string.Empty : ReadVisibleText(drawing, body);
-                string? id = drawing.GetAttribute(shape, OfficeXmlNamespaces.None, "modelId");
-                if (id != null && associations.TryGetValue(id, out string? source)) id = source;
-                if (id != null && nodes.TryGetValue(id, out string? expected)) {
-                    if (!string.Equals(expected, text, StringComparison.Ordinal)) return false;
-                    covered.Add(id);
-                } else if (text.Length != 0) return false;
+                string text = body == OfficeXmlTree.NoNode ? string.Empty : ReadVisibleText(drawing, body, false);
+                string id = drawing.GetAttribute(shape, OfficeXmlNamespaces.None, "modelId") ?? string.Empty;
+                string[] presented = nodes.ContainsKey(id) ? new[] { id }
+                    : connected.TryGetValue(id, out var sources) ? sources.OrderBy(source => source.Order).Select(source => source.Node).Where(nodes.ContainsKey).ToArray()
+                    : associations.TryGetValue(id, out string? associated) && nodes.ContainsKey(associated) ? new[] { associated } : Array.Empty<string>();
+                // A shape without text, such as the background of a node, says nothing about the node.
+                if (ComparableText(text).Length == 0) {
+                    if (body != OfficeXmlTree.NoNode) empty.Add((shape, presented));
+                    continue;
+                }
+                string expected = ComparableText(string.Join("\n", presented.Select(node => nodes[node])));
+                // The data may have been read with or without the runs that hold only spaces.
+                if (expected != ComparableText(text) && expected != ComparableText(ReadVisibleText(drawing, body, true))) {
+                    // Text of no node is of one that is gone, and its shape with it.
+                    if (changes == null || presented.Length == 0) return false;
+                    changes.Add((shape, string.Join("\n", presented.Select(node => nodes[node]))));
+                }
+                missing.ExceptWith(presented);
             }
-            return nodes.All(node => node.Value.Length == 0 || covered.Contains(node.Key));
+            // The nodes had no text when the drawing was made.
+            foreach ((int shape, string[] presented) in empty) {
+                if (changes == null || !presented.Any(missing.Contains)) continue;
+                changes.Add((shape, string.Join("\n", presented.Select(node => nodes[node]))));
+                missing.ExceptWith(presented);
+            }
+            return missing.Count == 0;
         }
+
+        // Shapes in an extension list are not part of the drawing.
+        private static bool IsInExtension(OfficeXmlTree drawing, int shape, int tree) {
+            for (int parent = drawing.ParentOf(shape); parent != tree && parent != OfficeXmlTree.NoNode; parent = drawing.ParentOf(parent)) {
+                if (drawing.LocalNameOf(parent) != "grpSp") return true;
+            }
+            return false;
+        }
+
+        // The drawing can end its lines elsewhere than the nodes do, with or without the space there. Every other space counts.
+        private static string ComparableText(string text) =>
+            string.Join(" ", text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0));
 
         /// <summary>
         ///     Reads cached-drawing text from the drawing tree with the same result as
         ///     <see cref="ReadVisibleText(XElement?, XNamespace)" /> over a parsed copy, without serializing the shape.
         /// </summary>
-        private static string ReadVisibleText(OfficeXmlTree drawing, int body) {
+        private static string ReadVisibleText(OfficeXmlTree drawing, int body, bool keepsSpaces) {
             var text = new System.Text.StringBuilder();
             bool firstParagraph = true;
             for (int paragraph = drawing.FirstChildOf(body); paragraph != OfficeXmlTree.NoNode; paragraph = drawing.NextSiblingOf(paragraph)) {
@@ -454,7 +533,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     switch (drawing.LocalNameOf(item)) {
                         case "br": text.Append('\n'); break;
                         case "tab": text.Append('\t'); break;
-                        case "t": text.Append(ParsedTextValue(drawing, item)); break;
+                        case "t": text.Append(keepsSpaces ? drawing.GetInnerText(item) : ParsedTextValue(drawing, item)); break;
                     }
                 }
             }
