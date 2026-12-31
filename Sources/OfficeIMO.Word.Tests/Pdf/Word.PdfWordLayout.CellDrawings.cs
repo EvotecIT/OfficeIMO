@@ -117,7 +117,7 @@ public sealed partial class WordPdfWordLayoutTests {
     // Headers and footers place the boxes of their cells as the body does, with the number of the page they are on.
     [Fact]
     public void SaveAsPdf_CellBoxesOfHeadersAndFootersStandAsInTheBody() {
-        const string field = "<w:p><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>";
+        const string field = "<w:p><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>";
         string Rows(string wrap) => Table(400D, Row(Cell(200D, Paragraph("SIDE", 240)) + Cell(200D, Paragraph("TEXT", 240,
             AnchoredShape(1, 0, 40D, "339382", Paragraph("BOX", 240) + field, "t").Replace(Emus(200D).ToString(), Emus(80D).ToString())
                 .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(80D), "relativeFrom=\"column\"><wp:posOffset>" + Emus(10D))
