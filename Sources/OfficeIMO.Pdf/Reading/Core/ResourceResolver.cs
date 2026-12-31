@@ -2207,7 +2207,7 @@ internal static partial class ResourceResolver {
                 outputChannels,
                 maxDecodedStreamBytes,
                 out _,
-                out int scanlineBytes)) {
+                out _)) {
             return false;
         }
 
@@ -2227,41 +2227,41 @@ internal static partial class ResourceResolver {
             return false;
         }
 
-        byte[] scanlines = new byte[scanlineBytes];
         PdfImageColorConversionBuffer? colorComponents = colorNormalization.RequiresColorConversion
             ? colorNormalization.CreateConversionBuffer()
             : null;
-        for (int row = 0; row < height; row++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int outputRow = row * (1 + outputRowLength);
-            int sourceRow = row * sourceRowLength;
-            scanlines[outputRow] = 0;
-            if (colorNormalization.RequiresColorConversion) {
-                for (int pixel = 0; pixel < width; pixel++) {
-                    int sourcePixel = sourceRow + pixel * sourceColorCount;
-                    int targetPixel = outputRow + 1 + pixel * outputChannels;
-                    if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out OfficeColor color)) return false;
-                    scanlines[targetPixel] = color.R;
-                    scanlines[targetPixel + 1] = color.G;
-                    scanlines[targetPixel + 2] = color.B;
-                    if (outputChannels == 4) scanlines[targetPixel + 3] = color.A;
+        bool converted = true;
+        // The rows go straight into the uncompressed file, so a large picture is not held twice.
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(width, height, bitsPerComponent, pngColorType, null, (scanlines, start) => {
+            for (int row = 0; row < height; row++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int outputRow = start + row * (1 + outputRowLength);
+                int sourceRow = row * sourceRowLength;
+                scanlines[outputRow] = 0;
+                if (colorNormalization.RequiresColorConversion) {
+                    for (int pixel = 0; pixel < width; pixel++) {
+                        int sourcePixel = sourceRow + pixel * sourceColorCount;
+                        int targetPixel = outputRow + 1 + pixel * outputChannels;
+                        if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out OfficeColor color)) {
+                            converted = false;
+                            return;
+                        }
+                        scanlines[targetPixel] = color.R;
+                        scanlines[targetPixel + 1] = color.G;
+                        scanlines[targetPixel + 2] = color.B;
+                        if (outputChannels == 4) scanlines[targetPixel + 3] = color.A;
+                    }
+                } else if (sourceColorCount == 4) {
+                    CopyDeviceCmykRowAsRgb(pixels, sourceRow, scanlines, outputRow + 1, width, decodeTransform);
+                } else if (decodeTransform is not null) {
+                    CopyDecodedColorRow(pixels, sourceRow, scanlines, outputRow + 1, width, sourceColorCount, decodeTransform);
+                } else {
+                    Buffer.BlockCopy(pixels, sourceRow, scanlines, outputRow + 1, outputRowLength);
                 }
-            } else if (sourceColorCount == 4) {
-                CopyDeviceCmykRowAsRgb(pixels, sourceRow, scanlines, outputRow + 1, width, decodeTransform);
-            } else if (decodeTransform is not null) {
-                CopyDecodedColorRow(pixels, sourceRow, scanlines, outputRow + 1, width, sourceColorCount, decodeTransform);
-            } else {
-                Buffer.BlockCopy(pixels, sourceRow, scanlines, outputRow + 1, outputRowLength);
             }
-        }
-
-        pngBytes = OfficePngWriter.EncodeScanlines(
-            width,
-            height,
-            bitsPerComponent,
-            pngColorType,
-            scanlines,
-            OfficePngCompression.Stored);
+        });
+        if (!converted) return false;
+        pngBytes = png;
         return true;
     }
 
