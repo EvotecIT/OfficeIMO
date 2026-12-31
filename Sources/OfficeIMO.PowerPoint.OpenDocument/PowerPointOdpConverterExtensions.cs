@@ -80,6 +80,7 @@ public static partial class PowerPointOdpConverterExtensions {
         var textState = new PowerPointToOdpTextConversionState { SlideNames = targetSlideNames };
         void Finish(PowerPointShape shape, OdpShape converted, bool hidden, bool formatted = true) {
             if (formatted) CopyShapeAppearance(shape, converted, effective);
+            if (CanTurnOdpShape(shape)) TurnOdpShape(converted, shape.Rotation ?? 0D);
             if (hidden || shape.Hidden) converted.Hidden = true;
             string? description = shape.AltText;
             if (shape is PowerPointChart && converted is OdpImage) {
@@ -184,7 +185,9 @@ public static partial class PowerPointOdpConverterExtensions {
                         if (effective.IncludeBasicFormatting) {
                             cellFill = PowerPointSlideImageRenderer.FindTableCellFillColorForExport(table, cell, row, column, tableStyle);
                             OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column, tableStyle);
-                            targetCell.SetAppearance(cellFill, new[] { borders.Left, borders.Top, borders.Right, borders.Bottom }, cellStyles);
+                            // A cell that says nothing takes the look that the program gives new tables.
+                            targetCell.SetAppearance(cellFill ?? OfficeColor.Transparent, new[] { borders.Left, borders.Top, borders.Right, borders.Bottom }, cellStyles,
+                                new[] { cell.PaddingLeft, cell.PaddingTop, cell.PaddingRight, cell.PaddingBottom });
                         }
                         CopyPowerPointTableCellToOdp(cell, targetCell, effective, textState,
                             (run, _) => PowerPointSlideImageRenderer.FindTableCellTextColorForExport(table, run, row, column, tableStyle) is { } color &&
@@ -202,7 +205,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         converted = targetSlide.AddLine(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, autoShape.Name);
                     } else {
                         converted = targetSlide.AddRectangle(bounds, autoShape.Name);
-                        if (autoShape.ShapeType != OfficePresetShapeType.Rectangle) transformedShapes++;
+                        if (!TryWriteOdpPath(autoShape, converted) && autoShape.ShapeType != OfficePresetShapeType.Rectangle) transformedShapes++;
                     }
                     Finish(autoShape, converted, hidden);
                     autoShapes++;
@@ -215,7 +218,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedShapes++;
                 }
                 if (!effective.IncludeBasicFormatting && HasBasicFormatting(shape)) skippedBasicFormatting++;
-                if (shape.Rotation.HasValue || shape.HorizontalFlip.HasValue || shape.VerticalFlip.HasValue) transformedShapes++;
+                if (shape.Rotation is not (null or 0D) && !CanTurnOdpShape(shape) || shape.HorizontalFlip == true || shape.VerticalFlip == true) transformedShapes++;
             }
         }
 
@@ -924,10 +927,15 @@ public static partial class PowerPointOdpConverterExtensions {
         if (!options.IncludeBasicFormatting) return;
         // Viewers fill and outline a shape that names neither, so a shape without them says so.
         bool drawn = target is not (OdpImage or OdpTable);
-        if ((source.ResolveFillColorForExport() ?? source.ResolveGradientFillColorForExport()) is { } fill) target.FillColor = ParseColor(fill.ToRgbHex());
-        else if (drawn && target is not OdpLine) target.FillColor = null;
-        if ((source.ResolveOutlineColorForExport() ?? source.ResolveGradientOutlineColorForExport()) is { } outline) target.StrokeColor = ParseColor(outline.ToRgbHex());
-        else if (drawn) target.StrokeColor = null;
+        double fillOpacity = source.FillOpacity ?? 1D, strokeOpacity = source.StrokeOpacity ?? 1D;
+        if (fillOpacity > 0D && (source.ResolveFillColorForExport() ?? source.ResolveGradientFillColorForExport()) is { } fill) {
+            target.FillColor = ParseColor(fill.ToRgbHex());
+            if (fillOpacity < 1D) target.FillOpacity = fillOpacity;
+        } else if (drawn && target is not OdpLine) target.FillColor = null;
+        if (strokeOpacity > 0D && (source.ResolveOutlineColorForExport() ?? source.ResolveGradientOutlineColorForExport()) is { } outline) {
+            target.StrokeColor = ParseColor(outline.ToRgbHex());
+            if (strokeOpacity < 1D) target.StrokeOpacity = strokeOpacity;
+        } else if (drawn) target.StrokeColor = null;
         if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
         if (source is PowerPointTextBox textBox) CopyTextPlacement(textBox, target);
     }

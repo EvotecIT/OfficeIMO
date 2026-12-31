@@ -52,6 +52,24 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode lineBreak in breaks) change(lineBreak.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "rPr"));
         }
 
+        /// <summary>Sets the size of the end marks of the paragraphs directly below <paramref name="body"/>.</summary>
+        internal static void SetParagraphMarkSize(OfficeXmlNode body, int? size) {
+            foreach (OfficeXmlNode paragraph in body.Children(OfficeXmlNamespaces.DrawingML, "p").ToList()) SetMarkSize(paragraph, size);
+        }
+
+        /// <summary>
+        /// Sets the size of a paragraph's end mark. PowerPoint drops runs without text, so the mark alone gives an empty
+        /// paragraph its height. A paragraph with text only follows with a mark that it has already.
+        /// </summary>
+        internal static void SetMarkSize(OfficeXmlNode paragraph, int? size) {
+            OfficeXmlNode mark = paragraph.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr");
+            if (mark.IsNone) {
+                if (size == null || paragraph.Descendants(OfficeXmlNamespaces.DrawingML, "t").Any(text => text.InnerText.Length > 0)) return;
+                mark = paragraph.Append(paragraph.CreateElement(OfficeXmlNamespaces.DrawingML, "endParaRPr"));
+            }
+            mark.SetInt32Attribute("sz", size);
+        }
+
         private static void Collect(OfficeXmlNode element, List<OfficeXmlNode> runs, List<OfficeXmlNode> breaks) {
             foreach (OfficeXmlNode child in element.Children()) {
                 if (child.Is(OfficeXmlNamespaces.DrawingML, "r")) runs.Add(child);

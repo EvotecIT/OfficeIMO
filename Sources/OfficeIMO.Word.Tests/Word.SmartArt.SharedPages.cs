@@ -374,6 +374,26 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.Equal(size, Assert.Single(page.GetWords(), word => word.Text == "Node0").Letters[0].PointSize, 1);
     }
 
+    // Versions up to 4.1 wrote definitions without an algorithm, by which Word draws all items over each other.
+    [Theory]
+    [InlineData(WordSmartArtType.Cycle)]
+    [InlineData(WordSmartArtType.ContinuousBlockProcess)]
+    public void DiagramOfAnOlderVersionGetsTheCurrentLayoutWhenItIsEdited(object typeValue) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = document.AddParagraph().AddSmartArt((WordSmartArtType)typeValue);
+        SetNodeLabels(smartArt);
+        var layout = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout"));
+        System.Xml.Linq.XDocument definition = WordPackageXml.XDocument(layout), current = new(definition);
+        System.Xml.Linq.XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+        System.Xml.Linq.Extensions.Remove(definition.Descendants(dgm + "alg"));
+        definition.Descendants(dgm + "cat").Single().SetAttributeValue("pri", "1000");
+        WordPackageXml.Replace(layout, Encoding.UTF8.GetBytes(definition.ToString()));
+        Assert.Contains(document.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "native-smart-art-layout-approximated");
+
+        smartArt.SetNodeText(0, "Edited");
+        Assert.True(System.Xml.Linq.XNode.DeepEquals(current.Root, WordPackageXml.XDocument(layout).Root));
+    }
+
     // A diagram in a line of text is one drawing, whose text has no letter spacing.
     [Fact]
     public void StoredDiagramInALineOfTextReportsLetterSpacingOnce() {
@@ -457,6 +477,29 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.DoesNotContain(page.Operations, operation => operation is UglyToad.PdfPig.Graphics.Operations.PathConstruction.AppendRectangle { Height: > 9.9 and < 10.1 });
     }
 
+    // Text of a diagram that is one drawing keeps lines that are far apart. Lines beyond the room of a drawing are reported.
+    [Theory]
+    [InlineData(300, 1, false)]
+    [InlineData(300, 8, false)]
+    [InlineData(1500, 8, true)]
+    public void StoredDiagramDrawnAsOneObjectKeepsDistantLines(int spacing, int lines, bool cut) {
+        using WordDocument document = WordDocument.Create();
+        document.Sections[0].ColumnCount = 2;
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        string distance = $"<a:pPr><a:lnSpc><a:spcPts val=\"{spacing * 100}\"/></a:lnSpc></a:pPr>";
+        string[] labels = Enumerable.Range(0, lines).Select(index => "L" + index).ToArray();
+        smartArt.SetNodeText(0, string.Join(" ", labels));
+        Assert.True(ReplaceInDiagram(document, "<a:p><a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p>",
+            string.Concat(labels.Select(label => $"<a:p>{distance}<a:r><a:rPr sz=\"1200\"/><a:t>{label}</a:t></a:r></a:p>"))));
+
+        var conversion = document.ConvertToPdfWithEvidence();
+
+        Assert.Equal(cut, conversion.Warnings.Any(warning => warning.Code == "native-smart-art-persisted-layout"));
+        string content = string.Concat(PdfReadDocument.Open(conversion.ToBytes()).Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
+        Assert.Contains("L0", content, StringComparison.Ordinal);
+        Assert.Equal(!cut, content.Contains("L" + (lines - 1), StringComparison.Ordinal));
+    }
+
     // A scaled or skewed shadow is reported for a diagram that is drawn from its stored drawing, also when a label was edited since.
     [Theory]
     [InlineData("", false, false)]
@@ -494,6 +537,41 @@ public sealed class WordSmartArtSharedPageTests {
         smartArt.SetNodeText(1, second);
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void DiagramLaidOutByItsDefinitionGivesEveryLabelItsOwnColor() {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        const string Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, Relationships + "diagramLayout")), Encoding.UTF8.GetBytes(
+            $"<dgm:layoutDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\" styleLbl=\"node1\">" +
+            "<dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"desOrSelf\" ptType=\"node\"/><dgm:constrLst><dgm:constr type=\"primFontSz\" val=\"10\"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>"));
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, Relationships + "diagramColors")), Encoding.UTF8.GetBytes(
+            $"<dgm:colorsDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" {DiagramNamespaces}><dgm:styleLbl name=\"node1\"><dgm:txFillClrLst meth=\"repeat\"><a:srgbClr val=\"FF0000\"/><a:srgbClr val=\"0000FF\"/></dgm:txFillClrLst></dgm:styleLbl></dgm:colorsDef>"));
+        smartArt.SetNodeText(0, "One");
+        smartArt.SetNodeText(1, "Two");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes());
+        (double, double, double) ColorOf(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).Letters[0].Color.ToRGBValues();
+        Assert.Equal((1D, 0D, 0D), ColorOf("One"));
+        Assert.Equal((0D, 0D, 1D), ColorOf("Two"));
+    }
+
+    [Fact]
+    public void EditedDiagramWithAnUnreadableLayoutKeepsItsStoredShapes() {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        var layout = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout"));
+        WordPackageXml.Replace(layout, Encoding.UTF8.GetBytes("<dgm:layoutDef"));
+
+        smartArt.SetNodeText(0, "Edited");
+
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-persisted-layout");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Edited", pdf.GetPage(1).Text, StringComparison.Ordinal);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D));
     }
 
     // The stored drawing can end its lines elsewhere than the node does. Any other space tells an edited label from the stored one.
@@ -671,9 +749,9 @@ public sealed class WordSmartArtSharedPageTests {
     [InlineData(true, WordSmartArtType.BasicProcess, "native-smart-art-layout-approximated")]
     [InlineData(false, WordSmartArtType.CustomSmartArt1, "native-smart-art-persisted-layout")]
     [InlineData(true, WordSmartArtType.CustomSmartArt1, "native-smart-art-persisted-layout")]
-    [InlineData(false, WordSmartArtType.CustomSmartArt2, "native-smart-art-persisted-layout")]
-    [InlineData(true, WordSmartArtType.CustomSmartArt2, "native-smart-art-persisted-layout")]
-    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, object typeValue, string warningCode) {
+    [InlineData(false, WordSmartArtType.CustomSmartArt2, null)]
+    [InlineData(true, WordSmartArtType.CustomSmartArt2, null)]
+    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, object typeValue, string? warningCode) {
         var type = (WordSmartArtType)typeValue;
         using WordDocument document = WordDocument.Create();
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
@@ -692,7 +770,9 @@ public sealed class WordSmartArtSharedPageTests {
         using WordDocument reopened = WordDocument.Load(new System.IO.MemoryStream(document.ToBytes()));
         var conversion = reopened.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-header-footer-smart-art-unsupported");
-        Assert.Contains(conversion.Warnings, warning => warning.Code == warningCode);
+        // The second design has a layout definition by which its new labels are laid out.
+        Assert.Equal(warningCode == null ? Array.Empty<string>() : new[] { warningCode },
+            conversion.Warnings.Select(warning => warning.Code).Where(code => code.StartsWith("native-smart-art", StringComparison.Ordinal)).Distinct());
         var read = PdfReadDocument.Open(conversion.ToBytes());
         Assert.Equal(2, read.Pages.Count);
         Assert.All(read.Pages, page => {

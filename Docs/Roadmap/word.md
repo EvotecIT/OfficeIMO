@@ -26,6 +26,7 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Footnotes in more layouts**: Support footnotes in columns, references in headers, footers, floating tables and rotated or repeated header cells, and continuation on narrower pages.
 - **Footnote details**: Match Word for page-based numbering, merged-row cases, wider separator styles and superscript metrics.
 - **Fields and SmartArt**: Compare dynamic fields, SmartArt without a stored drawing, and combined pagination settings with Word-produced pages, and fix the differences.
+- **Created SmartArt**: Draw the diagrams that OfficeIMO creates in PDF, page images and HTML by their layout definition, as Word does, instead of in the approximate layout with small labels.
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.
 
