@@ -12,8 +12,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 ## Page layout in PDF
 
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
-- **Equations**: Typeset equations in headers, footers, notes and hyperlinks, which are written as linear text today, and break equations whose brackets are wider than the line.
-- **Page borders**: Draw art and compound page borders, which are plain lines today.
 - **Balanced columns beside pictures**: Count wrapped pictures that stand over a later column when balancing the text of a section. The last column can be longer than the others today.
 - **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out, but does not balance their text at the end of a section as Word does.
 - **Text boxes between words**: Keep a text box between the words of a body paragraph on its line. The line breaks around it today, and the box is [reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports).

@@ -183,7 +183,7 @@ namespace OfficeIMO.Word.Pdf {
             string message = count.ToString(CultureInfo.InvariantCulture) +
                 " equation(s) are written as linear text (for example x^(2) and (a)/(b))" + (nativeFontMap.MathFonts == null
                     ? " because no math font, such as Cambria Math or STIX Two Math, is available to the export."
-                    : ": equations in headers, footers, notes and links, those with shown revisions, those with very large matrices and those whose characters the math font lacks are not typeset.");
+                    : ": equations beside text boxes, those with shown revisions, those with very large matrices and those whose characters the math font lacks are not typeset.");
             AddNativeExportWarning(options, "native-equation-linear-text", "equations", message);
         }
 

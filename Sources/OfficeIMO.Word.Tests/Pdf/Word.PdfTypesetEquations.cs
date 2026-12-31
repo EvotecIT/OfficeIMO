@@ -177,6 +177,44 @@ public partial class Word {
         Assert.All(inline, line => Assert.InRange(line.Left, 71D, 74D));
     }
 
+    // Word breaks a bracket with one content at the operators in it, and an operator outside the brackets comes first.
+    [Fact]
+    public void SaveAsPdf_BreaksAnEquationInsideABracketThatIsWiderThanTheLine() {
+        string Sum(int count) => "<m:r><m:t>" + string.Join("+", Enumerable.Repeat("abcdefgh", count)) + "</m:t></m:r>";
+        string Bracket(string content) => "<m:d><m:e>" + content + "</m:e></m:d>";
+        string Display(string content) => "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath>" + content + "</m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? wide = EquationLines(Display("<m:r><m:t>y=</m:t></m:r>" + Bracket(Sum(16))));
+        if (wide == null) return;
+        Assert.True(wide.Count > 1);
+        Assert.StartsWith("y=(abcdefgh+", wide[0].Text, StringComparison.Ordinal);
+        Assert.All(wide.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+        Assert.EndsWith(")", wide[wide.Count - 1].Text, StringComparison.Ordinal);
+
+        List<(double Left, double Baseline, string Text)> outside = EquationLines(Display(Bracket(Sum(5)) + "<m:r><m:t>+</m:t></m:r>" + Bracket(Sum(5))))!;
+        Assert.Equal(2, outside.Count);
+        Assert.StartsWith("+(", outside[1].Text, StringComparison.Ordinal);
+    }
+
+    // Word lets these run off the page. The PDF keeps every argument on it, at full size.
+    [Fact]
+    public void SaveAsPdf_KeepsTheArgumentsOfAWideFunctionOnThePage() {
+        string arguments = string.Concat(Enumerable.Range(1, 60).Select(index => "<m:e><m:r><m:t>w" + index + "</m:t></m:r></m:e>"));
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><m:oMathPara><m:oMath><m:d><m:dPr><m:sepChr m:val=\",\"/></m:dPr>" + arguments + "</m:d></m:oMath></m:oMathPara></w:p>");
+        if (lines == null) return;
+        Assert.True(lines.Count > 1);
+        Assert.Contains("w60)", string.Concat(lines.Select(line => line.Text)), StringComparison.Ordinal);
+        Assert.True(lines[0].Baseline - lines[1].Baseline > 11D);
+    }
+
+    // The stops of a paragraph are no tabs in its text.
+    [Fact]
+    public void SaveAsPdf_KeepsTheTextBeforeATabInPlaceBesideAnEquation() {
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><w:pPr><w:tabs><w:tab w:val=\"center\" w:pos=\"4500\"/></w:tabs></w:pPr>" +
+            "<w:r><w:t>Left</w:t></w:r><w:r><w:tab/></w:r>" + TypesetFraction + "</w:p>");
+        if (lines == null) return;
+        Assert.InRange(lines.Min(line => line.Left), 71D, 74D);
+    }
+
     [Fact]
     public void SaveAsPdf_BreaksALongEquationInATableCellAtTheCellWidth() {
         string paragraph = "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath><m:r><m:t>y=" +

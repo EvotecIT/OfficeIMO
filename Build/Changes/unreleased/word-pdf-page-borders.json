@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws compound, wavy, 3-D and shadowed page borders and the plain geometric art borders. Art borders made of pictures stay a thin line, and the warning names them."
+}

@@ -106,17 +106,21 @@ they all fit.
 Equations are set as mathematics, inline on the baseline of their line or as
 display equations. Their text can be extracted, with variables as mathematical
 italic characters, and tagged output gives each one alternative text. Long
-equations wrap where Word wraps them. Each part keeps its own color.
+equations wrap where Word wraps them, also inside brackets that are wider than
+the line. Each part keeps its own color. Equations in headers, footers, notes
+and hyperlinks are set the same way. Word lets some equations run past the edge
+of the page, such as a long list of arguments or a wide root. The PDF breaks or
+shrinks those, so that they stay readable.
 
 Typesetting needs an installed math font: the one the document names, when the
 resource policy allows document fonts, or another such as Cambria Math or STIX
 Two Math. Without one, or with a policy that uses no installed fonts such as
 `PdfResourcePolicy.CreatePortableDeterministic()`, equations are written as
-linear text such as `x=(-b±sqrt(b^(2)-4ac))/(2a)`. Equations in headers,
-footers, notes, hyperlinks and shown revisions are always written that way, and
-so are equations with characters the math font lacks or with a matrix of more
-than 10,000 cells. The export reports `native-equation-linear-text` with their
-number.
+linear text such as `x=(-b±sqrt(b^(2)-4ac))/(2a)`. Equations that a shown
+revision changes in part and those beside text boxes are always written that
+way, and so are equations with characters the math font lacks or with a matrix
+of more than 10,000 cells. The export reports `native-equation-linear-text`
+with their number.
 
 ### Export with page and metadata options
 
@@ -164,7 +168,7 @@ When a document turns on automatic hyphenation, words break by the language of t
 
 Sections can align their pages to the top, center or bottom, or spread their paragraphs over the page. As in Word, a page with footnotes is neither centered nor moved to the bottom. Paragraphs in justified sections with several columns keep their own spacing, which is reported as `content-approximated`.
 
-Page borders follow each section's sides, colors, widths, distances from the page or the text, and first-page rules. Single, thick, double, dotted and dashed lines are drawn as stored, with Word's dash lengths; art, compound, wave, shadowed and 3-D borders are drawn as plain lines and reported as `content-approximated`.
+Page borders follow each section's sides, colors, widths, distances from the page or the text, and first-page rules. All line styles are drawn: single, compound, dotted, dashed, wavy and 3-D lines, with their shadows. Of the art borders, the plain geometric ones are drawn (the dashes, dots, squares, lines and wide lines, the checked bar, the checkers and the gray diamonds). Art borders made of pictures, such as apples or stars, are drawn as a thin line and reported as `content-approximated` with their names.
 
 Line numbers follow a section's start, interval, distance, restart rule and the "line number" style. Tables, notes, text boxes, headers and footers are not counted, and neither are paragraphs that suppress line numbers.
 
