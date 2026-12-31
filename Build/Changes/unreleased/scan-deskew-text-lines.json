@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Scan cleanup measures the lean of a page from its lines of text, so rules, dark borders and photos no longer mislead it. `MinimumDeskewConfidence` counts on a new scale and defaults to 0.08 instead of 0.02. Corners that straightening uncovers get the color of the paper instead of white.",
+  "breaking": ["pdf/pdf-ocr-cleanup-defaults"]
+}

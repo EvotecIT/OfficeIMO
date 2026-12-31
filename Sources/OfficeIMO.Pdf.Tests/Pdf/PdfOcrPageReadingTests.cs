@@ -155,7 +155,7 @@ public sealed class PdfOcrPageReadingTests {
     public async Task ACleanedImageKeepsItsResolutionAndReportsALeanThatStays() {
         // Text lines that lean by ten degrees.
         var lines = new OfficeRasterImage(800, 800, OfficeColor.White);
-        for (int y = 160; y < 640; y += 24) lines.FillRectangle(160, y, 480, 8, OfficeColor.Black);
+        for (int y = 160; y < 640; y += 24) for (int x = 160; x < 640; x += 40) lines.FillRectangle(x, y, 32, 8, OfficeColor.Black);
         OfficeTransform turn = OfficeTransform.Translate(-400, -400).Then(OfficeTransform.RotateDegrees(10)).Then(OfficeTransform.Translate(400, 400));
         byte[] scan = OfficeRasterResampler.Transform(lines, turn, 800, 800, OfficeColor.White, CancellationToken.None).ToBytes(OfficeImageExportFormat.Png,
             new OfficeRasterEncodingOptions { Png = { DpiX = 200, DpiY = 200 } });
