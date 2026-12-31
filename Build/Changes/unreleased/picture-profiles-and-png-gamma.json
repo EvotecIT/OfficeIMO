@@ -4,5 +4,5 @@
     "OfficeIMO.Core"
   ],
   "description": "BMP, GIF and JPEG 2000 pictures with an embedded color profile, and PNG pictures with a gamma or chromaticities that differ from sRGB, now show their real colors in documents, drawings and conversions.",
-  "pr": 5276
+  "pr": 5277
 }

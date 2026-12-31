@@ -5,5 +5,5 @@
     "OfficeIMO.Core"
   ],
   "description": "CMYK pictures without a color profile in XPS files, and as JPEG XR, now show the colors of a coated offset print instead of being left out.",
-  "pr": 5276
+  "pr": 5277
 }
