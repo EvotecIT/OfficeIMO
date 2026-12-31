@@ -539,6 +539,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double outerHeight = style.MarginTop + topCaptionHeight + tableHeight + bottomCaptionHeight + style.MarginBottom;
         breakOffsets.Add(outerHeight);
+        if (boxesBelow.Count > 0 && EstablishesTableStackingContext(style)) {
+            // The boxes below a table with its own stacking context are still above its background.
+            int backgroundCount = rowBackgroundStart - tablePaintStart;
+            boxesBelow.InsertRange(0, visuals.GetRange(tablePaintStart, backgroundCount));
+            visuals.RemoveRange(tablePaintStart, backgroundCount);
+        }
         var semanticVisuals = new List<HtmlRenderVisual>(boxesBelow) {
             new HtmlRenderSemanticGroup(
                 tableRole,

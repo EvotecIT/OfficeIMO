@@ -39,6 +39,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = start; index < boxes.Count; index++) target.Add(boxes[index].Translate(0D, -groupStart, target.Count));
     }
 
+    /// <summary>Whether boxes with a negative z-index stay above the background of their table.</summary>
+    private static bool EstablishesTableStackingContext(HtmlRenderBoxStyle style) =>
+        style.IsStackingLayer || style.Position is "fixed" or "sticky" || PaintsAsTableGroup(style) || style.ClipPath != "none"
+        || style.Position == "relative" && !style.ZIndex.Equals("auto", StringComparison.OrdinalIgnoreCase);
+
     private bool IsInRepeatedTableGroup(IElement element) {
         for (IElement? ancestor = element; ancestor != null; ancestor = ancestor.ParentElement) {
             if (_layoutStyles.TryGetValue(ancestor, out HtmlRenderBoxStyle? style)

@@ -100,9 +100,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether columns of a height also hold the positioned boxes that continue below their blocks.</summary>
     private bool FitsContinuedColumnBoxes(MultiColumnPlan plan, IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> boxes, double height,
         int columns, ColumnPageBands? pageBands) {
+        if (boxes.Count == 0) return true;
+        var starts = new Dictionary<HtmlRenderFlowBlock, MultiColumnFragment>();
+        foreach (MultiColumnFragment fragment in plan.Fragments)
+            if (!starts.ContainsKey(fragment.Block)) starts.Add(fragment.Block, fragment);
         foreach ((HtmlRenderFlowBlock block, _) in boxes) {
             // The box takes no more than the rows and lines beside it, which need their whole height.
-            if (plan.Fragments.FirstOrDefault(fragment => ReferenceEquals(fragment.Block, block)) is { } first
+            if (starts.TryGetValue(block, out MultiColumnFragment? first)
                 && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height - 0.0001D, columns, throwOnLimit: false,
                     pageBands: pageBands, initialColumn: first.Column, initialY: first.Y).ColumnCount > columns) return false;
         }

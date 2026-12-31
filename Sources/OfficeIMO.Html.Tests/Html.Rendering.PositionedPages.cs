@@ -151,10 +151,14 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<table><thead style='position:relative'><tr><td>H{box:top:0}</td></tr></thead><tr><td>{lines}</td></tr></table>", "0:20 1:0")]
     [InlineData("<table><thead style='position:relative'><tr><td>H{box:top:0;z-index:-1}</td></tr></thead><tr><td>{lines}</td></tr></table>", "0:20 1:0")]
     [InlineData("<table><tfoot><tr style='position:relative'><td>F{box:top:0;z-index:-1}</td></tr></tfoot><tr><td>{lines}</td></tr></table>", "0:180 1:80")]
+    [InlineData("<table style='position:relative;background:red'><tr><td>A{box:top:0;z-index:-1}</td></tr></table>", "0:20")]
+    [InlineData("<table style='position:relative;z-index:0;background:red'><tr><td>A{box:top:0;z-index:-1}</td></tr></table>", "0:20")]
+    [InlineData("<div style='height:20px'><table style='position:absolute;z-index:0;background:red'><tr style='position:relative'><td>A{box:top:0;z-index:-1}</td></tr></table></div>", "0:20")]
     public void HtmlTables_PlaceBoxesAtTheirOwnEdges(string content, string expected) {
         string page = System.Text.RegularExpressions.Regex.Replace(content, @"\{box:([^}]*)\}", "<div style='position:absolute;$1'>Box</div>")
             .Replace("{lines}", string.Concat(Enumerable.Range(0, 12).Select(index => "<p>L" + index + "</p>")));
-        var text = RenderFragments("<style>table,.t{border-collapse:collapse}td{padding:0;line-height:20px}</style><p>Intro</p>" + page);
+        const string style = FragmentStyle + "<style>table,.t{border-collapse:collapse}td{padding:0;line-height:20px}</style><p>Intro</p>";
+        var text = RenderFragments(style + page);
 
         double line = text.Single(item => item.Text.Text == "Intro").Y;
         Assert.Equal(expected, string.Join(" ", text.Where(item => item.Text.Text == "Box").OrderBy(item => item.Page)
@@ -162,6 +166,16 @@ public sealed partial class HtmlRenderingTests {
         // A negative z-index paints the box below the text of its header or footer on every page.
         if (content.Contains("z-index")) {
             Assert.All(text.GroupBy(item => item.Page), lines => Assert.Equal("Box", lines.First(item => item.Text.Text is "Box" or "H" or "F").Text.Text));
+        }
+        // It is below the background of the table too, unless the table has a stacking context of its own.
+        if (content.Contains("background")) {
+            foreach (HtmlRenderPage rendered in HtmlRenderTestDriver.Render(style + page, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged }).Pages) {
+                List<HtmlRenderVisual> paint = EnumerateRenderVisuals(rendered.Scene).ToList();
+                int box = paint.FindIndex(visual => visual is HtmlRenderText { Text: "Box" });
+                int background = paint.FindIndex(visual => visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red);
+                Assert.InRange(background, 0, int.MaxValue);
+                Assert.Equal(content.Contains("z-index:0"), box > background);
+            }
         }
     }
 
@@ -187,6 +201,16 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(2, text.Count(item => item.Text.Text == "H"));
         Assert.Equal(14, text.Count(item => item.Text.Text.StartsWith("L", StringComparison.Ordinal)));
+    }
+
+    /// <summary>A small table in a box of the header is not taken for the table that repeats.</summary>
+    [Fact]
+    public void HtmlColumns_RepeatAHeaderWithATableInItsBox() {
+        var text = RenderFragments("<div style='columns:2;column-fill:auto'><table><thead><tr style='position:relative;opacity:.5'><td>H<div style='position:absolute;top:0;left:40px;z-index:-1'><table><tr><td>T</td></tr></table></div></td></tr></thead>"
+            + string.Concat(Enumerable.Range(0, 12).Select(index => "<tr><td>R" + index + "</td></tr>")) + "</table></div>");
+
+        Assert.Equal(2, text.Count(item => item.Text.Text == "H"));
+        Assert.Equal(12, text.Count(item => item.Text.Text.StartsWith("R", StringComparison.Ordinal)));
     }
 
     /// <summary>A table clips its content at its own width, not at that of a box below it.</summary>

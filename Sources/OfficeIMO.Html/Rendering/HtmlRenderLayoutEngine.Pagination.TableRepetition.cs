@@ -89,9 +89,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return qualified;
     }
 
-    private HtmlRenderSemanticGroup? RepeatedTable(IEnumerable<HtmlRenderVisual> visuals) =>
-        EnumeratePageFloatVisuals(visuals.Where(visual => !visual.IsOutOfFlowPaint)).OfType<HtmlRenderSemanticGroup>()
-            .FirstOrDefault(IsTableFormattingGroup);
+    /// <summary>The table of repeated rows, not one inside a positioned box beside or within them.</summary>
+    private HtmlRenderSemanticGroup? RepeatedTable(IEnumerable<HtmlRenderVisual> visuals) {
+        foreach (HtmlRenderVisual visual in visuals) {
+            if (visual.IsOutOfFlowPaint) continue;
+            if (visual is HtmlRenderSemanticGroup group && IsTableFormattingGroup(group)) return group;
+            if (visual.PaintChildren is { Count: > 0 } children && RepeatedTable(children) is { } table) return table;
+        }
+        return null;
+    }
 
     /// <summary>
     /// Slices a page fragment and paints the repeated groups of tables within opacity, transforms or clipping inside the same

@@ -451,6 +451,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.Display == "block") style.Display = "flow-root";
         style.Position = "static";
         style.IsPositionedLayer = true;
+        style.IsStackingLayer = request.IsViewportFixed || !style.ZIndex.Equals("auto", StringComparison.OrdinalIgnoreCase);
         style.ZIndex = "auto";
         // The box has a fixed start, so a page end inside it cannot be avoided.
         if (isPlacedByPages) style.AvoidBreakInside = false;
