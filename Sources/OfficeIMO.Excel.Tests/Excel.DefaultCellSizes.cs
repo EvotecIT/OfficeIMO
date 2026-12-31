@@ -106,7 +106,7 @@ public sealed class ExcelDefaultCellSizeTests {
 
         ExcelVisualRow[] rows = sheet.Range("A1:B5").CreateVisualSnapshot(new ExcelImageExportOptions()).Rows.ToArray();
 
-        Assert.Equal(new[] { 44D, 60D, 80D, 20D, 20D }, rows.Select(row => row.Height));
+        Assert.Equal(new[] { 42D, 60D, 80D, 20D, 20D }, rows.Select(row => row.Height));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         double top = letters.First(letter => letter.Value == "w").StartBaseLine.Y, below = letters.Single(letter => letter.Value == "Z").StartBaseLine.Y;

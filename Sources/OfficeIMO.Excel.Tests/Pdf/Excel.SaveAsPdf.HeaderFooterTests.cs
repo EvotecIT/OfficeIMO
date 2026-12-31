@@ -253,39 +253,31 @@ public partial class Excel {
     }
 
     [Fact]
-    public void SaveAsPdf_ExcelWorkbook_Warns_For_Mixed_Worksheet_HeaderFooter_Formatting() {
-        string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfHeaderFooterMixedFormatting.xlsx");
+    public void SaveAsPdf_ExcelWorkbook_FormatsEachPartOfAHeader() {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Parts" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = "Plain";
+        sheet.PageSetup.Header.Center.Text = "&\"-,Bold\"&16Annual &\"-,Regular\"&KFF0000report &P";
+        sheet.PageSetup.Header.Right.Text = "&UUnder";
 
-        var options = new ExcelPdfExportOptions {
-            IncludeSheetHeadings = false,
-            HeaderRowCount = 0,
-            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
-        };
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions());
 
-        byte[] bytes;
-        PdfCore.PdfDocumentConversionResult result;
-        using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "MixedFormatting" })) {
-            ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).Value("MixedFormattingBody");
-            sheet.PageSetup.Header.Left.Text = "&KFF0000Red Left";
-            sheet.PageSetup.Header.Center.Text = "Plain Center";
-            sheet.PageSetup.Footer.Center.Text = "Plain Footer";
-            document.Save();
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code is "worksheet-header-footer-formatting" or "font-family-substitution" && warning.Message.Contains("'-'"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(result.ToBytes()));
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0]);
+        Assert.Equal(11D, words["Plain"].PointSize, 1);
+        Assert.Equal(16D, words["Annual"].PointSize, 1);
+        Assert.Contains("Bold", words["Annual"].FontName);
+        Assert.Equal(16D, words["report"].PointSize, 1);
+        Assert.DoesNotContain("Bold", words["report"].FontName);
+        Assert.Equal((1D, 0D, 0D), ToRgb(words["1"]));
+        Assert.Equal((0D, 0D, 0D), ToRgb(words["Annual"]));
 
-            result = document.ConvertToPdfWithEvidence(options);
-            bytes = result.ToBytes();
+        static (double, double, double) ToRgb(UglyToad.PdfPig.Content.Letter letter) {
+            var color = letter.Color.ToRGBValues();
+            return ((double)color.r, (double)color.g, (double)color.b);
         }
-
-        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
-        string text = pdf.GetPage(1).Text;
-        Assert.Contains("Red Left", text);
-        Assert.Contains("Plain Center", text);
-        Assert.Contains("MixedFormattingBody", text);
-
-        string rawPdf = PdfOperatorSearchText.From(bytes);
-        Assert.DoesNotContain("1 0 0 rg", rawPdf, StringComparison.Ordinal);
-        Assert.Contains(result.Warnings, warning => warning.Source == "MixedFormatting" && warning.Code == "worksheet-header-footer-formatting");
     }
 
     [Fact]

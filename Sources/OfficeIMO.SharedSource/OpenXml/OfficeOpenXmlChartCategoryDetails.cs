@@ -67,7 +67,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     /// </summary>
     private static bool IsDateAxis(OfficeXmlNode axis, OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells) {
         OfficeXmlNode categories = FirstSeries(plot, cells).Child(NsC, "cat");
-        if (axis.IsNone || plot.Child(NsC, "radarChart").Exists || !HasNumericCategories(categories)) return false;
+        if (axis.IsNone || plot.Child(NsC, "radarChart").Exists || !HasNumericCategories(categories, cells)) return false;
         bool automatic = axis.Child(NsC, "auto") is not { IsNone: false } setting || setting.BoolVal() != false;
         return automatic
             ? OfficeOpenXmlChartSourceFormats.Read(categories, cells) is { } formats &&
@@ -133,8 +133,9 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         .Where(group => group.LocalName.EndsWith("Chart", StringComparison.Ordinal))
         .SelectMany(group => group.Children(NsC, "ser").ToList()).Where(series => cells?.Plots(series) != false).Select(series => series.Child(NsC, "cat")).FirstOrDefault(item => item.Exists);
 
-    private static bool HasNumericCategories(OfficeXmlNode categories) =>
-        categories.Child(NsC, "numRef").Child(NsC, "numCache").Exists || categories.Child(NsC, "numLit").Exists;
+    private static bool HasNumericCategories(OfficeXmlNode categories, OfficeOpenXmlChartSourceFormats.CellReader? cells) =>
+        categories.Child(NsC, "numRef").Child(NsC, "numCache").Exists || categories.Child(NsC, "numLit").Exists ||
+        cells != null && OfficeOpenXmlChartSourceFormats.HasTextReference(categories) && cells.Read(categories) != null;
 
     private static OfficeChartDateUnit? ReadUnit(OfficeXmlNode axis, string name) => axis.ChildVal(NsC, name) switch {
         "days" => OfficeChartDateUnit.Days,
