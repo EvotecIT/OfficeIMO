@@ -84,11 +84,11 @@ internal static partial class PdfWriter {
             layout.Height = height <= Math.Max(limit, room) ? height : limit;
         }
 
-        /// <summary>Word leaves out the same content, so this is information and no conversion loss.</summary>
+        /// <summary>Word cuts headers and footers too, so this is information and no conversion loss.</summary>
         private static void ReportCutRunningStory(PdfCreateOptions source, RunningStoryLayout layout) {
             string name = layout.IsHeader ? "Header" : "Footer";
             source.AddLayoutDiagnostic(OfficeDiagnosticCodes.HeaderFooterPageBoundsClipped, name,
-                name + " content takes too much of the page and is cut to the part that Word shows.",
+                name + " content takes too much of the page and is cut to leave room for the text.",
                 PdfLayoutDiagnosticKind.ClippedContent, OfficeDiagnosticSeverity.Information, lossKind: OfficeConversionLossKind.None);
         }
 
