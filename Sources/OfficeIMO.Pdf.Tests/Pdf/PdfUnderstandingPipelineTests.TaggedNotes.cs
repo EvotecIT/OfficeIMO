@@ -56,11 +56,15 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData("(1\\)2024 participants) Tj", "2024 participants")]
     [InlineData("(1 .NET reference) Tj", ".NET reference")]
     [InlineData("(1. First note) Tj", "First note")]
+    [InlineData("(\\(1\\) First note) Tj", "First note")]
+    [InlineData("(\\(12\\) First note) Tj", "(12) First note")]
     [InlineData("/F1 6 Tf (1) Tj /F1 10 Tf (999 participants) Tj", "999 participants")]
     public void OnlyAPrintedMarkIsTakenFromTheTextOfANote(string note, string expected) {
         const string body = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Body text) Tj ET EMC\n" +
             "/Reference << /MCID 1 >> BDC BT /F1 7 Tf 103 705 Td (1) Tj ET EMC\n";
-        using PdfDocument document = PdfDocument.Load(new MemoryStream(BuildNotesPdf(body, note, "2 Separate note")));
+        // The next note prints its mark in the same way.
+        string next = note.StartsWith("(\\(", StringComparison.Ordinal) ? "\\(2\\) Separate note" : "2 Separate note";
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(BuildNotesPdf(body, note, next)));
 
         Assert.Contains("[^1]: " + expected, Blocks(document.ExtractMarkdown()));
         using OfficeIMO.Word.WordDocument converted = document.ToWord();
