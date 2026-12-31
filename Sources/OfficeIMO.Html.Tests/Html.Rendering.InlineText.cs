@@ -69,6 +69,49 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(words, word => Assert.Equal((words[0].LayoutY, 12D), (word.LayoutY, word.Font.Size)));
     }
 
+    // The float has no room left on the page and moves to the next one, so the line keeps its whole width.
+    [Fact]
+    public void HtmlRender_InlineText_FirstLineIgnoresAFloatThatMovesToTheNextPage() {
+        HtmlRenderOptions options = TableGeometryOptions();
+        options.Mode = HtmlRenderMode.Paged;
+        options.HonorCssPageRules = true;
+        string[] First(string box) => FirstLineTexts("<style>@page{size:200px 200px;margin:0}body,p{margin:0;font-size:10px;line-height:10px;orphans:1;widows:1}"
+            + "p::first-line{color:red}</style><div style='height:180px'></div><p>" + box + "one two three four five six seven eight nine ten eleven twelve thirteen</p>", options);
+
+        Assert.Equal(string.Concat(First("")), string.Concat(First("<span style='float:left;width:100px;height:40px'></span>")));
+    }
+
+    [Fact]
+    public void HtmlRender_InlineText_FirstLineSmallCapitalsMeasureAWordAcrossElements() {
+        for (int width = 60; width <= 140; width += 5) {
+            string First(string text) => string.Concat(FirstLineTexts("<style>p{margin:0;font-size:10px;width:" + width
+                + "px}p::first-line{font-size:20px;font-variant:small-caps}</style><p>" + text + "</p>", TableGeometryOptions()));
+
+            Assert.Equal(First("A nnnn n"), First("A nn<span>nn</span> n"));
+        }
+    }
+
+    private static string[] FirstLineTexts(string html, HtmlRenderOptions options) {
+        HtmlRenderText[] words = EnumerateRenderVisuals(HtmlRenderTestDriver.Render(html, options).Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+        return words.Where(word => word.LayoutY == words.Min(item => item.LayoutY)).Select(word => word.Text).ToArray();
+    }
+
+    // Reordering puts the text after the box between its two parts, so the box is painted in two pieces around it.
+    [Theory]
+    [InlineData("ltr", "<span>A \u05d0\u05d1</span>\u05d2\u05d3")]
+    [InlineData("rtl", "<span>\u05d0 AB</span>CD")]
+    public void HtmlRender_InlineText_SplitBoxLeavesTheTextBetweenItsPartsUncovered(string direction, string text) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>span{padding:0 10px;background:lime}</style><p dir='" + direction + "'>" + text + "</p>",
+            TableGeometryOptions());
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        HtmlRenderText[] other = visuals.OfType<HtmlRenderText>().Where(item => item.Source != "span").ToArray();
+        HtmlRenderShape[] parts = visuals.OfType<HtmlRenderShape>().Where(shape => shape.Source == "span").OrderBy(shape => shape.X).ToArray();
+
+        Assert.Equal(2, parts.Length);
+        Assert.Equal(other.Min(item => item.X), parts[0].X + parts[0].Width, 1);
+        Assert.Equal(parts[1].X, other.Max(item => item.X + item.TextAdvanceWidth!.Value), 1);
+    }
+
     [Fact]
     public void HtmlRender_InlineText_FirstLineLowercaseFollowsTheWholeWord() {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>p::first-line{text-transform:lowercase}</style><p>\u039f\u03a3<span>\u0391</span></p>",
@@ -79,21 +122,17 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlRender_InlineText_FirstLineSmallCapitalsFillTheLine() {
-        string Text(string css) => string.Concat(FirstLine("<style>p{margin:0;font-size:20px;width:100px;word-break:break-all}" + css
-            + "</style><p>nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn</p>"));
+        string Text(string css) => string.Concat(FirstLineTexts("<style>p{margin:0;font-size:20px;width:100px;word-break:break-all}" + css
+            + "</style><p>nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn</p>", TableGeometryOptions()));
 
         Assert.Equal(Text("p{font-size:14px;text-transform:uppercase}").Length, Text("p::first-line{font-variant:small-caps}").Length);
-
-        static IEnumerable<string> FirstLine(string html) {
-            HtmlRenderText[] words = EnumerateRenderVisuals(HtmlRenderTestDriver.Render(html, TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
-            return words.Where(word => word.LayoutY == words.Min(item => item.LayoutY)).Select(word => word.Text);
-        }
     }
 
     // The font has a gap between lines, which belongs to the line box and not to the font's own box.
     [Theory]
     [InlineData("text-top", 2D)]
     [InlineData("text-bottom", -2D)]
+    [InlineData("text-top;line-height:11px", -8.5D)]
     public void HtmlRender_InlineText_VerticalAlignCountsTheFontLineGap(string align, double expected) {
         HtmlRenderOptions options = NaturalLineOptions();
         options.Fonts.Add("GapFace", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(900, -500, 200, 200, 'A', 'B'));
@@ -112,6 +151,19 @@ public sealed partial class HtmlRenderingTests {
             TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderText>().Min(word => word.X);
 
         Assert.Equal(moved, Left("\u200e") - Left("<span style='padding:0 10px'>\u200e</span>"), 3);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    public void HtmlRender_InlineText_SpaceAfterAnInlineTableSurvivesPackedRows(int? threshold) {
+        HtmlRenderOptions options = TableGeometryOptions();
+        options.Mode = HtmlRenderMode.Paged;
+        options.PackedTableRowThreshold = threshold;
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<div>alpha <table style='display:inline-table'><tr><td>beta</td></tr></table><br>gamma</div>", options);
+
+        Assert.True(HtmlRenderLogicalText.TryResolveSourceText(rendered.Pages[0].Scene, out string joined));
+        Assert.Equal("alpha beta gamma", joined);
     }
 
     // Text painted out of source order is joined again for copying and searching.

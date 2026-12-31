@@ -214,6 +214,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
                             }
+                            // Packed table rows would build their text again without the mark.
+                            if (ReferenceEquals(segment.Run, lastTextRun)) HtmlRenderVisual.UnpackRows(new[] { translated });
                             if (ReferenceEquals(segment.Run, lastTextRun)
                                 && HtmlRenderLogicalText.FindLastText(new[] { translated }) is { } text
                                 && !(text.LogicalTextOrder < lastAtomicText?.LogicalTextOrder)) lastAtomicText = text;

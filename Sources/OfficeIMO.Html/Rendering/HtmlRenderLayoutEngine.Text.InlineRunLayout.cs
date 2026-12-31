@@ -62,6 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlineWordFitting wordFitting = CreateInlineWordFitting(runs, paragraphStyle,
             lines: lines);
         try {
+        bool secondLineStarted = false;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (ProcessInlineEdgeBoundary(run, line)) continue;
@@ -202,7 +203,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     whitespace = IsWhitespaceToken(normalizedToken);
                 }
 
-                if (run.StartsSecondLine && !whitespace && lines.Count == 0 && line.HasFlowContent) {
+                bool startsSecondLine = run.StartsSecondLine && !whitespace && !secondLineStarted;
+                // Font fallback can split the word that starts the second line; its later parts stay with it.
+                secondLineStarted |= startsSecondLine;
+                if (startsSecondLine && lines.Count == 0 && line.HasFlowContent) {
                     TrimTrailingWhitespace(line);
                     lineAdmission.Add(line);
                     line = new InlineLine();

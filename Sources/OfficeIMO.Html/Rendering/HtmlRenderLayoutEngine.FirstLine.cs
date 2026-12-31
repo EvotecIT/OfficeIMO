@@ -13,7 +13,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<HtmlInlineRun> targetRuns,
         double? lineWidth = null,
         HtmlFloatExclusionHistory? inheritedFloats = null,
-        InlineFloatContext? floatContext = null) {
+        InlineFloatContext? floatContext = null,
+        PagedFloatBoundary? pageBoundary = null) {
         if (!TryCreateFirstLineStyles(formattingContainer, width, parentStyle, out FirstLineStyles firstLineStyles)) return false;
 
         IReadOnlyList<HtmlInlineRun> runs = PrepareArabicJoiningRuns(targetRuns);
@@ -33,7 +34,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlineWordFitting wordFitting = CreateInlineWordFitting(
             runs,
             parentStyle,
-            run => CreateFirstLineRunStyle(run, firstLineStyles));
+            // The rest of a word has the letter case and sizes of the first line too. It follows a letter.
+            (run, text) => {
+                HtmlRenderBoxStyle style = CreateFirstLineRunStyle(run, firstLineStyles);
+                return CreateFirstLinePieces(run, text, text, style, "a", string.Empty).Sum(piece => MeasureInlineText(piece.Text, piece.Style, run));
+            });
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
@@ -51,8 +56,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 styledRuns.Add(run);
                 if (firstLine && run.FloatingBlock != null && !floatWaits) {
                     InlineFloatPlacement placement = floats!.Locate(run, hasContent ? lineTop : 0D);
+                    if (pageBoundary is { } page && DefersFloat(run, placement.Y, page, out bool startsHere) && !startsHere) {
+                        // It moves to the next page and takes no room here; later floats cannot stand above it.
+                        floats.Reserve(floats.Locate(run, page.RemainingHeight));
                     // A float without room beside the text that is already there stands below this line.
-                    if (hasContent && (placement.Y > lineTop + 0.0001D
+                    } else if (hasContent && (placement.Y > lineTop + 0.0001D
                         || previewLine.Width + InlineFloatContext.OuterWidth(run) > width + 0.0001D)) floatWaits = true;
                     else {
                         floats.Reserve(placement);

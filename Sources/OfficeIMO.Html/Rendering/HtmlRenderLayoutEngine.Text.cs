@@ -46,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         RemoveSuppressedInlineText(runs);
         var runsBeforeFirstLine = new List<HtmlInlineRun>(runs);
         bool styledFirstLine = ApplyFirstLineStyle(formattingContainer, width, parentStyle, runs,
-            inheritedFloats: inheritedFloats, floatContext: floatContext);
+            inheritedFloats: inheritedFloats, floatContext: floatContext, pageBoundary: pageBoundary);
         runs = ApplyScopedFontFallbacks(runs);
         double layoutWidth = width;
         double? renderWidth = null;

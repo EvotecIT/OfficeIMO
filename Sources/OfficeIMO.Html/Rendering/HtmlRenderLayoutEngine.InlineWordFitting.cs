@@ -9,9 +9,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// logical offsets, or inline-box ownership. Only the next word is previewed.
     /// </summary>
     private InlineWordFitting CreateInlineWordFitting(IReadOnlyList<HtmlInlineRun> runs,
-        HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector = null,
+        HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, string, double>? measure = null,
         List<InlineLine>? lines = null) =>
-        new(this, runs, paragraphStyle, styleSelector, lines);
+        new(this, runs, paragraphStyle, measure, lines);
 
     private void ChargeInlineWordSourceMapping(IReadOnlyList<HtmlInlineRun> runs) {
         for (int index = 0; index < runs.Count; index++) {
@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private InlineWordMap BuildInlineWordFitting(IReadOnlyList<HtmlInlineRun> runs,
-        HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector = null) {
+        HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, string, double>? measure = null) {
         bool singleRun = runs.Count == 1;
         StringBuilder? source = singleRun ? null : new StringBuilder();
         List<InlineWordSourceRun>? mapped = singleRun ? null : new List<InlineWordSourceRun>();
@@ -96,24 +96,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 || nonCjk!.Contains(point)) breaks[point] = true;
         }
         CheckCancellation();
-        return new InlineWordMap(this, text, singleSource ?? mapped!.ToArray(), breaks, paragraphStyle.PreventTextWrapping, styleSelector);
+        return new InlineWordMap(this, text, singleSource ?? mapped!.ToArray(), breaks, paragraphStyle.PreventTextWrapping, measure);
     }
 
     private sealed class InlineWordFitting {
         private readonly HtmlRenderLayoutEngine _engine;
         private readonly IReadOnlyList<HtmlInlineRun> _runs;
         private readonly HtmlRenderBoxStyle _paragraphStyle;
-        private readonly Func<HtmlInlineRun, HtmlRenderBoxStyle>? _styleSelector;
+        private readonly Func<HtmlInlineRun, string, double>? _measure;
         private readonly List<InlineLine>? _lines;
         private bool _charged;
         private InlineWordMap? _map;
 
         internal InlineWordFitting(HtmlRenderLayoutEngine engine, IReadOnlyList<HtmlInlineRun> runs, HtmlRenderBoxStyle paragraphStyle,
-            Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector, List<InlineLine>? lines) {
+            Func<HtmlInlineRun, string, double>? measure, List<InlineLine>? lines) {
             _engine = engine;
             _runs = runs;
             _paragraphStyle = paragraphStyle;
-            _styleSelector = styleSelector;
+            _measure = measure;
             _lines = lines;
         }
 
@@ -121,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             get {
                 if (_map != null) return _map;
                 ChargeSourceMapping();
-                return _map = _engine.BuildInlineWordFitting(_runs, _paragraphStyle, _styleSelector);
+                return _map = _engine.BuildInlineWordFitting(_runs, _paragraphStyle, _measure);
             }
         }
 
@@ -158,17 +158,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly Dictionary<HtmlInlineRun, int>? _indices;
         private readonly int[] _previousBreak;
         private readonly int[] _nextBreak;
-        private readonly Func<HtmlInlineRun, HtmlRenderBoxStyle>? _styleSelector;
+        private readonly Func<HtmlInlineRun, string, double>? _measure;
         private readonly bool _preventWrapping;
         private Dictionary<(int Run, int Offset), InlineWordPreview[]>? _continuations;
         private Dictionary<(HtmlInlineRun Run, int End), int[]>? _hyphenationBreaks;
 
         internal InlineWordMap(HtmlRenderLayoutEngine owner, string source, InlineWordSourceRun[] runs,
-            bool[] breaks, bool preventWrapping, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector) {
+            bool[] breaks, bool preventWrapping, Func<HtmlInlineRun, string, double>? measure) {
             _owner = owner;
             _source = source;
             _runs = runs;
-            _styleSelector = styleSelector;
+            _measure = measure;
             _preventWrapping = preventWrapping;
             if (runs.Length != 1) {
                 _indices = new Dictionary<HtmlInlineRun, int>();
@@ -262,8 +262,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (to <= from) continue;
                     string value = source.Run.Text.Substring(from, to - from).Replace("\u00AD", string.Empty);
                     if (to == source.Run.Text.Length && source.Run.EndsFirstLine) value += source.Run.FirstLineHyphen;
-                    HtmlRenderBoxStyle style = _styleSelector?.Invoke(source.Run) ?? source.Run.Style;
-                    double width = _owner.MeasureInlineText(value, style, source.Run);
+                    double width = _measure?.Invoke(source.Run, value) ?? _owner.MeasureInlineText(value, source.Run.Style, source.Run);
                     var hyphenatedWidths = new List<double>();
                     // The current token has already attempted its own hyphenation. Only
                     // later runs will reach the normal hyphenation path after this preview.
@@ -273,7 +272,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             _owner.CheckCancellation();
                             _owner.ChargeLayoutOperations(1L + (point - from + 31L) / 32L, "inline word hyphenation preview");
                             string prefix = source.Run.Text.Substring(from, point - from).Replace("\u00AD", string.Empty);
-                            hyphenatedWidths.Add(_owner.MeasureInlineText(prefix + source.Run.Style.HyphenateCharacter, style));
+                            prefix += source.Run.Style.HyphenateCharacter;
+                            hyphenatedWidths.Add(_measure?.Invoke(source.Run, prefix) ?? _owner.MeasureInlineText(prefix, source.Run.Style));
                         }
                     }
                     tail.Add(new InlineWordPreview(source.Run, width, to == source.Run.Text.Length, hyphenatedWidths.ToArray()));

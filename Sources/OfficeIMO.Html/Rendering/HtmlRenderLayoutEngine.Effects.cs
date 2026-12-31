@@ -379,10 +379,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var backgroundsAndBorders = new List<HtmlRenderVisual>();
         var outlines = new List<HtmlRenderVisual>();
         bool clone = string.Equals(style.BoxDecorationBreak, "clone", StringComparison.Ordinal);
-        for (int index = 0; index < bounds.Fragments.Count; index++) {
-            InlineFragmentRect fragment = bounds.Fragments[index];
+        IReadOnlyList<InlineFragmentRect> fragments = OrderFragmentsFromStart(style, bounds.Fragments);
+        for (int index = 0; index < fragments.Count; index++) {
+            InlineFragmentRect fragment = fragments[index];
             bool includeStartEdge = clone || index == 0 && !bounds.IsContinuation;
-            bool includeEndEdge = clone || index == bounds.Fragments.Count - 1;
+            bool includeEndEdge = clone || index == fragments.Count - 1;
             HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, includeStartEdge, includeEndEdge);
             InlineFragmentRect borderBox = ExpandInlineFragmentToBorderBox(
                 fragment, fragmentStyle, includeStartEdge, includeEndEdge);
@@ -430,6 +431,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visuals[index] = visuals[index].Translate(0D, -offsetY, visuals[index].PaintOrder)
                 .TranslateRelativePaint(0D, offsetY, visuals[index].PaintOrder);
         }
+    }
+
+    // Reordering can split a box on one line. In a right-to-left box, the part furthest to the right comes first.
+    private static InlineFragmentRect[] OrderFragmentsFromStart(HtmlRenderBoxStyle style, IReadOnlyList<InlineFragmentRect> fragments) {
+        InlineFragmentRect[] ordered = fragments.ToArray();
+        if (style.Direction != "rtl" || style.WritingMode != "horizontal-tb") return ordered;
+        for (int start = 0, end; start < ordered.Length; start = end) {
+            end = start + 1;
+            while (end < ordered.Length && Math.Abs(ordered[end].Y - ordered[start].Y) < 0.01D) end++;
+            Array.Sort(ordered, start, end - start, Comparer<InlineFragmentRect>.Create(static (left, right) => right.X.CompareTo(left.X)));
+        }
+        return ordered;
     }
 
     // A right-to-left inline box starts with its right edge and ends with its left one.

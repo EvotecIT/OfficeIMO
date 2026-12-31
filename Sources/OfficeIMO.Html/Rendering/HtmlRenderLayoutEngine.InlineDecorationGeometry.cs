@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         double contentX = x;
                         double contentWidth = segment.Width + segment.JustificationAdvance;
                         HtmlInlineEdgeScope? scope = run.InlineEdgeScopes.FirstOrDefault(edge => ReferenceEquals(edge.Owner, current));
-                        if (scope != null && _currentInlineEdgeGeometry.TryGetValue(scope, out var edges)) {
+                        if (scope != null && TryGetInlineBoxPart(scope, x, out var edges)) {
                             contentX = edges.Left;
                             contentWidth = Math.Max(0D, edges.Right - edges.Left);
                         }

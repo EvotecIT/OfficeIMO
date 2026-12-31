@@ -20,9 +20,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private InlineFontBox? MeasureInlineFontBox(HtmlRenderBoxStyle style) {
         if (!IsUsableFontSize(style.Font.Size)) return null;
         HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);
-        return TryResolveUsedInlineFontBox(face, out InlineTextLineMetrics box)
-            && TryResolveNormalInlineTextMetrics(style, face, out InlineTextLineMetrics line, allowShortLine: true)
-                ? new InlineFontBox(box.Baseline, box.Height - box.Baseline, line.Baseline, line.Height - line.Baseline) : null;
+        if (!TryResolveUsedInlineFontBox(face, out InlineTextLineMetrics box)) return null;
+        // A shifted line box shorter than its font keeps the font's unrounded metrics, as in layout.
+        if (!TryResolveNormalInlineTextMetrics(style, face, out InlineTextLineMetrics line))
+            line = new InlineTextLineMetrics(style.LineHeight, (style.LineHeight - face!.Value.Height) / 2D + face.Value.BaselineOffset);
+        return new InlineFontBox(box.Baseline, box.Height - box.Baseline, line.Baseline, line.Height - line.Baseline);
     }
 
     /// <summary>

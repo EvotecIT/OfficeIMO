@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double contentWidth = width;
                 double paintOffsetX = run.PaintOffsetX;
                 HtmlInlineEdgeScope? scope = run.InlineEdgeScopes.FirstOrDefault(edge => ReferenceEquals(edge.Owner, current));
-                if (scope != null && _currentInlineEdgeGeometry.TryGetValue(scope, out var edgeGeometry)) {
+                if (scope != null && TryGetInlineBoxPart(scope, x, out var edgeGeometry)) {
                     contentX = edgeGeometry.Left;
                     contentWidth = Math.Max(0D, edgeGeometry.Right - edgeGeometry.Left);
                     paintOffsetX = scope.PaintOffsetX;
@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 HtmlInlineEdgeScope? scope = run.InlineEdgeScopes.FirstOrDefault(edge => ReferenceEquals(edge.Owner, current));
                 double paintOffsetX = run.PaintOffsetX;
-                if (scope != null && _currentInlineEdgeGeometry.TryGetValue(scope, out var edgeGeometry)) {
+                if (scope != null && TryGetInlineBoxPart(scope, x, out var edgeGeometry)) {
                     x = edgeGeometry.Left;
                     width = Math.Max(0D, edgeGeometry.Right - edgeGeometry.Left);
                     paintOffsetX = scope.PaintOffsetX;
@@ -118,6 +118,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             InlineFragmentRect[] fragments = entry.Value.Bounds.Fragments
                 .OrderBy(item => item.Y).ThenBy(item => item.X).ToArray();
             bool clone = string.Equals(style.BoxDecorationBreak, "clone", StringComparison.Ordinal);
+            fragments = OrderFragmentsFromStart(style, fragments);
             for (int index = 0; index < fragments.Length; index++) {
                 bool includeStartEdge = clone || index == 0 && !isInlineContinuation;
                 bool includeEndEdge = clone || index == fragments.Length - 1;
