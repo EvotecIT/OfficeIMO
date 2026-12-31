@@ -644,7 +644,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // A form control is written from its shape in the VML drawing. ActiveX controls have parts of their own.
             if (HasPartWithRelationship(worksheetPart, ControlRelationship)
                 || HasPartWithRelationship(worksheetPart, ControlBinaryRelationship)
-                || Math.Max(worksheet.Descendants(Main, "control").Count, worksheetPart.PartsOfKind(ExcelPartKind.ControlProperties).Count()) > LegacyXlsFormControlSource.Read(sheet).Items.Count) {
+                || LegacyXlsFormControlSource.Read(sheet) is var controls && (worksheetPart.PartsOfKind(ExcelPartKind.ControlProperties).Count() > controls.Items.Count || controls.HasUnmatchedControls)) {
                 yield return "form controls without a shape or ActiveX controls";
             }
 

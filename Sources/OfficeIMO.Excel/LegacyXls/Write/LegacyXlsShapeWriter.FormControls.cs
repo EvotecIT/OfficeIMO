@@ -40,6 +40,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
                 if (!hasRoom()) return;
+                if (anchor.IsCut) LegacyXlsPictureWriter.ReportCut(_sheet);
                 _writtenControls.Add(source.ShapeId);
                 WriteControl(CreateShape(source), part, new Placement(BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), IsChild: false, 0L, 0L, 1D, 1D, default), anchor, source);
             }
@@ -52,6 +53,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             names.Attr("name", source.Name).Attr("descr", source.Description);
             shape.Attr("fLocksText", source.IsTextLocked);
             if (source.Control.HasText) {
+                if (source.HasMixedText) Approximate("several formats in the text of one form control");
                 OfficeXmlNode body = shape.New(Xdr, "txBody"), frame = body.New(A, "bodyPr"), paragraph = body.New(A, "p"), properties = paragraph.New(A, "pPr"), run = paragraph.New(A, "r"), format = run.New(A, "rPr");
                 (int horizontal, int vertical) = source.Alignment;
                 frame.SetAttribute("anchor", vertical switch { 2 => "ctr", 3 => "b", 4 => "just", 7 => "dist", _ => "t" });
@@ -118,7 +120,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
                 byte[] record = source.Control.ToRecord((ushort)(index + 1), source.ObjectFlags, Encode(source.Control.LinkedCell), Encode(source.Control.ListRange),
                     (ushort)((next.TryGetValue(index, out int following) ? following : index) + 1), out bool lostEntries);
-                if (lostEntries) Approximate("all entries of very long lists in form controls");
+                if (lostEntries) Approximate("all entries of very long lists in form controls, and entries of more than 255 characters");
                 _records[index] = new ShapeRecordSet(_records[index].DrawingPayload, record, text: _records[index].Text);
             }
 

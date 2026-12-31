@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             ListType = 0x12, GroupBoxType = 0x13, DropType = 0x14;
         private const ushort CheckData = 0x0A, RadioData = 0x0B, BarData = 0x0C, Macro = 0x04, Link = 0x0E, CheckValue = 0x12, CheckLink = 0x14,
             RadioRing = 0x11, ListData = 0x13, GroupBoxData = 0x0F;
-        private const int MaximumRecordLength = 8224;
+        private const int MaximumRecordLength = 8224, MaximumEntryLength = 255;
 
         // The type, its name in VML and in the control's own part, and the name Excel gives a new one.
         private static readonly (ushort Type, string Vml, string Name, string Title)[] Kinds = {
@@ -137,8 +137,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         }
 
         private void ReadList(byte[] record, int start, FormulaReader readFormula) {
-            if (start + 2 > record.Length) return;
-            int length = BiffRecordReader.ReadUInt16(record, start), offset = start + 2 + length;
+            int length = start + 2 > record.Length ? 0 : BiffRecordReader.ReadUInt16(record, start), offset = start + 2 + length;
             if (offset + 8 > record.Length) {
                 IsIncomplete = true;
                 return;
@@ -150,11 +149,17 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             SelectionKind = Math.Min(2, flags >> 4 & 3);
             offset += 8;
             if (Type == DropType) {
-                if (offset + 6 > record.Length) return;
+                if (offset + 6 > record.Length) {
+                    IsIncomplete = true;
+                    return;
+                }
                 DropStyle = Math.Min(2, BiffRecordReader.ReadUInt16(record, offset) & 3);
                 DropLines = BiffRecordReader.ReadUInt16(record, offset + 2);
                 int textStart = offset += 6;
-                if (!TryReadText(record, ref offset, out _)) return;
+                if (!TryReadText(record, ref offset, out _)) {
+                    IsIncomplete = true;
+                    return;
+                }
                 offset += offset - textStart & 1;
             }
             if ((flags & 2) != 0) {
@@ -192,7 +197,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <param name="link">The tokens of the linked cell, or none.</param>
         /// <param name="range">The tokens of the cells with the entries, or none.</param>
         /// <param name="nextRadio">For an option button, the number of the next one in its group.</param>
-        /// <param name="lostEntries">Whether a list has more entries than its record has room for.</param>
+        /// <param name="lostEntries">Whether a list has more or longer entries than its record has room for.</param>
         internal byte[] ToRecord(ushort objectId, ushort flags, byte[] link, byte[] range, ushort nextRadio, out bool lostEntries) {
             lostEntries = false;
             using var stream = new MemoryStream();
@@ -226,7 +231,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             int room = MaximumRecordLength - (int)stream.Length - 24, perEntry = SelectionKind == 0 ? 0 : 1, count = 0;
             List<byte[]> own = source.Length != 0 ? new List<byte[]>() : Entries.Select(static entry => {
                 using var text = new MemoryStream();
-                string part = entry.Length > 255 ? entry.Substring(0, 255) : entry;
+                string part = entry.Length > MaximumEntryLength ? entry.Substring(0, MaximumEntryLength) : entry;
                 WriteUInt16(text, (ushort)part.Length);
                 text.WriteByte(1);
                 byte[] characters = Encoding.Unicode.GetBytes(part);
@@ -239,7 +244,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
                 lostEntries = perEntry != 0 && count < available;
             } else {
                 count = own.Count;
-                lostEntries = count < Entries.Count;
+                lostEntries = count < Entries.Count || Entries.Exists(static entry => entry.Length > MaximumEntryLength);
             }
             Write(count, Math.Min(Selected, count), (own.Count != 0 ? 2 : 0) | (IsFlat ? 8 : 0) | SelectionKind << 4, 0);
             if (Type == DropType) Write(DropStyle, DropLines, 0, 0, 0);

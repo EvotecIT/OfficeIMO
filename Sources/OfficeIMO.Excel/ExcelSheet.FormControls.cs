@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
 
         // The number of the control that was added last, so that adding many of them doesn't count the shapes again each time.
         private int _lastFormControlShapeId;
+        private OfficeXmlNode _lastFormControlAnchor;
         private ExcelPartRef _formControlVmlPart;
 
         /// <summary>What a form control has besides its state: its name, how it follows its cells, and the settings of its object.</summary>
@@ -36,14 +37,14 @@ namespace OfficeIMO.Excel {
             ExcelPartRef vmlPart = _formControlVmlPart.Exists ? _formControlVmlPart : _formControlVmlPart = GetOrCreateCommentVmlPart();
             XDocument document = LoadCommentVmlDocument(vmlPart);
             XElement root = document.Root!;
-            int id = NextFormControlShapeId(root);
+            ExcelPartRef drawingPart = GetImportedDrawingPart();
+            int id = NextFormControlShapeId(root, drawingPart.Root);
             string shapeId = "_x0000_s" + id.ToString(CultureInfo.InvariantCulture);
             string name = string.IsNullOrEmpty(source.Name) ? control.Title + " " + (id % 1024).ToString(CultureInfo.InvariantCulture) : source.Name!;
             root.Add(CreateFormControlVml(source, shape, name, shapeId, id % 1024));
             KeepVmlDocument(vmlPart, document);
             Persistence.CommentVmlShapes = null;
 
-            ExcelPartRef drawingPart = GetImportedDrawingPart();
             OfficeXmlNode nonVisual = shape.New(Xdr, "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr"), extensions = names.New(A, "extLst"), extension = extensions.New(A, "ext");
             names.Attr("id", id).Attr("name", name).Attr("descr", string.IsNullOrEmpty(source.Description) ? null : source.Description).Attr("hidden", true);
             OfficeXmlNode compatibility = extension.CreateElement(Drawing2010Namespace, "compatExt", "a14").Attr("spid", shapeId);
@@ -56,6 +57,7 @@ namespace OfficeIMO.Excel {
             if (!source.IsPrinted) clientData.SetBooleanAttribute("fPrintsWithSheet", false);
             anchor.Remove();
             shape = AppendChoice(drawingPart.Root, default, "a14", Drawing2010Namespace, hasFallback: true).Append(anchor).Child(Xdr, "sp");
+            for (_lastFormControlAnchor = anchor; _lastFormControlAnchor.Parent != drawingPart.Root;) _lastFormControlAnchor = _lastFormControlAnchor.Parent;
 
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this), state = worksheet.AddNewPart(ExcelPartKind.ControlProperties, "rIdControl" + id.ToString(CultureInfo.InvariantCulture));
             using (Stream stream = state.OpenWrite()) CreateFormControlState(control, source.IsTextLocked).Save(stream);
@@ -65,10 +67,14 @@ namespace OfficeIMO.Excel {
 
         // Shape numbers come in blocks of 1,024 from 1,024 on, and the drawing lists the blocks it uses. Excel doesn't open a
         // workbook with controls below that. The controls of each worksheet start in a block that no other worksheet with controls uses.
-        private int NextFormControlShapeId(XElement root) {
+        private int NextFormControlShapeId(XElement root, OfficeXmlNode drawing) {
             XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office";
             int highest = _lastFormControlShapeId != 0 ? _lastFormControlShapeId : root.Descendants(v + "shape").Select(static item => TryGetVmlShapeId(item, out int number) ? number : 0).DefaultIfEmpty().Max();
             if (_lastFormControlShapeId == 0) highest = Math.Max(highest, 1024 * (_excelDocument.LastFormControlShapeId / 1024 + 1));
+            // Shapes that were added since the last control took the numbers after it.
+            for (OfficeXmlNode anchor = _lastFormControlAnchor.Exists ? _lastFormControlAnchor.NextSibling : drawing.FirstChild; anchor.Exists; anchor = anchor.NextSibling) {
+                foreach (OfficeXmlNode names in anchor.Descendants(Xdr, "cNvPr")) highest = (int)Math.Min(int.MaxValue - 1L, Math.Max(highest, names.UInt32Attribute("id") ?? 0U));
+            }
             string block = (++highest / 1024).ToString(CultureInfo.InvariantCulture);
             XAttribute? blocks = root.Elements(office + "shapelayout").Elements(office + "idmap").Attributes("data").FirstOrDefault();
             if (blocks != null && !blocks.Value.Split(',').Contains(block)) blocks.Value = root.Elements(v + "shape").Any() ? blocks.Value + "," + block : block;

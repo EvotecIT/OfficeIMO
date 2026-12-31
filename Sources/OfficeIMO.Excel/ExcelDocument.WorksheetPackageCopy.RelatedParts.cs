@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel {
             RemoveCopiedSlicerAndTimelineFrames(copiedPart);
             IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps = RenumberCopiedVmlShapeIds(copiedPart);
             RemapCopiedDrawingVmlShapeReferences(copiedPart, worksheet, shapeBlockMaps);
+            CopyFormControls(sourcePart, copiedPart, worksheet, shapeBlockMaps);
             RemapCopiedThreadedComments(sourceDocument, copiedPart);
 
             void CloneWorksheetRelatedParts(OfficeXmlNode root, string localName, ExcelPartKind kind) {
@@ -154,6 +155,41 @@ namespace OfficeIMO.Excel {
 
             if (changed) {
                 drawingsPart.SaveRoot();
+            }
+        }
+
+        /// <summary>
+        /// Gives the copied form controls their own state parts and the numbers of their copied shapes. Controls with other parts,
+        /// such as ActiveX controls, are not copied. Excel wraps the controls of a worksheet in <c>mc:AlternateContent</c>.
+        /// </summary>
+        private static void CopyFormControls(ExcelPartRef sourcePart, ExcelPartRef copiedPart, OfficeXmlNode worksheet,
+            IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            string? drawingId = worksheet.Child(ns, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
+            Dictionary<int, int>? blocks = null;
+            if (!string.IsNullOrWhiteSpace(drawingId) && TryGetRelatedPart(copiedPart, drawingId!) is { } vmlPart) shapeBlockMaps.TryGetValue(vmlPart, out blocks);
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+                List<OfficeXmlNode> controls = child.Descendants(ns, "control").ToList();
+                int kept = 0;
+                foreach (OfficeXmlNode control in controls) {
+                    string? sourceId = control.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (string.IsNullOrWhiteSpace(sourceId) || TryGetRelatedPart(sourcePart, sourceId!) is not { Kind: ExcelPartKind.ControlProperties } source) {
+                        control.Remove();
+                        continue;
+                    }
+                    kept++;
+                    string id = MakeUnusedRelationshipId(copiedPart);
+                    ExcelPartRef state = copiedPart.AddNewPart(ExcelPartKind.ControlProperties, id);
+                    if (!source.TrySaveLoadedRootTo(state)) {
+                        using Stream content = source.OpenRead();
+                        state.Feed(content);
+                    }
+                    control.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
+                    if (control.UInt32Attribute("shapeId") is uint number && blocks != null && blocks.TryGetValue((int)(number / VmlShapeIdBlockSize), out int block)) {
+                        control.SetUInt32Attribute("shapeId", (uint)block * VmlShapeIdBlockSize + number % VmlShapeIdBlockSize);
+                    }
+                }
+                if (controls.Count != 0 && kept == 0) child.Remove();
             }
         }
 

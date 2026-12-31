@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Copying a worksheet with form controls also copies the state of its controls. The copy referred to parts that were missing.",
+  "pr": 5252
+}

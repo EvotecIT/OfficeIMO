@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const int MaximumShapesPerDrawing = 1023;
 
         internal static void ReportSheetBeyondDrawingLimit(ExcelSheet sheet) {
-            if (ExcelPartRef.WorksheetForMetadata(sheet).Drawings.Exists) Omit(sheet, "drawings beyond the BIFF8 drawing identifier limit");
+            if (ExcelPartRef.WorksheetForMetadata(sheet).Drawings.Exists || LegacyXlsFormControlSource.Read(sheet) is { Items.Count: > 0 } or { HasLostControls: true }) Omit(sheet, "drawings beyond the BIFF8 drawing identifier limit");
         }
 
         internal static IReadOnlyList<ShapeRecordSet> CreateShapeRecordSets(ExcelSheet sheet, int sheetIndex, LegacyXlsImageStore images,
@@ -201,7 +201,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (ExcelDrawingAccessibility.IsDecorative(properties)) Approximate(sheet, "the mark that a picture or chart is decorative");
         }
 
-        private static void ReportCut(ExcelSheet sheet) => Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so drawings that reach further end there");
+        internal static void ReportCut(ExcelSheet sheet) => Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so drawings that reach further end there");
 
         private static void Approximate(ExcelSheet sheet, string content) => LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Picture, sheet,
             $"The .xls format doesn't hold {content}.");

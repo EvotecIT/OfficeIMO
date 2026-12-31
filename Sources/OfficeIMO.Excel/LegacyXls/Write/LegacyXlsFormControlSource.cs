@@ -26,6 +26,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Whether the VML drawing has controls that only dialog sheets use, or controls inside groups.</summary>
         internal bool HasLostControls { get; private set; }
 
+        /// <summary>Whether the worksheet refers to a control that the VML drawing doesn't show.</summary>
+        internal bool HasUnmatchedControls { get; private set; }
+
         internal static bool IsControl(string? objectType) =>
             LegacyXlsFormControl.TryGetType(objectType, out _) || Array.IndexOf(OtherControls, objectType) >= 0;
 
@@ -37,6 +40,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static LegacyXlsFormControlSource Read(ExcelSheet sheet) {
             var source = new LegacyXlsFormControlSource();
+            OfficeXmlNode[] controls = sheet.WorksheetMetadataRoot.Descendants(OfficeXmlNamespaces.SpreadsheetML, "control").ToArray();
+            source.HasUnmatchedControls = controls.Length != 0;
             string? id = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet), part = string.IsNullOrWhiteSpace(id) ? default : worksheet.GetPartById(id);
             if (part.IsNone || part.Kind != ExcelPartKind.VmlDrawing) return source;
@@ -52,7 +57,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (root == null) return source;
 
             var parts = new Dictionary<uint, OfficeXmlNode>();
-            foreach (OfficeXmlNode control in sheet.WorksheetMetadataRoot.Descendants(OfficeXmlNamespaces.SpreadsheetML, "control")) {
+            foreach (OfficeXmlNode control in controls) {
                 if (control.UInt32Attribute("shapeId") is uint shapeId && worksheet.GetPartById(control.RelationshipAttribute("id")) is { Kind: ExcelPartKind.ControlProperties } properties) {
                     parts[shapeId] = properties.Root;
                 }
@@ -69,6 +74,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     source.HasOtherContent = true;
                 }
             }
+            var shown = new HashSet<string>(source._items.Select(static item => item.ShapeId), StringComparer.OrdinalIgnoreCase);
+            source.HasUnmatchedControls = controls.Any(control => !shown.Contains("_x0000_s" + control.Attribute("shapeId")));
             return source;
         }
 
@@ -95,7 +102,25 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal string? Description => (string?)_shape.Attribute("alt");
             internal bool IsHidden => ((string?)_shape.Attribute("style") ?? string.Empty).Replace(" ", string.Empty).IndexOf("visibility:hidden", StringComparison.OrdinalIgnoreCase) >= 0;
             internal bool HasMacro => !string.IsNullOrWhiteSpace(Text("FmlaMacro")) || !string.IsNullOrWhiteSpace(_properties.Attribute("fmlaMacro"));
-            internal string Label => string.Concat(_shape.Elements(V + "textbox").Nodes().OfType<XElement>().Select(static line => Collapse(line.Value)));
+
+            /// <summary>The text, whose lines are elements of their own or end with a break.</summary>
+            internal string Label {
+                get {
+                    var lines = new List<string> { string.Empty };
+                    foreach (XNode node in _shape.Elements(V + "textbox").DescendantNodes()) {
+                        if (node is XText text) lines[lines.Count - 1] += text.Value;
+                        else if (node is XElement { Name.LocalName: "br" } || node is XElement { Name.LocalName: "div" } line && line.ElementsBeforeSelf().Any()) lines.Add(string.Empty);
+                    }
+                    return string.Join("\n", lines.Select(Collapse)).TrimEnd('\n');
+                }
+            }
+
+            // The parts of the text with the elements that format them.
+            private IEnumerable<(XElement? Font, bool Bold, bool Italic)> Formats => _shape.Elements(V + "textbox").DescendantNodes().OfType<XText>().Where(static text => !string.IsNullOrWhiteSpace(text.Value))
+                .Select(static text => ((XElement?)text.Ancestors("font").FirstOrDefault(), text.Ancestors("b").Any(), text.Ancestors("i").Any()));
+
+            /// <summary>Whether parts of the text differ in their font, size, color, or in being bold or italic.</summary>
+            internal bool HasMixedText => Formats.Select(static part => ((string?)part.Font?.Attribute("face"), (string?)part.Font?.Attribute("size"), (string?)part.Font?.Attribute("color"), part.Bold, part.Italic)).Distinct().Skip(1).Any();
 
             /// <summary>The settings of the common object data: locked, disabled, printed, and with an automatic fill and line.</summary>
             internal ushort ObjectFlags => (ushort)((Flag("Locked", true) ? 0x0001 : 0) | (Flag("Disabled", false) ? 0x0080 : 0) | (Flag("PrintObject", true) ? 0x0010 : 0)
@@ -110,9 +135,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             /// <summary>The first font of the text: its name, size in points, color, and whether it is bold and italic.</summary>
             internal (string? Name, double? Size, string? Color, bool Bold, bool Italic) Font {
                 get {
-                    XElement? font = _shape.Descendants("font").FirstOrDefault();
+                    (XElement? font, bool bold, bool italic) = Formats.FirstOrDefault();
                     double? size = double.TryParse((string?)font?.Attribute("size"), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value is > 0D and < 10000D ? value / 20D : null;
-                    return ((string?)font?.Attribute("face"), size, (string?)font?.Attribute("color"), _shape.Descendants("b").Any(), _shape.Descendants("i").Any());
+                    return ((string?)font?.Attribute("face"), size, (string?)font?.Attribute("color"), bold, italic);
                 }
             }
 

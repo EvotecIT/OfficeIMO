@@ -31,6 +31,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(string.Join("\n", expected.Select(control => control.Description)), string.Join("\n", actual.Select(control => control.Description)));
             for (int index = 0; index < expected.Length; index++) {
                 // XLS measures a place in fractions of its cell, which are smaller than two pixels.
+                Assert.Equal(4, actual[index].Offsets.Length);
                 Assert.All(expected[index].Offsets.Zip(actual[index].Offsets, (first, second) => Math.Abs(first - second)), difference => Assert.InRange(difference, 0L, 2L * 9525L));
             }
         }
@@ -85,8 +86,20 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void FormControlsHaveShapeNumbersThatExcelAccepts() {
-            using ExcelDocument source = ExcelDocument.Load(ControlSample("xlsx"));
+            using ExcelDocument original = ExcelDocument.Load(ControlSample("xlsx"));
+            original.Sheets[0].AddShape("H2:I4", new ExcelShapeOptions { Name = "Between" });
+            using ExcelDocument source = EditDrawing(original, drawing => {
+                XElement shape = drawing.Elements().Last();
+                shape.Remove();
+                drawing.Elements().First().AddAfterSelf(shape);
+            });
             source.DuplicateSheet(source.Sheets[0], "Second");
+            // The copy has the state of its controls in parts of its own.
+            Assert.Equal(new[] { 17, 17 }, new[] { "sheet1.xml", "sheet3.xml" }.Select(name => {
+                byte[] copied = source.ToBytes();
+                string[] parts = Part(copied, "worksheets/_rels/" + name + ".rels").Elements().Where(item => ((string)item.Attribute("Type")!).EndsWith("/ctrlProp", StringComparison.Ordinal)).Select(item => (string)item.Attribute("Id")!).ToArray();
+                return Part(copied, "worksheets/" + name).Descendants(Main + "control").Count(control => parts.Contains((string?)control.Attribute(Relationships + "id")));
+            }));
             foreach (ExcelSheet sheet in source.Sheets) sheet.SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
 
             using ExcelDocument loaded = SaveAsXls(source);
@@ -99,6 +112,31 @@ namespace OfficeIMO.Tests {
             // Excel refuses a workbook with a control below 1,025, and each drawing has blocks of 1,024 numbers of its own.
             Assert.All(numbers.SelectMany(sheet => sheet), number => Assert.InRange(number, 1025, int.MaxValue));
             Assert.Empty(numbers[0].Select(number => number / 1024).Intersect(numbers[1].Select(number => number / 1024)));
+            string?[] ids = Part(package, "drawings/drawing1.xml").Descendants(Xdr + "cNvPr").Select(names => (string?)names.Attribute("id")).ToArray();
+            Assert.Equal((18, 18), (ids.Length, ids.Distinct().Count()));
+        }
+
+        // Excel 2007 describes controls in the VML drawing alone.
+        [Fact]
+        public void ControlsThatOnlyVmlDescribesKeepTheirLinesAndReportWhatIsLost() {
+            XNamespace v = "urn:schemas-microsoft-com:vml", x = "urn:schemas-microsoft-com:office:excel";
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).Value("A");
+            document.Sheets[0].SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
+            using ExcelDocument source = EditPart(document, ".vml", vml => {
+                XElement Shape(string name, string type, string anchor, params object[] content) =>
+                    new XElement(v + "shape", new XAttribute("id", name), new XAttribute(XName.Get("spid", "urn:schemas-microsoft-com:office:office"), "_x0000_s" + (2000 + name.Length)), new XElement(x + "ClientData", new XAttribute("ObjectType", type), new XElement(x + "Anchor", anchor), content));
+                XElement button = Shape("Two", "Button", "250, 0, 1, 0, 300, 0, 4, 0");
+                button.AddFirst(new XElement(v + "textbox", new XElement("div", new XElement("font", "First line")), new XElement("div", new XElement("b", "Second"))));
+                vml.Add(button, Shape("Long", "List", "2, 0, 1, 0, 4, 0, 6, 0", new XElement(x + "ListItem", new string('a', 256))));
+            });
+
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(source, messages);
+
+            string report = string.Join(" ", messages);
+            Assert.All(new[] { "several formats", "column IV", "more than 255 characters" }, part => Assert.Contains(part, report, StringComparison.Ordinal));
+            Assert.Equal(new[] { "First line", "Second" }, Part(saved.ToBytes(), ".vml").Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == "Two").Descendants("div").Select(line => line.Value.Trim()));
         }
 
         private sealed record Control(string Description, long[] Offsets);
