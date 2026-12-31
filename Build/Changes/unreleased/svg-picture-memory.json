@@ -1,9 +1,9 @@
 {
   "kind": "performance",
-  "pr": 5300,
+  "pr": 5301,
   "packages": [
     "OfficeIMO.Core",
     "OfficeIMO.Pdf"
   ],
-  "description": "SVG export of drawings and PDF pages with pictures needs up to about 40 percent less memory at its peak, because each picture is encoded once, straight into the finished file. PDF pages that draw many colors under an output profile also render faster."
+  "description": "SVG export of drawings and PDF pages with pictures needs up to about 40 percent less memory at its peak, because each picture is encoded once, straight into the finished file."
 }

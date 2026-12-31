@@ -603,7 +603,7 @@ public sealed partial class OfficeIccColorProfile {
         internal static ToneCurve FromSamples(double[] samples) => new ToneCurve(-2, samples);
         internal static ToneCurve FromParameters(int functionType, double[] parameters) => new ToneCurve(functionType, parameters);
 
-        internal long RetainedByteCount => checked(32L + _values.LongLength * 8L + (_functionType == -2 ? (GetInverseParts(_values.Length) + 1L) * 4L : 0L));
+        internal long RetainedByteCount => checked(32L + _values.LongLength * 8L + (_functionType == -2 ? (InverseParts + 1L) * 4L : 0L));
 
         internal double Evaluate(double value) {
             if (_functionType == 0 && _values.Length == 0) return value;
@@ -664,23 +664,15 @@ public sealed partial class OfficeIccColorProfile {
             }
         }
 
-        // Parts as fine as the samples leave one or two of them to compare. The table counts towards the limit on retained
-        // memory, so it never takes more than half the room of the samples of a detailed curve.
-        private static int GetInverseParts(int samples) {
-            int parts = 256;
-            while (parts < 4096 && parts * 2 <= samples) parts *= 2;
-            return parts;
-        }
-
+        private const int InverseParts = 256;
         private int[]? _inverseStarts;
 
         /// <summary>Finds, for each equal part of the output range, the last sample that is not above its start.</summary>
         private static int[] CreateInverseStarts(double[] values) {
-            int parts = GetInverseParts(values.Length);
-            var starts = new int[parts + 1];
+            var starts = new int[InverseParts + 1];
             int sample = 0;
-            for (int part = 0; part <= parts; part++) {
-                while (sample < values.Length - 1 && values[sample + 1] <= part / (double)parts) sample++;
+            for (int part = 0; part <= InverseParts; part++) {
+                while (sample < values.Length - 1 && values[sample + 1] <= part / (double)InverseParts) sample++;
                 starts[part] = sample;
             }
             return starts;
@@ -697,8 +689,7 @@ public sealed partial class OfficeIccColorProfile {
                 if (value >= _values[upper]) return 1D;
                 // Narrow the search to the samples that share the value's part of the range.
                 int[] starts = _inverseStarts ??= CreateInverseStarts(_values);
-                int parts = starts.Length - 1;
-                int part = Math.Min((int)(value * parts), parts - 1);
+                int part = Math.Min((int)(value * InverseParts), InverseParts - 1);
                 lower = starts[part];
                 upper = Math.Min(starts[part + 1] + 1, upper);
                 while (upper - lower > 1) {
