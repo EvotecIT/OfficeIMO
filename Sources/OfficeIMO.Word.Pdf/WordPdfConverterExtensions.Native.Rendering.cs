@@ -1412,8 +1412,10 @@ namespace OfficeIMO.Word.Pdf {
                 style.AddTabStop(stop);
             // The frame starts at a hanging opening line, so the implicit stop sits where the other lines start.
             double hanging = paragraphStyle.IndentStart.ToPoints() - style.LeftIndent;
-            if (hanging > 0.001D)
+            if (hanging > 0.001D) {
                 style.AddTabStop(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(hanging)));
+                if (!paragraphStyle.IndentsFromRight) style.HangingIndent = hanging;
+            }
             style.KeepWithNext = paragraphStyle.KeepWithNext;
             if (!paragraphStyle.KeepTogether) style.LinePagination = paragraphStyle;
             foreach (string family in ResolveNativeParagraphStyleFontFamilies(paragraph._document, paragraph.StyleId)) {

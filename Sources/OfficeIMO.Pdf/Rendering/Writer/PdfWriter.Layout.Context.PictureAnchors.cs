@@ -318,16 +318,22 @@ internal static partial class PdfWriter {
         private (List<List<RichSeg>> Lines, List<double> LineHeights) WrapHeadingForFrame(
             HeadingBlock heading, IReadOnlyList<PdfTextRun> runs, PdfHeadingStyle? style,
             double frameX, double frameWidth, double fontSize, double leading, double top) {
+            double hanging = GetHeadingHangingIndent(style, frameWidth);
+            double? firstWidth = hanging > 0D ? frameWidth : null;
             if (!HasAnchoredPictures(style?.AnchoredCanvas) && !HasPictureExclusions)
-                return WrapRichHeadingRuns(runs, frameWidth, fontSize, ChooseNormal(currentOpts.DefaultFont),
-                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment,
+                return WrapRichHeadingRuns(runs, frameWidth - hanging, fontSize, ChooseNormal(currentOpts.DefaultFont),
+                    leading, firstWidth, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment, hanging,
                     cancellationToken: cancellationToken);
             return WrapPictureText(heading, style?.AnchoredCanvas,
-                (frameX, frameWidth, frameX, frameWidth), (frameX, frameWidth), fontSize, top, null,
-                rowLayout => WrapRichHeadingRuns(runs, frameWidth, fontSize, ChooseNormal(currentOpts.DefaultFont),
-                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment, rowLayout,
+                (frameX + hanging, frameWidth - hanging, frameX, frameWidth), (frameX, frameWidth), fontSize, top, null,
+                rowLayout => WrapRichHeadingRuns(runs, frameWidth - hanging, fontSize, ChooseNormal(currentOpts.DefaultFont),
+                    leading, firstWidth, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment, hanging, rowLayout,
                     cancellationToken));
         }
+
+        /// <summary>The hanging indent of a heading, unless it leaves its later lines too little room.</summary>
+        private static double GetHeadingHangingIndent(PdfHeadingStyle? style, double frameWidth) =>
+            style is { HangingIndent: > 0D } && style.HangingIndent < frameWidth - 36D ? style.HangingIndent : 0D;
 
         /// <summary>
         /// Owns source exclusions and retained rows for both paragraph and heading composition.
