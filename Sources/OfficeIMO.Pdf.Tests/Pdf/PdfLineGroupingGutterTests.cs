@@ -4,6 +4,22 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfLineGroupingGutterTests {
+    [Fact]
+    public void NeighbouringLinesKeepTheirOwnEvidenceAndWordsTheirOptionalNumbers() {
+        PdfUnderstandingWord bare = Word(advance: null, sequence: null), zero = Word(advance: 0D, sequence: 0);
+        Assert.Null(bare.Advance); Assert.Null(bare.SourceSequence);
+        Assert.Equal(0D, zero.Advance); Assert.Equal(0, zero.SourceSequence);
+
+        PdfUnderstandingLine first = Line("same", 0.5D), second = Line("same", 0.5D), message = Line("other", 0.5D), contribution = Line("other", 0.25D);
+        Assert.Same(first.Evidence, second.Evidence);
+        Assert.Equal(new[] { "same", "same", "other", "other" }, new[] { first, second, message, contribution }.Select(line => Assert.Single(line.Evidence).Message));
+        Assert.Equal(0.25D, contribution.Evidence[0].Contribution);
+
+        PdfUnderstandingLine Line(string text, double value) => new(new[] { bare }, 1D, new[] { new PdfInferenceEvidence("code", text, value) });
+        static PdfUnderstandingWord Word(double? advance, int? sequence) =>
+            new("word", 0D, 10D, 100D, 12D, 0D, Array.Empty<PdfTextSpan>(), advance: advance, sourceSequence: sequence);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
