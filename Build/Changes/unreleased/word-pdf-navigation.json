@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "PDF bookmarks of Word documents follow the outline levels of the text: numbered headings, custom styles and paragraphs with a level of their own get one, also in table cells and text boxes, and a heading split by a page break gets one instead of two. Links to bookmarks in table cells, text boxes, headers and footers work in the PDF."
+}
