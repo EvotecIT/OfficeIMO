@@ -79,6 +79,18 @@ namespace OfficeIMO.Pdf.Excel {
             /// <summary>The first worksheet row that holds data.</summary>
             internal int FirstBodyRow => IsRange ? HeaderRows.Length + 1 : 2;
 
+            /// <summary>
+            /// The last worksheet row that a filter can cover, or null when there is none. Closing rows whose labels run across columns,
+            /// such as totals, stay out of it. Excel can't sort merged cells and filters them by their first row, so merged cells among the
+            /// data leave no filter.
+            /// </summary>
+            internal int? FindLastFilterRow() {
+                int last = HeaderRows.Length + Rows.Count;
+                var closing = new HashSet<int>(_merges.Where(static merge => merge.RowSpan == 1).Select(static merge => merge.Row + 1));
+                while (last > HeaderRows.Length && closing.Contains(last)) last--;
+                return last == HeaderRows.Length || _merges.Exists(merge => merge.Row >= HeaderRows.Length && merge.Row < last) ? null : last;
+            }
+
             private void FindMerges(List<(PdfCore.PdfLogicalTable Table, int Row)?> sources, int headerRows) {
                 for (int row = 0; row < sources.Count; row++) {
                     (PdfCore.PdfLogicalTable table, int sourceRow) = sources[row]!.Value;

@@ -92,7 +92,8 @@ namespace OfficeIMO.Pdf.Excel {
         internal bool KeepsSourceLook => _tableStyle is null;
 
         /// <summary>
-        /// When true, created Excel tables include a table-scoped AutoFilter. Tables written as plain cells get one on their last header row.
+        /// When true, created Excel tables include a table-scoped AutoFilter. Tables written as plain cells get one on their last header row,
+        /// unless cells are merged among their data.
         /// </summary>
         public bool IncludeAutoFilter { get; set; } = true;
 

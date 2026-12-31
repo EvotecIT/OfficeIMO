@@ -174,7 +174,7 @@ namespace OfficeIMO.Pdf.Excel {
             return results.AsReadOnly();
         }
 
-        /// <summary>Writes the header rows and the data as plain cells, with a filter on the last header row.</summary>
+        /// <summary>Writes the header rows and the data as plain cells, with a filter on the last header row where the data allows one.</summary>
         private static string WriteRange(ExcelSheet sheet, DataTable data, TableSheet layout, PdfExcelExportOptions options) {
             string[][] headers = layout.HeaderRows;
             for (int row = 0; row < headers.Length; row++) {
@@ -185,7 +185,7 @@ namespace OfficeIMO.Pdf.Excel {
             }
             if (data.Rows.Count > 0) sheet.WriteData(data, layout.FirstBodyRow, 1, includeHeaderRow: false, cancellationToken: options.CancellationToken);
             int lastRow = headers.Length + data.Rows.Count;
-            if (options.IncludeAutoFilter && headers.Length > 0 && data.Rows.Count > 0) sheet.Range(headers.Length, 1, lastRow, data.Columns.Count).AutoFilter();
+            if (options.IncludeAutoFilter && headers.Length > 0 && layout.FindLastFilterRow() is { } lastFilterRow) sheet.Range(headers.Length, 1, lastFilterRow, data.Columns.Count).AutoFilter();
             return sheet.Range(1, 1, Math.Max(1, lastRow), data.Columns.Count).Reference;
         }
 

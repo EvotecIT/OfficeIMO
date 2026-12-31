@@ -126,6 +126,36 @@ public sealed partial class PdfRuleLatticeTableTests {
         }, GridRows(content));
     }
 
+    [Theory]
+    [InlineData(false, "A1:D3")]
+    [InlineData(true, null)]
+    public void FiltersLeaveOutClosingTotalsAndTablesWithMergedData(bool groupHeading, string? expected) {
+        double[] x = { 72, 122, 252, 322, 392 };
+        double[] y = { 700, 684, 668, 652, 636 };
+        string[][] rows = {
+            new[] { "No.", "Description", "Qty", "Amount" }, groupHeading ? new[] { "Network equipment" } : new[] { "1", "Managed switch", "4", "5,002.00" },
+            new[] { "2", "Configuration", "16", "1,520.00" }, new[] { "Net total", "", "", "6,522.00" }
+        };
+        var content = new StringBuilder();
+        foreach (double rule in y) Line(content, x[0], rule, x[4], rule);
+        for (int row = 0; row < rows.Length; row++) {
+            bool heading = rows[row].Length == 1, total = row == 3;
+            for (int side = 0; side < x.Length; side++) {
+                if (side is 0 or 4 || !heading && (!total || side == 3)) Line(content, x[side], y[row], x[side], y[row + 1]);
+            }
+            for (int column = 0; column < rows[row].Length; column++) if (rows[row][column].Length > 0) Write(content, x[column] + 3, y[row] - 11, rows[row][column]);
+        }
+
+        using var stream = new MemoryStream();
+        using (PdfDocument source = PdfDocument.Load(Document(content, "Courier")))
+        using (ExcelDocument workbook = source.ToExcel()) workbook.Save(stream);
+        using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
+        S.Worksheet sheet = Assert.Single(package.WorkbookPart!.WorksheetParts).Worksheet!;
+
+        Assert.Contains("A4:C4", sheet.Descendants<S.MergeCell>().Select(static cell => cell.Reference!.Value));
+        Assert.Equal(expected, sheet.Descendants<S.AutoFilter>().SingleOrDefault()?.Reference?.Value);
+    }
+
     [Fact]
     public void OnlyLongTextsWrapAndMakeTheirRowsHigher() {
         double[] x = { 72, 121.2, 330 };
