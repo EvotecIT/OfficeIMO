@@ -20,8 +20,9 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             pdfOptions.UsesWord2010PictureLayout = !UsesModernNativeWordLayout(document);
             pdfOptions.DefersOversizedFootnotes = true;
-            // Up to Word 2010 a header or footer takes at most half of the page.
-            pdfOptions.MaximumRunningContentShare = UsesModernNativeWordLayout(document) ? 1D : 0.5D;
+            // Up to Word 2010 a header or footer takes at most half of the page. Later layouts cut it to less, but only when both together take most of the page.
+            pdfOptions.MaximumRunningContentShare = UsesModernNativeWordLayout(document) ? 0.4D : 0.5D;
+            pdfOptions.CutsRunningContentForBody = UsesModernNativeWordLayout(document);
             pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;

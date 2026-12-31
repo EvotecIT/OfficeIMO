@@ -61,7 +61,7 @@ internal static partial class PdfRedactionApplier {
 
     private static HashSet<string> FindRemovedAlternateText(Dictionary<int, PdfIndirectObject> objects, int[] pages, PdfRedactionPlan plan, PdfReadLimits limits, System.Threading.CancellationToken cancellationToken) {
         var removed = new HashSet<string>(StringComparer.Ordinal);
-        if (plan.AlternateTextPlacements.Count == 0) return removed;
+        if (plan.AlternateTextPlacements.Values.All(static page => page.Count == 0)) return removed;
         Dictionary<int, Dictionary<string, int>> current = CountAlternateTextPlacements(objects, pages, limits, plan.AlternateTextSections.Contains, cancellationToken);
         foreach (KeyValuePair<int, Dictionary<string, int>> page in plan.AlternateTextPlacements) {
             current.TryGetValue(page.Key, out Dictionary<string, int>? kept);

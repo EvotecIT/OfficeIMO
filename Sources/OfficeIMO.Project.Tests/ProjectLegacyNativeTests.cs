@@ -24,6 +24,78 @@ public sealed class ProjectLegacyNativeTests {
     }
 
     [Fact]
+    public void ALegacyProjectIdentifierThatIsNoGuidIsReportedAndLeftOut() {
+        using var document = ProjectNativeAuthoringTests.Create();
+        document.Guid = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        using var initial = new MemoryStream(); document.Save(initial, Native(ProjectFileFormat.Mpp9, true));
+        Assert.True(OfficeCompoundFileReader.TryRead(initial.ToArray(), out OfficeCompoundFile? file, out var error), error);
+        const string properties = "   19/Props";
+        byte[] stream = (byte[])file!.Streams[properties].Clone();
+        byte[] text = System.Text.Encoding.Unicode.GetBytes("0f8fad5b");
+        int offset = Enumerable.Range(0, stream.Length - text.Length).First(index =>
+            string.Equals(System.Text.Encoding.Unicode.GetString(stream, index, text.Length), "0f8fad5b", StringComparison.OrdinalIgnoreCase));
+        System.Text.Encoding.Unicode.GetBytes("untitled").CopyTo(stream, offset);
+
+        using var reopened = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [properties] = stream })));
+
+        Assert.Null(reopened.Guid);
+        Assert.Equal(document.AllTasks.Select(task => task.Name), reopened.AllTasks.Select(task => task.Name));
+        Assert.Contains(reopened.ReadDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_PROJECT_GUID_UNREADABLE");
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void AnUnreadableIdentifierOfTheSummaryRowKeepsItOutOfTheTasks(ProjectFileFormat format) {
+        using var document = ProjectNativeAuthoringTests.Create();
+        document.Guid = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        using var initial = new MemoryStream(); document.Save(initial, Native(format, true));
+        Assert.True(OfficeCompoundFileReader.TryRead(initial.ToArray(), out OfficeCompoundFile? file, out var error), error);
+        string properties = PropertiesOf(file!);
+        byte[] stream = (byte[])file!.Streams[properties].Clone();
+        // The field table gives the identifier of a task 16 bytes.
+        foreach (int index in Enumerable.Range(0, stream.Length - 12).Where(index => BitConverter.ToUInt32(stream, index) == 0x0b400477 && BitConverter.ToUInt16(stream, index + 10) == 16))
+            stream[index + 10] = 15;
+
+        using var reopened = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [properties] = stream })));
+
+        Assert.Equal(document.Guid, reopened.Guid);
+        Assert.Equal(document.AllTasks.Select(task => task.Name), reopened.AllTasks.Select(task => task.Name));
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12, false)]
+    [InlineData(ProjectFileFormat.Mpp14, false)]
+    [InlineData(ProjectFileFormat.Mpp12, true)]
+    [InlineData(ProjectFileFormat.Mpp14, true)]
+    public void AnUnreadableProjectIdentifierKeepsOnlyTheGeneratedSummaryRowOutOfTheTasks(ProjectFileFormat format, bool ownSummary) {
+        using var document = ownSummary ? WithOwnSummary() : ProjectNativeAuthoringTests.Create();
+        document.Guid = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        using var initial = new MemoryStream(); document.Save(initial, Native(format, true));
+        Assert.True(OfficeCompoundFileReader.TryRead(initial.ToArray(), out OfficeCompoundFile? file, out var error), error);
+        string properties = PropertiesOf(file!);
+        var changed = new ProjectNativePropertySet(file!.Streams[properties], default);
+        changed.Set(0x02400029, 0, new byte[15]);
+
+        using var reopened = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file,
+            new Dictionary<string, byte[]> { [properties] = changed.Serialize(int.MaxValue, default) })));
+
+        Assert.Null(reopened.Guid);
+        Assert.Equal(document.AllTasks.Select(task => task.Name), reopened.AllTasks.Select(task => task.Name));
+    }
+
+    private static string PropertiesOf(OfficeCompoundFile file) => file.Streams.Keys.Single(name =>
+        name.StartsWith("   1", StringComparison.Ordinal) && name.EndsWith("/Props", StringComparison.Ordinal) && name.Split('/').Length == 2);
+
+    // A summary task of the author that has the name of the project, like the row that native files need.
+    private static ProjectDocument WithOwnSummary() {
+        using var document = ProjectNativeAuthoringTests.Create();
+        foreach (var task in document.AllTasks.Where(item => item.Duration.HasValue)) task.RemainingDuration = task.Duration;
+        return ProjectDocument.Parse(document.ToXml().Replace("<Tasks>",
+            "<Tasks><Task><UID>0</UID><ID>0</ID><Name>" + document.Name + "</Name><OutlineLevel>0</OutlineLevel><Summary>1</Summary></Task>"));
+    }
+
+    [Fact]
     public void LegacyStructuralEditsKeepOptionalSecondaryMetadataInStepWithPrimaryRecords() {
         using var document = ProjectNativeAuthoringTests.Create();
         using var initial = new MemoryStream(); document.Save(initial, Native(ProjectFileFormat.Mpp9, true));

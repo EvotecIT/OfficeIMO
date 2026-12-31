@@ -171,14 +171,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                if (LegacyDocField.TryReadDisplayField(
-                    characters,
-                    characterIndex,
-                    out int fallbackFieldResultStartIndex,
-                    out int fallbackFieldResultEndIndex,
-                    out int fallbackFieldEndIndex)) {
-                    AppendFieldDisplayResult(fallbackFieldResultStartIndex, fallbackFieldResultEndIndex);
-                    characterIndex = fallbackFieldEndIndex;
+                if (LegacyDocField.TrySkipInstruction(characters, characterIndex, out int visibleResultStartIndex)) {
+                    characterIndex = visibleResultStartIndex - 1;
                     continue;
                 }
 
@@ -367,20 +361,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             void AppendPageNumberResult(string instruction, int resultStartIndex, int resultEndIndex) {
                 AppendFieldResult(LegacyDocFieldKind.Page, instruction, resultStartIndex, resultEndIndex);
-            }
-
-            void AppendFieldDisplayResult(int resultStartIndex, int resultEndIndex) {
-                for (int resultIndex = resultStartIndex; resultIndex < resultEndIndex; resultIndex++) {
-                    LegacyDocTextCharacter resultCharacter = characters[resultIndex];
-                    char? normalized = NormalizeBodyCharacter(resultCharacter.Character);
-                    if (normalized == null) {
-                        continue;
-                    }
-
-                    LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset);
-                    AppendRunCharacter(normalized.Value, format, resultCharacter.CharacterPosition);
-                    bodyText.Append(normalized.Value);
-                }
             }
 
             void AppendFieldResult(LegacyDocFieldKind fieldKind, string? fieldInstruction, int resultStartIndex, int resultEndIndex) {

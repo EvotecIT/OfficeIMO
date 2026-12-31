@@ -59,6 +59,7 @@ public sealed partial class PdfCreateOptions {
             LineSpaceMayRunIntoFootnotes = LineSpaceMayRunIntoFootnotes,
             UsesWord2010PictureLayout = UsesWord2010PictureLayout,
             MaximumRunningContentShare = MaximumRunningContentShare,
+            CutsRunningContentForBody = CutsRunningContentForBody,
             DefersOversizedFootnotes = DefersOversizedFootnotes,
             KeepsLinesOfDeferredFootnotes = KeepsLinesOfDeferredFootnotes,
             WordJustificationOverflowEms = WordJustificationOverflowEms,

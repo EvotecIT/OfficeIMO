@@ -57,18 +57,23 @@ namespace OfficeIMO.Pdf.Word {
             /// <summary>Links drawn over the cells of a table, with the words they cover.</summary>
             public IReadOnlyList<TableLink> TableLinks { get; private set; } = Array.Empty<TableLink>();
 
+            // How the lines at the places where paragraphs were put together go on.
+            private readonly Dictionary<int, PdfCore.PdfLineJoin> _joins = new Dictionary<int, PdfCore.PdfLineJoin>();
+
+            /// <summary>The place in the joined text where the line after this one begins, counted from the start of this line.</summary>
+            public int GetJoinedLength(int lineIndex) {
+                PdfCore.PdfLogicalTextBlock line = Lines[lineIndex];
+                PdfCore.PdfLineJoin join = _joins.TryGetValue(lineIndex, out PdfCore.PdfLineJoin joined) ? joined : line.NextLine;
+                return line.Text.Length + (join == PdfCore.PdfLineJoin.Space ? 1 : join == PdfCore.PdfLineJoin.Word ? -1 : 0);
+            }
+
             /// <summary>Continues this paragraph with the text of another one.</summary>
-            public void Append(ImportItem next, PdfCore.PdfLogicalLineJoiner joiner) {
-                (int dropped, bool space) = joiner.Join(Lines[Lines.Count - 1].Text, next.Lines[0].Text);
+            public void Append(ImportItem next, PdfCore.PdfLineBreakWords? words) {
+                PdfCore.PdfLineJoin join = words?.GetJoin(Lines[Lines.Count - 1].Text, next.Lines[0].Text) ?? PdfCore.PdfLineJoin.Space;
                 var segments = new List<PdfCore.PdfLogicalInlineSegment>(Segments);
-                while (dropped > 0 && segments.Count > 0) {
-                    PdfCore.PdfLogicalInlineSegment last = segments[segments.Count - 1];
-                    segments.RemoveAt(segments.Count - 1);
-                    int kept = Math.Max(0, last.Text.Length - dropped);
-                    dropped -= last.Text.Length - kept;
-                    if (kept > 0) segments.Add(new PdfCore.PdfLogicalInlineSegment(last.Text.Substring(0, kept), last.Run, last.Link, last.Quad));
-                }
-                if (space) segments.Add(new PdfCore.PdfLogicalInlineSegment(" ", null, null));
+                PdfCore.PdfLogicalInlineText.JoinSegments(segments, join, link: null);
+                foreach (KeyValuePair<int, PdfCore.PdfLineJoin> later in next._joins) _joins[Lines.Count + later.Key] = later.Value;
+                _joins[Lines.Count - 1] = join;
                 int length = segments.Sum(static segment => segment.Text.Length);
                 foreach (SourceFootnote note in next.Footnotes) {
                     note.AnchorOffset += length;

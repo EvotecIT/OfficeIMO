@@ -51,7 +51,9 @@ public sealed class PdfReverseConversionScorecardTests {
             byte[] source = File.ReadAllBytes(sourcePath);
             PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(source);
             Assert.NotEmpty(logical.Pages);
-            HashSet<string> sourceTokens = GetTokens(string.Join(" ", logical.Pages.SelectMany(static page => page.TextBlocks).Select(static block => block.Text)));
+            // The routes put a word divided at the end of a line together again.
+            HashSet<string> sourceTokens = GetTokens(string.Join(" ", logical.Pages.Select(static page =>
+                PdfCore.PdfLogicalInlineText.JoinLines(page.TextBlocks, page.TextBlocks.Select(static block => block.Text).ToArray()))));
             Assert.True(sourceTokens.Count > 0,
                 "No source tokens were extracted for scorecard producer '" + producerId + "'. Page artifacts: " +
                 string.Join(", ", logical.Pages.Select(static page =>
@@ -346,12 +348,9 @@ public sealed class PdfReverseConversionScorecardTests {
     private static void AssertTokenRecall(HashSet<string> expectedTokens, string actualText, double minimumRecall, string route) {
         Assert.NotEmpty(expectedTokens);
         HashSet<string> actualTokens = GetTokens(actualText);
-        // A word split at a line end is two source tokens; editable targets join it again.
-        bool IsRetained(string token) => actualTokens.Contains(token) || actualTokens.Any(actual =>
-            actual.StartsWith(token, StringComparison.Ordinal) || actual.EndsWith(token, StringComparison.Ordinal));
-        int retained = expectedTokens.Count(IsRetained);
+        int retained = expectedTokens.Count(actualTokens.Contains);
         double recall = (double)retained / expectedTokens.Count;
-        Assert.True(recall >= minimumRecall, route + " retained " + retained + "/" + expectedTokens.Count + " source tokens (" + recall.ToString("P1", System.Globalization.CultureInfo.InvariantCulture) + "); expected at least " + minimumRecall.ToString("P1", System.Globalization.CultureInfo.InvariantCulture) + ". Missing: " + string.Join(", ", expectedTokens.Where(token => !IsRetained(token)).OrderBy(static token => token, StringComparer.Ordinal)));
+        Assert.True(recall >= minimumRecall, route + " retained " + retained + "/" + expectedTokens.Count + " source tokens (" + recall.ToString("P1", System.Globalization.CultureInfo.InvariantCulture) + "); expected at least " + minimumRecall.ToString("P1", System.Globalization.CultureInfo.InvariantCulture) + ". Missing: " + string.Join(", ", expectedTokens.Except(actualTokens).OrderBy(static token => token, StringComparer.Ordinal)));
     }
 
     private static string GetSpreadsheetText(SpreadsheetDocument package) {

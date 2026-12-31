@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5275,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Pdf"
+  ],
+  "description": "Headings, lists, tables, captions and picture descriptions are read from tagged PDF files that leave out the optional type of their structure elements. Lines that follow each other in one tagged heading or paragraph are joined."
+}

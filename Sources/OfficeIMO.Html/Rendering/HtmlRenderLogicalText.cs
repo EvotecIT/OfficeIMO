@@ -68,11 +68,14 @@ internal static class HtmlRenderLogicalText {
                     continue;
                 }
                 int? order = ResolveLogicalTextOrder(logicalTextGroup.Visuals);
-                fragments.Add(new LogicalTextFragment(logicalTextGroup.Text, order, fragments.Count, blockIdentity));
+                fragments.Add(new LogicalTextFragment(
+                    // A group with a scope already holds joined text, and one without text only repeats paint.
+                    logicalTextGroup.LogicalScope == null && logicalTextGroup.Text.Length > 0
+                        && FindLastText(logicalTextGroup.Visuals)?.EndsAtLineSpace == true ? logicalTextGroup.Text + " " : logicalTextGroup.Text, order, fragments.Count, blockIdentity));
                 continue;
             }
             if (visual is HtmlRenderText text) {
-                fragments.Add(new LogicalTextFragment(text.Text, text.LogicalTextOrder, fragments.Count, blockIdentity));
+                fragments.Add(new LogicalTextFragment(text.EndsAtLineSpace ? text.Text + " " : text.Text, text.LogicalTextOrder, fragments.Count, blockIdentity));
                 continue;
             }
 
@@ -80,6 +83,21 @@ internal static class HtmlRenderLogicalText {
             if (children != null) CollectLogicalTextFragments(children, fragments,
                 visual is HtmlRenderSemanticGroup semantic && HtmlRenderSemanticGroup.IsTextContentRole(semantic.Role)
                     ? (object?)semantic.StructureElementKey ?? semantic : blockIdentity);
+        }
+    }
+
+    /// <summary>The text that is last in the source, wherever it is painted.</summary>
+    internal static HtmlRenderText? FindLastText(IEnumerable<HtmlRenderVisual> visuals) {
+        HtmlRenderText? last = null;
+        Find(visuals);
+        return last;
+
+        void Find(IEnumerable<HtmlRenderVisual> items) {
+            foreach (HtmlRenderVisual visual in items) {
+                if (visual is HtmlRenderText text) {
+                    if (text.LogicalTextOrder.HasValue && !(text.LogicalTextOrder < last?.LogicalTextOrder)) last = text;
+                } else if (LogicalTextChildVisuals(visual) is IEnumerable<HtmlRenderVisual> children) Find(children);
+            }
         }
     }
 

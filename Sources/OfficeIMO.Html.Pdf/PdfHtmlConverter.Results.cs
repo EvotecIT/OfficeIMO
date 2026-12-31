@@ -91,6 +91,15 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeConversionLossKind.Approximation);
         }
 
+        if (PdfCore.PdfLogicalPage.DescribeSkippedBodyText(pages) is { } skippedBodyText) {
+            AddWarning(
+                options,
+                PdfCore.PdfLogicalPage.SkippedBodyTextCode,
+                skippedBodyText,
+                OfficeDiagnosticSeverity.Warning,
+                OfficeConversionLossKind.Omission);
+        }
+
         if (options.Profile == PdfHtmlProfile.Semantic && unrepresentedVectorCount > 0) {
             AddWarning(
                 options,

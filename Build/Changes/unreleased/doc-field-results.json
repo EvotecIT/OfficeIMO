@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word 97-2003 documents show only the result of nested fields, fields across paragraphs and other fields that have no editable form. Their instructions, such as `HYPERLINK` or `INCLUDEPICTURE`, no longer appear in the text of the body, notes, headers and footers.",
+  "pr": 5270
+}

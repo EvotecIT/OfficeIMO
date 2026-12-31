@@ -10,13 +10,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private void RecordInlineFontDecorationGeometry(InlineLine line, HtmlRenderBoxStyle paragraphStyle,
         IElement? formattingContainer, double lineStart, double lineY, double lineHeight, double baseline,
-        bool emptyAtomicBaseline, bool bidiResolved,
+        bool emptyAtomicBaseline, IReadOnlyList<InlineSegment> visualSegments,
         IReadOnlyDictionary<IElement, InlineContainingBounds> bounds) {
         // Geometry is recorded only into the bounds of painted inline boxes.
         if (bounds.Count == 0) return;
-        bool ordinaryTextBoxes = !bidiResolved && CanUseOrdinaryInlineFontBoxes(line, paragraphStyle);
-        bool qualifiedLine = !bidiResolved && line.HasFlowContent && !line.HasReplacedImage
-            && paragraphStyle.WritingMode == "horizontal-tb" && paragraphStyle.Direction == "ltr"
+        bool ordinaryTextBoxes = CanUseOrdinaryInlineFontBoxes(line, paragraphStyle);
+        bool qualifiedLine = line.HasFlowContent && !line.HasReplacedImage
+            && paragraphStyle.WritingMode == "horizontal-tb"
             && line.Segments.All(segment => IsOrdinaryInlineDecorationRun(segment.Run, paragraphStyle));
 
         // Top-aligned atoms enlarge the line without lifting its font strut to
@@ -33,7 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double cursor = lineStart;
-        foreach (InlineSegment segment in line.Segments) {
+        foreach (InlineSegment segment in visualSegments) {
             HtmlInlineRun run = segment.Run;
             double x = cursor + segment.LeadingAdvance;
             cursor += segment.Advance;
@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (usesTextFontBox || qualifiedLine && IsOrdinaryInlineDecorationStyle(style, paragraphStyle))
                         ? ResolveTextFaceMetrics(string.Empty, style) : null;
                     if (!IsUsableTextFaceMetrics(face)) {
-                        // Specialized, mixed-face, bidi and displaced runs retain
+                        // Specialized, mixed-face and displaced runs retain
                         // their existing route. Do not replace their geometry by
                         // assuming this ordinary horizontal baseline policy.
                         ownerBounds.RetainDecorationFallback();
@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         double contentX = x;
                         double contentWidth = segment.Width + segment.JustificationAdvance;
                         HtmlInlineEdgeScope? scope = run.InlineEdgeScopes.FirstOrDefault(edge => ReferenceEquals(edge.Owner, current));
-                        if (scope != null && _currentInlineEdgeGeometry.TryGetValue(scope, out var edges)) {
+                        if (scope != null && TryGetInlineBoxPart(scope, x, out var edges)) {
                             contentX = edges.Left;
                             contentWidth = Math.Max(0D, edges.Right - edges.Left);
                         }
@@ -95,8 +95,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static bool IsOrdinaryInlineDecorationStyle(HtmlRenderBoxStyle style, HtmlRenderBoxStyle paragraphStyle) =>
-        style.WritingMode == "horizontal-tb" && style.Direction == "ltr"
-        && HasSameEmptyAtomicStrutFace(style, paragraphStyle) && style.Font.Size > 0D;
+        style.WritingMode == "horizontal-tb" && HasSameEmptyAtomicStrutFace(style, paragraphStyle) && style.Font.Size > 0D;
 
 
 }

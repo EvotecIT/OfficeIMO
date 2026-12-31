@@ -105,6 +105,7 @@ public sealed class PdfUnderstandingPageContext {
     internal bool SkipPaintedBorders { get; set; }
     /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
     internal bool SkippedTableBorders { get; set; }
+    internal int SkippedBodyLetters { get; set; }
     internal void RewindWork(long consumed) => _workBudget.Rewind(consumed);
     internal PdfUnderstandingReadingFrame? ReadingFrame { get; private set; }
     internal void SetReadingFrame(PdfUnderstandingReadingFrame frame) {
@@ -143,15 +144,25 @@ public sealed class PdfUnderstandingPageContext {
 /// <summary>One decoded word candidate with source-run traceability.</summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfUnderstandingWord {
+    // A long document keeps hundreds of thousands of words, so the optional numbers share the padding of the flags.
+    private readonly double _advance;
+    private readonly int _sourceSequence;
+    private int _providerLine;
+    private readonly bool _hasAdvance, _hasSourceSequence;
+    private bool _hasProviderLine;
     // Positioned OCR geometry describes selection boxes, rather than typographic baselines.
     internal bool IsSelectionBox { get; set; }
     /// <summary>The number of the line in which a recognition provider returned this word, or null when it named none.</summary>
-    internal int? ProviderLine { get; set; }
+    internal int? ProviderLine {
+        get => _hasProviderLine ? _providerLine : null;
+        set { _providerLine = value.GetValueOrDefault(); _hasProviderLine = value.HasValue; }
+    }
     internal bool HasMarkedWordSeparatorBefore { get; set; }
     /// <summary>Creates a positioned word artifact for a custom grouping stage.</summary>
     public PdfUnderstandingWord(string text, double xStart, double xEnd, double baselineY, double fontSize, double rotationDegrees, IReadOnlyList<PdfTextSpan> sourceRuns, double confidence = 1D, IEnumerable<PdfInferenceEvidence>? evidence = null, double? advance = null, PdfLogicalVisualBounds? visualBounds = null, int? sourceSequence = null) {
         Guard.NotNull(text, nameof(text)); Guard.NotNull(sourceRuns, nameof(sourceRuns));
-        Text = text; XStart = xStart; XEnd = xEnd; BaselineY = baselineY; FontSize = fontSize; RotationDegrees = rotationDegrees; SourceRuns = sourceRuns; Confidence = PdfInference.Clamp(confidence); Evidence = PdfInference.Snapshot(evidence); Advance = advance; VisualBounds = visualBounds; SourceSequence = sourceSequence;
+        Text = text; XStart = xStart; XEnd = xEnd; BaselineY = baselineY; FontSize = fontSize; RotationDegrees = rotationDegrees; SourceRuns = sourceRuns; Confidence = PdfInference.Clamp(confidence); Evidence = PdfInference.Snapshot(evidence); VisualBounds = visualBounds;
+        _advance = advance.GetValueOrDefault(); _hasAdvance = advance.HasValue; _sourceSequence = sourceSequence.GetValueOrDefault(); _hasSourceSequence = sourceSequence.HasValue;
     }
     /// <summary>Decoded word text.</summary>
     public string Text { get; }
@@ -166,11 +177,11 @@ public sealed class PdfUnderstandingWord {
     /// <summary>Baseline rotation in degrees.</summary>
     public double RotationDegrees { get; }
     /// <summary>Distance occupied along the baseline, including vertical and rotated baselines, when known.</summary>
-    public double? Advance { get; }
+    public double? Advance => _hasAdvance ? _advance : null;
     /// <summary>Direct top-left visual bounds, when supplied by a positioned source such as OCR.</summary>
     public PdfLogicalVisualBounds? VisualBounds { get; }
     /// <summary>Original zero-based source order, when supplied by the decoder or positioned provider.</summary>
-    public int? SourceSequence { get; }
+    public int? SourceSequence => _hasSourceSequence ? _sourceSequence : null;
     /// <summary>Decoded source runs that produced this word.</summary>
     public IReadOnlyList<PdfTextSpan> SourceRuns { get; }
     /// <summary>Normalized grouping confidence from 0 to 1.</summary>
@@ -219,7 +230,7 @@ public sealed class PdfUnderstandingLine {
         FontSize = fontSize.Maximum;
         RotationDegrees = rotation.Average;
         Confidence = PdfInference.Clamp(confidence ?? wordConfidence.Average);
-        Evidence = PdfInference.Snapshot(evidence);
+        Evidence = PdfInference.SharedSnapshot(evidence);
         SourceKind = sourceKind;
         SourceSequence = sourceSequence;
         BlockId = blockId;
@@ -286,7 +297,7 @@ public sealed class PdfUnderstandingRegion {
         YTop = baseline.Maximum;
         YBottom = baseline.Minimum;
         Confidence = PdfInference.Clamp(confidence ?? lineConfidence.Average);
-        Evidence = PdfInference.Snapshot(evidence);
+        Evidence = PdfInference.SharedSnapshot(evidence);
     }
     /// <summary>Lines in local region order.</summary>
     public IReadOnlyList<PdfUnderstandingLine> Lines { get; }
@@ -378,6 +389,8 @@ public sealed class PdfUnderstandingStageTrace {
     public int OutputCount { get; }
     /// <summary>On the table-detection stage: the page draws too many lines to look for table borders.</summary>
     internal bool SkippedTableBorders { get; init; }
+    /// <summary>On the glyph-decoding stage: letters left out as artifacts although they stand among the text of the page.</summary>
+    internal int SkippedBodyLetters { get; init; }
 }
 
 /// <summary>All intermediate and final artifacts for one page.</summary>
@@ -454,6 +467,8 @@ public sealed class PdfUnderstandingPageResult {
     public IReadOnlyList<PdfUnderstandingStageTrace> Trace { get; }
     /// <summary>Tagged tables on this page whose structure was not used; geometric detection reads the page instead.</summary>
     public IReadOnlyList<PdfTaggedTableDiagnostic> TaggedTableDiagnostics { get; internal set; } = Array.Empty<PdfTaggedTableDiagnostic>();
+    /// <summary>Words of the whole document that tell what a hyphen at a line end means; null when no line ends with one.</summary>
+    internal PdfLineBreakWords? LineBreakWords { get; set; }
     internal Action<long>? ConsumeWork { get; }
     internal Action? CancellationCheck { get; }
     internal IReadOnlyList<PdfFontInspectionDiagnostic> TextDecodingDiagnostics { get; }
@@ -504,7 +519,7 @@ public sealed class PdfUnderstandingPageResult {
             ImagePlacements,
             ImageRegions,
             MaxWorkUnitsPerPage,
-            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics, TaggedNotes = TaggedNotes };
+            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics, TaggedNotes = TaggedNotes, LineBreakWords = LineBreakWords };
     }
 
     private static IReadOnlyList<PdfUnderstandingLine> CollectLogicalProjectionLines(

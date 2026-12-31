@@ -61,6 +61,36 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void TaggedContentsLeaveOutTheirTitleAndTaggedLetterBulletsAreMarkers() {
+        string[] lines = {
+            Line(50, 700, "Table of Contents"), Line(50, 680, "First chapter ................ 1"), Line(50, 660, "Second chapter ................ 2"),
+            Line(50, 600, "o").Replace("/F1", "/F2") + Line(65, 600, "Gates close at night")
+        };
+        string content = string.Concat(lines.Select(static (line, index) => "/P << /MCID " + index + " >> BDC " + line + "EMC\n"));
+        byte[] pdf = BuildClassicPdf(
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 7 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R /StructParents 0 >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "endstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+            "<< /Type /StructTreeRoot /K [8 0 R 9 0 R] /ParentTree 15 0 R /ParentTreeNextKey 1 >>",
+            "<< /Type /StructElem /S /TOC /P 7 0 R /K [10 0 R 11 0 R 12 0 R] >>",
+            "<< /Type /StructElem /S /L /P 7 0 R /K [13 0 R] >>",
+            "<< /Type /StructElem /S /TOCI /P 8 0 R /Pg 3 0 R /K 0 >>",
+            "<< /Type /StructElem /S /TOCI /P 8 0 R /Pg 3 0 R /K 1 >>",
+            "<< /Type /StructElem /S /TOCI /P 8 0 R /Pg 3 0 R /K 2 >>",
+            "<< /Type /StructElem /S /LI /P 9 0 R /K [14 0 R] >>",
+            "<< /Type /StructElem /S /LBody /P 13 0 R /Pg 3 0 R /K 3 >>",
+            "<< /Nums [0 [10 0 R 11 0 R 12 0 R 14 0 R]] >>");
+
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Read().Pages);
+
+        Assert.Equal(new[] { ("", "First chapter"), ("", "Second chapter"), ("o", "Gates close at night") }, page.ListItems.Select(static item => (item.Marker, item.Text)));
+        Assert.Contains(page.TextBlocks, static block => block.Text == "Table of Contents" && block.Kind != PdfLogicalElementKind.ListItem);
+    }
+
+    [Fact]
     public void StructuredRead_RetainsNestedListLevelsFromNativePagesExport() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "list-counter-explicit-v15.4-pages.pdf");

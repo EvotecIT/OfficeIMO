@@ -149,7 +149,7 @@ internal static partial class PdfRedactionPlanner {
 
     private static PdfRedactionPlan PlanSearched(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions,
         PdfLoadOptions? readOptions, PdfRedactionSearchReading reading, CancellationToken cancellationToken) =>
-        Plan(pdf, areas, layoutOptions, readOptions, includeHiddenOptionalContentText: false, excludeGeneratedRedactionMarks: false, cancellationToken, reading);
+        Plan(pdf, areas, layoutOptions, readOptions, PlanPurpose.Review, cancellationToken, reading);
 
     // A note on a page with no text match can still hold the searched word. The area gives that page a place
     // in the plan, so the annotation is listed for review, without painting anything or touching page content.

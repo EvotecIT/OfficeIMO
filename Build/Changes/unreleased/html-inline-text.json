@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5276,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Superscripts, subscripts, `::first-line` text beside floats, and the padding and borders of right-to-left inline text are placed as in browsers in more HTML documents. Text copied from the PDF keeps the space between lines in paragraphs with padded inline text such as `code`."
+}

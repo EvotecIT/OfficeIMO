@@ -194,6 +194,11 @@ internal static partial class RtfSemanticReader {
                 return;
             }
 
+            if (destination == "shpinst") {
+                ReadDetachedShape(group, state, depth);
+                return;
+            }
+
             if (destination == "shpgrp") {
                 ReadShapeGroup(group, state, depth);
                 return;

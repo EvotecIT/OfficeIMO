@@ -267,7 +267,7 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>
         /// Joins a sentence that the end of a column cut in two, so that it stays one paragraph when the text reflows.
         /// </summary>
-        private static void JoinParagraphsAcrossColumns(List<ImportItem> items, List<ColumnRegion> regions, PdfCore.PdfLogicalLineJoiner joiner) {
+        private static void JoinParagraphsAcrossColumns(List<ImportItem> items, List<ColumnRegion> regions, PdfCore.PdfLineBreakWords? words) {
             var joined = new HashSet<ImportItem>();
             foreach (ColumnRegion region in regions) {
                 // From the last column back, so that a paragraph can run through several columns.
@@ -279,7 +279,7 @@ namespace OfficeIMO.Pdf.Word {
                         Math.Abs(next.Lines[0].FontSize - previous.Lines[previous.Lines.Count - 1].FontSize) > 0.5D ||
                         !ContinuesSentence(previous.Lines[previous.Lines.Count - 1].Text, next.Lines[0].Text)) continue;
                     ItemBounds? bounds = previous.Bounds;
-                    previous.Append(next, joiner);
+                    previous.Append(next, words);
                     previous.Bounds = bounds;
                     joined.Add(next);
                 }

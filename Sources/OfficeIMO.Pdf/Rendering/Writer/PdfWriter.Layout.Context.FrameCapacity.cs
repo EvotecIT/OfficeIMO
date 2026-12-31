@@ -30,9 +30,9 @@ internal static partial class PdfWriter {
                 // Contextual stories are materialized when their page actually starts.
                 if (header?.UsesPageContext == true || footer?.UsesPageContext == true) return null;
                 PdfRunningContentContext context = GetRunningPageContext();
-                topMargin = MeasureStaticStoryExclusion(page, header, context, topMargin, frameWidth, isHeader: true, out double headerHeight);
-                bottom = MeasureStaticStoryExclusion(page, footer, context, bottom, frameWidth, isHeader: false, out double footerHeight);
-                double line = MeasureRunningContentLineReserve(page, headerHeight, footerHeight, topMargin, bottom);
+                RunningStoryLayout Measure(PdfRunningContent? story, bool isHeader) => MeasureRunningStory(page, story,
+                    story == null ? null : MaterializeRunningContent(story, context), isHeader, frameWidth);
+                (topMargin, bottom, double line) = PlaceRunningStories(page, Measure(header, isHeader: true), Measure(footer, isHeader: false));
                 if (line > 0D) bottom = Math.Max(0D, Math.Min(bottom, page.PageHeight.ToPoints() - topMargin - line));
             }
 
@@ -54,16 +54,6 @@ internal static partial class PdfWriter {
             body.MarginLeft = global::OfficeIMO.OfficeLength.Points(frameX);
             body.MarginRight = global::OfficeIMO.OfficeLength.Points(page.PageWidth.ToPoints() - frameX - frameWidth);
             return (page, body, top, frameWidth);
-        }
-
-        private double MeasureStaticStoryExclusion(PdfCreateOptions page, PdfRunningContent? story,
-            PdfRunningContentContext context, double margin, double frameWidth, bool isHeader, out double storyHeight) {
-            storyHeight = 0D;
-            if (story == null) return margin;
-            var blocks = MaterializeRunningContent(story, context);
-            double? height = MeasureRunningContent(page, story, ref blocks, isHeader, out _, frameWidth);
-            storyHeight = height ?? 0D;
-            return height.HasValue ? GetRunningContentExclusion(story, height.Value, margin) : margin;
         }
 
         /// <summary>Uses physical continuation capacity while accounting for active or preflight-only container padding exactly once.</summary>

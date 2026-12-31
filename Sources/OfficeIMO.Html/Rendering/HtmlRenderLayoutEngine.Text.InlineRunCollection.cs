@@ -250,7 +250,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IList<HtmlInlineRun> targetRuns = semanticRuns ?? runs;
         int firstInlineRun = targetRuns.Count;
         HtmlInlineEdgeScope? inlineEdgeScope = !IsReplacedImageElementTag(tag) && tag != "math"
-            ? ResolveInlineEdgeScope(element, style, inheritedStyle, paintOffsetX) : null;
+            ? ResolveInlineEdgeScope(element, style, paintOffsetX) : null;
         HtmlInlineRun? inlineStrutMarker = null;
         if (inlineEdgeScope != null) targetRuns.Add(CreateInlineEdgeBoundary(inlineEdgeScope, true, link, paintOffsetX, paintOffsetY));
         else if (style.Display == "inline" && !IsReplacedImageElementTag(tag) && tag != "math") {

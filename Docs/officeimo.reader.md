@@ -378,7 +378,9 @@ password.
 
 `IsEncrypted = true` is a finding; `false` only means detection saw no encryption, not that the input is unencrypted.
 Content is inspected in `PreferContent` mode, the standalone default, and in `ContentWhenUnknown` mode when the
-extension is unknown; `ExtensionOnly` never inspects content. A non-seekable stream, or `InspectContainers = false`,
+extension is unknown; `ExtensionOnly` never inspects content. Reads use `ContentWhenUnknown` by default and also
+check the first bytes of a file with a text extension, such as `.txt` or `.csv`: a Word document saved under that name
+is read as Word and reported as `input-kind-mismatch`. A non-seekable stream, or `InspectContainers = false`,
 limits a ZIP archive to its first entry and skips the OpenDocument manifest; a non-seekable PDF is checked only within
 the probed prefix. Inspection also stops at `MaxProbeBytes` and `MaxContainerEntries`.
 

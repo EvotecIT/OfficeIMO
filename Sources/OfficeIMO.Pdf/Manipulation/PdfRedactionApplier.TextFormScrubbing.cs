@@ -49,7 +49,9 @@ internal static partial class PdfRedactionApplier {
             int activeObjectNumber = reference.ObjectNumber;
             try {
                 bool repeatedInvocation = invocations.Count(candidate => string.Equals(candidate.Name, invocation.Name, StringComparison.Ordinal)) != 1;
-                bool sharedReference = IsCurrentlySharedReference(objects, referenceCounts, reference);
+                Dictionary<int, int>? currentCounts = null;
+                bool sharedReference = IsSharedReference(referenceCounts, reference) ||
+                    IsSharedReference(currentCounts = CountIndirectReferenceUsage(objects), reference);
                 PdfReference sourceReference = reference;
                 if ((repeatedInvocation || sharedReference) &&
                     PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? sourceIndirect)) {
@@ -62,7 +64,7 @@ internal static partial class PdfRedactionApplier {
                     resources,
                     reference,
                     formStream,
-                    !SameReference(reference, sourceReference) || SharesFormResources(objects, formStream, CountIndirectReferenceUsage(objects)),
+                    !SameReference(reference, sourceReference) || SharesFormResources(objects, formStream, currentCounts ?? CountIndirectReferenceUsage(objects)),
                     invocation.Transform,
                     textTargets,
                     effectiveFontDecoders,

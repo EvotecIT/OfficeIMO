@@ -1,4 +1,6 @@
+using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Ocr;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Pdf;
 using OfficeIMO.Tests.Pdf;
@@ -92,6 +94,60 @@ public sealed class ReaderMixedPdfOcrTests {
         Assert.Equal(Assert.Single(result.Assets).Id, candidate.AssetId);
         Assert.Equal(150, candidate.Region!.X, precision: 3);
         Assert.Equal(125, candidate.Region.Width, precision: 3);
+    }
+
+    [Theory]
+    [InlineData("Invoice number 4711 total due 1200", false)]
+    // A few hidden characters are not the text of the picture.
+    [InlineData("4711", true)]
+    public async Task AScanWhoseWordsAreInTheFileIsNotOfferedAgain(string recognized, bool offered) {
+        byte[] scan = PdfDocument.Create().Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), 440, 600).ToBytes();
+        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult {
+            Spans = recognized.Split(' ').Select((word, index) => new OcrTextSpan {
+                Level = OcrTextSpanLevel.Word, Text = word, Confidence = 1D, CoordinateUnit = OcrCoordinateUnit.Normalized,
+                Region = new OcrRegion { X = .2 + index * .1, Y = .2, Width = .09, Height = .02 }
+            }).ToArray()
+        }), new OcrEngineCapabilities { SupportsWordSpans = true, SupportsConfidence = true });
+        byte[] searchable = (await PdfDocument.Load(scan).PrepareSearchableOcrAsync(engine)).ApplyAll().Document.ToBytes();
+
+        foreach (bool includeMixed in new[] { true, false }) {
+            OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder()
+                .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = includeMixed }).Build().ReadDocument(searchable, "searchable.pdf");
+
+            Assert.Contains("4711", result.GetText());
+            Assert.Equal(offered && includeMixed ? 1 : 0, result.OcrCandidates.Count);
+            Assert.Equal(offered, result.Diagnostics.Any(diagnostic => diagnostic.Code is "ocr-needed" or "ocr-mixed-pages-not-offered"));
+        }
+    }
+
+    [Theory]
+    // Two recognized pictures with one between them that nobody recognized.
+    [InlineData("100,560,400,140 100,330,400,140 100,100,400,140", "640,180", true)]
+    // One page stored in strips and in tiles; not every part has words.
+    [InlineData("0,528,612,264 0,264,612,264 0,0,612,264", "640", false)]
+    [InlineData("0,396,306,396 306,396,306,396 0,0,306,396 306,0,306,396", "640", false)]
+    // A photo of a page that is stored in layers.
+    [InlineData("0,0,612,792 100,100,400,300", "640", false)]
+    public void PictureWithoutRecognizedWordsIsOffered(string pictures, string lines, bool offered) {
+        string content = string.Concat(pictures.Split(' ').Select(static picture => {
+            string[] box = picture.Split(',');
+            return "q " + box[2] + " 0 0 " + box[3] + " " + box[0] + " " + box[1] + " cm /Im0 Do Q\n";
+        })) + string.Concat(lines.Split(',').Select(static y => "BT /F1 12 Tf 3 Tr 120 " + y + " Td (Invoice number 4711 total due 1200) Tj ET\n"));
+        string[] objects = {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream",
+            "<< /Type /XObject /Subtype /Image /Width 20 /Height 13 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 260 >>\nstream\n" + new string('A', 260) + "\nendstream"
+        };
+        byte[] pdf = System.Text.Encoding.ASCII.GetBytes("%PDF-1.7\n" + string.Concat(objects.Select(static (body, index) => (index + 1) + " 0 obj\n" + body + "\nendobj\n")) + "trailer\n<< /Root 1 0 R /Size 7 >>\n%%EOF");
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder()
+            .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true, MinMixedPageImageAreaRatio = 0.1 }).Build().ReadDocument(pdf, "scans.pdf");
+
+        Assert.Contains("4711", result.GetText());
+        Assert.Equal(offered, result.OcrCandidates.Count > 0);
     }
 
     [Fact]

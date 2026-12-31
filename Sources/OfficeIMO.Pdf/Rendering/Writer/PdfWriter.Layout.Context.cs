@@ -360,6 +360,10 @@ internal static partial class PdfWriter {
             bool firstBodyAllowsFooterOverlap = false, bool firstBodyAllowsExactOverflow = false) {
             cancellationToken.ThrowIfCancellationRequested();
             if (isolatedFrameDepth > 0) throw new InvalidOperationException("Rotated, scaled or repeated PDF content cannot continue on another page.");
+            if (cutsRunningStory) {
+                PrepareActiveContainerScopesForPageBreak();
+                throw new RunningStoryCutException();
+            }
             if (isRunningContent) throw new InvalidOperationException("Running PDF content cannot create another page.");
             double? previousBodyHeight = runningFirstBodyHeight;
             bool previousFooterOverlap = runningFirstBodyAllowsFooterOverlap;

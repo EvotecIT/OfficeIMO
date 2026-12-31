@@ -17,7 +17,7 @@ namespace OfficeIMO.Pdf.Word {
         /// Turns tagged footnotes into Word footnotes: the body leaves the page text and the printed mark becomes the
         /// note reference. A note without a mark in paragraph text, or with a table or list in its body, stays in the page text.
         /// </summary>
-        private static void PlaceFootnotes(PdfCore.PdfDocumentReadResult source, List<ImportItem>[] pageItems, PdfCore.PdfLogicalLineJoiner joiner, PdfWordExportOptions options) {
+        private static void PlaceFootnotes(PdfCore.PdfDocumentReadResult source, List<ImportItem>[] pageItems, PdfWordExportOptions options) {
             var notes = new Dictionary<int, SourceFootnote>();
             for (int pageIndex = 0; pageIndex < pageItems.Length; pageIndex++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -31,7 +31,7 @@ namespace OfficeIMO.Pdf.Word {
                     string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
                     if (mark.Length > 0) note.Mark = mark;
                 }
-                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners, joiner);
+                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners);
             }
 
             var removed = new HashSet<ImportItem>();
@@ -50,8 +50,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfCore.PdfLogicalPage page,
             int pageIndex,
             List<ImportItem> items,
-            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners,
-            PdfCore.PdfLogicalLineJoiner joiner) {
+            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners) {
             foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks) {
                 if (!block.IsTableContent && block.Kind != PdfCore.PdfLogicalElementKind.ListItem) continue;
                 foreach (PdfCore.PdfTextSpan span in block.Spans) {
@@ -82,7 +81,7 @@ namespace OfficeIMO.Pdf.Word {
                             marks.Add((owner.Note, line, span, lineStart));
                         }
                     }
-                    if (lineIndex + 1 < item.Lines.Count) lineStart += joiner.GetJoinedLength(line.Text, item.Lines[lineIndex + 1].Text);
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
                 }
                 if (!any) continue;
                 if (allBody) {
@@ -104,7 +103,7 @@ namespace OfficeIMO.Pdf.Word {
                         if (owners.TryGetValue(span, out (SourceFootnote Note, bool IsBody) owner) && owner.IsBody) owner.Note.Unsupported = true;
                     }
                     text.Add((item, line, lineStart));
-                    if (lineIndex + 1 < item.Lines.Count) lineStart += joiner.GetJoinedLength(line.Text, item.Lines[lineIndex + 1].Text);
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
                 }
                 foreach (var group in marks.GroupBy(static mark => mark.Note)) {
                     var first = group.First();

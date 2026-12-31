@@ -28,38 +28,44 @@ internal static partial class OfficeMetafileSvgConverter {
         if (unitsPerInch <= 0) unitsPerInch = 1440;
 
         int headerWords = ReadUInt16(data, header + 2);
-        // Thin lines stay visible at 144 dots per inch, whatever unit the picture uses.
-        var canvas = new SvgCanvas(1, 1, left, top, right - left, bottom - top, Math.Max(1D, unitsPerInch / 144D)) {
-            Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget()
-        };
-        DeviceContext state = canvas.State;
-        // The picture frame is the viewport; records place their logical window onto it.
-        state.MapMode = 8;
-        state.ViewportOrigin = (left, top);
-        state.ViewportExtent = (right - left, bottom - top);
-        state.WindowOrigin = (left, top);
-        state.WindowExtent = (right - left, bottom - top);
-        var objects = new WmfObjectTable();
-
-        int offset = header + headerWords * 2;
-        while (offset <= data.Length - 6) {
-            canvas.Budget.CountRecord(cancellationToken);
-            long words = ReadUInt32(data, offset);
-            int function = ReadUInt16(data, offset + 4);
-            if (function == 0 || words < 3) break;
-            if (words * 2 > data.Length - offset) {
-                canvas.Omit("records after the end of a truncated file");
-                break;
-            }
-            PlayWmfRecord(canvas, objects, data, offset, (int)(words * 2), function);
-            offset += (int)(words * 2);
-        }
-
-        canvas.Finish();
+        SvgCanvas canvas = Play(null, out HashSet<int>? unmatched);
+        if (unmatched != null) canvas = Play(unmatched, out _);
         omitted = canvas.Omitted;
         size = new PictureSize(canvas.OutputScale, canvas.Nesting);
         if (!canvas.HasContent) return null;
         return canvas.ToSvg((right - left) / unitsPerInch * 72D, (bottom - top) / unitsPerInch * 72D);
+
+        SvgCanvas Play(HashSet<int>? leftOut, out HashSet<int>? open) {
+            // Thin lines stay visible at 144 dots per inch, whatever unit the picture uses.
+            var canvas = new SvgCanvas(1, 1, left, top, right - left, bottom - top, Math.Max(1D, unitsPerInch / 144D)) {
+                Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget(), UnmatchedInversions = leftOut
+            };
+            DeviceContext state = canvas.State;
+            // The picture frame is the viewport; records place their logical window onto it.
+            state.MapMode = 8;
+            state.ViewportOrigin = (left, top);
+            state.ViewportExtent = (right - left, bottom - top);
+            state.WindowOrigin = (left, top);
+            state.WindowExtent = (right - left, bottom - top);
+            var objects = new WmfObjectTable();
+
+            int offset = header + headerWords * 2;
+            while (offset <= data.Length - 6) {
+                canvas.Budget.CountRecord(cancellationToken);
+                long words = ReadUInt32(data, offset);
+                int function = ReadUInt16(data, offset + 4);
+                if (function == 0 || words < 3) break;
+                if (words * 2 > data.Length - offset) {
+                    canvas.Omit("records after the end of a truncated file");
+                    break;
+                }
+                PlayWmfRecord(canvas, objects, data, offset, (int)(words * 2), function);
+                offset += (int)(words * 2);
+            }
+
+            open = canvas.Finish();
+            return canvas;
+        }
     }
 
     /// <summary>The size in pixels at 96 dpi of a WMF without a placeable header, taken from its window or its shapes.</summary>
@@ -145,14 +151,14 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     private static bool IsWmfDrawing(int function) => function is 0x0213 or 0x0324 or 0x0325 or 0x0538 or 0x0521 or 0x0A32
-        or 0x0418 or 0x041B or 0x041F or 0x061C or 0x061D or 0x0817 or 0x0830 or 0x081A or 0x0940 or 0x0B41 or 0x0F43 or 0x0D33
+        or 0x0418 or 0x041B or 0x041F or 0x061C or 0x061D or 0x0817 or 0x0830 or 0x081A or 0x0940 or 0x0B41 or 0x0F43 or 0x0D33 or 0x0922 or 0x0B23
         or 0x012B or 0x0228;
 
     /// <summary>Where a bitmap or fill record keeps its destination: height, width, y and x.</summary>
     private static int? WmfDestinationOffset(int function, long words) => function switch {
         0x061D => 4,
-        0x0940 => words == 12 ? 10 : 8,
-        0x0B41 => words == 14 ? 14 : 12,
+        0x0940 or 0x0922 => words == 12 ? 10 : 8,
+        0x0B41 or 0x0B23 => words == 14 ? 14 : 12,
         0x0F43 => 14,
         0x0D33 => 10,
         _ => null
@@ -185,15 +191,16 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>The fixed parameter bytes a supported record reads before any variable-length payload.</summary>
     private static int WmfFixedParameterBytes(int function) => function switch {
-        0x0102 or 0x0104 or 0x0106 or 0x012E or 0x0127 or 0x012D or 0x01F0 or 0x0324 or 0x0325 or 0x0538 or 0x0521 or 0x012C or 0x012B => 2,
-        0x020B or 0x020C or 0x0209 or 0x0201 or 0x0214 or 0x0213 or 0x020F or 0x0228 or 0x0142 => 4,
+        0x0102 or 0x0104 or 0x0106 or 0x012E or 0x0127 or 0x012D or 0x01F0 or 0x0324 or 0x0325 or 0x0538 or 0x0521 or 0x012C or 0x012B or 0x012A or 0x0234 or 0x0139 => 2,
+        0x020B or 0x020C or 0x0209 or 0x0201 or 0x0214 or 0x0213 or 0x020F or 0x0228 or 0x0142 or 0x00F7 or 0x0037 or 0x0436 => 4,
         0x02FC => 6,
         0x041B or 0x0418 or 0x0416 or 0x0415 or 0x0A32 or 0x0410 or 0x0412 or 0x041F => 8,
         0x02FA => 10,
         0x061C or 0x061D => 12,
-        0x0940 or 0x0817 or 0x0830 or 0x081A => 16,
+        0x01F9 => 32,
+        0x0940 or 0x0922 or 0x0817 or 0x0830 or 0x081A => 16,
         0x0D33 => 18,
-        0x0B41 => 20,
+        0x0B41 or 0x0B23 => 20,
         0x0F43 => 22,
         _ => 0
     };
@@ -230,33 +237,48 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x0106: state.PolyFillMode = ReadUInt16(data, parameters); break;
             case 0x0104: state.ForegroundMix = ReadUInt16(data, parameters); break;
             case 0x012E: state.TextAlign = ReadUInt16(data, parameters); break;
-            case 0x0209: state.TextColor = ReadInt32(data, parameters) & 0xFFFFFF; break;
-            case 0x0201: state.BackgroundColor = ReadInt32(data, parameters) & 0xFFFFFF; break;
+            case 0x0209: state.TextColor = ReadColor(canvas, data, parameters); break;
+            case 0x0201: state.BackgroundColor = ReadColor(canvas, data, parameters); break;
             case 0x001E: canvas.Save(); break;
             case 0x0127: canvas.Restore(ReadInt16(data, parameters)); break;
             case 0x02FA: { // CREATEPENINDIRECT
                 int style = ReadUInt16(data, parameters);
                 int width = ReadInt16(data, parameters + 2);
                 objects.Add(new MetafilePen {
-                    Style = style, Width = width, Cosmetic = width == 0, Color = ReadInt32(data, parameters + 6) & 0xFFFFFF
+                    Style = style, Width = width, Cosmetic = width == 0, Color = ReadColor(canvas, data, parameters + 6)
                 });
                 break;
             }
             case 0x02FC: { // CREATEBRUSHINDIRECT
                 int style = ReadUInt16(data, parameters);
-                objects.Add(new MetafileBrush { Color = ReadInt32(data, parameters + 2) & 0xFFFFFF, IsNull = style == 1,
+                objects.Add(new MetafileBrush { Color = ReadColor(canvas, data, parameters + 2), IsNull = style == 1,
                     Hatch = style == 2 && parameters + 8 <= end ? ReadUInt16(data, parameters + 6) : -1 });
                 break;
             }
             case 0x02FB: objects.Add(ReadWmfFont(data, parameters, end)); break;
-            case 0x01F9: objects.Add(new MetafileBrush { Color = 0x808080 }); break; // CREATEPATTERNBRUSH with a device bitmap
-            case 0x0142: { // DIBCREATEPATTERNBRUSH
-                int dib = parameters + 4, infoSize = dib <= end - 40 ? DibInfoSize(data, dib) : -1;
-                bool monochrome = infoSize >= 40 && ReadUInt16(data, parameters) == 3 && ReadUInt16(data, dib + 14) == 1;
-                objects.Add(ReadPatternBrush(canvas, data, dib, infoSize, dib + infoSize, end - dib - infoSize, end, monochrome));
+            case 0x01F9: { // CREATEPATTERNBRUSH: a bitmap header, a pointer and 18 unused bytes before the rows
+                BitmapSource pattern = ReadDeviceBitmap(canvas, data, parameters, parameters + 32, end);
+                objects.Add(!pattern.IsValid ? new MetafileBrush { Color = 0x808080 } : ReadPatternBrush(canvas, pattern.Data, 0, pattern.InfoSize, pattern.BitsOffset,
+                    pattern.BitsSize, pattern.Data.Length, deviceColors: data[parameters + 9] == 1));
                 break;
             }
-            case 0x00F7: objects.Add(new object()); break; // CREATEPALETTE
+            case 0x0142: { // DIBCREATEPATTERNBRUSH
+                int dib = parameters + 4, usage = ReadUInt16(data, parameters + 2), infoSize = dib <= end - 40 ? DibInfoSize(data, dib, end, usage) : -1;
+                bool monochrome = infoSize >= 40 && ReadUInt16(data, parameters) == 3 && ReadUInt16(data, dib + 14) == 1;
+                objects.Add(ReadPatternBrush(canvas, data, dib, infoSize, dib + infoSize, end - dib - infoSize, end, monochrome, monochrome ? 0 : usage));
+                break;
+            }
+            case 0x00F7: objects.Add(ReadPalette(canvas, data, parameters + 4, ReadUInt16(data, parameters + 2), end)); break; // CREATEPALETTE
+            case 0x0234: // SELECTPALETTE
+                if (objects[ReadUInt16(data, parameters)] is MetafilePalette palette) state.Palette = palette;
+                break;
+            case 0x0037: // SETPALENTRIES
+            case 0x0436: // ANIMATEPALETTE
+                if (state.Palette != null) WritePaletteEntries(canvas, state.Palette, data, parameters + 4, ReadUInt16(data, parameters), ReadUInt16(data, parameters + 2), end);
+                break;
+            case 0x0139: // RESIZEPALETTE
+                if (state.Palette != null) ResizePalette(canvas, state.Palette, ReadUInt16(data, parameters));
+                break;
             case 0x06FF: objects.Add((object?)ReadWmfRegion(data, parameters, end) ?? new object()); break; // CREATEREGION
             case 0x012C: // SELECTCLIPREGION: the region replaces the clip, no region removes it
                 if (objects[ReadUInt16(data, parameters)] is WmfRegion clip) canvas.SetClip(clip.Path(canvas), null, nested: false);
@@ -355,7 +377,7 @@ internal static partial class OfficeMetafileSvgConverter {
             }
             case 0x041F: { // SETPIXEL
                 double y = ReadInt16(data, parameters + 4), x = ReadInt16(data, parameters + 6);
-                FillRectangle(canvas, MappedRectanglePath(canvas, x, y, x + 1, y + 1), ReadInt32(data, parameters) & 0xFFFFFF);
+                FillRectangle(canvas, MappedRectanglePath(canvas, x, y, x + 1, y + 1), ReadColor(canvas, data, parameters));
                 break;
             }
             case 0x061D: // PATBLT
@@ -383,7 +405,9 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x0419: // FLOODFILL
             case 0x0548: canvas.Omit("FLOODFILL"); break;
             case 0x0429: canvas.Omit("FRAMEREGION"); break;
-            case 0x012A: canvas.Omit("INVERTREGION"); break;
+            case 0x012A: // INVERTREGION
+                if (objects[ReadUInt16(data, parameters)] is WmfRegion inverted) canvas.Invert("INVERTREGION", inverted.Path(canvas), new MetafileBrush { Color = 0xFFFFFF });
+                break;
         }
     }
 
@@ -453,11 +477,6 @@ internal static partial class OfficeMetafileSvgConverter {
             FillByOperation(canvas, ReadInt16(data, fill + 6), ReadInt16(data, fill + 4), ReadInt16(data, fill + 2), ReadInt16(data, fill), ReadUInt32(data, parameters));
             return;
         }
-        if (function is 0x0922 or 0x0B23) {
-            canvas.Omit("device-dependent bitmap");
-            return;
-        }
-
         int destination = parameters + WmfDestinationOffset(function, size / 2)!.Value, source = parameters + (function == 0x0F43 ? 6 : 4), dib = destination + 8;
         double height = ReadInt16(data, destination), width = ReadInt16(data, destination + 2);
         var placement = new BitmapPlacement(ReadInt16(data, destination + 6), ReadInt16(data, destination + 4), width, height);
@@ -467,10 +486,10 @@ internal static partial class OfficeMetafileSvgConverter {
                 return;
             }
             source = parameters + 6;
-            placement.PaletteIndexes = ReadUInt16(data, parameters) != 0;
+            placement.Usage = ReadUInt16(data, parameters);
         } else {
             placement.Operation = ReadUInt32(data, parameters);
-            if (function == 0x0F43) placement.PaletteIndexes = ReadUInt16(data, parameters + 4) != 0;
+            if (function == 0x0F43) placement.Usage = ReadUInt16(data, parameters + 4);
         }
         bool sized = stretched || function == 0x0F43;
         placement.SourceHeight = sized ? ReadInt16(data, source) : (int)height;
@@ -479,7 +498,11 @@ internal static partial class OfficeMetafileSvgConverter {
         placement.SourceX = ReadInt16(data, source + (sized ? 6 : 2));
         placement.FromBottom = function is 0x0F43 or 0x0D33;
 
-        int infoSize = dib <= end - 12 ? DibInfoSize(data, dib) : -1;
+        if (function is 0x0922 or 0x0B23) {
+            DrawBitmap(canvas, dib <= end - 10 ? ReadDeviceBitmap(canvas, data, dib, dib + 10, end) : default, placement);
+            return;
+        }
+        int infoSize = dib <= end - 12 ? DibInfoSize(data, dib, end, placement.Usage) : -1;
         bool inside = infoSize > 0 && infoSize <= end - dib;
         DrawBitmap(canvas, inside ? new BitmapSource(data, dib, infoSize, dib + infoSize, end - dib - infoSize) : default, placement);
     }
@@ -507,7 +530,7 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     /// <summary>The size of a packed DIB's header and colour table.</summary>
-    private static int DibInfoSize(byte[] data, int offset) {
+    private static int DibInfoSize(byte[] data, int offset, int end, int usage) {
         int headerSize = ReadInt32(data, offset);
         if (headerSize == 12) {
             int coreBits = ReadUInt16(data, offset + 10);
@@ -520,6 +543,14 @@ internal static partial class OfficeMetafileSvgConverter {
         int colors = used > 0 ? used : bitCount <= 8 ? 1 << bitCount : 0;
         int masks = headerSize == 40 && compression is 3 or 6 ? (compression == 6 ? 16 : 12) : 0;
         if (colors < 0 || colors > 65536) return -1;
-        return headerSize + masks + colors * 4;
+        if (usage == 2 && bitCount <= 8) return headerSize;
+        int entrySize = usage == 1 && bitCount <= 8 ? 2 : 4;
+        // Some writers store only the colours they use and still claim a full table. The size of the bits tells them apart.
+        if (used == 0 && bitCount <= 8 && compression == 0 && headerSize == 40) {
+            long bits = ((long)ReadInt32(data, offset + 4) * bitCount + 31) / 32 * 4 * Math.Abs((long)ReadInt32(data, offset + 8));
+            long table = end - offset - headerSize - bits;
+            if (bits > 0 && table >= entrySize && table < colors * entrySize) colors = (int)(table / entrySize);
+        }
+        return headerSize + masks + colors * entrySize;
     }
 }

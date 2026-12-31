@@ -114,13 +114,14 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
         IReadOnlyCollection<string> clearedFields,
         Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>> primitivesByPage,
+        bool areaPagesOnly,
         out IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
         CancellationToken cancellationToken) {
         var captured = new IReadOnlyList<PdfRedactionTextObjectScope>[document.Pages.Count];
         string[] identities = CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes: null, includeInteractiveContent: true,
-            clearedFields, captured, primitivesByPage, cancellationToken);
+            clearedFields, captured, primitivesByPage, areaPagesOnly, cancellationToken);
         reviewedTextObjectScopes = captured;
-        return identities;
+        return areaPagesOnly ? Array.Empty<string>() : identities;
     }
 
     internal static IReadOnlyList<string> CapturePageIdentities(
@@ -147,25 +148,36 @@ public sealed partial class PdfRedactionPlan {
         bool includeInteractiveContent, IReadOnlyCollection<string>? clearedFields = null,
         IReadOnlyList<PdfRedactionTextObjectScope>[]? capturedTextObjectScopes = null,
         Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>>? primitivesByPage = null,
+        bool areaPagesOnly = false,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(reviewedAreas, nameof(reviewedAreas));
         IReadOnlyDictionary<int, string> stablePageReferences = CreateStablePageReferenceLabels(document);
-        var tilingSourceIdentities = new Dictionary<PdfPageTilingPatternResource, string>();
+        var tilingSourceIdentities = new System.Collections.Concurrent.ConcurrentDictionary<PdfPageTilingPatternResource, string>();
         // A cleared field changes on every page its widgets reach, including pages with no area.
         var affectedFields = new HashSet<string>(reviewedAreas.Where(static area => area.SearchCriteria is not null)
             .SelectMany(static area => area.SearchCriteria!.AffectedFields).Concat(clearedFields ?? Array.Empty<string>()), StringComparer.Ordinal);
         HashSet<int> removedAnnotations = includeInteractiveContent ? FindRemovedAnnotations(document, reviewedAreas) : new HashSet<int>();
         Func<PdfDictionary, string, bool> includeEntry = CreateIdentityEntryFilter(document, reviewedAreas, removedAnnotations);
-        var identities = new string[document.Pages.Count];
-        for (int i = 0; i < document.Pages.Count; i++) {
-            cancellationToken.ThrowIfCancellationRequested();
+        ILookup<int, PdfRedactionArea> areasByPage = reviewedAreas.ToLookup(static area => area.PageNumber);
+        var capturedPrimitives = new IReadOnlyList<PdfPageVisualPrimitive>?[document.Pages.Count];
+        string[] identities = PdfPageParallelReader.Read(document.Pages.Count,
+            PdfPageParallelReader.ResolveDegree(document.ReadOptions.MaxDegreeOfParallelism, document.Pages.Count), CapturePage, cancellationToken);
+        for (int i = 0; i < capturedPrimitives.Length; i++) {
+            if (capturedPrimitives[i] is IReadOnlyList<PdfPageVisualPrimitive> pagePrimitives) primitivesByPage?.Add(i + 1, pagePrimitives);
+        }
+        return identities;
+
+        string CapturePage(int i, CancellationToken cancellationToken) {
+            if (areaPagesOnly && !areasByPage.Contains(i + 1)) {
+                if (capturedTextObjectScopes is not null) capturedTextObjectScopes[i] = Array.Empty<PdfRedactionTextObjectScope>();
+                return string.Empty;
+            }
             PdfReadPage page = document.Pages[i];
+            using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent(shareOperations: document.CatalogDictionary?.Items.ContainsKey("StructTreeRoot") != true);
             PdfPageGeometry geometry = page.GetGeometry();
             int pageNumber = i + 1;
-            PdfRedactionArea[] pageAreas = reviewedAreas
-                .Where(area => area.PageNumber == pageNumber)
-                .ToArray();
+            PdfRedactionArea[] pageAreas = areasByPage[pageNumber].ToArray();
             var identity = new System.Text.StringBuilder();
             IReadOnlyList<PdfPageDrawingEffectTransition> drawingEffects = page.GetIdentityGraphicsEffectTransitions(cancellationToken);
             identity.Append(string.Join("|", new[] {
@@ -177,8 +189,11 @@ public sealed partial class PdfRedactionPlan {
             IReadOnlyList<PdfTextSpan> spans = GetIdentityTextSpans(page, pageAreas);
             IReadOnlyList<PdfPageVisualPrimitive> primitives = page.GetIdentityVisualPrimitives(cancellationToken);
             IReadOnlyList<PdfImagePlacement> placements = page.GetImagePlacements();
-            if (pageAreas.Length > 0) primitivesByPage?.Add(pageNumber, primitives);
-            PdfRedactionTextObjectScope[] currentTextObjectScopes = CreateTextObjectScopes(page, spans, primitives, placements, pageAreas);
+            if (pageAreas.Length > 0) capturedPrimitives[i] = primitives;
+            // Only an area, or text reviewed below one, is looked up in the scopes of a page.
+            bool reviewed = pageAreas.Length > 0 || reviewedTextObjectScopes is not null && i < reviewedTextObjectScopes.Count && reviewedTextObjectScopes[i].Count > 0;
+            PdfRedactionTextObjectScope[] currentTextObjectScopes = reviewed
+                ? CreateTextObjectScopes(page, spans, primitives, placements, pageAreas) : Array.Empty<PdfRedactionTextObjectScope>();
             IReadOnlyList<PdfRedactionTextObjectScope> pageReviewedTextObjectScopes =
                 reviewedTextObjectScopes is null ? currentTextObjectScopes.Where(static scope => scope.HasReviewedIntersection).ToArray()
                 : i < reviewedTextObjectScopes.Count ? reviewedTextObjectScopes[i]
@@ -197,10 +212,30 @@ public sealed partial class PdfRedactionPlan {
                 identity,
                 document.CatalogDictionary?.Items.TryGetValue("OCProperties", out PdfObject? optionalContent) == true ? optionalContent : null,
                 document.Objects, includeEntry);
-            identities[i] = ComputeIdentityHash(identity.ToString());
+            return ComputeIdentityHash(identity);
         }
+    }
 
-        return identities;
+    /// <summary>
+    /// Reads what a residual check needs: the paths of the pages with areas, and the text of every page, because text
+    /// without a readable mapping blocks the check wherever it is. The page identities are compared separately.
+    /// </summary>
+    internal static void CaptureResidualPages(
+        PdfReadDocument document,
+        IReadOnlyList<PdfRedactionArea> areas,
+        Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>> primitivesByPage,
+        CancellationToken cancellationToken) {
+        ILookup<int, PdfRedactionArea> areasByPage = areas.ToLookup(static area => area.PageNumber);
+        IReadOnlyList<PdfPageVisualPrimitive>?[] captured = PdfPageParallelReader.Read<IReadOnlyList<PdfPageVisualPrimitive>?>(document.Pages.Count,
+            PdfPageParallelReader.ResolveDegree(document.ReadOptions.MaxDegreeOfParallelism, document.Pages.Count), (index, token) => {
+                PdfReadPage page = document.Pages[index];
+                PdfRedactionArea[] pageAreas = areasByPage[index + 1].ToArray();
+                _ = GetIdentityTextSpans(page, pageAreas);
+                return pageAreas.Length > 0 ? page.GetIdentityVisualPrimitives(token) : null;
+            }, cancellationToken);
+        for (int index = 0; index < captured.Length; index++) {
+            if (captured[index] is IReadOnlyList<PdfPageVisualPrimitive> primitives) primitivesByPage.Add(index + 1, primitives);
+        }
     }
 
     private static Dictionary<int, string> CreateStablePageReferenceLabels(PdfReadDocument document) {
@@ -249,21 +284,21 @@ public sealed partial class PdfRedactionPlan {
             identity.Append("|T:")
                 .Append(span.Text.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Append(':').Append(span.Text)
-                .Append(':').Append(FormatIdentityNumber(span.X))
-                .Append(',').Append(FormatIdentityNumber(span.Y))
-                .Append(',').Append(FormatIdentityNumber(span.Advance))
-                .Append(',').Append(FormatIdentityNumber(span.FontSize))
-                .Append(',').Append(FormatIdentityNumber(span.RotationDegrees))
+                .Append(':').AppendIdentityNumber(span.X)
+                .Append(',').AppendIdentityNumber(span.Y)
+                .Append(',').AppendIdentityNumber(span.Advance)
+                .Append(',').AppendIdentityNumber(span.FontSize)
+                .Append(',').AppendIdentityNumber(span.RotationDegrees)
                 .Append(',').Append(span.IsVisible ? '1' : '0')
                 .Append(',').Append(span.TextRenderingMode);
             if (span.TextToPageTransform.HasValue) {
                 Matrix2D transform = span.TextToPageTransform.Value;
-                identity.Append(":tm:").Append(FormatIdentityNumber(transform.A))
-                    .Append(',').Append(FormatIdentityNumber(transform.B))
-                    .Append(',').Append(FormatIdentityNumber(transform.C))
-                    .Append(',').Append(FormatIdentityNumber(transform.D))
-                    .Append(',').Append(FormatIdentityNumber(transform.E))
-                    .Append(',').Append(FormatIdentityNumber(transform.F));
+                identity.Append(":tm:").AppendIdentityNumber(transform.A)
+                    .Append(',').AppendIdentityNumber(transform.B)
+                    .Append(',').AppendIdentityNumber(transform.C)
+                    .Append(',').AppendIdentityNumber(transform.D)
+                    .Append(',').AppendIdentityNumber(transform.E)
+                    .Append(',').AppendIdentityNumber(transform.F);
             }
             AppendIdentityString(identity, span.BaseFont ?? span.DrawingFontFamily ?? span.FontResource);
             AppendIdentityColor(identity, span.Color);
@@ -588,7 +623,7 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyList<PdfPageVisualPrimitive> primitives,
         IReadOnlyList<PdfRedactionArea> pageAreas,
         IReadOnlyList<PdfPageDrawingEffectTransition> drawingEffects,
-        Dictionary<PdfPageTilingPatternResource, string> tilingSourceIdentities, Func<PdfDictionary, string, bool>? includeEntry = null) {
+        System.Collections.Concurrent.ConcurrentDictionary<PdfPageTilingPatternResource, string> tilingSourceIdentities, Func<PdfDictionary, string, bool>? includeEntry = null) {
         for (int i = 0; i < primitives.Count; i++) {
             PdfPageVisualPrimitive primitive = primitives[i];
             double strokePadding = primitive.HasStrokePaint ? Math.Max(0D, primitive.StrokeWidth) / 2D : 0D;
@@ -600,21 +635,21 @@ public sealed partial class PdfRedactionPlan {
             if (IntersectsReviewedUnderlay(pageAreas, userBounds.Left, userBounds.Top, userBounds.Width, userBounds.Height)) continue;
 
             identity.Append("|P:").Append((int)primitive.Kind)
-                .Append(':').Append(FormatIdentityNumber(primitive.X))
-                .Append(',').Append(FormatIdentityNumber(primitive.Y))
-                .Append(',').Append(FormatIdentityNumber(primitive.Width))
-                .Append(',').Append(FormatIdentityNumber(primitive.Height))
-                .Append(',').Append(FormatIdentityNumber(primitive.X1))
-                .Append(',').Append(FormatIdentityNumber(primitive.Y1))
-                .Append(',').Append(FormatIdentityNumber(primitive.X2))
-                .Append(',').Append(FormatIdentityNumber(primitive.Y2))
-                .Append(':').Append(FormatIdentityNumber(primitive.StrokeWidth))
+                .Append(':').AppendIdentityNumber(primitive.X)
+                .Append(',').AppendIdentityNumber(primitive.Y)
+                .Append(',').AppendIdentityNumber(primitive.Width)
+                .Append(',').AppendIdentityNumber(primitive.Height)
+                .Append(',').AppendIdentityNumber(primitive.X1)
+                .Append(',').AppendIdentityNumber(primitive.Y1)
+                .Append(',').AppendIdentityNumber(primitive.X2)
+                .Append(',').AppendIdentityNumber(primitive.Y2)
+                .Append(':').AppendIdentityNumber(primitive.StrokeWidth)
                 .Append(':').Append((int)primitive.StrokeDashStyle)
                 .Append(':').Append(primitive.StrokeLineCap.HasValue ? ((int)primitive.StrokeLineCap.Value).ToString(System.Globalization.CultureInfo.InvariantCulture) : "null")
                 .Append(':').Append(primitive.StrokeLineJoin.HasValue ? ((int)primitive.StrokeLineJoin.Value).ToString(System.Globalization.CultureInfo.InvariantCulture) : "null")
                 .Append(':').Append((int)primitive.FillRule)
-                .Append(':').Append(primitive.FillOpacity.HasValue ? FormatIdentityNumber(primitive.FillOpacity.Value) : "null")
-                .Append(':').Append(primitive.StrokeOpacity.HasValue ? FormatIdentityNumber(primitive.StrokeOpacity.Value) : "null");
+                .Append(':').AppendIdentityNumber(primitive.FillOpacity)
+                .Append(':').AppendIdentityNumber(primitive.StrokeOpacity);
             AppendStrokeDashIdentity(identity, primitive.StrokeDashPattern);
             AppendIdentityColor(identity, primitive.FillColor);
             AppendIdentityColor(identity, primitive.StrokeColor);
@@ -636,12 +671,12 @@ public sealed partial class PdfRedactionPlan {
             for (int commandIndex = 0; commandIndex < primitive.PathCommands.Count; commandIndex++) {
                 OfficeIMO.Drawing.OfficePathCommand command = primitive.PathCommands[commandIndex];
                 identity.Append(';').Append((int)command.Kind)
-                    .Append(',').Append(FormatIdentityNumber(command.Point.X))
-                    .Append(',').Append(FormatIdentityNumber(command.Point.Y))
-                    .Append(',').Append(FormatIdentityNumber(command.ControlPoint1.X))
-                    .Append(',').Append(FormatIdentityNumber(command.ControlPoint1.Y))
-                    .Append(',').Append(FormatIdentityNumber(command.ControlPoint2.X))
-                    .Append(',').Append(FormatIdentityNumber(command.ControlPoint2.Y));
+                    .Append(',').AppendIdentityNumber(command.Point.X)
+                    .Append(',').AppendIdentityNumber(command.Point.Y)
+                    .Append(',').AppendIdentityNumber(command.ControlPoint1.X)
+                    .Append(',').AppendIdentityNumber(command.ControlPoint1.Y)
+                    .Append(',').AppendIdentityNumber(command.ControlPoint2.X)
+                    .Append(',').AppendIdentityNumber(command.ControlPoint2.Y);
             }
             AppendDrawingEffectIdentity(identity, document, PdfReadPage.ResolveDrawingEffect(drawingEffects, primitive.PaintOrder, contentOrderKey: primitive.ContentOrderKey), includeEntry);
         }
@@ -656,7 +691,7 @@ public sealed partial class PdfRedactionPlan {
         }
 
         PdfStrokeDashPattern value = pattern.Value;
-        identity.Append(":dash:").Append(FormatIdentityNumber(value.Phase));
+        identity.Append(":dash:").AppendIdentityNumber(value.Phase);
         AppendIdentityNumbers(identity, value.Array);
     }
 
@@ -683,12 +718,12 @@ public sealed partial class PdfRedactionPlan {
         AppendIdentityColor(identity, softMask.BackdropColor);
         if (effect.SoftMaskTransform.HasValue) {
             Matrix2D transform = effect.SoftMaskTransform.Value;
-            identity.Append(":matrix:").Append(FormatIdentityNumber(transform.A))
-                .Append(',').Append(FormatIdentityNumber(transform.B))
-                .Append(',').Append(FormatIdentityNumber(transform.C))
-                .Append(',').Append(FormatIdentityNumber(transform.D))
-                .Append(',').Append(FormatIdentityNumber(transform.E))
-                .Append(',').Append(FormatIdentityNumber(transform.F));
+            identity.Append(":matrix:").AppendIdentityNumber(transform.A)
+                .Append(',').AppendIdentityNumber(transform.B)
+                .Append(',').AppendIdentityNumber(transform.C)
+                .Append(',').AppendIdentityNumber(transform.D)
+                .Append(',').AppendIdentityNumber(transform.E)
+                .Append(',').AppendIdentityNumber(transform.F);
         } else {
             identity.Append(":matrix:null");
         }
@@ -701,7 +736,7 @@ public sealed partial class PdfRedactionPlan {
     private static void AppendIdentityTilingPattern(
         System.Text.StringBuilder identity,
         PdfPageTilingPatternPaint? pattern, PdfReadDocument document,
-        Dictionary<PdfPageTilingPatternResource, string> sourceIdentities, Func<PdfDictionary, string, bool>? includeEntry = null) {
+        System.Collections.Concurrent.ConcurrentDictionary<PdfPageTilingPatternResource, string> sourceIdentities, Func<PdfDictionary, string, bool>? includeEntry = null) {
         if (pattern is null) {
             identity.Append(":pattern:null");
             return;
@@ -710,23 +745,23 @@ public sealed partial class PdfRedactionPlan {
         OfficeIMO.Drawing.OfficeTransform transform = pattern.Transform;
         PdfPageTilingPatternResource resource = pattern.Resource;
         identity.Append(":pattern:")
-            .Append(FormatIdentityNumber(pattern.Opacity)).Append(':')
-            .Append(FormatIdentityNumber(transform.M11)).Append(',')
-            .Append(FormatIdentityNumber(transform.M12)).Append(',')
-            .Append(FormatIdentityNumber(transform.M21)).Append(',')
-            .Append(FormatIdentityNumber(transform.M22)).Append(',')
-            .Append(FormatIdentityNumber(transform.OffsetX)).Append(',')
-            .Append(FormatIdentityNumber(transform.OffsetY)).Append(':')
-            .Append(FormatIdentityNumber(resource.HorizontalStep)).Append(',')
-            .Append(FormatIdentityNumber(resource.VerticalStep)).Append(',')
-            .Append(FormatIdentityNumber(resource.BoundingBoxX)).Append(',')
-            .Append(FormatIdentityNumber(resource.BoundingBoxTop)).Append(':')
-            .Append(FormatIdentityNumber(resource.Matrix.A)).Append(',')
-            .Append(FormatIdentityNumber(resource.Matrix.B)).Append(',')
-            .Append(FormatIdentityNumber(resource.Matrix.C)).Append(',')
-            .Append(FormatIdentityNumber(resource.Matrix.D)).Append(',')
-            .Append(FormatIdentityNumber(resource.Matrix.E)).Append(',')
-            .Append(FormatIdentityNumber(resource.Matrix.F)).Append(':')
+            .AppendIdentityNumber(pattern.Opacity).Append(':')
+            .AppendIdentityNumber(transform.M11).Append(',')
+            .AppendIdentityNumber(transform.M12).Append(',')
+            .AppendIdentityNumber(transform.M21).Append(',')
+            .AppendIdentityNumber(transform.M22).Append(',')
+            .AppendIdentityNumber(transform.OffsetX).Append(',')
+            .AppendIdentityNumber(transform.OffsetY).Append(':')
+            .AppendIdentityNumber(resource.HorizontalStep).Append(',')
+            .AppendIdentityNumber(resource.VerticalStep).Append(',')
+            .AppendIdentityNumber(resource.BoundingBoxX).Append(',')
+            .AppendIdentityNumber(resource.BoundingBoxTop).Append(':')
+            .AppendIdentityNumber(resource.Matrix.A).Append(',')
+            .AppendIdentityNumber(resource.Matrix.B).Append(',')
+            .AppendIdentityNumber(resource.Matrix.C).Append(',')
+            .AppendIdentityNumber(resource.Matrix.D).Append(',')
+            .AppendIdentityNumber(resource.Matrix.E).Append(',')
+            .AppendIdentityNumber(resource.Matrix.F).Append(':')
             .Append(resource.Uncolored ? '1' : '0')
             .Append(resource.ConsumesInheritedLineState ? '1' : '0')
             .Append(resource.HasMalformedStrictInvocation ? '1' : '0');
@@ -760,9 +795,9 @@ public sealed partial class PdfRedactionPlan {
             return;
         }
         global::OfficeIMO.OfficeColor value = color.Value;
-        identity.Append(':').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).R))
-            .Append(',').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).G))
-            .Append(',').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).B));
+        identity.Append(':').AppendIdentityNumber(PdfThemeColors.Rgb(value).R)
+            .Append(',').AppendIdentityNumber(PdfThemeColors.Rgb(value).G)
+            .Append(',').AppendIdentityNumber(PdfThemeColors.Rgb(value).B);
     }
 
     private static void AppendIdentityGradient(System.Text.StringBuilder identity, OfficeIMO.Drawing.OfficeLinearGradient? gradient) {
@@ -770,8 +805,8 @@ public sealed partial class PdfRedactionPlan {
             identity.Append(":null");
             return;
         }
-        identity.Append(":L,").Append(FormatIdentityNumber(gradient.StartX)).Append(',').Append(FormatIdentityNumber(gradient.StartY))
-            .Append(',').Append(FormatIdentityNumber(gradient.EndX)).Append(',').Append(FormatIdentityNumber(gradient.EndY));
+        identity.Append(":L,").AppendIdentityNumber(gradient.StartX).Append(',').AppendIdentityNumber(gradient.StartY)
+            .Append(',').AppendIdentityNumber(gradient.EndX).Append(',').AppendIdentityNumber(gradient.EndY);
         identity.Append(',').Append((int)gradient.ColorInterpolation);
         AppendIdentityGradientStops(identity, gradient.Stops);
     }
@@ -781,14 +816,14 @@ public sealed partial class PdfRedactionPlan {
             identity.Append(":null");
             return;
         }
-        identity.Append(":R,").Append(FormatIdentityNumber(gradient.StartX)).Append(',').Append(FormatIdentityNumber(gradient.StartY))
-            .Append(',').Append(FormatIdentityNumber(gradient.StartRadiusX)).Append(',').Append(FormatIdentityNumber(gradient.StartRadiusY))
-            .Append(',').Append(FormatIdentityNumber(gradient.EndX)).Append(',').Append(FormatIdentityNumber(gradient.EndY))
-            .Append(',').Append(FormatIdentityNumber(gradient.EndRadiusX)).Append(',').Append(FormatIdentityNumber(gradient.EndRadiusY));
+        identity.Append(":R,").AppendIdentityNumber(gradient.StartX).Append(',').AppendIdentityNumber(gradient.StartY)
+            .Append(',').AppendIdentityNumber(gradient.StartRadiusX).Append(',').AppendIdentityNumber(gradient.StartRadiusY)
+            .Append(',').AppendIdentityNumber(gradient.EndX).Append(',').AppendIdentityNumber(gradient.EndY)
+            .Append(',').AppendIdentityNumber(gradient.EndRadiusX).Append(',').AppendIdentityNumber(gradient.EndRadiusY);
         var transform = gradient.CoordinateTransform;
-        identity.Append(',').Append(FormatIdentityNumber(transform.M11)).Append(',').Append(FormatIdentityNumber(transform.M12))
-            .Append(',').Append(FormatIdentityNumber(transform.M21)).Append(',').Append(FormatIdentityNumber(transform.M22))
-            .Append(',').Append(FormatIdentityNumber(transform.OffsetX)).Append(',').Append(FormatIdentityNumber(transform.OffsetY));
+        identity.Append(',').AppendIdentityNumber(transform.M11).Append(',').AppendIdentityNumber(transform.M12)
+            .Append(',').AppendIdentityNumber(transform.M21).Append(',').AppendIdentityNumber(transform.M22)
+            .Append(',').AppendIdentityNumber(transform.OffsetX).Append(',').AppendIdentityNumber(transform.OffsetY);
         identity.Append(',').Append((int)gradient.ColorInterpolation);
         identity.Append(',').Append((int)gradient.SpreadMode);
         AppendIdentityColor(identity, gradient.OutsideColor);
@@ -798,7 +833,7 @@ public sealed partial class PdfRedactionPlan {
     private static void AppendIdentityGradientStops(System.Text.StringBuilder identity, IReadOnlyList<OfficeIMO.Drawing.OfficeGradientStop> stops) {
         identity.Append(',').Append(stops.Count);
         for (int i = 0; i < stops.Count; i++) {
-            identity.Append(';').Append(FormatIdentityNumber(stops[i].Offset));
+            identity.Append(';').AppendIdentityNumber(stops[i].Offset);
             AppendIdentityColor(identity, stops[i].Color);
         }
     }
@@ -825,12 +860,12 @@ public sealed partial class PdfRedactionPlan {
 
             identity.Append("|I:")
                 .Append(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                .Append(':').Append(FormatIdentityNumber(placement.A))
-                .Append(',').Append(FormatIdentityNumber(placement.B))
-                .Append(',').Append(FormatIdentityNumber(placement.C))
-                .Append(',').Append(FormatIdentityNumber(placement.D))
-                .Append(',').Append(FormatIdentityNumber(placement.E))
-                .Append(',').Append(FormatIdentityNumber(placement.F));
+                .Append(':').AppendIdentityNumber(placement.A)
+                .Append(',').AppendIdentityNumber(placement.B)
+                .Append(',').AppendIdentityNumber(placement.C)
+                .Append(',').AppendIdentityNumber(placement.D)
+                .Append(',').AppendIdentityNumber(placement.E)
+                .Append(',').AppendIdentityNumber(placement.F);
             PdfRedactionImageIdentity.Append(identity, placement, imageStream, document.Objects, includeEntry);
             AppendDrawingEffectIdentity(identity, document, PdfReadPage.ResolveDrawingEffect(drawingEffects, placement.PaintOrder, contentOrderKey: placement.ContentOrderKey), includeEntry);
         }
@@ -847,10 +882,10 @@ public sealed partial class PdfRedactionPlan {
             if (IntersectsReviewedUnderlay(pageAreas, link.X1, link.Y1, link.Width, link.Height)) continue;
 
             identity.Append("|L:")
-                .Append(FormatIdentityNumber(link.X1)).Append(',')
-                .Append(FormatIdentityNumber(link.Y1)).Append(',')
-                .Append(FormatIdentityNumber(link.X2)).Append(',')
-                .Append(FormatIdentityNumber(link.Y2));
+                .AppendIdentityNumber(link.X1).Append(',')
+                .AppendIdentityNumber(link.Y1).Append(',')
+                .AppendIdentityNumber(link.X2).Append(',')
+                .AppendIdentityNumber(link.Y2);
             AppendIdentityString(identity, link.Contents);
             AppendIdentityString(identity, link.Uri);
             AppendIdentityString(identity, link.DestinationName);
@@ -873,7 +908,7 @@ public sealed partial class PdfRedactionPlan {
     }
 
     private static void AppendIdentityNullableNumber(System.Text.StringBuilder identity, double? value) =>
-        identity.Append(':').Append(value.HasValue ? FormatIdentityNumber(value.Value) : "null");
+        identity.Append(':').AppendIdentityNumber(value);
 
     private static void AppendIdentityString(System.Text.StringBuilder identity, string? value) {
         if (value == null) {
@@ -890,7 +925,7 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyList<double> values) {
         identity.Append(':').Append(values.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         for (int i = 0; i < values.Count; i++) {
-            identity.Append(',').Append(FormatIdentityNumber(values[i]));
+            identity.Append(',').AppendIdentityNumber(values[i]);
         }
     }
 
@@ -919,11 +954,15 @@ public sealed partial class PdfRedactionPlan {
         return false;
     }
 
-    private static string FormatIdentityNumber(double value) =>
-        value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-
-    private static string ComputeIdentityHash(string value) =>
-        ComputeIdentityHash(System.Text.Encoding.UTF8.GetBytes(value));
+    private static string ComputeIdentityHash(System.Text.StringBuilder identity) {
+#if NET6_0_OR_GREATER
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        foreach (ReadOnlyMemory<char> chunk in identity.GetChunks()) hash.AppendData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(chunk.Span));
+        return Convert.ToBase64String(hash.GetHashAndReset());
+#else
+        return ComputeIdentityHash(System.Text.Encoding.Unicode.GetBytes(identity.ToString()));
+#endif
+    }
 
     private static string ComputeIdentityHash(byte[] value) {
 #if NET6_0_OR_GREATER

@@ -205,6 +205,8 @@ internal static partial class PdfRedactionVerification {
         int? reviewedPageCount = reviewedPlan.Preflight.UncheckedDocumentInfo?.PageCount;
         int? rewrittenPageCount = rewrittenPreflight.UncheckedDocumentInfo?.PageCount;
         bool pageIdentityMatches = true;
+        PdfReadDocument? rewrittenDocument = null;
+        PdfReadDocument OpenRewritten() => rewrittenDocument ??= PdfReadDocument.Open(redactedPdf, readOptions, options.CancellationToken);
         if (reviewedPageCount.HasValue &&
             rewrittenPageCount.HasValue &&
             reviewedPageCount.Value != rewrittenPageCount.Value) {
@@ -219,7 +221,7 @@ internal static partial class PdfRedactionVerification {
             reviewedPlan.PageIdentities.Count > 0 &&
             rewrittenPreflight.CanReadLogicalObjects) {
             IReadOnlyList<string> rewrittenPageIdentities = PdfRedactionPlan.CapturePageIdentities(
-                PdfReadDocument.Open(redactedPdf, readOptions, options.CancellationToken),
+                OpenRewritten(),
                 reviewedPlan.Areas,
                 reviewedPlan.ReviewedTextObjectScopes,
                 reviewedPlan.ClearedFields);
@@ -247,10 +249,11 @@ internal static partial class PdfRedactionVerification {
 
         PdfRedactionPlan? residualPlan = reviewedPlan.Areas.Count == 0 || !pageIdentityMatches
             ? null
-            : PdfRedactionPlanner.PlanForVerification(redactedPdf, reviewedPlan.Areas, readOptions, options.CancellationToken);
+            : PdfRedactionPlanner.PlanForVerification(redactedPdf, reviewedPlan.Areas, readOptions,
+                rewrittenPreflight, rewrittenPreflight.CanReadLogicalObjects ? OpenRewritten() : null, options.CancellationToken);
         bool hasResidualText = residualPlan is not null &&
             !residualPlan.Matches.Any(static match => match.Kind == PdfRedactionMatchKind.TextBlock) &&
-            HasResidualTextIntersection(redactedPdf, reviewedPlan.Areas, readOptions, options.CancellationToken);
+            HasResidualTextIntersection(OpenRewritten(), reviewedPlan.Areas, options.CancellationToken);
 
         PdfDiagnosticFinding[] blockingFindings = (residualPlan?.Findings ?? Array.Empty<PdfDiagnosticFinding>())
             .Where(static finding => finding.Severity == OfficeDiagnosticSeverity.Error)
@@ -365,11 +368,9 @@ internal static partial class PdfRedactionVerification {
     }
 
     private static bool HasResidualTextIntersection(
-        byte[] redactedPdf,
+        PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> areas,
-        PdfLoadOptions? readOptions,
         CancellationToken cancellationToken) {
-        PdfReadDocument document = PdfReadDocument.Open(redactedPdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
         for (int areaIndex = 0; areaIndex < areas.Count; areaIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfRedactionArea area = areas[areaIndex];

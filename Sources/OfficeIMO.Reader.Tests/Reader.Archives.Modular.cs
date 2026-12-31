@@ -539,6 +539,17 @@ public sealed class ReaderArchivesModularTests {
             .Build();
 
     [Fact]
+    public void AnArchiveNamedAsTextIsStillANestedArchive() {
+        using var outer = new MemoryStream();
+        using (var archive = new ZipArchive(outer, ZipArchiveMode.Create, leaveOpen: true)) WriteBytesEntry(archive, "inner.txt", BuildNestedZipBytes());
+        OfficeDocumentReader reader = CreateMarkdownZipReader(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false });
+
+        ReaderChunk chunk = Assert.Single(reader.ReadDocument(outer.ToArray(), "outer.zip").Chunks);
+
+        Assert.Contains(chunk.Warnings!, warning => warning.Contains("ReadNestedArchives is disabled"));
+    }
+
+    [Fact]
     public void DocumentReaderZip_DisabledNestedZipWarnings_IncludeEntryMetadata() {
         var zipPath = Path.Combine(Path.GetTempPath(), "officeimo-reader-zip-disabled-nested-" + Guid.NewGuid().ToString("N") + ".zip");
         try {

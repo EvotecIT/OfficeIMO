@@ -115,7 +115,7 @@ internal static partial class DocumentReaderEngine {
         ReaderOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ReaderDetectionResult detection = Detect(path,
-            CreateDetectionOptions(options));
+            CreateReadDetectionOptions(path, options));
         cancellationToken.ThrowIfCancellationRequested();
         return ResolveEncryptedOpenXmlDetection(path, options, detection,
             cancellationToken);
@@ -126,7 +126,7 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ReaderDetectionResult detection = Detect(stream, sourceName,
-            CreateDetectionOptions(options));
+            CreateReadDetectionOptions(stream, sourceName, options));
         cancellationToken.ThrowIfCancellationRequested();
         return ResolveEncryptedOpenXmlDetection(stream, sourceName,
             options, detection, cancellationToken);
@@ -151,8 +151,7 @@ internal static partial class DocumentReaderEngine {
         bool hasExtensionHandler = TryResolveCustomHandlerByPath(path, out ReaderHandlerDescriptor extensionHandler) &&
                                    extensionHandler.SupportsPathInput &&
                                    !IsCabinetNotebook(detection);
-        bool contentOverridesExtension = options.DetectionMode == ReaderDetectionMode.PreferContent &&
-                                         detection.IsMismatch;
+        bool contentOverridesExtension = ContentOverridesExtension(options, detection, hasExtensionHandler, pathInput: true);
         if (contentOverridesExtension) {
             if (hasExtensionHandler && ValidateExtensionHandler(path, extensionHandler, options, cancellationToken)) {
                 handler = extensionHandler;
@@ -196,8 +195,7 @@ internal static partial class DocumentReaderEngine {
         bool hasExtensionHandler = TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor extensionHandler) &&
                                    extensionHandler.SupportsStreamInput &&
                                    !IsCabinetNotebook(detection);
-        bool contentOverridesExtension = options.DetectionMode == ReaderDetectionMode.PreferContent &&
-                                         detection.IsMismatch;
+        bool contentOverridesExtension = ContentOverridesExtension(options, detection, hasExtensionHandler, pathInput: false);
         if (contentOverridesExtension) {
             if (hasExtensionHandler && ValidateExtensionHandler(stream, sourceName, extensionHandler, options, cancellationToken)) {
                 handler = extensionHandler;
@@ -223,8 +221,8 @@ internal static partial class DocumentReaderEngine {
     internal static bool ResolvesToHandler(Stream stream, string sourceName, ReaderOptions options, string handlerId,
         CancellationToken cancellationToken) {
         ReaderOptions effective = NormalizeOptions(options);
-        // A registered extension decides on its own unless content is preferred.
-        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)
+        // A registered extension decides on its own unless content is preferred or contradicts the text it promises.
+        if (CreateReadDetectionOptions(stream, sourceName, effective).Mode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)
             && !MayBeCabinetNotebook(TryGetExtension(sourceName))) return false;
         return TryResolveStreamHandler(stream, sourceName, effective, cancellationToken, out ReaderHandlerDescriptor handler, out _) &&
                string.Equals(handler.Id, handlerId, StringComparison.Ordinal);
@@ -307,7 +305,7 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken) {
         ReaderDetectionResult detection = await DetectAsync(
             path,
-            CreateDetectionOptions(options),
+            await CreateReadDetectionOptionsAsync(path, options, cancellationToken).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
         detection = ResolveEncryptedOpenXmlDetection(path, options,
             detection, cancellationToken);
@@ -323,7 +321,7 @@ internal static partial class DocumentReaderEngine {
         ReaderDetectionResult detection = await DetectAsync(
             stream,
             sourceName,
-            CreateDetectionOptions(options),
+            await CreateReadDetectionOptionsAsync(stream, sourceName, options, cancellationToken).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
         detection = ResolveEncryptedOpenXmlDetection(stream, sourceName,
             options, detection, cancellationToken);
@@ -753,6 +751,13 @@ internal static partial class DocumentReaderEngine {
                  prefixSeparator < 0 && rootNamespace.Length == 0 && HasDocBook45DocumentType(xmlDocumentType, localRootName))) {
                 return DetectionCandidate.High(ReaderInputKind.DocBook, "application/docbook+xml", "text:docbook-root");
             }
+            if (hasResolvedNamespace && localRootName == "FictionBook" && rootNamespace == "http://www.gribuser.ru/xml/fictionbook/2.0") {
+                return DetectionCandidate.High(ReaderInputKind.Fb2, "application/x-fictionbook+xml", "text:fictionbook-root");
+            }
+            if (localRootName == "html" && (hasResolvedNamespace && rootNamespace == "http://www.w3.org/1999/xhtml" ||
+                prefixSeparator < 0 && xmlDocumentType.StartsWith("<!DOCTYPE html", StringComparison.Ordinal))) {
+                return DetectionCandidate.High(ReaderInputKind.Html, "application/xhtml+xml", "text:xhtml-root");
+            }
         }
         if (lower.StartsWith("<?xml", StringComparison.Ordinal)) {
             return DetectionCandidate.Medium(ReaderInputKind.Xml, "application/xml", "text:xml-declaration");
@@ -961,6 +966,7 @@ internal static partial class DocumentReaderEngine {
         return name switch {
             "word/document.xml" => DetectionCandidate.High(ReaderInputKind.Word, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "container:word/document.xml"),
             "xl/workbook.xml" => DetectionCandidate.High(ReaderInputKind.Excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "container:xl/workbook.xml"),
+            "xl/workbook.bin" => DetectionCandidate.High(ReaderInputKind.Excel, "application/vnd.ms-excel.sheet.binary.macroEnabled.12", "container:xl/workbook.bin"),
             "ppt/presentation.xml" => DetectionCandidate.High(ReaderInputKind.PowerPoint, "application/vnd.openxmlformats-officedocument.presentationml.presentation", "container:ppt/presentation.xml"),
             "visio/document.xml" => DetectionCandidate.High(ReaderInputKind.Visio, "application/vnd.ms-visio.drawing.main+xml", "container:visio/document.xml"),
             _ => null

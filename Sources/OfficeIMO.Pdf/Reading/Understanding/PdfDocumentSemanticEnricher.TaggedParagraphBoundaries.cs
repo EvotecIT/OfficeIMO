@@ -14,7 +14,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             page[key] = page.TryGetValue(key, out int? existing) && existing != owner ? null : owner;
         }
 
-        /// <summary>Returns the one P element that owns all of the marked content, or null.</summary>
+        /// <summary>Returns the one paragraph or heading element that owns all of the marked content, or null.</summary>
         internal int? GetParagraphOwner(int pageNumber, PdfReadPage readPage, List<MarkedContentKey> keys) {
             if (!_paragraphOwnersByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, int?>? page)) return null;
             int? owner = null;
@@ -60,6 +60,52 @@ internal static partial class PdfDocumentSemanticEnricher {
             target.Add(WithTaggedEvidence(CreateTaggedParagraph(current, starts[index], last), matches[starts[index]]));
         }
         return true;
+    }
+
+    /// <summary>
+    /// Joins neighbouring text the layout took apart when the tags name one paragraph or heading for all of it. Text in
+    /// another column, or further away than widely spaced lines, stays apart: some producers put a whole page in one element.
+    /// </summary>
+    private static List<PdfUnderstandingSemanticElement> JoinTaggedParagraphs(
+        List<PdfUnderstandingSemanticElement> elements,
+        Dictionary<PdfUnderstandingLine, int> ownerByLine,
+        PdfUnderstandingWorkBudget budget) {
+        if (ownerByLine.Count < 2) return elements;
+        var joined = new List<PdfUnderstandingSemanticElement>(elements.Count);
+        for (int index = 0; index < elements.Count; index++) {
+            budget.Consume();
+            int last = index;
+            while (last + 1 < elements.Count && ContinuesTaggedParagraph(elements[last], elements[last + 1], ownerByLine)) last++;
+            if (last == index) {
+                joined.Add(elements[index]);
+                continue;
+            }
+            PdfUnderstandingSemanticElement first = elements[index];
+            PdfUnderstandingLine[] lines = elements.GetRange(index, last - index + 1).SelectMany(static element => element.Region.Lines).ToArray();
+            budget.Consume(lines.Length);
+            joined.Add(new PdfUnderstandingSemanticElement(
+                new PdfUnderstandingRegion(Array.AsReadOnly(lines), null, first.Region.Evidence),
+                first.Kind, first.Confidence, first.Evidence, first.Level));
+            index = last;
+        }
+        return joined;
+    }
+
+    private static bool ContinuesTaggedParagraph(
+        PdfUnderstandingSemanticElement previous,
+        PdfUnderstandingSemanticElement next,
+        Dictionary<PdfUnderstandingLine, int> ownerByLine) {
+        if (previous.Kind != next.Kind ||
+            previous.Kind is not (PdfUnderstandingSemanticKind.Paragraph or PdfUnderstandingSemanticKind.Heading) ||
+            previous.Region.Lines.Count == 0 || next.Region.Lines.Count == 0) return false;
+        PdfUnderstandingLine above = previous.Region.Lines[previous.Region.Lines.Count - 1];
+        PdfUnderstandingLine below = next.Region.Lines[0];
+        double size = Math.Max(above.FontSize, below.FontSize);
+        double gap = above.BaselineY - below.BaselineY;
+        return ownerByLine.TryGetValue(above, out int owner) && ownerByLine.TryGetValue(below, out int nextOwner) && owner == nextOwner &&
+            above.RotationDegrees == below.RotationDegrees &&
+            gap > size * 0.5D && gap <= size * 3D &&
+            Math.Min(previous.Region.XEnd, next.Region.XEnd) > Math.Max(previous.Region.XStart, next.Region.XStart);
     }
 
     // Some producers tag every printed line as its own paragraph. A full line that runs on in lower case is

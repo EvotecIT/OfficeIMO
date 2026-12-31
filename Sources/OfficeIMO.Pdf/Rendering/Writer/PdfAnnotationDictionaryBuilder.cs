@@ -161,7 +161,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             " >>\n";
     }
 
-    internal static string BuildCheckBoxWidgetAnnotation(double x1, double y1, double x2, double y2, string name, bool isChecked, string checkedValueName, int offAppearanceId, int checkedAppearanceId, PdfFormFieldStyle? style = null, int? structParentIndex = null, string? exportValue = null) {
+    internal static string BuildCheckBoxWidgetAnnotation(double x1, double y1, double x2, double y2, string name, bool isChecked, string checkedValueName, int offAppearanceId, int checkedAppearanceId, PdfFormFieldStyle? style = null, int? structParentIndex = null, string? exportValue = null, int? parentObjectId = null) {
         ValidateRectangle(x1, y1, x2, y2);
         Guard.NotNullOrWhiteSpace(name, nameof(name));
         Guard.NotNullOrWhiteSpace(checkedValueName, nameof(checkedValueName));
@@ -170,20 +170,10 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         }
 
         ValidateAsciiPdfNameValue(checkedValueName, nameof(checkedValueName));
-        string resolvedExportValue = string.IsNullOrWhiteSpace(exportValue) ? checkedValueName : exportValue!;
-        string exportEntry = string.Equals(resolvedExportValue, checkedValueName, StringComparison.Ordinal)
-            ? string.Empty
-            : " /Opt [" + PdfSyntaxEscaper.TextString(resolvedExportValue) + "]";
-
         string selectedName = isChecked ? checkedValueName : "Off";
-        return "<< /Type /Annot /Subtype /Widget /FT /Btn /T " +
-            PdfSyntaxEscaper.TextString(name) +
-            BuildFormFieldMetadataEntries(style) +
-            BuildFieldFlagsEntry(style) +
-            " /V /" +
-            PdfSyntaxEscaper.Name(selectedName) +
-            " /DV /" +
-            PdfSyntaxEscaper.Name(selectedName) +
+        return "<< /Type /Annot /Subtype /Widget" +
+            (parentObjectId.HasValue ? " /Parent " + PdfSyntaxEscaper.IndirectReference(parentObjectId.Value)
+                : BuildCheckBoxFieldEntries(name, selectedName, style, isWidget: true)) +
             " /Rect [" +
             FormatCoordinate(x1) + " " +
             FormatCoordinate(y1) + " " +
@@ -191,7 +181,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             FormatCoordinate(y2) +
             "] /F 4 /AS /" +
             PdfSyntaxEscaper.Name(selectedName) +
-            exportEntry +
+            (parentObjectId.HasValue ? string.Empty : BuildCheckBoxExportEntry(checkedValueName, exportValue, widgets: 1)) +
             BuildMkEntry(style) +
             BuildBorderStyleEntry(style) +
             " /AP << /N << /Off " +
@@ -339,6 +329,22 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             " ]" +
             (flags == 0 ? string.Empty : " /Ff " + flags.ToString(CultureInfo.InvariantCulture));
     }
+
+    /// <summary>A check box shown by several widgets, which all have its state.</summary>
+    internal static string BuildCheckBoxFieldDictionary(string name, bool isChecked, string checkedValueName, IReadOnlyList<int> widgetObjectIds,
+        PdfFormFieldStyle? style = null, string? exportValue = null) =>
+        "<<" + BuildCheckBoxFieldEntries(name, isChecked ? checkedValueName : "Off", style, isWidget: false) +
+        BuildCheckBoxExportEntry(checkedValueName, exportValue, widgetObjectIds.Count) +
+        " /Kids [" + string.Join(" ", widgetObjectIds.Select(id => PdfSyntaxEscaper.IndirectReference(id))) + "] >>\n";
+
+    private static string BuildCheckBoxFieldEntries(string name, string selectedName, PdfFormFieldStyle? style, bool isWidget) =>
+        " /FT /Btn /T " + PdfSyntaxEscaper.TextString(name) + BuildFormFieldMetadataEntries(style, isWidget) + BuildFieldFlagsEntry(style) +
+        " /V /" + PdfSyntaxEscaper.Name(selectedName) + " /DV /" + PdfSyntaxEscaper.Name(selectedName);
+
+    // The entry holds one export value for each widget.
+    private static string BuildCheckBoxExportEntry(string checkedValueName, string? exportValue, int widgets) =>
+        string.IsNullOrWhiteSpace(exportValue) || string.Equals(exportValue, checkedValueName, StringComparison.Ordinal) ? string.Empty
+            : " /Opt [" + string.Join(" ", Enumerable.Repeat(PdfSyntaxEscaper.TextString(exportValue!), widgets)) + "]";
 
     internal static string BuildRadioButtonFieldDictionary(string name, IReadOnlyList<string> options, string value, IReadOnlyList<int> widgetObjectIds, PdfFormFieldStyle? style = null, IReadOnlyList<string>? exportValues = null) {
         Guard.NotNullOrWhiteSpace(name, nameof(name));

@@ -415,7 +415,7 @@ internal static partial class VCardCodec {
     private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location, ContentLineLoadOptions? limits) {
         var result = new List<VCardProperty>();
         var found = new List<EmailDiagnostic>();
-        VCardDocument source = VCardDocument.Parse(text, limits, found);
+        VCardDocument source = VCardDocument.Parse(text, limits ?? ContentLineLoadOptions.StrictDefaults, found);
         ContentLineDocumentIO.AddAt(location, found, diagnostics);
         foreach (ContentLineComponent root in source.Cards) {
             result.Add(new VCardProperty("BEGIN", root.Name, null));

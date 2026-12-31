@@ -99,6 +99,8 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
         }
 
+        int first = entries.Count;
+        var unnumbered = new HashSet<PdfContentsEntrySource>();
         foreach (int objectNumber in order) {
             budget.Consume();
             var item = owners[objectNumber];
@@ -132,13 +134,21 @@ internal static partial class PdfDocumentSemanticEnricher {
                 new PdfInferenceEvidence("semantic-tagged-contents-item",
                     "The nearest tagged TOCI structure " + objectNumber.ToString(CultureInfo.InvariantCulture) +
                     " owns this contents entry's text on the page.", 0.99D), lastTitleText));
-            foreach (PdfUnderstandingLine line in item.Lines) claimed.Add(line);
+            if (string.IsNullOrEmpty(pageLabel) && !item.Words.Any(word => word.Text.Contains("...") || HasRole(word, "Link"))) unnumbered.Add(entries[entries.Count - 1]);
+        }
+        // Some producers tag the title of the contents as its first item. It leads to no page while the entries do.
+        if (unnumbered.Count < entries.Count - first) entries.RemoveAll(unnumbered.Contains);
+        for (int index = first; index < entries.Count; index++) {
+            foreach (PdfUnderstandingLine line in entries[index].Lines) claimed.Add(line);
         }
 
         bool HasRole(PdfUnderstandingWord word, string role) => word.SourceRuns.Any(run => run.MarkedContentId.HasValue &&
             roles.GetRoles(pageNumber, readPage, new MarkedContentKey(run.ContentStreamObjectNumber, run.MarkedContentId.Value))
                 .Contains(role, StringComparer.OrdinalIgnoreCase));
     }
+
+    // Fewer amounts than this can grow from row to row by chance.
+    private const int MinimumContentsEntries = 6;
 
     private static void AddPatternContentsEntries(
         PdfReadDocument document,
@@ -172,6 +182,14 @@ internal static partial class PdfDocumentSemanticEnricher {
                 // A contents entry's page number is right-aligned with the entry above it in the same column.
                 List<PatternContentsLine>? run = open.FirstOrDefault(item =>
                     Math.Abs(item[item.Count - 1].XEnd - candidate.XEnd) <= Math.Max(3D, row.FontSize * 0.5D));
+                // Below a line of other text the page numbers can start again: a list of tables follows the contents.
+                if (run is not null && rowIndex - run[run.Count - 1].RowIndex > 1 &&
+                    TryReadPageValue(pageLabel, document.Pages.Count) is PageLabelValue value &&
+                    TryReadPageValue(run[run.Count - 1].PageLabel, document.Pages.Count) is PageLabelValue above && value.IsBefore(above)) {
+                    open.Remove(run);
+                    completed.Add(run);
+                    run = null;
+                }
                 if (run is null) {
                     run = new List<PatternContentsLine>();
                 } else {
@@ -184,6 +202,12 @@ internal static partial class PdfDocumentSemanticEnricher {
             foreach (List<PatternContentsLine> run in open) {
                 double left = run.Min(static line => line.XStart);
                 double right = run.Max(static line => line.XEnd);
+                PatternContentsLine last = run[run.Count - 1];
+                // The first line of a title that wraps, or the name of its author, stands between two entries.
+                if (last.HasLeader && rowIndex - last.RowIndex <= 2) {
+                    next.Add(run);
+                    continue;
+                }
                 if (row.Words.Any(word => word.XStart < right && word.XEnd > left)) {
                     completed.Add(run);
                 } else {
@@ -247,8 +271,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (run.Count < 2 && acceptedRuns.Count == 0 && !continues) return;
             links ??= readPage.GetLinkAnnotations();
             int corroborated = run.Count(line => HasInternalLink(line, links) || knownTitles.Contains(NormalizeTitle(line.DisplayTitle)));
-            // Leader rows such as price lists share the shape; contents entries also point into the document.
-            if (corroborated * 2 < run.Count) return;
+            // Leader rows such as price lists share the shape; contents entries also point into the document, or there
+            // are several whose numbers only grow and stay within its pages.
+            if (corroborated * 2 < run.Count && !((run.Count >= MinimumContentsEntries || previousPage is not null || acceptedRuns.Count > 0) && run.Count > 1 && run.TrueForAll(static line => line.HasLeader) &&
+                first.Value.IsBefore(TryReadPageValue(run[run.Count - 1].PageLabel, document.Pages.Count)!.Value))) return;
             acceptedRuns.Add(run);
             continuesPreviousPage |= continues;
         }
@@ -388,7 +414,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         word.XStart >= previous.XStart;
 
     private static string NormalizeTitle(string text) =>
-        string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        // Producers write the gap after a number as a space, a tab or a mark without width.
+        string.Concat(text.Where(static value => !char.IsWhiteSpace(value) && char.GetUnicodeCategory(value) != UnicodeCategory.Format)).ToUpperInvariant();
 
     /// <summary>
     /// Splits an entry into title words and a trailing page label. The label must follow a dot leader or a gap

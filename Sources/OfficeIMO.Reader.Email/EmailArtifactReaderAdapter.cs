@@ -81,7 +81,7 @@ internal static partial class EmailArtifactReaderAdapter {
         ReadContentLines(stream, string.IsNullOrWhiteSpace(sourceName) ? "contact.vcf" : sourceName!, ".vcf", readerOptions, options, cancellationToken);
 
     private static OfficeDocumentReadResult ReadContentLines(Stream stream, string sourceName, string extension, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {
-        ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
+        ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions, out List<OfficeDiagnostic> problems);
         string text;
         ReaderInputKind kind;
         string capability;
@@ -95,8 +95,20 @@ internal static partial class EmailArtifactReaderAdapter {
             capability = OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId;
         }
         ReaderChunk[] chunks = ChunkText(text, sourceName, kind, readerOptions.MaxChars).ToArray();
-        return DocumentReaderEngine.CreateDocumentResult(chunks, kind, null,
-            new[] { capability });
+        return WithProblems(DocumentReaderEngine.CreateDocumentResult(chunks, kind, null,
+            new[] { capability }), problems, sourceName);
+    }
+
+    /// <summary>Adds what the calendar or contact reader left out of the source.</summary>
+    private static OfficeDocumentReadResult WithProblems(OfficeDocumentReadResult result, IReadOnlyList<OfficeDiagnostic> problems, string sourceName) {
+        if (problems.Count == 0) return result;
+        ReaderChunk? first = result.Chunks.FirstOrDefault();
+        if (first != null) first.Warnings = (first.Warnings ?? Array.Empty<string>()).Concat(problems.Select(static problem => problem.Message)).ToArray();
+        result.Diagnostics = result.Diagnostics.Concat(problems.Select(problem => new OfficeDocumentDiagnostic {
+            Severity = problem.Severity, Category = OfficeDocumentDiagnosticCategory.Content, Code = problem.Code, Message = problem.Message,
+            Source = "OfficeIMO.Reader.Email", IsRecoverable = true, Location = new ReaderLocation { Path = sourceName }
+        })).ToArray();
+        return result;
     }
 
     private static IEnumerable<ReaderChunk> ChunkText(string text, string sourceName, ReaderInputKind kind, int maxChars) {
@@ -134,10 +146,14 @@ internal static partial class EmailArtifactReaderAdapter {
         };
     }
 
-    private static ContentLineLoadOptions EffectiveContentLineOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
+    private static ContentLineLoadOptions EffectiveContentLineOptions(ReaderEmailOptions options, ReaderOptions readerOptions, out List<OfficeDiagnostic> problems) {
         ContentLineLoadOptions source = options.ContentLineOptions ?? ContentLineLoadOptions.Defaults;
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
-        return new ContentLineLoadOptions { MaxInputBytes = max, MaxUnfoldedLineBytes = source.MaxUnfoldedLineBytes, MaxComponents = source.MaxComponents, MaxProperties = source.MaxProperties, MaxNestingDepth = source.MaxNestingDepth, Encoding = source.Encoding };
+        ContentLineLoadOptions effective = CloneContentLines(source);
+        effective.MaxInputBytes = max;
+        var found = problems = new List<OfficeDiagnostic>();
+        effective.OnReport = report => found.AddRange(report.Diagnostics);
+        return effective;
     }
 
     private static EmailLoadOptions CloneMessage(EmailLoadOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailLoadOptions {
@@ -165,7 +181,8 @@ internal static partial class EmailArtifactReaderAdapter {
         MaxComponents = source.MaxComponents,
         MaxProperties = source.MaxProperties,
         MaxNestingDepth = source.MaxNestingDepth,
-        Encoding = source.Encoding
+        Encoding = source.Encoding,
+        StrictParsing = source.StrictParsing
     };
 
     private static bool IsMailbox(string extension) => extension is ".mbox" or ".mbx";

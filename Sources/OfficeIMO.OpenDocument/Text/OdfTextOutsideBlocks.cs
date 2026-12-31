@@ -249,7 +249,8 @@ internal static class OdfTextOutsideBlocks {
 
     /// <summary>Reads an embedded formula or the titles and labels of an embedded chart.</summary>
     private static (string Label, string Text)? ReadObject(OdfDocument document, XElement element) {
-        XElement? content = element.Elements().FirstOrDefault();
+        // Other children, such as an empty paragraph, do not replace the linked content.
+        XElement? content = element.Elements().FirstOrDefault(static child => child.Name == OdfNamespaces.Office + "document" || child.Name.LocalName == "math");
         string? href = (string?)element.Attribute(OdfNamespaces.XLink + "href");
         if (content == null && !string.IsNullOrWhiteSpace(href) && !href!.Contains(":") && !href.Contains("..") &&
             !href.StartsWith("/", StringComparison.Ordinal))

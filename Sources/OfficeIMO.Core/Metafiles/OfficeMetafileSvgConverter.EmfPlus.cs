@@ -27,7 +27,7 @@ internal static partial class OfficeMetafileSvgConverter {
         type == 70 && size >= 16 && ReadUInt32(data, offset + 12) == EmfPlusSignature;
 
     /// <summary>Plays the EMF+ records that an EMF file carries in its comments.</summary>
-    private sealed class EmfPlusPlayer {
+    private sealed partial class EmfPlusPlayer {
         private const int ReplaceClip = 0, IntersectClip = 1, ExcludeClip = 4;
         private readonly SvgCanvas _canvas;
         private readonly object?[] _objects = new object?[256];
@@ -190,23 +190,36 @@ internal static partial class OfficeMetafileSvgConverter {
             internal int Hatch { get; set; }
             internal int Wrap { get; set; }
             internal bool IgnoresWorld { get; set; }
+            /// <summary>Whether colours are mixed as light.</summary>
+            internal bool IsGammaCorrected { get; set; }
             internal PlusRectangle Bounds { get; set; }
             internal (double X, double Y) Center { get; set; }
             internal bool IsEllipse { get; set; }
             internal Matrix Transform { get; set; } = Matrix.Identity;
-            internal List<(double Offset, uint Color)> Stops { get; } = new();
+            internal List<(double Offset, uint Color)> Stops { get; set; } = new();
+            /// <summary>The corners of a path gradient's boundary.</summary>
+            internal List<(double X, double Y)>? Boundary { get; set; }
+            internal uint[] BoundaryColors { get; set; } = Array.Empty<uint>();
+            internal uint CenterColor { get; set; }
+            /// <summary>The part of the boundary around the centre that has the centre colour.</summary>
+            internal (double X, double Y) Focus { get; set; }
+            /// <summary>How much of the centre colour, or which colour, a path gradient has on the way from the boundary to the centre.</summary>
+            internal List<(double Position, double Factor, uint? Preset)> Blend { get; } = new();
         }
 
         private sealed class PlusPen {
             internal PlusBrush Brush { get; set; } = new();
             internal double Width { get; set; }
             internal int Unit { get; set; }
-            internal int Cap { get; set; }
+            internal int StartCap { get; set; }
+            internal int EndCap { get; set; }
+            internal PlusCap? StartShape { get; set; }
+            internal PlusCap? EndShape { get; set; }
             internal int DashCap { get; set; }
             internal int Join { get; set; }
             internal double[]? Dashes { get; set; }
             internal double DashOffset { get; set; }
-            /// <summary>Line ends or parallel lines that are not drawn.</summary>
+            /// <summary>Parallel lines that are not drawn.</summary>
             internal string? Unsupported { get; set; }
         }
 
@@ -581,7 +594,12 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         private void FillPath(string path, PlusBrush? brush) {
-            if (brush == null || path.Length == 0 || Paint(brush, path) is not { } paint) return;
+            if (brush == null || path.Length == 0) return;
+            if (brush.Kind == 3) {
+                FillPathGradient(path, brush);
+                return;
+            }
+            if (Paint(brush) is not { } paint) return;
             _canvas.AddElement("<path d=\"" + path + "\" fill=\"" + paint.Value + "\"" + OpacityAttribute("fill-opacity", paint.Opacity) + " fill-rule=\"evenodd\" stroke=\"none\"/>");
         }
 
@@ -592,31 +610,27 @@ internal static partial class OfficeMetafileSvgConverter {
             double opacity = (color >> 24) / 255D;
             if (opacity <= 0) return;
             double width = Math.Max(_canvas.Hairline, pen.Unit is 0 or 1 ? pen.Width * _canvas.LengthScale : pen.Width * UnitPixels(pen.Unit) * _canvas.OutputScale);
-            int cap = pen.Dashes != null ? pen.DashCap : pen.Cap;
+            // The line ends of SVG are the same on both sides and on every dash.
+            int cap = pen.Dashes != null ? pen.DashCap : pen.StartCap;
+            if (pen.StartShape != null || pen.EndShape != null || pen.StartCap != pen.EndCap || pen.StartCap > 2 || pen.Dashes != null && pen.StartCap != pen.DashCap) {
+                StrokeWithCaps(path, pen, ColorRef(color), opacity, width, Join(pen.Join));
+                return;
+            }
             // Transparent lines are kept apart: joined into one path they would no longer darken where they cross.
-            string attributes = " fill=\"none\"" + StrokeMarkup(_canvas, ColorRef(color), opacity, width, cap == 0 ? "butt" : cap is 1 or 0x11 ? "square" : "round",
-                pen.Join == 1 ? "bevel" : pen.Join == 2 ? "round" : "miter", pen.Dashes, width, pen.DashOffset);
+            string attributes = " fill=\"none\"" + StrokeMarkup(_canvas, ColorRef(color), opacity, width, cap == 0 ? "butt" : cap == 1 ? "square" : "round",
+                Join(pen.Join), pen.Dashes, width, pen.DashOffset);
             if (opacity >= 1D) _canvas.AddStroke(path, attributes, open: false);
             else _canvas.AddElement("<path d=\"" + path + "\"" + attributes + "/>");
         }
 
-        private static int ColorRef(uint color) => (int)(color >> 16 & 0xFF | color & 0xFF00 | (color & 0xFF) << 16);
-
-        private static uint Mix(uint first, uint second, double amount) {
-            uint mixed = 0;
-            for (int shift = 0; shift < 32; shift += 8)
-                mixed |= (uint)Math.Round((first >> shift & 0xFF) * (1D - amount) + (second >> shift & 0xFF) * amount) << shift;
-            return mixed;
-        }
-
         /// <summary>One colour for a brush where a pattern or gradient cannot be used.</summary>
         private static uint MainColor(PlusBrush brush) => brush.Kind switch {
-            1 => Mix(brush.BackColor, brush.Color, 0.5D),
-            3 or 4 when brush.Stops.Count > 0 => Mix(brush.Stops[0].Color, brush.Stops[brush.Stops.Count - 1].Color, 0.5D),
+            1 => Blend(brush.BackColor, brush.Color, 0.5D),
+            3 or 4 when brush.Stops.Count > 0 => Blend(brush.Stops[0].Color, brush.Stops[brush.Stops.Count - 1].Color, 0.5D),
             _ => brush.Color
         };
 
-        private (string Value, double Opacity)? Paint(PlusBrush brush, string path) {
+        private (string Value, double Opacity)? Paint(PlusBrush brush) {
             if (brush.Kind == 0) return (brush.Color >> 24) == 0 ? null : (Color(ColorRef(brush.Color)), (brush.Color >> 24) / 255D);
             if (brush.Kind == 1) return HatchPaint(brush);
             if (brush.Kind == 2) {
@@ -630,26 +644,12 @@ internal static partial class OfficeMetafileSvgConverter {
                 uint average = MainColor(brush);
                 return (Color(ColorRef(average)), (average >> 24) / 255D);
             }
-            Matrix transform = Matrix.Then(brush.Transform, brush.IgnoresWorld ? Matrix.Identity : _canvas.State.World);
+            Matrix transform = BrushTransform(brush);
             double scale = _canvas.OutputScale;
             transform = Matrix.Then(transform, new Matrix(scale, 0, 0, scale, 0, 0));
             string spread = brush.Wrap == 4 ? "pad" : brush.Wrap is 1 or 3 ? "reflect" : "repeat";
             IEnumerable<GradientStop> stops = brush.Stops.Select(stop => new GradientStop(stop.Offset, ColorRef(stop.Color), (stop.Color >> 24) / 255D));
             PlusRectangle area = brush.Bounds;
-            if (brush.Kind == 3) {
-                if (!brush.IsEllipse) _canvas.Omit("EMF+ path gradient brush");
-                // The unit circle placed over the ellipse of the boundary.
-                if (area.Width <= 0 || area.Height <= 0) return null;
-                Matrix circle = Matrix.Then(new Matrix(area.Width / 2D, 0, 0, area.Height / 2D, area.X + area.Width / 2D, area.Y + area.Height / 2D), transform);
-                double fx = (brush.Center.X - area.X) / area.Width * 2D - 1D, fy = (brush.Center.Y - area.Y) / area.Height * 2D - 1D;
-                double distance = Math.Sqrt(fx * fx + fy * fy);
-                if (distance > 0.95D) (fx, fy) = (fx / distance * 0.95D, fy / distance * 0.95D);
-                string radial = _canvas.AddDefinition(id => "<radialGradient id=\"" + id + "\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" fx=\"" + Number(fx) +
-                    "\" fy=\"" + Number(fy) + "\" gradientTransform=\"matrix(" + Direction(circle.M11) + " " + Direction(circle.M12) + " " + Direction(circle.M21) + " " +
-                    Direction(circle.M22) + " " + Number(circle.Dx) + " " + Number(circle.Dy) + ")\">" + GradientStops(stops) + "</radialGradient>\n");
-                return ("url(#" + radial + ")", 1D);
-            }
-
             (double X, double Y) start = transform.Apply(area.X, area.Y), end = transform.Apply(area.X + area.Width, area.Y);
             // The colours run square to the lines of equal colour, which a skew turns away from the brush's own axis.
             double nx = transform.M22, ny = -transform.M21, length = nx * nx + ny * ny;
@@ -674,7 +674,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 _ => (-1, 0, 0)
             };
             if (lines.Lines < 0 || !_canvas.TryChargePattern()) {
-                uint mixed = Mix(brush.BackColor, brush.Color, style is >= 6 and <= 17 ? densities[style - 6] : 0.5D);
+                uint mixed = Blend(brush.BackColor, brush.Color, style is >= 6 and <= 17 ? densities[style - 6] : 0.5D);
                 return (mixed >> 24) == 0 ? null : (Color(ColorRef(mixed)), (mixed >> 24) / 255D);
             }
             double pixel = Math.Max(_canvas.Hairline, Math.Sqrt(_canvas.ViewWidth * _canvas.ViewHeight / (6000D * lines.Size * lines.Size)));
@@ -877,6 +877,7 @@ internal static partial class OfficeMetafileSvgConverter {
                     reader.UInt32();
                     if ((data & 2) != 0) brush.Transform = reader.Matrix();
                     brush.IgnoresWorld = (data & 0x100) != 0;
+                    brush.IsGammaCorrected = (data & 0x80) != 0;
                     ReadStops(reader, brush, data, start, end);
                     break;
                 }
@@ -893,13 +894,18 @@ internal static partial class OfficeMetafileSvgConverter {
             } else if ((data & 0x18) != 0) {
                 int count = reader.Count(8);
                 double[] positions = reader.Singles(count), factors = reader.Singles(count);
-                for (int index = 0; index < count; index++) brush.Stops.Add((positions[index], Mix(start, end, Math.Max(0, Math.Min(1, factors[index])))));
+                for (int index = 0; index < count; index++) {
+                    double factor = Math.Max(0, Math.Min(1, factors[index]));
+                    brush.Stops.Add((positions[index], brush.IsGammaCorrected ? BlendLight(start, end, factor) : Blend(start, end, factor)));
+                }
             }
             if (brush.Stops.Count < 2) {
                 brush.Stops.Clear();
                 brush.Stops.Add((0, start));
                 brush.Stops.Add((1, end));
             }
+            if (!brush.IsGammaCorrected) return;
+            brush.Stops = CorrectGamma(brush.Stops);
         }
 
         private void ReadPathGradient(Reader reader, PlusBrush brush) {
@@ -907,30 +913,61 @@ internal static partial class OfficeMetafileSvgConverter {
             brush.Wrap = reader.Int32();
             uint center = reader.UInt32();
             brush.Center = (reader.Single(), reader.Single());
-            int surrounding = reader.Count(4);
-            uint edge = center;
-            for (int index = 0; index < surrounding; index++) {
-                uint color = reader.UInt32();
-                edge = index == 0 ? color : Mix(edge, color, 1D / (index + 1));
-            }
+            var surrounding = new uint[reader.Count(4)];
+            for (int index = 0; index < surrounding.Length; index++) surrounding[index] = reader.UInt32();
+            if (surrounding.Length == 0) surrounding = new[] { center };
             List<(double X, double Y)> boundary;
             if ((data & 1) != 0) {
                 PlusPath path = ReadPath(reader.Part(reader.Int32()));
-                boundary = path.Points;
                 brush.IsEllipse = path.Points.Count == 13 && path.Types.Skip(1).All(type => (type & 7) == 3);
+                boundary = Flatten(path);
             } else {
                 boundary = reader.Points(reader.Count(8), compact: false, relative: false);
             }
+            // The first corner often comes again at the end.
+            if (boundary.Count > 1 && boundary[0] == boundary[boundary.Count - 1]) boundary.RemoveAt(boundary.Count - 1);
             if (boundary.Count == 0) return;
             double left = boundary.Min(point => point.X), top = boundary.Min(point => point.Y);
             brush.Bounds = new PlusRectangle(left, top, boundary.Max(point => point.X) - left, boundary.Max(point => point.Y) - top);
             if ((data & 2) != 0) brush.Transform = reader.Matrix();
             brush.IgnoresWorld = (data & 0x100) != 0;
-            // Positions run from the boundary to the centre, the other way round than in a radial gradient.
-            ReadStops(reader, brush, data, edge, center);
-            (double Offset, uint Color)[] outward = brush.Stops.Select(stop => (1D - stop.Offset, stop.Color)).Reverse().ToArray();
-            brush.Stops.Clear();
-            brush.Stops.AddRange(outward);
+            brush.IsGammaCorrected = (data & 0x80) != 0;
+            brush.CenterColor = center;
+            SetBoundary(brush, boundary, surrounding);
+            if ((data & 4) != 0) {
+                int count = reader.Count(8);
+                double[] positions = reader.Singles(count);
+                foreach (double position in positions) brush.Blend.Add((position, 0D, reader.UInt32()));
+            } else if ((data & 8) != 0) {
+                int count = reader.Count(8);
+                double[] positions = reader.Singles(count), factors = reader.Singles(count);
+                for (int index = 0; index < count; index++) brush.Blend.Add((positions[index], Math.Max(0, Math.Min(1, factors[index])), null));
+            }
+            if (brush.Blend.Count < 2) {
+                brush.Blend.Clear();
+                brush.Blend.Add((0, 0, null));
+                brush.Blend.Add((1, 1, null));
+            }
+            if ((data & 0x40) != 0 && reader.Int32() == 2) brush.Focus = (reader.Single(), reader.Single());
+            // One colour stands for the gradient on lines and text.
+            uint edge = surrounding[0];
+            for (int index = 1; index < surrounding.Length; index++) edge = Blend(edge, surrounding[index], 1D / (index + 1));
+            brush.Stops.AddRange(PathStops(brush, edge));
+        }
+
+        private static List<(double X, double Y)> Flatten(PlusPath path) {
+            const int Steps = 16;
+            var points = new List<(double X, double Y)>();
+            for (int index = 0; index < path.Points.Count; index++) {
+                if ((path.Types[index] & 7) == 3 && index > 0 && index + 2 < path.Points.Count) {
+                    for (int step = 1; step <= Steps; step++)
+                        points.Add(OnCurve(path.Points[index - 1], path.Points[index], path.Points[index + 1], path.Points[index + 2], step / (double)Steps));
+                    index += 2;
+                } else {
+                    points.Add(path.Points[index]);
+                }
+            }
+            return points;
         }
 
         private PlusPen ReadPen(Reader reader) {
@@ -942,7 +979,8 @@ internal static partial class OfficeMetafileSvgConverter {
             int start = (data & 0x2) != 0 ? reader.Int32() : 0, end = (data & 0x4) != 0 ? reader.Int32() : 0;
             if ((data & 0x8) != 0) pen.Join = reader.Int32();
             if ((data & 0x10) != 0) reader.Single();
-            pen.Cap = start is > 0 and < 4 ? start : end is > 0 and < 4 ? end : 0;
+            // NoAnchor is a flat end.
+            (pen.StartCap, pen.EndCap) = (start == 0x10 ? 0 : start, end == 0x10 ? 0 : end);
             if ((data & 0x20) != 0) pen.Dashes = DashPattern(reader.Int32());
             if ((data & 0x40) != 0) pen.DashCap = reader.Int32();
             if ((data & 0x80) != 0) pen.DashOffset = reader.Single();
@@ -955,9 +993,8 @@ internal static partial class OfficeMetafileSvgConverter {
                 reader.Singles(reader.Count(4));
                 pen.Unsupported = "EMF+ compound line";
             }
-            if ((data & 0x1800) != 0 || start is > 0x10 and <= 0xFF || end is > 0x10 and <= 0xFF) pen.Unsupported = "EMF+ line ends";
-            if ((data & 0x800) != 0) reader.Bytes(reader.Int32());
-            if ((data & 0x1000) != 0) reader.Bytes(reader.Int32());
+            if ((data & 0x800) != 0) pen.StartShape = ReadCap(reader.Part(reader.Int32()));
+            if ((data & 0x1000) != 0) pen.EndShape = ReadCap(reader.Part(reader.Int32()));
             pen.Brush = ReadBrush(reader);
             return pen;
         }

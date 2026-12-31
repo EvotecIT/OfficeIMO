@@ -182,6 +182,50 @@ public sealed class HtmlCoreTests {
     }
 
     [Fact]
+    public async Task HtmlConversionDocument_LegacyBytesUseACharsetDeclaredAfterTheFirstKilobyte() {
+        // The Cyrillic title stands before the declaration, and the ones in the comment and the script are not declarations.
+        byte[] html = Encoding.ASCII.GetBytes("<html><head><title>").Concat(new byte[] { 0xCF, 0xF0 }).Concat(Encoding.ASCII.GetBytes(
+            "</title><!-- <meta charset='windows-1252'> " + new string('x', 20000) + "--><script>'<meta charset=\"windows-1252\">'</script>"
+            + "<meta charset='windows-1251'></head><body><p>")).Concat(new byte[] { 0xCF, 0xF0, 0xE8 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new MemoryStream(html)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html)),
+            HtmlConversionDocument.Load(new ForwardOnlyStream(html))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "\u041F\u0440\u0438"));
+    }
+
+    [Theory]
+    [InlineData("<svg><xmp/></svg>")]
+    [InlineData("<svg viewBox='0 0 1 1'><svg/><title/></svg>")]
+    [InlineData("<math><style /></math>")]
+    public void HtmlConversionDocument_LegacyBytesUseACharsetDeclaredAfterAnEmptyElementOfAPicture(string picture) {
+        byte[] html = Encoding.ASCII.GetBytes("<!--" + new string('x', 2000) + "-->" + picture + "<meta charset=windows-1251><p>")
+            .Concat(new byte[] { 0xCF, 0xF0, 0xE8 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        Assert.Contains(HtmlConversionDocument.Load(new MemoryStream(html)).SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "\u041F\u0440\u0438");
+    }
+
+    [Fact]
+    public void HtmlConversionDocument_LegacyBytesIgnoreDeclarationsThatDoNotCount() {
+        byte[] invalid = { 0xE9 };
+        // The script goes on after a name that only starts like its own. The second declaration stands past the searched 64 KiB.
+        foreach (string between in new[] {
+            "<!--" + new string('x', 2000) + "--><script>let s = \"</scripting><meta charset=windows-1251>\";</script>",
+            "<!--" + new string('x', 2000) + "--><xmp><meta charset=windows-1251></xmp>",
+            // Outside a picture the slash means nothing, so the text of the title goes on.
+            "<!--" + new string('x', 2000) + "--><svg></svg><title/><meta charset=windows-1251></title>",
+            "<!--" + new string('x', 65900) + "--><meta charset=windows-1251>"
+        }) {
+            byte[] html = Encoding.ASCII.GetBytes("<title>a").Concat(invalid).Concat(Encoding.ASCII.GetBytes("</title>" + between + "<p>caf")).Concat(invalid).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+            Assert.Contains(HtmlConversionDocument.Load(new MemoryStream(html)).SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\u00E9");
+        }
+    }
+
+    [Fact]
     public async Task HtmlConversionDocument_LoadAsyncSniffsUndeclaredBytesWithoutSynchronousReads() {
         byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(Encoding.UTF8.GetBytes("café")).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
 

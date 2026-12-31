@@ -74,10 +74,10 @@ public sealed partial class PdfRedactionPlan {
             if (affectedFields.Count > 0 && annotation.SourceDictionary is PdfDictionary widget &&
                 affectedFields.Contains(PdfRedactionApplier.GetFieldName(document.Objects, widget))) {
                 // Its value and appearance may change, but not where it is or how it behaves.
-                identity.Append("|W:").Append(FormatIdentityNumber(annotation.X1))
-                    .Append(',').Append(FormatIdentityNumber(annotation.Y1))
-                    .Append(',').Append(FormatIdentityNumber(annotation.X2))
-                    .Append(',').Append(FormatIdentityNumber(annotation.Y2))
+                identity.Append("|W:").AppendIdentityNumber(annotation.X1)
+                    .Append(',').AppendIdentityNumber(annotation.Y1)
+                    .Append(',').AppendIdentityNumber(annotation.X2)
+                    .Append(',').AppendIdentityNumber(annotation.Y2)
                     .Append(':').Append(annotation.Flags?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null");
                 continue;
             }
@@ -86,10 +86,10 @@ public sealed partial class PdfRedactionPlan {
 
             identity.Append("|A:");
             AppendIdentityString(identity, annotation.Subtype);
-            identity.Append(':').Append(FormatIdentityNumber(annotation.X1))
-                .Append(',').Append(FormatIdentityNumber(annotation.Y1))
-                .Append(',').Append(FormatIdentityNumber(annotation.X2))
-                .Append(',').Append(FormatIdentityNumber(annotation.Y2));
+            identity.Append(':').AppendIdentityNumber(annotation.X1)
+                .Append(',').AppendIdentityNumber(annotation.Y1)
+                .Append(',').AppendIdentityNumber(annotation.X2)
+                .Append(',').AppendIdentityNumber(annotation.Y2);
             AppendIdentityString(identity, annotation.Contents);
             AppendIdentityString(identity, annotation.Name);
             AppendIdentityString(identity, annotation.Title);

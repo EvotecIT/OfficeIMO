@@ -63,47 +63,118 @@ internal static class ContentLineCodec {
         try {
             text = RemoveControlCharacters(text, diagnostics);
             var roots = new List<ContentLineComponent>();
-            var stack = new Stack<ContentLineComponent>();
+            var stack = new Stack<OpenComponent>();
             var known = new RepeatedText(text.Length);
+            var position = new LinePosition();
+            var problems = new ContentLineProblems(options.StrictParsing, position, diagnostics);
             int componentCount = 0;
             int propertyCount = 0;
-            foreach (string line in Unfold(text, options)) {
+            foreach (string line in Unfold(text, options, position)) {
                 if (line.Length == 0) continue;
-                ContentLineProperty property = ParseProperty(line, decodeRfc6868Parameters, known);
+                if (ReadProperty(line, decodeRfc6868Parameters, known, problems) is not { } property) {
+                    CountProperty();
+                    continue;
+                }
                 if (decode != null) DecodeProperty(property, decode);
                 if (property.Group == null && string.Equals(property.Name, "BEGIN", StringComparison.OrdinalIgnoreCase)) {
-                    if (property.Parameters.Count != 0)
-                        throw new InvalidDataException("BEGIN component delimiters cannot contain parameters.");
-                    string name = ContentLineSyntax.RequireToken(property.Value, "componentName");
+                    if (property.Parameters.Count != 0) problems.Add(ContentLineProblem.DelimiterParameters);
                     if (++componentCount > options.MaxComponents)
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxComponents", options.MaxComponents, message: "The content-line document exceeds the configured component limit.");
                     if (stack.Count + 1 > options.MaxNestingDepth)
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestingDepth", options.MaxNestingDepth, message: "The content-line document exceeds the configured nesting limit.");
-                    var component = new ContentLineComponent(name);
-                    if (stack.Count == 0) roots.Add(component); else stack.Peek().Components.Add(component);
-                    stack.Push(component);
+                    IList<ContentLineComponent> siblings = stack.Count == 0 ? roots : stack.Peek().Component.Components;
+                    ContentLineComponent component;
+                    try {
+                        component = new ContentLineComponent(ContentLineSyntax.RequireToken(property.Value, "componentName"));
+                        siblings.Add(component);
+                    } catch (ArgumentException) when (!options.StrictParsing) {
+                        // What stands inside does not belong to the component around it, so it is read and left out.
+                        problems.Add(ContentLineProblem.ComponentName);
+                        component = new ContentLineComponent("X-UNNAMED");
+                        siblings = new List<ContentLineComponent>();
+                    }
+                    stack.Push(new OpenComponent(component, property.Value, siblings, position.Line));
                     continue;
                 }
                 if (property.Group == null && string.Equals(property.Name, "END", StringComparison.OrdinalIgnoreCase)) {
-                    if (property.Parameters.Count != 0)
-                        throw new InvalidDataException("END component delimiters cannot contain parameters.");
-                    if (stack.Count == 0 || !string.Equals(stack.Peek().Name, property.Value,
-                        StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("The content-line document contains a mismatched END component.");
+                    if (property.Parameters.Count != 0) problems.Add(ContentLineProblem.DelimiterParameters);
+                    if (stack.Count == 0 || !stack.Peek().IsNamed(property.Value)) {
+                        if (!stack.Any(open => open.IsNamed(property.Value))) {
+                            problems.Add(ContentLineProblem.MismatchedEnd);
+                            CountProperty();
+                            continue;
+                        }
+                        while (!stack.Peek().IsNamed(property.Value)) CloseUnterminated(stack.Pop(), problems);
+                    }
                     stack.Pop();
                     continue;
                 }
-                if (stack.Count == 0)
-                    throw new InvalidDataException("A property was found outside a BEGIN/END component.");
+                CountProperty();
+                if (stack.Count == 0) problems.Add(ContentLineProblem.OutsideComponent);
+                else stack.Peek().Component.Properties.Add(property);
+            }
+            while (stack.Count != 0) CloseUnterminated(stack.Pop(), problems);
+            problems.Complete();
+
+            void CountProperty() {
                 if (++propertyCount > options.MaxProperties)
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxProperties", options.MaxProperties, message: "The content-line document exceeds the configured property limit.");
-                stack.Peek().Properties.Add(property);
             }
-            if (stack.Count != 0)
-                throw new InvalidDataException("The content-line document contains an unterminated component.");
             return roots;
         } catch (ArgumentException exception) {
             throw new InvalidDataException("The content-line document contains an invalid token.", exception);
+        }
+    }
+
+    /// <summary>A component whose END was not read yet, with the list it stands in.</summary>
+    private readonly struct OpenComponent {
+        private readonly string _name;
+
+        internal OpenComponent(ContentLineComponent component, string name, IList<ContentLineComponent> siblings, int line) {
+            Component = component;
+            _name = name;
+            Siblings = siblings;
+            Line = line;
+        }
+
+        internal ContentLineComponent Component { get; }
+        internal IList<ContentLineComponent> Siblings { get; }
+        internal int Line { get; }
+
+        internal bool IsNamed(string name) => string.Equals(_name, name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Ends a component that has no END of its own. The entries after it were read as parts of it, so those go back beside it.
+    /// </summary>
+    private static void CloseUnterminated(OpenComponent open, ContentLineProblems problems) {
+        problems.AddUnterminated(open.Component.Name, open.Line);
+        IList<ContentLineComponent> children = open.Component.Components;
+        ContentLineComponent[] following = children.Where(StandsBeside).ToArray();
+        if (following.Length == 0) return;
+        ContentLineComponent[] own = children.Where(child => !StandsBeside(child)).ToArray();
+        children.Clear();
+        foreach (ContentLineComponent child in own) children.Add(child);
+        foreach (ContentLineComponent child in following) open.Siblings.Add(child);
+
+        // An event or task can hold an alarm, but no other entry of a calendar. The two kinds of time in a time zone take turns.
+        bool StandsBeside(ContentLineComponent child) => open.IsNamed(child.Name) ||
+            (open.IsNamed("STANDARD") || open.IsNamed("DAYLIGHT")) && child.Name.ToUpperInvariant() is "STANDARD" or "DAYLIGHT" || !open.IsNamed("VCALENDAR") &&
+            child.Name.ToUpperInvariant() is "VEVENT" or "VTODO" or "VJOURNAL" or "VFREEBUSY" or "VTIMEZONE";
+    }
+
+    /// <summary>Reads one line, or reports it and returns null when it does not follow the format.</summary>
+    private static ContentLineProperty? ReadProperty(string line, bool decodeRfc6868Parameters, RepeatedText known, ContentLineProblems problems) {
+        int colon = FindDelimiter(line, ':');
+        if (colon <= 0) {
+            problems.Add(ContentLineProblem.NoDelimiter);
+            return null;
+        }
+        try {
+            return ParseProperty(line, colon, decodeRfc6868Parameters, known);
+        } catch (Exception exception) when (!problems.IsStrict && exception is InvalidDataException or ArgumentException) {
+            problems.AddUnreadable(exception);
+            return null;
         }
     }
 
@@ -140,17 +211,20 @@ internal static class ContentLineCodec {
         return bytes;
     }
 
-    private static IEnumerable<string> Unfold(string text, ContentLineLoadOptions options) {
+    private static IEnumerable<string> Unfold(string text, ContentLineLoadOptions options, LinePosition position) {
         using (IEnumerator<string> physicalLines = EnumeratePhysicalLines(text).GetEnumerator()) {
-            if (!physicalLines.MoveNext()) yield break;
+            int read = 0;
+            if (!MoveNext()) yield break;
             string physical = physicalLines.Current;
             while (true) {
-                bool hasNext = physicalLines.MoveNext();
+                int line = read;
+                bool hasNext = MoveNext();
                 int currentBytes = Encoding.UTF8.GetByteCount(physical);
                 if (!(hasNext && IsFolded(physicalLines.Current)) && !physical.EndsWith("=", StringComparison.Ordinal)) {
                     // Most lines are neither folded nor continued.
                     if (currentBytes > options.MaxUnfoldedLineBytes)
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
+                    position.Line = line;
                     yield return physical;
                     if (!hasNext) yield break;
                     physical = physicalLines.Current;
@@ -162,7 +236,7 @@ internal static class ContentLineCodec {
                 bool? currentIsQuotedPrintable = null;
                 var deferredSoftBreaks = new List<int>();
                 bool reachedEnd = true;
-                for (; hasNext; hasNext = physicalLines.MoveNext()) {
+                for (; hasNext; hasNext = MoveNext()) {
                     string next = physicalLines.Current;
                     if (IsFolded(next)) {
                         if (EndsWithEquals(current)) {
@@ -199,8 +273,15 @@ internal static class ContentLineCodec {
                     ref currentIsQuotedPrintable, ref currentBytes);
                 if (currentBytes > options.MaxUnfoldedLineBytes)
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
+                position.Line = line;
                 yield return current.ToString();
                 if (reachedEnd) yield break;
+            }
+
+            bool MoveNext() {
+                if (!physicalLines.MoveNext()) return false;
+                read++;
+                return true;
             }
         }
     }
@@ -287,9 +368,7 @@ internal static class ContentLineCodec {
         return false;
     }
 
-    private static ContentLineProperty ParseProperty(string line, bool decodeRfc6868Parameters, RepeatedText known) {
-        int colon = FindDelimiter(line, ':');
-        if (colon <= 0) throw new InvalidDataException("A content line does not contain a property/value delimiter.");
+    private static ContentLineProperty ParseProperty(string line, int colon, bool decodeRfc6868Parameters, RepeatedText known) {
         List<string> segments = SplitDelimited(line, 0, colon, ';', known);
         string propertyToken = segments[0];
         string? group = null;

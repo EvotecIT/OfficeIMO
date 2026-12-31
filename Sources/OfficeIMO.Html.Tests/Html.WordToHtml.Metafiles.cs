@@ -52,8 +52,8 @@ public class HtmlWordToHtmlMetafiles {
     [Fact]
     public void MetafileWithARecordTheConverterCannotDrawIsWrittenAsSvgAndReportedAsApproximated() {
         using var document = WordDocument.Create();
-        // A rectangle the converter draws beside an inverted region (EMR_INVERTRGN) it does not.
-        AddPicture(document, BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(73, 10, 10, 90, 90, 0)), "invert.emf");
+        // A rectangle the converter draws beside a flood fill (EMR_EXTFLOODFILL) it does not.
+        AddPicture(document, BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(53, 20, 20, 0, 0)), "flood.emf");
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
 
         Assert.StartsWith("data:image/svg+xml;base64,", SingleImageSource(result.RequireValue()), StringComparison.Ordinal);

@@ -26,7 +26,7 @@ public partial class PdfUnderstandingPipelineTests {
             "A small shop sells seeds, pots and gloves to",
             "everyone who wants to start a bed at home."
         };
-        var page = new StringBuilder(Line(50, 740, "Notes about the garden, its paths, its greenhouse and the shop next to the gate of the park", 11));
+        var page = new StringBuilder(Line(50, 740, "Important notes about the garden, its paths and the shop next to the gate of the park", 11));
         for (int index = 0; index < left.Length; index++) page.Append(Line(50, 150 - index * 13, left[index]));
         for (int index = 0; index < right.Length; index++) page.Append(Line(320, 150 - index * 13, right[index]));
 
@@ -62,7 +62,7 @@ public partial class PdfUnderstandingPipelineTests {
             Line(50, 600 - index * 13, "The garden opens in early spring, and the") + Line(320, 600 - index * 13, "paths stay dry for most of the season.")));
         string[] numbers = { "i", "ii", "1", "2" };
         string[] pages = numbers.Select((number, index) => (index == 2
-            ? Line(50, 740, "Notes about the garden, its paths, its greenhouse and the shop next to the gate of the park", 11) + columns
+            ? Line(50, 740, "Important notes about the garden, its paths and the shop next to the gate of the park", 11) + columns
             : Line(50, 600, "Body text of this page.")) + Line(300, 30, number)).ToArray();
 
         using WordprocessingDocument word = ToWordPackage(CreatePlainPages(pages));
@@ -104,7 +104,8 @@ public partial class PdfUnderstandingPipelineTests {
         foreach (int x in new[] { 50, 150, 350 }) page.Append(x).Append(" 720 m ").Append(x).Append(" 620 l S\n");
         page.Append(Line(55, 706, "Plan")).Append(Line(155, 706, "Rules")).Append(Line(55, 686, "Savings"))
             .Append(Line(155, 686, "Money for the retire-")).Append(Line(155, 674, "ment is kept for pre- and post-tax pay un-")).Append(Line(155, 662, "der the plan"))
-            .Append(Line(55, 626, "Other")).Append(Line(155, 626, "None"));
+            .Append(Line(55, 626, "Other")).Append(Line(155, 626, "None"))
+            .Append(Line(50, 500, "Your retirement plan falls under these rules."));
 
         using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page.ToString()));
 
@@ -161,7 +162,7 @@ public partial class PdfUnderstandingPipelineTests {
             Line(73, 690, "You may be able to visit the green-") +
             Line(50, 680, "TIP", 8) + Line(73, 680, "house in the winter as well as in the") +
             Line(50, 670, "summer, when all of the paths are dry.") +
-            Line(50, 640, "The next paragraph follows after the hint.");
+            Line(50, 640, "The greenhouse has its own paragraph after the hint.");
 
         using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page));
 
@@ -306,7 +307,8 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void LeftAndRightPagesKeepTheirOwnHeaders() {
-        string[] pages = Enumerable.Range(1, 6).Select(static page => Line(50, 600, "Body text of this page.") +
+        string[] subjects = { "Rivers", "Mountains", "Harbours", "Railways", "Forests", "Bridges" };
+        string[] pages = Enumerable.Range(1, 6).Select(page => Line(50, 600, subjects[page - 1] + " fill this page.") +
             "/Artifact << /Type /Pagination /Subtype /Header >> BDC " + (page % 2 == 1 ? Line(450, 760, "The Garden " + page) : Line(50, 760, page + " A Guide")) + "EMC\n").ToArray();
 
         using WordprocessingDocument word = ToWordPackage(CreatePlainPages(pages));

@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
             }
             RunningFrameAdmissionAttempt? runningAdmission = null;
             void AdmitKeptListFrame() {
-                if (prepared.Style?.KeepTogether != true) return;
+                if (prepared.Style?.KeepTogether != true || cutsRunningStory) return;
                 while (true) {
                     double fitHeight = MeasurePreparedListAdmissionHeight(prepared, GetClosingContainerSpace());
                     if (fitHeight > GetMaximumBlockContinuationHeight() + .001D) {

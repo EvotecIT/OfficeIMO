@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Project"
+  ],
+  "description": "Project files with an unreadable project, task, resource, assignment or calendar GUID open. The GUID is left out and reported.",
+  "pr": 5270
+}

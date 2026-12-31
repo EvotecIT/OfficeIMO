@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Reader.Core"
+  ],
+  "description": "Files without a known extension are recognized as XLSB workbooks, iWork '09 documents, FictionBook and XHTML instead of as ZIP or XML.",
+  "pr": 5270
+}

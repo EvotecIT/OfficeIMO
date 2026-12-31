@@ -64,7 +64,7 @@ internal static class PdfStructureTreeAnnotationPruner {
         var removedObjectReferences = new HashSet<int>();
         foreach (KeyValuePair<int, PdfIndirectObject> entry in objects.ToArray()) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (entry.Value.Value is not PdfDictionary dictionary || !IsStructureElement(dictionary)) {
+            if (entry.Value.Value is not PdfDictionary dictionary || !PdfSyntax.IsStructureElement(dictionary)) {
                 continue;
             }
 
@@ -83,7 +83,7 @@ internal static class PdfStructureTreeAnnotationPruner {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (removedStructElements.Contains(entry.Key) ||
                     entry.Value.Value is not PdfDictionary dictionary ||
-                    !IsStructureElement(dictionary)) {
+                    !PdfSyntax.IsStructureElement(dictionary)) {
                     continue;
                 }
 
@@ -124,9 +124,6 @@ internal static class PdfStructureTreeAnnotationPruner {
         pruning.RemovedStructureElements.UnionWith(removedStructElements);
         return pruning;
     }
-
-    private static bool IsStructureElement(PdfDictionary dictionary) =>
-        dictionary.Get<PdfName>("Type")?.Name == "StructElem";
 
     private static bool HasStructureKids(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

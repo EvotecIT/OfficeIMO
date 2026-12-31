@@ -6,17 +6,19 @@ namespace OfficeIMO.Pdf.Word {
         /// Joins paragraphs that are one in the source: an indented first line with the lines below it, or a sentence that
         /// goes on after a full line.
         /// </summary>
-        private static void JoinContinuedParagraphs(List<ImportItem> items, PdfCore.PdfLogicalLineJoiner joiner) {
+        private static void JoinContinuedParagraphs(List<ImportItem> items, PdfCore.PdfLineBreakWords? words) {
             var joined = new HashSet<ImportItem>();
             ImportItem? previous = null;
             for (int index = 0; index < items.Count; index++) {
                 ImportItem item = items[index];
                 if (previous != null && ContinuesParagraph(previous, item)) {
-                    previous.Append(item, joiner);
+                    previous.Append(item, words);
                     joined.Add(item);
                     continue;
                 }
-                previous = item.Kind == ImportItemKind.Paragraph && item.Lines.Count > 0 && item.Bounds != null ? item : null;
+                // A line read as a caption can end within a word too.
+                previous = item.Lines.Count > 0 && item.Bounds != null && (item.Kind == ImportItemKind.Paragraph ||
+                    item.Kind == ImportItemKind.TextBlock && item.Lines[item.Lines.Count - 1].Text.TrimEnd().EndsWith("-", StringComparison.Ordinal)) ? item : null;
             }
             items.RemoveAll(joined.Contains);
         }
@@ -39,7 +41,7 @@ namespace OfficeIMO.Pdf.Word {
                 items.InsertRange(start, labels);
                 index = end - 1;
 
-                bool IsSideLabel(ImportItem item) => item.Kind is ImportItemKind.Paragraph or ImportItemKind.TextBlock && item.Lines.Count == 1 &&
+                bool IsSideLabel(ImportItem item) => item.Kind is ImportItemKind.Paragraph or ImportItemKind.TextBlock or ImportItemKind.Heading && item.Lines.Count == 1 &&
                     item.Lines[0].Text.Trim() is { Length: <= 12 } value && (value == "!" || value.Length > 1 && value.All(char.IsUpper)) && item.Bounds is ItemBounds label &&
                     label.Right < bounds.Left + text.Lines[0].FontSize * 0.5D && label.Right > bounds.Left - text.Lines[0].FontSize * 4D &&
                     label.Bottom > bounds.Top && label.Top < bounds.Bottom + text.Lines[0].FontSize;
