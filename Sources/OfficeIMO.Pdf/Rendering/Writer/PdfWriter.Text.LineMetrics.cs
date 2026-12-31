@@ -150,11 +150,12 @@ internal static partial class PdfWriter {
                     descent = Math.Max(descent, runDescent);
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
-                double inlineLineAscent = ResolveInlineLineAscent(inline, spacing);
+                double inlineLineDescent = ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
+                    segment.Underline, options, spacing);
+                double inlineLineAscent = ResolveInlineLineAscent(inline, inlineLineDescent, spacing);
                 ascent = Math.Max(ascent, inlineLineAscent);
                 inlineAscent = Math.Max(inlineAscent, inlineLineAscent);
-                inlineDescent = Math.Max(inlineDescent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
-                    segment.Underline, options, spacing));
+                inlineDescent = Math.Max(inlineDescent, inlineLineDescent);
                 descent = Math.Max(descent, inlineDescent);
             } else {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
@@ -198,10 +199,11 @@ internal static partial class PdfWriter {
     private const double LineGridPictureDot = 72D / 600D;
 
     /// <summary>The height an inline object gives its line. A picture on a line grid is measured in whole dots of the layout device.</summary>
-    private static double ResolveInlineLineAscent(PdfInlineElement inline, PdfLineSpacing? spacing) =>
+    /// <remarks>An object lower than its line gives the room for its underline from the space above it.</remarks>
+    private static double ResolveInlineLineAscent(PdfInlineElement inline, double descent, PdfLineSpacing? spacing) =>
         spacing?.LineGridPitch != null && inline is PdfInlineImage { EquationText: null, EquationSource: null }
             ? Math.Round(inline.LineAscent / LineGridPictureDot, MidpointRounding.AwayFromZero) * LineGridPictureDot
-            : inline.LineAscent;
+            : inline.LineAscent - Math.Min(inline.SpaceAbove, Math.Max(0D, descent - Math.Max(0D, -inline.BaselineOffset.ToPoints())));
 
     /// <summary>The room an inline object keeps below the baseline of its line.</summary>
     /// <remarks>

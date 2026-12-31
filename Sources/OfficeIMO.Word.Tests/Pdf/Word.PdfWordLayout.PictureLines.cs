@@ -30,15 +30,44 @@ public sealed partial class WordPdfWordLayoutTests {
 
     private static string WidePicture(double width) => InlinePicture(0D).Replace($"cx=\"{Emus(100D)}\"", $"cx=\"{Emus(width)}\"");
 
-    // The paragraph mark sits on the last line, so a picture that fills an earlier line gets no leading.
-    [Fact]
-    public void SaveAsPdf_PictureLineBeforeWrappedTextGetsNoExtraLeading() {
-        static double TextBaseline(int line) {
-            string picture = InlinePicture(0D).Replace($"cx=\"{Emus(100D)}\"", $"cx=\"{Emus(520D)}\"");
-            using PdfPigDocument pdf = Render(Paragraph("WRAPPED", line, picture));
+    // The paragraph mark sits on the last line. Since Word 2013 a picture that fills an earlier line has the leading of its own run's font there.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, 0.5D)]
+    public void SaveAsPdf_PictureLineBeforeWrappedTextHasTheLeadingOfItsLayoutMode(WordCompatibilityMode mode, double share) {
+        using PdfPigDocument text = RenderInMode(mode, Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double TextBaseline(int line) {
+            using PdfPigDocument pdf = RenderInMode(mode, Paragraph("WRAPPED", line, WidePicture(520D)));
             return Baseline(pdf, "WRAPPED");
         }
-        Assert.Equal(TextBaseline(240), TextBaseline(360), 0.1D);
+        Assert.Equal(share * (Baseline(text, "FIRST") - Baseline(text, "SECOND")), TextBaseline(240) - TextBaseline(360), 0.1D);
+    }
+
+    // Spaces after a picture that is wider than the text hang on its line since Word 2013. Older layouts start a line with them.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, 1D)]
+    [InlineData(WordCompatibilityMode.Word2013, 0D)]
+    public void SaveAsPdf_SpacesAfterAnOverflowingPictureFollowTheLayoutMode(WordCompatibilityMode mode, double lines) {
+        using PdfPigDocument text = RenderInMode(mode, Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double Next(string spaces) {
+            using PdfPigDocument pdf = RenderInMode(mode, Paragraph(null, 240, WidePicture(540D) + spaces) + Paragraph("END", 240));
+            return Baseline(pdf, "END");
+        }
+        Assert.Equal(lines * (Baseline(text, "FIRST") - Baseline(text, "SECOND")), Next("") - Next("<w:t xml:space=\"preserve\">  </w:t>"), 0.1D);
+    }
+
+    // A picture lower than its line leaves the line as tall as its font. An underline raises the picture instead of adding to the line.
+    [Fact]
+    public void SaveAsPdf_UnderlinedThinPictureKeepsTheHeightOfItsLine() {
+        (double Picture, double End) Lines(string runProperties) {
+            using PdfPigDocument pdf = RenderInMode(WordCompatibilityMode.Word2013, Paragraph(null, 240, runProperties +
+                InlinePicture(0D).Replace($"cy=\"{Emus(BoxHeight)}\"", $"cy=\"{Emus(1D)}\"")) + Paragraph("END", 240));
+            return (PictureBox(pdf).Bottom, Baseline(pdf, "END"));
+        }
+        (double plain, double plainEnd) = Lines("");
+        (double underlined, double underlinedEnd) = Lines("<w:rPr><w:u w:val=\"single\"/></w:rPr>");
+        Assert.Equal(plainEnd, underlinedEnd, 0.1D);
+        Assert.InRange(underlined - plain, 1.5D, 4D);
     }
 
     private static string InlineGroup(double width, string paragraph) {

@@ -214,7 +214,7 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 supported: !hasEquationContent &&
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any()),
-                () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap),
+                () => MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap, labelled: marker is { Marker.Length: > 0 }),
                 layOutText: groupTextLayout);
             if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
@@ -269,7 +269,7 @@ namespace OfficeIMO.Word.Pdf {
             bool textOutsideRuns = marker != null || paragraphFootnoteNumbers.Count > 0 || checkboxControls.Count > 0 ||
                 formFieldControls.Count > 0 || repeatingSectionControls.Count > 0;
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineImage in CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options,
-                textOutsideRuns ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap), groupedImageCount))
+                MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap, labelled: textOutsideRuns), groupedImageCount))
                 inlineImages[inlineImage.Key] = inlineImage.Value;
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,

@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode);
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode, LineOf(drawingNode));
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount) ||
                         inCell && TryAddNativePartialGroup(ref scene, group, run, groupDrawing, options, ref imageCount))
                         objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.HasText ? new OfficeDrawing(scene.Width, scene.Height) : scene.Drawing, groupDrawing,
-                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default, scene.HasText ? scene : null);
+                            LineOf(groupDrawing), scene.HasText ? scene : null);
                 }
                 foreach (WordShape shape in run.NativeShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
@@ -42,10 +42,12 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key);
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key, LineOf(key));
                 }
             }
             return objects;
+
+            NativeInlineObjectLine LineOf(OfficeXmlNode node) => lines.Value?.TryGetValue(node, out NativeInlineObjectLine line) == true ? line : default;
         }
 
         private static double? GetNativeSectionTextWidth(WordSection? section, global::OfficeIMO.OfficePageSize pageSize, WordPdfExportOptions? options) {
@@ -72,7 +74,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
                 AllowFrameOverflow = true, PaintsAboveExactLine = true,
-                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading,
+                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading, LeadingWhenWrapped = line.WrappedLeading,
                 Canvas = canvas == null ? null : new PdfCore.PdfCanvasBlock(canvas.Items)
             }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));

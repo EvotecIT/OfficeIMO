@@ -92,7 +92,8 @@ namespace OfficeIMO.Word.Pdf {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,
                 SpaceAbove = above,
-                LeadingBelow = line.Leading
+                LeadingBelow = line.Leading,
+                LeadingWhenWrapped = line.WrappedLeading
             };
             run = PdfCore.PdfTextRun.Inline(allowFrameOverflow ? WithNativeInlineImageMargin(image, inline) : inline);
             return true;
