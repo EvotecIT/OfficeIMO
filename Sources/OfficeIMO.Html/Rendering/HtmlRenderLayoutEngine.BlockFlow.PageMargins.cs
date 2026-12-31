@@ -27,15 +27,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly struct DescendantPageBoundaryScope : IDisposable {
         private readonly HtmlRenderLayoutEngine _engine;
         private readonly bool _suppressed;
+        private readonly bool _isUndivided;
 
-        internal DescendantPageBoundaryScope(HtmlRenderLayoutEngine engine, bool retainsPageBoundaries) {
+        internal DescendantPageBoundaryScope(HtmlRenderLayoutEngine engine, bool retainsPageBoundaries, bool isUndivided = false) {
             _engine = engine;
             _suppressed = !retainsPageBoundaries;
+            _isUndivided = isUndivided;
             if (_suppressed) engine._suppressedPageBoundaryDepth++;
+            if (isUndivided) engine._undividedLayoutDepth++;
         }
 
         public void Dispose() {
             if (_suppressed) _engine._suppressedPageBoundaryDepth--;
+            if (_isUndivided) _engine._undividedLayoutDepth--;
         }
     }
 }

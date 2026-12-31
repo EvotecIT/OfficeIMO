@@ -111,7 +111,7 @@ public sealed partial class PdfReadPage {
         double paintOrderScale, TextContentParser.TextOutputBudget? textOutputBudget, PageContentBudget budget,
         PdfTextClippingBudget invocationClipping, PdfTextClippingBudget patternClipping,
         int nestingDepth, PdfContentOrderKey orderPrefix, PdfFontResourceSet fonts, PdfTextStateSnapshot textState,
-        bool overBackdrop, bool knocksOut) {
+        bool overBackdrop, bool knocksOut, PdfPageInvokedResourceNames invokedResourceNames) {
         using IDisposable knockoutScope = budget.BeginGroupMemberScope(knocksOut);
         var elements = new List<PdfPageDrawingElement>();
         CollectVisualPrimitivesAndForms(content, resources, transform, width, height,
@@ -135,7 +135,7 @@ public sealed partial class PdfReadPage {
             invocationTextClippingBudget: invocationClipping, patternTextClippingBudget: patternClipping,
             contentOrderPrefix: orderPrefix, initialRenderingIntent: invocation.RenderingIntent,
             initialFillColorSelection: invocation.FillColorSelection, initialStrokeColorSelection: invocation.StrokeColorSelection,
-            scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
+            invokedResourceNames: invokedResourceNames, scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
             initialTextState: textState, inheritedFontResources: fonts);
 
         var spans = new List<PdfTextSpan>();
@@ -164,7 +164,7 @@ public sealed partial class PdfReadPage {
             invocation.FillColor, invocation.FillColorSpace, 1D, invocation.PaintOrder, paintOrderScale * .000000001D,
             initialClipPath: invocation.ClipPath, contentNestingDepth: nestingDepth + 1,
             pageContentBudget: budget, textClippingBudget: invocationClipping, contentOrderPrefix: orderPrefix,
-            initialRenderingIntent: invocation.RenderingIntent);
+            initialRenderingIntent: invocation.RenderingIntent, invokedResourceNames: invokedResourceNames);
         foreach (var placement in placements) {
             var image = GetImageForPlacement(resources, placement, colorizeImageMasks: true, budget);
             if (image != null) elements.Add(PdfPageDrawingElement.FromImage(placement, image, elements.Count));
@@ -178,7 +178,8 @@ public sealed partial class PdfReadPage {
             initialStrokeDashStyle: invocation.StrokeDashStyle, initialStrokeDashPattern: invocation.StrokeDashPattern,
             initialStrokeLineCap: invocation.StrokeLineCap, initialStrokeLineJoin: invocation.StrokeLineJoin,
             initialRenderingIntent: invocation.RenderingIntent, contentNestingDepth: nestingDepth + 1,
-            textClippingBudget: invocationClipping, pageContentBudget: budget, contentOrderPrefix: orderPrefix);
+            textClippingBudget: invocationClipping, pageContentBudget: budget, contentOrderPrefix: orderPrefix,
+            invokedResourceNames: invokedResourceNames);
         SortGraphicsEffectTransitions(effects); OverlayDrawingEffects(elements, effects); SortDrawingElements(elements);
 
         var drawing = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop, KnocksOutEarlierElements = knocksOut };

@@ -15,7 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ReportOmittedFromFlowPlacement(element, HtmlRenderDiagnosticCodes.PageMarginContentUnsupported, "Running page header or footer content");
             return Array.Empty<HtmlCssRunningStringAssignment>();
         }
-        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false, isUndivided: true);
         HtmlRenderBoxStyle captureStyle = style.Clone();
         captureStyle.Position = "static";
         captureStyle.ZIndex = "auto";

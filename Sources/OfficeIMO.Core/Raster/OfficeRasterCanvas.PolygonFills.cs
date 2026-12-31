@@ -31,10 +31,17 @@ internal sealed partial class OfficeRasterCanvas {
         GetPolygonBounds(points, out double x, out double y, out double width, out double height);
         double dx = gradient.EndX - gradient.StartX, dy = gradient.EndY - gradient.StartY;
         double lengthSquared = dx * dx + dy * dy;
+        // A gradient that runs down the page has one color for a whole pixel row.
+        double lastRatio = double.NaN;
+        OfficeColor lastColor = default;
         FillContourPaint(new[] { points }, OfficeFillRule.EvenOdd, (px, py) => {
             if (lengthSquared <= double.Epsilon) return gradient.Stops[0].Color;
             double ratio = ((((px - x) / width - gradient.StartX) * dx) + (((py - y) / height - gradient.StartY) * dy)) / lengthSquared;
-            return InterpolateGradient(gradient, Clamp(ratio, 0D, 1D));
+            if (ratio != lastRatio) {
+                lastColor = InterpolateGradient(gradient, Clamp(ratio, 0D, 1D));
+                lastRatio = ratio;
+            }
+            return lastColor;
         });
     }
 
