@@ -14,6 +14,18 @@
   ],
   "entries": [
     {
+      "id": "reader-powerpoint-inherited-lists",
+      "title": "Slides return the lists they show",
+      "action": "behavior",
+      "replacement": "Slide paragraphs that take a bullet or number from their shape, layout or slide master are read as list items. They were plain paragraphs before. This applies to the reader and to `PowerPointSlideReader`, so code that matches the Markdown or block kinds of slides sees `list-item` blocks and list markers in more places."
+    },
+    {
+      "id": "reader-excel-chart-sheets",
+      "title": "Chart sheets are read at their place among the sheets",
+      "action": "behavior",
+      "replacement": "A chart sheet gives a chunk with the words of its chart instead of a warning that it was not read. The chunk has the source block kind `sheet-chart`. Skip that kind if you only want the cells of worksheets."
+    },
+    {
       "id": "reader-large-batches",
       "title": "Large batches keep their results",
       "action": "change",

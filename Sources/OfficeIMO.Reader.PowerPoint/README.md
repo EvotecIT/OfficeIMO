@@ -48,6 +48,10 @@ Shape regions are axis-aligned bounds in slide points from the top left and
 include transforms from enclosing groups. Links use the enclosing shape region.
 A region is omitted when the source placement cannot be resolved.
 
+Rich `list-item` blocks carry the bullet or number that the slide shows, whether the paragraph, its shape, the layout
+or the slide master sets it. Titles stay out of lists, and a subtitle is a list item only when its paragraph or its
+own shape sets a marker.
+
 Requested package evidence uses bounded inert payload descriptors. Unknown sizes
 remain explicit without a scan. VBA part/signature-relationship metadata is
 retained; binary module decoding is marked `module-payload-unrequested`.

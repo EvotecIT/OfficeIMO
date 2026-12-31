@@ -9,7 +9,7 @@ internal static partial class ExcelReaderAdapter {
     /// Reads the words a worksheet shows outside its cells: notes and comment threads, shapes, charts, headers and
     /// footers. A selected range keeps only the notes and shapes that belong to its cells.
     /// </summary>
-    private static List<(string Label, string Text)> ReadTextOutsideCells(ExcelSheet sheet, string? a1Range) {
+    private static List<(string Label, string Text)> ReadTextOutsideCells(ExcelSheet sheet, string? a1Range, List<string> warnings) {
         int startRow = 0, startColumn = 0, endRow = 0, endColumn = 0;
         bool selected = !string.IsNullOrWhiteSpace(a1Range)
             && ExcelA1.TryParseRange(a1Range!, out startRow, out startColumn, out endRow, out endColumn);
@@ -29,9 +29,14 @@ internal static partial class ExcelReaderAdapter {
             if (cell == null ? !selected : ExcelA1.ParseCellRef(cell) is var (row, column) && Includes(row, column)) Add("Shape", text);
         }
         if (selected) return lines;
-        foreach (ExcelChart chart in sheet.ClassicCharts)
-            Add("Chart", string.Join("; ", new[] { chart.Title }.Concat(chart.GetAxisAndTrendlineWords()).Concat(chart.GetWordsStoredInChart()).Concat(chart.GetUndrawnWords())
-                .Where(static word => !string.IsNullOrWhiteSpace(word)).Distinct(StringComparer.Ordinal)));
+        foreach (ExcelChart chart in sheet.ClassicCharts) {
+            try {
+                Add("Chart", string.Join("; ", new[] { chart.Title }.Concat(chart.GetAxisAndTrendlineWords()).Concat(chart.GetWordsStoredInChart()).Concat(chart.GetUndrawnWords())
+                    .Where(static word => !string.IsNullOrWhiteSpace(word)).Distinct(StringComparer.Ordinal)));
+            } catch (Exception exception) when (ExcelDocument.IsDamagedPart(exception)) {
+                warnings.Add("Chart '" + chart.Name + "' on worksheet '" + sheet.Name + "' was not read, because its part is missing or damaged.");
+            }
+        }
         foreach ((bool footer, string text) in sheet.GetHeaderFooterTexts()) Add(footer ? "Footer" : "Header", text);
         return lines;
     }
@@ -39,7 +44,27 @@ internal static partial class ExcelReaderAdapter {
     /// <summary>Emits those words after the sheet's rows, in chunks that respect the caller's size.</summary>
     private static IEnumerable<ReaderChunk> ExtractTextOutsideCells(ExcelSheet sheet, string sourceName, ReaderOptions readerOptions,
         string? a1Range, IReadOnlyList<string>? sheetWarnings, IReadOnlyList<string>? documentWarnings, CancellationToken cancellationToken) {
-        List<(string Label, string Text)> lines = ReadTextOutsideCells(sheet, a1Range);
+        var damaged = new List<string>();
+        List<(string Label, string Text)> lines = ReadTextOutsideCells(sheet, a1Range, damaged);
+        return ChunkLines(lines, "text", sheet.Name, sourceName, readerOptions, Combine(sheetWarnings, damaged), documentWarnings, cancellationToken);
+    }
+
+    /// <summary>Reads what the chart on a chart sheet says, or says that it was not read.</summary>
+    private static IEnumerable<ReaderChunk> ExtractChartSheet(ExcelChartSheet sheet, string sourceName, ReaderOptions readerOptions,
+        IReadOnlyList<string>? documentWarnings, CancellationToken cancellationToken) {
+        IReadOnlyList<(string Label, string Text)>? lines = null;
+        try {
+            lines = sheet.Chart?.GetChartSheetWords();
+        } catch (Exception exception) when (ExcelDocument.IsDamagedPart(exception)) {
+            // The warning below covers it.
+        }
+        IReadOnlyList<string>? warnings = lines is { Count: > 0 } ? null : new[] { "Chart sheet '" + sheet.Name + "' was not read." };
+        return ChunkLines(lines ?? Array.Empty<(string, string)>(), "chart", sheet.Name, sourceName, readerOptions, warnings, documentWarnings, cancellationToken);
+    }
+
+    /// <summary>Emits labelled lines in chunks that respect the caller's size, and at least one chunk when there is a warning.</summary>
+    private static IEnumerable<ReaderChunk> ChunkLines(IReadOnlyList<(string Label, string Text)> lines, string source, string sheetName, string sourceName,
+        ReaderOptions readerOptions, IReadOnlyList<string>? sheetWarnings, IReadOnlyList<string>? documentWarnings, CancellationToken cancellationToken) {
         int maximum = readerOptions.MaxChars > 0 ? readerOptions.MaxChars : int.MaxValue;
         bool writeMarkdown = readerOptions.Projection == ReaderProjection.Full;
         var text = new StringBuilder();
@@ -48,10 +73,10 @@ internal static partial class ExcelReaderAdapter {
 
         ReaderChunk Flush() {
             var chunk = new ReaderChunk {
-                Id = "excel-" + Path.GetFileName(sourceName) + "-" + sheet.Name + "-text-" + index.ToString("D4", CultureInfo.InvariantCulture),
+                Id = "excel-" + Path.GetFileName(sourceName) + "-" + sheetName + "-" + source + "-" + index.ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Excel,
                 Location = new ReaderLocation {
-                    Path = sourceName, Sheet = sheet.Name, SourceBlockIndex = index, SourceBlockKind = "sheet-text"
+                    Path = sourceName, Sheet = sheetName, SourceBlockIndex = index, SourceBlockKind = "sheet-" + source
                 },
                 Text = text.ToString(),
                 Markdown = writeMarkdown ? markdown.ToString() : null,
@@ -103,15 +128,6 @@ internal static partial class ExcelReaderAdapter {
         if (controls > 0) warnings.Add(controls.ToString(CultureInfo.InvariantCulture) + " form or ActiveX control(s) on worksheet '" + sheet.Name + "' were not read, including their captions.");
         if (formats > 0) warnings.Add("Words added by " + formats.ToString(CultureInfo.InvariantCulture) + " conditional number format(s) on worksheet '" + sheet.Name + "' were not read.");
         return warnings.Count == 0 ? null : warnings;
-    }
-
-    /// <summary>The document's own warnings: what a legacy import left out and the chart sheets, which hold no cells.</summary>
-    private static IReadOnlyList<string>? BuildDocumentWarnings(ExcelDocument document, ReaderExcelOptions options) {
-        IReadOnlyList<string>? legacy = BuildLegacyWarnings(document);
-        if (!string.IsNullOrWhiteSpace(options.SheetName) || document.SourceFormat == ExcelFileFormat.Xls) return legacy;
-        var chartSheets = new List<string>();
-        AddBounded(chartSheets, document.ChartSheets.Select(static sheet => "Chart sheet '" + sheet.Name + "' was not read."), 8, "Additional chart sheets were not read.");
-        return Combine(legacy, chartSheets);
     }
 
     private static string EscapeMarkdown(string value) {

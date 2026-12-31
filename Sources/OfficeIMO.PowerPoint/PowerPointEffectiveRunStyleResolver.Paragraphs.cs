@@ -25,14 +25,39 @@ namespace OfficeIMO.PowerPoint {
             var sources = new List<OfficeXmlNode>();
             sources.AddRange(FindParagraphProperties(TextBoxListStyle(textBox), level));
             foreach (OfficeXmlNode shape in EnumerateTextColorShapes(textBox).Skip(1)) {
-                OfficeXmlNode body = shape.Child(Presentation, "txBody");
-                sources.Add(PlaceholderParagraphProperties(body, level));
-                sources.AddRange(FindParagraphProperties(body.Child(Drawing, "lstStyle"), level));
+                AddPlaceholderParagraphProperties(sources, shape, level);
             }
             sources.AddRange(FindInheritedParagraphProperties(TextBoxMasterStyle(textBox),
                 PresentationTextDefaults(TextBoxSlide(textBox)), level));
             return sources;
         }
+
+        private static void AddPlaceholderParagraphProperties(List<OfficeXmlNode> sources, OfficeXmlNode shape, int level) {
+            OfficeXmlNode body = shape.Child(Presentation, "txBody");
+            sources.Add(PlaceholderParagraphProperties(body, level));
+            sources.AddRange(FindParagraphProperties(body.Child(Drawing, "lstStyle"), level));
+        }
+
+        /// <summary>
+        /// The formatting text of a level takes from the layout and master placeholders it follows, the master text styles
+        /// and the presentation's text defaults, read from the roots of those parts.
+        /// </summary>
+        internal static PowerPointEffectiveParagraphStyle ResolveInheritedParagraphFormatting(PowerPointPlaceholderKey placeholder, int level,
+            OfficeXmlNode layoutRoot, OfficeXmlNode masterRoot, OfficeXmlNode presentationDefaults) {
+            var sources = new List<OfficeXmlNode>();
+            if (placeholder.Exists) {
+                (OfficeXmlNode layoutShape, OfficeXmlNode masterShape) = FindInheritedPlaceholders(placeholder, layoutRoot, masterRoot);
+                AddPlaceholderParagraphProperties(sources, layoutShape, level);
+                AddPlaceholderParagraphProperties(sources, masterShape, level);
+            }
+            sources.AddRange(FindInheritedParagraphProperties(
+                masterRoot.Child(Presentation, "txStyles").Child(Presentation, MasterTextStyleName(placeholder)), presentationDefaults, level));
+            return new PowerPointEffectiveParagraphStyle(sources);
+        }
+
+        /// <summary>The formatting a list style gives a level.</summary>
+        internal static PowerPointEffectiveParagraphStyle ResolveListStyleFormatting(OfficeXmlNode listStyle, int level) =>
+            new PowerPointEffectiveParagraphStyle(FindParagraphProperties(listStyle, level).ToArray());
 
         /// <summary>The autofit choice (<c>noAutofit</c>, <c>normAutofit</c> or <c>spAutoFit</c>) of the shape, or of the layout or master placeholder it follows.</summary>
         internal static OfficeXmlNode ResolveAutoFit(PowerPointTextBox textBox, out bool inherited) {

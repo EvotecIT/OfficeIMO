@@ -79,6 +79,42 @@ namespace OfficeIMO.PowerPoint {
                 context.HasAlternateContent ? context.Build(shown: true) : null);
         }
 
+        private readonly Dictionary<string, PowerPointInheritedListMarkers> _inheritedMarkers = new(StringComparer.Ordinal);
+        private OfficeXmlNode? _presentationTextDefaults;
+
+        private PowerPointInheritedListMarkers ReadInheritedMarkers(string slidePart) {
+            string layoutPart = FindRelatedPart(slidePart, "slideLayout") ?? string.Empty;
+            if (!_inheritedMarkers.TryGetValue(layoutPart, out PowerPointInheritedListMarkers? markers)) {
+                string? masterPart = layoutPart.Length == 0 ? null : FindRelatedPart(layoutPart, "slideMaster");
+                _presentationTextDefaults ??= ReadRoot(GetPresentationPart(_package)).Child(PresentationNamespace, "defaultTextStyle");
+                markers = new PowerPointInheritedListMarkers(ReadRoot(layoutPart), ReadRoot(masterPart), _presentationTextDefaults.Value);
+                _inheritedMarkers.Add(layoutPart, markers);
+            }
+            return markers;
+        }
+
+        private string? FindRelatedPart(string part, string relationshipType) {
+            foreach (OfficeOpcRelationship relationship in _package.GetRelationships(part)) {
+                if (IsRelationshipType(relationship, relationshipType) && GetTargetPart(_package, relationship) is { } target) return target;
+            }
+            return null;
+        }
+
+        // A damaged layout or master costs the slide its inherited markers, not its text.
+        private OfficeXmlNode ReadRoot(string? part) {
+            if (string.IsNullOrEmpty(part)) return default;
+            try {
+                OpenPart(_package, part!, _maximumCharacters, out OfficePooledBytes content);
+                using (content) {
+                    // The tree keeps the bytes it was parsed from, which go back to the pool here.
+                    OfficeXmlTree tree = OfficeXmlTree.Parse(content.Array.AsSpan(0, content.Length).ToArray(), content.Length, _package.Namespaces);
+                    return new OfficeXmlNode(tree, tree.Root);
+                }
+            } catch (Exception exception) when (exception is XmlException or InvalidDataException or EndOfStreamException && !IsPartSizeLimit(exception)) {
+                return default;
+            }
+        }
+
         private static bool IsHiddenShowValue(string? value) =>
             string.Equals(value, "0", StringComparison.Ordinal) || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
 
@@ -120,7 +156,7 @@ namespace OfficeIMO.PowerPoint {
                     for (var children24 = new Children(reader); children24.Next(reader);) {
                         if (IsPresentation(reader, "nvSpPr")) { _ = ReadNonVisualProperties(reader, shape, readPlaceholder: true); continue; }
                         if (IsPresentation(reader, "txBody") && shape.Paragraphs == null) {
-                            shape.Paragraphs = ReadTextBody(reader, context);
+                            shape.Paragraphs = ReadTextBody(reader, context, shape.Placeholder);
                             continue;
                         }
                         continue;
@@ -206,6 +242,7 @@ namespace OfficeIMO.PowerPoint {
                             placeholderSeen = true;
                             string? type = GetAttribute(reader, "type");
                             if (type != null) shape.PlaceholderType = ParsePlaceholderType(type);
+                            shape.Placeholder = new PowerPointPlaceholderKey(type, uint.TryParse(GetAttribute(reader, "idx"), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint index) ? index : 0U);
                         }
                         if (detectMedia && reader.NamespaceId == DrawingNamespace
                             && reader.LocalName is "audioFile" or "videoFile") {
@@ -308,22 +345,52 @@ namespace OfficeIMO.PowerPoint {
             return new PowerPointTableContent(null, columnCount, headerRow, rows);
         }
 
-        private static IReadOnlyList<PowerPointParagraphContent> ReadTextBody(OfficeXmlPullReader reader, SlideContext context) {
+        // A placeholder key is given for the text of a shape, which inherits list markers; table text does not.
+        private static IReadOnlyList<PowerPointParagraphContent> ReadTextBody(OfficeXmlPullReader reader, SlideContext context,
+            PowerPointPlaceholderKey? placeholder = null) {
             var paragraphs = new List<PowerPointParagraphContent>();
+            OfficeXmlNode listStyle = default;
+            Func<int, PowerPointEffectiveParagraphStyle?>? inherited = placeholder is { } key
+                ? level => context.InheritedMarkers.Resolve(key, listStyle, level) : null;
             for (var children13 = new Children(reader); children13.Next(reader);) {
+                if (inherited != null && IsDrawing(reader, "lstStyle")) listStyle = ReadListMarkers(reader, context.Namespaces);
                 if (!IsDrawing(reader, "p")) continue;
-                paragraphs.Add(ReadParagraph(reader, context));
+                paragraphs.Add(ReadParagraph(reader, context, inherited));
                 continue;
             }
             return paragraphs;
         }
 
-        private static PowerPointParagraphContent ReadParagraph(OfficeXmlPullReader reader, SlideContext context) {
+        // Copies the markers a shape's list style sets for its levels, or returns none when it sets no marker.
+        private static OfficeXmlNode ReadListMarkers(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces) {
+            OfficeXmlNode listStyle = default;
+            for (var levels = new Children(reader); levels.Next(reader);) {
+                if (reader.NamespaceId != DrawingNamespace) continue;
+                string levelName = reader.LocalName;
+                for (var properties = new Children(reader); properties.Next(reader);) {
+                    if (reader.NamespaceId != DrawingNamespace || reader.LocalName is not ("buNone" or "buChar" or "buAutoNum" or "buBlip")) continue;
+                    if (listStyle.IsNone) {
+                        OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, DrawingNamespace, "lstStyle");
+                        listStyle = new OfficeXmlNode(tree, tree.Root);
+                    }
+                    OfficeXmlNode level = listStyle.Child(DrawingNamespace, levelName);
+                    if (level.IsNone) level = listStyle.Append(listStyle.CreateElement(DrawingNamespace, levelName));
+                    OfficeXmlNode marker = level.Append(level.CreateElement(DrawingNamespace, reader.LocalName));
+                    foreach (string attribute in new[] { "char", "type", "startAt" }) {
+                        if (GetAttribute(reader, attribute) is { } value) marker.SetAttribute(OfficeXmlNamespaces.None, attribute, value);
+                    }
+                }
+            }
+            return listStyle;
+        }
+
+        private static PowerPointParagraphContent ReadParagraph(OfficeXmlPullReader reader, SlideContext context,
+            Func<int, PowerPointEffectiveParagraphStyle?>? inherited) {
             var inlines = new List<PowerPointInlineContent>();
             bool propertiesSeen = false, bulletSeen = false, numberingSeen = false;
             int? level = null, startAt = null;
             string? bullet = null;
-            bool numbered = false;
+            bool numbered = false, pictureBullet = false;
             PowerPointNumberingScheme? scheme = null;
             for (var children12 = new Children(reader); children12.Next(reader);) {
                 if (context.IsEquation(reader)) {
@@ -348,6 +415,10 @@ namespace OfficeIMO.PowerPoint {
                                 scheme = ParseNumberingScheme(type);
                                 string? start = GetAttribute(reader, "startAt");
                                 startAt = start == null ? null : ParseInt32(start);
+                            } else if (IsDrawing(reader, "buBlip")) {
+                                pictureBullet = true;
+                            } else if (IsDrawing(reader, "buNone")) {
+                                inherited = null;
                             }
                             continue;
                         }
@@ -365,7 +436,8 @@ namespace OfficeIMO.PowerPoint {
                         continue;
                 }
             }
-            return new PowerPointParagraphContent(inlines, level, bullet, numbered, scheme, startAt);
+            return PowerPointParagraphContent.Create(inlines, level, bullet ?? (pictureBullet ? PowerPointParagraphContent.PictureBullet : null),
+                numbered, scheme, startAt, bulletSeen || numberingSeen || pictureBullet ? null : inherited);
         }
 
         private static PowerPointInlineContent ReadRun(OfficeXmlPullReader reader, SlideContext context) {
@@ -409,7 +481,7 @@ namespace OfficeIMO.PowerPoint {
                 text != null ? null : other?.ToString() ?? string.Empty);
         }
 
-        // Matches PowerPointNotes.TryGetExistingText: the text of every top-level notes shape, blank ones skipped.
+        // Matches PowerPointNotes.TryGetExistingText: the text of every notes shape and table, blank ones skipped.
         private static string? ReadNotes(OfficeOpcPackage package, string slidePart, long maximumCharacters,
             CancellationToken cancellationToken) {
             try {
@@ -487,18 +559,48 @@ namespace OfficeIMO.PowerPoint {
             CancellationToken cancellationToken) {
             for (var children5 = new Children(reader); children5.Next(reader);) {
                 if (IsAlternateContent(reader)) ReadShownBranch(reader, () => ReadNotesShapes(reader, namespaces, shapes, cancellationToken));
-                if (!IsPresentation(reader, "sp")) continue;
+                if (IsPresentation(reader, "grpSp")) ReadNotesShapes(reader, namespaces, shapes, cancellationToken);
+                string text;
+                if (IsPresentation(reader, "sp")) text = ReadNotesText(reader, namespaces, PresentationNamespace);
+                else if (IsPresentation(reader, "graphicFrame")) text = ReadNotesTable(reader, namespaces, cancellationToken);
+                else continue;
                 cancellationToken.ThrowIfCancellationRequested();
-                string text = ReadNotesShapeText(reader, namespaces);
                 if (!string.IsNullOrWhiteSpace(text)) shapes.Add(text);
             }
         }
 
-        private static string ReadNotesShapeText(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces) {
+        // The first table of the frame the reader is positioned on, which holds at most one.
+        private static string ReadNotesTable(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces, CancellationToken cancellationToken) {
+            string text = string.Empty;
+            for (var frame = new Children(reader); frame.Next(reader);) {
+                if (!IsDrawing(reader, "graphic")) continue;
+                for (var graphic = new Children(reader); graphic.Next(reader);) {
+                    if (!IsDrawing(reader, "graphicData")) continue;
+                    for (var data = new Children(reader); data.Next(reader);) {
+                        if (!IsDrawing(reader, "tbl") || text.Length > 0) continue;
+                        var rows = new List<IEnumerable<string>>();
+                        for (var table = new Children(reader); table.Next(reader);) {
+                            if (!IsDrawing(reader, "tr")) continue;
+                            cancellationToken.ThrowIfCancellationRequested();
+                            var cells = new List<string>();
+                            for (var row = new Children(reader); row.Next(reader);) {
+                                if (IsDrawing(reader, "tc")) cells.Add(ReadNotesText(reader, namespaces, DrawingNamespace));
+                            }
+                            rows.Add(cells);
+                        }
+                        text = PowerPointNotes.JoinTableRows(rows);
+                    }
+                }
+            }
+            return text;
+        }
+
+        // The paragraphs of the text body in the shape or table cell the reader is positioned on.
+        private static string ReadNotesText(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces, int bodyNamespace) {
             var paragraphs = new List<string>();
             bool bodySeen = false;
             for (var children4 = new Children(reader); children4.Next(reader);) {
-                if (!IsPresentation(reader, "txBody") || bodySeen) continue;
+                if (!reader.IsElement(bodyNamespace, "txBody") || bodySeen) continue;
                 bodySeen = true;
                 for (var children3 = new Children(reader); children3.Next(reader);) {
                     if (!IsDrawing(reader, "p")) continue;
@@ -727,6 +829,10 @@ namespace OfficeIMO.PowerPoint {
                 InAlternateContent = outer;
             }
 
+            /// <summary>The list markers of the slide's layout and master, found when a paragraph first needs them.</summary>
+            internal PowerPointInheritedListMarkers InheritedMarkers => _inheritedMarkers ??= _reader.ReadInheritedMarkers(_slidePart);
+            private PowerPointInheritedListMarkers? _inheritedMarkers;
+
             internal bool IsEquation(OfficeXmlPullReader reader) =>
                 reader.NamespaceId != DrawingNamespace && PowerPointSlideReader.IsEquation(reader, Namespaces);
 
@@ -834,6 +940,7 @@ namespace OfficeIMO.PowerPoint {
             internal string? AltText { get; set; }
             internal bool Hidden { get; set; }
             internal PowerPointPlaceholderType? PlaceholderType { get; set; }
+            internal PowerPointPlaceholderKey Placeholder { get; set; }
             internal IReadOnlyList<PowerPointParagraphContent>? Paragraphs { get; set; }
             internal PowerPointTableContent? Table { get; set; }
             internal bool TableHasGrid { get; set; }

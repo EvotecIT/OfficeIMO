@@ -1,0 +1,11 @@
+{
+  "kind": "added",
+  "pr": 5273,
+  "packages": [
+    "OfficeIMO.Reader.Excel"
+  ],
+  "description": "Chart sheets of XLSX and XLS workbooks are read at their place among the sheets, with their title, axis titles, series and categories. A chart sheet that cannot be read is still reported.",
+  "breaking": [
+    "reader/reader-excel-chart-sheets"
+  ]
+}

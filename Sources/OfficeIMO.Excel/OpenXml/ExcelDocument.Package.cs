@@ -753,6 +753,11 @@ namespace OfficeIMO.Excel {
                     Changed = false;
                     return;
                 }
+                // A relationship whose part is missing gives way to the new part, since a package has one core properties part.
+                foreach (ExcelRelationship missing in package.Relationships(null).Where(relationship => !relationship.IsExternal
+                    && string.Equals(relationship.NormalizedType, ExcelPackagePartTypes.CorePropertiesRelationshipType, StringComparison.Ordinal)).ToList()) {
+                    package.RemoveRelationship(null, missing.Id);
+                }
                 // A part the package relationships do not point to can already hold the usual name; leave it as it is.
                 string partName = package.Opc.FreePartName("/docProps/core", ".xml", firstNumber: 1);
                 part = package.AddPartNamed(null, partName, ExcelPackagePartTypes.Get(ExcelPartKind.CoreProperties).ContentType!,

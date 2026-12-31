@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5273,
+  "packages": [
+    "OfficeIMO.Reader.PowerPoint"
+  ],
+  "description": "Text of shapes that share an id on a slide is no longer dropped. Each further shape with the same id gets a number after its anchor."
+}

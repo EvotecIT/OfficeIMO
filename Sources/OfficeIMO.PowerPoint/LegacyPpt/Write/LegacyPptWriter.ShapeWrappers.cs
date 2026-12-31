@@ -13,6 +13,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         internal static IReadOnlyList<PowerPointShape> ReadGroupChildrenForWrite(PowerPointGroupShape group,
             out string? unsupportedReason) {
+            IReadOnlyList<PowerPointShape> children = ReadGroupChildren(group, out unsupportedReason);
+            if (unsupportedReason == null && children.Count == 0) unsupportedReason = "Binary PowerPoint groups must contain at least one drawable child.";
+            return children;
+        }
+
+        /// <summary>The shapes of a group that binary PowerPoint can hold. Files with groups of only unknown shapes exist, so none is not an error here.</summary>
+        internal static IReadOnlyList<PowerPointShape> ReadGroupChildren(PowerPointGroupShape group, out string? unsupportedReason) {
             ArgumentNullException.ThrowIfNull(group);
             unsupportedReason = null;
             PowerPointPartRef owner = group.OwnerPartRef;
@@ -32,7 +39,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 result.Add(child);
             }
-            if (result.Count == 0) unsupportedReason = "Binary PowerPoint groups must contain at least one drawable child.";
             return result;
         }
     }

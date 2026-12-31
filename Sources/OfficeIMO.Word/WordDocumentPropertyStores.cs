@@ -1,20 +1,28 @@
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
+    public partial class WordDocument {
+        /// <summary>Whether the core properties part does not follow the format, so <see cref="Properties"/> shows only what can be read.</summary>
+        internal bool HasDamagedCoreProperties => _ownedModel is { } model && WordOwnedCoreProperties.IsDamaged(model);
+    }
+
     /// <summary>Reads and writes the core properties of a Word document.</summary>
     internal sealed class WordCorePropertyStore : IOfficeDocumentPropertyStore {
         private readonly WordDocument _document;
 
         internal WordCorePropertyStore(WordDocument document) => _document = document;
 
-        public string? GetText(OfficeCoreProperty property) => (string?)Read(_document, Map(property));
+        public string? GetText(OfficeCoreProperty property) => (string?)ReadShown(Map(property));
 
         public void SetText(OfficeCoreProperty property, string? value) => Write(Map(property), value);
 
-        public DateTime? GetDate(OfficeCoreProperty property) => (DateTime?)Read(_document, Map(property));
+        public DateTime? GetDate(OfficeCoreProperty property) => (DateTime?)ReadShown(Map(property));
 
         // Date fields read the stored value as local time, as Word does; the saved file still holds UTC.
         public void SetDate(OfficeCoreProperty property, DateTime? value) => Write(Map(property), value?.ToLocalTime());
+
+        private object? ReadShown(WordCoreProperty property) =>
+            (_document._ownedModel ?? _document.DisposedReadModel) is { } model ? WordOwnedCoreProperties.ReadShown(model, property) : null;
 
         internal static object? Read(WordDocument document, WordCoreProperty property) =>
             (document._ownedModel ?? document.DisposedReadModel) is { } model

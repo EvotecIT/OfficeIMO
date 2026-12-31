@@ -24,11 +24,11 @@ internal static partial class ExcelPackageUtilities {
         } catch (Exception ex) when (ExcelPackagePartFailure.Record(ex, "/_rels/.rels")) {
             throw;
         }
-        return (FindRootPart(archive, root, "/officeDocument"), FindRootPart(archive, root, "/extended-properties"),
+        return (FindRootPart(archive, root, "/officeDocument", required: true), FindRootPart(archive, root, "/extended-properties"),
             FindRootPart(archive, root, "/metadata/core-properties"));
     }
 
-    private static string? FindRootPart(ZipArchive archive, XElement? root, string relationshipSuffix) {
+    private static string? FindRootPart(ZipArchive archive, XElement? root, string relationshipSuffix, bool required = false) {
         XNamespace ns = "http://schemas.openxmlformats.org/package/2006/relationships";
         XElement[] matches = root?.Elements(ns + "Relationship")
             .Where(item => IsOfficeRootRelationship((string?)item.Attribute("Type"), relationshipSuffix)).ToArray()
@@ -39,7 +39,8 @@ internal static partial class ExcelPackageUtilities {
         string? target = (string?)matches[0].Attribute("Target");
         string partName = ResolveRootTarget(target)
             ?? throw new InvalidDataException("Package root relationship has an invalid target.");
-        if (archive.GetEntry(partName.TrimStart('/')) == null) throw new InvalidDataException("Package root relationship targets a missing part.");
+        // A workbook reads without its document properties, so only a missing workbook part refuses it.
+        if (archive.GetEntry(partName.TrimStart('/')) == null) return !required ? null : throw new InvalidDataException("Package root relationship targets a missing part.");
         return partName;
     }
 

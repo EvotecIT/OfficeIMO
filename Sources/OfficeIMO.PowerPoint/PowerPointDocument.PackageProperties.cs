@@ -13,7 +13,22 @@ namespace OfficeIMO.PowerPoint {
         private Dictionary<string, DateTime?>? _packageDateOverrides;
 
         internal string? ReadBuiltinProperty(int propertyNamespace, string name) =>
-            ReadDirectPropertyText(GetPackagePropertyRoot(core: true, edit: false, create: false).Child(propertyNamespace, name));
+            ReadDirectPropertyText(GetShownCoreProperties(out _).Child(propertyNamespace, name));
+
+        /// <summary>Whether the core properties part is missing or does not follow the format, so <see cref="Properties"/> shows only what can be read.</summary>
+        internal bool HasDamagedCoreProperties {
+            get {
+                _ = GetShownCoreProperties(out bool damaged);
+                return damaged;
+            }
+        }
+
+        // A damaged part gives the values that can still be read. Setters and saving keep the strict check.
+        private OfficeXmlNode GetShownCoreProperties(out bool damaged) {
+            if (GetPackage(edit: false) == null) throw new InvalidOperationException("The presentation cannot be read.");
+            damaged = !TryGetPackagePropertyRoot(core: true, edit: false, create: false, out OfficeXmlNode root);
+            return root;
+        }
 
         internal void WriteBuiltinProperty(int propertyNamespace, string name, string? value) {
             OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: true, create: value != null);
@@ -23,9 +38,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal DateTime? ReadBuiltinDateProperty(int propertyNamespace, string name) {
-            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: false, create: false);
+            OfficeXmlNode root = GetShownCoreProperties(out bool damaged);
             if (_packageDateOverrides?.TryGetValue(name, out DateTime? assigned) == true) return assigned;
             if (ReadDirectPropertyText(root.Child(propertyNamespace, name)) is not { } text) return null;
+            if (damaged && !TryReadPackageDate(text, out _)) return null;
             DateTime date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.RoundtripKind);
             return date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;
         }

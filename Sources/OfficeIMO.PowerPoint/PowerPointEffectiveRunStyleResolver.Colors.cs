@@ -108,8 +108,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>The master text style a shape follows. A placeholder without a type is a content placeholder.</summary>
-        internal static string MasterTextStyleName(OfficeXmlNode placeholder) => placeholder.IsNone ? "otherStyle"
-            : placeholder.Attribute("type") switch {
+        internal static string MasterTextStyleName(OfficeXmlNode placeholder) => MasterTextStyleName(PowerPointPlaceholderKey.Of(placeholder));
+
+        internal static string MasterTextStyleName(PowerPointPlaceholderKey placeholder) => !placeholder.Exists ? "otherStyle"
+            : placeholder.Type switch {
                 "title" or "ctrTitle" => "titleStyle",
                 null or "body" or "obj" or "subTitle" => "bodyStyle",
                 _ => "otherStyle"
