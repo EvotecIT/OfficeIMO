@@ -442,6 +442,52 @@ public class PdfRedactionVerificationTests {
         Assert.Contains(report.Issues, issue => issue.Feature == "RedactionPlanResidual");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void VerificationReportsContentOfASharedFormLeftOnOnePage(int maxDegreeOfParallelism) {
+        const int pageCount = 6;
+        byte[] source = BuildPagesSharingAForm(pageCount);
+        var readOptions = new PdfLoadOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism };
+        PdfRedactionArea[] areas = { new(2, 90, 590, 120, 70), new(5, 90, 590, 120, 70) };
+        PdfRedactionPlan reviewed = PdfRedactionPlanner.Plan(source, areas, options: readOptions);
+        byte[] complete = PdfRedactionApplier.Apply(source, reviewed, readOptions: readOptions);
+        byte[] incomplete = PdfRedactionApplier.Apply(source, areas.Take(1), readOptions: readOptions);
+
+        Assert.True(Verify(complete).IsVerified);
+        PdfRedactionVerificationReport report = Verify(incomplete);
+        Assert.False(report.IsVerified);
+        string[] residue = report.Issues.Where(static issue => issue.Feature == "RedactionPlanResidual").Select(static issue => issue.Marker).ToArray();
+        Assert.Contains("TextBlock@page:5", residue);
+        Assert.Contains("ImagePlacement@page:5", residue);
+        Assert.DoesNotContain(residue, static marker => marker.EndsWith("@page:2", StringComparison.Ordinal));
+
+        // The check an area redaction runs on its own output, which does not compare the pages with the source.
+        PdfRedactionVerificationReport Verify(byte[] output) => PdfRedactionVerification.VerifyAppliedPlan(output, reviewed,
+            new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true }, readOptions, Array.Empty<PdfRedactionMatch>(), allowWiderRemoval: true);
+    }
+
+    private static byte[] BuildPagesSharingAForm(int pageCount) {
+        var objects = new List<string> {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Count " + pageCount + " /Kids [" + string.Join(" ", Enumerable.Range(0, pageCount).Select(static index => (7 + index) + " 0 R")) + "] >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << /Font << /F1 3 0 R >> /XObject << /I 5 0 R >> >>",
+                "BT /F1 12 Tf 5 30 Td (SHAREDSECRET) Tj ET q 20 0 0 20 5 5 cm /I Do Q"),
+            Stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB", "abc"),
+            Stream("", "q 1 0 0 1 100 600 cm /Shared Do Q")
+        };
+        for (int index = 0; index < pageCount; index++) {
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /XObject << /Shared 4 0 R >> >> >>");
+        }
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n");
+        for (int index = 0; index < objects.Count; index++) pdf.Append(index + 1).Append(" 0 obj\n").Append(objects[index]).Append("\nendobj\n");
+        pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(objects.Count + 1).Append(" >>\n%%EOF");
+        return System.Text.Encoding.ASCII.GetBytes(pdf.ToString());
+
+        static string Stream(string dictionary, string content) => "<< " + dictionary + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
+    }
+
     [Fact]
     public void AppliedPlanVerificationReportsHiddenOptionalContentInsideReviewedArea() {
         byte[] source = BuildOptionalContentRedactionPdf(layerIsVisible: false);
