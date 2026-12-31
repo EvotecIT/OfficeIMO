@@ -248,7 +248,9 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.Equal(3, result.Diagnostics.Count(diagnostic =>
             diagnostic.Code == "IWORK_READER_ROTATION_UNSUPPORTED"));
-        Assert.Contains(result.Diagnostics, diagnostic =>
+        ReaderTableMergedCell mergedCell = Assert.Single(result.Tables[0].MergedCells);
+        Assert.Equal((0, 0, 1, 2), (mergedCell.RowIndex, mergedCell.ColumnIndex, mergedCell.RowSpan, mergedCell.ColumnSpan));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic =>
             diagnostic.Code == "IWORK_READER_TABLE_MERGES_UNSUPPORTED");
         OfficeDocumentBlock[] tableBlocks = result.Blocks.Where(block => block.Kind == "table").ToArray();
         Assert.Equal(2, tableBlocks.Length);

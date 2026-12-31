@@ -37,6 +37,17 @@ internal static partial class DocumentReaderEngine {
                 AppendStringListHashInput(builder, new HashName("table.row.", rowIndex), table.Rows[rowIndex]);
             }
 
+            // Written only when there are any, so other tables keep the hash they had.
+            if (table.MergedCells.Count > 0) {
+                AppendHashValue(builder, "table.mergedCells.count", table.MergedCells.Count);
+                foreach (ReaderTableMergedCell cell in table.MergedCells) {
+                    AppendHashValue(builder, "table.mergedCell.row", cell.RowIndex);
+                    AppendHashValue(builder, "table.mergedCell.column", cell.ColumnIndex);
+                    AppendHashValue(builder, "table.mergedCell.rowSpan", cell.RowSpan);
+                    AppendHashValue(builder, "table.mergedCell.columnSpan", cell.ColumnSpan);
+                }
+            }
+
             AppendHashValue(builder, "table.columnProfiles.count", table.ColumnProfiles.Count);
             for (int profileIndex = 0; profileIndex < table.ColumnProfiles.Count; profileIndex++) {
                 ReaderTableColumnProfile profile = table.ColumnProfiles[profileIndex];

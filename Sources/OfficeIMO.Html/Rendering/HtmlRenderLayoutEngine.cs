@@ -321,7 +321,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return rendered;
     }
 
+    // Each pass returns before the next one starts, so the blocks and pages of a discarded pass can be released.
     private HtmlRenderDocument RenderSinglePass() {
+        while (true) {
+            if (LayOutAndFit() is { } rendered) return rendered;
+        }
+    }
+
+    private HtmlRenderDocument? LayOutAndFit() {
+        HtmlRenderDocument rendered = LayOutSinglePass();
+        if (_fontLayoutRebuilt) return rendered;
+        CheckCancellation();
+        return CompletePrintLayout(rendered);
+    }
+
+    private HtmlRenderDocument LayOutSinglePass() {
         CheckCancellation();
         IElement root = _document.Body ?? _document.DocumentElement ?? throw new InvalidOperationException("The parsed HTML document has no renderable root element.");
         HtmlCssPageGeometry initialGeometry = _options.Mode == HtmlRenderMode.Paged
@@ -340,11 +354,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         if (TryRebuildWithPreparedFontMetrics(blocks, out HtmlRenderDocument prepared)) return prepared;
-        HtmlRenderDocument rendered = _options.Mode == HtmlRenderMode.Paged
+        return _options.Mode == HtmlRenderMode.Paged
             ? RenderPaged(blocks)
             : RenderContinuous(blocks);
-        CheckCancellation();
-        return CompletePrintLayout(rendered);
     }
 
     private IReadOnlyList<HtmlRenderFlowBlock> LayoutRootBlocks(IElement root, double contentWidth) {

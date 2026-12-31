@@ -70,6 +70,7 @@ internal static partial class DocumentReaderEngine {
             ColumnProfiles = table.ColumnProfiles,
             Diagnostics = table.Diagnostics,
             Rows = table.Rows,
+            MergedCells = table.MergedCells,
             TotalRowCount = table.TotalRowCount,
             Truncated = table.Truncated
         };

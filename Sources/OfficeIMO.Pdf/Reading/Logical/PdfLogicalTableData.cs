@@ -42,6 +42,13 @@ public sealed class PdfLogicalTableData {
     /// <summary>Culture-invariant rich value profiles aligned to <see cref="Columns"/>.</summary>
     public IReadOnlyList<PdfLogicalTableValueProfile> ValueProfiles { get; }
 
+    /// <summary>
+    /// Merged cells with their row in <see cref="Rows"/>, or -1 for the header row. Several header rows are joined into
+    /// one, whose cells have no place in the source, and rows past the last one of <see cref="Rows"/> can be covered.
+    /// A table joined from several pages has none.
+    /// </summary>
+    internal IReadOnlyList<PdfTableCellSpan> CellSpans { get; init; } = Array.Empty<PdfTableCellSpan>();
+
     /// <summary>Total body/data row count before any extraction cap was applied.</summary>
     public int TotalRowCount { get; }
 

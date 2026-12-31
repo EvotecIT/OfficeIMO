@@ -97,6 +97,8 @@ public sealed class ReaderTableDiagnostics {
 /// Minimal table model for ingestion (columns + rows).
 /// </summary>
 public sealed class ReaderTable {
+    private IReadOnlyList<ReaderTableMergedCell> _mergedCells = Array.Empty<ReaderTableMergedCell>();
+
     internal ReaderTable CopyWithLocation(ReaderLocation location) {
         var copy = (ReaderTable)MemberwiseClone();
         copy.Location = location;
@@ -152,6 +154,15 @@ public sealed class ReaderTable {
     /// Rows aligned with <see cref="Columns"/>.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
+
+    /// <summary>
+    /// Cells that take up several rows or columns, for the formats that tell. Empty when there are none or the source does
+    /// not say; <see cref="Rows"/> and <see cref="Columns"/> read the same either way.
+    /// </summary>
+    public IReadOnlyList<ReaderTableMergedCell> MergedCells {
+        get => _mergedCells;
+        set => _mergedCells = value ?? Array.Empty<ReaderTableMergedCell>();
+    }
 
     /// <summary>
     /// Total row count before any truncation.

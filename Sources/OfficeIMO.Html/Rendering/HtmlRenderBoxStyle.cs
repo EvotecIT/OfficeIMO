@@ -109,6 +109,21 @@ internal sealed class HtmlRenderBoxStyle {
         return (HtmlRenderBoxStyle)MemberwiseClone();
     }
 
+    /// <summary>Uses the value groups of <paramref name="other"/> where they are equal, so that styles of repeated boxes keep one copy.</summary>
+    internal void ShareEqualValues(HtmlRenderBoxStyle other) {
+        if (!ReferenceEquals(_position, other._position) && _position.Equals(other._position)) { _position = other._position; MarkShared(256); }
+        if (!ReferenceEquals(_sizing, other._sizing) && _sizing.Equals(other._sizing)) { _sizing = other._sizing; MarkShared(1024); }
+        if (!ReferenceEquals(_text, other._text) && _text.Equals(other._text)) { _text = other._text; MarkShared(2048); }
+        if (!ReferenceEquals(_typography, other._typography) && _typography.Equals(other._typography)) { _typography = other._typography; MarkShared(1); }
+        if (!ReferenceEquals(_boxPaint, other._boxPaint) && BorderDeclared == other.BorderDeclared
+            && Nullable.Equals(BackgroundColor, other.BackgroundColor) && SameValue(Borders, other.Borders)) { _boxPaint = other._boxPaint; MarkShared(4096); }
+
+        void MarkShared(int group) {
+            _shared |= group;
+            other._shared |= group;
+        }
+    }
+
     /// <summary>
     /// Compares every computed value, so measurements of one box can be reused between equal styles.
     /// Layer and shadow lists compare by reference, which can only miss a match.

@@ -11,22 +11,11 @@ namespace OfficeIMO.Tests {
         private readonly string _directoryWithFiles;
         private readonly string _directoryWithImages;
 
-        internal static void Setup(string path) {
-            if (!Directory.Exists(path)) {
-                Directory.CreateDirectory(path);
-            } else {
-                //Directory.Delete(path, true);
-                //Directory.CreateDirectory(path);
-            }
-        }
-
         public Word() {
             _directoryDocuments = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents");
             _directoryWithImages = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images");
             // Create a unique per-test directory to avoid parallel write collisions
-            string unique = Guid.NewGuid().ToString("N");
-            _directoryWithFiles = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TempDocuments2", unique);
-            Setup(_directoryWithFiles);
+            _directoryWithFiles = TestSupport.TestRunFolder.CreateDirectory();
         }
 
         /// <summary>
@@ -35,7 +24,7 @@ namespace OfficeIMO.Tests {
         /// parallel execution and ideal for scenarios where the test saves modifications.
         /// </summary>
         /// <param name="fileName">Fixture file name that exists under the Documents folder.</param>
-        /// <returns>Absolute path to the copied file in the test's TempDocuments2 folder.</returns>
+        /// <returns>Absolute path to the copied file in the test's own folder.</returns>
         protected string CopyFixtureDoc(string fileName) {
             string source = Path.Combine(_directoryDocuments, fileName);
             string dest = Path.Combine(_directoryWithFiles, fileName);

@@ -57,7 +57,7 @@ Extracted table values stay in their authored grid columns even when cells span
 multiple columns or a row omits leading cells. Nested tables contribute their
 text in source order inside the containing cell. A located
 `word-table-structure-flattened` diagnostic identifies flattened nested tables
-and merged cell spans.
+and merged cells, whose spans are in `ReaderTable.MergedCells`.
 
 ```csharp
 using OfficeIMO.Reader;

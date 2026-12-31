@@ -26,14 +26,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool startsPage = true,
         bool repeatsEdges = true) {
         CheckCancellation();
-        ChargeLayoutOperations((long)block.ContinuationGroups.Count + block.TrailingGroups.Count,
-            "page fragment repeat-group planning");
+        ChargeLayoutOperation("page fragment planning");
         DividedBoxes? boxes = repeatsEdges ? ResolveDividedBoxes(block) : null;
         double pageAvailable = rawAvailable;
         double edgesAbove = boxes != null && startsPage && start > 0.0001D ? boxes.Above(start) : 0D;
         rawAvailable -= edgesAbove;
         Func<double, double>? edgesBelow = boxes == null ? null : boxes.BelowContent;
-        HtmlRenderContinuationGroup? continuationGroup = block.ContinuationGroups.FirstOrDefault(group => group.AppliesAt(start));
+        HtmlRenderContinuationGroup? continuationGroup = HtmlRenderFragmentIndex.ContinuationGroups(block, start).FirstOrDefault(group => group.AppliesAt(start));
         bool repeatContinuation = start > 0.0001D && continuationGroup != null && continuationGroup.Visuals.Count > 0 && continuationGroup.Height > 0D;
         double continuationHeight = repeatContinuation ? continuationGroup!.Height : 0D;
         HtmlRenderTrailingGroup? trailingGroup = ResolveTrailingGroup(block, start, Math.Max(0D, rawAvailable - continuationHeight), fullPageHeight, out double fragmentLimit, edgesBelow);
@@ -144,8 +143,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Boxes around a table continue past its last footer, so the original footer stays between their edges.
         if (boxes != null && repeatTrailing && fragmentEnd >= trailingGroup!.ContentEndsAt - 0.0001D
             && !(forcedBreakFits && forcedBreak!.Offset < trailingGroup.SourceEndsAt - 0.0001D)) {
-            double following = block.TrailingGroups.Where(group => group.StartsAt > trailingGroup.SourceEndsAt - 0.0001D)
-                .Select(group => group.StartsAt).DefaultIfEmpty(block.Height).Min();
+            double following = HtmlRenderFragmentIndex.NextTrailingStart(block, trailingGroup.SourceEndsAt - 0.0001D) ?? block.Height;
             if (hasForcedBreak && forcedBreak!.Offset > trailingGroup.SourceEndsAt - 0.0001D) following = Math.Min(following, forcedBreak.Offset);
             double end = FindFragmentEnd(block, start, available + trailingHeight, following, fullPageHeight, edgesBelow: edgesBelow);
             bool reachesFollowingTable = end < block.Height - 0.0001D && end >= following - 0.0001D
