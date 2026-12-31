@@ -90,9 +90,10 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_UnqualifiedRunningPictureKeepsBoundedImageAndTextProjection() {
+    public void SaveAsPdf_RunningPictureKeepsItsPlaceAboveTextInColumns() {
         using WordDocument source = WordDocument.Load(Path.Combine(AppContext.BaseDirectory,
             "WordLayoutFixtures", "header-anchor-explicit-defaults.docx"));
+        double expectedLeft = PictureLeft(source);
         source.Sections[0].ColumnCount = 2;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
@@ -100,13 +101,16 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var picture = Assert.Single(page.GetImages());
-        // A not-yet-selected text column is outside the qualified anchor
-        // contract. Preserve its readable projection rather than claim the
-        // fixed left-margin placement before pagination selects a column.
-        Assert.InRange(picture.BoundingBox.Left, 160D, page.Width - picture.BoundingBox.Width);
+        // A header spans the margins whatever columns the body has.
+        Assert.Equal(expectedLeft, picture.BoundingBox.Left, 1);
         foreach (string token in new[] { "PROJECT", "INITIATIVE", "BODY", "ANCHOR" })
             Assert.Single(page.GetWords(), word => word.Text == token);
         Assert.Equal(sourceXml, AnchoredRunningImageSourceXml(document));
+
+        static double PictureLeft(WordDocument document) {
+            using var single = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+            return Assert.Single(single.GetPage(1).GetImages()).BoundingBox.Left;
+        }
     }
 
     private static string AnchoredRunningImageSourceXml(WordDocument document) {

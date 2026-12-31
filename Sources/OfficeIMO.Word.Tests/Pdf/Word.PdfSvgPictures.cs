@@ -86,10 +86,10 @@ public sealed class WordPdfSvgPictureTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
-        // Wrapping without its left text distance is outside the fixed-placement profile, so the picture is placed in document flow.
+        // Text cannot wrap around an outline without an area, so the picture is placed in document flow.
         paragraph.Image!.WrapText = WordTextWrapping.Square;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, paragraph.Image.ImageDrawingNode,
-            drawing => drawing.Anchor!.DistanceFromLeft = null);
+            drawing => WordPdfRunningPictureWrapTests.UseFlatOutline(drawing.Anchor!));
         paragraph.Image.Hyperlink = new Uri("https://example.com/flowed");
 
         byte[] pdf = document.ToPdf(null, out OfficeConversionReport report).ToBytes();

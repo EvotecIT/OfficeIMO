@@ -632,7 +632,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     // An inline VML picture flows with the cell text, as an inline DrawingML picture does.
                     if (supportsInlineImages && paragraphElement.Exists && occurrence.Exists &&
-                        (drawing.Child(WordXml.Wp, "inline").Exists || IsNativeInlineVmlPicture(image.VmlShapeNode())) &&
+                        (GetNativeInlinePictureFrame(drawing).Exists || IsNativeInlineVmlPicture(image.VmlShapeNode())) &&
                         !GetNativeAncestorSdtRuns(occurrence).Any(control => IsNativePictureControl(control)) &&
                         occurrence.Ancestor(WordXml.W, "txbxContent") == paragraphElement.Ancestor(WordXml.W, "txbxContent")) {
                         NativeInlineObjectLine line = default;

@@ -12,13 +12,13 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A body text box with no wrapping floats at its anchor position and leaves the body text where it is.
     // A box that stays in the flow moves the paragraphs anchoring the others, so then every body box stays there.
-    // The flow also keeps a box placed from its column in a section with several columns, a box placed from a
-    // line that text before it can move, and boxes that must not overlap a peer.
+    // The flow also keeps a box placed from a line that text before it can move, and boxes that must not overlap a peer.
     [Theory]
     [InlineData("alone")]
     // A picture without wrapping in the same paragraph floats at its own position beside the box.
     [InlineData("pictureBeside")]
     [InlineData("wrappingPeer")]
+    // A position from the column is measured from the column of the paragraph.
     [InlineData("columnInColumns")]
     [InlineData("lineAfterText")]
     [InlineData("disallowedOverlapPeer")]
@@ -63,12 +63,13 @@ public partial class Word {
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
         // A peer box that wraps text floats as well, so only the remaining scenarios keep the box in the flow.
-        if (scenario is not ("alone" or "pictureBeside" or "wrappingPeer")) {
+        if (scenario is not ("alone" or "pictureBeside" or "wrappingPeer" or "columnInColumns")) {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }
         // The box text starts inside the box, past its 7.2pt left inset.
-        Assert.InRange(boxText.Left, 300D, 315D);
+        double origin = scenario == "columnInColumns" ? body.Left : 0D;
+        Assert.InRange(boxText.Left - origin, 300D, 315D);
         Assert.InRange(pageHeight - boxText.Top, 400D, 420D);
         // The next paragraph follows the body text directly, with no room taken by the box.
         Assert.InRange(body.Bottom - after.Bottom, 5D, 30D);

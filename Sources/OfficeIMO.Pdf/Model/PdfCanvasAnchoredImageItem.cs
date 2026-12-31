@@ -6,7 +6,7 @@ internal enum PdfImageTextWrapKind {
     TopAndBottom,
     /// <summary>Text follows the picture's wrap polygon on each line.</summary>
     Tight,
-    /// <summary>Lays out as Tight: each line clears the polygon's extent across that line.</summary>
+    /// <summary>Like Tight, but text also goes into the gaps that the polygon leaves on a line.</summary>
     Through
 }
 
@@ -64,7 +64,7 @@ internal sealed class PdfImageTextExclusion {
 /// </summary>
 internal readonly record struct PdfAnchoredImagePosition(
     double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false, bool FollowsLine = false,
-    PdfVerticalMarginAnchor? VerticalMargins = null);
+    PdfVerticalMarginAnchor? VerticalMargins = null, PdfTextColumnAnchor? Column = null);
 
 /// <summary>
 /// Carries one picture's local canvas paint and optional exclusion through shared layout.

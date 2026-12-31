@@ -127,22 +127,11 @@ public sealed class WordPdfRunningPictureWrapTests {
         Assert.Equal(sourceXml, SourceXml(document));
     }
 
-    [Theory]
-    [InlineData("missing-distance")]
-    [InlineData("child-distance")]
-    [InlineData("rotation")]
-    public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
+    [Fact]
+    public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization() {
         using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image);
         OfficeXmlNode anchorNode = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
-        switch (profile) {
-            case "missing-distance": WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor => anchor.DistanceFromLeft = null); break;
-            case "child-distance":
-                WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor =>
-                    anchor.GetFirstChild<DW.WrapSquare>()!.SetAttribute(new OpenXmlAttribute("distL", string.Empty, "0")));
-                break;
-            case "rotation": image.Rotation = 17; break;
-            default: throw new ArgumentOutOfRangeException(nameof(profile));
-        }
+        WordNodeXml.Edit<DW.Anchor>(document, anchorNode, UseFlatOutline);
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
@@ -161,22 +150,29 @@ public sealed class WordPdfRunningPictureWrapTests {
         // callback must not be its first observation or add another copy.
         Assert.Single(result.Warnings, item => item.Code == "native-anchored-image-wrap-approximated");
         Assert.Equal(sourceXml, SourceXml(document));
-        if (profile == "child-distance") {
-            // Reusing the caller's options creates a fresh operation report;
-            // source identity must not suppress this operation's warning.
-            PdfDocumentConversionResult repeated = document.ConvertToPdfWithEvidence(options);
-            PdfConversionWarning repeatedWarning = Assert.Single(repeated.Warnings,
-                item => item.Code == "native-anchored-image-wrap-approximated");
-            Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, repeatedWarning.LossKind);
-            Assert.ThrowsAny<OfficeConversionException>(() => repeated.ThrowIfLoss());
-            using var repeatedPdf = PdfPigDocument.Open(repeated.ToBytes());
-            var repeatedPage = Assert.Single(repeatedPdf.GetPages());
-            Assert.Single(repeatedPage.GetImages());
-            AssertFlowTokens(repeatedPage.GetWords());
-            Assert.Single(repeated.Warnings, item => item.Code == "native-anchored-image-wrap-approximated");
-            Assert.Single(result.Warnings, item => item.Code == "native-anchored-image-wrap-approximated");
-            Assert.Equal(sourceXml, SourceXml(document));
-        }
+        // Reusing the caller's options creates a fresh operation report;
+        // source identity must not suppress this operation's warning.
+        PdfDocumentConversionResult repeated = document.ConvertToPdfWithEvidence(options);
+        PdfConversionWarning repeatedWarning = Assert.Single(repeated.Warnings,
+            item => item.Code == "native-anchored-image-wrap-approximated");
+        Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, repeatedWarning.LossKind);
+        Assert.ThrowsAny<OfficeConversionException>(() => repeated.ThrowIfLoss());
+        using var repeatedPdf = PdfPigDocument.Open(repeated.ToBytes());
+        var repeatedPage = Assert.Single(repeatedPdf.GetPages());
+        Assert.Single(repeatedPage.GetImages());
+        AssertFlowTokens(repeatedPage.GetWords());
+        Assert.Single(repeated.Warnings, item => item.Code == "native-anchored-image-wrap-approximated");
+        Assert.Single(result.Warnings, item => item.Code == "native-anchored-image-wrap-approximated");
+        Assert.Equal(sourceXml, SourceXml(document));
+    }
+
+    /// <summary>Gives a square-wrapped picture an outline without an area, which text cannot wrap around.</summary>
+    internal static void UseFlatOutline(DW.Anchor anchor) {
+        DW.WrapSquare square = anchor.GetFirstChild<DW.WrapSquare>()!;
+        var polygon = new DW.WrapPolygon { Edited = false };
+        polygon.Append(new DW.StartPoint { X = 0L, Y = 0L }, new DW.LineTo { X = 21600L, Y = 21600L }, new DW.LineTo { X = 0L, Y = 0L });
+        square.InsertAfterSelf(new DW.WrapTight(polygon) { WrapText = DW.WrapTextValues.BothSides });
+        square.Remove();
     }
 
     [Fact]

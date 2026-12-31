@@ -39,8 +39,16 @@ internal static partial class PdfWriter {
             bool previousKeepsNext = content.PrefixKeepsNext;
             foreach (IPdfBlock block in content.Blocks) {
                 if (IsNonVisualFlowMarker(block)) continue;
+                double top = y;
                 List<ColumnBalanceUnit>? blockUnits = MeasureColumnBalanceUnits(block, scope, frameWidth);
                 if (blockUnits == null) return null;
+                if (scope.HasWrappedPictures) {
+                    y = top - blockUnits.Sum(unit => unit.SpacingBefore + unit.Height);
+                    if (y <= scope.ParentOptions.MarginBottom.ToPoints()) {
+                        y = scope.Top;
+                        RemoveColumnPictures(scope);
+                    }
+                }
                 if (scope.Options.HonorKeepWithNextWhenBalancing && previousKeepsNext && units.Count > 0 && blockUnits.Count > 0) {
                     units[units.Count - 1] = JoinColumnBalanceUnits(units[units.Count - 1], blockUnits[0]);
                     blockUnits.RemoveAt(0);
