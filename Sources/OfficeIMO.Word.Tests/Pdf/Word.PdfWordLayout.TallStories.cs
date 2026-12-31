@@ -1,5 +1,6 @@
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -43,6 +44,32 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.InRange(PageHeight - picture.Clip!.Y - picture.Clip.Height - Baseline(pdf, "BODY"), 10D, 20D);
+    }
+
+    // Nothing can follow on a later page, so keep rules do not apply to the part that shows.
+    [Fact]
+    public void SaveAsPdf_TallHeaderIsCutInsideContentThatKeepsTogether() {
+        string rows = string.Concat(Enumerable.Range(1, 60).Select(row => Row(Cell(200D, Line(Exact20, "H" + row)))));
+        using WordDocument document = Load(Line(Exact20, "BODY"), Table(200D, rows) + "<w:p/>");
+        using PdfPigDocument pdf = Export(document, new PdfCreateOptions { DefaultTableStyle = new PdfTableStyle { KeepTogether = true } });
+        Assert.Equal(1, pdf.NumberOfPages);
+        Assert.InRange(pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("H", StringComparison.Ordinal)), 14, 16);
+        Assert.InRange(Baseline(pdf, "BODY"), 1D, Baseline(pdf, "H14") - 15D);
+    }
+
+    // A row that has to stay whole is clipped where the header ends, with the rows above it in place.
+    [Theory]
+    [InlineData("<w:trPr><w:cantSplit/></w:trPr>", null)]
+    [InlineData("<w:trPr><w:trHeight w:val=\"16000\" w:hRule=\"exact\"/></w:trPr>", null)]
+    [InlineData("<w:trPr><w:trHeight w:val=\"16000\" w:hRule=\"exact\"/></w:trPr>", "<w:textDirection w:val=\"tbRl\"/>")]
+    [InlineData("<w:trPr><w:cantSplit/><w:trHeight w:val=\"16000\"/></w:trPr>", "<w:textDirection w:val=\"tbRl\"/>")]
+    public void SaveAsPdf_TallHeaderRowThatCannotSplitIsClippedAboveTheText(string row, string? cell) {
+        string tall = "<w:tr>" + row + Cell(200D, TallStory(cell != null ? 8 : row.Contains("exact", StringComparison.Ordinal) ? 30 : 60), cell) + "</w:tr>";
+        using WordDocument document = Load(Line(Exact20, "BODY"), Table(200D, Row(Cell(200D, Line(Exact20, "FIRST"))) + tall) + "<w:p/>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(1, pdf.NumberOfPages);
+        Assert.InRange(Baseline(pdf, "FIRST") - Baseline(pdf, "BODY"), PageHeight * 0.4D - 30D, PageHeight * 0.4D + 30D);
+        Assert.Contains(pdf.GetPage(1).Letters, letter => letter.Value == "H");
     }
 
     // One of these lines would fit whole, but not both.

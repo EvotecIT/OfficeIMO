@@ -82,6 +82,15 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (element.IsW("sdt")) {
+                if (state.IsShown && !IsNativeCheckBoxControl(element) && GetNativeSdtText(element) == null && CanProjectNativeInlineContentControl(element)) {
+                    // The control stores a value but no text for it.
+                    OfficeXmlNode run = element.WChild("sdtContent").ModelDescendants("r").First();
+                    if (IsNativeHiddenHeaderFooterRun(run, state.Paragraph)) return;
+                    string value = GetNativeContentControlDisplayValue(element);
+                    builder.Append(value);
+                    state.SerializedRuns?.Add((run, value, false, WordConverterNodes.CreateDetachedPreservedText(value, run), null));
+                    return;
+                }
                 foreach (OfficeXmlNode child in element.WChild("sdtContent").Elements()) {
                     AppendNativeHeaderFooterElementText(child, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
                 }

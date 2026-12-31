@@ -16,6 +16,7 @@ internal static partial class PdfWriter {
             internal double WholeHeight { get; set; }
             /// <summary>The height the story shows.</summary>
             internal double Height { get; set; }
+            internal bool IsLaidOutWhole { get; set; }
             internal bool IsCut { get; set; }
             internal bool HasNonFlowTablePaint { get; set; }
         }
@@ -24,6 +25,7 @@ internal static partial class PdfWriter {
         // On its own, one of them is cut about a line earlier.
         private const double WholeRunningContentShare = .8D;
 
+        // No later page can take what does not fit, so nothing is kept together here.
         private bool cutsRunningStory;
 
         /// <summary>Measures a header or footer. One that keeps its text projection loses its definition.</summary>
@@ -78,7 +80,14 @@ internal static partial class PdfWriter {
             double start = GetRunningStoryStart(source, layout, limit);
             var page = new LayoutResult.Page { Options = source, RunningContentContext = currentPage?.RunningContentContext };
             using LayoutContext story = CreateRunningStory(source, layout, start, page, Math.Max(0D, start - limit));
-            story.ProcessRunningBlocks(layout);
+            try {
+                story.ProcessRunningBlocks(layout);
+            } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException) {
+                // Some content, such as a row that may not split, has to fit its frame. It is laid out whole and clipped.
+                layout.IsLaidOutWhole = true;
+                layout.Height = limit;
+                return;
+            }
             // A first line or row that cannot be split, such as one with a tall picture, stays whole while there is room for it.
             double height = start - story.y;
             layout.Height = height <= Math.Max(limit, room) ? height : limit;
@@ -96,6 +105,8 @@ internal static partial class PdfWriter {
             layout.IsHeader ? source.PageHeight.ToPoints() - layout.Definition!.DistanceFromEdge : layout.Definition!.DistanceFromEdge + height;
 
         private LayoutContext CreateRunningStory(PdfCreateOptions source, RunningStoryLayout layout, double start, LayoutResult.Page page, double bottom) {
+            // A frame that reaches below the page has room for everything. What passes the story's height is clipped.
+            if (layout.IsLaidOutWhole) bottom = start - layout.WholeHeight - source.PageHeight.ToPoints();
             PdfCreateOptions frame = GetRunningFrameOptions(source, source.PageHeight.ToPoints() - start, bottom);
             var story = new LayoutContext(frame, cancellationToken: cancellationToken,
                 sharedPageContents: pageContents, isRunningContent: true,
