@@ -57,6 +57,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(extra, End("single") - End(style), 1);
     }
 
+    // The line of a top border and its space stand above an empty paragraph as they do above text, also in a header.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_TopBorderOfAnEmptyParagraphTakesRoom(bool header) {
+        double End(string borders) {
+            string story = Line(borders + Exact20, null) + Line(Exact20, "END");
+            using PdfPigDocument pdf = header ? Render(Paragraph("BODY", 240), story) : Render(Line(Exact20, "FIRST") + story);
+            return Baseline(pdf, "END");
+        }
+        Assert.Equal(7D, End(string.Empty) - End("<w:pBdr><w:top w:val=\"single\" w:sz=\"24\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>"), 0.1D);
+    }
+
     // Boxed paragraphs with different indents share one box when their first lines start at the same place.
     [Fact]
     public void SaveAsPdf_DifferentIndentsWithTheSameEdgeShareOneBox() {

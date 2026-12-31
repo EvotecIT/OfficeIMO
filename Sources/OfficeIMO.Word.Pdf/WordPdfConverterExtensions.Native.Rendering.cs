@@ -332,17 +332,7 @@ namespace OfficeIMO.Word.Pdf {
                 KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
-            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = CreateNativeTopBorderRuleStyle(paragraph, style);
-            PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
-            if (topBorderRuleStyle != null) {
-                paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
-                if (pdf is NativeSpacingCollapseFlow topCollapse)
-                    topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
-                NativeParagraphBorderSide top = GetNativeEffectiveParagraphBorders(paragraph).Top;
-                RenderNativeBorderRule(pdf, topBorderRuleStyle, top);
-                KeepNativeAnchorsAboveLeadingSpace(paragraphStyle,
-                    topBorderRuleStyle.SpacingBefore.ToPoints() + GetNativeBorderThickness(top) + topBorderRuleStyle.SpacingAfter.ToPoints());
-            }
+            PdfCore.PdfParagraphStyle paragraphStyle = RenderNativeParagraphTopBorder(pdf, paragraph, style);
             PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle);
             if (bottomBorderRuleStyle != null) {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
@@ -438,6 +428,8 @@ namespace OfficeIMO.Word.Pdf {
                 pdf.PanelParagraph(builder => builder.AddRuns(new[] { mark }), panelStyle, ResolveNativeParagraphAlign(paragraph), null, panelParagraphStyle);
                 return;
             }
+
+            style = RenderNativeParagraphTopBorder(pdf, paragraph, style);
 
             // Only a paragraph block can stay on the page of the paragraph after it, or hold a comment's balloon.
             if (style.KeepWithNext || CurrentNativeReviewMarkup?.HangsBalloonFromMark(paragraph.ParagraphNode) == true) {
