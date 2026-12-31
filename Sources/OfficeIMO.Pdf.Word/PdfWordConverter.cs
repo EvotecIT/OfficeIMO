@@ -119,7 +119,7 @@ namespace OfficeIMO.Pdf.Word {
 
                 WordParagraph? formRowParagraph = null;
                 double formRowY = 0D;
-                bool previousWasTable = false;
+                bool previousWasTable = false, headingGoesOn = false;
                 for (int itemIndex = 0; itemIndex < items.Count; itemIndex++) {
                     options.CancellationToken.ThrowIfCancellationRequested();
                     ImportItem item = items[itemIndex];
@@ -193,7 +193,10 @@ namespace OfficeIMO.Pdf.Word {
                         // The document's default lines are looser and would push the end of a full page onto a page of its own.
                         if (singleSpaced) emittedParagraph.LineSpacing = OfficeLineSpacing.Multiple(1D);
                         if (!options.PreserveCompactSourceSpacing && item.Lines.Count > 0) {
-                            ApplySourceSpacingAfter(emittedParagraph, item, itemIndex + 1 < items.Count ? items[itemIndex + 1] : null);
+                            ImportItem? next = itemIndex + 1 < items.Count ? items[itemIndex + 1] : null;
+                            // The lines of a title can be headings of their own; the space above a heading would pull them apart.
+                            if (headingGoesOn) emittedParagraph.SpacingBefore = OfficeLength.Zero;
+                            headingGoesOn = ApplySourceSpacingAfter(emittedParagraph, item, next) && item.Kind == ImportItemKind.Heading && next!.Kind == ImportItemKind.Heading;
                         }
                     }
                     if (startsColumn && emittedParagraph != null) BreakColumnBefore(emittedParagraph);
@@ -505,10 +508,12 @@ namespace OfficeIMO.Pdf.Word {
             HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks) {
             var result = new Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation>();
             if (!options.EmbedsImages) return result;
+            PdfCore.PdfImagePlacement[]? pictures = null;
             foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
                 if (consumedLinks.Contains(link) || !TryResolveWordLinkTarget(link, options, navigation, out _) ||
                     GetCoveredText(page.TextBlocks, link).Length > 0) continue;
-                PdfCore.PdfImagePlacement[] pictures = page.Images
+                // The same for every link, so found once; many pages have no link that needs it.
+                pictures ??= page.Images
                     .SelectMany(image => image.Placements.Where(placement => ShouldQueueImage(page, image, placement, options)))
                     .OrderBy(static placement => placement.Width * placement.Height).ToArray();
                 PdfCore.PdfImagePlacement? picture =

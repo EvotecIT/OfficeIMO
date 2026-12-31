@@ -43,9 +43,10 @@ internal sealed class PdfLineBreakWords {
         var words = new PdfLineBreakWords();
         bool continues = false;
         ForEachLine(pages, budget, (line, next) => {
-            bool divided = next is not null && TryGetBreak(line, next, out _, out _);
-            words.Add(line, continues, divided);
-            continues = divided;
+            // The piece before a hyphen at the end of a line isn't a word by itself, whatever follows the line.
+            string end = line.TrimEnd();
+            words.Add(line, continues, divided: end.Length > 1 && IsHyphen(end[end.Length - 1]) && IsWordCharacter(end[end.Length - 2]));
+            continues = next is not null && TryGetBreak(line, next, out _, out _);
         });
         int divides = 0, keeps = 0;
         foreach ((string before, string after) in breaks) {

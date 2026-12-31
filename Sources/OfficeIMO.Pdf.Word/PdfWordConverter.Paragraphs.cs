@@ -100,12 +100,14 @@ namespace OfficeIMO.Pdf.Word {
 
         /// <summary>
         /// Keeps paragraphs as close together as the source has them where that is closer than the space a Word paragraph
-        /// has by default.
+        /// has by default. Returns whether they are.
         /// </summary>
-        private static void ApplySourceSpacingAfter(WordParagraph paragraph, ImportItem item, ImportItem? next) {
-            if (item.Bounds is not ItemBounds bounds || next?.Bounds is not ItemBounds below || below.Top < bounds.Top || below.Left >= bounds.Right || below.Right <= bounds.Left) return;
+        private static bool ApplySourceSpacingAfter(WordParagraph paragraph, ImportItem item, ImportItem? next) {
+            if (item.Bounds is not ItemBounds bounds || next?.Bounds is not ItemBounds below || below.Top < bounds.Top || below.Left >= bounds.Right || below.Right <= bounds.Left) return false;
             double gap = Math.Round(Math.Max(0D, below.Top - bounds.Bottom) * 2D) / 2D;
-            if (gap < 6D) paragraph.SpacingAfter = OfficeLength.Points(gap);
+            if (gap >= 6D) return false;
+            paragraph.SpacingAfter = OfficeLength.Points(gap);
+            return true;
         }
     }
 }

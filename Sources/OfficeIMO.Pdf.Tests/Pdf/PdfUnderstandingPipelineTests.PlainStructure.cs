@@ -30,6 +30,17 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains(expected, ReadWordBody(word));
     }
 
+    [Fact]
+    public void PieceOfAWordAtTheEndOfAPageIsNoWord() {
+        string page = string.Concat(new[] { "informa-|tion", "allow-|ance", "depend-|ent" }.Select((word, index) =>
+                Text(72, 700 - index * 60, 14, "The " + word.Replace("-|", string.Empty) + " is here", "and more " + word.Split('|')[0], word.Split('|')[1] + " follows"))) +
+            Text(72, 480, 14, "You show an incor-", "rect number in the form") + Text(72, 400, 14, "Another line ends in incor-");
+
+        using OfficeIMO.Word.WordDocument word = ReadPlain(page, Text(72, 700, 14, "rect is how this page goes on")).ConvertToWordWithEvidence().Value;
+
+        Assert.Contains("You show an incorrect number", ReadWordBody(word));
+    }
+
     [Theory]
     [InlineData("The agency reported these results in", "2019. The next survey follows in spring")]
     [InlineData("This rule applies to every member (article", "4), which also names the exceptions")]

@@ -172,6 +172,28 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void TitleOnTwoLinesStaysTogether() {
+        // Tags can make a title and its subtitle headings of their own.
+        string content = "/H1 << /MCID 0 >> BDC " + Line(50, 720, "The Garden Handbook", 40) + "EMC\n/H2 << /MCID 1 >> BDC " + Line(50, 676, "for Beginners", 40) + "EMC\n";
+        byte[] pdf = BuildClassicPdf(
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R /StructParents 0 >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "endstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /StructTreeRoot /K [7 0 R 8 0 R] /ParentTree 9 0 R /ParentTreeNextKey 1 >>",
+            "<< /Type /StructElem /S /H1 /P 6 0 R /Pg 3 0 R /K 0 >>",
+            "<< /Type /StructElem /S /H2 /P 6 0 R /Pg 3 0 R /K 1 >>",
+            "<< /Nums [0 [7 0 R 8 0 R]] >>");
+
+        using WordprocessingDocument word = ToWordPackage(pdf);
+
+        Paragraph second = Assert.Single(word.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), static paragraph => paragraph.InnerText == "for Beginners");
+        Assert.StartsWith("Heading", second.ParagraphProperties!.ParagraphStyleId!.Val!.Value);
+        Assert.Equal("0", second.ParagraphProperties.SpacingBetweenLines!.Before!.Value);
+    }
+
+    [Fact]
     public void LetterBulletsBecomeNestedItems() {
         string page = Line(50, 720, "The garden has these rules:") +
             Line(60, 700, "\\267") + Line(75, 700, "Keep to the paths") +
