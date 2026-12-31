@@ -230,6 +230,15 @@ plugin and the MCP Registry entry. This can take an hour; if it fails, it opens 
 issue with the command that runs it again. See
 [Agent plugin distribution](officeimo.agent-distribution.md#release-contract).
 
+The stand-alone `officeimo` programs are published by PowerForge from
+`Build/Tool/powerforge.native.json`. After the libraries, the release computer
+builds and signs the Windows programs with `Build/Tool/Publish-NativeTool.ps1` and adds
+them to the release. The `Native command line` workflow then builds the Linux programs,
+tries all four on their own platforms and adds the Linux ones, with the checksums last.
+If either part fails, run `./Build/Tool/Publish-NativeTool.ps1 -Tag OfficeIMO-v<version>`
+again. `./Build/Tool/Publish-NativeTool.ps1 -SkipSigning -Runtime win-x64` builds and tries
+an unsigned archive locally and publishes nothing.
+
 Before building, Publish validates the change files in `Build/Changes`. After
 the publisher reports the published GitHub release, it folds the unreleased
 changes into `Build/Changes/<version>.json` for the version the publisher

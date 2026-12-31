@@ -17,6 +17,8 @@ Rules:
     entry it compiles. Data licenses go in the notices, not in the expression: nuget.org only
     accepts OSI- or FSF-approved identifiers, so data terms such as APAFML or CC-BY-SA-3.0
     cannot be expressed there, and listing only some of them would be misleading.
+  * Build/Tool/Tool.Licenses.props lists the notices and license texts of every project inside
+    the stand-alone officeimo program.
   * Source files that say they were adapted, ported or vendored from elsewhere, carry a
     third-party copyright, or cite Unicode data, belong to an entry. So does any license or
     notice text file inside a packaged project.
@@ -38,6 +40,8 @@ from pathlib import Path, PurePosixPath
 MANIFEST = "Build/third-party-material.json"
 SHARED_SOURCE = "Sources/OfficeIMO.SharedSource"
 ALL_PACKAGES = "*"
+TOOL_PROJECT = "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj"
+TOOL_LICENSES = "Build/Tool/Tool.Licenses.props"
 
 MARKER = re.compile(
     r"\b(adapted|vendored|ported|translated) from\b"
@@ -166,6 +170,46 @@ def packed_items(root: Path, project_file: PurePosixPath, properties: dict[str, 
     return packed
 
 
+def referenced_projects(root: Path, project_file: Path, seen: set[Path] | None = None) -> set[str]:
+    """Names of a project and everything it references, directly or not."""
+    seen = set() if seen is None else seen
+    project_file = project_file.resolve()
+    if project_file in seen or not project_file.is_file():
+        return {path.stem for path in seen}
+    seen.add(project_file)
+    for include in re.findall(r'<ProjectReference\s+Include="([^"]+)"', read_text(project_file)):
+        referenced_projects(root, project_file.parent / include.replace("\\", "/"), seen)
+    return {path.stem for path in seen}
+
+
+def check_tool_licenses(root: Path, manifest: dict, report: Report) -> None:
+    """The stand-alone program contains its projects' data, so it ships their notices like the packages do."""
+    listed = root / TOOL_LICENSES
+    if not listed.is_file():
+        return
+    links = {
+        element.get("Include", "").replace("$(MSBuildThisFileDirectory)../../", ""): element.get("Link", "")
+        for element in ET.parse(listed).iter("ToolLicense")
+    }
+    for source in links:
+        if not (root / source).is_file():
+            report.error(f"{TOOL_LICENSES}: '{source}' does not exist.")
+    names = referenced_projects(root, root / TOOL_PROJECT)
+    expected: dict[str, str] = {}
+    for entry in manifest.get("entries", []):
+        name = entry.get("project")
+        if name not in names or entry.get("noticeOmitted"):
+            continue
+        notice = manifest.get("notices", {}).get(name)
+        if notice:
+            expected[notice["path"]] = f"licenses/{name}/{notice['packagePath']}"
+        for source, target in entry.get("licenseFiles", {}).items():
+            expected[source] = f"licenses/{name}/{target or PurePosixPath(source).name}"
+    for source, link in expected.items():
+        if links.get(source) != link:
+            report.error(f"{TOOL_LICENSES}: does not list '{source}' as '{link}'.")
+
+
 def entry_projects(entry: dict, projects: dict[str, Project]) -> list[Project]:
     if entry.get("project") == ALL_PACKAGES:
         return list(projects.values())
@@ -288,6 +332,8 @@ def check_source(root: Path) -> Report:
                 f"(missing: {missing}; without third-party code behind it: {extra}). "
                 "Data licenses belong in the notices, not in the expression."
             )
+
+    check_tool_licenses(root, manifest, report)
 
     scanned_roots = [project.directory.as_posix() + "/" for project in projects.values()] + [SHARED_SOURCE + "/"]
     notices_paths = {notice["path"] for notice in notices.values()}
