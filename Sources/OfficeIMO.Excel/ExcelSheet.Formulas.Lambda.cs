@@ -177,11 +177,12 @@ namespace OfficeIMO.Excel {
                 if (string.IsNullOrWhiteSpace(tokens[index])) inputs[index] = FormulaLexicalValue.Omitted;
                 else if (!TryEvaluateLexicalBinding(tokens[index], depth, out inputs[index])) return false;
             }
-            return TryInvokeLambda(lambda, inputs, arrayContext, out value);
+            return TryInvokeLambda(lambda, inputs, arrayContext, out value, lambda.Mode);
         }
 
+        /// <remarks>A call in the formula keeps the mode of the lambda. MAP, BYROW, GROUPBY and the like hand over whole rows and arrays.</remarks>
         private bool TryInvokeLambda(FormulaLambda lambda, IReadOnlyList<FormulaLexicalValue> inputs, bool arrayContext,
-            out FormulaLexicalValue value) {
+            out FormulaLexicalValue value, FormulaArrayMode mode = FormulaArrayMode.ArrayFormula) {
             value = default;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
             if (guard.RemainingLambdaInvocations-- <= 0) return false;
@@ -200,7 +201,7 @@ namespace OfficeIMO.Excel {
             sheet._scalarFormulaEvaluationDepth = 0;
             sheet._formulaEvaluationGuardState = guard;
             guard.LambdaDepth++;
-            using var arrayFormula = new FormulaArrayModeScope(lambda.Mode);
+            using var arrayFormula = new FormulaArrayModeScope(mode);
             try {
                 return sheet.TryEvaluateLambdaResult(lambda.Calculation, arrayContext, 0, out value);
             } finally {

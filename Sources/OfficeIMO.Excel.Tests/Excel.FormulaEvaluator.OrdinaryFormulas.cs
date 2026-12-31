@@ -163,6 +163,9 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("ROWS({#N/A})", "1")]
     [InlineData("DAYS(1,-1)", "#NUM!")]
     [InlineData("SUM(BYROW(A1:A5,LAMBDA(r,SUM(r)*2)))", "30")]
+    [InlineData("SUM(BYROW({1,10;2,20},LAMBDA(item,SUM(item*2))))", "66")]
+    [InlineData("LET(f,LAMBDA(item,SUM(item*2)),SUM(BYROW({1,10;2,20},f)))", "66")]
+    [InlineData("SUM(LET(f,LAMBDA(item,item*2),f(A1:A5)))", "2")]
     [InlineData("SUM(FILTER(A1:A5,C1:C5=\"apple\"))", "9")]
     public void Array_expressions_feed_scalar_functions(string formula, string expected) {
         using ExcelDocument document = CreateElements(out ExcelSheet sheet);
