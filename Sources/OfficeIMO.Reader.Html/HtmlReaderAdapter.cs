@@ -124,6 +124,7 @@ internal static partial class HtmlReaderAdapter {
                 Location = location,
                 Text = part.Text,
                 Markdown = part.Text,
+                ContinuesPreviousChunk = part.Continues,
                 Tables = tables.Count > 0 ? tables : null,
                 Warnings = part.Warnings
             }, effective.ComputeHashes);
@@ -182,15 +183,17 @@ internal static partial class HtmlReaderAdapter {
         void FlushCurrent(bool insideLine = false) {
             if (currentText.Length == 0) return;
 
-            var text = currentText.ToString().TrimEnd();
+            var text = insideLine ? currentText.ToString() : currentText.ToString().TrimEnd();
             if (text.Length > 0) {
                 parts.Add(new MarkdownPart(
                     text,
                     currentStartLine,
                     currentHeadingPath,
                     currentHierarchyHeadingPath,
-                    currentWarnings.Count == 0 ? null : currentWarnings.ToArray()));
+                    currentWarnings.Count == 0 ? null : currentWarnings.ToArray(),
+                    continues));
             }
+            continues = insideLine;
 
             currentText.Clear();
             currentWarnings.Clear();
@@ -237,13 +240,13 @@ internal static partial class HtmlReaderAdapter {
                         currentHierarchyHeadingPath = chunkByHeadings ? BuildHierarchyHeadingPath(headingStack) : null;
                     }
 
-                    int take = Math.Min(maxChars, line.Length - segmentIndex);
+                    int take = DocumentReaderEngine.GetAdapterCutLength(line, segmentIndex, maxChars);
                     currentText.Append(line, segmentIndex, take);
                     segmentIndex += take;
                     AddSplitWarning(currentWarnings);
 
                     if (segmentIndex < line.Length) {
-                        FlushCurrent();
+                        FlushCurrent(insideLine: true);
                     }
                 }
 
@@ -385,12 +388,13 @@ internal static partial class HtmlReaderAdapter {
     }
 
     private sealed class MarkdownPart {
-        public MarkdownPart(string text, int startLine, string? headingPath, string? hierarchyHeadingPath, IReadOnlyList<string>? warnings) {
+        public MarkdownPart(string text, int startLine, string? headingPath, string? hierarchyHeadingPath, IReadOnlyList<string>? warnings, bool continues) {
             Text = text;
             StartLine = startLine;
             HeadingPath = headingPath;
             HierarchyHeadingPath = hierarchyHeadingPath;
             Warnings = warnings;
+            Continues = continues;
         }
 
         public string Text { get; }
@@ -398,5 +402,7 @@ internal static partial class HtmlReaderAdapter {
         public string? HeadingPath { get; }
         public string? HierarchyHeadingPath { get; }
         public IReadOnlyList<string>? Warnings { get; }
+        /// <summary>Whether the previous part was cut inside a line and this one goes on with it.</summary>
+        public bool Continues { get; }
     }
 }

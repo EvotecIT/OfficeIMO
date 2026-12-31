@@ -201,7 +201,7 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
+    internal static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
         return JoinChunkMarkdown(
             chunks,
             static (chunk, _) => chunk.ContinuesPreviousChunk && chunk.Markdown == string.Empty
@@ -483,7 +483,7 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("unsupported")) {
             code = "unsupported-content";
             category = OfficeDocumentDiagnosticCategory.Content;
-        } else if (lower.Contains("truncat") || lower.Contains("split due to maxchars")) {
+        } else if (lower.Contains("truncat")) {
             code = "content-truncated";
             category = OfficeDocumentDiagnosticCategory.Content;
         } else if (IsLosslessSplit(lower)) {

@@ -47,7 +47,7 @@ internal static class LatexReaderChunkBuilder {
                         HeadingPath = headingStack.Count == 0 ? null : string.Join(" > ", headingStack.Select(static item => item.Title)),
                         SourceBlockKind = block.Kind, BlockAnchor = "latex-block-" + sourceIndex
                     },
-                    Text = parts[partIndex].Text, Markdown = parts.Count == 1 ? markdown : parts[partIndex].Markdown,
+                    Text = parts[partIndex].Text, Markdown = parts.Count == 1 ? markdown : parts[partIndex].Markdown, ContinuesPreviousChunk = parts[partIndex].Continues,
                     Diagnostics = new ReaderChunkDiagnostics { SourceKind = "latex" },
                     Warnings = partIndex == 0 ? firstWarnings : warnings
                 };
@@ -65,7 +65,7 @@ internal static class LatexReaderChunkBuilder {
                     Id = parts.Count == 1 ? "latex-metadata" : "latex-metadata-part-" + (index + 1), Kind = ReaderInputKind.Latex,
                     Location = new ReaderLocation { Path = sourceName, BlockIndex = index, SourceBlockIndex = 0,
                         StartLine = 1, EndLine = projection.Document.Source.LineCount, SourceBlockKind = "metadata", BlockAnchor = "latex-metadata" },
-                    Text = parts[index].Text, Markdown = parts.Count == 1 ? metadataMarkdown : parts[index].Markdown,
+                    Text = parts[index].Text, Markdown = parts.Count == 1 ? metadataMarkdown : parts[index].Markdown, ContinuesPreviousChunk = parts[index].Continues,
                     Diagnostics = new ReaderChunkDiagnostics { SourceKind = "latex" },
                     Warnings = index == 0 ? firstWarnings : splitWarnings
                 };
@@ -100,7 +100,7 @@ internal static class LatexReaderChunkBuilder {
                     Path = sourceName, BlockIndex = index, SourceBlockIndex = 0, StartLine = 1,
                     EndLine = projection.Document.Source.LineCount, SourceBlockKind = "document", BlockAnchor = "latex-document"
                 },
-                Text = parts[index].Text, Markdown = parts.Count == 1 ? markdown : parts[index].Markdown,
+                Text = parts[index].Text, Markdown = parts.Count == 1 ? markdown : parts[index].Markdown, ContinuesPreviousChunk = parts[index].Continues,
                 Diagnostics = new ReaderChunkDiagnostics { SourceKind = "latex" },
                 Warnings = index == 0 ? firstWarnings : splitWarnings
             };

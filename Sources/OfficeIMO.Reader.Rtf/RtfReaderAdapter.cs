@@ -121,6 +121,7 @@ internal static partial class RtfReaderAdapter {
                     },
                     Text = parts[partIndex].Text,
                     Markdown = markdown,
+                    ContinuesPreviousChunk = partIndex > 0,
                     Tables = partIndex == 0 ? block.Tables : null,
                     Visuals = partIndex == 0 ? block.Visuals : null,
                     Diagnostics = BuildDiagnostics(block, documentLinkCount, documentFormFieldCount),

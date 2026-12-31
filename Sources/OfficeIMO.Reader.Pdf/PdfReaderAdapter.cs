@@ -710,9 +710,8 @@ internal static partial class PdfReaderAdapter {
         var parts = new List<TextPart>();
         int index = 0;
         while (index < text.Length) {
-            int remaining = text.Length - index;
-            int take = Math.Min(maxChars, remaining);
-            if (take < remaining) {
+            int take = DocumentReaderEngine.GetAdapterCutLength(text, index, maxChars);
+            if (take < text.Length - index) {
                 int splitAt = FindSplit(text, index, take);
                 if (splitAt > index) {
                     take = splitAt - index;
@@ -769,8 +768,8 @@ internal static partial class PdfReaderAdapter {
                         + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture)
                         + "-table-" + table.TableIndex.ToString(CultureInfo.InvariantCulture)
                 },
-                GeneratedColumns = ReaderTable.FindGeneratedColumns(data.Columns, column => !string.IsNullOrWhiteSpace(data.Columns[column])),
                 Columns = data.Columns,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(data.Columns, column => !string.IsNullOrWhiteSpace(data.Columns[column])),
                 ColumnProfiles = BuildColumnProfiles(data),
                 Diagnostics = BuildTableDiagnostics(data.Diagnostics),
                 Rows = data.Rows,
