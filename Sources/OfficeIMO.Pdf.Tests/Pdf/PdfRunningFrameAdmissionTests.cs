@@ -536,7 +536,7 @@ public sealed class PdfRunningFrameAdmissionTests {
     public void HeaderTableWithThePageStyleKeepsItsHeaderRows() {
         var options = new PdfCreateOptions {
             MaximumRunningContentShare = .5D,
-            DefaultTableStyle = new PdfTableStyle { HeaderRowCount = 2, MinRowHeight = OfficeLength.Points(250D) }
+            DefaultTableStyle = new PdfTableStyle { HeaderRowCount = 2, MinRowHeight = OfficeLength.Points(180D) }
         };
         PdfDocument document = PdfDocument.Create(options).Header(story => story.Content(content =>
             content.Table(new[] { new[] { "ONE" }, new[] { "TWO" }, new[] { "THREE" } }), OfficeLength.Points(20D)));

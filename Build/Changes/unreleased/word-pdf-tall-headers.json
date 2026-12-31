@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "PDF files and page images of Word documents cut headers and footers that take too much of the page where Word cuts them, also inside a tall row or picture, so they no longer cover the text or each other. Check boxes, date pickers and lists in headers and footers stand in their line of text and are editable form fields, one for all pages."
+}

@@ -96,22 +96,18 @@ internal static partial class PdfWriter {
             IReadOnlyList<IPdfBlock>? headerBlocks = header == null ? null : MaterializeRunningContent(header, context);
             IReadOnlyList<IPdfBlock>? footerBlocks = footer == null ? null : MaterializeRunningContent(footer, context);
             bool usesPageContext = header?.UsesPageContext == true || footer?.UsesPageContext == true;
-            bool headerHasNonFlowTablePaint = false, footerHasNonFlowTablePaint = false;
-            double? measuredHeader = header == null ? 0D : MeasureRunningContent(source, header, ref headerBlocks!, true, out headerHasNonFlowTablePaint);
-            double? measuredFooter = footer == null ? 0D : MeasureRunningContent(source, footer, ref footerBlocks!, false, out footerHasNonFlowTablePaint);
-            bool fallbackHeader = !measuredHeader.HasValue;
-            bool fallbackFooter = !measuredFooter.HasValue;
+            RunningStoryLayout headerLayout = MeasureRunningStory(source, header, headerBlocks, isHeader: true);
+            RunningStoryLayout footerLayout = MeasureRunningStory(source, footer, footerBlocks, isHeader: false);
+            bool fallbackHeader = header != null && headerLayout.Definition == null;
+            bool fallbackFooter = footer != null && footerLayout.Definition == null;
             if (fallbackHeader) header = null;
             if (fallbackFooter) footer = null;
-            double headerHeight = measuredHeader ?? 0D;
-            double footerHeight = measuredFooter ?? 0D;
-            double top = GetRunningContentExclusion(header, headerHeight, source.MarginTop.ToPoints());
-            double bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
             // Imported stories take the room they need. The body keeps at least its next line, beyond the bottom margin or
             // over the footer when need be.
-            double line = MeasureRunningContentLineReserve(source, headerHeight, footerHeight, top, bottom);
+            (double top, double bottom, double line) = PlaceRunningStories(source, headerLayout, footerLayout);
+            double footerEdge = bottom;
             void LeaveRoomForLine() {
-                bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
+                bottom = footerEdge;
                 if (line > 0D) bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
             }
             LeaveRoomForLine();
@@ -136,7 +132,6 @@ internal static partial class PdfWriter {
                     source.PageHeight.ToPoints() - top - bottom + .001D < firstBodyHeight) {
                     fallbackHeader = true;
                     header = null;
-                    headerHeight = 0D;
                     top = source.MarginTop.ToPoints();
                     LeaveRoomForLine();
                 }
@@ -148,13 +143,11 @@ internal static partial class PdfWriter {
                 if (header?.AllowTextFallback == true) {
                     fallbackHeader = true;
                     header = null;
-                    headerHeight = 0D;
                     top = source.MarginTop.ToPoints();
                 }
                 if (footer?.AllowTextFallback == true) {
                     fallbackFooter = true;
                     footer = null;
-                    footerHeight = 0D;
                     bottom = source.MarginBottom.ToPoints();
                 }
             }
@@ -182,12 +175,10 @@ internal static partial class PdfWriter {
             currentPage.HasDynamicRunningContent = usesPageContext;
             yStart = source.PageHeight.ToPoints() - top;
             y = yStart;
-            if (header != null && (headerHeight > 0D || headerHasNonFlowTablePaint || HasSkippedOccurrence(headerBlocks!)))
-                RenderRunningContent(source, headerBlocks!, source.PageHeight.ToPoints() - header.DistanceFromEdge, headerHeight,
-                    isHeader: true, headerHasNonFlowTablePaint);
-            if (footer != null && (footerHeight > 0D || footerHasNonFlowTablePaint || HasSkippedOccurrence(footerBlocks!)))
-                RenderRunningContent(source, footerBlocks!, footer.DistanceFromEdge + footerHeight, footerHeight,
-                    isHeader: false, footerHasNonFlowTablePaint);
+            if (header != null && (headerLayout.Height > 0D || headerLayout.HasNonFlowTablePaint || HasSkippedOccurrence(headerBlocks!)))
+                RenderRunningContent(source, headerLayout);
+            if (footer != null && (footerLayout.Height > 0D || footerLayout.HasNonFlowTablePaint || HasSkippedOccurrence(footerBlocks!)))
+                RenderRunningContent(source, footerLayout);
 
         }
 
@@ -272,53 +263,7 @@ internal static partial class PdfWriter {
                 : Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom, runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
         }
 
-        /// <summary>Measures a header or footer. What an imported one holds beyond its share of the page is left out of its blocks.</summary>
-        private double? MeasureRunningContent(PdfCreateOptions source, PdfRunningContent definition, ref IReadOnlyList<IPdfBlock> blocks,
-            bool isHeader, out bool hasNonFlowTablePaint, double? measurementWidth = null) {
-            double? height = MeasureWholeRunningContent(source, definition, blocks, isHeader, out hasNonFlowTablePaint, measurementWidth);
-            if (source.MaximumRunningContentShare is not { } share || height == null) return height;
-            double page = source.PageHeight.ToPoints();
-            double most = page - definition.DistanceFromEdge - source.DefaultFontSize.ToPoints() * RunningContentLineRoom;
-            double limit = Math.Max(0D, Math.Min(most, page * share));
-            if (height <= limit + .001D) return height;
-            // Content for which even the page has no room is cut to half of it.
-            limit = Math.Min(limit, page / 2D);
-            List<IPdfBlock> all = ExpandTransparentMeasurementBlocks(blocks).ToList();
-            double Measure(IReadOnlyList<IPdfBlock> part) =>
-                MeasureWholeRunningContent(source, definition, part, isHeader, out _, measurementWidth) ?? double.PositiveInfinity;
-            int count = LargestFitting(all.Count - 1, limit, kept => all.Take(kept).ToList());
-            blocks = all.Take(count).ToList();
-            var framed = all[count] as ContainerBlock;
-            if ((framed == null ? all[count] as TableBlock : framed.FramedTable) is { } table) {
-                PdfTableStyle style = table.GetLayoutStyle(source);
-                IReadOnlyList<IPdfBlock> WithRows(int rows) {
-                    if (rows == table.Rows.Count) return all.Take(count + 1).ToList();
-                    var part = new TableBlock(table.Cells.Take(rows).Select(row => row.ToArray()), table.Alignment,
-                        DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(0, rows).ToArray()));
-                    return all.Take(count).Append(framed == null ? part : new ContainerBlock(part)).ToList();
-                }
-                // The first row of a table stays, however tall it is, and so does a table that cannot end after any row.
-                int first = style.FooterRowCount > 0 || table.Cells.Any(row => row.Any(cell => cell.RowSpan > 1))
-                    ? table.Rows.Count : Math.Max(1, style.HeaderRowCount);
-                int kept = Math.Max(first, LargestFitting(table.Rows.Count, limit, rows => WithRows(Math.Max(first, rows))));
-                if (Measure(WithRows(kept)) <= most) blocks = WithRows(kept);
-            }
-            // A paragraph too tall for the page keeps its text projection.
-            if (blocks.Count == 0 && definition.AllowTextFallback) return null;
-            return MeasureWholeRunningContent(source, definition, blocks, isHeader, out hasNonFlowTablePaint, measurementWidth);
-
-            int LargestFitting(int last, double room, Func<int, IReadOnlyList<IPdfBlock>> take) {
-                int fits = 0;
-                while (fits < last) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    int middle = (fits + last + 1) / 2;
-                    if (Measure(take(middle)) <= room + .001D) fits = middle; else last = middle - 1;
-                }
-                return fits;
-            }
-        }
-
-        private double? MeasureWholeRunningContent(PdfCreateOptions source, PdfRunningContent definition, IReadOnlyList<IPdfBlock> blocks,
+        private double? MeasureRunningContent(PdfCreateOptions source, PdfRunningContent definition, IReadOnlyList<IPdfBlock> blocks,
             bool isHeader, out bool hasNonFlowTablePaint, double? measurementWidth) {
             hasNonFlowTablePaint = false;
             if (blocks.Count == 0) return 0D;
@@ -382,44 +327,41 @@ internal static partial class PdfWriter {
             return height;
         }
 
-        private void RenderRunningContent(PdfCreateOptions source, IReadOnlyList<IPdfBlock> blocks, double start, double height,
-            bool isHeader, bool hasNonFlowTablePaint) {
+        private void RenderRunningContent(PdfCreateOptions source, RunningStoryLayout layout) {
+            double start = GetRunningStoryStart(source, layout, layout.Height), height = layout.Height;
             // Match the existing continuation tolerance: exact sums can differ by a
             // floating-point ulp when the final paragraph is tested for available room.
             // Overlay tables paint below the unchanged flow cursor. Let that
             // paint use the physical page while the final y check still enforces
             // the measured flow reservation. Ordinary stories keep their frame.
-            PdfCreateOptions frame = GetRunningFrameOptions(source, source.PageHeight.ToPoints() - start,
-                hasNonFlowTablePaint ? 0D : Math.Max(0D, start - height - .001D));
-            using var story = new LayoutContext(frame, cancellationToken: cancellationToken,
-                sharedPageContents: pageContents, isRunningContent: true,
-                drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictureAnchors, svgForms: svgForms);
-            story.currentPage = currentPage;
-            story.rendersRunningContent = true;
-            story.width = width;
-            story.yStart = start;
-            story.y = start;
-            story.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
-            story.currentVisiblePageNumber = currentVisiblePageNumber;
-            story.currentPageGroupId = currentPageGroupId;
-            story.firstOccurrences = firstOccurrences;
-            story.flowOccurrence = PicturePage;
-            int firstImage = currentPage!.Images.Count;
-            story.ProcessBlocks(blocks);
+            using LayoutContext story = CreateRunningStory(source, layout, start, currentPage!,
+                layout.HasNonFlowTablePaint && !layout.IsCut ? 0D : Math.Max(0D, start - height - .001D));
+            int firstImage = currentPage!.Images.Count, firstField = currentPage.FormFields.Count, firstAnnotation = currentPage.Annotations.Count;
+            story.ProcessRunningBlocks(layout);
             // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
-            if (height <= 0D && !hasNonFlowTablePaint) return;
+            if (height <= 0D && !layout.HasNonFlowTablePaint) return;
+            if (layout.IsCut) ReportCutRunningStory(source, layout);
             // Adds the pictures of table shadows, which are shared and counted like any other.
             story.ApplyDeferredTextLayers();
+            double clipBottom = 0D;
+            if (layout.IsCut && story.y < start - height - .01D) {
+                // A single line or row is taller than the room. Only the part inside the story's frame shows.
+                clipBottom = start - height;
+                var clip = new TableCellContentFrame(0D, source.PageHeight.ToPoints(), source.PageWidth.ToPoints(), source.PageHeight.ToPoints() - clipBottom);
+                story.CutImagesAndFields(clip, firstImage, firstField);
+                ClipLinkAnnotations(currentPage.Annotations, firstAnnotation, 0D, clipBottom, clip.Width, clip.Height);
+            }
             for (int index = firstImage; index < currentPage.Images.Count; index++)
                 runningAssets.Share(currentPage.Images[index], cancellationToken);
-            if (story.y < start - height - .001D)
+            if (!layout.IsCut && story.y < start - height - .001D)
                 throw new InvalidOperationException("Running PDF content exceeded its measured frame.");
             usedBold |= story.usedBold;
             usedItalic |= story.usedItalic;
             usedBoldItalic |= story.usedBoldItalic;
-            sb.Append("q\n0 0 ").Append(source.PageWidth.ToPoints().ToString("0.###", CultureInfo.InvariantCulture)).Append(' ')
-                .Append(source.PageHeight.ToPoints().ToString("0.###", CultureInfo.InvariantCulture)).Append(" re W n\n")
-                .Append("/Artifact << /Type /Pagination /Subtype /").Append(isHeader ? "Header" : "Footer")
+            sb.Append("q\n0 ").Append(clipBottom.ToString("0.###", CultureInfo.InvariantCulture)).Append(' ')
+                .Append(source.PageWidth.ToPoints().ToString("0.###", CultureInfo.InvariantCulture)).Append(' ')
+                .Append((source.PageHeight.ToPoints() - clipBottom).ToString("0.###", CultureInfo.InvariantCulture)).Append(" re W n\n")
+                .Append("/Artifact << /Type /Pagination /Subtype /").Append(layout.IsHeader ? "Header" : "Footer")
                 .Append(" >> BDC\n").Append(story.sb).Append("EMC\nQ\n");
             // Running stories make a page printable but do not belong to its
             // body section. The first body content owns shared-page fields.

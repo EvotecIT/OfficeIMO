@@ -39,12 +39,13 @@ public partial class Word {
     }
 
     // Fifty rows of 13.8 points do not leave the body a line inside its margins. Up to Word 2010 a header or footer shows
-    // only the rows that fit in half of the page. Word 2013 keeps them all and gives each page one line of the body.
+    // only the rows that fit in half of the page. Word 2013 shows those that fit in 40% of it, and gives each page one line of
+    // the body where the whole header or footer leaves it.
     [Theory]
     [InlineData(14, false, 28, 1)]
     [InlineData(14, true, 28, 1)]
-    [InlineData(15, false, 50, 3)]
-    [InlineData(15, true, 50, 3)]
+    [InlineData(15, false, 22, 3)]
+    [InlineData(15, true, 22, 3)]
     public void SaveAsPdf_HeaderOrFooterTableTooTallForItsPageLeavesRoomForTheBody(int mode, bool footer, int rows, int pages) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)mode;
@@ -68,7 +69,7 @@ public partial class Word {
                 .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text));
             double body = words.Where(word => word.Text.StartsWith("BODY", StringComparison.Ordinal)).Max(word => word.BoundingBox.Bottom);
             // The first line of the body follows the header, and starts at the top margin above a footer.
-            double expected = footer ? 72D + 13.8D : 36D + (rows + (mode == 14 ? 0 : 1)) * 13.8D + 13.8D;
+            double expected = footer ? 72D + 13.8D : 36D + (mode == 14 ? rows : 51) * 13.8D + 13.8D;
             Assert.InRange(page.Height - body, expected - 4D, expected);
         }
     }

@@ -912,6 +912,11 @@ namespace OfficeIMO.Word.Pdf {
             internal HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
             internal Dictionary<string, int> LastNumber { get; } = new(StringComparer.Ordinal);
             internal Dictionary<OfficeXmlNode, bool> MathParagraphs { get; } = new();
+            /// <summary>
+            /// The fields of the controls in headers and footers, which are one field on all pages that show them. Null for tagged files and
+            /// those made for a compliance profile: headers and footers are outside the tagged content, where a field is not allowed.
+            /// </summary>
+            internal Dictionary<OfficeXmlNode, PdfCore.PdfInlineFormField>? RunningFields { get; init; }
         }
 
         private sealed class NativeContentControlNameScope : IDisposable {
@@ -920,10 +925,20 @@ namespace OfficeIMO.Word.Pdf {
             public void Dispose() => NativeContentControlNameState.Value = _previous;
         }
 
+        /// <summary>Goes on with the names of a conversion, which its headers and footers need while the PDF is written.</summary>
+        private static IDisposable UseNativeContentControlNames(NativeContentControlNames? names) {
+            var scope = new NativeContentControlNameScope(NativeContentControlNameState.Value);
+            NativeContentControlNameState.Value = names;
+            return scope;
+        }
+
         /// <summary>Counts shared content-control names once per part, and keeps field names unique, for one conversion of an unchanging snapshot.</summary>
-        private static IDisposable UseNativeContentControlNameIndex() {
+        private static IDisposable UseNativeContentControlNameIndex(PdfCore.PdfCreateOptions options) {
             NativeContentControlNames? previous = NativeContentControlNameState.Value;
-            NativeContentControlNameState.Value = new NativeContentControlNames();
+            NativeContentControlNameState.Value = new NativeContentControlNames {
+                RunningFields = options.TaggedStructureMode == PdfCore.PdfTaggedStructureMode.None && options.ComplianceProfile == PdfCore.PdfComplianceProfile.None
+                    ? new Dictionary<OfficeXmlNode, PdfCore.PdfInlineFormField>() : null
+            };
             return new NativeContentControlNameScope(previous);
         }
 
