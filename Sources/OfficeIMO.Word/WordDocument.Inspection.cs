@@ -310,9 +310,10 @@ namespace OfficeIMO.Word {
             }
             if (readerText != null) snapshot.Text = readerText.Complete();
             else if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
-            if (expansionContext.ReaderStyles.HasValue && WordGraphicText.IsIn(paragraph)) {
-                // The Reader gets the words of the paragraph's charts and SmartArt after its text.
-                foreach (WordGraphicText graphic in WordGraphicText.Read(paragraph)) {
+            if (expansionContext.ReaderStyles.HasValue && WordGraphicText.IsIn(paragraph, textBoxes: true)) {
+                // The Reader gets the words of the paragraph's charts and SmartArt, also those in its text boxes, after its text.
+                snapshot.Graphics = WordGraphicText.Read(paragraph, textBoxes: true);
+                foreach (WordGraphicText graphic in snapshot.Graphics) {
                     string words = string.Join("\n", (graphic.Chart?.Title is { } title ? new[] { title } : Array.Empty<string>()).Concat(graphic.Lines));
                     if (words.Length == 0) continue;
                     if (!string.IsNullOrEmpty(snapshot.Text)) words = "\n" + words;

@@ -1,3 +1,4 @@
+using OfficeIMO.Reader.FormatInternals;
 using OfficeIMO.Word;
 using System.Globalization;
 
@@ -18,6 +19,7 @@ internal static class WordRichMapping {
         var blocks = new List<OfficeDocumentBlock>(snapshot.Sections.Sum(static section => section.Elements.Count));
         var tables = new List<ReaderTable>();
         var links = new List<OfficeDocumentLink>();
+        var visuals = new List<ReaderVisual>(result.Visuals);
         var diagnostics = new List<OfficeDocumentDiagnostic>();
         var bodyHeadings = new WordHeadingHierarchy();
         int sourceBlockIndex = 0;
@@ -34,6 +36,7 @@ internal static class WordRichMapping {
                 blocks,
                 tables,
                 links,
+                visuals,
                 diagnostics,
                 ref sourceBlockIndex,
                 ref tableIndex,
@@ -47,12 +50,12 @@ internal static class WordRichMapping {
                 string owner = "section-" + (sectionIndex + 1).ToString("D4", CultureInfo.InvariantCulture)
                     + "-" + headerFooter.Kind + "-" + headerFooter.Variant;
                 ProjectWordElements(headerFooter.Elements, result.Source.Path, owner, readerOptions, new WordHeadingHierarchy(),
-                    blocks, tables, links, diagnostics, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
+                    blocks, tables, links, visuals, diagnostics, ref sourceBlockIndex, ref tableIndex, ref linkIndex);
             }
         }
 
         if (options.IncludeFootnotes) {
-            ProjectWordNotes(snapshot, result.Source.Path, blocks, links, ref sourceBlockIndex, ref linkIndex);
+            ProjectWordNotes(snapshot, result.Source.Path, readerOptions, blocks, links, visuals, diagnostics, ref sourceBlockIndex, ref linkIndex);
         }
         if (diagnostics.Count > 0) result.Diagnostics = result.Diagnostics.Concat(diagnostics).ToArray();
 
@@ -81,7 +84,7 @@ internal static class WordRichMapping {
             projectedBlocks,
             tables,
             links,
-            result.Visuals,
+            visuals,
             pages,
             metadata);
     }
@@ -147,8 +150,11 @@ internal static class WordRichMapping {
     private static void ProjectWordNotes(
         WordDocumentInfo snapshot,
         string? sourcePath,
+        ReaderOptions options,
         List<OfficeDocumentBlock> blocks,
         List<OfficeDocumentLink> links,
+        List<ReaderVisual> visuals,
+        List<OfficeDocumentDiagnostic> diagnostics,
         ref int sourceBlockIndex,
         ref int linkIndex) {
         var emitted = new HashSet<string>(StringComparer.Ordinal);
@@ -157,10 +163,10 @@ internal static class WordRichMapping {
             foreach (WordParagraphInfo paragraph in EnumerateWordParagraphs(section)) {
                 foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
                     if (run.Footnote != null) {
-                        ProjectWordNote("footnote", run.Footnote.ReferenceId, run.Footnote.Paragraphs, sourcePath, blocks, links, emitted, ref sourceBlockIndex, ref noteIndex, ref linkIndex);
+                        ProjectWordNote("footnote", run.Footnote.ReferenceId, run.Footnote.Paragraphs, sourcePath, options, blocks, links, visuals, diagnostics, emitted, ref sourceBlockIndex, ref noteIndex, ref linkIndex);
                     }
                     if (run.Endnote != null) {
-                        ProjectWordNote("endnote", run.Endnote.ReferenceId, run.Endnote.Paragraphs, sourcePath, blocks, links, emitted, ref sourceBlockIndex, ref noteIndex, ref linkIndex);
+                        ProjectWordNote("endnote", run.Endnote.ReferenceId, run.Endnote.Paragraphs, sourcePath, options, blocks, links, visuals, diagnostics, emitted, ref sourceBlockIndex, ref noteIndex, ref linkIndex);
                     }
                 }
             }
@@ -197,8 +203,11 @@ internal static class WordRichMapping {
         long? referenceId,
         IReadOnlyList<WordParagraphInfo> noteParagraphs,
         string? sourcePath,
+        ReaderOptions options,
         List<OfficeDocumentBlock> blocks,
         List<OfficeDocumentLink> links,
+        List<ReaderVisual> visuals,
+        List<OfficeDocumentDiagnostic> diagnostics,
         HashSet<string> emitted,
         ref int sourceBlockIndex,
         ref int noteIndex,
@@ -231,6 +240,7 @@ internal static class WordRichMapping {
         });
         foreach (WordParagraphInfo paragraph in noteParagraphs) {
             AddWordParagraphLinks(paragraph, location, links, ref linkIndex);
+            AddWordParagraphCharts(paragraph, location, options, visuals, diagnostics);
         }
         sourceBlockIndex++;
         noteIndex++;
@@ -245,6 +255,7 @@ internal static class WordRichMapping {
         List<OfficeDocumentBlock> blocks,
         List<ReaderTable> tables,
         List<OfficeDocumentLink> links,
+        List<ReaderVisual> visuals,
         List<OfficeDocumentDiagnostic> diagnostics,
         ref int sourceBlockIndex,
         ref int tableIndex,
@@ -276,6 +287,7 @@ internal static class WordRichMapping {
                     Location = location
                 });
                 AddWordParagraphLinks(paragraph, location, links, ref linkIndex);
+                AddWordParagraphCharts(paragraph, location, options, visuals, diagnostics);
             } else if (element is WordTableInfo table) {
                 location.HeadingPath = headings.Path;
                 ReaderLocation tableLocation = CloneWordLocation(location, "table", anchor);
@@ -293,6 +305,7 @@ internal static class WordRichMapping {
                     foreach (WordTableCellInfo cell in row.Cells) {
                         foreach (WordParagraphInfo cellParagraph in EnumerateWordParagraphs(cell.Content)) {
                             AddWordParagraphLinks(cellParagraph, location, links, ref linkIndex);
+                            AddWordParagraphCharts(cellParagraph, location, options, visuals, diagnostics);
                         }
                     }
                 }
@@ -319,6 +332,23 @@ internal static class WordRichMapping {
                 Location = CloneWordLocation(ownerLocation, "hyperlink", ownerLocation.BlockAnchor + "-link-" + runIndex.ToString("D4", CultureInfo.InvariantCulture))
             });
             linkIndex++;
+        }
+    }
+
+    // The words of a chart are in the paragraph's text; its values are only in the visual.
+    private static void AddWordParagraphCharts(WordParagraphInfo paragraph, ReaderLocation ownerLocation, ReaderOptions options,
+        List<ReaderVisual> visuals, List<OfficeDocumentDiagnostic> diagnostics) {
+        foreach (WordGraphicText graphic in paragraph.Graphics) {
+            if (graphic.Chart == null && graphic.Nodes.Count == 0) {
+                if (graphic.Kind == "chart") {
+                    diagnostics.Add(DocumentReaderEngine.BuildWarningDiagnostic("A chart was not read, because its part is missing or damaged.", ownerLocation));
+                }
+                continue;
+            }
+            if (options.Projection != ReaderProjection.Full || graphic.Source is not { } chart
+                || !chart.TryGetOfficeSnapshot(null, null, out OfficeChartSnapshot snapshot, out _, out _, ignoreColors: true)) continue;
+            visuals.Add(ReaderChartVisual.Create("officeimo-word-chart", snapshot, graphic.Chart!.AxisTitles,
+                CloneWordLocation(ownerLocation, "chart", ownerLocation.BlockAnchor)));
         }
     }
 

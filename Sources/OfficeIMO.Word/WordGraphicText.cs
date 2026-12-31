@@ -10,6 +10,9 @@ internal sealed class WordGraphicText {
     /// <summary>"chart" or "SmartArt", as reports name it.</summary>
     internal string Kind { get; private set; } = "chart";
 
+    /// <summary>The chart itself, or null for a SmartArt diagram or a chart whose part is missing or damaged.</summary>
+    internal WordChart? Source { get; private set; }
+
     /// <summary>The words of a chart, or null for a SmartArt diagram or a chart whose part is missing or damaged.</summary>
     internal OfficeOpenXmlChartWords? Chart { get; private set; }
 
@@ -21,22 +24,26 @@ internal sealed class WordGraphicText {
         ("Axis titles", chart.AxisTitles), ("Series", chart.Series), ("Categories", chart.Categories)
     }.Where(group => group.Item2.Count > 0).Select(group => group.Item1 + ": " + string.Join("; ", group.Item2));
 
-    /// <summary>Whether the paragraph shows a chart or SmartArt diagram of its own.</summary>
-    internal static bool IsIn(WordParagraph paragraph) => ShownDrawings(paragraph).Any();
+    /// <summary>Whether the paragraph shows a chart or SmartArt diagram.</summary>
+    /// <param name="paragraph">The paragraph to look in.</param>
+    /// <param name="textBoxes">Whether the paragraphs of its text boxes count too.</param>
+    internal static bool IsIn(WordParagraph paragraph, bool textBoxes = false) => ShownDrawings(paragraph, textBoxes).Any();
 
-    /// <summary>The charts and diagrams a paragraph itself shows, in document order, without those of its text boxes. A
-    /// graphic whose part is missing or damaged is listed without words.</summary>
-    internal static IReadOnlyList<WordGraphicText> Read(WordParagraph paragraph) {
+    /// <summary>The charts and diagrams a paragraph shows, in document order, also inside groups and canvases. Those in the
+    /// paragraphs of its text boxes are left out unless asked for. A graphic whose part is missing or damaged is listed
+    /// without words.</summary>
+    internal static IReadOnlyList<WordGraphicText> Read(WordParagraph paragraph, bool textBoxes = false) {
         var graphics = new List<WordGraphicText>();
-        foreach (OfficeXmlNode drawing in ShownDrawings(paragraph)) {
+        foreach (OfficeXmlNode drawing in ShownDrawings(paragraph, textBoxes)) {
             if (GraphicUri(drawing) == WordSmartArt.DiagramGraphicDataUri)
                 Add("SmartArt", () => new WordGraphicText {
                     Kind = "SmartArt",
                     Nodes = OfficeOpenXmlChartWords.Distinct(new WordSmartArt(paragraph._document, paragraph, drawing).ReadShownTexts(), keepRepeated: true)
                 });
             else
-                Add("chart", () => new WordGraphicText {
-                    Chart = OfficeOpenXmlChartWords.Read(new WordChart(paragraph._document, paragraph, drawing).WordsRoot)
+                Add("chart", () => {
+                    var chart = new WordChart(paragraph._document, paragraph, drawing);
+                    return new WordGraphicText { Source = chart, Chart = OfficeOpenXmlChartWords.Read(chart.WordsRoot) };
                 });
         }
         return graphics;
@@ -55,26 +62,32 @@ internal sealed class WordGraphicText {
     private static string? GraphicUri(OfficeXmlNode drawing) => WordSmartArt.GraphicDataNode(drawing).Attribute("uri");
 
     // Word doesn't show a drawing between a field's begin and separate marks.
-    private static IEnumerable<OfficeXmlNode> ShownDrawings(WordParagraph paragraph) =>
-        Drawings(paragraph.Node().Elements()).Where(drawing => {
-            OfficeXmlNode run = drawing.Ancestor(WordXml.W, "r");
+    private static IEnumerable<OfficeXmlNode> ShownDrawings(WordParagraph paragraph, bool textBoxes) =>
+        Drawings(paragraph.Node().Elements(), textBoxes).Where(drawing => {
+            // The run of this paragraph, not one of a text box around the drawing.
+            OfficeXmlNode run = default;
+            for (OfficeXmlNode parent = drawing.Parent; parent.Exists && parent != paragraph.Node(); parent = parent.Parent) {
+                if (parent.IsW("r")) run = parent;
+            }
             return WordComplexFieldRunVisibility.BeforeRun(paragraph.Node(), run).GetVisibleRun(run, out var shown).Exists &&
                 shown?.Any(child => drawing.IsInside(child)) != false;
         });
 
-    // Follows the branch Word shows of each compatibility block, and leaves out deleted content and nested paragraphs.
-    private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content) {
+    // The drawings and the graphic frames of groups and canvases that show a chart or diagram. Follows the branch Word shows
+    // of each compatibility block, and leaves out deleted content.
+    private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content, bool textBoxes) {
         foreach (OfficeXmlNode element in content) {
-            if (!WordXml.IsWordStoryMarkup(element) || element.IsW("del") || element.IsW("moveFrom") || element.IsW("p")) continue;
-            if (element.IsW("drawing")) {
-                // Chart data written into the drawing itself refers to no chart, and Word shows nothing for it.
-                if (GraphicUri(element) is WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace ||
-                    WordParagraph.DrawingNodeOwnsChart(element)) yield return element;
+            if (!WordXml.IsWordStoryMarkup(element) && !WordXml.IsLockedCanvas(element)) continue;
+            if (element.IsW("del") || element.IsW("moveFrom") || element.IsW("p") && !textBoxes) continue;
+            // Chart data written into the drawing itself refers to no chart, and Word shows nothing for it.
+            if ((element.IsW("drawing") || element.LocalName == "graphicFrame") &&
+                (GraphicUri(element) is WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace || WordChart.IsChartFrame(element))) {
+                yield return element;
                 continue;
             }
             OfficeXmlNode parent = element.Is(WordXml.Mc, "AlternateContent") ? WordAlternateContentResolver.SelectChartBranch(element) : element;
             if (parent.IsNone) continue;
-            foreach (OfficeXmlNode drawing in Drawings(parent.Elements())) yield return drawing;
+            foreach (OfficeXmlNode drawing in Drawings(parent.Elements(), textBoxes)) yield return drawing;
         }
     }
 }

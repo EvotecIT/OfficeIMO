@@ -15,9 +15,9 @@ public partial class WordChart {
     public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) =>
         TryGetOfficeSnapshot(null, null, out snapshot, out _, out _);
 
-    /// <summary>Reads the chart at an optional logical extent (point units by default) and reports why an unsupported chart cannot be projected, or which approximation (such as a three-dimensional chart drawn flat) a supported one uses.</summary>
+    /// <summary>Reads the chart at an optional logical extent (point units by default) and reports why an unsupported chart cannot be projected, or which approximation (such as a three-dimensional chart drawn flat) a supported one uses. A caller that needs only the data ignores the colors.</summary>
     internal bool TryGetOfficeSnapshot(double? width, double? height, out OfficeChartSnapshot snapshot,
-        out string? failureReason, out string? projectionNotice) {
+        out string? failureReason, out string? projectionNotice, bool ignoreColors = false) {
         snapshot = null!;
         failureReason = null;
         projectionNotice = null;
@@ -34,7 +34,7 @@ public partial class WordChart {
             // The shared Drawing palette has no Word color-slot remapping metadata.
             // Preserve the native chart and report unsupported projection rather than
             // resolving theme slots through the unmapped document theme.
-            if (DocumentRemapsThemeColors()) return Fail("The document remaps theme color slots.", out failureReason);
+            if (!ignoreColors && DocumentRemapsThemeColors()) return Fail("The document remaps theme color slots.", out failureReason);
             double renderWidth = width ?? GetWidthPoints();
             double renderHeight = height ?? GetHeightPoints();
             // A single 3-D group that the shared reader rejects keeps the flat projection of its cached data.

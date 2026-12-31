@@ -25,5 +25,7 @@
   <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\OpenXmlReaderAdmission*.cs" Link="FormatInternals\%(Filename)%(Extension)" /></ItemGroup>
   <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\NativeReaderAdmission.cs" Link="FormatInternals\NativeReaderAdmission.cs" /></ItemGroup>
   <ItemGroup><ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\ReaderChartVisual.cs" Link="FormatInternals\ReaderChartVisual.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\OfficeIMO.SharedSource\Charts\OfficeChartTypeName.cs" Link="SharedSource\Charts\OfficeChartTypeName.cs" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO" /></ItemGroup>
 </Project>

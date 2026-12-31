@@ -121,6 +121,10 @@ internal sealed class WordReaderText {
     internal void Append(OfficeXmlNode element) => Append(element, 0);
 
     private void Append(OfficeXmlNode element, int depth) {
+        if (WordXml.IsLockedCanvas(element)) {
+            AppendLockedCanvas(element);
+            return;
+        }
         if (element.IsNone || element.LocalName == "extLst" || !element.IsModelElement() || !WordXml.IsWordStoryMarkup(element)) return;
         if (depth >= MaximumDepth) throw new InvalidDataException("Word inline text exceeds the supported depth.");
         if (element.NamespaceId == OfficeXmlNamespaces.Math) {
@@ -171,6 +175,24 @@ internal sealed class WordReaderText {
 
     private void AppendChildren(OfficeXmlNode element, int depth) {
         for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling) Append(child, depth + 1);
+    }
+
+    // The shapes of a locked canvas hold DrawingML text, each paragraph on a line of its own like the text of a text box.
+    private void AppendLockedCanvas(OfficeXmlNode canvas) {
+        int start = _text.Length;
+        BreakLine();
+        int content = _text.Length;
+        foreach (OfficeXmlNode node in canvas.DescendantElements()) {
+            if (node.Is(WordXml.A, "p")) BreakLine();
+            else if (node.Is(WordXml.A, "t")) _text.Append(node.InnerText);
+            else if (node.Is(WordXml.A, "br")) _text.Append('\n');
+        }
+        if (_text.Length == content) {
+            _text.Length = start;
+        } else {
+            BreakLine();
+            _boxEnd = _text.Length;
+        }
     }
 
     private void BreakLine() {

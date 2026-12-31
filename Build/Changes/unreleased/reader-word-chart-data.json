@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Reader.Word"
+  ],
+  "description": "The full projection returns the values of Word charts in `Visuals`, in the same form as PowerPoint charts."
+}

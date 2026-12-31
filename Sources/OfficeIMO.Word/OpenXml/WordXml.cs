@@ -175,6 +175,12 @@ internal static class WordXml {
             || node.NamespaceUri is Wps or Wpg or Wpc or W14 or W15 or A14;
     }
 
+    /// <summary>The graphic data type of a drawing canvas that only shows its shapes, which older files hold.</summary>
+    internal const string LockedCanvas = "http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas";
+
+    /// <summary>Whether this is the locked canvas in a drawing. Below it are plain DrawingML shapes, which the model leaves alone.</summary>
+    internal static bool IsLockedCanvas(OfficeXmlNode node) => node.LocalName == "lockedCanvas" && node.NamespaceUri == LockedCanvas;
+
     /// <summary>The elements with this name below this one, depth first in document order, read lazily.</summary>
     internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element, int namespaceId, string localName) {
         foreach (OfficeXmlNode node in element.DescendantElements()) {
