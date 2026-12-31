@@ -432,7 +432,7 @@ namespace OfficeIMO.Excel {
             if (properties.Exists) properties.Remove();
             else properties = workbook.CreateElement(ns, "calcPr");
             OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
-            properties.SetBooleanAttribute("forceFullCalc", true);
+            // forceFullCalc is left as the file has it: with it Excel calculates everything on every change, not once.
             properties.SetBooleanAttribute("fullCalcOnLoad", true);
             return true;
         }, preserveCalculationChain: true);
