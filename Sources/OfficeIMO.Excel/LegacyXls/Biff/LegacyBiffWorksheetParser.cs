@@ -572,7 +572,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             commentState.AddPendingDrawingFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
                             if (BiffDrawingMetadataReader.TryRead(new BiffRecord(type, offset, payload), sheet.Name, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
                                 drawingRecords.Add(drawingRecord!);
-                                if (!drawingRecord!.HasSupportedDrawingMetadata) {
+                                drawingRecord!.FormControl = LegacyXlsFormControl.TryRead(payload, (byte[] parsed, out string? formula) =>
+                                    BiffFormulaTextReader.TryRead(parsed, 0, 0, 0, externSheets, externalReferences, sheetNames, definedNames, out formula));
+                                if (!drawingRecord.HasSupportedDrawingMetadata) {
                                     AddUnsupportedFeature(unsupportedFeatures, preservedFeatureRecords, diagnostics, options, type, offset, sheet.Name, payload.Length);
                                 }
                             } else {

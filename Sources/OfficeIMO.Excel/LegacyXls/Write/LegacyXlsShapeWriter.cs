@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             _records = records;
             _links = links;
             _writeChart = writeChart;
+            _controls = LegacyXlsFormControlSource.Read(sheet);
         }
 
         internal static bool IsShape(OfficeXmlNode element) => element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp") || element.Is(Xdr, "grpSp");
@@ -53,7 +54,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal void Write(OfficeXmlNode element, ExcelPartRef part, LegacyXlsShapeAnchor anchor, long width, long height, OfficeXmlNode clientData) {
             // The anchor of a quarter-turned drawing surrounds the turned outline.
             if (ExcelDrawingAnchorGeometry.IsQuarterTurned(ExcelDrawingAnchorGeometry.TransformOf(element))) (width, height) = (height, width);
-            Write(element, part, new Placement(BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), IsChild: false, width, height, 1D, 1D, clientData));
+            var placement = new Placement(BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), IsChild: false, width, height, 1D, 1D, clientData);
+            if (!TryWriteControl(element, part, placement, anchor)) Write(element, part, placement);
         }
 
         private void Write(OfficeXmlNode element, ExcelPartRef part, Placement placement) {
@@ -127,8 +129,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WriteShape(OfficeXmlNode element, ExcelPartRef part, Placement placement) {
             bool isConnector = element.Is(Xdr, "cxnSp");
             OfficeXmlNode nonVisual = element.Child(Xdr, isConnector ? "nvCxnSpPr" : "nvSpPr"), names = nonVisual.Child(Xdr, "cNvPr"), properties = element.Child(Xdr, "spPr");
-            if (names.Child(A, "extLst").Children(A, "ext").ToList().Any(static extension => extension.FirstChild.LocalName == "compatExt")) {
-                LegacyXlsPictureWriter.Omit(_sheet, "form controls");
+            if (GetControlId(element) != null) {
+                LegacyXlsPictureWriter.Omit(_sheet, "form controls inside groups");
                 return;
             }
             OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
@@ -223,10 +225,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     .Any(name => locks.BooleanAttribute(name) == true)) Approximate("locks of single shapes other than the one for the aspect ratio");
         }
 
-        private void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names, ExcelPartRef part) {
+        private void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names, ExcelPartRef part, bool? isHidden = null) {
             table.AddText(0x0380, names.Attribute("name"));
             table.AddText(0x0381, names.Attribute("descr") is { Length: > 0 } text ? text : names.Attribute("title"));
-            table.Add(LegacyXlsDrawingLinks.DisplayFlags, (names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U) | _links.Add(table, names, part));
+            table.Add(LegacyXlsDrawingLinks.DisplayFlags, (isHidden ?? names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U) | _links.Add(table, names, part));
         }
 
         private void ReportLostDetails(OfficeXmlNode names) {

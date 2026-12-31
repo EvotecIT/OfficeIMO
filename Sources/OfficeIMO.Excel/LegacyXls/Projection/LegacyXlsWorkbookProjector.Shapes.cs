@@ -85,6 +85,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         continue;
                     }
 
+                    if (isPlaced && item?.FormControl != null && source.Shape!.ShapeType == HostControlShapeType) {
+                        if (TryProjectFormControl(workbook, legacySheet, drawing, sheet, Geometry, source, item, FindText(drawings, index + 2))) legacySheet.ProjectedDrawings.Add(drawing.RecordOffset);
+                        continue;
+                    }
+
                     if (isPlaced && IsShapeObject(item) && source.Shape!.ShapeType != HostControlShapeType) {
                         node = ProjectShape(workbook, legacySheet, drawing.RecordOffset, sheet, Geometry, source, group, item!.ObjectFlags, FindText(drawings, index + 2), imageStore);
                         if (node.IsNone) {
@@ -301,11 +306,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             if (group.Exists) return group.Append(node);
-            node = sheet.AppendImportedDrawing(part, node, from, to, (source.Anchor!.Flags & 0x0003) switch {
-                0 => ExcelDrawingPlacement.MoveAndSize,
-                2 => ExcelDrawingPlacement.MoveOnly,
-                _ => ExcelDrawingPlacement.FreeFloating
-            });
+            node = sheet.AppendImportedDrawing(part, node, from, to, ToPlacement(source.Anchor!.Flags));
             ApplyObjectFlags(node, objectFlags);
             return node;
         }
@@ -460,7 +461,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             shapeProperties.With(effects.With(shadow.With(ExcelDrawingFillXml.NewColor(shadow, color, OfficeTheme.Default))));
         }
 
-        private static void AddShapeText(LegacyXlsWorkbook workbook, OfficeXmlNode shape, IReadOnlyList<OfficeArtProperty> properties, LegacyXlsDrawingTextObject source) {
+        private static IReadOnlyList<ExcelRichTextRun> CreateShapeRuns(LegacyXlsWorkbook workbook, LegacyXlsDrawingTextObject source) {
             string original = source.Text ?? string.Empty, text = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(original.Replace("\r\n", "\n").Replace('\r', '\n'));
             // Two characters that end a line become one, which moves the formatting after them.
             int[] joined = Enumerable.Range(0, Math.Max(0, original.Length - 1)).Where(index => original[index] == '\r' && original[index + 1] == '\n').ToArray();
@@ -469,6 +470,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             int CountBefore(int character) => Array.BinarySearch(joined, character) is var place && place < 0 ? ~place : place;
             if (formatting.All(static run => run.StartCharacter != 0)) formatting.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
             if (!TryCreateRichTextRuns(workbook, text, formatting, out IReadOnlyList<ExcelRichTextRun> runs)) runs = new[] { new ExcelRichTextRun(text) };
+            return runs;
+        }
+
+        private static void AddShapeText(LegacyXlsWorkbook workbook, OfficeXmlNode shape, IReadOnlyList<OfficeArtProperty> properties, LegacyXlsDrawingTextObject source) {
             // The format aligns turned text by the sides of the shape, and DrawingML along its lines, where 1 is the start and 3 the end.
             static int Reverse(int side) => side is 1 or 3 ? 4 - side : side;
             (int alignment, int anchor) = source.Rotation switch {
@@ -476,7 +481,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 3 => (source.VerticalAlignment, Reverse(source.HorizontalAlignment)),
                 _ => ((int)source.HorizontalAlignment, (int)source.VerticalAlignment)
             };
-            ExcelDrawingShapeWriter.SetText(shape, runs, alignment switch {
+            ExcelDrawingShapeWriter.SetText(shape, CreateShapeRuns(workbook, source), alignment switch {
                 2 => OfficeAlignment.Center,
                 3 => OfficeAlignment.Right,
                 4 => OfficeAlignment.Justify,
