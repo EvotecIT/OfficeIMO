@@ -115,6 +115,23 @@ public partial class Word {
         Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text.StartsWith("SECOND", StringComparison.Ordinal));
     }
 
+    // The mark after the last page break of the document stays on the page of the break, so no empty page follows. A second
+    // break, a space or another paragraph takes the next page.
+    [Theory]
+    [InlineData("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>", 1)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>", 1)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>", 2)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>", 2)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p/>", 2)]
+    public void SaveAsPdf_PageBreakThatEndsTheDocumentAddsNoEmptyPage(string content, int pages) {
+        foreach (WordCompatibilityMode mode in new[] { WordCompatibilityMode.Word2010, WordCompatibilityMode.Word2013 }) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>FIRST</w:t></w:r></w:p>" + content);
+            document.CompatibilitySettings.CompatibilityMode = mode;
+            using PdfPigDocument pdf = OpenJoinedParagraphPdf(document);
+            Assert.Equal(pages, pdf.NumberOfPages);
+        }
+    }
+
     // A paragraph that only ends its section takes no room after text. After a table Word 2013 gives it its line and spacing.
     [Theory]
     [InlineData(14, 0D)]
