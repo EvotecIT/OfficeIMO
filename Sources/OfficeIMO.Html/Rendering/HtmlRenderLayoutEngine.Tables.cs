@@ -324,7 +324,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             PaintRowBackground(row.Style, 1, row.Height, row.Element, false);
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
             var rowBox = new HtmlRenderRectangle(rowPaintX, rowY, rowPaintWidth, Math.Max(0.01D, row.Height));
-            AppendRowPositionedVisuals(PositionedPaintBand.Negative, boxesBelow);
             row.ReadyVisuals();
             foreach (TableCellLayout cell in row.Cells) {
                 double logicalCellX = horizontalSpacing + columnOffsets[cell.Column] + horizontalSpacing * cell.Column;
@@ -380,9 +379,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     structureElementKey: cell.StructureKey ?? GetTableStructureElementKey(cell.Element)));
             }
 
+            // An automatic position needs the places of the cells, so the boxes of a row group follow its last row.
+            AppendRowPositionedVisuals(PositionedPaintBand.Negative, boxesBelow);
             AppendRowPositionedVisuals(PositionedPaintBand.NonNegative, boxesAbove);
             void AppendRowPositionedVisuals(PositionedPaintBand band, List<HtmlRenderVisual> target) {
-                if (startsRowGroup && row.GroupStyle != null)
+                if (row.GroupStyle != null && (rowIndex + 1 == rowLayouts.Count || !ReferenceEquals(rowLayouts[rowIndex + 1].GroupElement, row.GroupElement)))
                     AppendTablePartPositionedVisuals(row.GroupElement!, rowGroupBox, row.GroupStyle, null, default, band, target, runningStringAssignments);
                 if (!row.Anonymous)
                     AppendTablePartPositionedVisuals(row.Element, rowBox, row.Style, row.GroupStyle, rowGroupBox, band, target, runningStringAssignments);
