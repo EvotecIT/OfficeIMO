@@ -24,8 +24,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:flex;flex-wrap:wrap;row-gap:20px'><p style='width:100%;height:190px'>A</p><p style='width:100%;break-before:page'>B</p></div>", "A|B")]
     [InlineData("<div style='display:grid;row-gap:20px'><p style='height:200px'>A</p><p>B</p></div>", "A|B")]
     [InlineData("<div style='display:grid;grid-template-rows:200px 20px;grid-template-columns:1fr 1fr;row-gap:20px;align-items:start'><p style='grid-row:span 2;widows:1;orphans:1'>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11</p><p>A</p><p style='break-before:page'>B</p></div>", "1 A 2 3 4 5 6 7 8 9 10|11|B")]
-    // The item beside the break continues past it, so both stay whole.
-    [InlineData("<div style='display:flex'><p>A<br>B</p><div><p>C</p><p class='b'>D</p></div></div>", "A C B D")]
+    // The item beside the break continues past it.
+    [InlineData("<div style='display:flex'><p>A<br>B</p><div><p>C</p><p class='b'>D</p></div></div>", "A C B|D")]
     public void HtmlPagedContainers_BreakPagesBetweenAndInsideItems(string content, string expected) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
             "<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body{margin:0}p{margin:0;width:100px;font:16px/20px Arial}.b{break-before:page}</style>" + content,
@@ -100,14 +100,14 @@ public sealed partial class HtmlRenderingTests {
             string.Join(" ", EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().OrderBy(text => text.Y).Select(text => text.Text.Trim())))));
     }
 
-    /// <summary>The spacing around a break that a longer neighbor rules out is the same as without the break.</summary>
+    /// <summary>The spacing around a break that a box of fixed height rules out is the same as without the break.</summary>
     [Theory]
     [InlineData("display:grid;grid-template-columns:50px 1fr")]
     [InlineData("display:flex")]
     public void HtmlPagedContainers_CollapseMarginsAroundAnIgnoredBreak(string container) {
         double Distance(string breakBefore) {
             HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body{margin:0}p{margin:0;font:16px/20px Arial}</style>"
-                + "<div style='" + container + "'><p>S<br>S<br>S<br>S</p><div><p style='margin-bottom:16px'>A</p><p style='margin-top:18px;break-before:" + breakBefore + "'>B</p></div></div>",
+                + "<section style='height:150px'><div style='" + container + "'><p>S<br>S<br>S<br>S</p><div><p style='margin-bottom:16px'>A</p><p style='margin-top:18px;break-before:" + breakBefore + "'>B</p></div></div></section>",
                 new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
             HtmlRenderText[] texts = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>().ToArray();
             return texts.Single(text => text.Text == "B").Y - texts.Single(text => text.Text == "A").Y;

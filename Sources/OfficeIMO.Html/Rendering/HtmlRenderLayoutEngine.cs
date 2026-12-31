@@ -45,13 +45,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _inlineStackingElements = new HashSet<IElement>();
     private readonly HashSet<IElement> _suppressedEditableLayoutRegionMarkers = new HashSet<IElement>();
     private readonly HtmlRenderJournaledDictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new();
-    private readonly HashSet<IElement> _pagedRowFlexOwners = new HashSet<IElement>();
-    private readonly HashSet<IElement> _pagedRowFlexEligibleElements = new HashSet<IElement>();
-    private readonly HashSet<IElement> _pagedRowFlexEligibleOwners = new HashSet<IElement>();
-    private readonly Dictionary<IElement, HtmlRenderFlowBlock> _pagedRowFlexBlocks = new Dictionary<IElement, HtmlRenderFlowBlock>();
-    private readonly Dictionary<IElement, FlexLine> _pagedRowFlexLines = new Dictionary<IElement, FlexLine>();
-    private readonly HashSet<HtmlRenderFlowBlock> _pagedFlexAlignedBlocks = new HashSet<HtmlRenderFlowBlock>();
-    private bool _pagedFlexAlignedInRelayout;
     private readonly Dictionary<IElement, bool> _containsInFlowFloatCache = new Dictionary<IElement, bool>();
     private readonly HtmlRenderJournaledDictionary<IElement, double> _inlineFloatOverhangs = new();
     private readonly Dictionary<int, int> _rootStackingPaintOrders = new Dictionary<int, int>();
@@ -623,15 +616,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _rowsWithLostFragmentation.Clear();
         _rowsIgnoringBreaks.Clear();
         ResetColumnPagination();
-        ResetParallelTablePagination();
+        ResetParallelRegions();
         ResetConstrainedSourceProjection();
-        _pagedRowFlexOwners.Clear();
-        _pagedRowFlexEligibleElements.Clear();
-        _pagedRowFlexEligibleOwners.Clear();
-        _pagedRowFlexBlocks.Clear();
-        _pagedRowFlexLines.Clear();
-        _pagedFlexAlignedBlocks.Clear();
-        _pagedFlexAlignedInRelayout = false;
         _surfaceRootElement = null;
         _surfaceRootStyle = null;
         _nestedSurfaceRight = _nestedSurfaceBottom = 0D;
@@ -823,7 +809,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double bottom = paintOnlyBounds ? 0D : visual.Y + visual.Height;
         if (visual is HtmlRenderClipGroup { ClipVertical: true }) return bottom;
         if (ChildScrollBottom(visual) is not double childBottom) return bottom;
-        if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double translation)) {
+        if (visual is HtmlRenderEffectGroup { TransformedBox: null or { DividesBeforeMoving: false } } effect && TryGetVerticalPaintTranslation(effect.Transform, out double translation)) {
             childBottom += translation;
         }
         return Math.Max(bottom, childBottom);

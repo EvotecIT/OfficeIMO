@@ -281,7 +281,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string detail = (hasEffect ? "effect-table-repetition;" : "parallel-table-repetition;") + (owner ?? block.Source);
         if (!_reportedParallelTableRepeats.Add(code + ";" + detail)) return;
         _diagnostics.Add(ComponentName, code,
-            hasEffect ? "A table header or footer retains its original source occurrence because the vertical move of its transform exceeds the page margin."
+            hasEffect ? "A table header or footer retains its original source occurrence because the transform around it moves all rows as one."
                 : header ? "Parallel table headers retain their original source occurrence because independent repetition offsets are not qualified."
                 : "A table footer retains its original source occurrence because repeating it would skip neighboring content.",
             OfficeDiagnosticSeverity.Warning, source ?? block.Source, detail, OfficeConversionLossKind.Approximation);

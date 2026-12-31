@@ -68,7 +68,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ReportUnsupportedMultiColumnValues(element, style);
         ReportUnrenderedEmbeddedContent(element, style);
         RememberColumnSourceStyle(element, style);
-        using OrdinaryPageSourceScope pageSourceScope = EnterOrdinaryPageSource(style);
+        using OrdinaryPageSourceScope pageSourceScope = EnterOrdinaryPageSource(style, ReferenceEquals(element, _pagedRowItem));
         string tag = element.TagName.ToLowerInvariant();
         double? containingHeight = ResolveContainingBlockHeight(parentStyle);
         if (IsReplacedImageElementTag(tag)) return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(ApplySpecializedElementSemantics(LayoutImage(element, containingWidth, style), element, style), style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
