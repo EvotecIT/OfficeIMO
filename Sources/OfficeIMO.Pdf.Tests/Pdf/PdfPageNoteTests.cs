@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Html.Pdf;
@@ -11,7 +12,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
 
-/// <summary>Footnotes of PDFs that carry no structure tags.</summary>
+/// <summary>Footnotes that are read from the page, alone and beside those the structure tags link.</summary>
 public sealed class PdfPageNoteTests {
     // "^1" is a raised mark.
     private static readonly string RunsOver =
@@ -101,6 +102,68 @@ public sealed class PdfPageNoteTests {
         Assert.Equal(4, page.Footnotes.Count);
     }
 
+    [Fact]
+    public void NotesTheTagsLinkAreFootnotesAndLetTheTextAboveThemRunOn() {
+        string first = Tagged(0, Lines(50, 140, 11, 14, "The next paragraph says how the figures were checked^1 and which of the",
+                "offices took part, before the text goes on to say that the members who"), 1)
+            + Tagged(2, Lines(50, 100, 8, 10, "1 See the annual report for the figures of all of the offices that took", "part in the review."));
+        using PdfDocument document = LoadTagged(new[] { first, Tagged(0, NextPage) },
+            new Tag("P", 0, 0), new Tag("Reference", 0, 1), new Tag("Note", 0, 2), new Tag("P", 1, 0));
+        PdfDocumentReadResult read = document.Read();
+
+        Assert.Equal(new[] { 100D, 90D }, read.Pages[0].Footnotes.Select(static note => Math.Round(note.BaselineY)));
+        Assert.Equal("1 See the annual report for the figures of all of the offices that took part in the review.", read.Pages[0].Paragraphs.Last().Text);
+        Assert.Contains(read.GetParagraphContinuationGroups(), static group => group.Text.Contains("the members who had not yet replied", StringComparison.Ordinal));
+        Assert.Contains("role=\"doc-footnote\">1 See the annual report", document.ToHtml(), StringComparison.Ordinal);
+        Assert.Contains("[^1]: See the annual report", document.ExtractMarkdown(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANoteTaggedInsideTheListItemOfItsMarkIsNoPartOfTheItem() {
+        string content = Tagged(0, Body(700)) + Tagged(1, Lines(50, 600, 11, 14, "- the costs of the first year^1"), 2)
+            + Tagged(3, Lines(50, 100, 8, 10, "1 The costs were first published in the spring."));
+        using PdfDocument document = LoadTagged(new[] { content }, new Tag("P", 0, 0), new Tag("L", 0, null, new Tag("LI", 0, null,
+            new Tag("LBody", 0, 1), new Tag("Reference", 0, 2), new Tag("Note", 0, 3))));
+
+        PdfLogicalPage page = document.Read().Pages[0];
+
+        Assert.Single(page.Footnotes);
+        Assert.DoesNotContain("published", Assert.Single(page.ListItems).Text, StringComparison.Ordinal);
+        Assert.Contains("- the costs of the first year[^1]", document.ExtractMarkdown(), StringComparison.Ordinal);
+        Assert.Contains("[^1]: The costs were first published in the spring.", document.ExtractMarkdown(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATaggedNoteThatHoldsAListKeepsItsItems() {
+        string content = Tagged(0, Body(700, "^1"), 1) + Tagged(2, Lines(50, 120, 8, 10, "1 The offices that took part were:"))
+            + Tagged(3, Lines(60, 110, 8, 10, "- the first office")) + Tagged(4, Lines(60, 100, 8, 10, "- the second office"));
+        using PdfDocument document = LoadTagged(new[] { content }, new Tag("P", 0, 0), new Tag("Reference", 0, 1), new Tag("Note", 0, null,
+            new Tag("P", 0, 2), new Tag("L", 0, null, new Tag("LI", 0, 3), new Tag("LI", 0, 4))));
+
+        PdfLogicalPage page = document.Read().Pages[0];
+
+        Assert.Equal(new[] { "the first office", "the second office" }, page.ListItems.Select(static item => item.Text));
+        Assert.Contains("The offices that took part were:", document.ExtractMarkdown(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NotesTheTagsLeaveOutAreReadFromThePageBesideTaggedOnes(bool leftIsTagged) {
+        // The small mark of a note stands on a line of its own, a little above the text.
+        static string Column(double x, int mcid, char mark, string side) =>
+            Tagged(mcid, Lines(x, 700, 10, 12, Enumerable.Repeat("The text of the " + side + " column runs down the page", 40).Append("and refers to its own note.^" + mark).ToArray()), mcid + 1)
+            + Tagged(mcid + 2, Lines(x, 103, 4, 4, mark.ToString()) + Lines(x + 8, 100, 7, 9, "The " + side + " column has a note", "and has a second line of its own."));
+        string left = leftIsTagged ? "Note" : "P", right = leftIsTagged ? "P" : "Note";
+        using PdfDocument document = LoadTagged(new[] { Column(50, 0, '1', "left") + Column(320, 3, '2', "right") },
+            new Tag("P", 0, 0), new Tag("Reference", 0, 1), new Tag(left, 0, 2), new Tag("P", 0, 3), new Tag("Reference", 0, 4), new Tag(right, 0, 5));
+
+        string[] notes = document.ExtractMarkdown().Replace("\r\n", "\n").Split('\n').Where(static line => line.Contains("has a note", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal(new[] { "[^1]: The left column has a note and has a second line of its own.", "[^2]: The right column has a note and has a second line of its own." }, notes);
+        Assert.Equal(2, document.Read().Pages[0].Paragraphs.Count(static paragraph => paragraph.Text.Contains("has a note", StringComparison.Ordinal)));
+    }
+
     public static TheoryData<string, string> LookAlikes => new() {
         { "a numbered list in small type", Body(700) + Lines(50, 120, 8, 12, "1. Open the window of the office.", "2. Read the report once more.", "3. Close the window again.") },
         { "small print without a mark", Body(700, "^1") + Lines(50, 100, 7, 9, "All rights reserved. No part of this report may be copied or", "sent to others without the consent of the committee.") },
@@ -146,9 +209,38 @@ public sealed class PdfPageNoteTests {
 
     private static PdfDocument Load(params string[] pages) => PdfDocument.Load(new MemoryStream(ToPdf(pages)));
 
-    private static byte[] ToPdf(params string[] pages) {
+    /// <summary>A structure element with a piece of marked content of a page, its children, or both.</summary>
+    private sealed record Tag(string Role, int Page, int? Content, params Tag[] Children);
+
+    /// <summary>Marks content with a number, and the raised marks in it with another one.</summary>
+    private static string Tagged(int number, string content, int? mark = null) {
+        string start = "/Span << /MCID " + number + " >> BDC\n";
+        if (mark.HasValue) content = Regex.Replace(content, @"(/F1 \S+ Tf \S+ Ts \(.\) Tj )", "EMC /Span << /MCID " + mark + " >> BDC $1EMC " + start);
+        return start + content + "EMC\n";
+    }
+
+    private static PdfDocument LoadTagged(string[] pages, params Tag[] tags) {
+        var elements = new List<string>();
+        int first = 4 + pages.Length * 2, root = first;
+        elements.Add(string.Empty);
+        elements[0] = "<< /Type /StructTreeRoot /K [" + Add(new Tag("Document", 0, null, tags), root) + "] >>";
+        return PdfDocument.Load(new MemoryStream(ToPdf(pages, elements)));
+
+        string Add(Tag tag, int parent) {
+            int number = first + elements.Count;
+            elements.Add(string.Empty);
+            IEnumerable<string> content = tag.Content.HasValue ? new[] { tag.Content.Value.ToString(CultureInfo.InvariantCulture) } : Array.Empty<string>();
+            string children = string.Join(" ", content.Concat(tag.Children.Select(child => Add(child, number))));
+            elements[number - first] = "<< /Type /StructElem /S /" + tag.Role + " /P " + parent + " 0 R /Pg " + (4 + tag.Page * 2) + " 0 R /K [" + children + "] >>";
+            return number + " 0 R";
+        }
+    }
+
+    private static byte[] ToPdf(params string[] pages) => ToPdf(pages, Array.Empty<string>());
+
+    private static byte[] ToPdf(string[] pages, IReadOnlyCollection<string> structure) {
         var bodies = new List<string> {
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Catalog /Pages 2 0 R" + (structure.Count > 0 ? " /MarkInfo << /Marked true >> /StructTreeRoot " + (4 + pages.Length * 2) + " 0 R" : string.Empty) + " >>",
             "<< /Type /Pages /Count " + pages.Length + " /Kids [" + string.Join(" ", pages.Select(static (_, index) => (4 + index * 2) + " 0 R")) + "] >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         };
@@ -156,6 +248,7 @@ public sealed class PdfPageNoteTests {
             bodies.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (bodies.Count + 2) + " 0 R >>");
             bodies.Add("<< /Length " + page.Length + " >>\nstream\n" + page + "endstream");
         }
+        bodies.AddRange(structure);
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new List<int>();
         for (int index = 0; index < bodies.Count; index++) {

@@ -3,39 +3,65 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
-/// <summary>Footnotes of pages whose tags do not link any: small text below the body that a raised mark in the body points to.</summary>
+/// <summary>Footnotes: those the tags link, and small text below the body that a raised mark in the body points to.</summary>
 internal static partial class PdfDocumentSemanticEnricher {
     // Text of a note is at least this much smaller than the text that refers to it.
     private const double MaximumNoteSizeRatio = 0.965D;
     // Lines of notes keep one size, give or take the rounding of the producer.
     private const double NoteSizeTolerance = 0.06D;
 
-    private static List<PdfTaggedNoteSource>?[]? ApplyPageNoteEvidence(
+    private static List<PdfTaggedNoteSource>?[] ApplyPageNoteEvidence(
         PdfReadDocument document,
         int[] pageNumbers,
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         List<PdfUnderstandingSemanticElement>[] elements,
         IReadOnlyList<PdfUnderstandingTableCandidate>[] tableCandidates,
+        TaggedNoteIndex? taggedNotes,
+        TaggedContentRoleIndex? taggedRoles,
         PdfUnderstandingWorkBudget budget) {
-        List<PdfTaggedNoteSource>?[]? sources = null;
+        var sources = new List<PdfTaggedNoteSource>?[pages.Count];
         PageNoteBlock? previous = null, last = null;
         int noteNumber = 0;
         double bodySize = DominantTextSize(elements, budget);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             budget.Consume();
-            if (previous is not null && pageNumbers[pageIndex] != previous.PageNumber + 1) previous = null;
-            if (document.Pages[pageNumbers[pageIndex] - 1].RotationDegrees % 360 != 0) continue;
+            int pageNumber = pageNumbers[pageIndex];
+            PdfReadPage readPage = document.Pages[pageNumber - 1];
+            if (previous is not null && pageNumber != previous.PageNumber + 1) previous = null;
+            PdfTaggedNoteSource[] linked = BuildTaggedNoteSources(readPage, pages[pageIndex], taggedNotes, budget);
+            TaggedPageNotes tagged = linked.Length == 0 ? TaggedPageNotes.None
+                : new TaggedPageNotes(linked, elements[pageIndex], pageNumber, readPage, taggedRoles, budget);
             var page = new NotePage(elements[pageIndex], tableCandidates[pageIndex], bodySize, budget);
-            List<PageNoteBlock> blocks = page.FindBlocks(previous, last);
+            List<PageNoteBlock> blocks = readPage.RotationDegrees % 360 == 0 ? page.FindBlocks(previous, last) : new List<PageNoteBlock>();
             if (blocks.Count == 0) {
                 if (page.HasText) previous = null;
-                continue;
+                if (linked.Length == 0) continue;
             }
 
-            var found = new List<PdfTaggedNoteSource>();
+            tagged.KeepNotesWithTables(tableCandidates[pageIndex]);
+            var found = new List<PdfTaggedNoteSource>(linked);
+            var groups = new List<List<NoteParagraph>>();
+            var written = new HashSet<PdfTaggedNoteSource>();
             foreach (PageNoteBlock block in blocks) {
-                block.PageNumber = pageNumbers[pageIndex];
+                block.PageNumber = pageNumber;
+                var group = new List<NoteParagraph>();
                 foreach (PageNote note in block.Notes) {
+                    // What the tags say about a note stands; only the notes they leave out are read from the page.
+                    if (tagged.FindNote(note.Lines.Find(static line => !line.IsMark)!.Source) is { } own) {
+                        note.Number = own.ObjectNumber;
+                        if (!written.Add(own)) continue;
+                        PdfUnderstandingLine[] marks = note.Lines.TakeWhile(line => line.IsMark && tagged.FindNote(line.Source) is null)
+                            .Select(static line => line.Source).ToArray();
+                        List<NoteParagraph> paragraphs = tagged.ReadParagraphs(own, marks);
+                        if (paragraphs.Count > 0) own.BodyRuns.UnionWith(marks.SelectMany(static line => line.Words).SelectMany(static word => word.SourceRuns));
+                        group.AddRange(paragraphs);
+                        continue;
+                    }
+                    NoteLine[] lines = note.Lines.Where(line => tagged.FindNote(line.Source) is null).ToArray();
+                    group.Add(new NoteParagraph(lines.Select(static line => line.Source), note.Continues is null
+                        ? new PdfInferenceEvidence("semantic-page-note", "Smaller text at the foot of the page starts with a mark that is raised in the text above.", 0.4D)
+                        : new PdfInferenceEvidence("semantic-page-note-continued", "Smaller text at the foot of the page continues the last note of the page before.", 0.35D)));
+                    if (tagged.IsReference(note.Reference)) note.Reference = null;
                     if (note.Continues is { } earlier) {
                         // Numbers below zero never name a structure element.
                         note.Number = earlier.Number;
@@ -45,16 +71,24 @@ internal static partial class PdfDocumentSemanticEnricher {
                     } else {
                         note.Number = --noteNumber;
                     }
-                    var source = new PdfTaggedNoteSource(note.Number);
+                    PdfTaggedNoteSource? source = found.Find(known => known.ObjectNumber == note.Number);
+                    if (source is null) found.Add(source = new PdfTaggedNoteSource(note.Number));
                     if (note.Reference is not null) source.ReferenceRuns.UnionWith(note.Reference);
-                    foreach (NoteLine line in note.Lines) source.BodyRuns.UnionWith(line.Runs());
-                    found.Add(source);
+                    foreach (NoteLine line in lines) source.BodyRuns.UnionWith(line.Runs());
                 }
+                groups.Add(group);
             }
-            elements[pageIndex] = page.WithNotes(elements[pageIndex], blocks);
-            tableCandidates[pageIndex] = page.WithoutNoteTables(tableCandidates[pageIndex], blocks);
-            if (found.Count > 0) (sources ??= new List<PdfTaggedNoteSource>?[pages.Count])[pageIndex] = found;
-            previous = last = blocks[blocks.Count - 1];
+            foreach (PdfTaggedNoteSource own in linked) {
+                if (written.Add(own)) groups.Add(tagged.ReadParagraphs(own, Array.Empty<PdfUnderstandingLine>()));
+            }
+            groups.RemoveAll(static group => group.Count == 0);
+            if (groups.Count > 0) {
+                elements[pageIndex] = page.WithNotes(elements[pageIndex], groups, blocks.Where(static block => block.Separator is not null)
+                    .Select(static block => block.Separator!.Source));
+                tableCandidates[pageIndex] = page.WithoutNoteTables(tableCandidates[pageIndex], groups);
+            }
+            if (found.Count > 0) sources[pageIndex] = found;
+            if (blocks.Count > 0) previous = last = blocks[blocks.Count - 1];
         }
         return sources;
     }
@@ -606,19 +640,18 @@ internal static partial class PdfDocumentSemanticEnricher {
             line.Text.Length >= 5 && line.Text.All(static character => character is '_' or '-' or '\u2013' or '\u2014' or '\u2015' or '\u2500' or ' ');
 
         /// <summary>Takes the lines of the notes out of the text and puts one element for each note in their place.</summary>
-        internal List<PdfUnderstandingSemanticElement> WithNotes(List<PdfUnderstandingSemanticElement> elements, List<PageNoteBlock> blocks) {
-            var owners = new Dictionary<PdfUnderstandingLine, PageNote?>();
-            var blockOf = new Dictionary<PageNote, PageNoteBlock>();
-            foreach (PageNoteBlock block in blocks) {
-                if (block.Separator is not null) owners[block.Separator.Source] = null;
-                foreach (PageNote note in block.Notes) {
-                    blockOf[note] = block;
-                    foreach (NoteLine line in note.Lines) owners[line.Source] = note;
+        internal List<PdfUnderstandingSemanticElement> WithNotes(List<PdfUnderstandingSemanticElement> elements, List<List<NoteParagraph>> groups,
+            IEnumerable<PdfUnderstandingLine> separators) {
+            var owners = new Dictionary<PdfUnderstandingLine, List<NoteParagraph>?>();
+            foreach (PdfUnderstandingLine separator in separators) owners[separator] = null;
+            foreach (List<NoteParagraph> group in groups) {
+                foreach (NoteParagraph paragraph in group) {
+                    foreach (PdfUnderstandingLine line in paragraph.Lines) owners[line] = group;
                 }
             }
             double? bodySize = BodySize(owners);
             var result = new List<PdfUnderstandingSemanticElement>(elements.Count + owners.Count);
-            var written = new HashSet<PageNoteBlock>();
+            var written = new HashSet<List<NoteParagraph>>();
             foreach (PdfUnderstandingSemanticElement element in elements) {
                 IReadOnlyList<PdfUnderstandingLine> lines = element.Region.Lines;
                 _budget.Consume(1 + lines.Count);
@@ -628,23 +661,20 @@ internal static partial class PdfDocumentSemanticEnricher {
                 }
                 var text = new List<PdfUnderstandingLine>();
                 foreach (PdfUnderstandingLine line in lines) {
-                    if (!owners.TryGetValue(line, out PageNote? note)) {
+                    if (!owners.TryGetValue(line, out List<NoteParagraph>? group)) {
                         text.Add(line);
                         continue;
                     }
                     FlushText();
-                    if (note is null) {
+                    if (group is null) {
                         result.Add(new PdfUnderstandingSemanticElement(CreateLineRegion(element.Region, line), PdfUnderstandingSemanticKind.Footer, 0.9D,
                             new[] { new PdfInferenceEvidence("semantic-note-separator", "The line separates the notes from the text of the page.", 0.4D) }));
-                    } else if (written.Add(blockOf[note])) {
+                    } else if (written.Add(group)) {
                         // Short notes of columns side by side are read row by row; keep the notes of a column together.
-                        foreach (PageNote item in blockOf[note].Notes) result.Add(new PdfUnderstandingSemanticElement(
-                            new PdfUnderstandingRegion(item.Lines.Select(static line => line.Source).ToArray(), null, element.Region.Evidence),
-                            PdfUnderstandingSemanticKind.Footnote, 0.9D, new[] {
-                                item.Continues is null
-                                    ? new PdfInferenceEvidence("semantic-page-note", "Smaller text at the foot of the page starts with a mark that is raised in the text above.", 0.4D)
-                                    : new PdfInferenceEvidence("semantic-page-note-continued", "Smaller text at the foot of the page continues the last note of the page before.", 0.35D)
-                            }));
+                        foreach (NoteParagraph paragraph in group) {
+                            result.Add(new PdfUnderstandingSemanticElement(new PdfUnderstandingRegion(paragraph.Lines, null, element.Region.Evidence),
+                                PdfUnderstandingSemanticKind.Footnote, 0.9D, new[] { paragraph.Evidence }));
+                        }
                     }
                 }
                 FlushText();
@@ -662,10 +692,9 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         /// <summary>Leaves out the tables that were made of notes, as the short ones of columns side by side.</summary>
         internal IReadOnlyList<PdfUnderstandingTableCandidate> WithoutNoteTables(
-            IReadOnlyList<PdfUnderstandingTableCandidate> tables, List<PageNoteBlock> blocks) {
+            IReadOnlyList<PdfUnderstandingTableCandidate> tables, List<List<NoteParagraph>> groups) {
             if (tables.Count == 0) return tables;
-            var notes = new HashSet<PdfUnderstandingLine>(blocks.SelectMany(static block => block.Notes)
-                .SelectMany(static note => note.Lines).Select(static line => line.Source));
+            var notes = new HashSet<PdfUnderstandingLine>(groups.SelectMany(static group => group).SelectMany(static paragraph => paragraph.Lines));
             var tableElements = new HashSet<PdfUnderstandingLine>(_lines.Where(static line => line.Element.Kind == PdfUnderstandingSemanticKind.Table)
                 .Select(static line => line.Source));
             PdfUnderstandingTableCandidate[] kept = tables.Where(table => {
@@ -676,7 +705,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             return kept.Length == tables.Count ? tables : kept;
         }
 
-        private double? BodySize(Dictionary<PdfUnderstandingLine, PageNote?> notes) {
+        private double? BodySize(Dictionary<PdfUnderstandingLine, List<NoteParagraph>?> notes) {
             var charactersBySize = new Dictionary<double, int>();
             foreach (NoteLine line in _lines) {
                 if (line.IsMark || line.IsTable || notes.ContainsKey(line.Source)) continue;
