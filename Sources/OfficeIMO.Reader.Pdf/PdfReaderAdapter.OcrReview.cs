@@ -40,6 +40,7 @@ internal static partial class PdfReaderAdapter {
                         Reason = reason,
                         Confidence = 0.85D,
                         AssetId = assetIds[tile],
+                        ShownOrientation = tiles[tile].Orientation,
                         ImageCount = 1,
                         TextBlockCount = page.TextBlocks.Count,
                         Location = OcrReviewLocation(source, pageNumber, selectionIndex, tile),
@@ -79,11 +80,14 @@ internal static partial class PdfReaderAdapter {
     }
 
     /// <summary>What is recognized as one picture: an image, a part of one, or a scan stored in strips that start with the image.</summary>
-    private readonly struct ScanTile(int order, int imageIndex, PdfVisibleScan visible, PdfScanStrips? strips = null) {
+    private readonly struct ScanTile(int order, int imageIndex, PdfVisibleScan visible, OfficeImageOrientation? orientation, PdfScanStrips? strips = null) {
         internal int Order { get; } = order;
         internal int ImageIndex { get; } = imageIndex;
         internal PdfVisibleScan Visible { get; } = visible;
         internal PdfScanStrips? Strips { get; } = strips;
+
+        /// <summary>How the page turns the stored pixels, or null when it shows them as they are or in no right angle.</summary>
+        internal OfficeImageOrientation? Orientation { get; } = orientation;
     }
 
     /// <summary>
@@ -111,11 +115,11 @@ internal static partial class PdfReaderAdapter {
                 .Where(static item => item.Kind == PdfLogicalReadingOrderKind.Image && item.PlacementIndex >= 0)
                 .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]))).ToList();
         List<ScanTile> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken)
-            .ConvertAll(static scan => new ScanTile(scan.Order, scan.ImageIndex, scan.Visible));
+            .ConvertAll(scan => new ScanTile(scan.Order, scan.ImageIndex, scan.Visible, GetShownOrientation(page, placements[scan.Order - 1].Placement)));
         if (scans.Count > 1 && !single && join) {
             List<PdfScanStrips> joined = PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken);
             joinStrips = joined.Count > 0;
-            scans = JoinStrips(scans, joined);
+            scans = JoinStrips(scans, joined, strips => GetShownOrientation(page, placements[strips.Order - 1].Placement));
         }
         // The pieces of one image can be painted in any order.
         if (single) scans = OrderAsShown(page, scans);
@@ -147,18 +151,42 @@ internal static partial class PdfReaderAdapter {
             right = scans.Max(static scan => scan.Visible.X + scan.Visible.Width);
             top = scans.Max(static scan => scan.Visible.Y + scan.Visible.Height);
         }
-        return new[] { new ScanTile(0, 0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
+        return new[] { new ScanTile(0, 0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null), orientation: null) };
+    }
+
+    /// <summary>Finds how the matrix of an image and the rotation of its page together turn the stored pixels.</summary>
+    private static OfficeImageOrientation? GetShownOrientation(PdfLogicalPage page, PdfImagePlacement placement) {
+        // Where the columns and the rows of the pixels lead on the shown page, to the right and down.
+        (double columnX, double columnY) = Turn(placement.A, placement.B);
+        (double rowX, double rowY) = Turn(-placement.C, -placement.D);
+        // A leaning image is closest to one of the right angles, but one that leans far is none of them.
+        bool level = Math.Abs(columnX) > Math.Abs(columnY) * 2D && Math.Abs(rowY) > Math.Abs(rowX) * 2D;
+        bool turned = Math.Abs(columnY) > Math.Abs(columnX) * 2D && Math.Abs(rowX) > Math.Abs(rowY) * 2D;
+        OfficeImageOrientation orientation = level
+            ? columnX > 0D ? rowY > 0D ? OfficeImageOrientation.Normal : OfficeImageOrientation.MirrorVertical
+                : rowY > 0D ? OfficeImageOrientation.MirrorHorizontal : OfficeImageOrientation.Rotate180
+            : !turned ? OfficeImageOrientation.Normal
+            : columnY > 0D ? rowX > 0D ? OfficeImageOrientation.Transpose : OfficeImageOrientation.Rotate90Clockwise
+                : rowX > 0D ? OfficeImageOrientation.Rotate90CounterClockwise : OfficeImageOrientation.Transverse;
+        return orientation == OfficeImageOrientation.Normal ? null : orientation;
+
+        (double X, double Y) Turn(double x, double y) => (((page.RotationDegrees % 360) + 360) % 360) switch {
+            90 => (y, x),
+            180 => (-x, y),
+            270 => (-y, -x),
+            _ => (x, -y)
+        };
     }
 
     /// <summary>Puts scans in place of the strips that they are stored in. An image can be a strip of several scans.</summary>
-    private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined) {
+    private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined, Func<PdfScanStrips, OfficeImageOrientation?> getOrientation) {
         var owned = new HashSet<int>();
         var found = new HashSet<string>(StringComparer.Ordinal);
         var tiles = new List<ScanTile>();
         foreach (PdfScanStrips strips in joined) {
             owned.UnionWith(strips.ImageIndexes);
             // The page can show the same scan again.
-            if (found.Add(string.Join(",", strips.ImageIndexes))) tiles.Add(new ScanTile(strips.Order, strips.ImageIndexes[0], strips.Visible, strips));
+            if (found.Add(string.Join(",", strips.ImageIndexes))) tiles.Add(new ScanTile(strips.Order, strips.ImageIndexes[0], strips.Visible, getOrientation(strips), strips));
         }
         return scans.Where(scan => !owned.Contains(scan.ImageIndex)).Concat(tiles).OrderBy(static tile => tile.Order).ToList();
     }
@@ -232,6 +260,14 @@ internal static partial class PdfReaderAdapter {
         BuildLocation(source, pageNumber, selectionIndex, "ocr-candidate", "page-"
             + pageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-"
             + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-" + candidateIndex.ToString("D4", CultureInfo.InvariantCulture));
+
+    /// <summary>Finds the pages with native text whose images would be offered for recognition if mixed pages were included.</summary>
+    private static IReadOnlyList<int> FindUnreviewedImagePages(IReadOnlyList<PdfLogicalPage> pages, ReaderPdfOptions options, CancellationToken cancellationToken) {
+        if (options.IncludeMixedPageOcrCandidates) return Array.Empty<int>();
+        return pages.Where(page => page.TextBlocks.Any(static block => !string.IsNullOrWhiteSpace(block.Text)) &&
+                HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken))
+            .Select(static page => page.PageNumber).Distinct().ToArray();
+    }
 
     private static string? GetOcrReviewReason(PdfLogicalPage page, ReaderPdfOptions options, bool placementsOnly,
         CancellationToken cancellationToken) {
