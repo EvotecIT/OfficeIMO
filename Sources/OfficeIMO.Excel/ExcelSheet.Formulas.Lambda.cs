@@ -7,9 +7,12 @@ namespace OfficeIMO.Excel {
             internal readonly string Calculation;
             /// <summary>How many parameters a call has to give; the rest are declared in brackets and may be left out.</summary>
             internal readonly int RequiredParameters;
+            /// <summary>A lambda calculates like the formula it is written in, and one saved as a name like an array formula.</summary>
+            internal readonly FormulaArrayMode Mode;
 
             internal FormulaLambda(ExcelSheet sheet, FormulaLexicalScope? capturedScope, string[] parameters, string calculation,
-                int? requiredParameters = null) {
+                int? requiredParameters = null, FormulaArrayMode mode = FormulaArrayMode.ArrayFormula) {
+                Mode = mode;
                 RequiredParameters = requiredParameters ?? parameters.Length;
                 Sheet = sheet;
                 CapturedScope = capturedScope;
@@ -45,7 +48,8 @@ namespace OfficeIMO.Excel {
                     || !names.Add(name)) return false;
                 parameters[index] = name;
             }
-            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1], required);
+            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1], required,
+                t_formulaArrayMode == FormulaArrayMode.Ordinary ? FormulaArrayMode.Ordinary : FormulaArrayMode.ArrayFormula);
             return true;
         }
 
@@ -63,6 +67,7 @@ namespace OfficeIMO.Excel {
             FormulaDefinedNameResolutionCatalog catalog = GetFormulaDefinedNameCatalog();
             if (!TryGetDefinedNameReference(catalog, expression, out ExcelSheet sheet, out string definition, out string identity)
                 || !ExcelFormulaExpressionParser.TryParseFunctionCall(definition, out call)) return false;
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             if (IsLambdaDefinition(call)) return sheet.TryCreateLambda(call!.Arguments, null, out lambda);
             if (GetArrayFunctionName(call!.Name) != "LET") return false;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
@@ -195,7 +200,7 @@ namespace OfficeIMO.Excel {
             sheet._scalarFormulaEvaluationDepth = 0;
             sheet._formulaEvaluationGuardState = guard;
             guard.LambdaDepth++;
-            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
+            using var arrayFormula = new FormulaArrayModeScope(lambda.Mode);
             try {
                 return sheet.TryEvaluateLambdaResult(lambda.Calculation, arrayContext, 0, out value);
             } finally {

@@ -34,9 +34,9 @@ namespace OfficeIMO.Excel {
                 case "PROB": case "LOOKUP": case "AGGREGATE":
                     return FormulaArrayMode.ArrayArgument;
                 case "TRANSPOSE": case "LINEST": case "LOGEST": case "TREND": case "GROWTH":
-                    return FormulaArrayMode.Ordinary;
+                // The calculation of a LET in an ordinary formula takes one value of a range too: SUM(LET(x,A1:A3,@x*2)).
                 case "LET":
-                    return FormulaArrayMode.ArrayFormula;
+                    return FormulaArrayMode.Ordinary;
                 default:
                     // Excel saves the functions that came with dynamic arrays in array formulas.
                     return IsLambdaArrayFunction(function) || IsGroupAggregationFunction(function) || ExcelFormulaCapabilities.IsArrayFunction(function)
@@ -207,6 +207,11 @@ namespace OfficeIMO.Excel {
         private bool TryIntersectRange(string expression, out FormulaArgumentValue value, out bool isRange) {
             value = FormulaArgumentValue.UnresolvedFormula();
             isRange = false;
+            // A name of LET or LAMBDA can hold an array without cells, which gives its first element.
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical) && lexical.Array?.Length > 1) {
+                value = lexical.Array.First;
+                return isRange = true;
+            }
             if (expression.Length > 0 && expression[0] == '(') {
                 if (expression.IndexOf(',') >= 0 && TryReduceUnion(expression, out value)) return isRange = true;
                 expression = StripReferenceParentheses(expression);
