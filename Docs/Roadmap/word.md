@@ -16,10 +16,9 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Page borders**: Draw art and compound page borders, which are plain lines today.
 - **Balanced columns beside pictures**: Count wrapped pictures that stand over a later column when balancing the text of a section. The last column can be longer than the others today.
 - **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out, but does not balance their text at the end of a section as Word does.
-- **Text boxes in line with cell text**: Keep the paragraphs, fill, size and line height of text boxes that stand in the text of a table cell. They are [flattened and reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports) today.
+- **Text boxes between words**: Keep a text box between the words of a body paragraph on its line. The line breaks around it today, and the box is [reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports).
 - **Line breaks and pagination**: Match Word's remaining line and page breaks across fonts, compatibility settings, character distribution, lines whose width changes and automatic line height for mixed Latin and East Asian fonts. Compare against pages produced by Word, because matching fonts alone don't prove the same layout.
-- **Merged cells across pages**: Continue the text of a vertically merged cell in the right page, column and row fragment, keeping reading order, row geometry and borders.
-- **Repeated table headers**: Keep the repeated header with the first part of the next row in tables whose cells hold nested tables or other blocks. The header can stand alone at the page bottom today.
+- **Tags of split rows**: Keep one tagged cell per column when a tall row beside a merged cell goes on over the page. The part on the next page gets extra cells in the same tagged row today.
 - **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
 - **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.
 - **Tables in old DOC files**: Give a DOC table with exact line spacing and no cell margins the same height and pages as the same table in DOCX. It adds a page on short pages today.

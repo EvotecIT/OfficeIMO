@@ -13,7 +13,7 @@ internal static partial class PdfWriter {
             double? fixedHeight = GetTableRowFixedHeight(geometry.Style, row);
             // A row of exact height cuts what does not fit. Other rows split when they may, or when no page can hold them.
             bool canSplit = !fixedHeight.HasValue && (geometry.Rows.Heights[row] > fullHeight + .001D ||
-                row >= geometry.Style.HeaderRowCount && GetTableRowAllowBreakAcrossPages(geometry.Style, row));
+                row >= GetTableRepeatHeaderRowCount(geometry.Style) && GetTableRowAllowBreakAcrossPages(geometry.Style, row));
             foreach (PreparedCellFlow cell in geometry.CellFlows[row]) {
                 CellFlowCursor cursor = positions != null && positions.TryGetValue(cell.Cell.Column, out var value) ? value : default;
                 double pad = GetTableCellPaddingTop(geometry.Style, row, cell.Cell.Column) +

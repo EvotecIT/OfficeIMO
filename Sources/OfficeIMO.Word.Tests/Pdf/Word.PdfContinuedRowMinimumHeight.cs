@@ -37,6 +37,27 @@ public partial class Word {
         Assert.Equal(3, Page("After"));
     }
 
+    // The last row of a merged cell cuts its text at an exact height. A reference on a line above the cut keeps its note, although
+    // widow control would not leave the paragraph's lines apart on two pages.
+    [Fact]
+    public void SaveAsPdf_MergedCellThatEndsInAnExactRowKeepsTheNotesOfItsVisibleLines() {
+        const string spacing = "<w:pPr><w:widowControl/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>";
+        string Line(string text, string? end = null) => "<w:p>" + spacing + "<w:r><w:t>" + text + "</w:t></w:r>" + end + "</w:p>";
+        string Cell(string merge, string content) => "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/>" + merge + "</w:tcPr>" + content + "</w:tc>";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>" +
+            "<w:tr>" + Cell("<w:vMerge w:val=\"restart\"/>", Line("First", "<w:r><w:footnoteReference w:id=\"1\"/></w:r><w:r><w:br/><w:t>Second</w:t><w:br/><w:t>Third</w:t></w:r>")) + Cell("", Line("Beside")) + "</w:tr>" +
+            "<w:tr><w:trPr><w:trHeight w:val=\"300\" w:hRule=\"exact\"/></w:trPr>" + Cell("<w:vMerge/>", "<w:p/>") + Cell("", Line("Below")) + "</w:tr></w:tbl>" + Line("After"),
+            footnotesXml: "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p>" + spacing + "<w:r><w:separator/></w:r></w:p></w:footnote>" +
+                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+                "<w:footnote w:id=\"1\">" + Line("Note") + "</w:footnote>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        string[] words = Assert.Single(pdf.GetPages()).GetWords().Select(word => word.Text).ToArray();
+        Assert.Single(words, word => word.StartsWith("First", StringComparison.Ordinal));
+        Assert.Single(words, word => word.EndsWith("Note", StringComparison.Ordinal));
+    }
+
     private static double ContinuedRowFollowingBaseline(string? rowProperties) {
         const string spacing = "<w:pPr><w:widowControl w:val=\"0\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>";
         string Line(string text) => "<w:p>" + spacing + "<w:r><w:t>" + text + "</w:t></w:r></w:p>";

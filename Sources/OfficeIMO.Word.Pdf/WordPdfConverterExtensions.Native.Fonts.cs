@@ -234,6 +234,10 @@ namespace OfficeIMO.Word.Pdf {
             public IReadOnlyList<PdfCore.PdfTextRun>? WidenSyntheticBold(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.WidenSyntheticBold(run, _resolvedOptions);
 
+            /// <summary>The height that blocks take at a width, or null when it is not known before they are laid out.</summary>
+            public double? MeasureFlowHeight(IReadOnlyList<PdfCore.IPdfBlock> blocks, double width) => _resolvedOptions == null
+                ? null : PdfCore.PdfWriter.MeasureFlowHeight(blocks, width, _resolvedOptions);
+
             public PdfCore.PdfWriter.PositionedTextBoxMeasurement? MeasureTextBox(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedTextBox(run, _resolvedOptions);
 

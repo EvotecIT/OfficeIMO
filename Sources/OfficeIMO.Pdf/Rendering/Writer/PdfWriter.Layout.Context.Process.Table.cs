@@ -1085,6 +1085,30 @@ internal static partial class PdfWriter {
                 }
             }
 
+            // The last row of a merged cell in a Word table ends with the page when its own text fits, and the merged text
+            // goes on over the next page.
+            bool TryDrawShortenedSpanRow(int rowIndex) {
+                if (!style.GrowLastSpannedRow || tableHasFootnotes || HasPageFootnotes || rowIndex < headerRowCount || !spanFlow.CoversRow(rowIndex) ||
+                    GetTableRowFixedHeight(style, rowIndex).HasValue || !GetTableRowAllowBreakAcrossPages(style, rowIndex)) return false;
+                double height = y - TableBottom();
+                if (height >= rowHeights[rowIndex] || height < preparedRows.IntrinsicHeights[rowIndex] - .001D) return false;
+                TableSpanCellFlow[] ending = spanFlow.Cells.Where(span => span.EndRow == rowIndex + 1 && span.ConsumedLines < GetTableSpanLineCount(span, preparedRows)).ToArray();
+                int[] CountLines(double candidate) => Array.ConvertAll(ending, span => GetTableSpanAdmittedLineCount(span, style, preparedRows,
+                    Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), 0D, span.Height + candidate, span.ProcessedHeight,
+                    ResolveTableSpanAlignmentLeadingHeight(span, style, preparedRows, colPixel, colGapPx, rowGapPx, span.Height + candidate)));
+                int[] lines = CountLines(height);
+                if (lines.Contains(0)) return false;
+                // The row ends below the last line that fits.
+                foreach (double candidate in GetTableSpanFragmentHeightCandidates(spanFlow, style, preparedRows, colPixel, colGapPx, rowGapPx,
+                    rowIndex, height, preparedRows.IntrinsicHeights[rowIndex])) {
+                    if (!CountLines(candidate).SequenceEqual(lines)) break;
+                    height = candidate;
+                }
+                DrawTableRowSegment(rowIndex, false, 0, rowLineCounts[rowIndex], continuedSpanHeight: height);
+                if (ContinueCompletedRowSpans(rowIndex)) y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                return true;
+            }
+
             bool ContinueCompletedRowSpans(int rowIndex) {
                 if (GetTableRowFixedHeight(style, rowIndex).HasValue) return false;
                 int remaining = GetTableSpanRemainingLineCount(spanFlow, preparedRows, rowIndex);
@@ -1198,7 +1222,7 @@ internal static partial class PdfWriter {
                 double closingPadding = rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
                 if (ShouldBreakBefore(placementHeight + closingPadding) ||
                     !TryReserveTableFragment(rowIndex, 0, rowLineCounts[rowIndex], rowHeights[rowIndex], commit: false, closingPadding)) {
-                    if (TryDrawFootnoteLimitedSpanRow(rowIndex)) continue;
+                    if (TryDrawFootnoteLimitedSpanRow(rowIndex) || TryDrawShortenedSpanRow(rowIndex)) continue;
                     if (CanSplitTableRowIntoRemainingSpace(rowIndex)) {
                         DrawSplitTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
                         ContinueCompletedRowSpans(rowIndex);

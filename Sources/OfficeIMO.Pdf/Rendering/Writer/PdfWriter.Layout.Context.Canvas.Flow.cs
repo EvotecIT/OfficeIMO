@@ -35,7 +35,7 @@ internal static partial class PdfWriter {
         /// as the real one and tall enough for the content, then moves that paint into the frame
         /// rectangle. The surrounding flow cursor does not move.
         /// </summary>
-        private void RenderCanvasFlow(PdfCanvasFlowItem item) {
+        private void RenderCanvasFlow(PdfCanvasFlowItem item, PageStructElement? structureParent = null) {
             EnsurePage();
             item = FitUnwrappedWidth(item);
             double pageWidth = currentOpts.PageWidth.ToPoints();
@@ -97,6 +97,9 @@ internal static partial class PdfWriter {
             story.firstOccurrences = firstOccurrences;
             story.flowOccurrence = flowOccurrence;
             story.SetPictureStory(frameStory, framePage, virtualHeight);
+            if (structureParent != null)
+                story.flowSemanticScopes.Add(new FlowSemanticScope(structureParent.StructureType, null) { Element = structureParent, ElementPage = currentPage });
+            (story._suppressCanvasAccessibilityWrappers, story._suppressCanvasStructureRegistration) = (_suppressCanvasAccessibilityWrappers, _suppressCanvasStructureRegistration);
             LayoutResult.Page page = currentPage!;
             int firstImage = page.Images.Count;
             int firstAnnotation = page.Annotations.Count, firstTextAnnotation = page.TextAnnotations.Count;
