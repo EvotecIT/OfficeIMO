@@ -93,8 +93,9 @@ namespace OfficeIMO.Excel {
                     byte operand = token.Code == 0x15 ? required : token.Code is 0x0f or 0x10 or 0x11 ? Reference : required == Array ? Array : Value;
                     foreach (Node child in node.Children) pending.Push((child, operand, work.ArrayEvaluation));
                 } else if (token.Code >= 0x20 && kind is 0x03 or 0x04 or 0x05 or 0x0a or 0x0b or 0x0c or 0x0d or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d) {
-                    // A parameter of LET or LAMBDA can hold an array. As a single value, it would be @x.
-                    bool whole = work.ArrayEvaluation || binary12 && kind == 0x03 && calledNames != null
+                    // A defined name is evaluated as an array, so a parameter of its LET or LAMBDA can hold one. In an ordinary
+                    // cell, Excel reads such a parameter as @x, in XLSX files too.
+                    bool whole = work.ArrayEvaluation || resultType == Reference && binary12 && kind == 0x03 && calledNames != null
                         && calledNames.TryGetValue(BitConverter.ToUInt32(bytes, token.Offset + 1), out string? parameter) && XlsbFutureFunctions.IsParameterName(parameter);
                     bytes[token.Offset] = (byte)(kind | (required == Value && whole ? Array : required));
                 } else if (binary12 && token.Code == 0x18 && bytes[token.Offset + 1] == 0x19) {

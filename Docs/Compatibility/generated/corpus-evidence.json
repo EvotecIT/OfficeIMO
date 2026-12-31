@@ -4,14 +4,14 @@
   "summary": {
     "corpusCount": 5,
     "recordCount": 71,
-    "verifiedArtifactCount": 108
+    "verifiedArtifactCount": 110
   },
   "corpora": [
     {
       "id": "office-binary-interoperability",
       "owner": "OfficeIMO.TestAssets",
       "manifest": "Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json",
-      "manifestSha256": "f88d923f0cc170c27863ea29628e4c1a6950661660223261c77c78fb52b6f760",
+      "manifestSha256": "1dbab9206ef14edefdb37dda332781e1fb949f1cef0c42721378ce2b8a95ece3",
       "recordCount": 7,
       "diffPolicy": {
         "kind": "package-and-semantic",

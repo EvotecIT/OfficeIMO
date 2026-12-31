@@ -10,8 +10,8 @@ table with a totals row and structured-reference formulas, a data validation who
 list has more than 255 characters (saved by Excel for Windows), pictures in cells,
 a dynamic array that can't spill, formulas with LAMBDA calls, trimmed ranges,
 undefined names and deleted references, formulas that give arrays to other functions,
-and calls of lambdas that other lambdas return (all three with the same workbook as
-XLSX).
+calls of lambdas that other lambdas or LET return, and the same LET and LAMBDA in
+ordinary and array formulas (all five with the same workbook as XLSX).
 Tests load them through the normal `ExcelDocument.Load(...)` surface, verify the
 projected workbook model, and compare preserved binary package parts after
 edits. OfficeIMO does not currently promise a complete native XLSB writer; the

@@ -229,6 +229,16 @@
           "focus": ["arrays inside other functions", "lambdas that return a lambda"]
         },
         {
+          "file": "excel-generated/let-call.xlsb",
+          "sha256": "60e182c7d2966b51b679b3a45d16840bf735648f8d589b9a3c7062c72990672a",
+          "focus": ["a call of a lambda that LET returns"]
+        },
+        {
+          "file": "excel-generated/single-parameter.xlsb",
+          "sha256": "9f738798343514e323ca5aaa645d6502d59fe139be3422e8ac7f9056f20d5bee",
+          "focus": ["LET and LAMBDA parameters in ordinary and array formulas"]
+        },
+        {
           "file": "excel-generated/returned-lambdas.xlsb",
           "sha256": "458122967737b830a4241a49d49168777cd906fc4475cb10a4cc3aed48407833",
           "focus": ["calls of lambdas that a lambda, a name or LET returns"]

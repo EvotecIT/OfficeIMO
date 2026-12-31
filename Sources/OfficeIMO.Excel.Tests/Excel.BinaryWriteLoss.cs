@@ -195,7 +195,7 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Theory]
-    [InlineData("LET(f,LAMBDA(x,LAMBDA(y,x+y)),f(A1))(4)")]
+    [InlineData("IF(TRUE,LAMBDA(x,x+1))(A1)")]
     [InlineData("'[Book'!A1")]
     public void Formulas_the_format_cannot_hold_keep_their_cached_value_and_local_formulas_still_encode(string formula) {
         using ExcelDocument document = ExcelDocument.Create();

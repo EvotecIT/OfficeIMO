@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Formulas that call a lambda which another lambda returns are calculated and kept when saving as XLSB, such as `LAMBDA(x,LAMBDA(y,x+y))(1)(2)`, or `Adder(1)(2)` for a defined name or a `LET` variable. Named lambdas and `LET` variables also keep a whole range that is given to them, where Excel could use a single cell of it."
+  "description": "Formulas that call a lambda which another lambda returns are calculated and kept when saving as XLSB, such as `LAMBDA(x,LAMBDA(y,x+y))(1)(2)`, or `Adder(1)(2)` for a defined name, a `LET` variable or a whole `LET`. Lambdas saved as a name also keep a whole range that a formula gives them, where Excel could use a single cell of it."
 }

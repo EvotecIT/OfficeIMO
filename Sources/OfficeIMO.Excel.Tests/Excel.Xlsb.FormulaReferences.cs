@@ -38,6 +38,7 @@ public sealed class ExcelXlsbFormulaReferenceTests {
     [Theory]
     [InlineData("formula-array-arguments", "Nested", "sheet3", new[] { 39, 45, 45, 6, 4, 3 })]
     [InlineData("returned-lambdas", "Calls", "sheet1", new[] { 3, 3, 7, 6 })]
+    [InlineData("let-call", "Calls", "sheet1", new[] { 5 })]
     public void Arrays_and_returned_lambdas_are_stored_as_Excel_does(string file, string sheet, string part, int[] values) {
         byte[] excel = Fixture(file + ".xlsb");
         using ExcelDocument xlsx = Load(Fixture(file + ".xlsx"));
@@ -56,6 +57,34 @@ public sealed class ExcelXlsbFormulaReferenceTests {
 
         // Excel gives the range of UNIQUE and SORT the array class, where the writer keeps a reference. Both stand for the range.
         string[] Calls(byte[] workbook) => Tokens(workbook, part).Select(static formula => formula.Replace(" 7B", " 3B")).ToArray();
+    }
+
+    // Excel saved the same formulas in ordinary cells, where x is one value (@x), and as array formulas, where it is the whole range.
+    [Fact]
+    public void A_parameter_holds_an_array_only_in_an_array_formula() {
+        byte[] excel = Fixture("single-parameter.xlsb");
+        using ExcelDocument xlsx = Load(Fixture("single-parameter.xlsx"));
+        byte[] written = Save(xlsx);
+
+        Assert.Equal(8, Tokens(excel, "sheet1").Length);
+        Assert.Equal(Tokens(excel, "sheet1"), Tokens(written, "sheet1"));
+        Assert.Equal(new[] { "63", "43", "43", "63", "43", "43", "", "" }, Parameters(excel));
+        Assert.Equal(Parameters(excel), Parameters(written));
+
+        static string[] Parameters(byte[] workbook) => Tokens(workbook, "sheet1", exact: true)
+            .Select(static formula => string.Concat(Regex.Matches(formula, "([46]3)_xlpm.x").Cast<Match>().Select(static match => match.Groups[1].Value))).ToArray();
+    }
+
+    // Excel stores a call of what LET returns as an array formula, like a call of a LAMBDA.
+    [Fact]
+    public void A_typed_call_of_what_LET_returns_is_an_array_formula() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        data.Cell(1, 1).Value(5D);
+        data.Cell(1, 1).Formula("LET(a,1,LAMBDA(y,a+y))(4)");
+
+        Assert.Contains(" 63_xlpm.a", Assert.Single(Tokens(Fixture("let-call.xlsb"), "sheet1", exact: true)));
+        Assert.Contains(" 63_xlpm.a", Assert.Single(Tokens(Save(document), "sheet1", exact: true)));
     }
 
     // In the name Adder, x and y have the array class. The class of one value would make them @x and @y.
@@ -127,6 +156,7 @@ public sealed class ExcelXlsbFormulaReferenceTests {
     [InlineData("ROWS([1]!Sales[#All])")]
     [InlineData("SUM([1]!Sales[@Amount])", "SUM([1]!Sales[['@Amount]])")] // a column named @Amount
     [InlineData("SUM(_xlfn.XLOOKUP(1,C1:C9,D1:D9) (D1:D9))")] // an intersection
+    [InlineData("SUM(_xlfn.LET(_xlpm.r,C1:C9,_xlpm.r) (C2:C3))")]
     public void Names_and_tables_elsewhere_survive_both_formats(string formula, string? stored = null) {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet data = created.AddSheet("Data"), report = created.AddSheet("Report");
