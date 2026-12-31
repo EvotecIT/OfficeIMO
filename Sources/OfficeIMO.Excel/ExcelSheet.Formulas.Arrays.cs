@@ -523,22 +523,16 @@ namespace OfficeIMO.Excel {
             }
             int vectors = byColumns ? input.Columns : input.Rows;
             int key = (int)index - 1;
-            var keyKinds = new ArraySortKeyKind[vectors];
-            for (int i = 0; i < vectors; i++) {
-                var value = byColumns ? input.At(key, i) : input.At(i, key);
-                if (!TryGetArraySortKeyKind(value, out keyKinds[i])) return false;
-            }
+            var keys = new ArraySortKey[vectors];
+            for (int i = 0; i < vectors; i++)
+                if (!TryGetArraySortKey(byColumns ? input.At(key, i) : input.At(i, key), out keys[i])) return false;
             var selected = Enumerable.Range(0, vectors).ToArray();
             System.Array.Sort(selected, (left, right) => {
-                int comparison = CompareSortKeys(byColumns ? input.At(key, left) : input.At(left, key), keyKinds[left],
-                    byColumns ? input.At(key, right) : input.At(right, key), keyKinds[right], (int)order);
+                int comparison = CompareSortKeys(keys[left], keys[right], (int)order, out _);
                 return comparison == 0 ? left.CompareTo(right) : comparison;
             });
             for (int i = 1; i < vectors; i++) {
-                int left = selected[i - 1], right = selected[i];
-                if (keyKinds[left] != ArraySortKeyKind.Text || keyKinds[right] != ArraySortKeyKind.Text) continue;
-                CompareSortText((byColumns ? input.At(key, left) : input.At(left, key)).Text!,
-                    (byColumns ? input.At(key, right) : input.At(right, key)).Text!, out bool settled);
+                CompareSortKeys(keys[selected[i - 1]], keys[selected[i]], (int)order, out bool settled);
                 if (!settled) return false;
             }
             array = SelectArrayVectors(input, selected, byColumns);
@@ -547,60 +541,28 @@ namespace OfficeIMO.Excel {
 
         private enum ArraySortKeyKind : byte { Number, Text, Boolean, Error, Blank }
 
-        private static bool TryGetArraySortKeyKind(FormulaArgumentValue value, out ArraySortKeyKind kind) {
-            kind = default;
-            if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
-            // Excel sorts errors by their ERROR.TYPE numbers. Where it puts the errors newer than #N/A is not known.
-            if (value.IsError) { kind = ArraySortKeyKind.Error; return GroupErrorNumber(value.ErrorCode) <= 7; }
-            if (!value.HasValue) { kind = ArraySortKeyKind.Blank; return true; }
-            if (value.IsBoolean) { kind = ArraySortKeyKind.Boolean; return value.Number.HasValue; }
-            if (value.Number.HasValue) {
-                if (double.IsNaN(value.Number.Value) || double.IsInfinity(value.Number.Value)) return false;
-                kind = ArraySortKeyKind.Number;
-                return true;
-            }
-            if (value.Text == null || value.Text.Length == 0) return false;
-            bool ordered = false;
-            foreach (char character in value.Text) {
-                if (IsIgnoredWhenSorting(character)) continue;
-                if (GetTextWeight(character) < 0) return false;
-                ordered = true;
-            }
-            kind = ArraySortKeyKind.Text;
-            return ordered;
+        private readonly struct ArraySortKey {
+            internal ArraySortKey(ArraySortKeyKind kind, double number = 0, TextSortKey? text = null) { Kind = kind; Number = number; Text = text; }
+            internal ArraySortKeyKind Kind { get; }
+            internal double Number { get; }
+            internal TextSortKey? Text { get; }
         }
 
-        // Excel documents that sorting passes over these, and that text differing only by a hyphen puts the hyphen last.
-        private static bool IsIgnoredWhenSorting(char character) => character is '-' or '\'';
-
-        /// <summary>
-        /// Orders two text keys in Excel's documented sort order, without regard to case. The order is always complete,
-        /// but <paramref name="settled"/> is false for a pair whose real order depends on the language or isn't
-        /// documented: a digit against punctuation, or text that differs only in where hyphens and apostrophes are.
-        /// Such a pair in a list always leaves an unsettled pair next to each other once the list is sorted, so
-        /// checking neighbours is enough.
-        /// </summary>
-        private static int CompareSortText(string left, string right, out bool settled) {
-            settled = true;
-            int leftIndex = 0, rightIndex = 0;
-            while (true) {
-                while (leftIndex < left.Length && IsIgnoredWhenSorting(left[leftIndex])) leftIndex++;
-                while (rightIndex < right.Length && IsIgnoredWhenSorting(right[rightIndex])) rightIndex++;
-                bool leftEnds = leftIndex == left.Length, rightEnds = rightIndex == right.Length;
-                if (leftEnds || rightEnds) {
-                    if (leftEnds != rightEnds) return leftEnds ? -1 : 1;
-                    break;
-                }
-                int first = GetTextWeight(left[leftIndex++]), second = GetTextWeight(right[rightIndex++]);
-                if (first == second) continue;
-                settled = !(first < 10 && second is >= 20 and < 100 || second < 10 && first is >= 20 and < 100);
-                return first.CompareTo(second);
+        private static bool TryGetArraySortKey(FormulaArgumentValue value, out ArraySortKey key) {
+            key = default;
+            if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
+            // Excel sorts errors by their ERROR.TYPE numbers. Where it puts the errors newer than #N/A is not known.
+            if (value.IsError) { key = new ArraySortKey(ArraySortKeyKind.Error, GroupErrorNumber(value.ErrorCode)); return key.Number <= 7; }
+            if (!value.HasValue) { key = new ArraySortKey(ArraySortKeyKind.Blank); return true; }
+            if (value.IsBoolean) { key = new ArraySortKey(ArraySortKeyKind.Boolean, value.Number ?? 0); return value.Number.HasValue; }
+            if (value.Number.HasValue) {
+                if (double.IsNaN(value.Number.Value) || double.IsInfinity(value.Number.Value)) return false;
+                key = new ArraySortKey(ArraySortKeyKind.Number, value.Number.Value);
+                return true;
             }
-
-            if (string.Equals(left, right, StringComparison.OrdinalIgnoreCase)) return 0;
-            bool leftPlain = left.IndexOf('-') < 0 && left.IndexOf('\'') < 0, rightPlain = right.IndexOf('-') < 0 && right.IndexOf('\'') < 0;
-            settled = leftPlain && right.IndexOf('\'') < 0 || rightPlain && left.IndexOf('\'') < 0;
-            return leftPlain != rightPlain ? leftPlain ? -1 : 1 : string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
+            if (value.Text == null || !TextSortKey.TryCreate(value.Text, out TextSortKey text)) return false;
+            key = new ArraySortKey(ArraySortKeyKind.Text, text: text);
+            return true;
         }
 
         private bool TryArrayFlag(IReadOnlyList<string> args, int index, out bool flag) {

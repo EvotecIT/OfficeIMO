@@ -2,7 +2,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// The kind of each argument of a function that takes single values: N for a number and T for text. Null when the
-        /// function reads its arguments its own way.
+        /// function reads its arguments its own way. An argument marked * is left as it is.
         /// </summary>
         private static string? GetScalarArgumentKinds(string function) {
             switch (function) {
@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel {
                     return "TNN";
                 case "SUBSTITUTE":
                     return "TTTN";
+                case "WORKDAY.INTL":
+                    return "NN**";
                 default:
                     return IsTrigonometryFunction(function) ? "NN" : null;
             }
@@ -44,7 +46,7 @@ namespace OfficeIMO.Excel {
             var arguments = new string[tokens.Count];
             for (int index = 0; index < arguments.Length; index++) {
                 arguments[index] = tokens[index];
-                if (tokens[index].Length == 0) continue;
+                if (tokens[index].Length == 0 || kinds[index] == '*') continue;
                 FormulaArgumentValue value = default;
                 bool replaced = t_formulaArrayMode == FormulaArrayMode.Ordinary && TryIntersectRange(tokens[index], out value, out _);
                 if (!replaced) {

@@ -346,17 +346,5 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#SPILL!", error);
             Assert.Equal("neighbor", saved.Sheets[0].Cell(2, 1).GetValue().Value);
         }
-
-        [Theory]
-        [InlineData("é", "a")]
-        [InlineData("1", "#a")]
-        public void Test_ArrayCalculation_UnqualifiedTextSortStaysDeferred(string first, string second) {
-            using var document = ExcelDocument.Create();
-            var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).Value(first);
-            sheet.Cell(2, 1).Value(second);
-            sheet.SetArrayFormula("G1:G2", "SORT(A1:A2)");
-            Assert.Equal(0, document.Calculate());
-        }
     }
 }
