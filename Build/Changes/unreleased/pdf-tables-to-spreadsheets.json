@@ -6,5 +6,6 @@
     "OfficeIMO.OpenDocument.Ods.Pdf",
     "PSWriteOffice"
   ],
-  "description": "PDF tables keep their header rows, merged cells, borders, fills and number formats when they are converted to XLSX and ODS, and words broken in narrow cells are joined. Tables ruled between rows only, such as bank statements, are found. A table with merged cells or several header rows becomes plain cells with a filter; set `PdfExcelExportOptions.TableStyle` to get an Excel table for every table."
+  "description": "PDF tables keep their header rows, merged cells, borders, fills and number formats when they are converted to XLSX and ODS, and words broken in narrow cells are joined. Tables ruled between rows only, such as bank statements, are found. A table with merged cells or several header rows becomes plain cells with a filter; set `PdfExcelExportOptions.TableStyle` to get an Excel table for every table.",
+  "pr": 5259
 }
