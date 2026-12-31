@@ -5,7 +5,12 @@ namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
     private sealed partial class NativeStyleReferences {
-        private readonly List<(OfficeXmlNode Paragraph, string Title, int Level, int Mark)> _outline = new();
+        private readonly List<(OfficeXmlNode Paragraph, int Level)> _outline = new();
+        // The text of the paragraphs that the outline and the generated tables of contents list, and the mark where it stands. Word
+        // leaves deleted text out of a table of contents, also when it shows the changes.
+        private readonly Dictionary<OfficeXmlNode, (string Title, string KeptTitle, int Mark)> _listed = new();
+        // By the content control of the table of contents.
+        private readonly Dictionary<OfficeXmlNode, IReadOnlyList<WordTableOfContents.ListedParagraph>> _contents = new();
 
         /// <summary>The outline entries and link targets that stand where their text is laid out, whatever story it is in.</summary>
         internal PdfCore.PdfPageMarkNavigation Navigation { get; } = new();
@@ -22,18 +27,30 @@ public static partial class WordPdfConverterExtensions {
 
         private void ReadNavigation(WordDocument document, CancellationToken cancellationToken) {
             ReadLinkTargets(document, cancellationToken);
+            foreach (OfficeXmlNode control in document.BodyNode().ModelDescendants("sdt")) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (WordTableOfContents.WrapGalleryControl(document, control) is { } contents && !ShowsNativeStoredEntries(contents))
+                    _contents[control] = contents.ReadListedParagraphs().Where(listed => listed.Field.IsNone || !IsInsideNativeRemovedRevision(listed.Field)).ToArray();
+            }
+            var inContents = new HashSet<OfficeXmlNode>(_contents.Values.SelectMany(listed => listed).Select(listed => listed.Paragraph));
             foreach (OfficeXmlNode paragraph in document.BodyNode().ModelDescendants("p")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                // Word lists the headings of table cells in a table of contents, but gives them no PDF bookmark.
-                if (paragraph.Ancestor(WordXml.W, "tc").Exists) continue;
                 WordParagraph view = document.ParagraphView(paragraph);
-                if (GetNativeOutlineLevel(view) is not (> 0 and int level)) continue;
+                // Word lists the headings of table cells in a table of contents, but gives them no PDF bookmark.
+                int level = paragraph.Ancestor(WordXml.W, "tc").Exists ? 0 : GetNativeOutlineLevel(view);
+                if (level == 0 && !inContents.Contains(paragraph)) continue;
                 List<RunPiece> pieces = ReadRuns(document, paragraph);
-                string title = Regex.Replace(AppendNativeTextWithEquation(string.Concat(pieces.Select(piece => piece.Text)), view), "\\s+", " ").Trim();
-                if (title.Length == 0) continue;
+                string title = ReadTitle(pieces);
+                List<RunPiece> kept = pieces.Where(piece => !IsInsideNativeRemovedRevision(piece.Run)).ToList();
+                string keptTitle = kept.Count == pieces.Count ? title : kept.Any(piece => !piece.IsBreak) ? ReadTitle(kept) : string.Empty;
                 int mark = AddNavigationMark();
                 foreach (RunPiece piece in pieces.Where(piece => !piece.IsBreak)) AddMark(piece.Run, GetMark(mark));
-                _outline.Add((paragraph, title, level, 2 * mark));
+                if (pieces.All(piece => piece.IsBreak)) AddMark(paragraph, GetMark(mark));
+                _listed[paragraph] = (title, keptTitle, 2 * mark);
+                if (level > 0 && title.Length > 0) _outline.Add((paragraph, level));
+
+                string ReadTitle(List<RunPiece> parts) =>
+                    Regex.Replace(AppendNativeTextWithEquation(string.Concat(parts.Select(piece => piece.FieldState ?? piece.Text)), view), "\\s+", " ").Trim();
             }
         }
 
@@ -67,13 +84,60 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>Fills the outline. The entry of a numbered heading starts with its number.</summary>
         internal void CompleteNavigation(WordDocument document, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers,
             WordPdfExportOptions? options) {
-            foreach ((OfficeXmlNode paragraph, string title, int level, int mark) in _outline) {
-                bool numbered = markers.TryGetValue(document.ParagraphView(paragraph), out WordDocumentTraversal.ResolvedListMarker marker) &&
-                    marker.Info.Ordered && !string.IsNullOrWhiteSpace(marker.Marker);
-                Navigation.AddOutlineEntry(mark, numbered ? marker.Marker.Trim() + " " + title : title, level);
-            }
+            foreach ((OfficeXmlNode paragraph, int level) in _outline)
+                Navigation.AddOutlineEntry(_listed[paragraph].Mark, GetTitle(document, paragraph, markers), level);
             if (options != null) Navigation.MissingDestination = name => AddNativeExportWarning(options, "native-bookmark-target-unprojected", "hyperlink",
                 GetNativeUnprojectedTargetMessage(name));
+        }
+
+        private string GetTitle(WordDocument document, OfficeXmlNode paragraph, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers) =>
+            GetNumber(document, paragraph, markers, out _) is { } number ? number + " " + _listed[paragraph].Title : _listed[paragraph].Title;
+
+        // Null for a heading without a number or without text of its own.
+        private string? GetNumber(WordDocument document, OfficeXmlNode paragraph, IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers,
+            out bool hasTab) {
+            hasTab = false;
+            if (_listed[paragraph].Title.Length == 0 || !markers.TryGetValue(document.ParagraphView(paragraph), out WordDocumentTraversal.ResolvedListMarker marker) ||
+                !marker.Info.Ordered || string.IsNullOrWhiteSpace(marker.Marker)) return null;
+            hasTab = marker.Info.LevelSuffix is not (WordListLevelSuffix.Space or WordListLevelSuffix.Nothing);
+            return marker.Marker.Trim();
+        }
+
+        /// <summary>
+        /// The entries of each table of contents that shows no stored ones, by its content control. A heading that the flow places
+        /// has a target there; the others get one at their mark.
+        /// </summary>
+        internal Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> GetContentsEntries(WordDocument document,
+            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations,
+            IEnumerable<string> bookmarkNames) {
+            var result = new Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>>();
+            var used = new HashSet<string>(headingDestinations.Values.Concat(bookmarkNames), StringComparer.Ordinal);
+            var suffixes = new Dictionary<string, int>(StringComparer.Ordinal);
+            var marked = new Dictionary<OfficeXmlNode, string>();
+            foreach (KeyValuePair<OfficeXmlNode, IReadOnlyList<WordTableOfContents.ListedParagraph>> contents in _contents) {
+                var entries = new List<NativeTableOfContentsEntry>();
+                foreach (WordTableOfContents.ListedParagraph listed in contents.Value) {
+                    if (!_listed.TryGetValue(listed.Paragraph, out (string Title, string KeptTitle, int Mark) target)) continue;
+                    string text = listed.FieldText ?? target.KeptTitle;
+                    if (string.IsNullOrWhiteSpace(text)) continue;
+                    string? number = null;
+                    if (listed.FieldText == null && GetNumber(document, listed.Paragraph, markers, out bool hasTab) is { } own) {
+                        text = own + " " + text;
+                        if (hasTab) number = own;
+                    }
+                    // The flow does not place a heading whose text is all hidden, which can still hold a TC field.
+                    string? destination = null;
+                    if ((target.Title.Length == 0 || !headingDestinations.TryGetValue(listed.Paragraph, out destination)) && !marked.TryGetValue(listed.Paragraph, out destination)) {
+                        destination = CreateNativeHeadingDestinationName(target.Title.Length > 0 ? target.Title : text, used.Count + 1, used, suffixes);
+                        used.Add(destination);
+                        marked.Add(listed.Paragraph, destination);
+                        Navigation.AddDestination(target.Mark, destination);
+                    }
+                    entries.Add(new NativeTableOfContentsEntry(text, listed.Level, destination!, number, listed.HidesPageNumber));
+                }
+                result.Add(contents.Key, entries);
+            }
+            return result;
         }
     }
 
@@ -90,24 +154,7 @@ public static partial class WordPdfConverterExtensions {
     private static string GetNativeUnprojectedTargetMessage(string name) => "Internal link target '" + name +
         "' exists in the Word document but its source story or bookmark position is not projected as a PDF destination. The visible link text is retained without navigation.";
 
-    /// <summary>
-    /// The outline level of a paragraph from 1 to 9, or 0 for body text. A built-in heading keeps its level whatever the paragraph sets.
-    /// Otherwise the paragraph's own level counts first, then the nearest one of its style and the styles that is based on.
-    /// </summary>
-    private static int GetNativeOutlineLevel(WordParagraph paragraph) {
-        if (GetHeadingLevel(paragraph) is > 0 and int heading) return heading;
-        int? level = WordXml.ParseInt32(paragraph.ParagraphPropertiesNode().WChild("outlineLvl").WVal());
-        IReadOnlyList<OfficeXmlNode> chain = GetNativeParagraphStyleChain(paragraph._document, WordRunFormatting.GetParagraphStyleId(paragraph));
-        for (int index = chain.Count - 1; index >= 0; index--) {
-            // The identifiers of built-in styles are localized, their names are not.
-            bool own = index == chain.Count - 1;
-            if ((own || level == null) && ReadBuiltInLevel(chain[index]) is { } builtIn) return builtIn;
-            level ??= WordXml.ParseInt32(chain[index].WChild("pPr").WChild("outlineLvl").WVal());
-        }
-        return level is >= 0 and <= 8 ? level.Value + 1 : 0;
-
-        static int? ReadBuiltInLevel(OfficeXmlNode style) =>
-            style.WChild("name").WVal() is { Length: 9 } name && name.StartsWith("heading ", StringComparison.OrdinalIgnoreCase) && name[8] is >= '1' and <= '9'
-                ? name[8] - '0' : null;
-    }
+    /// <summary>The outline level of a paragraph from 1 to 9, or 0 for body text.</summary>
+    private static int GetNativeOutlineLevel(WordParagraph paragraph) => WordOutlineLevel.Get(paragraph.ParagraphPropertiesNode(),
+        GetHeadingLevel(paragraph), GetNativeParagraphStyleChain(paragraph._document, WordRunFormatting.GetParagraphStyleId(paragraph)));
 }

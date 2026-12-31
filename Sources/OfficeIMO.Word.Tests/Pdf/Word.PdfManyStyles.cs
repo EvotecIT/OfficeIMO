@@ -29,13 +29,14 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_RefusesAnEndlessStyleChain() {
         using WordDocument document = WordDocument.Create();
+        // Set before the styles exist, because setting a style looks through all it is based on.
+        document.AddParagraph("Text").SetStyleId("Deep0");
         WordPartXml.EditStyles(document, styles => {
             for (int index = 0; index < 20_000; index++)
                 styles.Append(new Style(new StyleName { Val = "Deep " + index }, new BasedOn { Val = "Deep" + (index + 1) }) {
                     Type = StyleValues.Paragraph, StyleId = "Deep" + index, CustomStyle = true
                 });
         });
-        document.AddParagraph("Text").SetStyleId("Deep0");
 
         Assert.Throws<InvalidDataException>(() => document.ToPdf().ToBytes());
     }

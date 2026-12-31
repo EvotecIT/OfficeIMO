@@ -4,7 +4,10 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, HtmlRenderFlowBlock> _pagedColumnRegions = new();
+    // Regions that pages have not reached yet, by the child of the root that holds them.
+    private readonly Dictionary<IElement, List<IElement>> _pendingColumnRegions = new();
     private readonly Dictionary<IElement, ColumnPaginationContext> _pagedColumnContexts = new();
+    private readonly Dictionary<IElement, ((double, int, int, double, (double, double, double)) Content, double Height)> _balancedColumnHeights = new();
     private readonly HashSet<IElement> _retainedSourceColumnRegions = new();
     private readonly HashSet<IElement> _deferredColumnWrappers = new();
     private ColumnPaginationAttempt? _columnPaginationAttempt;
@@ -12,11 +15,42 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ResetColumnPagination() {
         _columnFlowBreaks = null;
         _pagedColumnRegions.Clear();
+        _balancedColumnHeights.Clear();
+        _pendingColumnRegions.Clear();
         _pagedColumnContexts.Clear();
         _retainedSourceColumnRegions.Clear();
         _deferredColumnWrappers.Clear();
         _columnPaginationAttempt = null;
+        ResetColumnSiblings();
     }
+
+    private void RegisterPagedColumnRegion(IElement element, HtmlRenderFlowBlock block) {
+        if (!_pagedColumnRegions.ContainsKey(element)) {
+            IElement holder = ColumnRegionHolder(element);
+            if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? regions)) _pendingColumnRegions.Add(holder, regions = new());
+            regions.Add(element);
+        }
+        _pagedColumnRegions[element] = block;
+    }
+
+    private IElement ColumnRegionHolder(IElement element) {
+        IElement? root = _document.Body ?? _document.DocumentElement;
+        while (element.ParentElement is { } parent && !ReferenceEquals(element, root) && !ReferenceEquals(parent, root)) element = parent;
+        return element;
+    }
+
+    private List<IElement> PendingColumnRegions(IElement owner) {
+        if (!ContainsElementOrSelf(owner, _document.Body ?? _document.DocumentElement))
+            return _pendingColumnRegions.TryGetValue(owner, out List<IElement>? regions) ? regions : new();
+        return _pendingColumnRegions.Values.SelectMany(regions => regions).ToList();
+    }
+
+    /// <summary>
+    /// Whether the first content of balanced columns fits the rest of the page. Their unbroken layout can have no common
+    /// place for a break, but the columns are filled again for the page.
+    /// </summary>
+    private static bool StartsWithPagedColumns(HtmlRenderFlowBlock block, double remainingHeight) =>
+        block.FirstColumnContentExtent is double extent && extent <= remainingHeight + 0.0001D;
 
     /// <summary>
     /// Rebuilds the owning flow when an unconsumed column region first reaches a
@@ -34,11 +68,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double targetContentStart = 0D;
         double targetStart = double.PositiveInfinity;
         double unfragmentedHeight = 0D;
-        foreach (KeyValuePair<IElement, HtmlRenderFlowBlock> entry in _pagedColumnRegions) {
+        List<IElement> pending = PendingColumnRegions(owner);
+        if (pending.Count == 0 || HasTooManyColumnLayouts(owner)) return false;
+        pending.RemoveAll(region => _pagedColumnContexts.ContainsKey(region) || _retainedSourceColumnRegions.Contains(region));
+        foreach (IElement region in pending) {
             CheckCancellation();
             ChargeLayoutOperation("column page-boundary discovery");
-            if (_pagedColumnContexts.ContainsKey(entry.Key) || _retainedSourceColumnRegions.Contains(entry.Key)
-                || !ContainsElementOrSelf(owner, entry.Key)
+            var entry = new KeyValuePair<IElement, HtmlRenderFlowBlock>(region, _pagedColumnRegions[region]);
+            if (!ContainsElementOrSelf(owner, entry.Key)
                 || !_layoutStyles.TryGetValue(entry.Key, out HtmlRenderBoxStyle? entryStyle)) continue;
             double start;
             double contentStart;
@@ -52,7 +89,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 start = contentStart - entryStyle.MarginTop - entryStyle.BorderTopWidth - entryStyle.PaddingTop;
             } else continue;
             if (start < offset - 0.0001D || start >= offset + available - 0.0001D
-                || ResolveDeclaredColumnContentHeight(entryStyle).HasValue
+                || (entryStyle.ColumnFill != "auto" || ResolveDeclaredColumnContentHeight(entryStyle).HasValue)
                     && start + entry.Value.PagedPaintExtent <= offset + available + 0.0001D) continue;
             // Let an earlier authored page or page-name break establish the
             // destination before capturing this region's pagination context.
@@ -77,7 +114,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isRoot = ReferenceEquals(owner, root);
         if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = isRoot ? rootStyle : _styleResolver.Resolve(owner, geometry.ContentWidth, rootStyle);
+        HtmlRenderBoxStyle style = isRoot ? rootStyle : ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle);
         double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
         var boundary = new PagedFloatBoundary(offset + available + leading, pageHeight, offset + leading);
         PagedFloatBoundary columnBoundary = boundary.Shift(targetContentStart);
@@ -90,6 +127,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var attempt = new ColumnPaginationAttempt(target, columnPageNumber, geometry, pageHeight,
             block.PageName, columnBoundary, unfragmentedHeight);
         _columnPaginationAttempt = attempt;
+        _columnRelayoutOwner = owner;
         try {
             HtmlRenderFlowBlock candidate = absoluteRoot
                 ? LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth)

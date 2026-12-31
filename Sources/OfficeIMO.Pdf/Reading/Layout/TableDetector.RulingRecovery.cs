@@ -166,6 +166,9 @@ internal static partial class TableDetector {
         var baselines = new List<(double Y, int Column)>();
         var figures = new List<(double Y, int Column)>();
         TextLayoutEngine.Options? cellOptions = null;
+        var texts = new string[rowCount][];
+        var runsByRow = new List<PdfTextSpan>[rowCount];
+        var wrappedCells = new List<(int Row, List<CellLine> Lines)>?[columnCount];
         int foldedRows = 0, textRows = 0;
         for (int row = 0; row < rowCount; row++) {
             var values = new string[columnCount];
@@ -193,6 +196,7 @@ internal static partial class TableDetector {
                 foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                 if (cellLines.Count > 1) {
                     multiLine++;
+                    AddWrappedCell(wrappedCells, row, column, cellLines);
                     bool wraps = WrapsInCell(cellLines, x[column], x[column + 1], out _);
                     if (!wraps) stacked++;
                     if (HoldsFigures(cellLines)) {
@@ -210,12 +214,16 @@ internal static partial class TableDetector {
             // those where most multi-line cells wrap (see RecoverRulingLatticeTables).
             if (table.Rows.Count > 0 && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
             table.MutableRows.Add(values);
-            sourceLines.Add(new TextLayoutEngine.TextLine((y[row] + y[row + 1]) / 2D, x[0], x[x.Length - 1],
-                string.Join(" ", values), rowRuns));
+            texts[row] = values;
+            runsByRow[row] = rowRuns;
             sourceRuns.AddRange(rowRuns);
         }
         // Data rows without rules between them would fold into one cell row (see RecoverRulingLatticeTables).
         if (sourceRuns.Count == 0 || !LooksLikeHeaderRow(table.Rows[0]) || foldedRows * 3 >= textRows) return null;
+        JoinBrokenWords(texts, wrappedCells, x);
+        for (int row = 0; row < rowCount; row++) {
+            sourceLines.Add(new TextLayoutEngine.TextLine((y[row] + y[row + 1]) / 2D, x[0], x[x.Length - 1], string.Join(" ", texts[row]), runsByRow[row]));
+        }
         table.SourceLines = sourceLines;
         table.SourceRuns = sourceRuns;
         return table;

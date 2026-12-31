@@ -28,7 +28,7 @@ public sealed class TiffJpegAlphaTests {
             for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++) {
                 var actual = image!.GetPixel(x, y); int p = (y * 35 + x) * 4;
                 int error = Math.Max(Math.Abs(actual.R - expected[p]), Math.Max(Math.Abs(actual.G - expected[p + 1]), Math.Abs(actual.B - expected[p + 2])));
-                Assert.True(error <= tolerance, $"{name} {x},{y}: RGB delta {error}");
+                Assert.True(fields[1] == "5" ? DeviceCmykReference.Matches(expected, p, actual, tolerance) : error <= tolerance, $"{name} {x},{y}: RGB delta {error}");
                 Assert.True(Math.Abs(actual.A - expected[p + 3]) <= 1, $"{name} {x},{y}: alpha {actual.A} != {expected[p + 3]}");
             }
         }
@@ -45,6 +45,7 @@ public sealed class TiffJpegAlphaTests {
         string corpus = Path.Combine(AppContext.BaseDirectory, "TestAssets", folder);
         foreach (string row in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string name = row.Split(',')[0];
+            bool inks = row.Split(',')[1] == "5";
             byte[] expected = File.ReadAllBytes(Path.Combine(corpus, name + ".rgba"));
             byte[] bytes = File.ReadAllBytes(Path.Combine(corpus, name));
             Assert.True(OfficeImageReader.TryValidateContent(bytes, name, out _), name + " validation");
@@ -54,6 +55,11 @@ public sealed class TiffJpegAlphaTests {
             for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) {
                 var actual = image.GetPixel(x, y); int p = (y * image.Width + x) * 4;
                 Assert.True(Math.Abs(expected[p + 3] - actual.A) <= (folder == "TiffJpegArithmetic12" ? 1 : 0), $"{name} {x},{y}: alpha {actual.A} != {expected[p + 3]}");
+                if (inks) {
+                    // Three steps in the picture over a background, as below.
+                    Assert.True(actual.A == 0 || DeviceCmykReference.Matches(expected, p, actual, 3 * 255 / actual.A), $"{name} {x},{y}: {actual}");
+                    continue;
+                }
                 byte[] channels = { actual.R, actual.G, actual.B };
                 foreach (int background in new[] { 0, 255 }) for (int c = 0; c < 3; c++) {
                     double visible = (channels[c] * actual.A + background * (255 - actual.A)) / 255D;

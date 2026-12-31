@@ -63,6 +63,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void OpenXmlPartBufferPool_ReleasedBuffersAreReusedUntilTheyAreCollected() {
+            const int length = 8 * 1024 * 1024;
+            var store = OpenXmlPartBufferPool.CreateLargeBufferStore();
+            byte[] buffer = new byte[length];
+            Assert.True(store.TryAdd(buffer));
+            store.ReleaseIdle();
+            Assert.Same(buffer, store.TryTake(length));
+
+            AddUnreferenced();
+            store.ReleaseIdle();
+            GC.Collect();
+            Assert.Null(store.TryTake(length));
+
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            void AddUnreferenced() => Assert.True(store.TryAdd(new byte[length]));
+        }
+
+        [Fact]
         public void OpenXmlPartBufferPool_RejectsPartsAboveTheBoundedFastPath() {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 OpenXmlPartBufferPool.Rent((256 * 1024 * 1024) + 1));

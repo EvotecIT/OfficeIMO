@@ -37,6 +37,10 @@ public sealed class TiffLosslessAlphaPrecisionTests {
                 Assert.True(pixel.A == expected[at + 3], $"{row[0]} alpha at {x},{y}");
                 if (row[4] == "1" && row[1] is "2" or "6" && expected[at + 3] == 0 &&
                     (expected[at] != 0 || expected[at + 1] != 0 || expected[at + 2] != 0)) testedColorBelowEightBitAlpha = true;
+                if (!profiled && row[1] == "5") {
+                    Assert.True(DeviceCmykReference.Matches(expected, at, pixel, 2), $"{row[0]} color at {x},{y}");
+                    continue;
+                }
                 int tolerance = profiled ? 2 : 1;
                 Assert.True(Math.Abs(pixel.R - expected[at]) <= tolerance && Math.Abs(pixel.G - expected[at + 1]) <= tolerance &&
                     Math.Abs(pixel.B - expected[at + 2]) <= tolerance, $"{row[0]} color at {x},{y}");

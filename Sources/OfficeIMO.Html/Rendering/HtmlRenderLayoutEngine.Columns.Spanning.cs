@@ -23,11 +23,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var pieces = new List<HtmlRenderFlowBlock>();
         bool outerPageFlow = _columnContentDepth == 0 && CanUseOuterColumnPageFlow(element, style);
-        bool pagedColumnRegion = outerPageFlow && style.ColumnFill == "auto";
+        bool pagedColumnRegion = outerPageFlow && CanPaginateColumnRegion(element, style);
         bool directSpanners = _columnContentDepth == 0
             && (_options.Mode != HtmlRenderMode.Paged || outerPageFlow);
         bool hasPrecedingSpanner = false;
         ColumnPaginationContext? columnContext = null;
+        // The page position of the last column set, and the content since then.
+        ColumnPaginationContext? origin = null;
+        int originPiece = 0;
+        double originHeight = 0D;
         double contentHeight = 0D;
         for (int index = 0; index < partitions.Count; index++) {
             CheckCancellation();
@@ -46,9 +50,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     "Authored page breaks inside multi-column content retain the source-flow fallback.",
                     OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
             }
-            HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner
-                && partition.Spanner == null && children.Count > 0 && !childPageBreaks
-                ? BuildSpanningFlowBlock(pieces.Concat(new[] { children[0] }).ToArray(), contentWidth, source, true)
+            HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner && children.Count > 0 && !childPageBreaks
+                ? BuildSpanningFlowBlock(pieces.Skip(originPiece).Concat(new[] { children[0] }).ToArray(), contentWidth, source, true)
                 : null;
             HtmlRenderFlowBlock? columnSet = BuildMultiColumnPartition(
                 element,
@@ -65,8 +68,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 directSpanners && _options.Mode == HtmlRenderMode.Paged
                     && partition.SpannerStyle != null,
                 prefix,
-                out ColumnPaginationContext? partitionContext);
+                origin,
+                originHeight,
+                out ColumnPaginationContext? partitionContext,
+                out ColumnPaginationContext? partitionOrigin);
             columnContext ??= partitionContext;
+            if (partitionOrigin != null) {
+                origin = partitionOrigin;
+                originPiece = pieces.Count;
+                originHeight = contentHeight;
+            }
             if (columnSet != null) {
                 pieces.Add(columnSet);
                 contentHeight += columnSet.Height;
@@ -166,7 +177,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         block.UnfragmentedHeight = columnContext?.UnfragmentedHeight;
         if (columnContext != null && _columnPaginationAttempt is { } attempt
             && ReferenceEquals(attempt.Element, element)) attempt.Context = columnContext;
-        if (pagedColumnRegion) _pagedColumnRegions[element] = block;
+        if (pagedColumnRegion) RegisterPagedColumnRegion(element, block);
         return true;
     }
 
@@ -208,8 +219,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool pagedColumnRegion,
         bool extendRuleToPageFragmentEnd,
         HtmlRenderFlowBlock? prefix,
-        out ColumnPaginationContext? columnContext) {
-        columnContext = null;
+        ColumnPaginationContext? precedingOrigin,
+        double precedingOriginHeight,
+        out ColumnPaginationContext? columnContext,
+        out ColumnPaginationContext? origin) {
+        columnContext = origin = null;
         if (children.Count == 0) return null;
         // Empty ancestor fragments still carry source navigation and boundary
         // facts. They do not allocate a minimum-height column set between two
@@ -226,27 +240,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var runningStringAssignments = new List<HtmlCssRunningStringAssignment>();
 
         double targetHeight = ResolveSpanningColumnHeight(children, requestedCount, style, offsetY, finalPartition);
-        ColumnPageBands? pageBands = finalPartition && pagedColumnRegion
-            ? ResolveSpanningColumnPageBands(owner, contentWidth, style, requestedCount, targetHeight, offsetY, prefix, out columnContext)
+        ColumnPageBands? pageBands = pagedColumnRegion
+            ? ResolveSpanningColumnPageBands(owner, contentWidth, style, requestedCount, targetHeight, offsetY, prefix,
+                precedingOrigin, precedingOriginHeight, out columnContext)
             : null;
+        origin = pageBands?.Context;
+        bool balanced = !finalPartition || style.ColumnFill != "auto";
+        // Balanced columns that end on this page keep their layout.
+        if (balanced && pageBands != null && targetHeight <= pageBands.FirstHeight + 0.0001D) {
+            pageBands = null;
+            columnContext = null;
+        }
         bool hadPhysicalColumnBands = pageBands != null;
-        MultiColumnPlan plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
-            throwOnLimit: true, pageBands: pageBands,
-            balanceVisibleOverflow: !finalPartition || style.ColumnFill != "auto");
+        MultiColumnPlan BuildPlan() => BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
+            throwOnLimit: true, pageBands: pageBands, balanceVisibleOverflow: balanced);
+        MultiColumnPlan plan = BuildPlan();
+        if (pageBands != null && balanced) plan = BalanceLastColumnBand(children, plan, pageBands, requestedCount, BuildPlan);
         if (pageBands != null)
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
         if (pageBands is { Supported: false }) {
             pageBands = null;
             columnContext = null;
-            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns, throwOnLimit: true,
-                balanceVisibleOverflow: !finalPartition || style.ColumnFill != "auto");
+            origin = null;
+            plan = BuildPlan();
         }
         if (pageBands == null && (hadPhysicalColumnBands || ResolveDeclaredColumnContentHeight(style).HasValue
-            || !finalPartition || style.ColumnFill != "auto"))
+            || balanced))
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
-        EnsureMultiColumnLimit(plan.ColumnCount);
-        if (_options.Mode == HtmlRenderMode.Paged && plan.ColumnCount > requestedCount
-            && (!finalPartition || style.ColumnFill != "auto")) {
+        EnsureMultiColumnLimit(plan.ColumnCount, pageBands);
+        if (_options.Mode == HtmlRenderMode.Paged && pageBands == null && balanced && plan.ColumnCount > requestedCount) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                 "Balanced spanning-set overflow across physical pages retains the source-flow fallback.",
                 OfficeDiagnosticSeverity.Warning, source, "balanced spanning-set overflow");
@@ -256,7 +278,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         bool shortDefiniteColumns = declaredHeight.HasValue && pageBands == null
             && declaredHeight.Value < _activePageGeometry.ContentHeight - 0.0001D;
-        if (finalPartition && style.OverflowX == "visible" && style.OverflowY == "visible" && !shortDefiniteColumns)
+        if ((finalPartition || pageBands != null) && style.OverflowX == "visible" && style.OverflowY == "visible" && !shortDefiniteColumns)
             plan = ResolvePagedColumnOverflow(plan, requestedCount, targetHeight, out pageBreaks, pageBands);
         foreach (double offset in pageBreaks) forcedBreaks.Add(new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Page));
         double partitionHeight = Math.Max(minimumExtent, Math.Max(targetHeight, plan.UsedHeight));

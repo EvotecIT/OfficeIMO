@@ -18,8 +18,7 @@ public sealed partial class PdfCreateOptions {
     internal void AddTableCellDiagnostic(PdfTableCellDiagnosticSummary summary, string code, PdfTableCellDiagnosticAddress address,
         string message, PdfLayoutDiagnosticKind kind, OfficeDiagnosticSeverity severity) {
         if (DiagnosticsReport == null) return;
-        if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddTableCellDiagnostic(summary, code, address, message, kind, severity))) return;
-        summary.Record(code, address, message, kind, severity);
+        (PdfLayoutDiagnosticBuffer.CaptureTableCells(DiagnosticsReport, summary) ?? summary.Findings).Record(code, address, message, kind, severity);
     }
 
     /// <summary>Reports the summarized ranges of an accepted layout.</summary>

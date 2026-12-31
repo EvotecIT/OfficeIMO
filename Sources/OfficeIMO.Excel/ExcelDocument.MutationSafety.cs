@@ -176,8 +176,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = worksheetPart.Root;
                 if (worksheet.IsNone) continue;
                 foreach (OfficeXmlNode source in ExcelWorksheetMarkupScan.MetadataDescendants(worksheet, SpreadsheetMl, "dataRef")) {
-                    if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
-                        && string.Equals(source.Attribute("sheet"), editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                    if (ExcelSheet.IsDataConsolidationSource(source, editedSheet.Name)
                         && source.Attribute("ref") is string reference) yield return reference;
                 }
             }

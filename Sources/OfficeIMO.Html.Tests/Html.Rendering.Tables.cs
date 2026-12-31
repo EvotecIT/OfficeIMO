@@ -334,7 +334,7 @@ public sealed partial class HtmlRenderingTests {
             <style>
               @page { size:300px 70px; margin:0; }
               @page :left { size:180px 70px; }
-              table { width:100%; margin:0; font-size:8px; line-height:12px; }
+              table { width:100%; margin:0; font-size:8px; line-height:12px; } td { padding:2px; }
             </style>
             <table><caption>OneCaption</caption><tbody>
               <tr><td>Row one has enough text to participate in width-sensitive relayout.</td></tr>
@@ -546,7 +546,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal((4D, 3D, 44D), (first.X, first.Y, first.Width));
         Assert.Equal((52D, 3D, 44D), (second.X, second.Y, second.Width));
-        Assert.Equal(20D, third.Y, 3);
+        Assert.Equal(18D, third.Y, 3);
     }
 
     [Fact]

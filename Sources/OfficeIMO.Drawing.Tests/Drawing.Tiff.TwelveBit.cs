@@ -27,12 +27,12 @@ public sealed class DrawingTiffTwelveBitTests {
             int Sample(int at) => raw[at * 2] | raw[at * 2 + 1] << 8;
             for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++) {
                 int p = (y * 35 + x) * channels, alpha = kind == 3 || kind == 4 ? Sample(p + 3) : 4095;
-                int Component(int c) {
+                double Value(int c) {
                     double value = kind == 3 && alpha == 0 ? 0 : Math.Min(1D, Sample(p + (channels == 1 ? 0 : c)) / (double)(kind == 3 ? alpha : 4095));
                     if (kind == 0) value = 1 - value;
-                    return (int)Math.Floor(value * 255 + .5);
+                    return value;
                 }
-                int Expected(int c) => kind == 6 ? 255 - Math.Min(255, Component(c) + Component(3)) : Component(c);
+                int Expected(int c) => kind == 6 ? DeviceCmykReference.ToRgb(Value(0), Value(1), Value(2), Value(3))[c] : (int)Math.Floor(Value(c) * 255 + .5);
                 var actual = image.GetPixel(x, y);
                 int tolerance = compression == 7 ? 3 : 0;
                 Assert.True(Math.Abs(actual.R - Expected(0)) <= tolerance && Math.Abs(actual.G - Expected(1)) <= tolerance && Math.Abs(actual.B - Expected(2)) <= tolerance,

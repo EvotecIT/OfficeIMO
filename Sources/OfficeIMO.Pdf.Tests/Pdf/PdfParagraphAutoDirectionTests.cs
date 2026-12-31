@@ -271,6 +271,22 @@ public class PdfParagraphAutoDirectionTests {
         return options;
     }
 
+    // The first run is painted in two parts, on both sides of the second, so the line has more parts than runs.
+    [Fact]
+    public void LinkAfterATabKeepsItsAreaBesideTextInBothDirections() {
+        PdfCreateOptions options = CreateOptions();
+        options.ContentDirection = OfficeTextDirection.RightToLeft;
+        PdfDocument document = PdfDocument.Create(options).Bookmark("details").Paragraph(paragraph => paragraph.AddRuns(new[] {
+            PdfTextRun.Create("אבA"), PdfTextRun.Create("AA", color: OfficeColor.Red), PdfTextRun.LinkToBookmark("A", "details", contents: "Entry"),
+            PdfTextRun.Tab(), PdfTextRun.LinkToBookmark("AA", "details", contents: "Entry")
+        }));
+
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        // In right-to-left text the two parts of the link keep an area each.
+        Assert.Equal(2, PdfInspector.Inspect(bytes).LinkAnnotations.Count);
+    }
+
     private static (Letter[] Letters, double Left, double Right) Render(string text, OfficeAlignment? align) {
         PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);

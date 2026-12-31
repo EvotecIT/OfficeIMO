@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static ConditionalFillData? ReadConditionalFillData(ExcelSheet? workbookSheet, object?[,] values, ref ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, ExcelPdfExportOptions options) {
+        private static ConditionalFillData? ReadConditionalFillData(ExcelSheet? workbookSheet, object?[,] values, ref ExcelCellStyleInfo?[,]? styles, SheetCellReferences? cellReferences, ExcelPdfExportOptions options) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.CellStyles) || workbookSheet == null || cellReferences == null) {
                 return null;
             }
@@ -158,17 +158,14 @@ namespace OfficeIMO.Excel.Pdf {
             private readonly int[] _positions, _sourceRows, _sourceColumns;
             private readonly ExcelConditionalCells _cells;
 
-            internal ConditionalCellPlaces(string?[,] references) {
-                Rows = references.GetLength(0);
-                Columns = references.GetLength(1);
-                var places = new List<(int Row, int Column, int Position)>(references.Length);
+            internal ConditionalCellPlaces(SheetCellReferences references) {
+                Rows = references.RowCount;
+                Columns = references.ColumnCount;
+                var places = new List<(int Row, int Column, int Position)>(Rows * Columns);
                 bool ordered = true;
                 for (int row = 0; row < Rows; row++) {
                     for (int column = 0; column < Columns; column++) {
-                        string? reference = references[row, column];
-                        if (string.IsNullOrWhiteSpace(reference)) continue;
-                        (int sourceRow, int sourceColumn) = ExcelA1.ParseCellRef(NormalizeCellReference(reference!));
-                        if (sourceRow <= 0 || sourceColumn <= 0) continue;
+                        (int sourceRow, int sourceColumn) = references.SourceCell(row, column);
                         ordered &= places.Count == 0 || places[places.Count - 1].Row <= sourceRow;
                         places.Add((sourceRow, sourceColumn, row * Columns + column));
                     }

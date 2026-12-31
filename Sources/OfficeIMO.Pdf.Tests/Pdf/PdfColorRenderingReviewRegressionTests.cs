@@ -29,9 +29,10 @@ public class PdfColorRenderingReviewRegressionTests {
 
         Assert.True(OfficeJpegCodec.TryDecode(jpeg, out OfficeRasterImage? raster));
         OfficeColor pixel = raster!.GetPixel(0, 0);
-        Assert.InRange(pixel.R, 0, 5);
-        Assert.InRange(pixel.G, 0, 5);
-        Assert.InRange(pixel.B, 0, 5);
+        // Cyan, magenta and yellow without black print as a dark gray.
+        Assert.InRange(pixel.R, 50, 60);
+        Assert.InRange(pixel.G, 50, 60);
+        Assert.InRange(pixel.B, 50, 60);
     }
 
     [Fact]

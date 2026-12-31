@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.Pdf {
                 JoinColumns(left.Values, body.Values, rows, leftColumns, bodyColumns)!,
                 JoinColumns(left.Styles, body.Styles, rows, leftColumns, bodyColumns),
                 JoinColumns(left.Hyperlinks, body.Hyperlinks, rows, leftColumns, bodyColumns),
-                JoinColumns(left.CellReferences, body.CellReferences, rows, leftColumns, bodyColumns),
+                SheetCellReferences.JoinColumns(left.CellReferences, body.CellReferences),
                 merged, widths, body.RowHeights ?? left.RowHeights);
         }
 
@@ -52,12 +52,12 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static IReadOnlyList<int> GetPrintTitleColumnIndexes(ExcelSheet? sheet, string?[,]? references, ExcelPdfExportOptions options) {
+        private static IReadOnlyList<int> GetPrintTitleColumnIndexes(ExcelSheet? sheet, SheetCellReferences? references, ExcelPdfExportOptions options) {
             ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
             if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleColumns) || titles?.HasColumns != true || references == null) return Array.Empty<int>();
             var indexes = new List<int>();
-            for (int column = 0; column < references.GetLength(1); column++) {
-                int source = GetOriginalColumnNumber(references, column, references.GetLength(0));
+            for (int column = 0; column < references.ColumnCount; column++) {
+                int source = references.SourceColumn(column);
                 if (source >= titles.FirstColumn!.Value && source <= titles.LastColumn!.Value) indexes.Add(column);
             }
             return indexes;

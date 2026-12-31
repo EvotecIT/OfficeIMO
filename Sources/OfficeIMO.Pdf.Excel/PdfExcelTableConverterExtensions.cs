@@ -107,6 +107,8 @@ namespace OfficeIMO.Pdf.Excel {
                 int totalRows = group.TotalRowCount - (confirmedHeader ? 1 : 0);
                 if (firstRowHeader && options.MaxRows is int rowLimit) rows = rows.Take(rowLimit).ToArray();
                 string requestedTableName = BuildTableName(options.TableNamePrefix, extraction, i);
+                var layout = new TableSheet(group, rows, columns.Count, confirmedHeader, options.KeepsSourceLook, options.CancellationToken);
+                rows = layout.Rows;
                 (DataTable dataTable, IReadOnlyList<ExcelPdfTableColumnKind> columnKinds, IReadOnlyList<string?> currencyTokens,
                     IReadOnlyList<PdfCore.PdfLogicalCurrencyAffixPosition?> currencyAffixPositions,
                     IReadOnlyList<bool?> currencyAffixUsesSpacing) = ToDataTable(
@@ -116,15 +118,17 @@ namespace OfficeIMO.Pdf.Excel {
                     options);
                 ExcelSheet sheet = workbook.AddSheet(BuildSheetName(options.SheetNamePrefix, extraction, i), ExcelSheetNameValidationMode.Sanitize, options.CancellationToken);
                 // Fit once after applying imported number formats, under the import policy.
-                string range = sheet.AddTable(dataTable, new OfficeIMO.Excel.ExcelTableOptions {
-                    Name = requestedTableName,
-                    Style = options.TableStyle,
-                    IncludeAutoFilter = options.IncludeAutoFilter,
-                    AutoFit = false
-                }, row: 1, column: 1, cancellationToken: options.CancellationToken).Range!;
+                string range = layout.IsRange
+                    ? WriteRange(sheet, dataTable, layout, options)
+                    : sheet.AddTable(dataTable, new OfficeIMO.Excel.ExcelTableOptions {
+                        Name = requestedTableName,
+                        Style = layout.HasSourceLook ? ExcelTableStyle.None : options.TableStyle,
+                        IncludeAutoFilter = options.IncludeAutoFilter,
+                        AutoFit = false
+                    }, row: 1, column: 1, cancellationToken: options.CancellationToken).Range!;
                 ApplyTypedColumnFormats(
                     sheet,
-                    dataTable,
+                    layout.FirstBodyRow,
                     rows,
                     columnKinds,
                     currencyTokens,
@@ -132,13 +136,16 @@ namespace OfficeIMO.Pdf.Excel {
                     currencyAffixUsesSpacing,
                     options.NumericCulture,
                     options.CancellationToken);
+                layout.ApplyLook(sheet, options.CancellationToken);
+                layout.ApplyMerges(sheet, options.CancellationToken);
 
                 if (options.AutoFitColumns) {
                     sheet.AutoFitColumns(cancellationToken: options.CancellationToken);
                 }
+                layout.WrapLongTexts(sheet, options.AutoFitColumns && !options.PreserveColumnProportions, options.CancellationToken);
                 bool columnProportionsApplied = ApplyColumnProportions(sheet, extraction.Table.Columns, columns.Count, options);
 
-                string actualTableName = FindActualTableName(workbook, sheet.Name, range, requestedTableName);
+                string actualTableName = layout.IsRange ? string.Empty : FindActualTableName(workbook, sheet.Name, range, requestedTableName);
                 results.Add(new PdfExcelTableImportEntry(
                     extraction.PageIndex,
                     extraction.PageNumber,
@@ -167,9 +174,24 @@ namespace OfficeIMO.Pdf.Excel {
             return results.AsReadOnly();
         }
 
+        /// <summary>Writes the header rows and the data as plain cells, with a filter on the last header row where the data allows one.</summary>
+        private static string WriteRange(ExcelSheet sheet, DataTable data, TableSheet layout, PdfExcelExportOptions options) {
+            string[][] headers = layout.HeaderRows;
+            for (int row = 0; row < headers.Length; row++) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                for (int column = 0; column < headers[row].Length; column++) {
+                    if (headers[row][column].Length > 0) sheet.Cell(row + 1, column + 1).Value(headers[row][column]);
+                }
+            }
+            if (data.Rows.Count > 0) sheet.WriteData(data, layout.FirstBodyRow, 1, includeHeaderRow: false, cancellationToken: options.CancellationToken);
+            int lastRow = headers.Length + data.Rows.Count;
+            if (options.IncludeAutoFilter && headers.Length > 0 && layout.FindLastFilterRow() is { } lastFilterRow) sheet.Range(headers.Length, 1, lastFilterRow, data.Columns.Count).AutoFilter();
+            return sheet.Range(1, 1, Math.Max(1, lastRow), data.Columns.Count).Reference;
+        }
+
         private static void ApplyTypedColumnFormats(
             ExcelSheet sheet,
-            DataTable table,
+            int firstRow,
             IReadOnlyList<IReadOnlyList<string>> sourceRows,
             IReadOnlyList<ExcelPdfTableColumnKind> columnKinds,
             IReadOnlyList<string?> currencyTokens,
@@ -179,10 +201,16 @@ namespace OfficeIMO.Pdf.Excel {
             CancellationToken cancellationToken) {
             for (int columnIndex = 0; columnIndex < columnKinds.Count; columnIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (columnKinds[columnIndex] == ExcelPdfTableColumnKind.Percentage) {
-                    sheet.ColumnStyleByHeader(table.Columns[columnIndex].ColumnName).Percent(decimals: 2);
-                } else if (columnKinds[columnIndex] == ExcelPdfTableColumnKind.Time) {
-                    sheet.ColumnStyleByHeader(table.Columns[columnIndex].ColumnName).Time();
+                if (sourceRows.Count == 0) return;
+                if (columnKinds[columnIndex] is ExcelPdfTableColumnKind.Percentage or ExcelPdfTableColumnKind.Time) {
+                    sheet.Range(firstRow, columnIndex + 1, firstRow + sourceRows.Count - 1, columnIndex + 1).SetNumberFormat(
+                        columnKinds[columnIndex] == ExcelPdfTableColumnKind.Time
+                            ? ExcelNumberFormats.Get(ExcelNumberPreset.Time)
+                            : ExcelNumberFormats.Get(ExcelNumberPreset.Percent, 2));
+                } else if (columnKinds[columnIndex] == ExcelPdfTableColumnKind.Number) {
+                    if (FindNumberFormat(sourceRows, columnIndex, numericCulture) is { } format) {
+                        sheet.Range(firstRow, columnIndex + 1, firstRow + sourceRows.Count - 1, columnIndex + 1).SetNumberFormat(format);
+                    }
                 } else if (columnKinds[columnIndex] == ExcelPdfTableColumnKind.Currency &&
                            !string.IsNullOrWhiteSpace(currencyTokens[columnIndex]) &&
                            currencyAffixPositions[columnIndex].HasValue &&
@@ -202,7 +230,7 @@ namespace OfficeIMO.Pdf.Excel {
                                 out int decimalPlaces)) {
                             continue;
                         }
-                        sheet.Cell(rowIndex + 2, columnIndex + 1).NumberFormat(
+                        sheet.Cell(rowIndex + firstRow, columnIndex + 1).NumberFormat(
                             BuildCurrencyNumberFormat(
                                 currencyTokens[columnIndex]!,
                                 currencyAffixPositions[columnIndex]!.Value,
@@ -215,6 +243,27 @@ namespace OfficeIMO.Pdf.Excel {
                 }
             }
         }
+
+        /// <summary>The format that shows a column of numbers with the decimals and digit groups of the PDF, or null where they differ or there are none.</summary>
+        private static string? FindNumberFormat(IReadOnlyList<IReadOnlyList<string>> rows, int column, CultureInfo culture) {
+            int decimals = -1;
+            bool grouped = false;
+            foreach (IReadOnlyList<string> row in rows) {
+                string value = column < row.Count ? row[column] : string.Empty;
+                if (!value.Any(char.IsDigit) || !PdfCore.PdfLogicalTableAnalysis.TryParseNumericValue(value, culture, out _)) continue;
+                int point = value.LastIndexOf(culture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal);
+                int places = point < 0 ? 0 : value.Skip(point).Count(char.IsDigit);
+                if (decimals >= 0 && places != decimals) return null;
+                decimals = places;
+                string whole = point < 0 ? value : value.Substring(0, point);
+                int first = whole.IndexOfAny(Digits), last = whole.LastIndexOfAny(Digits);
+                for (int index = first + 1; index < last && !grouped; index++) grouped = !char.IsDigit(whole[index]);
+            }
+            if (decimals <= 0 && !grouped) return null;
+            return (grouped ? "#,##0" : "0") + (decimals > 0 ? "." + new string('0', Math.Min(decimals, 28)) : string.Empty);
+        }
+
+        private static readonly char[] Digits = "0123456789".ToCharArray();
 
         internal static string BuildCurrencyNumberFormat(
             string currencyToken,
@@ -337,7 +386,11 @@ namespace OfficeIMO.Pdf.Excel {
             var usedColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < columns.Count; i++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                AddTypedColumn(table, GetUniqueColumnName(columns[i], i, usedColumns), columnKinds[i]);
+                string columnName = GetUniqueColumnName(columns[i], i, usedColumns);
+                if (columnKinds[i] == ExcelPdfTableColumnKind.Text && (options.TypedColumns & PdfExcelTypedColumns.Numbers) != 0 && HoldsMostlyNumbers(rows, i, options)) {
+                    columnKinds[i] = ExcelPdfTableColumnKind.Number;
+                    table.Columns.Add(columnName, typeof(object));
+                } else AddTypedColumn(table, columnName, columnKinds[i]);
             }
 
             table.BeginLoadData();
@@ -431,6 +484,26 @@ namespace OfficeIMO.Pdf.Excel {
             }
         }
 
+        /// <summary>Whether most values of a column are numbers, so that a few notes or placeholders among them stay text.</summary>
+        private static bool HoldsMostlyNumbers(IReadOnlyList<IReadOnlyList<string>> rows, int column, PdfExcelExportOptions options) {
+            int numbers = 0, others = 0;
+            foreach (IReadOnlyList<string> row in rows) {
+                string value = column < row.Count ? row[column].Trim() : string.Empty;
+                if (value.Length == 0) continue;
+                if (IsPlainNumber(value, options)) numbers++;
+                // A second kind of value makes the column one of mixed values.
+                else if (value.Any(char.IsDigit)) return false;
+                else others++;
+            }
+            return numbers >= 3 && numbers >= others * 2;
+        }
+
+        private static bool IsPlainNumber(string value, PdfExcelExportOptions options) =>
+            !PdfCore.PdfLogicalTableValueParser.LooksLikePlausibleNumericDate(value) &&
+            !(value.Length > 1 && value[0] == '0' && value.All(char.IsDigit)) &&
+            PdfCore.PdfLogicalTableAnalysis.LooksLikeNumericValue(value) &&
+            PdfCore.PdfLogicalTableAnalysis.TryParseNumericValue(value, options.NumericCulture, out _);
+
         private static object ConvertValue(
             string value,
             ExcelPdfTableColumnKind kind,
@@ -439,6 +512,8 @@ namespace OfficeIMO.Pdf.Excel {
             if (string.IsNullOrWhiteSpace(value)) return DBNull.Value;
             return kind switch {
                 ExcelPdfTableColumnKind.Number when PdfCore.PdfLogicalTableAnalysis.TryParseNumericValue(value, options.NumericCulture, out decimal number) => number,
+                // Only a column of numbers with a few other values among them gets here.
+                ExcelPdfTableColumnKind.Number => value,
                 ExcelPdfTableColumnKind.Currency when PdfCore.PdfLogicalTableValueParser.TryParseCurrency(value, options.NumericCulture, out decimal currency, out _) => currency,
                 ExcelPdfTableColumnKind.Percentage when PdfCore.PdfLogicalTableValueParser.TryParsePercentage(value, options.NumericCulture, out decimal percentage) => percentage,
                 ExcelPdfTableColumnKind.Boolean when PdfCore.PdfLogicalTableValueParser.TryParseBoolean(value, out bool boolean) => boolean,

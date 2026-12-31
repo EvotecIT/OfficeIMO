@@ -428,7 +428,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Content controls, cover pages and a table of contents drawn as stored use the fonts of what they hold.
                 IEnumerable<WordElement> content = element switch {
                     WordCoverPage coverPage => GetNativeStructuredBlockElements(coverPage.Document, coverPage.SdtBlockNode()),
-                    WordTableOfContents tableOfContent when tableOfContent.ShowsStoredEntries =>
+                    WordTableOfContents tableOfContent when ShowsNativeStoredEntries(tableOfContent) =>
                         GetNativeStructuredBlockElements(tableOfContent.Document, tableOfContent.SdtBlockNode()),
                     WordStructuredDocumentTag control => GetNativeStructuredBlockElements(control.Document, control.SdtBlockNode()),
                     _ => Array.Empty<WordElement>()

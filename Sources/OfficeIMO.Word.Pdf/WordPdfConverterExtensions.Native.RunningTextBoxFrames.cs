@@ -399,7 +399,7 @@ public static partial class WordPdfConverterExtensions {
         for (int index = 0; index < elements.Count; index++) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             RenderNativeElement(flow, elements[index], section, getMarker, Array.Empty<int>(), notes, options,
-                Array.Empty<NativeTableOfContentsEntry>(), destinations, contentWidth, defaults, fontMap,
+                NativeTableOfContentsEntry.None, destinations, contentWidth, defaults, fontMap,
                 index + 1 < elements.Count ? elements[index + 1] : null);
         }
     }
