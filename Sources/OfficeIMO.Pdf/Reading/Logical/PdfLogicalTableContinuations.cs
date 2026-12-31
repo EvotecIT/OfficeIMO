@@ -381,7 +381,7 @@ internal static class PdfLogicalTableContinuations {
                 if (!string.Equals(left, right, StringComparison.Ordinal)) return false;
             } else if (left.Length < 5 || right.Length < 5) {
                 if (!string.Equals(left, right, StringComparison.Ordinal)) return false;
-            } else if (PdfTextSimilarity.NormalizedSimilarity(left, right) < 0.75D) {
+            } else if (PdfTextSimilarity.NormalizedSimilarity(left, right) < 0.75D || HasOtherWord(left, right)) {
                 return false;
             }
             if (index > 0) {
@@ -395,6 +395,16 @@ internal static class PdfLogicalTableContinuations {
         return PdfTextSimilarity.NormalizedSimilarity(
             previousSignature.ToString(),
             currentSignature.ToString()) >= 0.88D;
+    }
+
+    // Long headings can differ in one word that matters, such as "Male students" and "Female students".
+    private static bool HasOtherWord(string left, string right) {
+        string[] first = left.Split(' '), second = right.Split(' ');
+        if (first.Length < 2 || first.Length != second.Length) return false;
+        for (int index = 0; index < first.Length; index++) {
+            if (first[index].Length >= 4 && second[index].Length >= 4 && PdfTextSimilarity.NormalizedSimilarity(first[index], second[index]) < 0.75D) return true;
+        }
+        return false;
     }
 
     private static string NormalizeHeaderSignature(string? value) {

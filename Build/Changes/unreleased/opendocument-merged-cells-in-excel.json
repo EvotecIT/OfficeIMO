@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.OpenDocument"
+  ],
+  "description": "Merged cells in ODS, ODT and ODP files name both their rows and their columns, so Excel shows merged cells of ODS files.",
+  "pr": 5259
+}

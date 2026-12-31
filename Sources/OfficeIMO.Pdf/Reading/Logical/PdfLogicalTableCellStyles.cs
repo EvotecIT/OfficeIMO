@@ -61,7 +61,27 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         internal double TotalWeight;
         internal double Bottom = double.MaxValue;
         internal double Top = double.MinValue;
+        internal double Left = double.MaxValue;
+        internal double Right = double.MinValue;
+        internal double FirstLine = double.MinValue;
+        internal double LastLine = double.MaxValue;
+        internal int Lines;
+        internal int LongestLine;
+        private int _lineLength;
         internal bool HasText => TotalWeight > 0D;
+
+        /// <summary>Adds a word; words come line by line from top to bottom.</summary>
+        internal void AddPlace(double from, double to, double baseline, double fontSize, int length) {
+            if (Lines == 0 || LastLine - baseline > fontSize * 0.5D) {
+                Lines++;
+                _lineLength = length;
+            } else _lineLength += length + 1;
+            LongestLine = Math.Max(LongestLine, _lineLength);
+            Left = Math.Min(Left, from);
+            Right = Math.Max(Right, to);
+            FirstLine = Math.Max(FirstLine, baseline);
+            LastLine = Math.Min(LastLine, baseline);
+        }
 
         internal void AddFontSize(double size) {
             if (_fontSizeCount == _fontSizes.Length) Array.Resize(ref _fontSizes, _fontSizes.Length * 2);
@@ -158,6 +178,20 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             return From(x, word.BaselineY + (_quarter == 1 ? half : -half));
         }
 
+        /// <summary>Half the length of the word along its line.</summary>
+        internal double HalfLength(PdfUnderstandingWord word) => (_quarter is 0 or 2 ? word.XEnd - word.XStart : word.Advance ?? 0D) / 2D;
+
+        /// <summary>A rule of the page along or across the lines of the table.</summary>
+        internal PdfLogicalTableLayout.Rule From(PdfLogicalTableLayout.Rule rule) {
+            (double x1, double y1) = rule.Horizontal ? (rule.From, rule.Position) : (rule.Position, rule.From);
+            (double x2, double y2) = rule.Horizontal ? (rule.To, rule.Position) : (rule.Position, rule.To);
+            (double a1, double c1) = From(x1, y1);
+            (double a2, double c2) = From(x2, y2);
+            return Math.Abs(a2 - a1) >= Math.Abs(c2 - c1)
+                ? new PdfLogicalTableLayout.Rule(true, c1, Math.Min(a1, a2), Math.Max(a1, a2), rule.Color, rule.Width)
+                : new PdfLogicalTableLayout.Rule(false, a1, Math.Min(c1, c2), Math.Max(c1, c2), rule.Color, rule.Width);
+        }
+
         internal (double From, double To) GetAlong(PdfVisualBounds user) {
             double first = From(user.Left, user.Top).Along, second = From(user.Right, user.Bottom).Along;
             return (Math.Min(first, second), Math.Max(first, second));
@@ -177,31 +211,49 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             !(headerStylesOnly && PdfLogicalTableAnalysis.HasExplicitHeaderEvidence(table));
         if (!tables.Any(NeedsStyles)) return;
         List<FillRectangle> fills;
+        List<PdfLogicalTableLayout.Rule> rules;
         try {
-            fills = CollectFills(page, cancellationToken);
+            (fills, rules) = CollectPaint(page, cancellationToken);
         } catch (Exception exception) when (exception is not OperationCanceledException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             // Styling is best effort; the table content itself is already reconstructed.
             fills = new List<FillRectangle>();
+            rules = new List<PdfLogicalTableLayout.Rule>();
         }
         for (int tableIndex = 0; tableIndex < tables.Count; tableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfLogicalTable table = tables[tableIndex];
             if (!NeedsStyles(table)) continue;
-            table.CellStyles = Analyze(page, table, fills, cancellationToken);
+            Analyze(page, table, fills, rules, cancellationToken);
         }
     }
 
-    // Only filled rectangles and paths matter here, so the page's primitives are visited rather than kept. The
-    // table ruling pass usually walks the same primitives first and leaves the fills on the page.
-    private static List<FillRectangle> CollectFills(PdfReadPage page, CancellationToken cancellationToken) {
-        if (page.GetCollectedTableFills() is { } collected) return collected;
-        (double width, double height) = page.GetVisualPageSize();
-        double pageArea = Math.Max(1D, width * height);
-        var result = new List<FillRectangle>();
-        page.VisitIdentityVisualPrimitives(primitive => {
-            if (TryCreateFill(primitive, pageArea, out FillRectangle fill)) result.Add(fill);
-        }, cancellationToken);
-        return result;
+    // Only fills and rules matter here, so the page's primitives are visited rather than kept. The table ruling pass
+    // usually walks the same primitives first and leaves both on the page. The rules are returned in user space.
+    private static (List<FillRectangle> Fills, List<PdfLogicalTableLayout.Rule> Rules) CollectPaint(PdfReadPage page, CancellationToken cancellationToken) {
+        List<PdfLogicalTableLayout.Rule> visual;
+        if (page.GetCollectedTablePaint() is { } collected) visual = collected.Rules;
+        else {
+            (double width, double height) = page.GetVisualPageSize();
+            double pageArea = Math.Max(1D, width * height);
+            collected = (new List<FillRectangle>(), visual = new List<PdfLogicalTableLayout.Rule>());
+            page.VisitIdentityVisualPrimitives(primitive => {
+                if (TryCreateFill(primitive, pageArea, out FillRectangle fill)) collected.Fills.Add(fill);
+                PdfLogicalTableLayout.AddRules(primitive, visual);
+            }, cancellationToken);
+        }
+        var rules = new List<PdfLogicalTableLayout.Rule>(visual.Count);
+        if (visual.Count == 0) return (collected.Fills, rules);
+        var (box, rotation, userUnit) = page.GetVisualMapping();
+        (_, double visualHeight) = PdfVisualCoordinateMapper.GetVisualSize(box, rotation, userUnit);
+        Matrix2D inverse = PdfVisualCoordinateMapper.InvertVisualTransform(PdfVisualCoordinateMapper.CreateTransform(box, rotation, userUnit));
+        foreach (PdfLogicalTableLayout.Rule rule in visual) {
+            (double x1, double y1) = rule.Horizontal ? inverse.Transform(rule.From, visualHeight - rule.Position) : inverse.Transform(rule.Position, visualHeight - rule.From);
+            (double x2, double y2) = rule.Horizontal ? inverse.Transform(rule.To, visualHeight - rule.Position) : inverse.Transform(rule.Position, visualHeight - rule.To);
+            rules.Add(Math.Abs(x2 - x1) >= Math.Abs(y2 - y1)
+                ? new PdfLogicalTableLayout.Rule(true, y1, Math.Min(x1, x2), Math.Max(x1, x2), rule.Color, rule.Width)
+                : new PdfLogicalTableLayout.Rule(false, x1, Math.Min(y1, y2), Math.Max(y1, y2), rule.Color, rule.Width));
+        }
+        return (collected.Fills, rules);
     }
 
     /// <summary>Reads a solid, mostly opaque fill smaller than most of the page, which can colour a table cell.</summary>
@@ -220,10 +272,11 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         return true;
     }
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<IReadOnlyList<PdfLogicalTableCellStyle?>> Analyze(
+    private static void Analyze(
         PdfReadPage page,
         PdfLogicalTable table,
         List<FillRectangle> fills,
+        List<PdfLogicalTableLayout.Rule> rules,
         CancellationToken cancellationToken) {
         int rowCount = table.Rows.Count;
         int columnCount = table.Columns.Count;
@@ -253,17 +306,14 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             int order = rightAcross.CompareTo(leftAcross);
             return order != 0 ? order : leftAlong.CompareTo(rightAlong);
         });
-        int rowCursor = 0;
+        var matcher = new CellMatcher(table, rowCount, columnCount);
         foreach (PdfUnderstandingLine line in lines) {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (PdfUnderstandingWord word in line.Words) {
                 string text = word.Text.Trim();
                 if (text.Length == 0) continue;
                 (double along, double across) = axes.From(word);
-                int column = FindColumn(columns, along);
-                int row = FindRow(table, column, text, rowCursor);
-                if (row < 0) continue;
-                rowCursor = row;
+                if (!matcher.TryFind(FindColumn(columns, along), text, out int row, out int column)) continue;
                 CellAccumulator cell = cells[row, column] ??= new CellAccumulator();
                 double fontSize = Math.Max(1D, word.FontSize);
                 cell.Bottom = Math.Min(cell.Bottom, across - fontSize * 0.25D);
@@ -273,6 +323,8 @@ internal static class PdfLogicalTableCellStyleAnalysis {
                 PdfTextSpan? run = runs.Count > 0 ? runs[0] : null;
                 cell.TotalWeight += weight;
                 cell.AddFontSize(fontSize);
+                double half = axes.HalfLength(word);
+                cell.AddPlace(along - half, along + half, across, fontSize, text.Length);
                 if (run == null) continue;
                 if (run.Bold) cell.BoldWeight += weight;
                 if (run.Italic) cell.ItalicWeight += weight;
@@ -317,7 +369,30 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             }
             rows[row] = Array.AsReadOnly(styles);
         }
-        return Array.AsReadOnly(rows);
+        table.CellStyles = Array.AsReadOnly(rows);
+        table.Layout = ReadLayout();
+
+        PdfLogicalTableLayout ReadLayout() {
+            var texts = new PdfLogicalTableCellText?[rowCount, columnCount];
+            double left = double.MaxValue, right = double.MinValue, bottom = double.MaxValue, top = double.MinValue;
+            for (int row = 0; row < rowCount; row++) {
+                for (int column = 0; column < columnCount; column++) {
+                    if (cells[row, column] is not { HasText: true } cell) continue;
+                    texts[row, column] = new PdfLogicalTableCellText(cell.Left, cell.Right, cell.FirstLine, cell.LastLine, rows[row][column]!.FontSize!.Value,
+                        cell.Lines, cell.LongestLine);
+                    left = Math.Min(left, cell.Left); right = Math.Max(right, cell.Right);
+                    bottom = Math.Min(bottom, cell.LastLine); top = Math.Max(top, cell.FirstLine);
+                }
+            }
+            const double Reach = 60D;
+            var near = new List<PdfLogicalTableLayout.Rule>();
+            foreach (PdfLogicalTableLayout.Rule source in rules) {
+                PdfLogicalTableLayout.Rule rule = axes.From(source);
+                (double low, double high, double from, double to) = rule.Horizontal ? (bottom, top, left, right) : (left, right, bottom, top);
+                if (rule.Position >= low - Reach && rule.Position <= high + Reach && rule.From <= to + Reach && rule.To >= from - Reach) near.Add(rule);
+            }
+            return PdfLogicalTableLayout.Create(columns, texts, near, table.CellSpans, (row, column) => rows[row][column]?.FillColor is not null);
+        }
     }
 
     private static OfficeColor? FindFill(List<FillRectangle> fills, double x, double y) {
@@ -347,27 +422,49 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         return best;
     }
 
-    private static int FindRow(PdfLogicalTable table, int column, string text, int start) {
-        // Rows are reconstructed top to bottom, so search forward from the current row first.
-        for (int row = start; row < table.Rows.Count; row++) {
-            if (CellContains(table, row, column, text)) return row;
-        }
-        for (int row = start - 1; row >= 0; row--) {
-            if (CellContains(table, row, column, text)) return row;
-        }
-        return -1;
-    }
+    /// <summary>Finds the cell each word of a table was read into. A word is matched with the text no earlier word took.</summary>
+    private sealed class CellMatcher {
+        // No table has this many rows without text one after the other.
+        private const int MaximumRowsAhead = 64;
+        private readonly string[,] _remaining;
+        private readonly int _rowCount;
+        private readonly int _columnCount;
+        private int _row;
 
-    private static bool CellContains(PdfLogicalTable table, int row, int column, string text) {
-        IReadOnlyList<string> cells = table.Rows[row];
-        return column < cells.Count && cells[column] != null && ContainsOrdinal(cells[column], text);
-    }
+        internal CellMatcher(PdfLogicalTable table, int rowCount, int columnCount) {
+            _rowCount = rowCount;
+            _columnCount = columnCount;
+            _remaining = new string[rowCount, columnCount];
+            for (int row = 0; row < rowCount; row++) {
+                IReadOnlyList<string> cells = table.Rows[row];
+                for (int column = 0; column < columnCount; column++) _remaining[row, column] = column < cells.Count ? cells[column] ?? string.Empty : string.Empty;
+            }
+        }
 
-    private static bool ContainsOrdinal(string value, string candidate) {
-#if NETSTANDARD2_0 || NETFRAMEWORK
-        return value.IndexOf(candidate, StringComparison.Ordinal) >= 0;
-#else
-        return value.Contains(candidate, StringComparison.Ordinal);
-#endif
+        internal bool TryFind(int place, string text, out int row, out int column) {
+            // Rows are read from top to bottom. The text of a cell over several rows can stand beside a later one.
+            if (TryTake(row = _row, column = place, text)) return true;
+            for (row = _row - 1; row >= 0 && _remaining[row + 1, place].Length == 0; row--) if (TryTake(row, place, text)) return true;
+            int end = Math.Min(_rowCount, _row + MaximumRowsAhead);
+            for (row = _row; row < end; row++) {
+                // Text that runs over its column, or is centred over several, starts in another one.
+                for (int distance = row == _row ? 1 : 0; distance < _columnCount; distance++) {
+                    if (TryTake(row, column = place - distance, text) || distance > 0 && TryTake(row, column = place + distance, text)) {
+                        _row = row;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private bool TryTake(int row, int column, string text) {
+            if (column < 0 || column >= _columnCount || _remaining[row, column].Length < text.Length) return false;
+            string remaining = _remaining[row, column];
+            int index = remaining.IndexOf(text, StringComparison.Ordinal);
+            if (index < 0) return false;
+            _remaining[row, column] = remaining.Remove(index, text.Length).Trim();
+            return true;
+        }
     }
 }
