@@ -81,12 +81,11 @@ public sealed partial class PdfReadPage {
             if (!TryClassifyType3TransparencyGroup(form.Dictionary, out bool isTransparencyGroup) ||
                 !TryReadFormMatrix(form.Dictionary, out Matrix2D authoredFormMatrix) ||
                 !isTransparencyGroup && !TryReadExactType3FormBox(form.Dictionary, out _)) return PdfType3PaintChannels.Both;
-            string content = WrapFormContentWithBoundingBoxClip(
-                PdfEncoding.Latin1GetString(pageContentBudget.Decode(form)),
-                form.Dictionary);
+            PdfContentSource source = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(form)), form.Dictionary);
+            string content = source.Text!;
             Matrix2D formTransform = Matrix2D.Multiply(invocationState.Transform, authoredFormMatrix);
             PdfType3PaintChannels channels = PdfType3PaintChannels.None;
-            PdfPageInvokedResourceNames invokedResources = pageContentBudget.GetFormResourceNames(form, resources, content);
+            PdfPageInvokedResourceNames invokedResources = pageContentBudget.GetFormResourceNames(form, resources, source);
             Dictionary<string, PdfPageColorSpace> colorSpaces = GetColorSpaceResources(resources, invokedResources.ColorSpaces, pageContentBudget);
             IReadOnlyDictionary<string, PdfPageGraphicsStateResource> graphicsStates = GetGraphicsStateResources(resources, pageContentBudget);
             IReadOnlyList<PdfPageDrawingEffectTransition> effects = PdfPageGraphicsEffectTimelineParser.Parse(
