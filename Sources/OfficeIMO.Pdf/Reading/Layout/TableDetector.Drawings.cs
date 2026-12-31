@@ -64,6 +64,7 @@ internal static partial class TableDetector {
         int columnCount = x.Length - 1, same = 0;
         var columns = new List<string>[columnCount];
         var letters = new int[columnCount];
+        var named = new int[columnCount];
         for (int column = 0; column < columnCount; column++) columns[column] = new List<string>();
         foreach (RegionLine line in lines) {
             NumberPiece?[] cells = line.GetCells(x);
@@ -73,6 +74,7 @@ internal static partial class TableDetector {
                 if (CountEvenSteps(parts) >= 4 || parts.Length <= 2 && Array.Exists(parts, HoldsJoinedMarks)) return true;
                 columns[column].AddRange(parts);
                 letters[column] += cell.Text.Count(char.IsLetter);
+                if (Array.Exists(cells, other => other is { } text && text.From != cell.From && text.Text.Any(char.IsLetter))) named[column]++;
             }
             if (cells[0] is { } first && TryReadMark(first.Text, out _) && Array.TrueForAll(cells, cell => cell is { } other && other.Text == first.Text)) same++;
         }
@@ -80,8 +82,8 @@ internal static partial class TableDetector {
         for (int column = 0; column < columnCount; column++) {
             List<string> marks = columns[column];
             if (marks.Count < 3 || CountEvenSteps(marks) < marks.Count || !TryReadMark(marks[0], out double top) || !TryReadMark(marks[1], out double next) || top <= next) continue;
-            // Three marks beside whole lines of text are a scale as well.
-            if (marks.Count >= 4 || letters.Where((_, other) => other != column).All(count => count >= lines.Count * 25)) return true;
+            // Grades have what they mean beside each of them. Marks beside whole lines of text are a scale.
+            if (marks.Count >= 4 && named[column] < marks.Count || letters.Where((_, other) => other != column).All(count => count >= lines.Count * 25)) return true;
         }
         return false;
     }
@@ -121,13 +123,19 @@ internal static partial class TableDetector {
         return double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
     }
 
+    private static long ReadDigits(string text, int start, int count) {
+        long value = 0;
+        for (int index = start; index < start + count; index++) value = value * 10 + text[index] - '0';
+        return value;
+    }
+
     // "50040030020010": the marks of an axis without the spaces between them.
     private static bool HoldsJoinedMarks(string text) {
-        if (text.Length < 8 || !text.All(char.IsDigit)) return false;
+        if (text.Length < 8 || !text.All(static character => character is >= '0' and <= '9')) return false;
         for (int first = 1; first <= 5; first++) {
             for (int second = 1; second <= 5 && first + second < text.Length; second++) {
                 if (text[0] == '0' && first > 1 || text[first] == '0' && second > 1) continue;
-                long value = long.Parse(text.Substring(0, first), CultureInfo.InvariantCulture), next = long.Parse(text.Substring(first, second), CultureInfo.InvariantCulture);
+                long value = ReadDigits(text, 0, first), next = ReadDigits(text, first, second);
                 long step = next - value;
                 if (step == 0 || Math.Abs(step) == 1 && value >= EarliestYear && value <= LatestYear) continue;
                 int position = first + second, marks = 2;

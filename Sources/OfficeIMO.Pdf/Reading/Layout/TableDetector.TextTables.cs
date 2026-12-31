@@ -70,9 +70,11 @@ internal static partial class TableDetector {
                 if (line <= first || line > last) pitch = Math.Max(pitch, all[line - 1].Y - all[line].Y);
                 if (Math.Abs(all[line].FontSize - fontSize) > fontSize * 0.1D) return null;
             }
-            for (int line = first + 1; line <= last; line++) if (all[line - 1].Y - all[line].Y > Math.Min(pitch, fontSize * 2.5D) * 1.5D) return null;
+            // An empty line sets off the heading of a group.
+            double reach = Math.Min(pitch, fontSize * 2.5D) * (last - first > 1 ? 2.1D : 1.5D);
+            for (int line = first + 1; line <= last; line++) if (all[line - 1].Y - all[line].Y > reach) return null;
             if (FindTextColumns(all, new List<RegionLine>(), left, right, context, joinMarks: false) is not { } x || x.Length != Math.Max(upper.Columns.Count, lower.Columns.Count) + 1 ||
-                all.Count(line => line.Phrases.Count > 1 && line.CrossesAny(x)) > 0) return null;
+                all.Exists(line => line.Phrases.Count > 1 && line.CrossesAny(x))) return null;
             for (int line = first + 1; line < last; line++) {
                 if (all[line].Phrases.Count > 1 && all[line].GetCells(x).Count(static cell => cell is not null) > 1 || all[line].Phrases[0].To - left > (right - left) * 0.8D) return null;
             }
@@ -145,7 +147,7 @@ internal static partial class TableDetector {
         if (list is not null) body = list;
         context.ConsumeWork(body.Sum(static line => (long)line.Words.Count) * x.Length);
         bool headed = HasBoldHeader(table.SourceRuns, inside[0]);
-        if ((x.Length == 3 && !headed && (HoldsTooLittle(body, x) || NumbersHeadings(body, x)) || !headed && NamesNoRow(body, x) || SetsTextsSideBySide(body, x) || CutsParagraph(body, x, lines, context)) && !HoldsRowRules(body, x, candidates)) return false;
+        if ((!headed && (HoldsTooLittle(body, x) || x.Length == 3 && NumbersHeadings(body, x)) || !headed && NamesNoRow(body, x) || SetsTextsSideBySide(body, x) || HoldsContacts(body, x) || CutsParagraph(body, x, lines, context)) && !HoldsRowRules(body, x, candidates)) return false;
         if (list is not null && ReadList(list, x, candidates) is { } read) {
             read.Kind = table.Kind;
             whole = read;
@@ -234,9 +236,9 @@ internal static partial class TableDetector {
         int rows = 0, figures = 0;
         foreach (RegionLine line in lines) {
             NumberPiece?[] cells = line.GetCells(x);
-            if (cells[0] is null || cells[1] is not { } value) continue;
+            if (cells[0] is null || !cells.Skip(1).Any(static cell => cell is not null)) continue;
             rows++;
-            if (IsFigure(value.Text)) figures++;
+            if (cells.Skip(1).Any(static cell => cell is { } value && IsFigure(value.Text))) figures++;
         }
         return figures * 2 < rows && (rows < 3 || rows == 3 && !IsSpaced(lines));
     }
@@ -299,6 +301,31 @@ internal static partial class TableDetector {
         if (IsSpaced(lines)) return false;
         double[] typical = widths.Select(static values => Median(values)).ToArray();
         return typical[0] >= typical.Max() * 0.45D && typical.Min() >= 5D;
+    }
+
+    /// <summary>
+    /// Whether each column is the block of a person or an office: now and then a line with a mail or web address or a
+    /// telephone number. A list of contacts has them in every row of their column.
+    /// </summary>
+    private static bool HoldsContacts(List<RegionLine> lines, double[] x) {
+        for (int column = 0; column < x.Length - 1; column++) {
+            int filled = 0, contacts = 0;
+            foreach (RegionLine line in lines) {
+                if (line.GetCells(x)[column] is not { } cell) continue;
+                filled++;
+                if (IsContact(cell.Text)) contacts++;
+            }
+            if (contacts == 0 || contacts * 2 > filled) return false;
+        }
+        return true;
+
+        static bool IsContact(string text) {
+            if (text.IndexOf('@') > 0 || text.IndexOf("www.", StringComparison.OrdinalIgnoreCase) is not -1 || text.IndexOf("://", StringComparison.Ordinal) > 0) return true;
+            // Groups of digits, as many as a telephone number has.
+            int digits = text.Count(char.IsDigit), groups = 0;
+            for (int index = 0; index < text.Length; index++) if (char.IsDigit(text[index]) && (index == 0 || !char.IsDigit(text[index - 1]))) groups++;
+            return digits is >= 8 and <= 15 && groups >= 3 && text.IndexOf(',') < 0;
+        }
     }
 
     private static bool IsSpaced(List<RegionLine> lines) {
