@@ -57,6 +57,47 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void PageNumberFormatReachesTheColumnsOfThePage() {
+        string columns = string.Concat(Enumerable.Range(0, 8).Select(static index =>
+            Line(50, 600 - index * 13, "The garden opens in early spring, and the") + Line(320, 600 - index * 13, "paths stay dry for most of the season.")));
+        string[] numbers = { "i", "ii", "1", "2" };
+        string[] pages = numbers.Select((number, index) => (index == 2
+            ? Line(50, 740, "Notes about the garden, its paths, its greenhouse and the shop next to the gate of the park", 11) + columns
+            : Line(50, 600, "Body text of this page.")) + Line(300, 30, number)).ToArray();
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(pages));
+
+        SectionProperties[] sections = word.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ToArray();
+        int restart = Array.FindIndex(sections, static section => section.GetFirstChild<PageNumberType>()?.Start?.Value == 1 &&
+            section.GetFirstChild<PageNumberType>()!.Format?.Value == NumberFormatValues.Decimal);
+        Assert.True(restart > 0 && sections.Skip(restart + 1).Any(static section => section.GetFirstChild<Columns>()?.ColumnCount?.Value == 2));
+        Assert.All(sections.Skip(restart + 1), static section => {
+            Assert.Equal(NumberFormatValues.Decimal, section.GetFirstChild<PageNumberType>()!.Format!.Value);
+            Assert.Null(section.GetFirstChild<PageNumberType>()!.Start);
+        });
+    }
+
+    [Fact]
+    public void TableLinkStaysInItsRowWhenCellsHaveTheSameText() {
+        string[][] rows = { new[] { "File", "Size", "Action" }, new[] { "Report", "12", "Download" }, new[] { "Invoice", "34", "Download" }, new[] { "Letter", "56", "Download" } };
+        var page = new StringBuilder();
+        for (int row = 0; row <= rows.Length; row++) page.Append("50 ").Append(720 - row * 20).Append(" m 350 ").Append(720 - row * 20).Append(" l S\n");
+        for (int column = 0; column <= 3; column++) page.Append(50 + column * 100).Append(" 720 m ").Append(50 + column * 100).Append(" 640 l S\n");
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < 3; column++) page.Append(Line(55 + column * 100, 706 - row * 20, rows[row][column]));
+        }
+        // The link lies on the third row, "Invoice".
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(page.ToString())).Replace("/MediaBox [0 0 612 792]",
+            "/MediaBox [0 0 612 792] /Annots [<< /Type /Annot /Subtype /Link /Rect [254 663 302 676] /Border [0 0 0] /A << /S /URI /URI (https://example.com/invoice) >> >>]");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        TableRow linked = Assert.Single(word.MainDocumentPart!.Document!.Body!.Descendants<TableRow>(), static row => row.Descendants<Hyperlink>().Any());
+        Assert.Equal("Invoice", linked.Elements<TableCell>().First().InnerText);
+        Assert.Equal("Download", Assert.Single(linked.Descendants<Hyperlink>()).InnerText);
+    }
+
+    [Fact]
     public void LeftAndRightPagesKeepTheirOwnHeaders() {
         string[] pages = Enumerable.Range(1, 6).Select(static page => Line(50, 600, "Body text of this page.") +
             "/Artifact << /Type /Pagination /Subtype /Header >> BDC " + (page % 2 == 1 ? Line(450, 760, "The Garden " + page) : Line(50, 760, page + " A Guide")) + "EMC\n").ToArray();

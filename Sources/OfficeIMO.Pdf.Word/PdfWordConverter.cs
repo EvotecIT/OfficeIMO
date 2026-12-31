@@ -537,10 +537,29 @@ namespace OfficeIMO.Pdf.Word {
                     !TryResolveWordLinkTarget(link, options, navigation, out _)) continue;
                 string text = GetCoveredText(page.TextBlocks.Where(static block => block.IsTableContent), link);
                 if (text.Length == 0 || !table.Rows.Any(row => row.Any(cell => cell != null && cell.IndexOf(text, StringComparison.Ordinal) >= 0))) continue;
-                result.Add(new TableLink(link, text));
+                result.Add(new TableLink(link, text, FindLinkedCell(table, text, x, y)));
                 consumedLinks.Add(link);
             }
             return result;
+        }
+
+        /// <summary>The cell with the text that stands closest to the middle of the link.</summary>
+        private static (int Row, int Column)? FindLinkedCell(PdfCore.PdfLogicalTable table, string text, double x, double y) {
+            // The places of turned text are measured along its lines instead of across the page.
+            if (table.Layout == null || table.SourceLines.Count == 0 || Math.Abs(table.SourceLines[0].RotationDegrees) > 0.5D) return null;
+            (int Row, int Column)? best = null;
+            double bestDistance = double.MaxValue;
+            for (int row = 0; row < table.Rows.Count; row++) {
+                for (int column = 0; column < Math.Min(table.Columns.Count, table.Rows[row].Count); column++) {
+                    if (table.Rows[row][column]?.IndexOf(text, StringComparison.Ordinal) is not >= 0 || table.Layout.GetText(row, column) is not { } place) continue;
+                    double distance = Math.Max(0D, Math.Max(place.Left - x, x - place.Right)) +
+                        Math.Max(0D, Math.Max(place.LastLine - y, y - place.FirstLine - place.FontSize));
+                    if (distance >= bestDistance) continue;
+                    bestDistance = distance;
+                    best = (row, column);
+                }
+            }
+            return best;
         }
 
         private static bool OverlapsTextBlock(PdfCore.PdfLogicalLinkAnnotation link, PdfCore.PdfLogicalTextBlock textBlock) =>
@@ -1067,33 +1086,55 @@ namespace OfficeIMO.Pdf.Word {
 
             WordTable table = document.AddTable(rowCount, columnCount, options.TableStyle);
             PopulateTable(table, extraction.Table, data, headerRowIncluded, options, typographyScale);
-            LinkTableCells(table, item.TableLinks, options, navigation);
+            LinkTableCells(table, item.TableLinks, data, headerRowIncluded, options, navigation);
+            // A horizontal merge removes cells from its row, so everything that finds cells by their column comes first.
+            MergeSpannedCells(table, extraction.Table, data, headerRowIncluded);
             if (options.TableStyle == WordTableStyle.TableGrid) ApplyLightRules(table);
         }
 
-        /// <summary>Links each covered text in the first cell that has it and no link yet.</summary>
-        private static void LinkTableCells(WordTable table, IReadOnlyList<TableLink> links, PdfWordExportOptions options, ImportNavigationMap navigation) {
+        /// <summary>
+        /// Links each covered text in the cell it lies on, or in the first cell that has the text where the place is unknown.
+        /// </summary>
+        private static void LinkTableCells(WordTable table, IReadOnlyList<TableLink> links, PdfCore.PdfLogicalTableData data, bool headerRowIncluded,
+            PdfWordExportOptions options, ImportNavigationMap navigation) {
             if (links.Count == 0) return;
-            var linked = new HashSet<WordParagraph>();
-            WordParagraph[] paragraphs = table.Rows.SelectMany(static row => row.Cells).Select(static cell => cell.Paragraphs[0]).ToArray();
+            // The text of each cell that follows its last link; the links come in reading order.
+            WordParagraph?[][] cells = table.Rows.Select(static row => row.Cells.Select(static cell => (WordParagraph?)cell.Paragraphs[0]).ToArray()).ToArray();
+            int bodyStart = data.Structure.BodyStartRowIndex;
             foreach (TableLink source in links) {
                 if (!TryResolveWordLinkTarget(source.Link, options, navigation, out WordLinkTarget target)) continue;
                 string text = ToWordText(source.Text);
-                WordParagraph? paragraph = paragraphs.FirstOrDefault(candidate => !linked.Contains(candidate) && candidate.Text == text) ??
-                    paragraphs.FirstOrDefault(candidate => !linked.Contains(candidate) && candidate.Text.IndexOf(text, StringComparison.Ordinal) >= 0);
-                if (paragraph == null) continue;
-                linked.Add(paragraph);
-                string value = paragraph.Text;
+                int row = -1, column = -1;
+                if (source.Cell is { } cell) {
+                    row = cell.Row >= bodyStart ? cell.Row - bodyStart + (headerRowIncluded ? 1 : 0) : 0;
+                    column = cell.Column;
+                    if (row >= cells.Length || column >= cells[row].Length) continue;
+                } else {
+                    for (int index = 0; index < cells.Length && column < 0; index++) {
+                        row = index;
+                        column = Array.FindIndex(cells[index], candidate => candidate?.Text == text);
+                    }
+                    for (int index = 0; index < cells.Length && column < 0; index++) {
+                        row = index;
+                        column = Array.FindIndex(cells[index], candidate => candidate?.Text.IndexOf(text, StringComparison.Ordinal) >= 0);
+                    }
+                    if (column < 0) continue;
+                }
+                WordParagraph? paragraph = cells[row][column];
+                string value = paragraph?.Text ?? string.Empty;
                 int start = value.IndexOf(text, StringComparison.Ordinal);
+                if (paragraph == null || start < 0) continue;
                 string after = value.Substring(start + text.Length);
                 OfficeLength? size = paragraph.FontSize;
                 paragraph.Text = value.Substring(0, start);
                 WordParagraph hyperlink = AddHyperlinkText(paragraph, text, source.Link, target);
                 if (size is OfficeLength fontSize) hyperlink.FontSize = fontSize;
+                WordParagraph? rest = null;
                 if (after.Length > 0) {
-                    WordParagraph rest = paragraph.AddText(after);
+                    rest = paragraph.AddText(after);
                     if (size is OfficeLength restSize) rest.FontSize = restSize;
                 }
+                cells[row][column] = rest;
                 ReportReconstructedLink(source.Link, target, text, options);
             }
         }
@@ -1159,9 +1200,6 @@ namespace OfficeIMO.Pdf.Word {
                     table.DistributeColumnsEvenly();
                 }
             }
-            // Widths are set on the full grid first: a horizontal merge removes cells from its row,
-            // and the width methods size columns from the first row's cells.
-            MergeSpannedCells(table, sourceTable, data, headerRowIncluded);
         }
 
         /// <summary>Merges cells that structure tags or the drawn rules joined in the source table.</summary>

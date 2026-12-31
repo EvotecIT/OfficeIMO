@@ -112,7 +112,8 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>A rectangle on the page as seen, measured from its top left corner.</summary>
         private readonly record struct ItemBounds(double Left, double Top, double Right, double Bottom);
 
-        private sealed record TableLink(PdfCore.PdfLogicalLinkAnnotation Link, string Text);
+        /// <summary>A link over the words of a table, and the source cell it lies on when the read knows where the cells stand.</summary>
+        private sealed record TableLink(PdfCore.PdfLogicalLinkAnnotation Link, string Text, (int Row, int Column)? Cell);
 
         private enum ImportItemKind {
             Heading,

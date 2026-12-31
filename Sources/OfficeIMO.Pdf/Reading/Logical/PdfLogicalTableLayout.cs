@@ -57,6 +57,9 @@ internal sealed class PdfLogicalTableLayout {
 
     internal PdfLogicalTableCellBorders GetBorders(int row, int column) => _borders is null ? default : _borders[row * _columnCount + column];
 
+    /// <summary>Where the cell's text stands, or null without text.</summary>
+    internal PdfLogicalTableCellText? GetText(int row, int column) => _texts[row, column];
+
     /// <summary>The number of lines the cell's text takes on the page, or zero without text.</summary>
     internal int GetLineCount(int row, int column) => _texts[row, column]?.Lines ?? 0;
 

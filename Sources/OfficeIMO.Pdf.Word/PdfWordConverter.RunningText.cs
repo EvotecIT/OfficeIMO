@@ -71,7 +71,7 @@ namespace OfficeIMO.Pdf.Word {
             internal void Write(IReadOnlyList<WordSection> sections, int pageIndex, bool sourcePageSizeApplied, PdfWordExportOptions options,
                 ImportNavigationMap navigation, double typographyScale) {
                 RunningStory? story = _pages[pageIndex];
-                if (_sectionPerPage) NumberPage(sections[0], story?.PageNumber);
+                if (_sectionPerPage) NumberPage(sections, story?.PageNumber);
                 WordSection section = sections[0];
                 if (story != null && sourcePageSizeApplied) {
                     foreach (WordSection part in sections) story.ApplyDistances(part);
@@ -99,10 +99,12 @@ namespace OfficeIMO.Pdf.Word {
                 }
             }
 
-            /// <summary>Restarts the numbering of the section when the printed number is not the one Word counts to.</summary>
-            private void NumberPage(WordSection section, (int Value, WordNumberFormat Format)? printed) {
+            /// <summary>Restarts the numbering of the page when the printed number is not the one Word counts to.</summary>
+            private void NumberPage(IReadOnlyList<WordSection> sections, (int Value, WordNumberFormat Format)? printed) {
                 if (printed is { } number && (number.Value != _nextPageNumber || number.Format != _numberFormat)) {
-                    section.AddPageNumbering(number.Value == _nextPageNumber ? null : number.Value, number.Format);
+                    sections[0].AddPageNumbering(number.Value == _nextPageNumber ? null : number.Value, number.Format);
+                    // The other sections of the page count on in the same format, and the next page inherits it from the last one.
+                    for (int index = 1; index < sections.Count; index++) sections[index].AddPageNumbering(null, number.Format);
                     _nextPageNumber = number.Value;
                     _numberFormat = number.Format;
                 }
