@@ -71,18 +71,16 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static Dictionary<(int Row, int Column), PdfCore.PdfCanvasTableHeaderScope>? CreateStructuredTableHeaderScopes(
-            string?[,]? references, IReadOnlyList<ExcelTableVisual> tables,
+            SheetCellReferences? references, IReadOnlyList<ExcelTableVisual> tables,
             IReadOnlyList<int> rows, int columnOffset, int columns) {
             if (references == null || tables.Count == 0) return null;
             var scopes = new Dictionary<(int Row, int Column), PdfCore.PdfCanvasTableHeaderScope>();
             for (int row = 0; row < rows.Count; row++) {
                 for (int column = 0; column < columns; column++) {
                     int sourceColumn = column + columnOffset;
-                    if (rows[row] >= references.GetLength(0) || sourceColumn >= references.GetLength(1)) continue;
-                    string? reference = references[rows[row], sourceColumn];
-                    if (string.IsNullOrEmpty(reference)) continue;
-                    var source = ExcelA1.ParseCellRef(reference!);
-                    if (tables.Any(table => table.IsHeaderCell(source.Row, source.Col)))
+                    if (rows[row] >= references.RowCount || sourceColumn >= references.ColumnCount) continue;
+                    var source = references.SourceCell(rows[row], sourceColumn);
+                    if (tables.Any(table => table.IsHeaderCell(source.Row, source.Column)))
                         scopes[(row, column)] = PdfCore.PdfCanvasTableHeaderScope.Column;
                 }
             }
@@ -127,27 +125,18 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static ExcelTableCellVisual? GetStructuredTableCellVisual(
             IReadOnlyList<ExcelTableVisual>? tables,
-            string?[,]? cellReferences,
+            SheetCellReferences? cellReferences,
             int row,
             int column) {
             if (tables == null || tables.Count == 0 || cellReferences == null ||
                 row < 0 || column < 0 ||
-                row >= cellReferences.GetLength(0) || column >= cellReferences.GetLength(1)) {
+                row >= cellReferences.RowCount || column >= cellReferences.ColumnCount) {
                 return null;
             }
 
-            string? reference = cellReferences[row, column];
-            if (string.IsNullOrWhiteSpace(reference)) {
-                return null;
-            }
-
-            (int Row, int Col) cell = ExcelA1.ParseCellRef(reference!.Replace("$", string.Empty));
-            if (cell.Row <= 0 || cell.Col <= 0) {
-                return null;
-            }
-
+            (int Row, int Column) cell = cellReferences.SourceCell(row, column);
             for (int index = tables.Count - 1; index >= 0; index--) {
-                if (tables[index].TryResolve(cell.Row, cell.Col, out ExcelTableCellVisual? visual)) {
+                if (tables[index].TryResolve(cell.Row, cell.Column, out ExcelTableCellVisual? visual)) {
                     return visual;
                 }
             }

@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Exporting a large worksheet to PDF keeps much less in memory: about 40% less at the peak for 250,000 rows with six columns. The PDF is the same and takes no longer to write.",
+  "pr": 5271
+}

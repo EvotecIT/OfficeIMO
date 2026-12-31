@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.Pdf {
             object?[,] values = ReverseColumns(source.Values)!;
             ExcelCellStyleInfo?[,]? styles = ReverseColumns(source.Styles);
             ExcelHyperlinkInfo?[,]? hyperlinks = ReverseColumns(source.Hyperlinks);
-            string?[,]? references = ReverseColumns(source.CellReferences);
+            SheetCellReferences? references = source.CellReferences?.ReverseColumns();
             MergeLayoutData? merged = source.MergedCells == null ? null : new MergeLayoutData(rows, columns);
             Dictionary<(int Row, int Column), string>? fills = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.FillColors, columns);
             Dictionary<(int Row, int Column), ConditionalDataBarCell>? bars = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.DataBars, columns);
@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Pdf {
                         values[row, physicalColumn] = source.Values[row, column];
                         if (styles != null) styles[row, physicalColumn] = source.Styles![row, column];
                         if (hyperlinks != null) hyperlinks[row, physicalColumn] = source.Hyperlinks![row, column];
-                        if (references != null) references[row, physicalColumn] = source.CellReferences![row, column];
+                        references?.SetSourceCell(row, physicalColumn, source.CellReferences!.SourceCell(row, column));
                         if (source.ConditionalFills != null) {
                             CopyMergeAnchorVisual(source.ConditionalFills.FillColors, fills!, region, row, physicalColumn);
                             CopyMergeAnchorVisual(source.ConditionalFills.DataBars, bars!, region, row, physicalColumn);

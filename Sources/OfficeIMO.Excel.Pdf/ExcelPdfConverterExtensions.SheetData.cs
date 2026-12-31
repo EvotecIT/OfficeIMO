@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel.Pdf {
             object?[,] values = bodyRange.Values;
             ExcelCellStyleInfo?[,]? styles = bodyRange.Styles;
             ExcelHyperlinkInfo?[,]? hyperlinks = bodyRange.Hyperlinks;
-            string?[,]? cellReferences = bodyRange.CellReferences;
+            SheetCellReferences? cellReferences = bodyRange.CellReferences;
             MergeLayoutData? mergedCells = bodyRange.MergedCells;
             ColumnLayoutData? columnWidths = bodyRange.ColumnWidths;
             RowLayoutData? rowHeights = bodyRange.RowHeights;
@@ -125,7 +125,7 @@ namespace OfficeIMO.Excel.Pdf {
                 object?[,] prependedValues = PrependRows(titleRangeData.Values, values);
                 ExcelCellStyleInfo?[,]? prependedStyles = PrependRows(titleRangeData.Styles, styles, prependedRowCount, bodyRowCount, columnCount);
                 ExcelHyperlinkInfo?[,]? prependedHyperlinks = PrependRows(titleRangeData.Hyperlinks, hyperlinks, prependedRowCount, bodyRowCount, columnCount);
-                string?[,]? prependedCellReferences = PrependRows(titleRangeData.CellReferences, cellReferences, prependedRowCount, bodyRowCount, columnCount);
+                SheetCellReferences? prependedCellReferences = SheetCellReferences.PrependRows(titleRangeData.CellReferences, cellReferences);
                 MergeLayoutData? prependedMergedCells = PrependRows(titleRangeData.MergedCells, mergedCells, prependedRowCount, bodyRowCount, columnCount);
                 RowLayoutData? prependedRowHeights = PrependRows(titleRangeData.RowHeights, rowHeights, prependedRowCount, bodyRowCount);
                 int overlappingTitleRows = lastTitleRow >= rangeFirstRow
@@ -154,7 +154,7 @@ namespace OfficeIMO.Excel.Pdf {
             return CreateSheetExportData(metadataSheet, values, styles, hyperlinks, cellReferences, mergedCells, columnWidths, rowHeights, headerRows, rangeFirstRow, structuredTables, options);
         }
 
-        private static SheetExportData CreateSheetExportData(ExcelSheet? workbookSheet, object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRows, int firstBodyRowNumber, IReadOnlyList<ExcelTableVisual> structuredTables, ExcelPdfExportOptions options) {
+        private static SheetExportData CreateSheetExportData(ExcelSheet? workbookSheet, object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, SheetCellReferences? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRows, int firstBodyRowNumber, IReadOnlyList<ExcelTableVisual> structuredTables, ExcelPdfExportOptions options) {
             ConditionalFillData? conditionalFills = ReadConditionalFillData(
                 workbookSheet,
                 values,
@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel.Pdf {
             object?[,] values = FilterValues(rawValues, visibility);
             int rowCount = values.GetLength(0);
             int columnCount = values.GetLength(1);
-            string?[,]? cellReferences = ReadCellReferenceData(
+            SheetCellReferences? cellReferences = ReadCellReferenceData(
                 normalizedRange,
                 rowCount,
                 columnCount,

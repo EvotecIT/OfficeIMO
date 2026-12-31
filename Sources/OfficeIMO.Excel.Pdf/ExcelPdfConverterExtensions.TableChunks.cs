@@ -33,26 +33,21 @@ namespace OfficeIMO.Excel.Pdf {
                 return new Dictionary<string, IReadOnlyList<WorksheetImageExportData>>(StringComparer.Ordinal);
             }
 
-            var attachableCellReferences = new HashSet<string>(StringComparer.Ordinal);
-            int rows = Math.Min(plan.ExportedRows, plan.ExportData.CellReferences.GetLength(0));
-            int columns = plan.ExportData.CellReferences.GetLength(1);
+            var imageCells = new HashSet<(int Row, int Column)>(plan.Images.Select(static image => ExcelA1.ParseCellRef(NormalizeCellReference(image.CellReference))));
+            var attachableCells = new HashSet<(int Row, int Column)>();
+            int rows = Math.Min(plan.ExportedRows, plan.ExportData.CellReferences.RowCount);
+            int columns = plan.ExportData.CellReferences.ColumnCount;
             for (int row = 0; row < rows; row++) {
                 for (int column = 0; column < columns; column++) {
-                    if (plan.ExportData.MergedCells?.IsContinuation(row, column) == true) {
-                        continue;
-                    }
-
-                    string? cellReference = plan.ExportData.CellReferences[row, column];
-                    if (!string.IsNullOrWhiteSpace(cellReference)) {
-                        attachableCellReferences.Add(NormalizeCellReference(cellReference!));
-                    }
+                    (int Row, int Column) cell = plan.ExportData.CellReferences.SourceCell(row, column);
+                    if (imageCells.Contains(cell) && plan.ExportData.MergedCells?.IsContinuation(row, column) != true) attachableCells.Add(cell);
                 }
             }
 
             var imagesByCellReference = new Dictionary<string, List<WorksheetImageExportData>>(StringComparer.Ordinal);
             foreach (WorksheetImageExportData image in plan.Images) {
                 string cellReference = NormalizeCellReference(image.CellReference);
-                if (!attachableCellReferences.Contains(cellReference)) {
+                if (!attachableCells.Contains(ExcelA1.ParseCellRef(cellReference))) {
                     continue;
                 }
 
@@ -70,26 +65,6 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             return result;
-        }
-
-        private static ISet<string>? CreateExportedCellReferenceSet(string?[,]? cellReferences, int exportedRows) {
-            if (cellReferences == null) {
-                return null;
-            }
-
-            var exported = new HashSet<string>(StringComparer.Ordinal);
-            int rows = Math.Min(exportedRows, cellReferences.GetLength(0));
-            int columns = cellReferences.GetLength(1);
-            for (int row = 0; row < rows; row++) {
-                for (int column = 0; column < columns; column++) {
-                    string? reference = cellReferences[row, column];
-                    if (!string.IsNullOrWhiteSpace(reference)) {
-                        exported.Add(NormalizeCellReference(reference!));
-                    }
-                }
-            }
-
-            return exported;
         }
 
         private static string NormalizeCellReference(string cellReference) {
@@ -176,19 +151,19 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static List<int> GetManualRowBreakOffsets(WorksheetPdfExportPlan plan) {
             var offsets = new SortedSet<int>();
-            string?[,]? references = plan.ExportData.CellReferences;
+            SheetCellReferences? references = plan.ExportData.CellReferences;
             if (references == null) {
                 return offsets.ToList();
             }
 
-            int rows = Math.Min(plan.ExportedRows, references.GetLength(0));
+            int rows = Math.Min(plan.ExportedRows, references.RowCount);
             foreach (int breakRow in plan.ManualRowBreaks) {
                 if (breakRow < plan.ExportData.FirstBodyRowNumber) {
                     continue;
                 }
 
                 for (int row = 0; row < rows; row++) {
-                    int originalRow = GetOriginalRowNumber(references, row);
+                    int originalRow = references.SourceRow(row);
                     if (originalRow > breakRow) {
                         offsets.Add(row);
 
@@ -202,13 +177,13 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static List<int> GetManualColumnBreakOffsets(WorksheetPdfExportPlan plan) {
             var offsets = new SortedSet<int>();
-            string?[,]? references = plan.ExportData.CellReferences;
+            SheetCellReferences? references = plan.ExportData.CellReferences;
             if (references == null) {
                 return offsets.ToList();
             }
 
-            int rows = Math.Min(plan.ExportedRows, references.GetLength(0));
-            int columns = references.GetLength(1);
+            int rows = Math.Min(plan.ExportedRows, references.RowCount);
+            int columns = references.ColumnCount;
             foreach (int breakColumn in plan.ManualColumnBreaks) {
                 for (int column = 0; column < columns; column++) {
                     int originalColumn = GetOriginalColumnNumber(references, column, rows);
@@ -223,38 +198,8 @@ namespace OfficeIMO.Excel.Pdf {
             return offsets.ToList();
         }
 
-        private static int GetOriginalRowNumber(string?[,] references, int row) {
-            int columns = references.GetLength(1);
-            for (int column = 0; column < columns; column++) {
-                string? reference = references[row, column];
-                if (string.IsNullOrWhiteSpace(reference)) {
-                    continue;
-                }
-
-                (int Row, int Col) cell = ExcelA1.ParseCellRef(reference!.Replace("$", string.Empty));
-                if (cell.Row > 0) {
-                    return cell.Row;
-                }
-            }
-
-            return 0;
-        }
-
-        private static int GetOriginalColumnNumber(string?[,] references, int column, int rows) {
-            for (int row = 0; row < rows; row++) {
-                string? reference = references[row, column];
-                if (string.IsNullOrWhiteSpace(reference)) {
-                    continue;
-                }
-
-                (int Row, int Col) cell = ExcelA1.ParseCellRef(reference!.Replace("$", string.Empty));
-                if (cell.Col > 0) {
-                    return cell.Col;
-                }
-            }
-
-            return 0;
-        }
+        // A plan without exported rows has no cell to name a column.
+        private static int GetOriginalColumnNumber(SheetCellReferences references, int column, int rows) => rows > 0 ? references.SourceColumn(column) : 0;
 
         /// <summary>
         /// The cells of one print area that hold only text and formatting, which columns of labels, dates and states
@@ -275,7 +220,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null, IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? richText = null, RepeatedPdfCells? repeatedCells = null) {
+        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, SheetCellReferences? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null, IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? richText = null, RepeatedPdfCells? repeatedCells = null) {
             int endColumn = Math.Min(values.GetLength(1), startColumn + columnCount);
             for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                 int row = rowIndexes[localRow];
@@ -306,7 +251,7 @@ namespace OfficeIMO.Excel.Pdf {
                         : null;
                     IReadOnlyList<WorksheetImageExportData>? cellImages = GetCellImages(imagesByCellReference, cellReferences, row, column, span?.ImageAnchorReference);
                     string? formatColor = GetNumericFormatColor(values[row, column], style);
-                    IReadOnlyList<ExcelCellTextPart>? parts = GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
+                    IReadOnlyList<ExcelCellTextPart>? parts = richText == null ? null : GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
                     // A cell that is only text and formatting is the same object wherever it repeats.
                     bool plainCell = repeatedCells != null && hyperlink == null && span == null && cellDestinationName == null && cellImages == null && parts == null;
                     if (plainCell && repeatedCells!.TryGet(text, style, tableVisual, formatColor, fontScale, out PdfCore.PdfTableCell? repeated)) {
@@ -322,17 +267,12 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static IReadOnlyList<WorksheetImageExportData>? GetCellImages(IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, string?[,]? cellReferences, int row, int column, string? imageAnchorReference = null) {
-            if (imagesByCellReference == null || imagesByCellReference.Count == 0 || cellReferences == null || row >= cellReferences.GetLength(0) || column >= cellReferences.GetLength(1)) {
+        private static IReadOnlyList<WorksheetImageExportData>? GetCellImages(IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, SheetCellReferences? cellReferences, int row, int column, string? imageAnchorReference = null) {
+            if (imagesByCellReference == null || imagesByCellReference.Count == 0 || cellReferences == null || row >= cellReferences.RowCount || column >= cellReferences.ColumnCount) {
                 return null;
             }
 
-            string? cellReference = imageAnchorReference ?? cellReferences[row, column];
-            if (string.IsNullOrWhiteSpace(cellReference)) {
-                return null;
-            }
-
-            return imagesByCellReference.TryGetValue(NormalizeCellReference(cellReference!), out IReadOnlyList<WorksheetImageExportData>? images)
+            return imagesByCellReference.TryGetValue(NormalizeCellReference(imageAnchorReference ?? cellReferences[row, column]), out IReadOnlyList<WorksheetImageExportData>? images)
                 ? images
                 : null;
         }
@@ -436,15 +376,13 @@ namespace OfficeIMO.Excel.Pdf {
             return pdfImages;
         }
 
-        private static bool TryGetCellDestinationName(string?[,]? cellReferences, int row, int column, string sheetName, IReadOnlyDictionary<string, string> cellDestinations, out string? destinationName) {
+        private static bool TryGetCellDestinationName(SheetCellReferences? cellReferences, int row, int column, string sheetName, IReadOnlyDictionary<string, string> cellDestinations, out string? destinationName) {
             destinationName = null;
-            if (cellReferences == null || row >= cellReferences.GetLength(0) || column >= cellReferences.GetLength(1)) {
+            if (cellDestinations.Count == 0 || cellReferences == null || row >= cellReferences.RowCount || column >= cellReferences.ColumnCount) {
                 return false;
             }
 
-            string? cellReference = cellReferences[row, column];
-            return !string.IsNullOrWhiteSpace(cellReference) &&
-                cellDestinations.TryGetValue(CreateCellDestinationKey(sheetName, cellReference!), out destinationName);
+            return cellDestinations.TryGetValue(CreateCellDestinationKey(sheetName, cellReferences[row, column]), out destinationName);
         }
 
         private static bool TryGetInternalHyperlinkDestinationName(ExcelHyperlinkInfo? hyperlink, string currentSheetName, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, out string? destinationName) {

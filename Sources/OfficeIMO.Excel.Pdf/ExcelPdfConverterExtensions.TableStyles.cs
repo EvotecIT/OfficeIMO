@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static PdfCore.PdfTableStyle CreateTableStyle(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup, IReadOnlyList<int> rowIndexes, int headerRowCount, ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int columnOffset = 0, int exportedColumns = 0) {
+        private static PdfCore.PdfTableStyle CreateTableStyle(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup, IReadOnlyList<int> rowIndexes, int headerRowCount, ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, SheetCellReferences? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int columnOffset = 0, int exportedColumns = 0) {
             int exportedRows = rowIndexes.Count;
             int headerRows = Math.Min(headerRowCount, exportedRows);
             PdfCore.PdfTableStyle tableStyle = CreateBaseTableStyle(options);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Excel.Pdf {
             return hyperlinks[row, column];
         }
 
-        private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CreateCellFills(ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
+        private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CreateCellFills(ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, SheetCellReferences? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
             if (styles == null && conditionalFills == null && structuredTables.Count == 0) {
                 return null;
             }
@@ -249,10 +249,10 @@ namespace OfficeIMO.Excel.Pdf {
             int columnEnd = exportedColumns > 0 ? columnOffset + exportedColumns : int.MaxValue;
             Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? fills = null;
             if (cellReferences != null && structuredTables.Count > 0) {
-                int columns = Math.Min(columnEnd, cellReferences.GetLength(1));
+                int columns = Math.Min(columnEnd, cellReferences.ColumnCount);
                 for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                     int row = rowIndexes[localRow];
-                    if (row < 0 || row >= cellReferences.GetLength(0)) {
+                    if (row < 0 || row >= cellReferences.RowCount) {
                         continue;
                     }
 
@@ -435,20 +435,20 @@ namespace OfficeIMO.Excel.Pdf {
             return alignments;
         }
 
-        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateCellBorders(ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
+        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateCellBorders(ExcelCellStyleInfo?[,]? styles, SheetCellReferences? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
             if (styles == null && structuredTables.Count == 0) {
                 return null;
             }
 
-            int referenceColumns = cellReferences?.GetLength(1) ?? 0;
+            int referenceColumns = cellReferences?.ColumnCount ?? 0;
             int styleColumns = styles?.GetLength(1) ?? 0;
             int columnEnd = exportedColumns > 0 ? columnOffset + exportedColumns : Math.Max(referenceColumns, styleColumns);
             Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? borders = null;
             if (cellReferences != null && structuredTables.Count > 0) {
-                int columns = Math.Min(columnEnd, cellReferences.GetLength(1));
+                int columns = Math.Min(columnEnd, cellReferences.ColumnCount);
                 for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                     int row = rowIndexes[localRow];
-                    if (row < 0 || row >= cellReferences.GetLength(0)) {
+                    if (row < 0 || row >= cellReferences.RowCount) {
                         continue;
                     }
 

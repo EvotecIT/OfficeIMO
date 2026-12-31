@@ -8,12 +8,16 @@ namespace OfficeIMO.Excel.Pdf {
                 ? lookup(sheetName, row, column)
                 : null;
 
+        private static (double Left, double Top, double Right, double Bottom)? GetWorksheetCellInsets(
+            ExcelPdfExportOptions options, string sheetName, SheetCellReferences? references, int row, int column) =>
+            options.WorksheetCellInsets == null ? null : GetWorksheetCellInsets(options, sheetName, references?[row, column]);
+
         private static void ApplyWorksheetCellInsets(PdfCore.PdfTableStyle style, string sheetName,
             SheetExportData data, ExcelPdfExportOptions options, double scale) {
             if (options.WorksheetCellInsets == null || data.CellReferences is not { } references) return;
-            for (int row = 0; row < references.GetLength(0); row++) {
+            for (int row = 0; row < references.RowCount; row++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                for (int column = 0; column < references.GetLength(1); column++) {
+                for (int column = 0; column < references.ColumnCount; column++) {
                     var merge = data.MergedCells?.GetRegion(row, column);
                     if (merge != null && (merge.Row != row || merge.Column != column)) continue;
                     string? address = merge?.Span.ImageAnchorReference ?? references[row, column];
