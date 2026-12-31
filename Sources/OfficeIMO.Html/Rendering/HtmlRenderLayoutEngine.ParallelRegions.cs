@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         for (IElement? parent = element.ParentElement; parent != null; parent = parent.ParentElement) {
             if (_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor)
-                && (ancestor.WritingMode != "horizontal-tb" || HasBoundedHeight(ancestor))) return false;
+                && ancestor.WritingMode != "horizontal-tb") return false;
         }
         // Columns in an item end where their pages end and pass that on as breaks of the whole row.
         return !_pagedColumnRegions.Keys.Any(columns => ContainsElementOrSelf(element, columns));
