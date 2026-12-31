@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Excel.Pdf", "OfficeIMO.Excel", "OfficeIMO.Word.Pdf", "OfficeIMO.PowerPoint.Pdf", "OfficeIMO.Word.Html", "OfficeIMO.Excel.Html", "OfficeIMO.PowerPoint.Html", "OfficeIMO.PowerPoint", "OfficeIMO.Pdf", "OfficeIMO.Core"],
-  "description": "Excel to PDF draws AVIF pictures and, with a registered codec, HEIC pictures instead of leaving them out. When such a picture in a Word, PowerPoint or Excel file cannot be shown in PDF, HTML or images, a warning names the reason, such as a file that is cut short, a coding that is not supported or a missing HEIC codec. HTML also says that only Safari shows HEIC pictures.",
+  "description": "Excel to PDF draws AVIF pictures and, with a registered codec, HEIC pictures instead of leaving them out. When such a picture in a Word, PowerPoint or Excel file cannot be shown in PDF or images, a warning names the reason, such as a damaged file or a coding that is not supported; HTML checks only the structure of the picture file, not its pixels.",
   "pr": 5250
 }

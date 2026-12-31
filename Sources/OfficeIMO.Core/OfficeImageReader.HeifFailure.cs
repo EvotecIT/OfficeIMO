@@ -32,13 +32,14 @@ public static partial class OfficeImageReader {
     private static (HeifFailure Kind, string Message) InspectHeifFailure(byte[] bytes, CancellationToken cancellationToken) {
         bool avif = HasAvifSignature(bytes, cancellationToken), sequence = false;
         string name = avif ? "AVIF" : "HEIC";
-        string? coding = null;
+        string? coding = null, damagedBox = null;
         foreach (HeifBox box in ReadHeifBoxes(bytes, 0, bytes.Length, cancellationToken)) {
             // Missing data is reported first, so that it is not taken for something else.
             if (box.CutShort) return (HeifFailure.CutShort, $"The {name} file is cut short or damaged: it ends before its '{box.Type}' data is complete.");
             sequence |= box.Type == "moov";
-            if (box.Type == "meta") coding ??= ReadHeifPictureCoding(bytes, box, cancellationToken);
+            if (box.Type == "meta") coding ??= ReadHeifPictureCoding(bytes, box, ref damagedBox, cancellationToken);
         }
+        if (damagedBox != null) return (HeifFailure.CutShort, $"The {name} file is cut short or damaged: its '{damagedBox}' data is not complete.");
         if (coding != null && coding != (avif ? "av01" : "hvc1"))
             // Safari also reads HEIF files with the older codings.
             return (coding is "av01" or "hvc1" or "hev1" or "avc1" or "jpeg" ? HeifFailure.Unsupported : HeifFailure.UnknownCoding,
@@ -51,13 +52,19 @@ public static partial class OfficeImageReader {
     private static bool IsHeifPicture(byte[] bytes, CancellationToken cancellationToken) =>
         HasAvifSignature(bytes, cancellationToken) || HasHeicSignature(bytes, cancellationToken);
 
-    /// <summary>Returns the item type of the primary picture, or of the first tile when the picture is derived from others.</summary>
-    private static string? ReadHeifPictureCoding(byte[] bytes, HeifBox meta, CancellationToken cancellationToken) {
+    /// <summary>
+    /// Returns the item type of the primary picture, or of the first tile when the picture is derived from others. A box
+    /// that is longer than the one it is in is named in <paramref name="damagedBox"/>.
+    /// </summary>
+    private static string? ReadHeifPictureCoding(byte[] bytes, HeifBox meta, ref string? damagedBox, CancellationToken cancellationToken) {
         uint primary = 0;
         var types = new Dictionary<uint, string>();
         var sources = new Dictionary<uint, uint>();
         foreach (HeifBox box in ReadHeifBoxes(bytes, meta.Start + 4, meta.End, cancellationToken)) {
-            if (box.CutShort) return null;
+            if (box.CutShort) {
+                damagedBox = box.Type;
+                return null;
+            }
             if (box.Type is not ("pitm" or "iinf" or "iref")) continue;
             if (box.End - box.Start < 4) return null;
             bool large = bytes[box.Start] != 0;
@@ -66,14 +73,21 @@ public static partial class OfficeImageReader {
                 if (!TryReadHeifId(bytes, ref p, box.End, large, out primary)) return null;
             } else if (box.Type == "iinf") {
                 foreach (HeifBox item in ReadHeifBoxes(bytes, p + (large ? 4 : 2), box.End, cancellationToken)) {
+                    if (item.CutShort) {
+                        damagedBox = box.Type;
+                        return null;
+                    }
                     int q = item.Start + 4;
-                    if (item.CutShort || item.Type != "infe" || item.End - item.Start < 12 ||
+                    if (item.Type != "infe" || item.End - item.Start < 12 ||
                         !TryReadHeifId(bytes, ref q, item.End, bytes[item.Start] >= 3, out uint id) || q > item.End - 6) return null;
                     types[id] = GetAscii(bytes, q + 2, 4); // The protection index comes before the type.
                 }
             } else if (box.Type == "iref") {
                 foreach (HeifBox reference in ReadHeifBoxes(bytes, p, box.End, cancellationToken)) {
-                    if (reference.CutShort) return null;
+                    if (reference.CutShort) {
+                        damagedBox = box.Type;
+                        return null;
+                    }
                     int q = reference.Start;
                     if (reference.Type != "dimg" || !TryReadHeifId(bytes, ref q, reference.End, large, out uint from)) continue;
                     q += 2;
