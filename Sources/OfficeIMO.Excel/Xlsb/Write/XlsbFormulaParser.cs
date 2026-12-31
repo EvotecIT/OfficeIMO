@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// function number of the format, and leaves the operand classes to <see cref="ExcelNativeFormulaOperandTypes"/>.
     /// </summary>
     internal sealed class XlsbFormulaParser {
-        private const byte Intersection = 0x0F, Union = 0x10, Range = 0x11, Parenthesis = 0x15, MissingArgument = 0x16;
+        private const byte Intersection = 0x0F, Union = 0x10, Range = 0x11, Parenthesis = 0x15, MissingArgument = 0x16, ReferenceError = 0x17;
         private const string FutureFunctionPrefix = "_xlfn.";
         private const ushort IfErrorFunction = 0x01E0, UserDefinedFunction = 0x00FF;
 
@@ -18,31 +18,37 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly LegacyXlsFormulaNameIndex _names;
         private readonly int _sheetIndex;
         private readonly Func<ushort, ushort>? _mapExternal;
-        private readonly Func<string, uint?>? _futureFunctions;
+        private readonly Func<string, bool, uint?>? _declare;
         private readonly XlsbTableReferenceIndex? _tables;
         private readonly XlsbExternalReferences? _otherWorkbooks;
+        private readonly bool _allowsUndefinedNames;
         private readonly List<byte> _tokens = new();
         private readonly List<byte> _extra = new();
-        // Reference expressions that call a function, such as A1:INDEX(B:B,5), with the depth of the call they are an argument of.
+        // Joined references that aren't all cells of one sheet, such as A1:INDEX(B:B,5) or (Data!A1,Sales), with the depth of the
+        // call they are an argument of.
         private readonly List<(int Start, int End, int Depth)> _computedReferences = new();
         // Where the formula refers to a name of LET or LAMBDA.
         private readonly Dictionary<int, string> _lambdaNames = new();
         private int _position;
         private int _callDepth;
         private bool _joinsUnions; // a comma joins references here instead of separating arguments
-        private int _calls;
+        private int _computed; // calls, names and references to a stated sheet so far
         private string? _reason;
 
         internal XlsbFormulaParser(string text, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
-            Func<string, uint?>? futureFunctions, XlsbTableReferenceIndex? tables, XlsbExternalReferences? otherWorkbooks = null) {
+            Func<string, bool, uint?>? declare, XlsbTableReferenceIndex? tables, XlsbExternalReferences? otherWorkbooks = null, bool allowsUndefinedNames = false) {
             _text = text;
             _names = names;
             _sheetIndex = sheetIndex;
             _mapExternal = mapExternal;
-            _futureFunctions = futureFunctions;
+            _declare = declare;
             _tables = tables;
             _otherWorkbooks = otherWorkbooks;
+            _allowsUndefinedNames = allowsUndefinedNames;
         }
+
+        /// <summary>The names in the formula, which it can call, by their index.</summary>
+        internal Dictionary<uint, string> CalledNames { get; } = new();
 
         internal bool TryParse(out byte[] tokens, out byte[] extra, out string? reason) {
             tokens = Array.Empty<byte>();
@@ -141,7 +147,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Parses an operand, or references joined by ranges, intersections and unions, and the white space behind it.</summary>
         private bool TryParseReferenceExpression() {
-            int start = _tokens.Count, calls = _calls;
+            int start = _tokens.Count, computedBefore = _computed;
             if (!TryParseIntersection()) return false;
             // A union binds tighter than any arithmetic operator: (A1,B1+1) adds to the union.
             bool union = false;
@@ -152,12 +158,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 _tokens.Add(Union);
                 union = true;
             }
-            if (union) MarkComputedReference(start, calls);
+            if (union) MarkComputedReference(start, computedBefore);
             return true;
         }
 
         private bool TryParseIntersection() {
-            int start = _tokens.Count, calls = _calls;
+            int start = _tokens.Count, computedBefore = _computed;
             if (!TryParseRange()) return false;
             bool computed = _tokens.Count > start && _tokens[_tokens.Count - 1] == Range;
             while (true) {
@@ -169,7 +175,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 _tokens.Add(Intersection);
                 computed = true;
             }
-            if (computed) MarkComputedReference(start, calls);
+            if (computed) MarkComputedReference(start, computedBefore);
             return true;
         }
 
@@ -217,11 +223,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     return TryParseError();
             }
             if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length) && !IsIntersectedReference(length)) return TryParseCall(length);
-            if (TryReadDeletedReference(out length)) {
-                _position += length;
-                AddError(0x17);
-                return true;
-            }
+            if (TryReadDeletedReference(out length)) return TryAddDeletedReference(length);
             if (ExcelFormulaReferenceRewriter.TryReadReferenceAt(_text, _position, out ExcelFormulaReferenceCandidate? candidate))
                 return TryAddReference(candidate!);
             if (char.IsDigit(Current) || Current == '.') return TryParseNumber();
@@ -299,7 +301,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool TryParseError() {
             if (!TryReadError(out byte code)) return false;
-            AddError(code);
+            if (code == ReferenceError) {
+                AddDeletedCell(null);
+                return true;
+            }
+            _tokens.Add(0x1C);
+            _tokens.Add(code);
             return true;
         }
 
@@ -314,9 +321,20 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private void AddError(byte code) {
-            _tokens.Add(0x1C);
-            _tokens.Add(code);
+        /// <summary>Adds PtgRefErr or PtgRefErr3d, which Excel stores for #REF! so that it can stand wherever a reference can.</summary>
+        private void AddDeletedCell(ushort? sheet) {
+            AddReferenceToken(0x2A, sheet);
+            _tokens.AddRange(new byte[6]);
+        }
+
+        private bool TryAddDeletedReference(int length) {
+            string qualifier = ExcelReference.NormalizeQualifierForComparison(_text.Substring(_position, length - "!#REF!".Length));
+            ushort sheet = 0;
+            // Without the sheet or the link, all that is left is the error.
+            bool known = IsOtherWorkbook(qualifier) ? _otherWorkbooks?.TryGetSheets(qualifier, out sheet, out _, out _) == true : TryGetSheet(qualifier, out sheet, out _);
+            _position += length;
+            AddDeletedCell(known ? sheet : null);
+            return true;
         }
 
         /// <summary>Reads Sheet1!#REF!, a reference whose cells were deleted.</summary>
@@ -331,7 +349,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 index++;
             } else {
-                while (index < _text.Length && (char.IsLetterOrDigit(_text[index]) || _text[index] is '_' or '.' or ':')) index++;
+                while (index < _text.Length && (char.IsLetterOrDigit(_text[index]) || _text[index] is '_' or '.' or ':' or '[' or ']')) index++;
             }
             length = index + deleted.Length - _position;
             return index > _position && index < _text.Length && string.CompareOrdinal(_text, index, deleted, 0, deleted.Length) == 0;
@@ -406,24 +424,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (!TryAddCalledName(name, out canonical)) return false;
             }
             var arguments = new List<int>();
-            bool joinsUnions = _joinsUnions;
-            _joinsUnions = false;
-            _callDepth++;
-            bool parsed = TryParseArguments(arguments);
-            _callDepth--;
-            _joinsUnions = joinsUnions;
-            _calls++;
-            if (!parsed) return false;
+            if (!TryParseArguments(arguments)) return false;
             int count = arguments.Count;
             if (!stored) {
                 if (!DeclaresNames(canonical, arguments)) return Fail($"The names in the {name} call can't be stored in a native XLSB formula.");
-                // How Excel stores a lambda that is called where it is written, as in LAMBDA(x,x)(1), is not documented.
-                if (canonical.Length == 0 || canonical == "_xlfn.LAMBDA") {
-                    int end = _position;
-                    SkipWhitespace();
-                    if (Current == '(') return Unsupported();
-                    _position = end;
-                }
                 if (++count > byte.MaxValue) return Fail($"Function '{name}' has more than 254 arguments.");
             } else if (!XlsbFunctions.IsSupportedArgumentCount(functionId, count)) {
                 return Fail($"Formula function {name.ToUpperInvariant()} does not accept {count} arguments.");
@@ -436,7 +440,34 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 _tokens.Add((byte)count);
             }
             AddUInt16(_tokens, functionId);
-            return true;
+            return stored || TryParseLambdaCall(canonical == "_xlfn.LAMBDA");
+        }
+
+        /// <summary>
+        /// Parses the arguments of a lambda that is called where it is written, as in LAMBDA(x,x+1)(5). The call takes the lambda
+        /// itself as its first parameter, where other calls have the name of the function.
+        /// </summary>
+        private bool TryParseLambdaCall(bool isLambda, bool called = false) {
+            int end = _position;
+            SkipWhitespace();
+            if (Current != '(') {
+                _position = end;
+                return true;
+            }
+            if (!isLambda) {
+                if (called || _position == end) return Unsupported();
+                // After a space, it is an intersection, as in XLOOKUP(1,A1:A9,B1:B9) (B1:B9).
+                _position = end;
+                return true;
+            }
+            _position++;
+            var arguments = new List<int>();
+            if (!TryParseArguments(arguments)) return false;
+            if (arguments.Count + 1 > byte.MaxValue) return Fail("A lambda is called with more than 254 arguments.");
+            _tokens.Add(0x42); // PtgFuncVar
+            _tokens.Add((byte)(arguments.Count + 1));
+            AddUInt16(_tokens, UserDefinedFunction);
+            return TryParseLambdaCall(isLambda: false, called: true);
         }
 
         /// <summary>
@@ -453,13 +484,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (name.StartsWith(XlsbFutureFunctions.ParameterPrefix, StringComparison.OrdinalIgnoreCase)) return TryAddLambdaName(name);
                 if (_names.TryGetNameIndex(name, _sheetIndex, out uint defined)) return TryAddName(defined, name);
                 bool declares = XlsbFutureFunctions.IsUndefinedFunctionName(name) && !(_tables != null && _tables.TryGet(name, out _));
-                return declares && _futureFunctions?.Invoke(name) is uint added
+                return declares && _declare?.Invoke(name, false) is uint added
                     ? TryAddName(added, name)
                     : Fail($"Function '{name}' is not supported by native XLSB formula generation.");
             }
             if (!XlsbFutureFunctions.TryGetName(storedName, out canonical) || !XlsbFutureFunctions.IsEncodable(canonical))
                 return Fail($"Future function '{name}' is not supported by native XLSB formula generation.");
-            uint? nameIndex = _futureFunctions?.Invoke(canonical);
+            uint? nameIndex = _declare?.Invoke(canonical, false);
             return nameIndex.HasValue
                 ? TryAddName(nameIndex.Value, canonical)
                 : Fail($"Native XLSB writing cannot add the defined name that future function '{canonical}' requires here.");
@@ -470,7 +501,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool declared = _names.TryGetNameIndex(name, -1, out uint known);
             if (_names.TryGetNameIndex(name, _sheetIndex, out uint visible) && (!declared || visible != known))
                 return Fail($"The worksheet has its own name '{name}', which hides the one that the formula declares.");
-            uint? nameIndex = declared ? known : _futureFunctions?.Invoke(name);
+            uint? nameIndex = declared ? known : _declare?.Invoke(name, false);
             if (!nameIndex.HasValue) return Fail($"Native XLSB writing cannot add the name '{name}' here.");
             _lambdaNames[_tokens.Count] = name;
             return TryAddName(nameIndex.Value, name);
@@ -491,6 +522,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Parses the arguments of a call and collects where the tokens of each one start.</summary>
         private bool TryParseArguments(List<int> starts) {
+            bool joinsUnions = _joinsUnions;
+            _joinsUnions = false;
+            _callDepth++;
+            bool parsed = TryParseArgumentList(starts);
+            _callDepth--;
+            _joinsUnions = joinsUnions;
+            _computed++;
+            return parsed;
+        }
+
+        private bool TryParseArgumentList(List<int> starts) {
             SkipWhitespace();
             if (Current == ')') {
                 _position++;
@@ -553,8 +595,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private void AddReferenceToken(byte token, ushort? sheet) {
-            _tokens.Add(sheet.HasValue ? (byte)(token + 0x16) : token); // PtgRef and PtgArea, or their three-dimensional forms
-            if (sheet.HasValue) AddUInt16(_tokens, sheet.Value);
+            _tokens.Add(!sheet.HasValue ? token : (byte)(token == 0x2A ? 0x3C : token + 0x16)); // PtgRef, PtgArea and PtgRefErr, or their three-dimensional forms
+            if (!sheet.HasValue) return;
+            AddUInt16(_tokens, sheet.Value);
+            _computed++;
         }
 
         // Whole columns have no row to be relative, and whole rows no column.
@@ -611,6 +655,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return name.Length != 0;
         }
 
+        /// <summary>Reads [1]!Sales[Qty], a reference to a table of another workbook.</summary>
+        private bool TryAddOtherWorkbookTable(string qualifier, string table, int length) {
+            int start = _position + length;
+            if (!ExcelFormulaSyntaxTree.TryReadStructuredReference(_text, start, out int selectorLength, out _, out string selector)) return Unsupported();
+            if (_otherWorkbooks == null) return Fail("Native XLSB writing cannot refer to another workbook here.");
+            if (!_otherWorkbooks.TryGetWorkbook(qualifier, out ushort entry, out string? problem)
+                || !XlsbStructuredReferences.TryEncodeLinked(selector, table, entry, out byte[] token, out byte[] extra, out problem)) return Fail(problem!);
+            _tokens.AddRange(token);
+            _extra.AddRange(extra);
+            _position = start + selectorLength;
+            return true;
+        }
+
         /// <summary>Reads Sheet1!Name or 'Sheet 1'!Name in front of an opening parenthesis: a call of a lambda that a worksheet's name holds.</summary>
         private bool TryReadQualifiedCall(out int length) {
             length = 0;
@@ -639,6 +696,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private bool TryAddOtherWorkbookName(string qualifier, string name, int length) {
+            // [0]! is this workbook, for a name that one of the sheet hides.
+            if (ExcelReference.NormalizeQualifierForComparison(qualifier) == "[0]") {
+                if (!TryFindName(name, -1, out uint own)) return Fail($"The formula refers to '{qualifier}!{name}', which this workbook does not define.");
+                _position += length;
+                return TryAddName(own, name);
+            }
+            if (_position + length < _text.Length && _text[_position + length] == '[') return TryAddOtherWorkbookTable(qualifier, name, length);
             if (_otherWorkbooks == null) return Fail("Native XLSB writing cannot refer to another workbook here.");
             if (!_otherWorkbooks.TryGetName(qualifier, name, out ushort entry, out uint index, out string? problem)) return Fail(problem!);
             _tokens.Add(0x39); // PtgNameX
@@ -653,9 +717,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string name = text.Substring(separator + 1);
             string sheet = ExcelReference.NormalizeQualifierForComparison(text.Substring(0, separator));
             // PtgName counts the names of every worksheet, and the name's record states its own one.
-            return _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex) || _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex)
+            return _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex)
+                || OtherSpelling(name) is string builtIn && _names.TryGetSheetNameIndex(sheet, builtIn, out _, out nameIndex)
+                || _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex)
                 ? TryAddName(nameIndex, name)
                 : Fail($"The formula refers to '{text}', which this workbook does not define.");
+        }
+
+        private bool TryFindName(string name, int sheet, out uint nameIndex) =>
+            _names.TryGetNameIndex(name, sheet, out nameIndex) || OtherSpelling(name) is string builtIn && _names.TryGetNameIndex(builtIn, sheet, out nameIndex);
+
+        /// <summary>A print area or print titles are _xlnm.Print_Area in the list of names of SpreadsheetML, and Print_Area in formulas and XLSB records.</summary>
+        private static string? OtherSpelling(string name) {
+            const string prefix = "_xlnm.";
+            string plain = name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? name.Substring(prefix.Length) : name;
+            return !plain.Equals("Print_Area", StringComparison.OrdinalIgnoreCase) && !plain.Equals("Print_Titles", StringComparison.OrdinalIgnoreCase) ? null
+                : plain.Length == name.Length ? prefix + name : plain;
         }
 
         private bool TryAddName() {
@@ -670,12 +747,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 || name.StartsWith(XlsbFutureFunctions.OptionalParameterPrefix, StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith(XlsbFutureFunctions.FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase)) {
                 if (!TryAddLambdaName(name)) return false;
-            } else if (_names.TryGetNameIndex(name, _sheetIndex, out uint nameIndex)) {
+            } else if (TryFindName(name, _sheetIndex, out uint nameIndex)) {
                 if (!TryAddName(nameIndex, name)) return false;
             } else if (_tables != null && _tables.TryGet(name, out var table)) {
                 // A bare table name stands for the data rows of every column.
                 if (!XlsbStructuredReferences.TryEncode(null, table, _names, _mapExternal, out byte[] token, out string? problem)) return Fail(problem!);
                 _tokens.AddRange(token);
+            } else if (_allowsUndefinedNames && XlsbFutureFunctions.IsUndefinedFunctionName(name) && _declare?.Invoke(name, true) is uint undefined) {
+                // The result is #NAME? until the workbook gets such a name.
+                TryAddName(undefined, name);
             } else {
                 return Fail($"The formula refers to '{name}', which this workbook does not define.");
             }
@@ -685,19 +765,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool TryAddName(uint nameIndex, string name) {
             if (nameIndex == XlsbNewWorkbookFormulaContext.LeftOutName) return Fail($"The formula refers to '{name}', which the save leaves out.");
+            CalledNames[nameIndex] = name;
             _tokens.Add(0x23);
             AddUInt32(_tokens, nameIndex);
+            _computed++;
             return true;
         }
 
-        private void MarkComputedReference(int start, int calls) {
-            if (_calls == calls) return;
+        private void MarkComputedReference(int start, int computedBefore) {
+            if (_computed == computedBefore) return;
             // One header covers the whole expression, but the arguments of its calls keep their own.
             _computedReferences.RemoveAll(item => item.Start >= start && item.Depth == _callDepth);
             _computedReferences.Add((start, _tokens.Count, _callDepth));
         }
 
-        /// <summary>Puts PtgMemFunc in front of each reference that has to be worked out every time, because a function gives a part of it.</summary>
+        /// <summary>Puts PtgMemFunc in front of each reference that has to be worked out every time, because a part of it is a function, a name or on a stated sheet.</summary>
         private void InsertComputedReferences() {
             // References that start together are nested: the shorter one is inside, so its header goes in first.
             foreach (var item in _computedReferences.OrderByDescending(item => item.Start).ThenBy(item => item.End)) {

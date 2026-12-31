@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return true;
                 case 0x01:
                     if (offset + 9 > formulaPayload.Length) return false;
-                    value = BiffRecordReader.ReadDouble(formulaPayload, offset + 1).ToString("G15", CultureInfo.InvariantCulture);
+                    value = InvariantNumberText.Get(BiffRecordReader.ReadDouble(formulaPayload, offset + 1));
                     offset += 9;
                     return true;
                 case 0x02:

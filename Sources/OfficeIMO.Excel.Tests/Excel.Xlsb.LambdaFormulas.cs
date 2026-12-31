@@ -10,36 +10,25 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelXlsbLambdaFormulaTests {
     private const int BrtFmlaNum = 9, BrtName = 39;
 
-    // The losses are lambdas that are called where they are written and an undefined name.
     [Theory]
-    [InlineData("named-lambdas.xlsx", 3)]
-    [InlineData("lambda-review.xlsx", 1)]
-    [InlineData("lambda-aggregate-and-closure.xlsx", 20)]
-    [InlineData("isomitted-lambda-native.xlsx", 68)]
-    [InlineData("group-aggregation-native.xlsx", 0)]
-    [InlineData("let-aggregate-and-shape.xlsx", 0)]
-    public void Formulas_and_results_that_Excel_saved_survive_xlsb_unless_they_are_reported(string fixture, int expectedLoss) {
+    [InlineData("named-lambdas.xlsx")]
+    [InlineData("lambda-review.xlsx")]
+    [InlineData("lambda-aggregate-and-closure.xlsx")]
+    [InlineData("isomitted-lambda-native.xlsx")]
+    [InlineData("group-aggregation-native.xlsx")]
+    [InlineData("let-aggregate-and-shape.xlsx")]
+    public void Formulas_and_results_that_Excel_saved_survive_xlsb(string fixture) {
         using ExcelDocument source = ExcelDocument.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture));
-        OfficeConversionReport? report = null;
-        using ExcelDocument reloaded = Load(source.ToBytes(new ExcelSaveOptions {
-            Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = result => report = result
-        }));
+        using ExcelDocument reloaded = Load(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
 
-        var lost = new List<string>();
         foreach (ExcelSheet sheet in source.Sheets) {
             Dictionary<string, ExcelFormulaCellInfo> saved = reloaded[sheet.Name].InspectFormulas().Formulas.ToDictionary(item => item.CellReference);
             foreach (ExcelFormulaCellInfo expected in sheet.InspectFormulas().Formulas) {
-                if (!saved.TryGetValue(expected.CellReference, out ExcelFormulaCellInfo? actual)) {
-                    lost.Add(expected.CellReference + " " + expected.Formula);
-                    Assert.Contains(report!.Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Location == "sheet:" + sheet.Name
-                        && finding.Details!["cells"].Split(new[] { ", " }, StringSplitOptions.None).Contains(expected.CellReference));
-                    continue;
-                }
-                Assert.Equal(Normalize(expected.Formula), Normalize(actual.Formula));
+                Assert.True(saved.TryGetValue(expected.CellReference, out ExcelFormulaCellInfo? actual), expected.CellReference + " " + expected.Formula);
+                Assert.Equal(Normalize(expected.Formula), Normalize(actual!.Formula));
                 Assert.Equal(expected.CachedValue, actual.CachedValue);
             }
         }
-        Assert.True(lost.Count == expectedLoss, lost.Count + ": " + string.Join(" | ", lost));
 
         // Spaces and the quotes around sheet names may differ, but not inside text.
         static string Normalize(string formula) => string.Join("\"", formula.Split('"')
@@ -81,8 +70,8 @@ public sealed class ExcelXlsbLambdaFormulaTests {
         byte[] xlsb = ToXlsb(document);
 
         XlsbRecord parameter = Assert.Single(Records(xlsb, "xl/workbook.bin"), record => record.Type == BrtName && NameOf(record) == "_xlpm.x");
-        // fHidden, fFunc and fProc, workbook scope, and the formula #NAME?.
-        Assert.Equal(new byte[] { 0x0B, 0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF }, parameter.Data.Take(9));
+        // fHidden, fProc, fCalcExp and fFutureFunction as in files of Excel, workbook scope, and the formula #NAME?.
+        Assert.Equal(new byte[] { 0x19, 0, 2, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF }, parameter.Data.Take(9));
         Assert.Equal(new byte[] { 2, 0, 0, 0, 0x1C, 0x1D }, parameter.Data.Skip(13 + 2 * "_xlpm.x".Length).Take(6));
 
         byte[] cell = Records(xlsb, "xl/worksheets/sheet1.bin").Single(record => record.Type == BrtFmlaNum).Data;
@@ -108,8 +97,6 @@ public sealed class ExcelXlsbLambdaFormulaTests {
     }
 
     [Theory]
-    [InlineData("_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1)(5)")]
-    [InlineData("_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1) (5)")]
     [InlineData("_xlfn.LET(A1,2,A1)")]
     [InlineData("_xlfn.LET(_xlpm.x,2)")]
     [InlineData("_xlfn.LET(_xlpm.x1,2,_xlpm.x1)")]

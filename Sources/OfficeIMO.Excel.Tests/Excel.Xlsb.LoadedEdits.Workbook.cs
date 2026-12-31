@@ -378,12 +378,10 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
             item.SetAttribute("name", name);
             item.SetAttribute("refersTo", "=More!$A$1");
         }
-        data.Cell(12, 1).Formula("Rate+[1]!Kept+[1]More!B2");
-        data.Cell(13, 1).Formula("Rate+[1]!Gone+[1]Data!B2");
-        created.SetNamedRange("Ratx", "'Data'!$B$3", data, save: false);
+        data.Cell(12, 1).Formula("ABS(Rate)+[1]!Kept+[1]More!B2");
+        data.Cell(13, 1).Formula("ABS(Rate)+[1]!Gone+[1]Data!B2");
         byte[] plain = Save(created);
-        // Two names that are the same leave the formulas that use one of them unreadable.
-        using ExcelDocument document = Load(PackageEntries.Replace(plain, Workbook, ReplaceName(PackageEntries.ReadBytes(plain, Workbook), "Ratx", "Rate")));
+        using ExcelDocument document = Load(HideFormulas(plain, Worksheet));
         document["Data"].Cell(10, 1).Formula("[First.xlsx]More!A1*2");
         OfficeXmlNode link = Link(document);
         link.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetNames").FirstChild.Remove();
@@ -392,7 +390,7 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         if (cache.Exists) cache.Remove();
 
         byte[] saved = Save(document);
-        using ExcelDocument read = Load(PackageEntries.Replace(saved, Workbook, ReplaceName(PackageEntries.ReadBytes(saved, Workbook), "Rate", "Ratx")));
+        using ExcelDocument read = Load(HideFormulas(saved, Worksheet, hide: false));
         Assert.Equal("[First.xlsx]More!A1", read["Data"].GetFormulaText(11, 1));
         Assert.Contains("+[1]!Kept+[1]More!B2", PackageEntries.ReadText(ToXlsx(read), "xl/worksheets/sheet1.xml"));
         Assert.Contains("+#REF!", PackageEntries.ReadText(ToXlsx(read), "xl/worksheets/sheet1.xml"));

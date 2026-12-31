@@ -207,10 +207,8 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     public void A_name_can_go_with_the_unreadable_formula_that_used_it() {
         using ExcelDocument created = Load(CreateSource());
         created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$A$2", created["Data"], save: false);
-        created["Data"].Cell(9, 1).Formula("Rate*2");
-        // The sheet's own name now hides the one that the formula uses, so the formula has no text.
-        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+        created["Data"].Cell(9, 1).Formula("Rate*ABS(2)");
+        byte[] source = HideFormulas(Save(created), Worksheet);
 
         using ExcelDocument kept = Load(source);
         Assert.Null(kept["Data"].GetFormulaText(9, 1));
@@ -244,11 +242,10 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     public void Cells_do_not_move_while_a_formula_that_could_not_be_read_would_lose_its_place() {
         using ExcelDocument created = Load(CreateSource());
         created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Data"], save: false);
         created["Data"].Cell(8, 1).Value(2D);
-        created["Data"].Cell(9, 1).Formula("Rate*2");
+        created["Data"].Cell(9, 1).Formula("Rate*ABS(2)");
         created.Calculate();
-        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+        byte[] source = HideFormulas(Save(created), Worksheet);
 
         // A number that moves to the place of a replaced formula and equals its result stays a number.
         using ExcelDocument replaced = Load(source);
@@ -412,16 +409,14 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     public void A_removed_table_column_leaves_a_broken_reference_in_a_formula_that_could_not_be_read_and_stays_for_a_slicer() {
         using ExcelDocument created = CreateTableSource();
         created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Report"], save: false);
-        created["Report"].Cell(1, 1).Formula("Rate*SUM(Prices[Gross])+SUM(Prices[[Tax]:[Gross]])");
+        created["Report"].Cell(1, 1).Formula("ABS(Rate)*SUM(Prices[Gross])+SUM(Prices[[Tax]:[Gross]])");
         byte[] plain = Save(created);
-        byte[] unread = PackageEntries.Replace(plain, Workbook, ReplaceName(PackageEntries.ReadBytes(plain, Workbook), "Ratx", "Rate"));
-        using ExcelDocument document = Load(unread);
+        using ExcelDocument document = Load(HideFormulas(plain, "xl/worksheets/sheet2.bin"));
         Assert.Null(document["Report"].GetFormulaText(1, 1));
         document["Data"].Table("Prices").Resize("A1:C3");
-        // With the name corrected, the formula can be read again. An area keeps the columns that are left, as in Excel.
+        // With the function corrected, the formula can be read again. An area keeps the columns that are left, as in Excel.
         byte[] saved = Save(document);
-        using ExcelDocument read = Load(PackageEntries.Replace(saved, Workbook, ReplaceName(PackageEntries.ReadBytes(saved, Workbook), "Rate", "Ratx")));
+        using ExcelDocument read = Load(HideFormulas(saved, "xl/worksheets/sheet2.bin", hide: false));
         Assert.EndsWith("*SUM(#REF!)+SUM(Prices[[Tax]:[Tax]])", read["Report"].GetFormulaText(1, 1));
 
         // BrtBeginTableSlicerCache: a blank header, then the ids of the column and the table.
@@ -523,11 +518,15 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         return XlsbRecordReader.ReadAll(input);
     }
 
-    private static byte[] ReplaceName(byte[] part, string from, string to) {
-        byte[] search = Encoding.Unicode.GetBytes(from), replacement = Encoding.Unicode.GetBytes(to);
-        int index = Enumerable.Range(0, part.Length - search.Length).First(start => search.SequenceEqual(part.Skip(start).Take(search.Length)));
-        replacement.CopyTo(part, index);
-        return part;
+    /// <summary>Turns ABS into a function that no version of Excel has, so that its formulas can't be read, or back.</summary>
+    private static byte[] HideFormulas(byte[] workbook, string sheet, bool hide = true) {
+        byte[] part = PackageEntries.ReadBytes(workbook, sheet);
+        byte[] from = { 0x41, 24, 0 }, to = { 0x41, 0xFF, 0x0F }; // PtgFunc and the function number
+        if (!hide) (from, to) = (to, from);
+        int[] places = Enumerable.Range(0, part.Length - 2).Where(start => part[start] == from[0] && part[start + 1] == from[1] && part[start + 2] == from[2]).ToArray();
+        Assert.NotEmpty(places);
+        foreach (int place in places) to.CopyTo(part, place);
+        return PackageEntries.Replace(workbook, sheet, part);
     }
 
     // Records that only an .xlsb file can hold are left out.

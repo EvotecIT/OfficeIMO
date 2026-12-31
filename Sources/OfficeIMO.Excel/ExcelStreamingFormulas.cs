@@ -64,7 +64,7 @@ internal sealed class ExcelStreamingFormulas {
         extraData = Array.Empty<byte>();
         if (_xlsb) {
             return XlsbFormulaEncoder.TryEncode(formula, _index, -1, static index => checked((ushort)(index + XlsbReferenceOffset)), out tokens, out reason,
-                futureFunctions: name => References.AddFutureFunction(name));
+                declare: (name, undefined) => undefined ? null : References.AddFutureFunction(name));
         }
 
         if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formula, _index, -1, out tokens, out extraData, out reason)

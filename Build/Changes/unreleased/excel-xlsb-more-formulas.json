@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5225,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving as XLSB keeps formulas with a LAMBDA that is called where it is written, trimmed ranges, deleted references, names the workbook doesn't define, hidden workbook names, print areas of other sheets, tables of other workbooks, IMAGE and other newer functions, and more than 256 operators. The same formulas are read from XLSB files, and references to the current row of a table are read in the form that XLSX files store."
+}

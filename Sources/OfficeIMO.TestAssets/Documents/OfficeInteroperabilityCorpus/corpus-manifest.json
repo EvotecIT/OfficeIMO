@@ -224,6 +224,11 @@
           "focus": ["rich formula tokens", "formula preservation"]
         },
         {
+          "file": "excel-generated/formula-references.xlsb",
+          "sha256": "6df5a0db55af7378a48c7940e74840aaca7474624dcff0725541a1c2f519aaee",
+          "focus": ["lambda calls", "trimmed ranges", "undefined names", "deleted references"]
+        },
+        {
           "file": "excel-generated/hyperlinks.xlsb",
           "sha256": "f648cd7015206c11da32d8dec87bbcd733ed1bd7faf603b315b12280ea5bdf6e",
           "focus": ["internal hyperlinks", "external hyperlinks", "relationship preservation"]

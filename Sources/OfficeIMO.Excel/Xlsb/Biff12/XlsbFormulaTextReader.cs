@@ -20,7 +20,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int RangePrecedence = 9;
         private const int AtomPrecedence = 10;
 
-        /// <remarks>extra is the formula's rgcb; PtgArray values (PtgExtraArray) are read from it in token order.</remarks>
+        // Excel shows up to 8,192 characters. Joining more than a few times that many only serves damaged files.
+        private const int MaximumTextLength = 32_768;
+
+        /// <remarks>extra is the formula's rgcb. The data of PtgArray, PtgMemArea and PtgList tokens is read from it in token order.</remarks>
         internal static bool TryRead(byte[] tokens, out string? formulaText, XlsbWorkbook? workbook = null, int sheetIndex = -1, byte[]? extra = null, bool definesName = false) {
             ArgumentNullException.ThrowIfNull(tokens);
 
@@ -28,7 +31,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             var stack = new Stack<FormulaExpression>();
             int offset = 0;
             int extraOffset = 0;
-            bool readArray = false;
+            bool readExtra = false;
             while (offset < tokens.Length) {
                 byte token = tokens[offset++];
                 switch (token) {
@@ -103,7 +106,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         break;
                     case 0x18:
                         // PtgList: a structured reference to a table decoded from the workbook's Table parts.
-                        if (!Write.XlsbStructuredReferences.TryFormat(tokens, ref offset, workbook, out string? list)) return false;
+                        int extraStart = extraOffset;
+                        if (!Write.XlsbStructuredReferences.TryFormat(tokens, ref offset, workbook, extra, ref extraOffset, out string? list)) return false;
+                        readExtra |= extraOffset != extraStart;
                         stack.Push(new FormulaExpression(list!, AtomPrecedence));
                         break;
                     case 0x19:
@@ -123,7 +128,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         break;
                     case 0x1F:
                         if (!TryReadDouble(tokens, ref offset, out double number)) return false;
-                        stack.Push(new FormulaExpression(number.ToString("G15", CultureInfo.InvariantCulture), AtomPrecedence));
+                        stack.Push(new FormulaExpression(InvariantNumberText.Get(number), AtomPrecedence));
                         break;
                     case 0x20:
                     case 0x40:
@@ -131,7 +136,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         if (extra == null || !TrySkip(tokens, ref offset, 14)
                             || !TryReadArrayConstant(extra, ref extraOffset, out string? array)) return false;
                         stack.Push(new FormulaExpression(array!, AtomPrecedence));
-                        readArray = true;
+                        readExtra = true;
                         break;
                     case 0x21:
                     case 0x41:
@@ -152,17 +157,17 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x63:
                         if (!TryReadUInt32(tokens, ref offset, out uint nameId) || workbook == null || nameId == 0 || nameId > workbook.DefinedNames.Count) return false;
                         var name = workbook.DefinedNames[(int)nameId - 1];
-                        // A bare name resolves against the formula's sheet, so a name of another sheet states its own. Preserve
-                        // native tokens when a workbook name would select a different scoped binding. Inside the formula of a
-                        // name, XLSX needs the sheet for its own names too.
+                        // A bare name resolves against the formula's sheet, so a name of another sheet states its own. [0]! stands for
+                        // this workbook, where a name of the sheet hides the one meant. Inside the formula of a name, XLSX needs the
+                        // sheet for its own names too.
                         string nameText = name.Name;
                         if (name.LocalSheetIndex != uint.MaxValue && (name.LocalSheetIndex != sheetIndex || definesName && !name.BuiltIn)) {
-                            if (name.BuiltIn || name.LocalSheetIndex >= workbook.Sheets.Count) return false;
+                            if (name.LocalSheetIndex >= workbook.Sheets.Count) return false;
                             nameText = "'" + workbook.Sheets[(int)name.LocalSheetIndex].Name.Replace("'", "''") + "'!" + nameText;
                         }
-                        if (name.LocalSheetIndex == uint.MaxValue && workbook.HasLocalNameShadow(name.Name, sheetIndex)) return false;
+                        if (name.LocalSheetIndex == uint.MaxValue && workbook.HasLocalNameShadow(name.Name, sheetIndex)) nameText = "[0]!" + nameText;
                         stack.Push(new FormulaExpression(nameText, AtomPrecedence,
-                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens),
+                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name),
                             callable: name.IsSimpleName || XlsbFutureFunctions.IsDeclaredNameRecord(name)));
                         break;
                     case 0x3A:
@@ -171,23 +176,29 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x3B:
                     case 0x5B:
                     case 0x7B:
-                        if (!TryReadUInt16(tokens, ref offset, out ushort externalId) || workbook == null || externalId >= workbook.ExternalSheetReferences.Count) return false;
-                        var external = workbook.ExternalSheetReferences[externalId];
-                        XlsbExternalLink? link = workbook.FindExternalLink(external);
-                        if (link == null && (external.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)external.SupportingLinkIndex])) return false;
+                        if (!TryReadSheets(tokens, ref offset, workbook, out string? sheets)) return false;
                         string? local;
                         if (!((token & 0x1F) == 0x1B ? TryReadArea(tokens, ref offset, out local) : TryReadReference(tokens, ref offset, out local))) return false;
-                        if (external.FirstSheetIndex == -1 || external.LastSheetIndex == -1) {
-                            stack.Push(new FormulaExpression("#REF!", AtomPrecedence)); break;
-                        }
-                        if (link != null) {
-                            if (link.SheetQualifier(external.FirstSheetIndex, external.LastSheetIndex) is not string qualifier) return false;
-                            stack.Push(new FormulaExpression(qualifier + local, AtomPrecedence)); break;
-                        }
-                        if (external.FirstSheetIndex < 0 || external.LastSheetIndex < 0 || external.FirstSheetIndex >= workbook.Sheets.Count || external.LastSheetIndex >= workbook.Sheets.Count) return false;
-                        string sheetName = workbook.Sheets[external.FirstSheetIndex].Name;
-                        if (external.FirstSheetIndex != external.LastSheetIndex) sheetName += ":" + workbook.Sheets[external.LastSheetIndex].Name;
-                        stack.Push(new FormulaExpression("'" + sheetName.Replace("'", "''") + "'!" + local, AtomPrecedence));
+                        stack.Push(new FormulaExpression(sheets == null ? "#REF!" : sheets + local, AtomPrecedence));
+                        break;
+                    // The cells of a reference were deleted: PtgRefErr, PtgAreaErr, PtgRefErr3d and PtgAreaErr3d.
+                    case 0x2A:
+                    case 0x4A:
+                    case 0x6A:
+                    case 0x2B:
+                    case 0x4B:
+                    case 0x6B:
+                        if (!TrySkip(tokens, ref offset, (token & 0x1F) == 0x0A ? 6 : 12)) return false;
+                        stack.Push(new FormulaExpression("#REF!", AtomPrecedence));
+                        break;
+                    case 0x3C:
+                    case 0x5C:
+                    case 0x7C:
+                    case 0x3D:
+                    case 0x5D:
+                    case 0x7D:
+                        if (!TryReadSheets(tokens, ref offset, workbook, out string? remaining) || !TrySkip(tokens, ref offset, (token & 0x1F) == 0x1C ? 6 : 12)) return false;
+                        stack.Push(new FormulaExpression(remaining + "#REF!", AtomPrecedence));
                         break;
                     case 0x39:
                     case 0x59:
@@ -204,6 +215,23 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         // PtgMemFunc only announces the length of the reference expression behind it.
                         if (!TrySkip(tokens, ref offset, 2)) return false;
                         break;
+                    case 0x26:
+                    case 0x46:
+                    case 0x66:
+                        // PtgMemArea has the cells of that expression too, as a PtgExtraMem (2.5.98.44): a count and 16 bytes for each area.
+                        if (extra == null || !TrySkip(tokens, ref offset, 6) || !TryReadUInt32(extra, ref extraOffset, out uint areas)
+                            || areas > (uint)(extra.Length - extraOffset) / 16 || !TrySkip(extra, ref extraOffset, (int)areas * 16)) return false;
+                        readExtra = true;
+                        break;
+                    case 0x27:
+                    case 0x47:
+                    case 0x67:
+                    case 0x28:
+                    case 0x48:
+                    case 0x68:
+                        // PtgMemErr: the expression gives an error. PtgMemNoMem: its cells were not worked out.
+                        if (!TrySkip(tokens, ref offset, 6)) return false;
+                        break;
                     case 0x24:
                     case 0x44:
                     case 0x64:
@@ -219,13 +247,34 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     default:
                         return false;
                 }
+                if (stack.Count != 0 && stack.Peek().Text.Length > MaximumTextLength) return false;
             }
 
-            if (stack.Count != 1 || (readArray && extraOffset != extra!.Length)) return false;
+            if (stack.Count != 1 || (readExtra && extraOffset != extra!.Length)) return false;
             FormulaExpression result = stack.Pop();
             if (result.IsFutureFunctionName) return false;
             formulaText = result.Text;
             return !string.IsNullOrWhiteSpace(formulaText);
+        }
+
+        /// <summary>
+        /// Reads the sheets that an XtiIndex stands for as they are in front of a reference, such as 'Data'!, or null when they were
+        /// deleted.
+        /// </summary>
+        private static bool TryReadSheets(byte[] tokens, ref int offset, XlsbWorkbook? workbook, out string? qualifier) {
+            qualifier = null;
+            if (!TryReadUInt16(tokens, ref offset, out ushort entry) || workbook == null || entry >= workbook.ExternalSheetReferences.Count) return false;
+            XlsbExternalSheetReference sheets = workbook.ExternalSheetReferences[entry];
+            XlsbExternalLink? link = workbook.FindExternalLink(sheets);
+            if (link == null && (sheets.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)sheets.SupportingLinkIndex])) return false;
+            int first = sheets.FirstSheetIndex, last = sheets.LastSheetIndex;
+            if (first == -1 || last == -1) return true;
+            if (link != null) return (qualifier = link.SheetQualifier(first, last)) != null;
+            if (first < 0 || last < 0 || first >= workbook.Sheets.Count || last >= workbook.Sheets.Count) return false;
+            string name = workbook.Sheets[first].Name;
+            if (first != last) name += ":" + workbook.Sheets[last].Name;
+            qualifier = "'" + name.Replace("'", "''") + "'!";
+            return true;
         }
 
         private static bool TryReadReference(byte[] tokens, ref int offset, out string? reference) {
@@ -346,14 +395,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function
-        // BrtName, of a name that holds a lambda, or of a function the workbook doesn't define.
+        // BrtName, of a name that holds a lambda, or of a function the workbook doesn't define. It can also be a LAMBDA call,
+        // for a lambda that is called where it is written.
         private static bool ApplyFutureFunction(Stack<FormulaExpression> stack, int count) {
             if (count < 1 || stack.Count < count) return false;
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
             if (!arguments[0].IsFutureFunctionName && !arguments[0].IsCallable || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
+            bool lambda = arguments[0].IsFutureFunctionName && arguments[0].Text.Equals("_xlfn.LAMBDA", StringComparison.OrdinalIgnoreCase);
             stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
-                argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence));
+                argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence, callable: lambda));
             return true;
         }
 
@@ -372,7 +423,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     switch (extra[offset++]) {
                         case 0x00: // SerNum
                             if (!TryReadDouble(extra, ref offset, out double number)) return false;
-                            builder.Append(number.ToString("G15", CultureInfo.InvariantCulture));
+                            builder.Append(InvariantNumberText.Get(number));
                             break;
                         case 0x01: // SerStr
                             if (!TryReadFormulaString(extra, ref offset, out string? value)) return false;
@@ -494,7 +545,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 IsCallable = callable;
             }
 
-            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it.</summary>
+            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it, or a lambda itself.</summary>
             internal bool IsCallable { get; }
 
             /// <summary>A future-function name, which is valid only as the first parameter of iftab 0x00FF.</summary>

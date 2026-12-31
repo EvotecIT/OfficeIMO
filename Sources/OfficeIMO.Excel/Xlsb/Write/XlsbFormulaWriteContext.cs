@@ -15,8 +15,8 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
-    private readonly List<string> _addedFutureFunctions = new();
-    private readonly Dictionary<string, int> _futureFunctionIndices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<(string Name, bool Undefined)> _declaredNames = new();
+    private readonly Dictionary<string, int> _declaredIndices = new(StringComparer.OrdinalIgnoreCase);
     private int _selfLink = -1;
 
     internal XlsbFormulaWriteContext(ExcelDocument document, XlsbWorkbook source, XlsbSheetStructure structure) {
@@ -64,7 +64,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         int sheetIndex = Array.FindIndex(sheets, sheet => sheet.Name == sheetName);
         _tables ??= CreateTableIndex(sheets);
         bool result = XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex,
-            MapReference, out payload, out reason, arrayFormula, resultClass, ResolveFutureFunction, _tables, _otherWorkbooks);
+            MapReference, out payload, out reason, arrayFormula, resultClass, Declare, _tables, _otherWorkbooks);
         return result;
     }
 
@@ -87,23 +87,23 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     /// <summary>Forgets the positions of names, which change when an added name is left out.</summary>
     internal void ResetNames() {
         _names = null;
-        _addedFutureFunctions.Clear();
-        _futureFunctionIndices.Clear();
+        _declaredNames.Clear();
+        _declaredIndices.Clear();
     }
 
     // A function the workbook doesn't declare yet gets a name after the kept and added ones.
-    private uint? ResolveFutureFunction(string name) {
+    private uint? Declare(string name, bool undefined) {
         for (int index = 0; index < _source.DefinedNames.Count; index++) {
             XlsbDefinedName definedName = _source.DefinedNames[index];
-            if ((XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens) || XlsbFutureFunctions.IsDeclaredNameRecord(definedName))
+            if ((XlsbFutureFunctions.IsFutureFunctionName(definedName) || XlsbFutureFunctions.IsDeclaredNameRecord(definedName))
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
                 && _structure.References.Names.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
-        if (!XlsbNewWorkbookFormulaContext.CanDeclare(name, _document, _structure.Names.LeftOut.Select(static item => item.Source))) return null;
-        if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
-            added = _addedFutureFunctions.Count;
-            _addedFutureFunctions.Add(name);
-            _futureFunctionIndices.Add(name, added);
+        if (!_declaredIndices.TryGetValue(name, out int added)) {
+            if (!XlsbNewWorkbookFormulaContext.CanDeclare(name, _document, _structure.Names.LeftOut.Select(static item => item.Source))) return null;
+            added = _declaredNames.Count;
+            _declaredNames.Add((name, undefined));
+            _declaredIndices.Add(name, added);
         }
         return checked(KeptNames + (uint)_structure.Names.Added.Count + (uint)added + 1U);
     }
@@ -172,7 +172,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
 
     private byte[] CompleteNames(byte[] original, long maximumBytes) {
         const int BrtName = 39, BrtEndBundleShs = 144, BrtEndExternals = 354;
-        if (!_structure.Names.HasRecords && _addedFutureFunctions.Count == 0) return original;
+        if (!_structure.Names.HasRecords && _declaredNames.Count == 0) return original;
         using var input = new MemoryStream(original);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         // Names follow the external references, or the sheets of a workbook without any.
@@ -187,7 +187,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             XlsbRecordWriter.Write(output, records[index].Type, payload);
             if (index != after) continue;
             foreach (XlsbDefinedNameRewrite.Name added in _structure.Names.Added) XlsbRecordWriter.Write(output, BrtName, added.Record!);
-            foreach (string function in _addedFutureFunctions) XlsbRecordWriter.Write(output, BrtName, XlsbDefinedNameWriter.CreateFutureFunctionPayload(function));
+            foreach (var item in _declaredNames) XlsbRecordWriter.Write(output, BrtName, XlsbDefinedNameWriter.CreateDeclaredPayload(item));
         }
         return output.ToArray();
     }

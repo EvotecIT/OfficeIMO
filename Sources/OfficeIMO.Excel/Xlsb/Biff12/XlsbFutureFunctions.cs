@@ -10,6 +10,9 @@ internal static class XlsbFutureFunctions {
     /// <summary>The fixed BrtName flags of a future-function name: fHidden, fFunc, fProc and fFutureFunction.</summary>
     internal const uint NameFlags = 0x0002000BU;
 
+    /// <summary>fCalcExp, which Excel also sets on the names of the functions that get something from the web or a file.</summary>
+    private const uint ExternalDataFlag = 0x00000010U;
+
     /// <summary>fFutureFunction in the BrtName flags.</summary>
     internal const uint FutureFunctionFlag = 0x00020000U;
 
@@ -17,10 +20,12 @@ internal static class XlsbFutureFunctions {
     internal const string NameFormulaText = "#NAME?";
 
     /// <summary>
-    /// The BrtName flags of a LET or LAMBDA name, of a function handed over by name and of a function that the workbook
-    /// doesn't define: hidden macro names with a #NAME? formula, like a future function but without its flag.
+    /// The BrtName flags of a function handed over by name and of a function that the workbook doesn't define: hidden macro names with a #NAME? formula, like a future function but without its flag.
     /// </summary>
     internal const uint DeclaredNameFlags = 0x0000000BU;
+
+    /// <summary>The flags Excel sets on the name of a LET variable or a LAMBDA parameter: fHidden, fProc, fCalcExp and fFutureFunction.</summary>
+    internal const uint ParameterFlags = 0x00020019U;
 
     /// <summary>
     /// The function Excel joins text constants with that are longer than the 255 characters of a PtgStr, such as the list of
@@ -120,8 +125,12 @@ internal static class XlsbFutureFunctions {
         "_xlfn.WRAPROWS", "_xlfn.XLOOKUP", "_xlfn.XOR", "_xlfn.Z.TEST", "_xlfn._xlws.FILTER", "_xlfn._xlws.PY",
         "_xlfn._xlws.SORT",
         // The published table leaves these out, although Excel stores them in the same way.
-        LongText, "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.GROUPBY", "_xlfn.PERCENTOF",
-        "_xlfn.PIVOTBY", "_xlfn.REDUCE", "_xlfn.REGEXEXTRACT", "_xlfn.REGEXREPLACE", "_xlfn.REGEXTEST", "_xlfn.SCAN", "_xlfn.SINGLE", "_xlfn.TRIMRANGE", "_xlfn.VALUETOTEXT", "_xlfn.XMATCH"
+        LongText, "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.DETECTLANGUAGE", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.GROUPBY",
+        "_xlfn.IMAGE", "_xlfn.IMPORTCSV", "_xlfn.IMPORTTEXT", "_xlfn.PERCENTOF", "_xlfn.PIVOTBY", "_xlfn.REDUCE", "_xlfn.REGEXEXTRACT",
+        "_xlfn.REGEXREPLACE", "_xlfn.REGEXTEST", "_xlfn.SCAN", "_xlfn.SINGLE", "_xlfn.STOCKHISTORY", "_xlfn.TRANSLATE", "_xlfn.TRIMRANGE",
+        "_xlfn.VALUETOTEXT", "_xlfn.XMATCH",
+        // A1.:.B9, A1:.B9 and A1.:B9, ranges without the empty rows and columns around them.
+        "_xlfn._TRO_ALL", "_xlfn._TRO_TRAILING", "_xlfn._TRO_LEADING"
     }.ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Returns the table spelling of a future-function name, or false when the name is not one.</summary>
@@ -136,6 +145,23 @@ internal static class XlsbFutureFunctions {
 
     /// <summary>True for a future function whose call a native XLSB formula can encode. PY takes Python-specific parameters.</summary>
     internal static bool IsEncodable(string canonical) => Names.ContainsKey(canonical) && !canonical.Equals("_xlfn._xlws.PY", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The BrtName flags for a name that a formula needs although the workbook doesn't define it.</summary>
+    internal static uint FlagsOf(string name) => IsParameterName(name) ? ParameterFlags : IsDeclaredName(name) ? DeclaredNameFlags
+        : name.ToUpperInvariant() is "_XLFN.DETECTLANGUAGE" or "_XLFN.IMAGE" or "_XLFN.IMPORTCSV" or "_XLFN.IMPORTTEXT" or "_XLFN.STOCKHISTORY" or "_XLFN.TRANSLATE"
+            ? NameFlags | ExternalDataFlag : NameFlags;
+
+    /// <summary>
+    /// The class Excel stores a call with where a reference can stand: a reference for functions that can give one and for lambdas,
+    /// an array for functions that give several values, and otherwise a value.
+    /// </summary>
+    internal static byte CallResult(string name) {
+        if (name is "_xlfn.TRIMRANGE" or "_xlfn._TRO_ALL" or "_xlfn._TRO_TRAILING" or "_xlfn._TRO_LEADING" or "_xlfn.XLOOKUP" or "_xlfn.ANCHORARRAY" or "_xlfn.LET"
+            or "_xlfn.IFS" or "_xlfn.SWITCH"
+            || !IsEncodable(name)) return ExcelNativeFormulaOperandTypes.Reference;
+        return ExcelFormulaSpills.ReturnsArray(name.Substring(name.LastIndexOf(name.StartsWith("_xlfn._xlws.", StringComparison.Ordinal) ? "_xlws." : "_xlfn.", StringComparison.Ordinal) + 6))
+            ? ExcelNativeFormulaOperandTypes.Array : ExcelNativeFormulaOperandTypes.Value;
+    }
 
     internal static bool TakesLambdaNames(string canonical) => LambdaFunctions.Contains(canonical);
 
@@ -166,13 +192,26 @@ internal static class XlsbFutureFunctions {
     /// <summary>True for a name that a formula declares by using it, and that the workbook lists only for the formula's tokens.</summary>
     internal static bool IsDeclaredName(string name) => IsLambdaName(name) || IsUndefinedFunctionName(name);
 
-    /// <summary>True for a BrtName that only stands for a name of LET or LAMBDA formulas or for a function the workbook doesn't define.</summary>
-    internal static bool IsDeclaredNameRecord(Model.XlsbDefinedName name) =>
+    /// <summary>True for the BrtName of a name that a formula refers to although the workbook doesn't define it: one without a formula.</summary>
+    internal static bool IsUndefinedNameRecord(Model.XlsbDefinedName name) =>
+        name.Flags == 0U && name.LocalSheetIndex == uint.MaxValue && name.FormulaTokens.Length == 0;
+
+    /// <summary>
+    /// True for a BrtName that only stands for a name of LET or LAMBDA formulas, or for a function or a name that the workbook
+    /// doesn't define.
+    /// </summary>
+    internal static bool IsDeclaredNameRecord(Model.XlsbDefinedName name) => IsUndefinedNameRecord(name) || IsParameterRecord(name) ||
         (name.Flags & (DeclaredNameFlags | 0x00000004U | FutureFunctionFlag)) == DeclaredNameFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsDeclaredName(name.Name);
 
     /// <summary>True for a BrtName that is a future-function name with its fixed #NAME? formula.</summary>
-    internal static bool IsFutureFunctionName(uint flags, byte[] formulaTokens) =>
-        (flags & FutureFunctionFlag) != 0 && IsNameError(formulaTokens);
+    internal static bool IsFutureFunctionName(Model.XlsbDefinedName name) =>
+        (name.Flags & FutureFunctionFlag) != 0 && IsNameError(name.FormulaTokens) && !IsParameterRecord(name);
+
+    // Excel gives parameters the flag of future functions too.
+    private static bool IsParameterRecord(Model.XlsbDefinedName name) =>
+        (name.Flags & ParameterFlags) == ParameterFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsParameterName(name.Name);
+
+    private static bool IsParameterName(string name) => IsLambdaName(name) && !name.StartsWith(FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsNameError(byte[] formulaTokens) => formulaTokens.Length == 2 && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x1D;
 }
