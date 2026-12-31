@@ -10,9 +10,9 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 /// <remarks>
 /// The converter plays the drawing records of the metafile into one SVG document in the metafile's device space:
-/// paths, shapes, text, clipping, pattern fills and device-independent bitmaps with the raster operations that mask them.
+/// paths, shapes, text, clipping, pattern and gradient fills, and bitmaps with the raster operations that mask or invert them.
 /// EMF+ records are drawn when all of them are supported or when the file has no EMF records to fall back to. Records
-/// that do not change the picture (palettes, colour management, comments) are skipped. A metafile without drawing
+/// that do not change the picture (colour management, comments) are skipped. A metafile without drawing
 /// records, or one the converter cannot read, is not converted.
 /// </remarks>
 internal static partial class OfficeMetafileSvgConverter {
@@ -40,6 +40,8 @@ internal static partial class OfficeMetafileSvgConverter {
     // numbers change; the picture stays a vector drawing of the same physical size.
     private const double MaximumViewDimension = 1000D;
     private const double MaximumPatternSurface = 32_000_000D;
+    // The SVG reader refuses a gradient with more colours.
+    private const int MaximumGradientStops = 256;
     // The largest size in points a picture asks for; hosts place it into their own frame anyway.
     private const double MaximumPagePoints = 2880D;
     // Pictures inside pictures: an EMF+ image object can hold another metafile.
@@ -56,7 +58,7 @@ internal static partial class OfficeMetafileSvgConverter {
     /// <param name="data">The metafile bytes.</param>
     /// <param name="svg">The SVG bytes, or an empty array when the metafile is not converted.</param>
     /// <param name="complete"><c>false</c> when the metafile holds drawing records the converter does not draw (flood fills,
-    /// inverted regions and similar), so the SVG shows only part of the picture.</param>
+    /// text by glyph index and similar), so the SVG shows only part of the picture.</param>
     /// <param name="cancellationToken">Cancels a long conversion.</param>
     /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
     internal static bool TryConvert(byte[]? data, out byte[] svg, out bool complete, CancellationToken cancellationToken = default) {
@@ -191,6 +193,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal MetafileBrush Brush { get; set; } = new() { Color = 0xFFFFFF };
         internal MetafileFont Font { get; set; } = new() { Height = 12 };
         internal int TextColor { get; set; }
+        internal MetafilePalette? Palette { get; set; }
         internal double TextOpacity { get; set; } = 1D;
         internal int BackgroundColor { get; set; } = 0xFFFFFF;
         internal int BackgroundMode { get; set; } = 2;
@@ -250,7 +253,7 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     /// <summary>Collects SVG output for one metafile in device coordinates.</summary>
-    private sealed class SvgCanvas {
+    private sealed partial class SvgCanvas {
         private readonly StringBuilder _definitions = new();
         private readonly StringBuilder _body = new();
         private readonly Stack<DeviceContext> _saved = new();
@@ -293,9 +296,6 @@ internal static partial class OfficeMetafileSvgConverter {
         internal DeviceContext State { get; set; } = new();
         /// <summary>Plays records for their state only: the EMF records of a picture that is drawn from its EMF+ records.</summary>
         internal bool Muted { get; set; }
-        /// <summary>The brush of an open PATINVERT pair, when the current shape lies in its area and shows through in this brush.</summary>
-        internal MetafileBrush? InvertBrush { get; private set; }
-        private Inversion? _inversion;
         /// <summary>The levels of elements below the root.</summary>
         internal int Nesting { get; private set; }
         internal PendingBitmap? Pending { get; set; }
@@ -398,48 +398,13 @@ internal static partial class OfficeMetafileSvgConverter {
 
         internal string? LastPath { get; set; }
 
-        /// <summary>The colour a shape shows between a pair of PATINVERT fills: drawing over the inverted area and inverting
-        /// it again leaves the brush where black was drawn.</summary>
-        internal int Paint(int color) => InvertBrush is { } brush ? brush.IsTiled ? AverageColor(this, brush) ^ color : brush.Color ^ color : color;
-
-        private sealed record Inversion(MetafileBrush Brush, string Path, string? ClipIds, bool CurvedClip, (double Left, double Top, double Right, double Bottom) Area);
-
-        /// <summary>Starts a PATINVERT pair, or ends it with the same brush over the same area.</summary>
-        internal bool TryInvert(MetafileBrush brush, string path) {
-            if (_inversion is not { } open) {
-                _inversion = new Inversion(brush, path, State.ClipIds, State.ClipIds != null && State.ClipRectangle == null, Clipped(Bounds(path)));
-                InvertBrush = brush;
-                return true;
-            }
-            if (open.Path != path || open.ClipIds != State.ClipIds || !SameBrush(open.Brush, brush)) return false;
-            _inversion = null;
-            InvertBrush = null;
-            return true;
-        }
-
-        /// <summary>Decides whether the next shape lies in the inverted area. One that is only partly inside cannot be drawn exactly.</summary>
-        internal void PlaceShape(string path) {
-            if (_inversion != null) PlaceShape(Bounds(path));
-        }
-
-        internal void PlaceShape((double Left, double Top, double Right, double Bottom) bounds) {
-            if (_inversion is not { } open) return;
-            bounds = Clipped(bounds);
-            (double left, double top, double right, double bottom) = open.Area;
-            double tolerance = 2D * Hairline;
-            bool outside = bounds.Left >= right || bounds.Right <= left || bounds.Top >= bottom || bounds.Bottom <= top;
-            InvertBrush = outside ? null : open.Brush;
-            if (!outside && (open.CurvedClip && open.ClipIds != State.ClipIds || bounds.Left < left - tolerance || bounds.Right > right + tolerance ||
-                bounds.Top < top - tolerance || bounds.Bottom > bottom + tolerance)) Omit("PATINVERT");
-        }
-
-        private (double Left, double Top, double Right, double Bottom) Clipped((double Left, double Top, double Right, double Bottom) bounds) =>
+        internal (double Left, double Top, double Right, double Bottom) Clipped((double Left, double Top, double Right, double Bottom) bounds) =>
             State.ClipIds != null && State.ClipRectangle is { } clip
                 ? (Math.Max(bounds.Left, clip.Left), Math.Max(bounds.Top, clip.Top), Math.Min(bounds.Right, clip.Right), Math.Min(bounds.Bottom, clip.Bottom))
                 : bounds;
 
         /// <summary>The box around the points of path data written by this converter.</summary>
-        private static (double Left, double Top, double Right, double Bottom) Bounds(string path) {
+        internal static (double Left, double Top, double Right, double Bottom) Bounds(string path) {
             double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
             bool vertical = false;
             foreach (string part in path.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries)) {
@@ -569,9 +534,11 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         /// <summary>Ends the picture: held-back elements are written and an unfinished inversion is reported.</summary>
-        internal void Finish() {
+        /// <returns>The inversions without a counterpart, or <c>null</c>: a second playback leaves them out, because what is
+        /// drawn after such an inversion is not inverted back.</returns>
+        internal HashSet<int>? Finish() {
             Flush();
-            if (_inversion != null) Omit("PATINVERT");
+            return FinishInversions();
         }
 
         private void WriteElement(string element, string? clipIds, int depth, int nesting = ElementNestingDepth) {

@@ -67,7 +67,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 CancellationToken = cancellationToken
             });
             return true;
-        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or OfficeRasterWorkLimitException) {
             return false;
         }
     }

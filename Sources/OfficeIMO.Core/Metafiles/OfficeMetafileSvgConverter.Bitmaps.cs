@@ -31,7 +31,8 @@ internal static partial class OfficeMetafileSvgConverter {
         internal int SourceHeight { get; set; }
         /// <summary>The source origin is the lower left corner of a bottom-up bitmap.</summary>
         internal bool FromBottom { get; set; }
-        internal bool PaletteIndexes { get; set; }
+        /// <summary>0 when the colour table holds colours, 1 when it holds palette indexes, 2 when the pixels are palette indexes.</summary>
+        internal int Usage { get; set; }
         internal uint Operation { get; set; } = SourceCopy;
         internal double Opacity { get; set; } = 1D;
         internal bool PremultipliedAlpha { get; set; }
@@ -44,6 +45,14 @@ internal static partial class OfficeMetafileSvgConverter {
     private readonly record struct ImageFrame((double X, double Y) Origin, (double X, double Y) Right, (double X, double Y) Down) {
         public static implicit operator ImageFrame(((double X, double Y) Origin, (double X, double Y) Right, (double X, double Y) Down) corners) =>
             new(corners.Origin, corners.Right, corners.Down);
+
+        internal (double Left, double Top, double Right, double Bottom) Bounds {
+            get {
+                double x = Right.X + Down.X - Origin.X, y = Right.Y + Down.Y - Origin.Y;
+                return (Math.Min(Math.Min(Origin.X, Right.X), Math.Min(Down.X, x)), Math.Min(Math.Min(Origin.Y, Right.Y), Math.Min(Down.Y, y)),
+                    Math.Max(Math.Max(Origin.X, Right.X), Math.Max(Down.X, x)), Math.Max(Math.Max(Origin.Y, Right.Y), Math.Max(Down.Y, y)));
+            }
+        }
 
         internal bool Matches(ImageFrame other, double tolerance) =>
             Near(Origin, other.Origin, tolerance) && Near(Right, other.Right, tolerance) && Near(Down, other.Down, tolerance);
@@ -69,6 +78,9 @@ internal static partial class OfficeMetafileSvgConverter {
             _clipIds = canvas.State.ClipIds; _clipDepth = _clipIds == null ? 0 : canvas.State.ClipDepth;
         }
 
+        /// <summary>Whether this bitmap inverts the page and no mask has followed yet.</summary>
+        internal bool IsLoneInversion => _operation == SourceInvert && _mask == null;
+
         /// <summary>Combines this bitmap with the next one in the same place.</summary>
         internal bool TryCombine(SvgCanvas canvas, uint operation, OfficeRasterImage image, ImageFrame frame) {
             if (_clipIds != canvas.State.ClipIds || !_frame.Matches(frame, Math.Max(canvas.Hairline, 0.01D))) return false;
@@ -93,17 +105,21 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <summary>Draws the bitmap when no counterpart follows.</summary>
         internal void DrawAlone(SvgCanvas canvas) {
             if (_operation == SourceInvert) {
-                canvas.Omit("SRCINVERT bitmap");
+                if (_mask == null) canvas.Invert("SRCINVERT bitmap", _image, _frame, _clipIds, _clipDepth);
+                else canvas.Omit("SRCINVERT bitmap");
                 return;
             }
+            // A mask on an inverted page cuts out what the inversion shows.
+            canvas.PlaceShape(_frame.Bounds);
             var result = new OfficeRasterImage(_image.Width, _image.Height);
             byte[] source = _image.PixelBuffer, target = result.PixelBuffer;
             for (int index = 0; index < source.Length; index += 4) {
                 int color = source[index] | source[index + 1] << 8 | source[index + 2] << 16;
                 if ((_operation == SourceAnd ? Darken(color) : Lighten(color)) is not { } mixed) continue;
-                target[index] = (byte)mixed.Color;
-                target[index + 1] = (byte)(mixed.Color >> 8);
-                target[index + 2] = (byte)(mixed.Color >> 16);
+                color = canvas.Paint(mixed.Color);
+                target[index] = (byte)color;
+                target[index + 1] = (byte)(color >> 8);
+                target[index + 2] = (byte)(color >> 16);
                 target[index + 3] = (byte)Math.Round(mixed.Opacity * 255D);
             }
             Draw(canvas, result);
@@ -147,8 +163,9 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private static void DrawBitmap(SvgCanvas canvas, BitmapSource source, BitmapPlacement placement) {
         if (canvas.Muted) return;
-        if (!source.IsValid || placement.PaletteIndexes) {
-            canvas.Omit(placement.PaletteIndexes ? "bitmap with palette indexes" : "unreadable bitmap");
+        source = ResolvePalette(canvas, source, placement.Usage);
+        if (!source.IsValid) {
+            canvas.Omit("unreadable bitmap");
             return;
         }
         ImageFrame frame = placement.Target ?? MapFrame(canvas, placement.X, placement.Y, placement.Width, placement.Height);
