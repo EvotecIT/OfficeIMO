@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
@@ -145,9 +146,8 @@ public sealed class ExcelXlsbPivotTableTests {
     [Theory]
     [InlineData("Amount/2", "Amount/2")]
     [InlineData("IF('amount'>3,-Amount%,\"none\")", "IF(Amount>3,-Amount%,\"none\")")]
-    [InlineData("Amount+NOW()", "Amount+NOW()")]
+    [InlineData("Amount+PI()", "Amount+PI()")]
     [InlineData("IF(TRUE,'TRUE')", "IF(TRUE,'TRUE')")] // the constant and the field
-    [InlineData("DCOUNT(Amount,1,Amount)", null)] // a list in cells
     [InlineData("Amount*A1", null)] // cells
     [InlineData("SUM(Amount:Amount)", null)]
     [InlineData("Missing+1", null)]
@@ -158,10 +158,34 @@ public sealed class ExcelXlsbPivotTableTests {
             return;
         }
         byte[] xlsb = document.ToBytes(ExcelFileFormat.Xlsb);
-        // PtgAttrSemi, the mark of a volatile function, is not allowed here.
-        Assert.DoesNotContain("19-01-00-00", BitConverter.ToString(PackageEntries.ReadBytes(xlsb, "xl/pivotCache/pivotCacheDefinition1.bin")));
         using ExcelDocument loaded = Load(xlsb);
         Assert.Contains(Describe(loaded.ToBytes(ExcelFileFormat.Xlsx)), line => line.EndsWith("cacheField databaseField=0 formula=" + expected + " name=Half", StringComparison.Ordinal));
+    }
+
+    // Excel doesn't open a workbook with these, in any format.
+    [Theory]
+    [InlineData("Amount+NOW()", "NOW")]
+    [InlineData("IF(Amount>3,\"it's\",_xlfn.sumif (Amount,1))", "SUMIF")]
+    [InlineData("DCOUNT(Amount,1,Amount)", "DCOUNT")]
+    [InlineData("'NOW()'&\"TODAY()\"&Index", null)]
+    public void A_function_that_Excel_refuses_in_pivot_tables_is_refused(string formula, string? function) {
+        if (function == null) {
+            Assert.Equal(formula, new ExcelPivotCalculatedField("Half", formula).Formula);
+            return;
+        }
+        Assert.Contains(function, Assert.Throws<ArgumentException>(() => new ExcelPivotCalculatedField("Half", formula)).Message);
+    }
+
+    [Fact]
+    public void A_loaded_formula_that_Excel_refuses_is_reported() {
+        using ExcelDocument created = CreateReport(new ExcelPivotCalculatedField("Half", "Amount+PI()"));
+        byte[] xlsx = created.ToBytes(ExcelFileFormat.Xlsx);
+        string cache = PackageEntries.Names(xlsx).Single(static name => name.Contains("pivotCacheDefinition") && name.EndsWith(".xml", StringComparison.Ordinal));
+        string text = Encoding.UTF8.GetString(PackageEntries.ReadBytes(xlsx, cache));
+        Assert.Contains("PI()", text);
+        using ExcelDocument document = Load(PackageEntries.Replace(xlsx, cache, Encoding.UTF8.GetBytes(text.Replace("PI()", "NOW()"))));
+
+        Assert.Contains("NOW", Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb)).Message);
     }
 
     [Fact]
