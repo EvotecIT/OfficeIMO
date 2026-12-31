@@ -149,6 +149,8 @@ internal sealed class HtmlInlineRun {
     internal string ClearSide { get; } = "none";
     // The margin box as CSS measures it. Negative margins can make it narrower than nothing, which the painted block cannot express.
     internal double? FloatOuterWidth { get; set; }
+    /// <summary>The empty places below the parts of a float that goes on in the next column.</summary>
+    internal IReadOnlyList<HtmlRenderBreakRange>? FloatGaps { get; set; }
     // The floats that the line after this forced break has to clear.
     internal string BreakClearSide { get; set; } = "none";
     internal bool TextTransformPending { get; private set; }

@@ -213,6 +213,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double requestOriginX = hasRect ? rect!.X : 0D;
         double requestOriginY = hasRect ? rect!.Y : 0D;
         PositionedLayer layer = request.Resolve(this, requestWidth, requestHeight);
+        if (IsPlacedByPages(request)) {
+            foreach (HtmlRenderVisual anchor in CreatePositionedAnchors(request, layer, requestWidth, requestHeight,
+                originX + requestOriginX, originY + requestOriginY)) visuals.Add(anchor.Translate(0D, 0D, visuals.Count));
+            return;
+        }
         // A positioned body uses the root padding edge, not its content
         // origin. Propagated backgrounds leave no visual to measure later.
         if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(request.Element, _surfaceRootElement)
@@ -242,8 +247,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visuals.Add(ApplyFixedLegacyClipEnvelopes(painted, clipEnvelopes)
                 .IdentifyOutOfFlowPaint(followsColumnStaticPosition));
         }
-        foreach (HtmlCssRunningStringAssignment assignment in layer.Block.RunningStringAssignments) {
-            runningStringAssignments.Add(assignment.Translate(originY + requestOriginY + layer.Y));
+        AssignRunningStrings();
+
+        void AssignRunningStrings() {
+            foreach (HtmlCssRunningStringAssignment assignment in layer.Block.RunningStringAssignments) {
+                runningStringAssignments.Add(assignment.Translate(originY + requestOriginY + layer.Y));
+            }
         }
     }
 
@@ -341,6 +350,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             surfaceHeight,
             contentWidth,
             contentHeight)) {
+            if (IsPlacedByPages(placement.Request)) continue;
             PositionedLayer layer = placement.Request.Resolve(this, placement.Width, placement.Height);
             foreach (HtmlCssRunningStringAssignment assignment in layer.Block.RunningStringAssignments) {
                 target.Add(assignment.Translate(placement.OriginY + layer.Y));
@@ -353,6 +363,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         PositionedRequestPlacement placement,
         PositionedPaintBand band) {
         PositionedLayer layer = placement.Request.Resolve(this, placement.Width, placement.Height);
+        if (IsPlacedByPages(placement.Request)) {
+            int fallbackOrder = band == PositionedPaintBand.Negative ? -1000000000 : _paintOrder++;
+            int order = ResolveRootStackingPaintOrder(placement.Request.SourceOrder, fallbackOrder);
+            foreach (HtmlRenderVisual anchor in CreatePositionedAnchors(placement.Request, layer, placement.Width, placement.Height,
+                placement.OriginX, placement.OriginY, isRoot: true)) visuals.Add(anchor.Translate(0D, 0D, order));
+            return;
+        }
         if (_options.Mode == HtmlRenderMode.Paged && !placement.Request.IsViewportFixed
             && IsWhollyBeforePagedArea(layer)) return;
         foreach (HtmlRenderVisual visual in layer.Block.Visuals) {
@@ -399,9 +416,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .ThenBy(request => request.SourceOrder);
 
     private PositionedLayer LayoutPositionedElement(PositionedElementRequest request, double containingWidth, double containingHeight,
-        IElement? continuationTarget = null, int continuationCharacters = 0, PagedFloatBoundary? pageBoundary = null) {
+        IElement? continuationTarget = null, int continuationCharacters = 0, PagedFloatBoundary? pageBoundary = null,
+        HtmlRenderBoxStyle? usedStyle = null) {
+        bool isPlacedByPages = IsPlacedByPages(request);
         using var pageBoundaries = new DescendantPageBoundaryScope(this,
-            retainsPageBoundaries: ReferenceEquals(request.Element, _document.DocumentElement));
+            retainsPageBoundaries: isPlacedByPages || ReferenceEquals(request.Element, _document.DocumentElement),
+            isUndivided: request.IsViewportFixed);
+        bool ignoresPageBreaks = _suppressedPageBoundaryDepth > 0;
         HtmlRenderBoxStyle parentStyle = request.ParentStyle;
         HtmlRenderBoxStyle style = request.Style.Clone();
         if (request.IsViewportFixed) {
@@ -428,6 +449,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         style.Position = "static";
         style.IsPositionedLayer = true;
         style.ZIndex = "auto";
+        // The box has a fixed start, so a page end inside it cannot be avoided.
+        if (isPlacedByPages) style.AvoidBreakInside = false;
+        if (usedStyle != null) style = usedStyle.Clone();
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
             request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters, pageBoundary);
         if (!request.IsViewportFixed && CapturePrintLayoutBoxes) {
@@ -440,8 +464,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double translatedY = 0D;
         bool localPagedBox = _options.Mode == HtmlRenderMode.Paged && !request.IsViewportFixed
             && !ReferenceEquals(request.ContainingBlock, _document.Body ?? _document.DocumentElement);
-        bool tookTranslation = localPagedBox && TryTakePositionedTranslation(
-            ref block, style, Math.Max(1D, outerWidth), out translatedX, out translatedY);
+        if (localPagedBox) TryTakePositionedTranslation(ref block, style, Math.Max(1D, outerWidth), out translatedX, out translatedY);
         block = WrapEditableLayoutRegion(block, request.Element, request.Style, HtmlRenderLayoutRegionKind.Positioned);
         int artifactIndex = 0;
         foreach (FlattenedSemanticBoundary boundary in request.FlattenedSemanticBoundaries) {
@@ -467,8 +490,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : staticPosition.Y);
         x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, outerWidth, style.MarginLeftAuto, style.MarginRightAuto);
         y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
-        return new PositionedLayer(block, x + translatedX, y + translatedY,
-            supportsBoundaryBreaks: localPagedBox && (request.Style.UsedTransform == "none" || tookTranslation));
+        return new PositionedLayer(block, x + translatedX, y + translatedY, style, ignoresPageBreaks);
     }
 
     private static bool MarkAbsolutePrintOverflow(IReadOnlyList<HtmlRenderVisual> visuals, string source) {
@@ -632,6 +654,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal IReadOnlyList<FlattenedSemanticBoundary> FlattenedSemanticBoundaries { get; }
         // Authored position stays in Style; only viewport-fixed requests repeat per page.
         internal bool IsViewportFixed { get; }
+        internal PositionedAnchor? Anchor { get; set; }
         internal PositionedLayer Resolve(HtmlRenderLayoutEngine engine, double width, double height) {
             bool pageViewportChanged = IsViewportFixed && engine._options.Mode == HtmlRenderMode.Paged
                 && (Math.Abs(engine.CssViewportWidth - _pageViewportWidth) > 0.0001D
@@ -661,16 +684,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class PositionedLayer {
-        internal PositionedLayer(HtmlRenderFlowBlock block, double x, double y, bool supportsBoundaryBreaks) {
+        internal PositionedLayer(HtmlRenderFlowBlock block, double x, double y, HtmlRenderBoxStyle style, bool ignoresPageBreaks) {
             Block = block;
             X = x;
             Y = y;
-            SupportsBoundaryBreaks = supportsBoundaryBreaks;
+            Style = style;
+            IgnoresPageBreaks = ignoresPageBreaks;
         }
         internal HtmlRenderFlowBlock Block { get; }
         internal double X { get; }
         internal double Y { get; }
-        internal bool SupportsBoundaryBreaks { get; }
+        internal HtmlRenderBoxStyle Style { get; }
+        /// <summary>Whether a container around the box, such as a table cell, left out the page breaks inside it.</summary>
+        internal bool IgnoresPageBreaks { get; }
     }
 
     private sealed class PositionedRequestPlacement {

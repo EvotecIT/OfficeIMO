@@ -123,11 +123,10 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void RelativePagePaint_PreservesAuthoredClippingAndDoesNotPaginatePositionedOverlays() {
+    public void RelativePagePaint_PreservesAuthoredClippingAndDoesNotPaginateFixedOverlays() {
         string html = "<style>@page{size:400px 400px;margin:0}body{margin:0;font:16px Arial;line-height:20px}p{margin:0}</style>"
             + "<div style='height:80px;overflow:hidden'><div style='position:relative;top:60px;height:60px;background:red'></div></div>"
-            + "<div style='position:relative;top:10px;height:20px'>FlowMarker"
-            + "<div style='position:absolute;top:700px'>OverlayMarker</div></div>"
+            + "<div style='position:relative;top:10px;height:20px'>FlowMarker</div>"
             + "<div style='position:fixed;top:700px'><span style='position:relative;top:800px'>FixedMarker</span></div>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
         Assert.Single(rendered.Pages);

@@ -98,6 +98,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<string, string> _runningStringValues = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<int, HtmlCssRunningElementSnapshot> _runningElementSnapshots = new Dictionary<int, HtmlCssRunningElementSnapshot>();
     private readonly List<HtmlCssRunningStringAssignment> _currentPageRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
+    // The assignments of the finished pages. Positioned boxes add theirs when the pages are known.
+    private readonly List<List<HtmlCssRunningStringAssignment>> _pageRunningStringAssignments = new();
     private int _nextRunningElementSnapshotId;
     private HtmlCssRunningStringPageContext? _currentRunningStringPage;
     private HtmlCssPageGeometry _activePageGeometry;
@@ -632,6 +634,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ResetFixedClipPaintBoundaries();
         _rootPositionedElements.Clear();
         _localPositionedElements.Clear();
+        ResetPositionedAnchors();
         _normalFlowPlacements.Clear();
         _positionedContainingRects.Clear();
         _inlineContainingRects.Clear();
@@ -653,6 +656,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _runningStringValues.Clear();
         _runningElementSnapshots.Clear();
         _currentPageRunningStringAssignments.Clear();
+        _pageRunningStringAssignments.Clear();
         _nextRunningElementSnapshotId = 0;
         _currentRunningStringPage = null;
         _formFieldNames.Clear();
@@ -1129,6 +1133,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyViewportOverflow(visuals, width, height);
         AddPrintProductionMarks(visuals, geometry);
         pages.Add(new HtmlRenderPage(pages.Count + 1, width, height, OrderPageFloatPaint(visuals), pageName, _fonts, _currentRunningStringPage, geometry.Margins, geometry.PrintProduction));
+        _pageRunningStringAssignments.Add(new List<HtmlCssRunningStringAssignment>(_currentPageRunningStringAssignments));
         _currentPageRunningStringAssignments.Clear();
         _currentRunningStringPage = new HtmlCssRunningStringPageContext(_runningStringValues);
     }

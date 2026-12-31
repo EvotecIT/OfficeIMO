@@ -10,6 +10,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth) => AlignVerticalCellContent(LayoutTableBoxContent(cell.Element, contentWidth, style, depth, cell.Nodes,
             cell.Nodes == null || cell.GeneratedBefore, cell.Nodes == null || cell.GeneratedAfter), style, contentWidth);
 
+    /// <summary>Paints the boxes that take their place from a positioned cell.</summary>
+    private void AppendCellPositionedVisuals(TableCellLayout cell, double x, double y, double height, PositionedPaintBand band,
+        List<HtmlRenderVisual> visuals, List<HtmlCssRunningStringAssignment> runningStringAssignments) {
+        if (cell.Anonymous || !_localPositionedElements.ContainsKey(cell.Element)) return;
+        HtmlRenderBoxStyle style = cell.Style.Clone();
+        style.PaddingTop = Math.Max(0D, cell.ContentOffsetY - style.BorderTopWidth);
+        _layoutStyles[cell.Element] = style;
+        double width = Math.Max(1D, cell.Width - style.BorderLeftWidth - style.BorderRightWidth);
+        double innerHeight = Math.Max(0.01D, height - style.BorderTopWidth - style.BorderBottomWidth);
+        double left = x + style.BorderLeftWidth, top = y + style.BorderTopWidth;
+        var positioned = new List<HtmlRenderVisual>();
+        AppendLocalPositionedVisuals(cell.Element, width, innerHeight, left, top, band, positioned, runningStringAssignments);
+        if (positioned.Count == 0) return;
+        if (style.OverflowX == "visible" && style.OverflowY == "visible") foreach (HtmlRenderVisual visual in positioned) visuals.Add(visual.Translate(0D, 0D, visuals.Count));
+        else AppendOverflowContent(visuals, positioned, style, cell.Element, left, top, width, innerHeight, propagateViewportOverflow: false);
+    }
+
     /// <summary>Lays out cell or caption content through the same inline and block formatting paths.</summary>
     private HtmlInlineLayout LayoutTableBoxContent(IElement element, double contentWidth, HtmlRenderBoxStyle style,
         int depth, IReadOnlyList<INode>? sourceNodes = null, bool includeGeneratedBefore = true, bool includeGeneratedAfter = true) {
