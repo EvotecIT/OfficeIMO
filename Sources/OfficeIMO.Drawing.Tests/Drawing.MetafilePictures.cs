@@ -415,6 +415,21 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void LineAcrossAnInvertedAreaKeepsItsColourBesideIt() {
+        byte[] white = EmfRecord(37, unchecked((int)0x80000000)), invert = PatternInvert(30, 0, 40, 100);
+        var records = new List<byte[]> {
+            white, invert, EmfRecord(38, 1, 0, 8, 0, 0x000000), EmfRecord(37, 1), EmfRecord(27, 0, 50), EmfRecord(54, 100, 50), invert
+        };
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, records), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Black, At(image!, 15, 50));
+        Assert.Equal(OfficeColor.White, At(image!, 50, 50));
+        Assert.Equal(OfficeColor.Black, At(image!, 85, 50));
+    }
+
+    [Fact]
     public void FillAfterAnOutlineInAnInvertedAreaKeepsItsColour() {
         byte[] white = EmfRecord(37, unchecked((int)0x80000000)), black = EmfRecord(37, unchecked((int)0x80000004)), noPen = EmfRecord(37, unchecked((int)0x80000008));
         var records = new List<byte[]> {

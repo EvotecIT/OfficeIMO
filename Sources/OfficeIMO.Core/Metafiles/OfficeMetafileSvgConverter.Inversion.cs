@@ -233,7 +233,11 @@ internal static partial class OfficeMetafileSvgConverter {
             if (color != 0) InvertBrush = new MetafileBrush { Color = color!.Value };
             if (uniform) return null;
             split &= over.All(layer => !layer.Brush!.IsTiled) && (State.ClipIds == null ? 0 : State.ClipDepth) + LayerNesting(over) <= SvgReaderNestingDepth;
-            if (split && TryShowLayers(over)) return over;
+            if (split && TryShowLayers(over)) {
+                // The parts are drawn over the whole line, which keeps its own colour beside them.
+                InvertBrush = null;
+                return over;
+            }
             if (!split) Omit(name);
             return null;
         }
