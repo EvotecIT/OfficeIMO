@@ -18,6 +18,10 @@ public sealed class ExcelXlsbFilledFormulasTests {
             ExcelSheet sheet = document.AddSheet("Data");
             document.AddSheet("Rates");
             document.AddSheet("Q1 sales");
+            foreach (string name in new[] { "A1", "A2", "End" }) document.AddSheet(name);
+            // Here A1 and A2 are sheets.
+            sheet.Cell(1, 1).Formula("SUM(A1:End!A01)");
+            sheet.Cell(2, 1).Formula("SUM(A2:End!A01)");
             for (int row = 1; row <= 24; row++) {
                 for (int column = 0; column < patterns.Length; column++) sheet.Cell(row, column + 3).Formula(Fill(patterns[column], row));
             }
@@ -27,6 +31,7 @@ public sealed class ExcelXlsbFilledFormulasTests {
 
         using ExcelDocument reopened = ExcelDocument.Load(file);
         IReadOnlyDictionary<string, string> formulas = reopened.Sheets[0].BuildResolvedFormulaTextMap();
+        Assert.Equal(new[] { "SUM('A1:End'!A1)", "SUM('A2:End'!A1)" }, new[] { formulas["A1"], formulas["A2"] });
         for (int row = 1; row <= 24; row++) {
             for (int column = 0; column < patterns.Length; column++) {
                 Assert.Equal(Fill(patterns[column], row), formulas[ExcelA1.CellReference(row, column + 3)]);

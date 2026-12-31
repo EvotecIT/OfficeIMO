@@ -73,7 +73,8 @@ internal sealed class XlsbFormulaShapes {
             }
             int second = end + 1, last = second;
             while (last < text.Length && IsWordPart(text[last])) last++;
-            if (last < text.Length && text[last] is '(' or '!' || !TryReadCell(text, second, last, out Cell other)) {
+            if (last < text.Length && text[last] == '!') return false; // the first word is a sheet, as in A1:End!A1
+            if (last < text.Length && text[last] == '(' || !TryReadCell(text, second, last, out Cell other)) {
                 _references.Add(new Reference(first, first, false));
                 continue;
             }
