@@ -55,7 +55,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         part = default;
         if (!_currentInlineEdgeGeometry.TryGetValue(scope, out List<(double Left, double Right)>? parts)) return false;
         part = parts[0];
-        for (int index = 1; index < parts.Count && parts[index].Left <= x + 0.0001D; index++) part = parts[index];
+        // Negative margins can move a later part before an earlier one, so the position decides, not the order.
+        foreach ((double Left, double Right) candidate in parts) {
+            if (x >= candidate.Left - 0.0001D && x <= candidate.Right + 0.0001D) part = candidate;
+        }
         return true;
     }
     private HtmlInlineEdgeScope? ResolveInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, double paintOffsetX, string? generatedSource = null) {

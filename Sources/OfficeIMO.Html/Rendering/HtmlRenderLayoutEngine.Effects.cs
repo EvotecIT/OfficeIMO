@@ -434,16 +434,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     // Reordering can split a box on one line. In a right-to-left box, the part furthest to the right comes first.
-    private static InlineFragmentRect[] OrderFragmentsFromStart(HtmlRenderBoxStyle style, IReadOnlyList<InlineFragmentRect> fragments) {
-        InlineFragmentRect[] ordered = fragments.ToArray();
-        if (style.Direction != "rtl" || style.WritingMode != "horizontal-tb") return ordered;
-        for (int start = 0, end; start < ordered.Length; start = end) {
-            end = start + 1;
-            while (end < ordered.Length && Math.Abs(ordered[end].Y - ordered[start].Y) < 0.01D) end++;
-            Array.Sort(ordered, start, end - start, Comparer<InlineFragmentRect>.Create(static (left, right) => right.X.CompareTo(left.X)));
-        }
-        return ordered;
-    }
+    private static IReadOnlyList<InlineFragmentRect> OrderFragmentsFromStart(HtmlRenderBoxStyle style, IReadOnlyList<InlineFragmentRect> fragments) =>
+        fragments.Count < 2 || style.Direction != "rtl" || style.WritingMode != "horizontal-tb" ? fragments
+            // A relative offset moves the paint of a part, not the line it belongs to.
+            : fragments.GroupBy(static fragment => Math.Round(fragment.Y - fragment.RelativePaintOffsetY, 2))
+                .SelectMany(static line => line.OrderByDescending(static fragment => fragment.X)).ToArray();
 
     // A right-to-left inline box starts with its right edge and ends with its left one.
     private static (bool Left, bool Right) ResolvePhysicalInlineEdges(HtmlRenderBoxStyle style, bool start, bool end) =>

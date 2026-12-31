@@ -100,16 +100,37 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("ltr", "<span>A \u05d0\u05d1</span>\u05d2\u05d3")]
     [InlineData("rtl", "<span>\u05d0 AB</span>CD")]
+    [InlineData("rtl", "<span>\u05d0 <i style='position:relative;top:-4px'>AB</i></span>CD")]
     public void HtmlRender_InlineText_SplitBoxLeavesTheTextBetweenItsPartsUncovered(string direction, string text) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>span{padding:0 10px;background:lime}</style><p dir='" + direction + "'>" + text + "</p>",
             TableGeometryOptions());
         HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
-        HtmlRenderText[] other = visuals.OfType<HtmlRenderText>().Where(item => item.Source != "span").ToArray();
+        HtmlRenderText[] other = visuals.OfType<HtmlRenderText>().Where(item => "CD\u05d2\u05d3".Contains(item.Text[0])).ToArray();
         HtmlRenderShape[] parts = visuals.OfType<HtmlRenderShape>().Where(shape => shape.Source == "span").OrderBy(shape => shape.X).ToArray();
 
         Assert.Equal(2, parts.Length);
         Assert.Equal(other.Min(item => item.X), parts[0].X + parts[0].Width, 1);
         Assert.Equal(parts[1].X, other.Max(item => item.X + item.TextAdvanceWidth!.Value), 1);
+    }
+
+    [Fact]
+    public void HtmlRender_InlineText_SplitBoxKeepsItsPartsWhenTheTextBetweenMovesOverThem() {
+        double[] Widths(string style) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<style>span{padding:0 10px;background:lime}</style><p dir='rtl'><span>\u05d0 AB</span><b style='"
+            + style + "'>CD</b></p>", TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderShape>().Where(shape => shape.Source == "span")
+            .Select(shape => Math.Round(shape.Width, 2)).OrderBy(width => width).ToArray();
+
+        Assert.Equal(2, Widths("").Length);
+        Assert.Equal(Widths(""), Widths("margin-left:-80px"));
+    }
+
+    [Fact]
+    public void HtmlRender_InlineText_FirstLineIgnoresCollapsedSpaces() {
+        for (int width = 60; width <= 160; width += 5) {
+            string[] First(string text) => FirstLineTexts("<style>p{margin:0;font-size:10px;width:" + width
+                + "px}p::first-line{color:red}</style><p>" + text + "</p>", TableGeometryOptions()).Where(word => word.Trim().Length > 0).ToArray();
+
+            Assert.Equal(First("one <b>two</b> three four five six seven"), First("\n    one <b> two</b> three four five six seven"));
+        }
     }
 
     [Fact]

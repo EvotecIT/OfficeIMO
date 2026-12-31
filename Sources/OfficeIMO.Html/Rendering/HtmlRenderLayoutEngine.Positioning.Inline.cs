@@ -115,13 +115,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int nodeId = GetSemanticNodeId(anchor);
             string source = HtmlRenderStyleResolver.DescribeSource(anchor);
             if (!_layoutStyles.TryGetValue(anchor, out HtmlRenderBoxStyle? style)) continue;
-            InlineFragmentRect[] fragments = entry.Value.Bounds.Fragments
-                .OrderBy(item => item.Y).ThenBy(item => item.X).ToArray();
+            IReadOnlyList<InlineFragmentRect> fragments = OrderFragmentsFromStart(style, entry.Value.Bounds.Fragments
+                .OrderBy(item => item.Y).ThenBy(item => item.X).ToArray());
             bool clone = string.Equals(style.BoxDecorationBreak, "clone", StringComparison.Ordinal);
-            fragments = OrderFragmentsFromStart(style, fragments);
-            for (int index = 0; index < fragments.Length; index++) {
+            for (int index = 0; index < fragments.Count; index++) {
                 bool includeStartEdge = clone || index == 0 && !isInlineContinuation;
-                bool includeEndEdge = clone || index == fragments.Length - 1;
+                bool includeEndEdge = clone || index == fragments.Count - 1;
                 HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(
                     style, includeStartEdge, includeEndEdge);
                 InlineFragmentRect fragment = ExpandInlineFragmentToBorderBox(

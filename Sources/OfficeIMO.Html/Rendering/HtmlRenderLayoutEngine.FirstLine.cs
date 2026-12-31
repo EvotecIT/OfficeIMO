@@ -44,6 +44,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool hasContent = false;
         bool startsSecondLine = false;
         bool floatWaits = false;
+        bool previousWasCollapsibleSpace = false;
         string previousText = string.Empty;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
@@ -72,6 +73,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     else {
                         if (!hasContent) MoveBelowFloats(previewLine.PreviewAdvance(run, run.AtomicBlock.Width));
                         previewLine.Add(new InlineSegment(string.Empty, run.AtomicBlock.Width, run));
+                        previousWasCollapsibleSpace = false;
                         hasContent = true;
                     }
                 }
@@ -117,11 +119,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     : pieces.Count > 1 || !ReferenceEquals(pieces[0].Style, tokenStyle)
                         ? pieces.Sum(piece => MeasureInlineText(piece.Text, piece.Style, run))
                         : MeasureInlineText(measuredToken, tokenStyle, run);
-                if (floats != null && !hasContent && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
-                    // A space after a float opens the line, where it collapses.
+                bool collapsibleSpace = !run.Style.PreserveWhitespace && IsWhitespaceToken(token);
+                if (collapsibleSpace && (!hasContent || previousWasCollapsibleSpace)) {
+                    // As in layout, a space collapses where the line starts and after another space.
                     styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
                     continue;
                 }
+                previousWasCollapsibleSpace = collapsibleSpace;
                 double remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                 bool preventWrapping = parentStyle.PreventTextWrapping || run.Style.PreventTextWrapping;
                 bool canBreakBefore = wordFitting.CanBreakBefore(run, sourceStartOffset);
