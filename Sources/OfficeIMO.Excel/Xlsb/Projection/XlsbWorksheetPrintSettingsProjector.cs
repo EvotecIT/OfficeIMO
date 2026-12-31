@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             result.SetBooleanAttribute("verticalCentered", source.VerticalCentered);
             result.SetBooleanAttribute("headings", source.Headings);
             result.SetBooleanAttribute("gridLines", source.GridLines);
-            result.SetBooleanAttribute("gridLinesSet", true);
+            result.SetBooleanAttribute("gridLinesSet", source.GridLinesSet);
             return result;
         }
 

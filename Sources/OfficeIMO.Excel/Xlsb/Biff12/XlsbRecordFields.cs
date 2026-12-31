@@ -252,6 +252,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             XlsbPayloadWriter.WriteDouble(_output, value);
         }
 
+        internal byte[] ReadBytes(uint count) {
+            Align();
+            return count <= Remaining ? _input!.ReadBytes((int)count) : throw new InvalidDataException($"The {Element.LocalName} record ends too early.");
+        }
+
+        internal void WriteBytes(byte[] value) {
+            Align();
+            _output.Write(value, 0, value.Length);
+        }
+
         internal string ReadText() {
             Align();
             return _input!.ReadWideString(_options!, MaximumText);

@@ -228,7 +228,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                     if (content != null) return;
                     if (sourceName != null) RequireComplete(source!.Workbook, sourceName);
-                    content = XlsbPivotTableCodec.Write(ReadMarkup(part), context.Sheet);
+                    content = XlsbPivotTableCodec.Write(ReadMarkup(part), context.Sheet, context);
                 });
                 if (!written) {
                     // A changed pivot table that can't be written stays as it was loaded.
