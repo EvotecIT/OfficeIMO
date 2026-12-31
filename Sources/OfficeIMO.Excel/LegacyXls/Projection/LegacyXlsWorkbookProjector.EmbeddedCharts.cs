@@ -36,7 +36,7 @@ internal static partial class LegacyXlsWorkbookProjector {
                     if (TryReadAnchor(geometry, shape, default, out var from, out var to, out _)) {
                         OfficeXmlNode loose = ExcelDrawingAnchorGeometry.FindAnchor(chartFrame);
                         chartFrame.Remove();
-                        sheet.AppendImportedDrawing(part, chartFrame, from, to, ToPlacement(shape.Flags));
+                        sheet.AppendImportedDrawing(part, chartFrame, ToWholePixels(from), ToWholePixels(to), ToPlacement(shape.Flags));
                         loose.Remove();
                     }
                     ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
@@ -91,6 +91,12 @@ internal static partial class LegacyXlsWorkbookProjector {
             workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart, "xls-chart-detail-unprojected",
                 message, sheet, offset, 0x0809, "Chart:Detail"));
         }
+    }
+
+    // The file only has fractions of a cell, which Excel rounds to pixels.
+    private static (int Column, long ColumnOffset, int Row, long RowOffset) ToWholePixels((int Column, long ColumnOffset, int Row, long RowOffset) place) {
+        static long Round(long offset) => (long)Math.Round(offset / 9525D) * 9525L;
+        return (place.Column, Round(place.ColumnOffset), place.Row, Round(place.RowOffset));
     }
 
     // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
