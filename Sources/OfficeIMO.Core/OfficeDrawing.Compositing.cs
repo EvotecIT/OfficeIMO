@@ -45,23 +45,24 @@ public sealed partial class OfficeDrawing {
 
     /// <summary>
     /// One element on the same canvas without the text it holds, for a picture of what an adapter cannot keep editable
-    /// beside text that it writes itself.
+    /// beside text that it writes itself. Text for which <paramref name="keepsText"/> is true stays.
     /// </summary>
-    internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element) {
+    internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element, Func<OfficeDrawingElement, bool>? keepsText = null) {
         var single = new OfficeDrawing(Width, Height);
         single._elements.Add(element.CloneElement());
-        single.RemoveText();
+        if (keepsText != null) single._fonts = CloneFonts();
+        single.RemoveText(keepsText);
         return single;
     }
 
-    private void RemoveText() {
-        _elements.RemoveAll(static element => element is OfficeDrawingText or OfficeDrawingRichText);
+    private void RemoveText(Func<OfficeDrawingElement, bool>? keepsText) {
+        _elements.RemoveAll(element => element is (OfficeDrawingText or OfficeDrawingRichText) && keepsText?.Invoke(element) != true);
         for (int index = 0; index < _elements.Count; index++) {
-            if (_elements[index] is OfficeDrawingEffectGroup effect) effect.InnerDrawing.RemoveText();
+            if (_elements[index] is OfficeDrawingEffectGroup effect) effect.InnerDrawing.RemoveText(keepsText);
             if (_elements[index] is not OfficeDrawingGroup group) continue;
             // Other groups can draw the same content, so this one gets its own copy.
             if (group.SharesContent) _elements[index] = group = new OfficeDrawingGroup(group.InnerDrawing, group.X, group.Y, group.ClipPath, group.ContentOffsetX, group.ContentOffsetY, group.FrameTransform);
-            group.InnerDrawing.RemoveText();
+            group.InnerDrawing.RemoveText(keepsText);
         }
     }
 

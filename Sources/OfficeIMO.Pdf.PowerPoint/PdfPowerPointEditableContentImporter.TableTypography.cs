@@ -75,6 +75,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 bounds = bounds with { Left = columnEdges[0], Width = columnEdges[table.ColumnCount] - columnEdges[0] };
             }
         }
+        if (rowEdges.Length == 0) rowEdges = FindRowEdges(page, source, segment, table.RowCount, placement);
         if (rowEdges.Length > 0) {
             for (int index = 0; index < table.RowCount; index++) table.SetRowHeight(index, OfficeLength.Points(rowEdges[index + 1] - rowEdges[index]));
             bounds = bounds with { Top = rowEdges[0], Height = rowEdges[table.RowCount] - rowEdges[0] };
@@ -101,6 +102,21 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             cellTop += rowHeight;
         }
+    }
+
+    // Without drawn edges a row starts right above its text, so that wider gaps, as below a header, stay where they are.
+    private static double[] FindRowEdges(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTable table, TableSegment segment, int rowCount, EditablePagePlacement placement) {
+        if (table.Layout is not { } layout || table.CoordinateSpace != PdfCore.PdfTableCoordinateSpace.PdfUserSpace || rowCount != table.Rows.Count || segment.ColumnStartIndex != 0) return Array.Empty<double>();
+        var edges = new double[rowCount + 1];
+        for (int row = 0; row < rowCount; row++) {
+            PdfCore.PdfLogicalTableCellText[] texts = Enumerable.Range(0, table.Columns.Count).Select(column => layout.GetText(row, column)).Where(static text => text.HasValue).Select(static text => text!.Value).ToArray();
+            if (texts.Length == 0) return Array.Empty<double>();
+            double size = texts.Max(static text => text.FontSize);
+            edges[row] = placement.MapY(page.TransformBoundsToVisual(table.Columns[0].From, texts.Max(static text => text.FirstLine), table.Columns[0].From + 1D, texts.Max(static text => text.FirstLine) + size * 0.95D).Top);
+            edges[row + 1] = placement.MapY(page.TransformBoundsToVisual(table.Columns[0].From, texts.Min(static text => text.LastLine) - size * 0.35D, table.Columns[0].From + 1D, texts.Min(static text => text.LastLine)).Bottom);
+            if (edges[row + 1] - edges[row] < size * placement.Scale || row > 0 && edges[row] - edges[row - 1] < size * placement.Scale) return Array.Empty<double>();
+        }
+        return edges;
     }
 
     // The widest gaps that run through all rows separate the columns; a cell that spans columns leaves too few of them.

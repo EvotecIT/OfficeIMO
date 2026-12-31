@@ -108,6 +108,26 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
+    public void ATableOfHeaderCellsOnlyKeepsItsRowsBelowTheFirst() {
+        string[][] rows = { new[] { "Account", "Protected" }, new[] { "Bank", "Yes" }, new[] { "Mail", "No" } };
+        byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => table
+            .Structure(PdfCanvasStructureRole.TableBody, body => {
+                for (int index = 0; index < rows.Length; index++) {
+                    string[] cells = rows[index];
+                    double top = 120D + index * 20D;
+                    body.Structure(PdfCanvasStructureRole.TableRow, row => row
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, 0, top, cells[0]))
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, 1, top, cells[1])));
+                }
+            })));
+
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+        PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(Assert.Single(Assert.Single(document.Read().Pages).Tables));
+        Assert.Equal(rows[0], data.Columns);
+        Assert.Equal(rows.Skip(1), data.Rows);
+    }
+
+    [Fact]
     public void TaggedCellTextOnTwoPageLinesKeepsEachLinesOwnRuns() {
         // One cell paints two pieces on the same baseline, far enough apart to be two page lines.
         byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => table

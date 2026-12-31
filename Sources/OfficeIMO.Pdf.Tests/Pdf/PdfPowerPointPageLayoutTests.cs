@@ -10,7 +10,8 @@ namespace OfficeIMO.Tests.Pdf;
 
 /// <summary>What a slide keeps of the page it is made from: the painting order, the pictures and shapes, and the text boxes.</summary>
 public sealed class PdfPowerPointPageLayoutTests {
-    private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >>";
+    private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> " +
+        "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [97 /afii10087 /afii10077 /afii10071] >> >> >>";
 
     [Fact]
     public void ObjectsStackInThePaintingOrderAndAPageWideFillBecomesTheBackground() {
@@ -96,6 +97,40 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Contains("much narrower than", boxes[0].Text, StringComparison.Ordinal);
         Assert.StartsWith("The next column is narrower, has its own box and starts", boxes[1].Text, StringComparison.Ordinal);
         Assert.InRange(boxes[0].TextAutoFitOptions?.FontScalePercent ?? 100D, 40D, 99D);
+    }
+
+    [Fact]
+    public void EveryWordOfThePageComesOnceAlsoWhereNoTableCanBeTold() {
+        // A header with four stacked columns below it, text cut a little by its clip, Cyrillic letters known by glyph name, and struck text.
+        string[] names = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot" };
+        var content = new StringBuilder("0 g BT /F1 9 Tf ");
+        var expected = new List<string>();
+        void Write(string text, double x, double y) {
+            content.Append(FormattableString.Invariant($"1 0 0 1 {x} {y} Tm ({text}) Tj "));
+            expected.AddRange(text.Split(' '));
+        }
+        string[] heads = { "Model", "Left", "Middle", "Right" };
+        for (int column = 0; column < heads.Length; column++) Write(heads[column], 20 + column * 65, 180);
+        for (int row = 0; row < names.Length; row++) {
+            Write(names[row], 20, 166 - row * 10);
+            for (int column = 1; column < heads.Length; column++) Write((column * 100 + row).ToString(CultureInfo.InvariantCulture) + ".5", 20 + column * 65, 166 - row * 10);
+        }
+        content.Append("ET q 20 78.5 200 9 re W n BT /F1 9 Tf ");
+        Write("Registration closes on Friday", 20, 80);
+        content.Append("ET Q BT /F1 9 Tf ");
+        Write("Cancelled meeting", 20, 60);
+        content.Append("/F2 9 Tf 1 0 0 1 20 40 Tm (abc) Tj ET 20 62.4 76 0.6 re f");
+        expected.Add("\u0445\u043B\u0451");
+        using PowerPointDocument deck = Convert(Build(content.ToString(), string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox[] boxes = slide.TextBoxes.ToArray();
+        IEnumerable<string> cells = slide.Tables.SelectMany(static table => Enumerable.Range(0, table.RowCount * table.ColumnCount)
+            .Select(index => table.GetCell(index / table.ColumnCount, index % table.ColumnCount).Text));
+        string[] words = boxes.Select(static box => box.Text).Concat(cells).SelectMany(static text => text.Split(new[] { ' ', '\n', '\r', '\v' }, StringSplitOptions.RemoveEmptyEntries)).ToArray();
+        Assert.Equal(expected.OrderBy(static word => word, StringComparer.Ordinal), words.OrderBy(static word => word, StringComparer.Ordinal));
+        PowerPointTextBox struck = Assert.Single(boxes, static box => box.Text == "Cancelled meeting");
+        Assert.All(struck.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.True(run.Strikethrough));
     }
 
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");

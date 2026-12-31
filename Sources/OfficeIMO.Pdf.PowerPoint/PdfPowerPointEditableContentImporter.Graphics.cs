@@ -38,6 +38,9 @@ public static partial class PdfPowerPointConverterExtensions {
 
     /// <summary>Drawing elements that have no editable form and become one picture of what the page shows of them.</summary>
     private sealed record KeptRegion(OfficeDrawing Canvas, List<OfficeDrawingElement> Elements, OfficeTransform ToPage, VisibleWindow Window, bool HoldsImage) {
+        /// <summary>The text that a slide can't hold as text and the picture therefore shows, with the drawing that has its fonts.</summary>
+        internal Func<OfficeDrawingElement, bool>? KeepsText { get; init; }
+        internal OfficeDrawing? Page { get; init; }
         internal OfficeBlendMode BlendMode { get; } = Elements[0] is OfficeDrawingEffectGroup effect ? effect.BlendMode : OfficeBlendMode.Normal;
     }
 
@@ -50,17 +53,25 @@ public static partial class PdfPowerPointConverterExtensions {
         private readonly double _pageWidth, _pageHeight;
         private readonly Dictionary<double, Queue<PlacedImage>> _images = new();
         private readonly HashSet<object> _writtenText = new();
+        // The painting orders of text that the page shows and that has no text box.
+        private readonly HashSet<double> _unwrittenText = new(), _unreadableText = new();
+        private OfficeDrawing? _drawing;
+        private readonly SlideLinks _links;
         private bool _strict;
 
-        internal GraphicsCollector(PdfCore.PdfLogicalPage page, EditablePagePlacement placement, IReadOnlyList<EditableBounds> tableBounds, IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts, CancellationToken cancellationToken) {
+        internal GraphicsCollector(PdfCore.PdfLogicalPage page, EditablePagePlacement placement, IReadOnlyList<EditableBounds> tableBounds, IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts, SlideLinks links, CancellationToken cancellationToken) {
             _page = page;
             _placement = placement;
             _tableBounds = tableBounds;
+            _links = links;
             _cancellationToken = cancellationToken;
             (_pageWidth, _pageHeight) = page.GetVisualPageSize();
             foreach (PdfCore.PdfTextSpan span in page.TextBlocks.Concat(artifacts).SelectMany(static block => block.Spans)) {
-                if (span.ContentOrderKey is { } key && span.CanProjectCompleteText(page)) _writtenText.Add(key);
+                if (span.CanProjectReadableText(page)) {
+                    if (span.ContentOrderKey is { } key) _writtenText.Add(key);
+                } else if (span.IsVisible && !string.IsNullOrWhiteSpace(span.Text)) _unwrittenText.Add(span.PaintOrder);
             }
+            _unwrittenText.ExceptWith(page.TextBlocks.Concat(artifacts).SelectMany(static block => block.Spans).Where(span => span.CanProjectReadableText(page)).Select(static span => span.PaintOrder));
         }
 
         internal List<EditableGraphic> Graphics { get; private set; } = new();
@@ -71,6 +82,9 @@ public static partial class PdfPowerPointConverterExtensions {
         /// <summary>Drawn elements that need no object of their own: hidden, off the page or part of a native table.</summary>
         internal int Settled { get; private set; }
 
+        /// <summary>Pieces of text whose letters have no known characters, so that only a picture can show them.</summary>
+        internal int UnreadableText => _unreadableText.Count;
+
         internal void AddImage(PlacedImage image) {
             if (!_images.TryGetValue(image.Placement.PaintOrder, out Queue<PlacedImage>? queue)) _images.Add(image.Placement.PaintOrder, queue = new Queue<PlacedImage>());
             queue.Enqueue(image);
@@ -78,6 +92,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal void Collect(OfficeDrawing? drawing) {
             double order = double.NegativeInfinity;
+            _drawing = drawing;
             if (drawing != null) {
                 foreach (OfficeDrawingElement element in drawing.Elements) {
                     _cancellationToken.ThrowIfCancellationRequested();
@@ -101,6 +116,10 @@ public static partial class PdfPowerPointConverterExtensions {
         private bool Visit(OfficeDrawing canvas, OfficeDrawingElement element, double order, OfficeTransform toPage, VisibleWindow window, double opacity, int depth) {
             if (element.SourcePaintOrder is { } own) order = Math.Max(order, own);
             // Letters drawn as shapes come with the text itself.
+            if (element is OfficeDrawingText unwritten && KeepsText(unwritten) && !window.IsEmpty && !_strict) {
+                if (HoldsUnreadableText(unwritten)) _unreadableText.Add(order);
+                return Keep(canvas, element, order, toPage, window, opacity, covers: false);
+            }
             if (element is OfficeDrawingText or OfficeDrawingRichText or OfficeDrawingLink || element.SourceTextKey is { } text && _writtenText.Contains(text)) return true;
             if (window.IsEmpty) {
                 Settled++;
@@ -139,6 +158,11 @@ public static partial class PdfPowerPointConverterExtensions {
                     return Keep(canvas, element, order, toPage, window, opacity, covers: true);
             }
         }
+
+        private bool KeepsText(OfficeDrawingElement element) => element is OfficeDrawingText text &&
+            (HoldsUnreadableText(text) || text.SourcePaintOrder is { } order && _unwrittenText.Contains(order));
+
+        private static bool HoldsUnreadableText(OfficeDrawingText text) => text.Text.IndexOf('\uFDD0') >= 0;
 
         private bool VisitAll(OfficeDrawing canvas, double order, OfficeTransform toPage, VisibleWindow window, double opacity, int depth) {
             foreach (OfficeDrawingElement child in canvas.Elements) {
@@ -183,6 +207,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 placed.Shape.FillOpacity = (placed.Shape.FillOpacity ?? 1D) * opacity;
                 placed.Shape.StrokeOpacity = (placed.Shape.StrokeOpacity ?? 1D) * opacity;
             }
+            if (BelongsToText(placed)) return Settle();
             EditableBounds bounds = _placement.Map(placed.X, placed.Y, placed.Shape.Width, placed.Shape.Height);
             if (_tableBounds.Any(table => table.Inflate(2D * _placement.Scale).ContainsCenterOf(bounds) || table.OverlapFractionOf(bounds) >= 0.6D)) {
                 // Cell fills and rules are carried by the native table.
@@ -200,6 +225,32 @@ public static partial class PdfPowerPointConverterExtensions {
                 Settled++;
                 return true;
             }
+        }
+
+        /// <summary>Whether a line is drawn right under or through whole pieces of text, which carry it from then on.</summary>
+        private bool BelongsToText(OfficeDrawingShape line) {
+            OfficeShape shape = line.Shape;
+            double left = line.X, right = line.X + shape.Width, middle = line.Y + shape.Height / 2D;
+            if (_strict || _page.RotationDegrees != 0 || shape.Width < 3D || shape.StrokeDashStyle != OfficeStrokeDashStyle.Solid ||
+                shape.Kind != OfficeShapeKind.Line && (shape.Kind is not (OfficeShapeKind.Rectangle or OfficeShapeKind.Path) || shape.FillColor is not { A: > 0 })) return false;
+            foreach (PdfCore.PdfLogicalTextBlock text in _page.TextBlocks) {
+                double size = text.FontSize;
+                if (shape.Height > size * 0.15D || text.Spans.Count == 0) continue;
+                double baseline = _page.TransformBoundsToVisual(text.XStart, text.BaselineY, text.XEnd, text.BaselineY + 0.01D).Bottom, below = (middle - baseline) / size;
+                bool struck = below is <= -0.15D and >= -0.45D;
+                if (!struck && below is not (>= 0.03D and <= 0.3D)) continue;
+                double tolerance = size * 0.25D;
+                PdfCore.PdfTextSpan[] spans = text.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text) && Math.Abs(span.RotationDegrees) < 0.01D).ToArray();
+                PdfCore.PdfTextSpan[] covered = spans.Where(span => span.X >= left - tolerance && span.X + span.Advance <= right + tolerance).ToArray();
+                if (covered.Length == 0 || covered.Min(static span => span.X) - left > tolerance || right - covered.Max(static span => span.X + span.Advance) > tolerance) continue;
+                // Text of one style is written as one piece, so the line has to hold for all of it.
+                HashSet<PdfCore.PdfTextSpan> pieces = new(covered);
+                if (text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
+                    text.Runs.Any(other => other.SourceSpan is { } partner && pieces.Contains(partner) && PdfCore.PdfLogicalInlineText.SameStyle(run, other)))) return false;
+                foreach (PdfCore.PdfTextSpan span in covered) _links.DrawnLines[span] = struck;
+                return true;
+            }
+            return false;
         }
 
         private bool VisitImage(OfficeDrawing canvas, OfficeDrawingImage image, double order, OfficeTransform toPage, VisibleWindow window, double opacity) {
@@ -229,11 +280,11 @@ public static partial class PdfPowerPointConverterExtensions {
             if (opacity < 1D) {
                 // The opacity belongs to a group around the element.
                 var layer = new OfficeDrawing(canvas.Width, canvas.Height);
-                layer.AddEffectDrawing(canvas.CreateElementWithoutText(element), OfficeTransform.Identity, opacity);
+                layer.AddEffectDrawing(canvas.CreateElementWithoutText(element, KeepsText), OfficeTransform.Identity, opacity);
                 canvas = layer;
                 element = layer.Elements[0];
             }
-            return AddKept(new KeptRegion(canvas, new List<OfficeDrawingElement> { element }, toPage, window, HoldsImage(element)), order, covers);
+            return AddKept(new KeptRegion(canvas, new List<OfficeDrawingElement> { element }, toPage, window, HoldsImage(element)) { KeepsText = KeepsText, Page = _drawing }, order, covers);
         }
 
         private bool AddKept(KeptRegion region, double order, bool covers) {
@@ -249,7 +300,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 previous.Window == region.Window && last.Covers == covers && previous.BlendMode == OfficeBlendMode.Normal && region.BlendMode == OfficeBlendMode.Normal && previous.HoldsImage == region.HoldsImage) {
                 EditableBounds union = last.Bounds.Union(mapped);
                 double pieces = last.Bounds.Width * last.Bounds.Height + mapped.Width * mapped.Height;
-                if (union.Width * union.Height <= pieces) {
+                // The letters of a word belong together too.
+                if (union.Width * union.Height <= pieces || last.Order.Equals(order) && previous.Elements[0] is OfficeDrawingText && region.Elements[0] is OfficeDrawingText) {
                     previous.Elements.AddRange(region.Elements);
                     last.Bounds = union;
                     last.Order = order;

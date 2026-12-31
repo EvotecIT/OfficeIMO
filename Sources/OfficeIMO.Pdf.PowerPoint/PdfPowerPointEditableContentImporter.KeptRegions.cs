@@ -29,8 +29,9 @@ public static partial class PdfPowerPointConverterExtensions {
         double scale = Math.Min(KeptRegionScale, Math.Sqrt(MaximumKeptRegionPixels / Math.Max(1D, width * height)));
         try {
             var canvas = new OfficeDrawing(pageWidth, pageHeight) { TextShapingProvider = region.Canvas.TextShapingProvider, TextShapingLanguage = region.Canvas.TextShapingLanguage };
+            if (region.Page != null) canvas.Fonts.AddRange(region.Page.Fonts);
             foreach (OfficeDrawingElement element in region.Elements) {
-                canvas.AddEffectDrawing(region.Canvas.CreateElementWithoutText(element), region.ToPage, 1D);
+                canvas.AddEffectDrawing(region.Canvas.CreateElementWithoutText(element, region.KeepsText), region.ToPage, 1D);
             }
             int left = (int)Math.Floor(bounds.Left * scale), top = (int)Math.Floor(bounds.Top * scale);
             int right = (int)Math.Min(Math.Ceiling(pageWidth * scale), Math.Ceiling(bounds.Right * scale));

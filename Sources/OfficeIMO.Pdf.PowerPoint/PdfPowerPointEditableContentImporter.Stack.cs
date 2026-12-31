@@ -5,7 +5,7 @@ using PptCore = OfficeIMO.PowerPoint;
 namespace OfficeIMO.Pdf.PowerPoint;
 
 public static partial class PdfPowerPointConverterExtensions {
-    private const double WideGapInEms = 1.5D;
+    private const double WideGapInEms = 1.5D, FractionGapInEms = 0.45D, CellGapInEms = 0.7D;
 
     /// <summary>A text box to write: a group of lines, or one line of its own.</summary>
     private sealed record EditableText(PdfCore.PdfLogicalTextBlock Block, TextGroup? Group, IReadOnlyList<PdfCore.PdfLogicalTextRun>? PartialRuns, EditableBounds Bounds, double Order);
@@ -234,33 +234,33 @@ public static partial class PdfPowerPointConverterExtensions {
     private static IReadOnlyList<EditableText> PlanEditableTextBlocks(
         PdfCore.PdfLogicalPage page,
         EditablePagePlacement placement,
-        IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
+        TableLines tables,
         IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts,
         CancellationToken cancellationToken,
         out int omitted) {
         omitted = 0;
         var texts = new List<EditableText>();
-        var rows = new HashSet<PdfCore.PdfLogicalTextBlock>();
+        var rows = new HashSet<PdfCore.PdfLogicalTextBlock>(tables.Loose);
         Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, rows, cancellationToken);
         var planned = new HashSet<TextGroup>();
         // The footer, the date and the number of a slide belong to what it shows, although a tagged PDF sets them apart.
         foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks.Concat(artifacts)) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (tables.Holds(block)) continue;
             IReadOnlyList<PdfCore.PdfLogicalTextRun>? partialRuns = null;
             if (!CanReconstructEditableTextBlock(block, page)) {
                 // Keep the runs that can be projected (for example the letters next to a colour emoji glyph)
                 // instead of dropping the whole line; the omission is still reported.
                 omitted++;
                 partialRuns = block.Runs
-                    .Where(run => run.SourceSpan != null && run.SourceSpan.CanProjectCompleteText(page) && !string.IsNullOrWhiteSpace(run.Text))
+                    .Where(run => run.SourceSpan != null && run.SourceSpan.CanProjectReadableText(page) && !string.IsNullOrWhiteSpace(run.Text))
                     .ToArray();
                 if (partialRuns.Count == 0) continue;
             }
-            if (IsTextInsideTable(block, page, tables, cancellationToken)) continue;
             groups.TryGetValue(block, out TextGroup? group);
             if (group != null && !planned.Add(group)) continue;
             // Labels that only share a line, such as two headings side by side, get a box each.
-            if (group == null && partialRuns == null && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, rows.Contains(block) ? 1D : WideGapInEms) is { Count: > 1 } pieces) {
+            if (group == null && partialRuns == null && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
                 foreach (PdfCore.PdfLogicalTextBlock piece in pieces) {
                     texts.Add(new EditableText(piece, null, null, MapTextLine(page, piece, placement), piece.Spans.Max(static span => span.PaintOrder)));
                 }

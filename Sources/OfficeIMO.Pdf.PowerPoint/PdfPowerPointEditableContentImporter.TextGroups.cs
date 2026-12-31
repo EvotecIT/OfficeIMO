@@ -81,7 +81,10 @@ public static partial class PdfPowerPointConverterExtensions {
         return pieces;
     }
 
-    /// <summary>Links carried onto slide text. Links to other pages wait until every slide exists.</summary>
+    /// <summary>
+    /// Links carried onto slide text, and the lines that the page draws under or through it. Links to other pages wait
+    /// until every slide exists.
+    /// </summary>
     private sealed class SlideLinks {
         private static readonly HashSet<string> AllowedSchemes = new(StringComparer.OrdinalIgnoreCase) {
             Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto
@@ -93,16 +96,31 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal int CarriedCount => _carried.Count;
 
+        /// <summary>Text with a line drawn under it (false) or through it (true).</summary>
+        internal Dictionary<PdfCore.PdfTextSpan, bool> DrawnLines { get; } = new();
+
+        internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run?.SourceSpan is { } span && DrawnLines.ContainsKey(span);
+
+        internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source) {
+            if (source.SourceSpan is not { } span || !DrawnLines.TryGetValue(span, out bool struck)) return;
+            if (struck) run.Strikethrough = true;
+            else run.Underline = true;
+        }
+
         internal void StartSlide() => _slide++;
 
-        internal void Apply(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalLinkAnnotation link) {
+        /// <summary>Whether the text gets the link, now or once every slide exists.</summary>
+        internal bool Apply(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalLinkAnnotation link) {
             if (!string.IsNullOrWhiteSpace(link.Uri)) {
-                if (!Uri.TryCreate(link.Uri, UriKind.Absolute, out Uri? uri) || !AllowedSchemes.Contains(uri.Scheme)) return;
+                if (!Uri.TryCreate(link.Uri, UriKind.Absolute, out Uri? uri) || !AllowedSchemes.Contains(uri.Scheme)) return false;
                 run.Hyperlink = uri;
                 _carried.Add((_slide, link));
+                return true;
             } else if (link.IsInternalDestinationLink && link.DestinationPageNumber is int page) {
                 _pending.Add((run, page, link, _slide));
+                return true;
             }
+            return false;
         }
 
         internal void ResolvePages(PptCore.PowerPointDocument presentation, IReadOnlyList<PdfPowerPointEditablePageEntry> pages) {
@@ -117,7 +135,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> BuildTextGroups(
         PdfCore.PdfLogicalPage page,
-        IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
+        TableLines tables,
         HashSet<PdfCore.PdfLogicalTextBlock> rows,
         CancellationToken cancellationToken) {
         var byLine = new Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup>();
@@ -152,7 +170,7 @@ public static partial class PdfPowerPointConverterExtensions {
         if (FindSlideTitle(page) is { } heading && TryClaim(heading.Lines, out List<PdfCore.PdfLogicalTextBlock> titleBlocks)) {
             OfficeAlignment alignment = OfficeAlignment.Left;
             double indent = 0D;
-            if (heading.Lines.Count == 1 || TryDescribeWrappedLines(heading.Lines, out alignment, out indent)) {
+            if (heading.Lines.Count == 1 || TryDescribeWrappedLines(page, heading.Lines, out alignment, out indent)) {
                 Add(TextGroupKind.Title, heading.Lines, titleBlocks, alignment, indent);
             }
         }
@@ -164,8 +182,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 rows.UnionWith(lines);
                 continue;
             }
-            if (lines.Count < 2 || lines.Any(line => page.SplitAtWideGaps(line, WideGapInEms).Count > 1) || !TryClaim(lines, out List<PdfCore.PdfLogicalTextBlock> blocks) ||
-                !TryDescribeWrappedLines(lines, out OfficeAlignment alignment, out double indent)) continue;
+            if (lines.Count < 2 || lines.Any(line => page.SplitAtWideGaps(line, WideGapInEms).Count > 1 || IsRowOfFigures(page, line)) || !TryClaim(lines, out List<PdfCore.PdfLogicalTextBlock> blocks) ||
+                !TryDescribeWrappedLines(page, lines, out OfficeAlignment alignment, out double indent)) continue;
             Add(TextGroupKind.Paragraph, lines, blocks, alignment, indent);
         }
         return byLine;
@@ -185,7 +203,7 @@ public static partial class PdfPowerPointConverterExtensions {
             foreach (PdfCore.PdfLogicalTextBlock line in lines) {
                 if (line.Spans.Count == 0 || line.IsTableContent ||
                     line.Spans.Any(static span => Math.Abs(span.RotationDegrees) > 0.01D) ||
-                    !CanReconstructEditableTextBlock(line, page) || IsTextInsideTable(line, page, tables, cancellationToken)) return false;
+                    !CanReconstructEditableTextBlock(line, page) || SurroundsOtherText(page, line) || tables.Holds(line) || tables.Loose.Contains(line)) return false;
                 foreach (PdfCore.PdfTextSpan span in line.Spans) {
                     if (!blockBySpan.TryGetValue(span, out PdfCore.PdfLogicalTextBlock? block)) {
                         if (string.IsNullOrWhiteSpace(span.Text)) continue;
@@ -198,6 +216,16 @@ public static partial class PdfPowerPointConverterExtensions {
             return blocks.Count > 0 && blocks.All(block => block.Spans.All(span => spans.Contains(span) || string.IsNullOrWhiteSpace(span.Text)));
         }
     }
+
+    /// <summary>Whether a line leaves a gap for text that stands higher or lower, such as a fraction.</summary>
+    private static bool SurroundsOtherText(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock line) =>
+        line.Spans.Count > 1 && page.TextBlocks.Any(other => !ReferenceEquals(other, line) && Math.Abs(other.BaselineY - line.BaselineY) < line.FontSize * 0.75D &&
+            other.XStart > line.XStart + line.FontSize && other.XEnd < line.XEnd - line.FontSize) && page.SplitAtWideGaps(line, FractionGapInEms).Count > 1;
+
+    // Figures side by side with gaps between them are cells, which text with even edges has no more than a few of.
+    private static bool IsRowOfFigures(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock line) =>
+        page.SplitAtWideGaps(line, CellGapInEms) is { Count: > 1 } cells &&
+        cells.Count(static cell => cell.Text.Any(char.IsDigit) && !cell.Text.Any(char.IsLetter)) is int figures && (figures == cells.Count || cells.Count > 2 && figures * 2 > cells.Count);
 
     // The title is the one heading set larger than all other text on the slide.
     private static PdfCore.PdfLogicalHeading? FindSlideTitle(PdfCore.PdfLogicalPage page) {
@@ -238,7 +266,7 @@ public static partial class PdfPowerPointConverterExtensions {
     }
 
     /// <summary>Recognizes lines that one text box can hold: an even pitch and size, and a shared edge or centre.</summary>
-    private static bool TryDescribeWrappedLines(IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines, out OfficeAlignment alignment, out double indent) {
+    private static bool TryDescribeWrappedLines(PdfCore.PdfLogicalPage page, IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines, out OfficeAlignment alignment, out double indent) {
         alignment = OfficeAlignment.Left;
         indent = 0D;
         double size = lines[0].FontSize, pitch = lines[0].BaselineY - lines[1].BaselineY;
@@ -260,6 +288,9 @@ public static partial class PdfPowerPointConverterExtensions {
             alignment = OfficeAlignment.Justify;
             indent = Math.Abs(firstOffset) <= tolerance ? 0D : firstOffset;
         } else if (bodyLeft && Math.Abs(firstOffset) <= tolerance) alignment = OfficeAlignment.Left;
+        // Two lines with an even right edge: where others start at the left edge too, the first one is indented.
+        else if (lines.Count == 2 && firstOffset > 0D && firstOffset <= size * 2.5D && Math.Abs(lines[0].XEnd - lines[1].XEnd) <= tolerance &&
+            page.TextBlocks.Count(block => Math.Abs(block.XStart - left) <= tolerance) > 2) indent = firstOffset;
         else if (lines.All(line => Math.Abs((line.XStart + line.XEnd) / 2D - centre) <= tolerance)) alignment = OfficeAlignment.Center;
         else if (lines.All(line => Math.Abs(line.XEnd - right) <= tolerance)) alignment = OfficeAlignment.Right;
         else if (bodyLeft && Math.Abs(firstOffset) <= size * 4D) indent = firstOffset;
@@ -276,10 +307,17 @@ public static partial class PdfPowerPointConverterExtensions {
         var breaks = new HashSet<PdfCore.PdfLogicalTextBlock>();
         slack = double.PositiveInfinity;
         foreach (TextGroupParagraph paragraph in group.Paragraphs) {
+            if (IsColumnOfEntries(paragraph.Lines)) {
+                breaks.UnionWith(paragraph.Lines.Take(paragraph.Lines.Count - 1));
+                continue;
+            }
             for (int index = 1; index < paragraph.Lines.Count; index++) {
                 PdfCore.PdfLogicalTextBlock previous = paragraph.Lines[index - 1], next = paragraph.Lines[index];
-                // A line that ends inside a word was full.
-                if (previous.NextLine != PdfCore.PdfLineJoin.Space) continue;
+                // A line that ends inside a word was full, and the rest of the word needs little room.
+                if (previous.NextLine != PdfCore.PdfLineJoin.Space) {
+                    slack = Math.Min(slack, previous.FontSize);
+                    continue;
+                }
                 int firstWord = next.Text.IndexOf(' ');
                 double wordWidth = (next.XEnd - next.XStart) * (firstWord < 0 ? 1D : firstWord / (double)next.Text.Length);
                 double free = paragraph.Alignment is OfficeAlignment.Center or OfficeAlignment.Right
@@ -292,6 +330,10 @@ public static partial class PdfPowerPointConverterExtensions {
         }
         return breaks;
     }
+
+    // Short lines that all begin with a capital, such as the legend of a chart, are entries and no sentence.
+    private static bool IsColumnOfEntries(IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) =>
+        lines.Count > 2 && lines.All(static line => line.Text.Trim() is { Length: > 0 } text && char.IsUpper(text[0]) && !",;-".Contains(text[text.Length - 1]) && text.Count(static value => value == ' ') < 4);
 
     private static void WriteTextGroup(
         PptCore.PowerPointSlide slide,
@@ -383,6 +425,8 @@ public static partial class PdfPowerPointConverterExtensions {
         // The page shows how wide a font that Office has really runs, which is less than the careful estimate of the measuring.
         OfficeLength width = box.Width;
         if (shown && source > 0D && estimate > source) box.Width = OfficeLength.Points(width.ToPoints() * estimate / source);
+        // Words that are whole again don't break where the page breaks them, which leaves lines shorter.
+        box.Width = OfficeLength.Points(box.Width.ToPoints() * 0.98D);
         double fitting = PptCore.PowerPointSlideImageRenderer.MeasureShrinkScale(box, 0D, inSteps: true);
         box.Width = width;
         box.TextAutoFitOptions = new PptCore.PowerPointTextAutoFitOptions(fitting < 1D ? fitting * 100D : null);
@@ -429,7 +473,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 ApplyRaisedText(target, style, lines, scale);
             }
             else target.FontSize = OfficeLength.Points(ScaleEditableFontSize(fallbackFontSize, scale));
-            if (segment.Link != null) links.Apply(target, segment.Link);
+            // PowerPoint underlines a link itself.
+            if ((segment.Link == null || !links.Apply(target, segment.Link)) && style != null) links.ApplyDrawnLine(target, style);
         }
     }
 
