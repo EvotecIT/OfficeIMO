@@ -173,6 +173,29 @@ public class OfficeColorSpaceConverterTests {
     }
 
     [Fact]
+    public void IccMatrixProfile_InvertsUnevenSampledCurves() {
+        byte[] profileBytes = PdfIccProfiles.SrgbIec6196621;
+        // A staircase: seven samples close together, then a jump. The neighbouring part of such a curve gives a very different answer.
+        foreach (string tag in new[] { "rTRC", "gTRC", "bTRC" }) {
+            int curve = FindTagOffset(profileBytes, tag);
+            for (int index = 0; index < 1024; index++) {
+                int sample = Math.Min(65535, index / 8 * 516 + index % 8 * 5);
+                profileBytes[curve + 12 + index * 2] = (byte)(sample >> 8);
+                profileBytes[curve + 13 + index * 2] = (byte)sample;
+            }
+        }
+        Assert.True(OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile));
+
+        for (int level = 0; level < 256; level++) {
+            // Inside the profile the color is another one, but it has to come back as the color that went in.
+            Assert.True(profile!.TrySoftProof(OfficeColor.FromRgb((byte)level, (byte)level, (byte)level), out OfficeColor proofed));
+            Assert.InRange(proofed.R, level - 1, level + 1);
+            Assert.InRange(proofed.G, level - 1, level + 1);
+            Assert.InRange(proofed.B, level - 1, level + 1);
+        }
+    }
+
+    [Fact]
     public void IccMatrixProfile_RejectsNegativeLowerBranchSlopeAboveUnitInterval() {
         byte[] profileBytes = PdfIccProfiles.SrgbIec6196621;
         int curveOffset = FindTagOffset(profileBytes, "rTRC");

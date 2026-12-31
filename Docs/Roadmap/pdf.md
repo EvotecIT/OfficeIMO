@@ -20,7 +20,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Reading and extraction
 
-- **Faster structured reading**: Reduce further the memory that structured reads of long documents keep, and the time and memory of merging untagged files and of rendering on independent files, with equal accuracy and limits. Let several redactions of one long document share the pages that did not change. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
+- **Faster structured reading**: Reduce further the memory that structured reads of long documents keep, and the time and memory of merging untagged files, with equal accuracy and limits. Let several redactions of one long document share the pages that did not change. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
 - **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.
@@ -55,7 +55,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.
-- **Rendering speed**: Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
+- **Rendering speed**: Reduce further the time and memory of pages with layered JPEG 2000 scans, JPEG pictures and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
 
 ## Editing pages
 

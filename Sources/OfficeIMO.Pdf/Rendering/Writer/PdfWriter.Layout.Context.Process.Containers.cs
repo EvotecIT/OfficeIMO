@@ -84,7 +84,7 @@ internal static partial class PdfWriter {
             }
 
             void AdmitKeptContainerFrame() {
-                if (!style.KeepTogether) return;
+                if (!style.KeepTogether || cutsRunningStory) return;
                 double? keepHeight = MeasureWholeBlockHeight(container, parentLeft, parentWidth, currentOpts.DefaultFontSize.ToPoints());
                 double? fullPageKeepHeight = MeasureWholeBlockAtFrameStart(container, parentLeft, parentWidth, currentOpts.DefaultFontSize.ToPoints());
                 if (!keepHeight.HasValue || !fullPageKeepHeight.HasValue) {
@@ -173,10 +173,10 @@ internal static partial class PdfWriter {
             nestedOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(outerX + style.LeftPadding);
             nestedOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(nestedOptions.PageWidth.ToPoints() - (outerX + outerWidth - style.RightPadding));
             nestedOptions.MarginBottom += style.FragmentBottomInset;
-            // Imported fixed table frames may extend beyond the physical page.
-            // Their derived horizontal margins are coordinates, while the page
+            // Imported fixed table frames, and the frame of a clipped header or footer, may extend
+            // beyond the physical page. Their derived margins are coordinates, while the page
             // options and the positive finite content frame remain validated.
-            nestedOptions.Validate(allowDerivedHorizontalOverflow: true);
+            nestedOptions.Validate(allowDerivedOverflow: true);
 
             var scope = new ContainerRenderScope(style, outerX, outerWidth, pageOptions, parentOptions, nestedOptions,
                 currentOpts.MarginLeft.ToPoints(), parentWidth, container);

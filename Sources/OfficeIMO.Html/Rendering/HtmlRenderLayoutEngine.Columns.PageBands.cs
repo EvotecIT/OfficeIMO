@@ -108,15 +108,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Their inline overflow is independent of the physical page fragment.
         bool intrinsicAllocation = _layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? style)
             && style.IntrinsicColumnHeightAllocation;
+        // A page break takes its content to another page, whatever the height of the box.
+        bool pageBreaks = _columnPageBreakRegions.Contains(element);
         if (Math.Abs(context.Width - width) > 0.0001D
-            || !intrinsicAllocation && declaredHeight.HasValue && declaredHeight.Value < context.PageHeight - 0.0001D) return null;
+            || !intrinsicAllocation && !pageBreaks && declaredHeight.HasValue && declaredHeight.Value < context.PageHeight - 0.0001D) return null;
         if (_columnEdgeFloatEntries.Values.Any(entry => ReferenceEquals(entry.Owner, element)
             && entry.Body.Height >= context.PageHeight - 0.0001D)) return null;
         bool reservations = _footnoteEntries.Values.Any(entry => ReferenceEquals(entry.ColumnOwner, element))
             || _columnEdgeFloatEntries.Values.Any(entry => ReferenceEquals(entry.Owner, element));
         return new ColumnPageBands(this, context, requestedCount, sourceHeight,
             HtmlRenderStyleResolver.DescribeSource(element),
-            !intrinsicAllocation && !reservations ? declaredHeight : null);
+            !intrinsicAllocation && !reservations && !pageBreaks ? declaredHeight : null,
+            pageBreaks && !intrinsicAllocation ? declaredHeight : null);
     }
 
     /// <summary>
@@ -129,24 +132,41 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly double _sourceHeight;
         private readonly string _source;
         private readonly double? _declaredExtent;
+        private readonly double _maximumHeight;
         private readonly HashSet<int> _validated = new();
         private int _balancedBand = -1;
         private double _balancedHeight;
 
         internal ColumnPageBands(HtmlRenderLayoutEngine engine, ColumnPaginationContext context, int count,
-            double sourceHeight, string source, double? declaredExtent = null) {
+            double sourceHeight, string source, double? declaredExtent = null, double? maximumHeight = null) {
             _engine = engine;
             Context = context;
             _count = count;
             _sourceHeight = sourceHeight;
             _source = source;
             _declaredExtent = declaredExtent;
+            _maximumHeight = maximumHeight ?? double.PositiveInfinity;
             FirstHeight = Math.Min(context.PageHeight, context.Boundary.RemainingHeight);
         }
 
+        /// <summary>The bands of columns inside other columns, which end where the columns around them end.</summary>
+        internal ColumnPageBands(HtmlRenderLayoutEngine engine, NestedColumnFlow nested, int count, double sourceHeight, string source) {
+            _engine = engine;
+            Context = null!;
+            Nested = nested;
+            _count = count;
+            _sourceHeight = sourceHeight;
+            _source = source;
+            _maximumHeight = double.PositiveInfinity;
+            FirstHeight = nested.FirstHeight;
+        }
+
+        // Where each band of nested columns starts.
+        private readonly List<double> _nestedStarts = new() { 0D };
+        internal NestedColumnFlow? Nested { get; }
         internal ColumnPaginationContext Context { get; }
         internal double FirstHeight { get; private set; }
-        internal double FreshHeight => Context.PageHeight;
+        internal double FreshHeight => Nested?.Height(1) ?? Context.PageHeight;
         internal bool DeferredFirstBand { get; private set; }
         internal bool Supported { get; private set; } = true;
         /// <summary>Whether pages after the balanced one are left alone while its height is searched.</summary>
@@ -155,6 +175,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal void DeferFirstBand() {
             DeferredFirstBand = true;
             FirstHeight = FreshHeight;
+            _nestedStarts.RemoveRange(1, _nestedStarts.Count - 1);
             _validated.Clear();
         }
 
@@ -167,7 +188,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double Height(int column) {
             int band = BandForColumn(column);
             ValidateBand(band);
-            double physical = band == 0 ? FirstHeight : FreshHeight;
+            double physical = Math.Min(_maximumHeight, band == 0 ? FirstHeight : Nested != null ? NestedHeight(band) : FreshHeight);
             if (band == _balancedBand) physical = Math.Min(physical, _balancedHeight);
             return !Supported ? _sourceHeight : _declaredExtent.HasValue
                 ? Math.Max(0.01D, Math.Min(physical, _declaredExtent.Value - Start(band))) : physical;
@@ -180,6 +201,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal int BandForColumn(int column) => (int)Math.Min(column / _count, LastBand);
         internal int NextPageColumn(int column) => (BandForColumn(column) + 1) * _count;
 
+        /// <summary>The first column after a page break. A break to a left or right page can leave one page empty.</summary>
+        internal int NextPageColumn(int column, HtmlPageBreakTarget target) {
+            int next = NextPageColumn(column);
+            // The columns that are left on the page around a nested set stay empty.
+            if (Nested != null) return (Nested.NextPage(BandForColumn(column) + (DeferredFirstBand ? 1 : 0), target) - (DeferredFirstBand ? 1 : 0)) * _count;
+            int page = Context.PageNumber + next / _count + (DeferredFirstBand ? 1 : 0) + _engine._options.PageNumberOffset;
+            return target == HtmlPageBreakTarget.Left && page % 2 != 0 || target == HtmlPageBreakTarget.Right && page % 2 == 0
+                ? next + _count : next;
+        }
+
         /// <summary>Whether a box fits the columns of a whole page, but not those that are left from here.</summary>
         internal bool MovesToNextPage(int column, bool hasContentAbove, double available, double height) {
             int band = BandForColumn(column);
@@ -189,11 +220,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return height > rest + 0.0001D && height <= _count * FreshHeight + 0.0001D;
         }
 
-        internal bool EndsPage(int column) => ColumnInBand(column) == _count - 1;
+        internal bool EndsPage(int column) => ColumnInBand(column) == _count - 1 && (Nested == null || Nested.EndsPage(BandForColumn(column)));
+
+        private double NestedHeight(int band) => Nested!.Height(band + (DeferredFirstBand ? 1 : 0));
         internal int ColumnInBand(int column) => column - BandForColumn(column) * _count;
 
         internal double Start(int band) {
             band = (int)Math.Min(band, LastBand);
+            if (Nested != null) {
+                if (band == 0) return 0D;
+                while (_nestedStarts.Count <= band)
+                    _nestedStarts.Add(_nestedStarts[_nestedStarts.Count - 1] + (_nestedStarts.Count == 1 ? FirstHeight : NestedHeight(_nestedStarts.Count - 1)));
+                return _nestedStarts[band];
+            }
             return band == 0 ? 0D : FirstHeight + (band - 1D) * FreshHeight;
         }
 
@@ -223,6 +262,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (IgnoresLaterPages && band > _balancedBand || !_validated.Add(band)) return;
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("column physical page geometry");
+            if (Nested != null) return;
             int pageNumber = Context.PageNumber + band + (DeferredFirstBand ? 1 : 0);
             if (pageNumber > _engine._options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _engine._options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 public partial class Excel {
     // Formulas whose cached Excel results are not a calculation contract for the engine.
     private static readonly HashSet<string> ExtendedFunctionExclusions = new(StringComparer.Ordinal) {
-        // FORECAST.ETS uses an undocumented exponential smoothing fit and is not evaluated.
+        // The season of these eight points is not clear enough to be calculated.
         "_xlfn.FORECAST.ETS(9,E2:E9,F2:F9)",
         "_xlfn.FORECAST.ETS.SEASONALITY(E2:E9,F2:F9)",
         // Excel returned an empty string for this concise array; the same range in strict form is compared.

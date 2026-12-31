@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || _formattingContainerDepth > 0 || _constrainedSourceProjection != null || _deferredColumnWrappers.Contains(element)
             || !IsPageIndependentBlock(element)) return layout();
         double? containingHeight = ResolveContainingBlockHeight(parentStyle);
-        if (_columnPaginationAttempt is { } attempt && !ContainsElementOrSelf(element, attempt.Element) && _columnSiblings.TryGetValue(element, out ColumnSibling? known)
+        if (_columnPaginationAttempt is { } attempt && !ContainsElementOrSelf(element, attempt.Element) && !_changedColumnHolders.Contains(element) && _columnSiblings.TryGetValue(element, out ColumnSibling? known)
             && known.Page == ColumnPageSize && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
             && known.Style.HasSameValues(style)) {
             CheckCancellation();
@@ -77,7 +77,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>The content of columns has the same lines on every page, only the columns end elsewhere.</summary>
     private IReadOnlyList<HtmlRenderFlowBlock> LayoutKeptColumnChildren(IElement element, double width, HtmlRenderBoxStyle style, int depth) {
-        if (!KeepsColumnSiblings || _columnContentDepth > 0 || _constrainedSourceProjection != null || !IsPageIndependentBlock(element))
+        if (!KeepsColumnSiblings || _columnContentDepth > 0 || _constrainedSourceProjection != null || !IsPageIndependentBlock(element)
+            || _nestedColumnRegions.ContainsKey(element))
             return BuildColumnChildren(element, width, style, depth);
         double? containingHeight = ResolveContainingBlockHeight(style);
         if (_columnPaginationAttempt != null && _columnChildren.TryGetValue(element, out ColumnChildren? known)

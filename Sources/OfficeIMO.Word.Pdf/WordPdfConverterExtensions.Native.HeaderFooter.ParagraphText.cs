@@ -296,9 +296,11 @@ namespace OfficeIMO.Word.Pdf {
             return builder.Length == 0 ? text : builder.ToString();
         }
 
-        private static string? AppendNativeHeaderFooterFormControlText(string? text, WordParagraph paragraph) {
-            IReadOnlyList<OfficeXmlNode> checkBoxes = GetNativeCheckBoxControls(paragraph);
-            IReadOnlyList<OfficeXmlNode> formFields = GetNativeFormFieldControls(paragraph);
+        /// <summary>Appends the values of the controls that have no place in the text. With <paramref name="inlineFields"/>, most are drawn in it.</summary>
+        private static string? AppendNativeHeaderFooterFormControlText(string? text, WordParagraph paragraph, bool inlineFields = false) {
+            bool HasNoPlace(OfficeXmlNode control) => !inlineFields || !CanProjectNativeInlineContentControl(control);
+            IReadOnlyList<OfficeXmlNode> checkBoxes = GetNativeCheckBoxControls(paragraph).Where(HasNoPlace).ToArray();
+            IReadOnlyList<OfficeXmlNode> formFields = GetNativeFormFieldControls(paragraph).Where(HasNoPlace).ToArray();
             if (checkBoxes.Count == 0 && formFields.Count == 0) {
                 return text;
             }

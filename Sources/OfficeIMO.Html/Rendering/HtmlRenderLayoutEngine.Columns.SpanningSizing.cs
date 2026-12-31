@@ -48,7 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             double? declaredExtent = ResolveDeclaredColumnContentHeight(style);
             return new ColumnPageBands(this, terminal, count, sourceHeight, HtmlRenderStyleResolver.DescribeSource(owner),
-                declaredExtent.HasValue && !style.IntrinsicColumnHeightAllocation
+                declaredExtent.HasValue && !style.IntrinsicColumnHeightAllocation && !_columnPageBreakRegions.Contains(owner)
                     ? Math.Max(0.01D, declaredExtent.Value - precedingHeight) : null);
         }
         double remaining = ownerBands!.FirstHeight - precedingHeight;
@@ -66,7 +66,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         };
         double? declared = ResolveDeclaredColumnContentHeight(style);
         return new ColumnPageBands(this, context, count, sourceHeight, HtmlRenderStyleResolver.DescribeSource(owner),
-            declared.HasValue && !style.IntrinsicColumnHeightAllocation
+            declared.HasValue && !style.IntrinsicColumnHeightAllocation && !_columnPageBreakRegions.Contains(owner)
                 ? Math.Max(0.01D, declared.Value - precedingHeight) : null);
     }
 }

@@ -56,8 +56,6 @@ public static partial class WordPdfConverterExtensions {
         foreach (WordHeaderFooter? story in variants) {
             if (story == null) continue;
             hasParagraph |= !story.Node().HasChildren();
-            double minimumHeight = 0D;
-            double joinedLineHeight = double.PositiveInfinity;
             ordinaryStoriesSupported &= story.Node().Elements().All(element => element.IsW("p") ||
                 WordDocument.IsParagraphNeighborMarker(element) ||
                 element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element));
@@ -95,16 +93,6 @@ public static partial class WordPdfConverterExtensions {
                 WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
                 hasNumberedParagraph |= info?.MarkerVisible == true;
                 var style = CreateNativeParagraphStyle(paragraph);
-                // Admission needs a lower bound, not an independent layout
-                // estimate. Adjacent spacing collapses, and hidden marks may
-                // combine many source paragraphs into one line box. Ignore
-                // spacing and use the smallest line box in each such chain.
-                joinedLineHeight = Math.Min(joinedLineHeight,
-                    ((style.FontSize?.ToPoints()) ?? NativeHeaderFooterFontSize) * (style.LineHeight ?? 1.2D));
-                if (ShouldRenderNativeEmptyParagraphLineBox(paragraph)) {
-                    minimumHeight += joinedLineHeight;
-                    joinedLineHeight = double.PositiveInfinity;
-                }
                 if (info.HasValue) ApplyNativeInlineListIndent(paragraph, style);
                 // Keep the established bounded simple-story export for indents
                 // that cannot leave both paragraph-flow text frames positive.
@@ -113,11 +101,6 @@ public static partial class WordPdfConverterExtensions {
                 if (!LeavesNativeTextFrame(style, width) &&
                     (info?.MarkerVisible == true || GetNativeRuns(paragraph).Any(run => IsNativeRenderableTextRun(run, paragraph)))) return false;
             }
-            // Retain the bounded simple-story export for obviously oversized
-            // ordinary stories. Its expansion clamp preserves a usable body;
-            // bounded running flow cannot create continuation pages for them.
-            double distance = (isFooter ? checked((uint)(section.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())) : checked((uint)(section.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))) / 20D;
-            ordinaryStoriesSupported &= minimumHeight + distance < GetNativePageSize(section, options).Height.ToPoints();
         }
         return hasNumberedParagraph || (hasParagraph && ordinaryStoriesSupported);
     }
@@ -441,6 +424,7 @@ public static partial class WordPdfConverterExtensions {
         WordPdfMarkupView trackedChangeView = CurrentNativeTrackedChangeView;
         NativeReviewMarkup? reviewMarkup = CurrentNativeReviewMarkup;
         NativeStyleReferences? styleReferences = CurrentNativeStyleReferences;
+        NativeContentControlNames? controlNames = NativeContentControlNameState.Value;
         int tableDepth = story == null ? 0 : DeepestNativeTable(story.Node());
         return context => content => RunWithNativeTableStack(tableDepth, () => {
             // Running stories materialize while the PDF is written. Their source
@@ -453,6 +437,7 @@ public static partial class WordPdfConverterExtensions {
             using IDisposable reviewMarkupScope = UseNativeReviewMarkup(reviewMarkup);
             using IDisposable styleReferenceScope = UseNativeStyleReferences(styleReferences);
             using IDisposable runningContentScope = new NativeRunningContentRestore(context);
+            using IDisposable controlNameScope = UseNativeContentControlNames(controlNames);
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
@@ -586,7 +571,7 @@ public static partial class WordPdfConverterExtensions {
 
     private static List<WordParagraph> CollectNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext context) {
         var serialized = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
-        if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized, context)) return GetNativeRuns(paragraph);
+        if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized, context)) return GetNativeRuns(paragraph, includeInlineContentControls: true);
         var runs = new List<WordParagraph>(serialized.Count);
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");

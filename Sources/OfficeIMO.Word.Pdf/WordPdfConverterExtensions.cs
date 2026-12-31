@@ -53,7 +53,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Rendering reads each section's content many times; the body is split into sections once.
                 using IDisposable bodySections = document.UseBodySectionSnapshot();
                 using IDisposable styleReferences = UseNativeStyleReferences(NativeStyleReferences.Read(document, pageReferences, cancellationToken));
-                using IDisposable contentControlNames = UseNativeContentControlNameIndex();
+                using IDisposable contentControlNames = UseNativeContentControlNameIndex(operation.PdfOptions);
                 ReportNativeTrackedChanges(document, operation);
                 ReportNativeContentFidelity(document, operation);
                 using (WordComplexFieldRunVisibility.BeginConversionScope())
