@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderDocument RenderPaged(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
         _runningStringValues.Clear();
+        _rootFlowFragments.Clear();
         _currentPageRunningStringAssignments.Clear();
         _currentRunningStringPage = new HtmlCssRunningStringPageContext(_runningStringValues);
         string? currentPageName = blocks.Count > 0 ? blocks[0].PageName : null;
@@ -149,6 +150,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (block.Height - truncatableMargin <= ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y && !HasInternalForcedBreak(block)
                 && !HasOpenParallelPageBreaks(block)) {
                 AddTranslatedVisuals(visuals, block.Visuals, pageGeometry.Margins.Left, y, block);
+                _rootFlowFragments.Add(new RootFlowFragment(index, 0D, block.Height, pages.Count, y));
                 RecordRunningStringAssignments(block, 0D, block.Height, y);
                 y += block.Height;
             } else {
@@ -215,6 +217,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
                     }
                     if (consumesSource) RecordRunningStringAssignments(block, blockOffset, fragmentEnd, y);
+                    _rootFlowFragments.Add(new RootFlowFragment(index, consumedHeight + blockOffset, consumedHeight + fragmentEnd, pages.Count, y));
                     y += fragmentEnd - blockOffset;
                     blockOffset = fragmentEnd;
                     bool finishedTableFooter = false;
@@ -224,6 +227,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         }
                         y += trailingHeight;
                         if (blockOffset >= trailingGroup!.ContentEndsAt - 0.0001D) {
+                            AppendAnchorsBelowFooter(block, trailingGroup, fragmentVisuals, y);
+                            _rootFlowFragments.Add(new RootFlowFragment(index, consumedHeight + blockOffset, consumedHeight + trailingGroup.SourceEndsAt,
+                                pages.Count, y - trailingGroup.SourceEndsAt + blockOffset));
                             blockOffset = trailingGroup.SourceEndsAt;
                             finishedTableFooter = true;
                         }
@@ -338,6 +344,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CommitPage(pages, visuals, pageGeometry, currentPageName);
         }
         int flowPageCount = pages.Count;
+        PlacePositionedBoxes(pages, blocks);
         IReadOnlyList<HtmlRenderPage> finished = ProjectRelativePagedPaint(pages);
         finished = _options.FlowPlacement is { } placement
             ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);

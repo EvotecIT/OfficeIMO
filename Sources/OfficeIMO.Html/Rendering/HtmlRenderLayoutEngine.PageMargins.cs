@@ -181,7 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var geometry = new HtmlCssPageGeometry(page.Width, page.Height, page.Margins);
         if (MatchesCssViewport(block, geometry) && Math.Abs(block.Width - availableWidth) <= 0.0001D) return block;
 
-        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false, isUndivided: true);
         SetActivePageGeometry(geometry);
         HtmlRenderBoxStyle style = _styleResolver.Resolve(snapshot.Element, availableWidth, snapshot.ParentStyle);
         style.Position = "static";

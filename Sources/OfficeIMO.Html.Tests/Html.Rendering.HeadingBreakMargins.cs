@@ -194,7 +194,6 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("inline-block")]
     [InlineData("inline-flex")]
     [InlineData("inline-grid")]
-    [InlineData("positioned")]
     [InlineData("page-float")]
     [InlineData("footnote")]
     public void RendererKeepsCollapsedMarginsWhenPageControlUsesSourceFlowFallback(string context) {
@@ -208,7 +207,6 @@ public sealed partial class HtmlRenderingTests {
                 "inline-block" => "<span style='display:inline-block;width:200px'>" + content + "</span>",
                 "inline-flex" => "<span style='display:inline-flex;flex-direction:column;width:200px'><div>" + content + "</div></span>",
                 "inline-grid" => "<span style='display:inline-grid;width:200px'><div>" + content + "</div></span>",
-                "positioned" => "<div style='position:absolute;left:0;top:0;width:200px'>" + content + "</div>",
                 "page-float" => "<div style='float:top;float-reference:page;width:200px'>" + content + "</div>",
                 "footnote" => "<div style='float:footnote'>" + content + "</div>",
                 _ => "<table><tr><td>" + content + "</td></tr></table>"

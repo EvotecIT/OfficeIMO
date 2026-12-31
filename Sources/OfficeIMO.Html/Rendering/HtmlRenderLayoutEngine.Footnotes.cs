@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<HtmlInlineRun> callRuns = CreateFootnoteCallRuns(element, number, containingWidth, parentStyle);
         AssignLogicalTextOrders(callRuns);
         if (!_footnoteEntries.ContainsKey(element)) {
-            using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+            using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false, isUndivided: true);
             HtmlRenderBoxStyle noteStyle = style.Clone();
             noteStyle.FloatSide = "none";
             noteStyle.ClearSide = "none";
@@ -279,7 +279,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void RelayoutFootnoteEntry(HtmlFootnoteEntry entry, double pageContentWidth) {
         if (Math.Abs(entry.PageContentWidth - pageContentWidth) <= 0.0001D) return;
-        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false, isUndivided: true);
         HtmlRenderFlowBlock? markerBlock = null;
         double markerGutter = entry.SuppressMarker ? 0D : FootnoteMarkerGutter;
         if (!entry.SuppressMarker
