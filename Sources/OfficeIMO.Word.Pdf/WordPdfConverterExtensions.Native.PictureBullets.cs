@@ -7,23 +7,31 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>A bullet picture ready for PDF, with the size its proportions come from.</summary>
         private sealed record NativePictureBullet(byte[] Bytes, double Width, double Height);
 
-        /// <summary>Reads the bullet pictures the lists of a document show and reports those that can't be drawn.</summary>
-        private static Dictionary<int, NativePictureBullet> PrepareNativePictureBullets(WordDocument document,
-            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers, WordPdfExportOptions? options) {
-            var pictures = new Dictionary<int, NativePictureBullet>();
-            foreach (int id in WordDocumentTraversal.GetPictureBulletIds(markers.Values)) {
-                if (WordDocumentTraversal.ReadPictureBullet(document, id) is { } bytes &&
-                    TryPrepareNativePdfImageBytes(bytes, out byte[] prepared, out _, options?.CancellationToken ?? default) &&
-                    OfficeImageReader.TryIdentifyByContent(prepared, null, out OfficeImageInfo info) && info.Width > 0 && info.Height > 0)
-                    pictures[id] = new NativePictureBullet(prepared, info.Width, info.Height);
+        /// <summary>
+        /// The bullet pictures of a document, read when a marker that shows one is drawn. So a picture that can't be read
+        /// is only reported when the output has a text bullet in its place, in a note too.
+        /// </summary>
+        private sealed class NativePictureBullets(WordDocument document, WordPdfExportOptions? options) {
+            private readonly Dictionary<int, NativePictureBullet?> _pictures = new();
+            private readonly HashSet<int> _reported = new();
+
+            internal NativePictureBullet? Find(int id) {
+                if (!_pictures.TryGetValue(id, out NativePictureBullet? picture)) {
+                    if (WordDocumentTraversal.ReadPictureBullet(document, id) is { } bytes &&
+                        TryPrepareNativePdfImageBytes(bytes, out byte[] prepared, out _, options?.CancellationToken ?? default) &&
+                        OfficeImageReader.TryIdentifyByContent(prepared, null, out OfficeImageInfo info) && info.Width > 0 && info.Height > 0)
+                        picture = new NativePictureBullet(prepared, info.Width, info.Height);
+                    _pictures[id] = picture;
+                }
+                if (picture == null) ReportTextFallback(id);
+                return picture;
             }
-            if (options == null) return pictures;
-            foreach (int id in WordDocumentTraversal.GetPictureBulletIds(markers
-                .Where(pair => pair.Value.PictureBulletId is { } used && !pictures.ContainsKey(used) && IsNativeRenderedListStoryParagraph(document, pair.Key))
-                .Select(pair => pair.Value)))
-                AddNativeExportWarning(options, "native-picture-bullet-text-fallback", "list marker",
-                    "Picture bullet " + id.ToString(CultureInfo.InvariantCulture) + " could not be read and is represented by a text bullet in PDF output.");
-            return pictures;
+
+            internal void ReportTextFallback(int id) {
+                if (options != null && _reported.Add(id))
+                    AddNativeExportWarning(options, "native-picture-bullet-text-fallback", "list marker",
+                        "Picture bullet " + id.ToString(CultureInfo.InvariantCulture) + " could not be drawn and is represented by a text bullet in PDF output.");
+            }
         }
 
         /// <summary>
@@ -31,8 +39,8 @@ namespace OfficeIMO.Word.Pdf {
         /// the line when it is taller than the text; the font of the list level has no part in the line height.
         /// </summary>
         private static PdfCore.PdfTextRun ApplyNativePictureBullet(PdfCore.PdfTextRun marker, WordDocumentTraversal.ListInfo info, NativeFontMap? nativeFontMap) {
-            if (info.PictureBulletId is not { } id || nativeFontMap?.PictureBullets == null ||
-                !nativeFontMap.PictureBullets.TryGetValue(id, out NativePictureBullet? picture) || marker.FontSize is not { } fontSize) return marker;
+            if (info.PictureBulletId is not { } id || marker.FontSize is not { } fontSize ||
+                nativeFontMap?.PictureBullets?.Find(id) is not { } picture) return marker;
             (double width, double height) = WordDocumentTraversal.GetPictureBulletSize(fontSize.ToPoints(), picture.Width, picture.Height);
             PdfCore.PdfTextRun run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(picture.Bytes, OfficeLength.Points(width), OfficeLength.Points(height),
                 new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch, ScaleDownToFit = false, AltText = marker.Text }, OfficeLength.Points(marker.BaselineShift)) {

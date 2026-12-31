@@ -22,8 +22,8 @@ namespace OfficeIMO.Word.Pdf {
             public HashSet<OfficeXmlNode> DrawnEquations { get; } = new();
             /// <summary>The export's cancellation, which every equation observes while it is laid out.</summary>
             public System.Threading.CancellationToken CancellationToken { get; set; }
-            /// <summary>The pictures the document's lists show as bullets, by their identifier.</summary>
-            public IReadOnlyDictionary<int, NativePictureBullet>? PictureBullets { get; set; }
+            /// <summary>The pictures the document's lists show as bullets.</summary>
+            public NativePictureBullets? PictureBullets { get; set; }
 
             public NativeFontMap() : this(null) { }
 

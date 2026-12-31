@@ -26,11 +26,11 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The size in points Word draws a picture bullet at: two points lower than its text size but no lower than two points, in the proportions of
-        /// the picture itself. The size of the shape that holds the picture has no effect.
+        /// the picture itself, with a width that is never nothing. The size of the shape that holds the picture has no effect.
         /// </summary>
         internal static (double Width, double Height) GetPictureBulletSize(double fontSize, double pictureWidth, double pictureHeight) {
             double height = Math.Max(2D, fontSize - 2D);
-            return (height * pictureWidth / pictureHeight, height);
+            return (Math.Max(0.01D, height * pictureWidth / pictureHeight), height);
         }
     }
 }

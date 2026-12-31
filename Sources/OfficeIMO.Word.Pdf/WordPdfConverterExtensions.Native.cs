@@ -225,7 +225,7 @@ namespace OfficeIMO.Word.Pdf {
             using IDisposable listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, resolvedMarkers);
             Dictionary<WordParagraph, (int Level, string Marker)> listMarkers = resolvedMarkers.ToDictionary(
                 pair => pair.Key, pair => (pair.Value.Level, pair.Value.Marker), resolvedMarkers.Comparer);
-            nativeFontMap.PictureBullets = PrepareNativePictureBullets(document, resolvedMarkers, options);
+            nativeFontMap.PictureBullets = new NativePictureBullets(document, options);
             PdfCore.PdfDocument pdf = PdfCore.PdfDocument.CreateForImportedLayout(CreateNativeOptions(
                     document,
                     options,
@@ -426,49 +426,7 @@ namespace OfficeIMO.Word.Pdf {
             return pdf;
         }
 
-        private static bool IsNativeRenderedListStoryParagraph(WordDocument document, WordParagraph paragraph) {
-            OfficeXmlNode source = paragraph.Node();
-            if (IsNativeDescendantOf(source, document.BodyNode())) {
-                return true;
-            }
-
-            foreach (WordSection section in document.Sections) {
-                if (IsNativeDescendantOf(source, NativeStoryNode(section.ResolveDefaultHeader())) ||
-                    IsNativeDescendantOf(source, NativeStoryNode(section.ResolveDefaultFooter()))) {
-                    return true;
-                }
-
-                if (section.PageSetup.DifferentFirstPage &&
-                    (IsNativeDescendantOf(source, NativeStoryNode(section.ResolveFirstHeader())) ||
-                     IsNativeDescendantOf(source, NativeStoryNode(section.ResolveFirstFooter())))) {
-                    return true;
-                }
-
-                if (section.PageSetup.DifferentOddAndEvenPages &&
-                    (IsNativeDescendantOf(source, NativeStoryNode(section.ResolveEvenHeader())) ||
-                     IsNativeDescendantOf(source, NativeStoryNode(section.ResolveEvenFooter())))) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static OfficeXmlNode NativeStoryNode(WordHeaderFooter? story) => story?.Node() ?? default;
-
-        private static bool IsNativeDescendantOf(OfficeXmlNode element, OfficeXmlNode ancestor) {
-            if (ancestor.IsNone) {
-                return false;
-            }
-
-            for (OfficeXmlNode current = element.Parent; !current.IsNone; current = current.Parent) {
-                if (current == ancestor) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
 
         private static int GetNativePdfSectionGroupEnd(IReadOnlyList<WordSection> sections, int startIndex, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             int endIndex = startIndex + 1;

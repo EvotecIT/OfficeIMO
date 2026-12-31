@@ -2365,7 +2365,7 @@ namespace OfficeIMO.Word.Html {
                     numberIds.Pop();
                 }
 
-                string pictureBullet = pictureBullets.GetKey(paragraph, listInfo, ref embeddedImageBytes);
+                HtmlPictureBullets.SizedPicture? pictureBullet = pictureBullets.Find(paragraph, listInfo);
                 while (lists.Count < desiredListDepth) {
                     var listEl = CreateOutputElement(htmlDoc, listTag);
                     if (ordered) {
@@ -2386,7 +2386,7 @@ namespace OfficeIMO.Word.Html {
                     if (options.IncludeListDefinitions) {
                         ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions, options.AltChunkDepth > 0);
                     }
-                    pictureBullets.ApplyToList(listEl, pictureBullet, lists);
+                    pictureBullets.ApplyToList(listEl, pictureBullet, lists.Concat(items), ref embeddedImageBytes);
                     if (items.Count > 0) {
                         items.Peek().AppendChild(listEl);
                     } else {
@@ -2405,7 +2405,7 @@ namespace OfficeIMO.Word.Html {
                 } else {
                     ApplyManualHyphens(htmlDoc, li, paragraph);
                 }
-                pictureBullets.ApplyToItem(li, lists.Peek(), pictureBullet);
+                pictureBullets.ApplyToItem(li, lists.Peek(), pictureBullet, ref embeddedImageBytes);
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 if (InheritedAlignmentCss(li, paragraph, 0) is { } alignment) AddStyle(li, new List<string> { "text-align:" + alignment });

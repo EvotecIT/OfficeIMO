@@ -77,14 +77,111 @@ public sealed class WordPictureBulletExportTests {
         Assert.True(red > 500);
     }
 
-    private static WordDocument CreateList(out WordList list) {
-        var pixels = new byte[64 * 32 * 4];
+    [Fact]
+    public void AListBelowAnItemWithAPictureKeepsItsOwnBullets() {
+        using WordDocument document = CreateList(out WordList list);
+        list.AddListLevel(2, 'o', "Arial", null);
+        list.AddItem("Quay", 1);
+        list.AddItem("Harbour");
+        list.AddItem("Pier", 1);
+
+        string html = document.ToHtml();
+
+        // The picture is on the item, so the list below the item has to turn it off.
+        Assert.Matches("(?s)<li class=\"word-picture-bullet-1\">Harbour<ul[^>]*list-style-image:none", html);
+    }
+
+    [Fact]
+    public void HtmlImageLimitsCountThePicturesWritten() {
+        using WordDocument document = CreateList(out WordList list);
+        AddItem(list, "Small", 11D);
+        AddItem(list, "Large", 24D);
+        AddItem(list, "Small again", 11D);
+        document.AddParagraph("Between");
+        AddItem(list, "Small later", 11D);
+        string picture = Regex.Match(document.ToHtml(), "data:image/svg\\+xml;base64,([A-Za-z0-9+/=]+)").Groups[1].Value;
+        int bytes = Convert.FromBase64String(picture).Length;
+
+        // The limit has room for one picture: a page writes the small one once for all its items, a fragment on each list.
+        string page = document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = bytes, LossPolicy = OfficeLossPolicy.Report });
+        string fragment = document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = bytes, LossPolicy = OfficeLossPolicy.Report,
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
+
+        Assert.Equal(2, Regex.Matches(page, "<ul[^>]*word-picture-bullet-1").Count);
+        Assert.Single(Regex.Matches(page, "list-style-image:none").Cast<Match>());
+        Assert.Single(Regex.Matches(fragment, "list-style-image:url").Cast<Match>());
+    }
+
+    [Fact]
+    public void PdfDrawsABulletPictureUsedOnlyInANote() {
+        using WordDocument document = CreateList(out WordList list);
+        AttachToList(document.AddParagraph("Body").AddFootnote("Note").Paragraphs!.Last(), list);
+
+        byte[] pdf = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
+
+        Assert.Single(PdfImageExtractor.ExtractImagePlacements(pdf));
+    }
+
+    [Fact]
+    public void AVeryThinBulletPictureDoesNotStopTheExport() {
+        using WordDocument document = CreateList(out WordList list, width: 1, height: 200_000);
+        list.AddItem("Harbour");
+
+        Assert.Single(PdfImageExtractor.ExtractImagePlacements(document.ToPdf().ToBytes()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHeaderDrawsTheBulletPictureOrReportsItsText(bool nestedTextBoxes) {
+        using WordDocument document = CreateList(out WordList list);
+        AttachToList(document.PageSetup.Header.AddParagraph("Harbour"), list);
+        // Nested text boxes keep the header on the path that writes text only.
+        if (nestedTextBoxes)
+            document.PageSetup.Header.AddParagraph().AddTextBox("Outer", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square })
+                .Paragraphs[0].AddTextBox("Inner", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+        document.AddParagraph("Body");
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        byte[] pdf = result.ToBytes();
+
+        Assert.Equal(nestedTextBoxes ? 0 : 1, PdfImageExtractor.ExtractImagePlacements(pdf).Count);
+        Assert.Equal(nestedTextBoxes, result.Warnings.Any(warning => warning.Code == "native-picture-bullet-text-fallback"));
+    }
+
+    [Fact]
+    public void HtmlShowsAMetafileBulletPictureAsSvg() {
+        // A complete EMF of 20 by 20 units with one rectangle.
+        var words = new int[33];
+        words[0] = 1; words[1] = 88; words[4] = 20; words[5] = 20; words[8] = 530; words[9] = 530;
+        words[10] = 0x464D4520; words[11] = 0x00010000; words[12] = words.Length * 4; words[13] = 3; words[14] = 1;
+        words[18] = 1000; words[19] = 1000; words[20] = 265; words[21] = 265;
+        words[22] = 43; words[23] = 24; words[26] = 20; words[27] = 20;
+        words[28] = 14; words[29] = 20; words[32] = 20;
+        var emf = new byte[words.Length * 4];
+        Buffer.BlockCopy(words, 0, emf, 0, emf.Length);
+        using WordDocument document = WordDocument.Create();
+        using var picture = new MemoryStream(emf);
+        document.AddPictureBulletList(picture).AddItem("Harbour");
+
+        var html = document.ConvertToHtmlWithEvidence();
+
+        Assert.DoesNotContain(html.Report.Diagnostics, diagnostic => diagnostic.Code == "picture-bullet-text-fallback");
+        Assert.Contains("list-style-image:url", html.Value, StringComparison.Ordinal);
+    }
+
+    private static void AttachToList(WordParagraph item, WordList list) =>
+        item.Edit(paragraph => (paragraph.ParagraphProperties ??= new ParagraphProperties()).NumberingProperties = new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+
+    private static WordDocument CreateList(out WordList list, int width = 64, int height = 32) {
+        var pixels = new byte[width * height * 4];
         for (int offset = 0; offset < pixels.Length; offset += 4) {
             pixels[offset] = 224;
             pixels[offset + 3] = 255;
         }
         WordDocument document = WordDocument.Create();
-        using var picture = new MemoryStream(OfficeRasterImage.FromOwnedRgba32(64, 32, pixels).ToBytes(OfficeImageExportFormat.Png));
+        using var picture = new MemoryStream(OfficeRasterImage.FromOwnedRgba32(width, height, pixels).ToBytes(OfficeImageExportFormat.Png));
         list = document.AddPictureBulletList(picture);
         return document;
     }
