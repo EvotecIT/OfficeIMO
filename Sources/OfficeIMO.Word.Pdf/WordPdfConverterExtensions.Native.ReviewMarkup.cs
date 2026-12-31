@@ -519,7 +519,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             private bool PaintsInlinePicture(WordDocument document, OfficeXmlNode run) =>
-                run.Elements().Any(child => child.IsW("drawing") && child.Child(WordXml.Wp, "inline").Exists ||
+                run.Elements().Any(child => child.IsW("drawing") && GetNativeInlinePictureFrame(child).Exists ||
                     (child.IsW("pict") || child.IsW("object")) && child.Elements().Any(IsNativeInlineVmlPicture)) &&
                 !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run) &&
                 !ContainsEquation(document, run.Ancestor(WordXml.W, "p")) &&

@@ -73,7 +73,7 @@ internal static partial class PdfWriter {
         private PictureAnchorPlacement ResolvePictureAnchor(PdfCanvasAnchoredImageItem item, double lineTop, double spaceAbove) {
             PdfAnchoredImagePosition position = item.Position;
             (double left, double down, double width, double height) = GetAnchoredItemBox(item);
-            double x = left + position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
+            double x = left + position.X + (position.MarginX ? GetHorizontalAnchorShift(position.AuthoredLeftMargin, position.Column) : 0D);
             double marginShift = GetVerticalMarginShift(position.VerticalMargins);
             double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y - marginShift;
             top -= down;
@@ -87,7 +87,7 @@ internal static partial class PdfWriter {
             // of the page, and between the sides of the page. One too tall for that starts at the top.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
                 bool wholePage = currentOpts.UsesWord2010PictureLayout;
-                double raised = Math.Max(top, height + (wholePage ? 0D : currentOpts.MarginBottom.ToPoints()));
+                double raised = Math.Max(top, height + (wholePage ? 0D : PictureAreaBottom));
                 // Later layouts raise it no further than the end of the line it is anchored to.
                 top = pictureLineHeights.TryGetValue(key, out double lineHeight) ? Math.Min(raised, Math.Max(top, lineTop - lineHeight)) : raised;
                 top = Math.Min(top, currentOpts.PageHeight.ToPoints() - (wholePage ? 0D : currentOpts.MarginTop.ToPoints()));
@@ -95,6 +95,22 @@ internal static partial class PdfWriter {
             }
             return new PictureAnchorPlacement(key, PicturePage,
                 pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion) { MarginShift = marginShift };
+        }
+
+        /// <summary>The text column in use, which without columns lies between the page's margins.</summary>
+        private (double Left, double Width) GetTextColumn() {
+            if (columnBalanceMeasurementScope is { } measured) return (GetColumnLeft(measured, 0), measured.Widths[0]);
+            PdfCreateOptions column = isRunningContent ? PageAnchorOptions : activeColumnFlow?.FrameOptions ?? PageAnchorOptions;
+            double left = column.MarginLeft.ToPoints();
+            return (left, column.PageWidth.ToPoints() - left - column.MarginRight.ToPoints());
+        }
+
+        /// <summary>How far a drawing placed from the left margin or its column moves from where that was expected.</summary>
+        private double GetHorizontalAnchorShift(double authoredLeft, PdfTextColumnAnchor? anchor) {
+            if (paragraphCanvasLeft is { } cell) return cell - authoredLeft;
+            if (anchor == null) return PageAnchorOptions.MarginLeft.ToPoints() - authoredLeft;
+            (double left, double width) = GetTextColumn();
+            return left - authoredLeft + anchor.WidthShare * (width - anchor.AuthoredWidth);
         }
 
         /// <summary>
@@ -122,8 +138,7 @@ internal static partial class PdfWriter {
                 .Select(table => new TextExclusionBounds(table.Left, table.Right, table.Top, table.Bottom, PdfImageTextWrapKind.Square))
                 .Concat(pictureAnchors.Observed.Values.Where(picture => picture.Page == PicturePage && IsOwnStory(picture)).Select(GetPictureTextExclusion)).ToArray();
             if (placed.Length == 0) return 0D;
-            double left = PageAnchorOptions.MarginLeft.ToPoints();
-            double width = PageAnchorOptions.PageWidth.ToPoints() - left - PageAnchorOptions.MarginRight.ToPoints();
+            (double left, double width) = GetTextColumn();
             RichTextRowFrame row = ResolveTextRowFrame(left, width, top, currentOpts.DefaultFontSize.ToPoints(), Math.Min(MinimumTextGapWidth, width), placed);
             return row.Intervals[0].X - left;
         }
@@ -139,11 +154,26 @@ internal static partial class PdfWriter {
             if (!fittedContentBoxes.TryGetValue(content, out (double Left, double Down, double Width, double Height) box)) {
                 PdfCanvasFlowItem fitted = FitUnwrappedWidth(content);
                 box = MeasureCanvasFlow(fitted, currentOpts.DefaultFontSize.ToPoints()) is { } measured
-                    ? (fitted.ClipX, fitted.FitOffset(measured), fitted.ClipWidth, fitted.FitHeight(measured))
+                    ? fitted.GrowingFrameTurn != 0D ? GetTurnedBox(item, content, fitted, measured)
+                    : (fitted.ClipX, fitted.FitOffset(measured), fitted.ClipWidth, fitted.FitHeight(measured))
                     : (fitted.ClipX, 0D, fitted.ClipWidth, item.Height);
                 fittedContentBoxes.Add(content, box);
             }
             return box;
+        }
+
+        /// <summary>
+        /// The place that a turned box takes on the page once it has grown, from the corner of the place its stored size takes.
+        /// Its stored center, about which it turns, is the center of that place.
+        /// </summary>
+        private static (double Left, double Down, double Width, double Height) GetTurnedBox(PdfCanvasAnchoredImageItem item,
+            PdfCanvasFlowItem stored, PdfCanvasFlowItem fitted, double contentHeight) {
+            double height = Math.Max(fitted.StoredFrameHeight, fitted.FitHeight(contentHeight));
+            (double moveX, double moveY) = fitted.TurnedGrowthMove(contentHeight);
+            OfficePoint center = OfficeTransform.RotateDegrees(fitted.GrowingFrameTurn, 0D, 0D).TransformPoint(new OfficePoint(
+                fitted.ClipX + moveX + fitted.ClipWidth / 2D - stored.ClipX - stored.ClipWidth / 2D, moveY + (height - fitted.StoredFrameHeight) / 2D));
+            (double across, double down) = fitted.LiesOnSide ? (height, fitted.ClipWidth) : (fitted.ClipWidth, height);
+            return ((item.Width - across) / 2D + center.X, (item.Height - down) / 2D + center.Y, across, down);
         }
 
         private static bool HasParagraphPictures(PdfParagraphStyle? style) =>
@@ -212,9 +242,7 @@ internal static partial class PdfWriter {
             double indent, Func<RichTextInterval, double> placeBeside) {
             if (rowHeight <= 0D || !HasPictureExclusions) return left;
             // A narrow table can have a frame of its own; the room beside a picture is the column's.
-            PdfCreateOptions column = activeColumnFlow?.FrameOptions ?? PageAnchorOptions;
-            double columnLeft = column.MarginLeft.ToPoints();
-            double columnWidth = column.PageWidth.ToPoints() - columnLeft - column.MarginRight.ToPoints();
+            (double columnLeft, double columnWidth) = GetTextColumn();
             double needed = Math.Min(tableWidth + indent, columnWidth);
             RichTextRowFrame row = ResolveTextRowFrame(columnLeft, columnWidth, y, rowHeight, needed,
                 GetCurrentPictureTextExclusions().Select(picture => picture with { Wrap = null }).ToArray());

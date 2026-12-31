@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 /// <summary>
-/// Whole-document text extraction reads longer documents on several threads. The result must not depend on that:
+/// Whole-document text extraction and logical reads take longer documents on several threads. The result must not depend on that:
 /// the same text, and the same failure, as reading every page on the calling thread.
 /// </summary>
 public class PdfParallelTextExtractionTests {
@@ -38,6 +38,53 @@ public class PdfParallelTextExtractionTests {
             OfficeLimitExceededException parallel = Assert.Throws<OfficeLimitExceededException>(() => Extract(pdf, 4, limits));
             Assert.Equal(sequential.LimitName, parallel.LimitName);
             Assert.Equal(sequential.Message, parallel.Message);
+        }
+    }
+
+    [Theory]
+    [InlineData(PdfReadProfile.Fast)]
+    [InlineData(PdfReadProfile.Structured)]
+    public void ParallelReadReturnsTheSequentialPagesAndTheFirstFailure(PdfReadProfile profile) {
+        byte[] pdf = BuildPdf(24, static page => string.Empty);
+        string[] sequential = Describe(pdf, 1);
+
+        Assert.Equal(24, sequential.Length);
+        Assert.Contains("Page 24 body", sequential[23], StringComparison.Ordinal);
+        for (int run = 0; run < 5; run++) Assert.Equal(sequential, Describe(pdf, 4));
+
+        var limits = new PdfReadLimits { MaxContentOperations = 400, MaxGraphicsStateDepth = 32 };
+        byte[] failing = BuildPdf(12, page => page switch {
+            6 => string.Concat(Enumerable.Repeat("0 0 m ", 500)),
+            9 => string.Concat(Enumerable.Repeat("q ", 40)) + string.Concat(Enumerable.Repeat("Q ", 40)),
+            _ => string.Empty
+        });
+        string message = Assert.Throws<OfficeLimitExceededException>(() => Describe(failing, 1, limits)).Message;
+        for (int run = 0; run < 5; run++) Assert.Equal(message, Assert.Throws<OfficeLimitExceededException>(() => Describe(failing, 4, limits)).Message);
+
+        string[] Describe(byte[] source, int maxDegreeOfParallelism, PdfReadLimits? readLimits = null) {
+            using PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = readLimits ?? new PdfReadLimits() });
+            return document.Read(new PdfLoadOptions { Profile = profile, MaxDegreeOfParallelism = maxDegreeOfParallelism, Limits = readLimits ?? new PdfReadLimits() })
+                .Pages.Select(static page => page.PageNumber.ToString(CultureInfo.InvariantCulture) + ": " + string.Join("|", page.TextBlocks.Select(static block =>
+                    FormattableString.Invariant($"{block.Text} {block.XStart:R} {block.BaselineY:R} {block.FontSize:R}")))).ToArray();
+        }
+    }
+
+    [Fact]
+    public void ACallersStageSeesThePagesInOrderOnTheCallingThread() {
+        var stage = new RecordingStage();
+        using PdfDocument document = PdfDocument.Load(BuildPdf(12, static _ => string.Empty));
+
+        document.Read(new PdfLoadOptions { MaxDegreeOfParallelism = 4, Pipeline = new PdfUnderstandingPipelineOptions { ReadingOrder = stage } });
+
+        Assert.Equal(Enumerable.Range(1, 12).Select(static page => (page, Environment.CurrentManagedThreadId)), stage.Calls);
+    }
+
+    private sealed class RecordingStage : IPdfReadingOrderStage {
+        internal List<(int Page, int Thread)> Calls { get; } = new();
+
+        public IReadOnlyList<PdfUnderstandingRegion> Order(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingRegion> regions) {
+            lock (Calls) Calls.Add((context.PageNumber, Environment.CurrentManagedThreadId));
+            return regions;
         }
     }
 

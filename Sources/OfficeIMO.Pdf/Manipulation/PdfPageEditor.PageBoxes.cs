@@ -47,9 +47,8 @@ internal static partial class PdfPageEditor {
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
         string normalizedBoxName = NormalizePageBoxName(boxName);
         ValidatePageBoxCoordinates(left, bottom, right, top);
-        PdfMutationPlan plan = PdfMutationPlanner.Require(pdf, PdfMutationOperation.ModifyPageAttributes, readOptions, cancellationToken: cancellationToken);
-
-        var document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        readOptions = PdfLoadOptions.Resolve(readOptions);
+        (PdfMutationPlan plan, PdfReadDocument document) = PdfMutationPlanner.RequireDocument(pdf, PdfMutationOperation.ModifyPageAttributes, readOptions, cancellationToken);
         var selectedPages = pageNumbers.Length == 0
             ? Enumerable.Range(1, document.Pages.Count).ToArray()
             : pageNumbers;
@@ -77,9 +76,9 @@ internal static partial class PdfPageEditor {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(proposals, nameof(proposals));
         cancellationToken.ThrowIfCancellationRequested();
-        PdfMutationPlan plan = PdfMutationPlanner.Require(
-            pdf, PdfMutationOperation.ModifyPageAttributes, readOptions, cancellationToken: cancellationToken);
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        readOptions = PdfLoadOptions.Resolve(readOptions);
+        (PdfMutationPlan plan, PdfReadDocument document) = PdfMutationPlanner.RequireDocument(
+            pdf, PdfMutationOperation.ModifyPageAttributes, readOptions, cancellationToken);
         var overrides = new Dictionary<int, Dictionary<string, PdfObject>>();
         foreach (PdfProductionFixupProposal proposal in proposals) {
             cancellationToken.ThrowIfCancellationRequested();

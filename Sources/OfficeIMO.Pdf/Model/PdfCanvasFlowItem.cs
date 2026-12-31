@@ -57,6 +57,19 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double FitOffset(double contentHeight) =>
         GrowingFrameTurn == 0D ? (StoredFrameHeight - FitHeight(contentHeight)) * HeightAnchor : 0D;
 
+    /// <summary>How far a turned frame moves, in the coordinates of the canvas that turns it, to grow from its stored place.</summary>
+    internal (double X, double Y) TurnedGrowthMove(double contentHeight) {
+        // The center of the grown frame is half the growth lower or, for a frame that lies on its side, further right.
+        // The move is that offset turned back, less the offset that the growth itself gives the center.
+        double offset = Math.Max(0D, FitHeight(contentHeight) - StoredFrameHeight) / 2D;
+        double angle = GrowingFrameTurn * Math.PI / 180D;
+        return LiesOnSide ? (offset * Math.Cos(angle), offset * (-Math.Sin(angle) - 1D))
+            : (offset * Math.Sin(angle), offset * (Math.Cos(angle) - 1D));
+    }
+
+    /// <summary>Whether the turn lays the frame nearer to its side than upright.</summary>
+    internal bool LiesOnSide => Math.Abs(GrowingFrameTurn % 180D) is >= 45D and < 135D;
+
     /// <summary>
     /// The share of the content rectangle's free height placed above the content: 0 keeps it at the top,
     /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle starts at

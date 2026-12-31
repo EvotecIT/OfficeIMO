@@ -214,18 +214,22 @@ public sealed partial class OfficeImageMetadata {
         metadata.ValidateResolution();
         if (info.Format != OfficeImageFormat.Jpeg && info.Format != OfficeImageFormat.Png && info.Format != OfficeImageFormat.Webp && info.Format != OfficeImageFormat.Tiff && info.Format != OfficeImageFormat.Bmp && info.Format != OfficeImageFormat.Gif) throw new NotSupportedException("The image container does not support lossless replacement of these profile families.");
         if (metadata._icc != null && !OfficeIccProfileValidator.TryValidate(metadata._icc, 0, metadata._icc.Length, cancellationToken)) throw new FormatException("The ICC profile is malformed.");
-        byte[] result = info.Format switch {
+        byte[] result;
+        try { result = Rewrite(0); }
+        catch (OfficeMetadataRewriteStream.CopyTooLargeException exception) when (info.Format is OfficeImageFormat.Png or OfficeImageFormat.Tiff) { result = Rewrite(exception.ExactLength); }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!OfficeRasterGuards.IsEncodedPayloadWithinLimits(result.Length)) throw new FormatException("Edited image exceeds the encoded-size limit.");
+        return result;
+
+        byte[] Rewrite(int exactLength) => info.Format switch {
             OfficeImageFormat.Jpeg => RewriteJpeg(encodedBytes, metadata, cancellationToken, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _, additionallyRetainedBytes, writeDensity),
-            OfficeImageFormat.Png => RewritePng(encodedBytes, metadata, cancellationToken, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _, additionallyRetainedBytes, writeDensity),
+            OfficeImageFormat.Png => RewritePng(encodedBytes, metadata, cancellationToken, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _, additionallyRetainedBytes, writeDensity, exactLength),
             OfficeImageFormat.Webp => RewriteWebp(encodedBytes, metadata, cancellationToken, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _, additionallyRetainedBytes),
-            OfficeImageFormat.Tiff => RewriteTiff(encodedBytes, metadata, cancellationToken, preserveDensity: writeDensity, additionallyRetainedBytes: additionallyRetainedBytes),
+            OfficeImageFormat.Tiff => RewriteTiff(encodedBytes, metadata, cancellationToken, preserveDensity: writeDensity, additionallyRetainedBytes: additionallyRetainedBytes, exactLength: exactLength),
             OfficeImageFormat.Bmp => RewriteBmp(encodedBytes, metadata, OfficeImageMetadataProfileKinds.All, cancellationToken, out _, additionallyRetainedBytes, writeDensity),
             OfficeImageFormat.Gif => RewriteGif(encodedBytes, metadata, OfficeImageMetadataProfileKinds.All, cancellationToken, out _, additionallyRetainedBytes, writeDensity),
             _ => throw new NotSupportedException("The image container does not support lossless replacement of these profile families.")
         };
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!OfficeRasterGuards.IsEncodedPayloadWithinLimits(result.Length)) throw new FormatException("Edited image exceeds the encoded-size limit.");
-        return result;
     }
     private void ValidateResolution() {
         if (HorizontalResolution <= 0 || VerticalResolution <= 0 || double.IsNaN(HorizontalResolution) || double.IsNaN(VerticalResolution) || double.IsInfinity(HorizontalResolution) || double.IsInfinity(VerticalResolution) || ResolutionUnits < OfficeImageResolutionUnit.AspectRatio || ResolutionUnits > OfficeImageResolutionUnit.PixelsPerMeter) throw new ArgumentOutOfRangeException(nameof(HorizontalResolution), "Image resolution must be finite, positive, and use a defined unit.");
