@@ -505,14 +505,18 @@ public partial class Word {
         Assert.Contains("Native header/footer repeating-section body", text);
     }
 
-    [Fact]
-    public void SaveAsPdf_OfficeIMOEngine_Maps_HeaderFooter_FormControls_To_Static_Text() {
+    // Headers and footers are outside the content of a tagged file, where a field is not allowed. The values stand there as text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_OfficeIMOEngine_Maps_HeaderFooter_FormControls_To_One_Field_On_Every_Page(bool tagged) {
         OfficeIMO.Pdf.PdfConversionReport conversionReport;
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeHeaderFooterFormControls.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeHeaderFooterFormControls.pdf");
         var options = new WordPdfExportOptions {
             IncludePageNumbers = false
         };
+        if (tagged) options.PdfOptions.TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers;
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
@@ -526,7 +530,8 @@ public partial class Word {
             footerTable.Rows[0].Cells[2].Paragraphs[0].Text = "Native footer status: ";
             footerTable.Rows[0].Cells[2].Paragraphs[0].AddComboBox(new[] { "Red", "Blue" }, "Footer Status", "FooterStatus", defaultValue: "Blue");
 
-            document.AddParagraph("Native header/footer form-control body");
+            document.AddParagraph("Native header/footer form-control body").AddBreak(WordBreakType.Page);
+            document.AddParagraph("Second page");
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
@@ -534,19 +539,19 @@ public partial class Word {
         Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-header-footer-content-control-unsupported");
 
         byte[] bytes = File.ReadAllBytes(pdfPath);
-        Assert.Empty(PdfCore.PdfInspector.Inspect(bytes).FormFields);
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
+        if (tagged) Assert.Empty(info.FormFields);
+        else Assert.Equal(new[] { "FooterRegion=North", "FooterStatus=Blue", "HeaderApproval=Yes", "HeaderDue=2026-05-31" },
+            info.FormFields.Select(field => field.Name + "=" + field.Value).OrderBy(field => field, StringComparer.Ordinal));
+        Assert.All(info.FormFields, field => Assert.Equal(new int?[] { 1, 2 }, field.Widgets.Select(widget => widget.PageNumber)));
 
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
-        string text = pdf.GetPage(1).Text;
+        string text = pdf.GetPage(2).Text;
         Assert.Contains("Native header approval:", text);
-        Assert.Contains("[x]", text);
-        Assert.Contains("Native header due:", text);
-        Assert.Contains("2026-05-31", text);
-        Assert.Contains("Native footer region:", text);
-        Assert.Contains("North", text);
-        Assert.Contains("Native footer status:", text);
-        Assert.Contains("Blue", text);
-        Assert.Contains("Native header/footer form-control body", text);
+        Assert.DoesNotContain("[x]", text);
+        if (tagged) Assert.Contains("2026-05-31", text);
+        Assert.Contains("Native footer status:" + (tagged ? " Blue" : null), text);
+        Assert.Contains("Second page", text);
     }
 
     private static Paragraph CreateNativeHeaderFooterTextPathParagraph(string text) {

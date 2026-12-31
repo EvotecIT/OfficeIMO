@@ -601,6 +601,7 @@ internal static partial class PdfWriter {
         var optionalContentGroupIds = new Dictionary<PdfLayerDefinition, int>();
         var positionedRadioPlans = new Dictionary<string, PositionedRadioButtonSerializationPlan>(StringComparer.Ordinal);
         var inlineFormPlans = new Dictionary<PdfInlineFormField, InlineFormSerializationPlan>(new InlineFormIdentityComparer());
+        HashSet<PdfInlineFormField> repeatedCheckBoxes = FindRepeatedInlineCheckBoxes(layout.Pages.SelectMany(page => page.FormFields));
         foreach (PdfLayerDefinition definition in layerDefinitions) {
             optionalContentGroupIds[definition] = AddObject(objects, PdfOptionalContentDictionaryBuilder.BuildGroup(definition));
         }
@@ -1248,7 +1249,7 @@ internal static partial class PdfWriter {
             if (page.FormFields.Count > 0) {
                 foreach (var field in page.FormFields) {
                     string formField;
-                    InlineFormSerializationPlan? inlineFormPlan = GetInlineFormSerializationPlan(field, inlineFormPlans, objects, formFieldIds);
+                    InlineFormSerializationPlan? inlineFormPlan = GetInlineFormSerializationPlan(field, inlineFormPlans, repeatedCheckBoxes, objects, formFieldIds);
                     double appearanceWidth = field.AppearanceWidth;
                     double appearanceHeight = field.AppearanceHeight;
                     if (field.Kind == FormFieldAnnotationKind.RadioButtonGroup) {
@@ -1371,7 +1372,7 @@ internal static partial class PdfWriter {
                             : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedAppearanceBytes.Length, field.WidgetRotation);
                         int checkedAppearanceId = AddStreamObject(objects, checkedAppearanceDictionary, checkedAppearanceBytes);
 
-                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, field.ExportValue);
+                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, field.ExportValue, inlineFormPlan?.ParentFieldId);
                     } else if (field.Kind == FormFieldAnnotationKind.Choice) {
                         string appearanceContent;
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;

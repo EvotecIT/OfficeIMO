@@ -39,6 +39,10 @@ internal static partial class PdfWriter {
 
         private void RenderTableFlowBlock(TableBlock tb, IPdfBlock? nextBlock, System.Collections.Generic.IList<IPdfBlock> blockList, int blockIndex, bool skipInitialHeaderRows = false, int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true, bool restoreVerticalFlow = true, PdfTableStyle? preparedPairedStyle = null, StringBuilder? deferredPairedBorders = null) {
             PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.GetLayoutStyle(currentOpts));
+            if (cutsRunningStory && style.KeepTogether) {
+                style = style.Clone();
+                style.KeepTogether = false;
+            }
             if (HasContainedCellBlocks(tb)) {
                 ThrowIfTablePageSummaryUnsupported(style, "tables with block content in cells");
                 if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
@@ -1160,7 +1164,8 @@ internal static partial class PdfWriter {
                 double requiredRowHeight = GetTableRowFixedHeight(style, rowIndex) ?? GetTableRowMinHeight(style, rowIndex);
                 MovePastShortTableFrames(() => requiredRowHeight,
                     preserve => NewTablePage(rowIndex, preserveEmptyPage: preserve, admitRunningFrame: false));
-                if (style.FitRowsToPage && (requiredRowHeight > maxContentHeight + 0.001D ||
+                // In a header or footer that is cut, a row below others is clipped instead.
+                if (style.FitRowsToPage && !(cutsRunningStory && tableFrameHasBodyContent) && (requiredRowHeight > maxContentHeight + 0.001D ||
                     !GetTableRowAllowBreakAcrossPages(style, rowIndex) && rowHeights[rowIndex] > maxContentHeight + 0.001D)) {
                     // A later page can have more room, where the frame around the table takes less of it.
                     if (tableFrameHasBodyContent) NewTablePage(rowIndex, requireWholeRow: true);

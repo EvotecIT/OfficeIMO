@@ -72,7 +72,10 @@ public static partial class WordPdfConverterExtensions {
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, out IReadOnlyList<PdfCore.PdfTextRun> result) {
             result = Array.Empty<PdfCore.PdfTextRun>();
             OfficeXmlNode control = GetNativeAncestorSdtRuns(run.RunNode()).FirstOrDefault(CanProjectNativeInlineContentControl);
-            if (control.IsNone || nativeDefaults.RunningContentContext != null) return false;
+            if (control.IsNone) return false;
+            Dictionary<OfficeXmlNode, PdfCore.PdfInlineFormField>? runningFields = nativeDefaults.RunningContentContext == null ? null
+                : NativeContentControlNameState.Value?.RunningFields;
+            if (nativeDefaults.RunningContentContext != null && runningFields == null) return false;
             OfficeXmlNode sdtRun = control;
             if (!_staticBackgroundControls.TryGetValue(control, out bool staticBackground)) {
                 // PDF widgets paint above page text. A run background belongs
@@ -103,9 +106,12 @@ public static partial class WordPdfConverterExtensions {
                 PdfCore.PdfTextRun? cachedAppearance = box == null ? null : measured;
                 PdfCore.PdfTextRun? otherAppearance = CreateCheckBoxStateAppearance(control, !isChecked, run,
                     tableStyleDefaults, nativeDefaults, fontMap);
-                var checkBoxField = CreateField(control, size, style.Color,
-                    isChecked ? cachedAppearance : otherAppearance,
-                    isChecked ? otherAppearance : cachedAppearance);
+                if (runningFields == null || !runningFields.TryGetValue(control, out PdfCore.PdfInlineFormField? checkBoxField)) {
+                    checkBoxField = CreateField(control, size, style.Color,
+                        isChecked ? cachedAppearance : otherAppearance,
+                        isChecked ? otherAppearance : cachedAppearance);
+                    runningFields?.Add(control, checkBoxField);
+                }
                 _fields.Add(control, checkBoxField);
                 if (cachedAppearance == null) fontMap?.ReportCheckBoxAppearanceFallback(checkBoxField.Field.Name, isChecked);
                 if (otherAppearance == null) fontMap?.ReportCheckBoxAppearanceFallback(checkBoxField.Field.Name, !isChecked);
@@ -119,7 +125,10 @@ public static partial class WordPdfConverterExtensions {
             }
 
             if (!_fields.TryGetValue(control, out PdfCore.PdfInlineFormField? field)) {
-                field = CreateField(control, size, style.Color);
+                if (runningFields == null || !runningFields.TryGetValue(control, out field)) {
+                    field = CreateField(control, size, style.Color);
+                    runningFields?.Add(control, field);
+                }
                 _fields.Add(control, field);
             }
 

@@ -154,4 +154,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(plain.Number, plain.Text, tolerance: 0.1D);
         Assert.Equal(plain, Footer(true));
     }
+
+    // The control stores a day but no text for it, and the page number is worked out for each page.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_HeaderDateWithoutTextStandsBesideThePageNumber(bool tagged) {
+        using WordDocument document = Load(Line(Exact20, "BODY"), "<w:p><w:r><w:t xml:space=\"preserve\">Due </w:t></w:r><w:sdt><w:sdtPr><w:tag w:val=\"Due\"/>" +
+            "<w:date w:fullDate=\"2026-05-31T00:00:00Z\"><w:dateFormat w:val=\"yyyy-MM-dd\"/></w:date></w:sdtPr><w:sdtContent><w:r><w:t/></w:r></w:sdtContent></w:sdt>" +
+            "<w:r><w:t xml:space=\"preserve\"> page </w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>");
+        var options = new WordPdfExportOptions { IncludePageNumbers = false };
+        if (tagged) options.PdfOptions.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
+        byte[] bytes = document.ToPdf(options).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        Assert.Equal(tagged ? Array.Empty<string>() : new[] { "Due=2026-05-31" }, PdfInspector.Inspect(bytes).FormFields.Select(field => field.Name + "=" + field.Value));
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(tagged ? "Due 2026-05-31 page 1" : "Due page 1", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text).TakeWhile(word => word != "BODY")));
+    }
 }

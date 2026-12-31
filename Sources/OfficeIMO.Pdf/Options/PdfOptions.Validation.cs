@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
-    internal void Validate(bool allowDerivedHorizontalOverflow = false) {
+    internal void Validate(bool allowDerivedOverflow = false) {
         ValidateEmbeddedFileLimits();
         if (PageWidth.ToPoints() <= 0 || double.IsNaN(PageWidth.ToPoints()) || double.IsInfinity(PageWidth.ToPoints())) {
             throw new System.ArgumentException("PDF page width must be a positive finite value.");
@@ -11,11 +11,11 @@ public sealed partial class PdfCreateOptions {
             throw new System.ArgumentException("PDF page height must be a positive finite value.");
         }
 
-        if ((!allowDerivedHorizontalOverflow && MarginLeft.ToPoints() < 0) || double.IsNaN(MarginLeft.ToPoints()) || double.IsInfinity(MarginLeft.ToPoints())) {
+        if ((!allowDerivedOverflow && MarginLeft.ToPoints() < 0) || double.IsNaN(MarginLeft.ToPoints()) || double.IsInfinity(MarginLeft.ToPoints())) {
             throw new System.ArgumentException("PDF left margin must be a non-negative finite value.");
         }
 
-        if ((!allowDerivedHorizontalOverflow && MarginRight.ToPoints() < 0) || double.IsNaN(MarginRight.ToPoints()) || double.IsInfinity(MarginRight.ToPoints())) {
+        if ((!allowDerivedOverflow && MarginRight.ToPoints() < 0) || double.IsNaN(MarginRight.ToPoints()) || double.IsInfinity(MarginRight.ToPoints())) {
             throw new System.ArgumentException("PDF right margin must be a non-negative finite value.");
         }
 
@@ -23,7 +23,7 @@ public sealed partial class PdfCreateOptions {
             throw new System.ArgumentException("PDF top margin must be a non-negative finite value.");
         }
 
-        if (MarginBottom.ToPoints() < 0 || double.IsNaN(MarginBottom.ToPoints()) || double.IsInfinity(MarginBottom.ToPoints())) {
+        if ((!allowDerivedOverflow && MarginBottom.ToPoints() < 0) || double.IsNaN(MarginBottom.ToPoints()) || double.IsInfinity(MarginBottom.ToPoints())) {
             throw new System.ArgumentException("PDF bottom margin must be a non-negative finite value.");
         }
 

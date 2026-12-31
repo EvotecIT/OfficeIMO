@@ -39,15 +39,26 @@ internal static partial class PdfWriter {
         (field.Kind == FormFieldAnnotationKind.Text || field.Kind == FormFieldAnnotationKind.Choice);
 
     private static bool IsInlineFormContinuation(FormFieldAnnotation first, FormFieldAnnotation next) =>
-        IsSharedInlineFormField(first) && first.Kind == next.Kind &&
+        first.InlineField != null && first.Kind == next.Kind &&
         ReferenceEquals(first.InlineField, next.InlineField);
 
+    /// <summary>The check boxes with more than one widget, such as one in a header. A single widget is its own field.</summary>
+    private static HashSet<PdfInlineFormField> FindRepeatedInlineCheckBoxes(IEnumerable<FormFieldAnnotation> fields) {
+        var seen = new HashSet<PdfInlineFormField>(new InlineFormIdentityComparer());
+        var repeated = new HashSet<PdfInlineFormField>(new InlineFormIdentityComparer());
+        foreach (FormFieldAnnotation field in fields)
+            if (field.Kind == FormFieldAnnotationKind.CheckBox && field.InlineField is { } inline && !seen.Add(inline)) repeated.Add(inline);
+        return repeated;
+    }
+
     private static InlineFormSerializationPlan? GetInlineFormSerializationPlan(FormFieldAnnotation field,
-        IDictionary<PdfInlineFormField, InlineFormSerializationPlan> plans, IList<byte[]> objects, List<int> formFieldIds) {
-        if (!IsSharedInlineFormField(field)) return null;
+        IDictionary<PdfInlineFormField, InlineFormSerializationPlan> plans, HashSet<PdfInlineFormField> repeatedCheckBoxes,
+        IList<byte[]> objects, List<int> formFieldIds) {
+        if (!IsSharedInlineFormField(field) && (field.InlineField == null || !repeatedCheckBoxes.Contains(field.InlineField))) return null;
         PdfInlineFormField descriptor = field.InlineField!;
         PdfCanvasFormFieldKind expectedKind = field.Kind == FormFieldAnnotationKind.Text
-            ? PdfCanvasFormFieldKind.Text : PdfCanvasFormFieldKind.Choice;
+            ? PdfCanvasFormFieldKind.Text : field.Kind == FormFieldAnnotationKind.CheckBox
+                ? PdfCanvasFormFieldKind.CheckBox : PdfCanvasFormFieldKind.Choice;
         if (descriptor.Field.Kind != expectedKind || !string.Equals(descriptor.Field.Name, field.Name, StringComparison.Ordinal)) {
             throw new InvalidOperationException("Inline widget kind and name must match its source field descriptor.");
         }
@@ -65,6 +76,9 @@ internal static partial class PdfWriter {
         FormFieldAnnotation first = plan.FirstWidget;
         PdfFormFieldStyle style = ScaleFormWidgetStyle(source.Style, first.AppearanceScale, rotation: 0);
         double fontSize = source.FontSize * first.AppearanceScale;
+        if (source.Kind == PdfCanvasFormFieldKind.CheckBox)
+            return PdfAnnotationDictionaryBuilder.BuildCheckBoxFieldDictionary(source.Name, first.IsChecked, first.CheckedValueName,
+                plan.WidgetObjectIds, style, first.ExportValue);
         if (source.Kind == PdfCanvasFormFieldKind.Text) {
             return PdfAnnotationDictionaryBuilder.BuildTextFieldDictionary(source.Name, source.Value, fontSize, plan.WidgetObjectIds, style);
         }
