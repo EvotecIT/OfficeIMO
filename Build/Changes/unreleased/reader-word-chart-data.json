@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5273,
   "packages": [
     "OfficeIMO.Reader.Word"
   ],
