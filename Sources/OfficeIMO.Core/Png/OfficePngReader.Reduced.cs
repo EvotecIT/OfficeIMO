@@ -19,10 +19,11 @@ internal static partial class OfficePngReader {
     /// Decodes a still, non-interlaced PNG at one decoded pixel per <paramref name="reduction"/> by
     /// <paramref name="reduction"/> source pixels. Rows are inflated one at a time and averaged with their opacity as weight.
     /// </summary>
-    internal static bool TryDecodeReduced(byte[] bytes, int reduction, CancellationToken cancellationToken, out OfficeRasterImage? image) =>
+    internal static bool TryDecodeReduced(byte[] bytes, int reduction, CancellationToken cancellationToken, out OfficeRasterImage? image,
+        OfficeIccPixelConverter? colors = null, long colorBytes = 0L) =>
         OfficePngContainerValidator.TryValidate(bytes, cancellationToken, int.MaxValue, long.MaxValue,
             out _, out _, out _, limitPayload: false)
-            ? TryDecodeRows(bytes, reduction, cancellationToken, retainedManagedBytes: 0L, out image)
+            ? TryDecodeRows(bytes, reduction, cancellationToken, retainedManagedBytes: colorBytes, out image, colors)
             : (image = null) != null;
 
     /// <summary>
@@ -48,7 +49,7 @@ internal static partial class OfficePngReader {
     }
 
     private static bool TryDecodeRows(byte[] bytes, int reduction, CancellationToken cancellationToken, long retainedManagedBytes,
-        out OfficeRasterImage? image) {
+        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null) {
         image = null;
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
@@ -68,7 +69,8 @@ internal static partial class OfficePngReader {
         int outputHeight = (int)OfficeRasterReducedDecoder.ReducedLength(height, reduction);
         // The image, the list of data chunks and two filter rows are held together. A reduced image also needs one expanded row and its
         // sums. The file counts when it is read at full size; reduced ones may be larger than the limit.
-        long workingBytes = reduction == 1 ? bytes.LongLength + retainedManagedBytes + 64L * 1024L : width * 4L + outputWidth * 32L;
+        long workingBytes = reduction == 1 ? bytes.LongLength + retainedManagedBytes + 64L * 1024L
+            : width * 4L + OfficeReducedImageRows.GetWorkingBytes(width, reduction) + retainedManagedBytes;
         if ((long)outputWidth * outputHeight * 4L + stride * 2L + chunks * 8L + workingBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         var data = new List<(int Offset, int Length)>(chunks);
         int offset = Signature.Length;
@@ -95,11 +97,10 @@ internal static partial class OfficePngReader {
         using var source = new ImageDataStream(bytes, data);
         // The same rules as for a picture whose rows are inflated at once: exactly these rows and nothing after them.
         if (reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
-        var result = new OfficeRasterImage(outputWidth, outputHeight);
-        var row = reduction == 1 ? result : new OfficeRasterImage(width, 1);
-        // Color sums are weighted by alpha; the fourth entry of each group holds the sum of the alpha itself.
-        var sums = reduction == 1 ? Array.Empty<long>() : new long[checked(outputWidth * 4)];
-        byte[] previous = new byte[stride], current = new byte[stride], output = result.PixelBuffer;
+        OfficeReducedImageRows? reduced = reduction == 1 ? null : new OfficeReducedImageRows(width, height, reduction, colors);
+        OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, outputHeight);
+        OfficeRasterImage row = reduced == null ? result : new OfficeRasterImage(width, 1);
+        byte[] previous = new byte[stride], current = new byte[stride];
         using var inflater = new DeflateStream(source, CompressionMode.Decompress);
         uint checksum = OfficeAdler32.Begin();
         for (int y = 0; y < height; y++) {
@@ -112,21 +113,10 @@ internal static partial class OfficePngReader {
                 read += count;
             }
             checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
-            if (reduction == 1) {
-                Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
-                ExpandScanline(current, width, y, colorType, bitDepth, palette, transparency, result, cancellationToken);
-                (previous, current) = (current, previous);
-                continue;
-            }
             Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
-            ExpandScanline(current, width, 0, colorType, bitDepth, palette, transparency, row, cancellationToken);
-            AddRow(row.PixelBuffer, width, reduction, sums);
+            ExpandScanline(current, width, reduced == null ? y : 0, colorType, bitDepth, palette, transparency, row, cancellationToken);
+            reduced?.Add(row.PixelBuffer, y, cancellationToken);
             (previous, current) = (current, previous);
-            int rows = y % reduction + 1;
-            if (rows == reduction || y == height - 1) {
-                WriteReducedRow(sums, width, reduction, rows, output, y / reduction * outputWidth * 4);
-                Array.Clear(sums, 0, sums.Length);
-            }
         }
         if (inflater.ReadByte() >= 0 || checksum != expectedChecksum) return false;
         image = result;
@@ -153,38 +143,6 @@ internal static partial class OfficePngReader {
             }
         }
         return OfficeZlibCodec.IsSupportedHeader(header >> 8, header & 0xFF);
-    }
-
-    private static void AddRow(byte[] pixels, int width, int reduction, long[] sums) {
-        int source = 0;
-        for (int x = 0, target = 0; x < width; target += 4) {
-            int end = Math.Min(width, x + reduction);
-            long red = 0L, green = 0L, blue = 0L, opacity = 0L;
-            for (; x < end; x++, source += 4) {
-                int alpha = pixels[source + 3];
-                if (alpha == 0) continue;
-                red += pixels[source] * alpha;
-                green += pixels[source + 1] * alpha;
-                blue += pixels[source + 2] * alpha;
-                opacity += alpha;
-            }
-            sums[target] += red;
-            sums[target + 1] += green;
-            sums[target + 2] += blue;
-            sums[target + 3] += opacity;
-        }
-    }
-
-    private static void WriteReducedRow(long[] sums, int width, int reduction, int rows, byte[] output, int target) {
-        for (int index = 0, x = 0; index < sums.Length; index += 4, x += reduction, target += 4) {
-            long opacity = sums[index + 3];
-            if (opacity == 0L) continue;
-            long pixels = (long)Math.Min(reduction, width - x) * rows;
-            output[target] = (byte)((sums[index] + opacity / 2L) / opacity);
-            output[target + 1] = (byte)((sums[index + 1] + opacity / 2L) / opacity);
-            output[target + 2] = (byte)((sums[index + 2] + opacity / 2L) / opacity);
-            output[target + 3] = (byte)((opacity + pixels / 2L) / pixels);
-        }
     }
 
     /// <summary>Reads the image data chunks of a PNG as one stream without joining them.</summary>

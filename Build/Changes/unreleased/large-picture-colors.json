@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "PNG and baseline JPEG pictures above 50 million pixels keep the exact colors of their embedded color profile when they are drawn, and CMYK JPEG pictures of that size now use their profile instead of approximate colors.",
+  "pr": 5229
+}
