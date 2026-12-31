@@ -48,7 +48,8 @@ internal static partial class TableDetector {
             bottom = Math.Min(bottom, run.Y);
         }
         List<RegionLine> inside = TakeRegion(lines, left - 1D, right + 1D, bottom, top, context);
-        if (inside.Count < 2) return true;
+        // Raised and lowered signs are part of their line, and one line is no table.
+        if (inside.Count < 2) return inside.Count == 0;
         if (table.Kind == "number-columns") return !BelongsToDrawing(inside, null, candidates);
         double[]? x = null;
         List<RegionLine> body = inside;
@@ -66,7 +67,7 @@ internal static partial class TableDetector {
         if (list is not null) body = list;
         context.ConsumeWork(body.Sum(static line => (long)line.Words.Count) * x.Length);
         bool headed = HasBoldHeader(table.SourceRuns, inside[0]);
-        if ((x.Length == 3 && !headed && (HoldsTooLittle(body, x) || NumbersHeadings(body, x)) || SetsTextsSideBySide(body, x)) && !HoldsRowRules(body, x, candidates)) return false;
+        if ((x.Length == 3 && !headed && (HoldsTooLittle(body, x) || NumbersHeadings(body, x)) || !headed && NamesNoRow(body, x) || SetsTextsSideBySide(body, x) || CutsParagraph(body, x, lines, context)) && !HoldsRowRules(body, x, candidates)) return false;
         if (list is not null && ReadList(list, x, candidates) is { } read) {
             read.Kind = table.Kind;
             whole = read;

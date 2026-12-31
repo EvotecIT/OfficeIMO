@@ -76,7 +76,7 @@ internal static partial class TableDetector {
             }
             if (cells[0] is { } first && TryReadMark(first.Text, out _) && Array.TrueForAll(cells, cell => cell is { } other && other.Text == first.Text)) same++;
         }
-        if (same >= 3 && same * 4 >= lines.Count * 3) return true;
+        if (same >= 3 && same * 4 >= lines.Count * 3 || IsAxis(lines[lines.Count - 1])) return true;
         for (int column = 0; column < columnCount; column++) {
             List<string> marks = columns[column];
             if (marks.Count < 3 || CountEvenSteps(marks) < marks.Count || !TryReadMark(marks[0], out double top) || !TryReadMark(marks[1], out double next) || top <= next) continue;
@@ -84,6 +84,12 @@ internal static partial class TableDetector {
             if (marks.Count >= 4 || letters.Where((_, other) => other != column).All(count => count >= lines.Count * 25)) return true;
         }
         return false;
+    }
+
+    // The line below a chart: nothing but marks at even steps, or the powers of ten. The last row of a table has a name.
+    private static bool IsAxis(RegionLine line) {
+        if (line.Words.Count < 4 || !line.Words.TrueForAll(static word => TryReadMark(word.Text, out _))) return false;
+        return CountEvenSteps(line.Words.ConvertAll(static word => word.Text)) >= 4 || line.Words.Count(static word => word.Text == "10") * 2 >= line.Words.Count;
     }
 
     // The most numbers in a row that differ by the same amount, years apart.
@@ -229,4 +235,50 @@ internal static partial class TableDetector {
         }
         return empty * 5 >= table.Rows.Count * 2 && table.Rows.Any(static row => row.Any(static cell => IsFigure(cell)));
     }
+
+    /// <summary>
+    /// Whether one of the columns is a piece of a paragraph beside a figure: full lines at the spacing of a text, which go
+    /// on above or below the table where the other columns have ended.
+    /// </summary>
+    private static bool CutsParagraph(List<RegionLine> lines, double[] x, List<RegionLine> page, PdfUnderstandingPageContext context) {
+        for (int column = 0; column < x.Length - 1; column++) {
+            var texts = new List<(double Y, double From, double To)>();
+            foreach (RegionLine line in lines) {
+                if (line.GetCells(x)[column] is { } cell && cell.Text.Count(char.IsLetter) * 2 > cell.Text.Length) texts.Add((line.Y, cell.From, cell.To));
+            }
+            if (texts.Count < 2) continue;
+            double fontSize = lines.Max(static line => line.FontSize), left = texts.Min(static text => text.From);
+            texts.RemoveAll(text => text.From > left + 1D);
+            double width = texts.Max(static text => text.To) - left;
+            if (texts.Count < 2 || width < fontSize * 15D || texts.Count(text => text.To - left >= width * 0.75D) * 4 < texts.Count * 3) continue;
+            double pitch = double.MaxValue, widest = 0D;
+            for (int index = 1; index < texts.Count; index++) {
+                pitch = Math.Min(pitch, texts[index - 1].Y - texts[index].Y);
+                widest = Math.Max(widest, texts[index - 1].Y - texts[index].Y);
+            }
+            if (pitch > fontSize * 1.6D || widest > pitch * 1.1D) continue;
+            context.ConsumeWork(page.Count * 2L);
+            int first = page.FindIndex(line => line.Y < texts[0].Y + 0.5D), last = page.FindLastIndex(line => line.Y > texts[texts.Count - 1].Y - 0.5D);
+            if (CountOutside(first - 1, -1, texts[0].Y) + CountOutside(last + 1, 1, texts[texts.Count - 1].Y) >= 2) return true;
+
+            int CountOutside(int index, int direction, double y) {
+                int count = 0;
+                for (; index >= 0 && index < page.Count && Math.Abs(page[index].Y - y) <= pitch * 1.1D; index += direction) {
+                    context.ConsumeWork(page[index].Words.Count);
+                    if (Math.Abs(Math.Abs(page[index].Y - y) - pitch) > pitch * 0.1D) continue;
+                    if (page[index].Phrases.Find(phrase => Math.Abs(phrase.From - left) <= 1D) is not { Text.Length: > 0 } text || text.To - left < width * 0.75D) continue;
+                    count++;
+                    y = page[index].Y;
+                }
+                return count;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether two lines hold no more than names above each other, or figures without a name: the head of a table or a piece of a chart.</summary>
+    private static bool NamesNoRow(List<RegionLine> lines, double[] x) => lines.Count == 2 && !lines.Exists(line => {
+        NumberPiece?[] cells = line.GetCells(x);
+        return cells[0] is { } name && name.Text.Any(char.IsLetter) && cells.Skip(1).Any(static cell => cell is { } value && IsFigure(value.Text));
+    });
 }
