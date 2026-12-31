@@ -53,26 +53,29 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Word also keeps the text before a table clear of it, where the table is placed on the page and stands higher than its
-        /// place in the text. The whole table must fit between that place and the end of the text area.
+        /// Word also keeps the text before a table or frame clear of it, where it is placed on the page and stands higher than its
+        /// place in the text. Since Word 2013 layout, the whole table must fit between that place and the end of the text area.
         /// </summary>
         private void ClearEarlierTextOfTable(TableBlock table, PdfTablePosition position, PdfTableStyle style, EarlierTextTable? earlier,
             double left, double tableWidth, double height, double flowTop) {
-            if (isRunningContent || activeColumnFlow != null || !position.UsesWordOutsideEdges || !position.WrapsText || position.StaysOnPage ||
+            bool frame = KeepsFloatOnPage(position), modern = SplitsAtWordTextBottom(position);
+            if (isRunningContent || activeColumnFlow != null || !position.UsesWordOutsideEdges && !frame || !position.WrapsText ||
                 position.VerticalAnchor == PdfTableAnchor.Flow) return;
             bool clears = earlier is { State: EarlierTextTableState.Clears };
             if (earlier is { State: EarlierTextTableState.NoRoom }) return;
             if (!clears && (y <= flowTop + .001D || flowTop >= GetCurrentFramePageStartY() - .001D)) return;
             // Before Word 2013 layout, the text that moved leaves the table less room as well.
-            double placeInText = clears && SplitsAtWordTextBottom(position) ? earlier!.Value.FlowTop : flowTop;
-            bool fits = height <= placeInText - FootnoteBodyBottom + .001D && y - height >= FootnoteBodyBottom - .001D;
+            double placeInText = clears && modern ? earlier!.Value.FlowTop : flowTop;
+            bool fits = !modern || (position.StaysWholeOnPage || height <= placeInText - FootnoteBodyBottom + .001D) && y - height >= FootnoteBodyBottom - .001D;
             if (!fits && !clears) return;
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
-            EarlierTextTables[table] = new EarlierTextTable(pages.Count + 1, left - outside.Left - distance.Left,
-                left + tableWidth + outside.Right + distance.Right,
-                y + position.DistanceTop.ToPoints() + position.BorderOutsets.Top + WordFloatingTableContact,
-                y - height - position.DistanceBottom.ToPoints() - position.BorderOutsets.Bottom, position.AllowOverlap,
+            double regionLeft = left - outside.Left - distance.Left, regionRight = left + tableWidth + outside.Right + distance.Right;
+            double regionTop = y + position.DistanceTop.ToPoints() + position.BorderOutsets.Top;
+            double regionBottom = y - height - position.DistanceBottom.ToPoints() - position.BorderOutsets.Bottom;
+            if (!ResolveFloatingTableSides(position, ref regionLeft, ref regionRight, regionTop, regionBottom, flowTop)) return;
+            if (position.UsesWordOutsideEdges) regionTop += WordFloatingTableContact;
+            EarlierTextTables[table] = new EarlierTextTable(pages.Count + 1, regionLeft, regionRight, regionTop, regionBottom, position.AllowOverlap,
                 clears ? earlier!.Value.FlowTop : flowTop,
                 !fits || earlier is { State: EarlierTextTableState.LeftPage } ? EarlierTextTableState.NoRoom : EarlierTextTableState.Clears);
         }

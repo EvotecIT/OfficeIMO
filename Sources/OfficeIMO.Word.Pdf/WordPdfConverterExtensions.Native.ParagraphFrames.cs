@@ -77,7 +77,7 @@ public static partial class WordPdfConverterExtensions {
         }
         if (block != null) {
             if (block.Style is { Position: { } position } blockStyle) {
-                blockStyle.Position = CreateNativeFramePosition(position, frame);
+                blockStyle.Position = CreateNativeFramePosition(position, frame, UsesModernNativeWordLayout(first._document));
                 // A drop cap moves to the next page with its paragraph.
                 if (IsNativeDropCapFrame(frame)) blockStyle.KeepWithNext = true;
             }
@@ -420,7 +420,7 @@ public static partial class WordPdfConverterExtensions {
     private static string? FormatNativeFrameTwips(int? twips) =>
         twips?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private static PdfCore.PdfTablePosition CreateNativeFramePosition(PdfCore.PdfTablePosition position, OfficeXmlNode frame) =>
+    private static PdfCore.PdfTablePosition CreateNativeFramePosition(PdfCore.PdfTablePosition position, OfficeXmlNode frame, bool modernLayout) =>
         // Word treats a line that starts exactly at the frame's bottom edge as beside the
         // frame, so the clearance extends by one twip. Frames without wrapping let text
         // run underneath them. A margin drop cap keeps its hSpace clear of the text by
@@ -434,6 +434,7 @@ public static partial class WordPdfConverterExtensions {
             WrapsText = frame.WAttr("wrap") != "none",
             ClearsBothSides = frame.WAttr("wrap") == "notBeside",
             StaysOnPage = true,
+            MinimumTextWidthBeside = modernLayout ? 0D : NativeOlderFrameTextWidth,
             AlignsInPageMargin = frame.WAttr("xAlign") is { } xAlign && xAlign != "center" ||
                 IsNativeDropCapFrame(frame, "margin")
         };

@@ -175,7 +175,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (supportsPositionedTables || tableNestingDepth > 0) {
                     // Word draws floating tables over each other also where w:tblOverlap forbids it.
-                    style.Position = CreateNativeTablePosition(tablePosition, allowOverlap: true, UsesModernNativeWordLayout(table.Document));
+                    style.Position = CreateNativeTablePosition(tablePosition, allowOverlap: true, UsesModernNativeWordLayout(table.Document),
+                        framedRows: GetNativeTableRowGroup(table)?.Position.Exists == true);
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }

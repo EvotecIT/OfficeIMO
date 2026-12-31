@@ -207,6 +207,10 @@ internal static partial class PdfWriter {
             for (; row < rows && height + rowHeights[row] <= room + .001D; row++)
                 height += rowHeights[row] + GetTableRowGapAfter(row, rows, rowGap);
             bool whole = row >= rows;
+            if (!whole && position.StaysWholeOnPage) {
+                double full = GetTableRowsHeight(rowHeights, 0, rows, rowGap), place = ClampToPage(PositionTableY(position, full), full);
+                if (place - full >= bodyBottom - .001D) return new(place, bodyBottom);
+            }
             if (!whole) height += measureSplitRow(row, room - height);
             // Where not even the first row fits below the text, it stays on the page alone.
             if (height <= 0D) {
@@ -229,8 +233,12 @@ internal static partial class PdfWriter {
         /// below it. Word then takes the table to the next page together with the text it is anchored to.
         /// </summary>
         private bool CoversEarlierParagraphs(PdfTablePosition position, IPdfBlock? precedingBlock, double left, double tableWidth, double height) {
-            if (isRunningContent || activeColumnFlow != null || !position.WrapsText || KeepsFloatOnPage(position) ||
-                position.VerticalAnchor == PdfTableAnchor.Flow) return false;
+            if (isRunningContent || activeColumnFlow != null || !position.WrapsText || position.VerticalAnchor == PdfTableAnchor.Flow) return false;
+            if (KeepsFloatOnPage(position)) {
+                double frameTopY = Math.Max(PositionTableY(position, height), Math.Min(height, currentOpts.PageHeight.ToPoints()));
+                double right = left + tableWidth;
+                return y < GetCurrentFramePageStartY() - .001D && !ResolveFloatingTableSides(position, ref left, ref right, frameTopY, frameTopY - height, y);
+            }
             if (precedingBlock is not (RichParagraphBlock or HeadingBlock or SpacerBlock { IsEmptyLine: true })) return false;
             double frameLeft = currentOpts.MarginLeft.ToPoints(), frameTop = GetCurrentFramePageStartY();
             if (left - frameLeft >= WordMinimumWidthBesideTable || frameLeft + width - left - tableWidth >= WordMinimumWidthBesideTable) return false;
@@ -265,15 +273,26 @@ internal static partial class PdfWriter {
         /// its own following text: that text would leave the page and take the frame along.
         /// </summary>
         private void AddFloatingTableRegion(PdfTablePosition position, double left, double right, double top, double bottom, double flowTop) {
+            if (!ResolveFloatingTableSides(position, ref left, ref right, top, bottom, flowTop)) return;
+            // A line of Word that ends exactly where the table starts already goes beside it.
+            if (position.UsesWordOutsideEdges) top += WordFloatingTableContact;
+            floatingTables.Add((currentPage, left, right, top, bottom, position.AllowOverlap));
+        }
+
+        /// <summary>
+        /// Widens a float that text clears on both sides to the page, and one that leaves too little room beside it to the
+        /// edge of the text. Returns false for a frame that text ignores.
+        /// </summary>
+        private bool ResolveFloatingTableSides(PdfTablePosition position, ref double left, ref double right, double top, double bottom, double flowTop) {
             if (position.ClearsBothSides) {
                 left = Math.Min(left, 0D);
                 right = Math.Max(right, currentOpts.PageWidth.ToPoints());
             }
-            if (KeepsFloatOnPage(position) && top >= flowTop - .001D && bottom <= currentOpts.MarginBottom.ToPoints() &&
-                left <= currentOpts.MarginLeft.ToPoints() + .001D && right >= currentOpts.MarginLeft.ToPoints() + width - .001D) return;
-            // A line of Word that ends exactly where the table starts already goes beside it.
-            if (position.UsesWordOutsideEdges) top += WordFloatingTableContact;
-            floatingTables.Add((currentPage, left, right, top, bottom, position.AllowOverlap));
+            double textLeft = currentOpts.MarginLeft.ToPoints(), textRight = textLeft + width;
+            if (left - textLeft < position.MinimumTextWidthBeside - .001D) left = Math.Min(left, textLeft);
+            if (textRight - right < position.MinimumTextWidthBeside - .001D) right = Math.Max(right, textRight);
+            return !KeepsFloatOnPage(position) || top < flowTop - .001D || bottom > currentOpts.MarginBottom.ToPoints() ||
+                left > textLeft + .001D || right < textRight - .001D;
         }
 
         /// <summary>The flow position after a float: text goes on below one that clears both of its sides.</summary>
