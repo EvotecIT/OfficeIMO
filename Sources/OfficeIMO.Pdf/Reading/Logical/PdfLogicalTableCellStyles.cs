@@ -260,15 +260,24 @@ internal static class PdfLogicalTableCellStyleAnalysis {
     internal static bool TryCreateFill(PdfPageVisualPrimitive primitive, double pageArea, out FillRectangle fill) {
         fill = default;
         if (primitive.Kind is not (PdfPageVisualPrimitiveKind.Rectangle or PdfPageVisualPrimitiveKind.Path)) return false;
-        if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null) return false;
+        // A pattern or a computed shading paints over the colour a primitive carries beside it.
+        if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null ||
+            primitive.FillTilingPattern is not null || primitive.FunctionPaint is not null || primitive.IsSelfColoredShading) return false;
         if (primitive.FillOpacity is double opacity && opacity < 0.5D) return false;
         OfficeColor color = primitive.FillColor.Value;
         if (color.A < 128) return false;
-        double w = Math.Abs(primitive.Width), h = Math.Abs(primitive.Height);
-        if (w < 1D || h < 1D || w * h >= pageArea * 0.8D) return false;
         double left = Math.Min(primitive.X, primitive.X + primitive.Width);
         double top = Math.Min(primitive.Y, primitive.Y + primitive.Height);
-        fill = new FillRectangle(left, top, left + w, top + h, color, primitive.PaintOrder);
+        double right = left + Math.Abs(primitive.Width), bottom = top + Math.Abs(primitive.Height);
+        // The bars of a chart can reach far beyond the part of them its clip shows.
+        if (primitive.ClipPath is { } clip) {
+            left = Math.Max(left, clip.X);
+            top = Math.Max(top, clip.Y);
+            right = Math.Min(right, clip.X + clip.Width);
+            bottom = Math.Min(bottom, clip.Y + clip.Height);
+        }
+        if (right - left < 1D || bottom - top < 1D || (right - left) * (bottom - top) >= pageArea * 0.8D) return false;
+        fill = new FillRectangle(left, top, right, bottom, color, primitive.PaintOrder);
         return true;
     }
 

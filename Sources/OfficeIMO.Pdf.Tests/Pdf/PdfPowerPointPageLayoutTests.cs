@@ -1,0 +1,120 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.PowerPoint;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+/// <summary>What a slide keeps of the page it is made from: the painting order, the pictures and shapes, and the text boxes.</summary>
+public sealed class PdfPowerPointPageLayoutTests {
+    private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >>";
+
+    [Fact]
+    public void ObjectsStackInThePaintingOrderAndAPageWideFillBecomesTheBackground() {
+        using PowerPointDocument deck = Convert(Build(
+            "0 0.2 0.4 rg 0 0 300 200 re f 1 0 0 rg 20 20 100 100 re f q 60 0 0 60 80 80 cm /Im1 Do Q 0 1 0 rg 100 100 60 60 re f " +
+            "0 g BT /F1 14 Tf 30 60 Td (On the red square) Tj ET",
+            "/XObject << /Im1 5 0 R >>", Image));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        Assert.Equal(OfficeColor.FromRgb(0, 51, 102), slide.BackgroundColor);
+        PowerPointShape[] shapes = slide.Shapes.ToArray();
+        Assert.Equal(4, shapes.Length);
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), shapes[0].FillColor);
+        Assert.IsType<PowerPointImage>(shapes[1]);
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), shapes[2].FillColor);
+        Assert.Equal("On the red square", Assert.IsType<PowerPointTextBox>(shapes[3]).Text);
+    }
+
+    [Fact]
+    public void ATurnedPictureKeepsItsSizeCentreAndAngle() {
+        // 80 x 40 points, turned 30 degrees to the left around its lower left corner.
+        using PowerPointDocument deck = Convert(Build("q 69.282 40 -20 34.641 100 50 cm /Im1 Do Q", "/XObject << /Im1 5 0 R >>", Image));
+
+        PowerPointImage picture = Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
+        Assert.Equal(80D, picture.Width.ToPoints(), 1);
+        Assert.Equal(40D, picture.Height.ToPoints(), 1);
+        Assert.Equal(330D, ((picture.Rotation ?? 0D) + 360D) % 360D, 1);
+        Assert.Equal(100D + (69.282D - 20D) / 2D, picture.Left.ToPoints() + 40D, 1);
+        Assert.Equal(200D - 50D - (40D + 34.641D) / 2D, picture.Top.ToPoints() + 20D, 1);
+    }
+
+    [Fact]
+    public void ContentWithoutAnEditableFormIsKeptAsATransparentPictureInItsPlace() {
+        PdfDocument source = PdfDocument.Load(Build("1 0 0 rg 0 0 300 100 re f q /GS1 gs 0 0 1 rg 40 40 200 120 re f Q",
+            "/ExtGState << /GS1 << /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 5 0 R >> >> >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /S1 << /ShadingType 2 /ColorSpace /DeviceGray /Coords [40 0 240 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> /Extend [true true] >> >> >>", "/S1 sh")));
+        PdfPowerPointConversionResult result = source.ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());
+        using PowerPointDocument deck = result.Value;
+
+        PowerPointImage picture = Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointImage>());
+        Assert.Contains(result.Report.Warnings, static warning => warning.Code == "pdf-vector-figure-rasterized");
+        OfficeRasterImage pixels = OfficeRasterImageDecoder.Decode(picture.ToBytes());
+        Assert.InRange(picture.Width.ToPoints(), 180D, 202D);
+        Assert.InRange(pixels.GetPixel(pixels.Width / 10, pixels.Height / 2).A, 1, 80);
+        Assert.InRange(pixels.GetPixel(pixels.Width * 9 / 10, pixels.Height / 2).A, 180, 255);
+    }
+
+    [Fact]
+    public void LettersDrawnAsShapesInNestedFormsComeOnceAndLeaveTheDrawingWhole() {
+        // The orders of drawings this deep in forms are too close together to tell letters and shapes apart.
+        string[] forms = Enumerable.Range(0, 4).Select(level => Stream(
+            "/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Resources << " + (level < 3
+                ? "/XObject << /Fm " + (6 + level).ToString(CultureInfo.InvariantCulture) + " 0 R >>"
+                : "/Font << /T3 << /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 65 /LastChar 66 /Widths [800 800] " +
+                  "/Encoding << /Type /Encoding /Differences [65 /A /B] >> /CharProcs << /A 9 0 R /B 9 0 R >> /ToUnicode 10 0 R >> >>") + " >>",
+            level < 3 ? "/Fm Do" : "0 0 1 rg 20 20 30 60 re f BT /T3 20 Tf 60 100 Td (AB) Tj ET 0 0 1 rg 70 20 30 40 re f 120 20 30 50 re f")).ToArray();
+        using PowerPointDocument deck = Convert(Build("/Fm Do", "/XObject << /Fm 5 0 R >>", forms.Concat(new[] {
+            Stream(string.Empty, "800 0 0 0 700 700 d1 0 0 700 700 re f"),
+            Stream(string.Empty, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <41> <0041> <42> <0042> endbfchar endcmap end end")
+        }).ToArray()));
+
+        PowerPointShape[] shapes = Assert.Single(deck.Slides).Shapes.ToArray();
+        Assert.Equal("AB", Assert.Single(shapes.OfType<PowerPointTextBox>(), static box => box.Text.Length > 0).Text);
+        Assert.Equal(3, shapes.Count(static shape => shape.FillColor == OfficeColor.FromRgb(0, 0, 255)));
+        Assert.Equal(4, shapes.Length);
+    }
+
+    [Fact]
+    public void ParagraphsOfAColumnShareOneTextBoxThatShrinksInsteadOfRunningOver() {
+        string[] left = {
+            "Paragraphs that follow each other in a", "column belong to one text box, so that the", "second moves down with the first one.",
+            "Here the font of the page is much narrow-", "er than the one that the slide shows, and", "all of this text needs more lines there."
+        };
+        string[] right = { "The next column is narrower, has its own", "box and starts beside the first one, not in", "the middle of its sentences." };
+        var content = new StringBuilder("0 g BT /F1 10 Tf 70 Tz ");
+        for (int index = 0; index < left.Length; index++) content.Append(CultureInfo.InvariantCulture, $"1 0 0 1 20 {170 - index * 12 - (index > 2 ? 8 : 0)} Tm ({left[index]}) Tj ");
+        for (int index = 0; index < right.Length; index++) content.Append(CultureInfo.InvariantCulture, $"1 0 0 1 165 {170 - index * 12} Tm ({right[index]}) Tj ");
+        using PowerPointDocument deck = Convert(Build(content.Append("ET").ToString(), string.Empty));
+
+        PowerPointTextBox[] boxes = Assert.Single(deck.Slides).TextBoxes.ToArray();
+        Assert.True(boxes.Length == 2, string.Join(" | ", boxes.Select(static box => box.Text)));
+        Assert.Equal(2, boxes[0].Paragraphs.Count());
+        Assert.Contains("much narrower than", boxes[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("The next column is narrower, has its own box and starts", boxes[1].Text, StringComparison.Ordinal);
+        Assert.InRange(boxes[0].TextAutoFitOptions?.FontScalePercent ?? 100D, 40D, 99D);
+    }
+
+    private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
+
+    private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;
+
+    private static string Stream(string entries, string data) =>
+        "<< " + entries + " /Length " + data.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + data + "\nendstream";
+
+    /// <summary>One page of 300 x 200 points. The given objects are numbered from 5.</summary>
+    private static byte[] Build(string content, string resources, params string[] objects) {
+        string[] all = new[] {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << " + Fonts + " " + resources + " >> >>",
+            Stream(string.Empty, content)
+        }.Concat(objects).ToArray();
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        for (int index = 0; index < all.Length; index++) pdf.Append(index + 1).Append(" 0 obj\n").Append(all[index]).Append("\nendobj\n");
+        return Encoding.ASCII.GetBytes(pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(all.Length + 1).Append(" >>\n%%EOF\n").ToString());
+    }
+}

@@ -25,13 +25,8 @@ public sealed partial class PdfLogicalPage {
         PdfPageBox? box = Geometry.EffectiveBox;
         double bottom = box?.Bottom ?? 0D;
         double height = box?.Height ?? Height;
-        double left = box?.Left ?? 0D;
-        double width = box?.Width ?? Width;
         int artifactSpans = 0;
-        // Printer's notes outside the crop box are not part of the page.
-        PdfTextSpan[] level = OmittedArtifactTextSpans.Select(static span => span.WithPageFontSize()).Where(span => Math.Abs(span.RotationDegrees) <= 0.5D &&
-            span.Y >= bottom && span.Y <= bottom + height && span.X + Math.Max(span.FontSize, span.Advance) >= left && span.X <= left + width).ToArray();
-        foreach (TextLayoutEngine.TextLine line in TextLayoutEngine.BuildLines(level).SelectMany(SplitAtWideGaps)) {
+        foreach (TextLayoutEngine.TextLine line in GetLevelArtifactLines()) {
             string text = line.Text.Trim();
             if (text.Length == 0) continue;
             // Some producers mark only a part of the first or last line as an artifact; a lone bullet there belongs to the body.
@@ -46,13 +41,48 @@ public sealed partial class PdfLogicalPage {
         return new PdfLogicalRunningText(header, footer, artifactSpans);
     }
 
+    /// <summary>
+    /// Returns every level line of the artifact-marked text the read left out, such as the footer, the date and the
+    /// number of a slide, for a converter that places text where the page shows it.
+    /// </summary>
+    internal IReadOnlyList<PdfLogicalTextBlock> GetOmittedArtifactLines() {
+        if (RotationDegrees != 0) return Array.Empty<PdfLogicalTextBlock>();
+        PdfPageBox? box = Geometry.EffectiveBox;
+        double middle = (box?.Bottom ?? 0D) + (box?.Height ?? Height) / 2D;
+        return GetLevelArtifactLines().Where(static line => !string.IsNullOrWhiteSpace(line.Text))
+            .Select(line => CreateBlock(line, line.Y > middle ? PdfLogicalElementKind.Header : PdfLogicalElementKind.Footer)).ToArray();
+    }
+
+    // Printer's notes outside the crop box are not part of the page.
+    private IEnumerable<TextLayoutEngine.TextLine> GetLevelArtifactLines() {
+        PdfPageBox? box = Geometry.EffectiveBox;
+        double left = box?.Left ?? 0D, bottom = box?.Bottom ?? 0D, width = box?.Width ?? Width, height = box?.Height ?? Height;
+        PdfTextSpan[] level = OmittedArtifactTextSpans.Select(static span => span.WithPageFontSize()).Where(span => Math.Abs(span.RotationDegrees) <= 0.5D &&
+            span.Y >= bottom && span.Y <= bottom + height && span.X + Math.Max(span.FontSize, span.Advance) >= left && span.X <= left + width).ToArray();
+        return TextLayoutEngine.BuildLines(level).SelectMany(static line => SplitAtWideGaps(line, 4D));
+    }
+
+    private PdfLogicalTextBlock CreateBlock(TextLayoutEngine.TextLine line, PdfLogicalElementKind kind) =>
+        new PdfLogicalTextBlock(PageNumber, kind, line.Text.Trim(), line.XStart, line.XEnd, line.Y, line.Spans.Max(static span => span.FontSize), line.Spans);
+
+    /// <summary>
+    /// Splits a level line where its text leaves a gap of at least <paramref name="gapInEms"/>, for a converter that places
+    /// each piece on its own. Returns the block itself when it has no such gap.
+    /// </summary>
+    internal IReadOnlyList<PdfLogicalTextBlock> SplitAtWideGaps(PdfLogicalTextBlock block, double gapInEms) {
+        if (block.Spans.Count < 2 || block.Spans.Any(static span => Math.Abs(span.RotationDegrees) > 0.5D)) return new[] { block };
+        var line = new TextLayoutEngine.TextLine(block.BaselineY, block.XStart, block.XEnd, block.Text, block.Spans.ToList());
+        TextLayoutEngine.TextLine[] pieces = SplitAtWideGaps(line, gapInEms).ToArray();
+        return pieces.Length < 2 ? new[] { block } : pieces.Select(piece => CreateBlock(piece, block.Kind)).ToArray();
+    }
+
     /// <summary>The text at the left, in the middle and at the right of a header row are pieces of their own.</summary>
-    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line) {
+    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line, double gapInEms) {
         PdfTextSpan[] spans = line.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).OrderBy(static span => span.X).ToArray();
         var pieces = new List<List<PdfTextSpan>>();
         double end = double.NegativeInfinity;
         foreach (PdfTextSpan span in spans) {
-            if (pieces.Count == 0 || span.X - end > span.FontSize * 4D) pieces.Add(new List<PdfTextSpan>());
+            if (pieces.Count == 0 || span.X - end > span.FontSize * gapInEms) pieces.Add(new List<PdfTextSpan>());
             pieces[pieces.Count - 1].Add(span);
             end = Math.Max(end, span.X + Math.Max(0D, span.Advance));
         }

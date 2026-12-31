@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.OpenDocument.Odp.Pdf"
+  ],
+  "description": "Converting a PowerPoint presentation to ODP keeps freeform shapes, rotation, the transparency of fills and lines, and the margins of table cells. Table cells without a fill stay without one."
+}

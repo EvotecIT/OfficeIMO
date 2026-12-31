@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.OpenDocument.Odp.Pdf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Converting a PDF to PowerPoint or ODP keeps the look of the page: text, shapes and pictures stack as they were painted, cropped, round and rotated pictures and freeform shapes stay so, and gradients and soft masks become transparent pictures. The paragraphs of a column share one text box, divided words are whole again, tables keep the source's rows and columns, and text shrinks when it would run over what follows."
+}

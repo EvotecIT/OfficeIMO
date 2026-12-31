@@ -43,6 +43,28 @@ public sealed partial class OfficeDrawing {
         return range;
     }
 
+    /// <summary>
+    /// One element on the same canvas without the text it holds, for a picture of what an adapter cannot keep editable
+    /// beside text that it writes itself.
+    /// </summary>
+    internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element) {
+        var single = new OfficeDrawing(Width, Height);
+        single._elements.Add(element.CloneElement());
+        single.RemoveText();
+        return single;
+    }
+
+    private void RemoveText() {
+        _elements.RemoveAll(static element => element is OfficeDrawingText or OfficeDrawingRichText);
+        for (int index = 0; index < _elements.Count; index++) {
+            if (_elements[index] is OfficeDrawingEffectGroup effect) effect.InnerDrawing.RemoveText();
+            if (_elements[index] is not OfficeDrawingGroup group) continue;
+            // Other groups can draw the same content, so this one gets its own copy.
+            if (group.SharesContent) _elements[index] = group = new OfficeDrawingGroup(group.InnerDrawing, group.X, group.Y, group.ClipPath, group.ContentOffsetX, group.ContentOffsetY, group.FrameTransform);
+            group.InnerDrawing.RemoveText();
+        }
+    }
+
     /// <summary>Whether every painted color, image and nested group is opaque and composites with Normal blending.</summary>
     internal bool PaintsOnlyOpaqueNormal() {
         foreach (OfficeDrawingElement element in _elements) {

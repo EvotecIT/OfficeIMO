@@ -173,7 +173,7 @@ public sealed partial class PdfReadPage {
 
         cancellationToken.ThrowIfCancellationRequested();
         var drawingScopes = new List<TextContentParser.DrawingScope>();
-        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, drawingScopes, cancellationToken);
+        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, drawingScopes, out RenderedType3TextTracker type3Text, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         AddPaintedGlyphMappings(drawing, registeredFonts, pageElements, drawingScopes, paintedGlyphMaps, pageContentBudget, cancellationToken);
         IReadOnlyList<PdfPageDrawingEffectTransition> effects = GetGraphicsEffectTransitions(pageTransform, size.Height, pageContentBudget);
@@ -187,7 +187,13 @@ public sealed partial class PdfReadPage {
             cancellationToken.ThrowIfCancellationRequested();
             bool isRootPagePrimitive = element.Kind == PdfPageDrawingElementKind.Primitive &&
                 (element.ContentOrderKey == null || element.ContentOrderKey.Depth <= 1);
+            int first = destination.Elements.Count;
             AddDrawingElement(destination, size.Height, pageTransform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: isRootPagePrimitive, cancellationToken);
+            PdfContentOrderKey? glyphText = type3Text.FindText(element.ContentOrderKey);
+            for (int added = first; added < destination.Elements.Count; added++) {
+                destination.Elements[added].SourcePaintOrder = element.PaintOrder;
+                destination.Elements[added].SourceTextKey = glyphText;
+            }
         }, cancellationToken);
         if (blendsWithPaper) {
             ApplyPaintedGlyphMappings(pageContent, registeredFonts, paintedGlyphMaps);
@@ -525,10 +531,11 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget invocationTextClippingBudget,
         PdfTextClippingBudget patternTextClippingBudget,
         List<TextContentParser.DrawingScope> drawingScopes,
+        out RenderedType3TextTracker renderedType3PaintOrders,
         CancellationToken cancellationToken = default) {
         pageContentBudget.ResolvesImageMaskPatterns = true;
         var elements = new List<PdfPageDrawingElement>();
-        var renderedType3PaintOrders = new RenderedType3TextTracker();
+        renderedType3PaintOrders = new RenderedType3TextTracker();
         IReadOnlyList<PdfPageVisualPrimitive> primitives = GetVisualPrimitives(
             pageWidth,
             pageHeight,

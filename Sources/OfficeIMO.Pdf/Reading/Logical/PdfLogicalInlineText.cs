@@ -78,7 +78,10 @@ internal static class PdfLogicalInlineText {
 
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         // A link can cover the letters without their baseline, so their middle counts too.
-        bool yOverlaps = line.BaselineY + Math.Max(VerticalTolerance, line.FontSize * GlyphCenter) >= link.Y1 && line.BaselineY <= link.Y2 + VerticalTolerance;
+        double center = line.BaselineY + Math.Max(VerticalTolerance, line.FontSize * GlyphCenter);
+        // One as tall as text reaches the feet of the line above without covering it; a thin one runs below its letters.
+        bool tall = link.Y2 - link.Y1 >= line.FontSize * 0.6D;
+        bool yOverlaps = center >= link.Y1 && (tall ? center : line.BaselineY) <= link.Y2 + VerticalTolerance;
         return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
 

@@ -16,6 +16,22 @@ internal static class PdfFontStyleEvidence {
             ? (fontDescriptorFlags.Value & ItalicFlag) != 0
             : HasStyleSuffix(baseFont, "Italic") || HasStyleSuffix(baseFont, "Oblique");
 
+    /// <summary>
+    /// The style that a font name gives where the font's own data doesn't, as in "Calibri-Italic" without the italic flag and
+    /// the shortened names of TeX, "NimbusRomNo9L-Medi" and "CMBX12". It is for an adapter that writes the text in another
+    /// font; layout analysis does not use it.
+    /// </summary>
+    internal static (bool Bold, bool Italic) GetNamedStyle(string? baseFont) {
+        if (string.IsNullOrEmpty(baseFont)) return default;
+        string name = baseFont!.Substring(baseFont.IndexOf('+') + 1);
+        bool italic = HasStyleSuffix(name, "Italic") || HasStyleSuffix(name, "Oblique") ||
+            EndsWith("-ReguItal") || EndsWith("-MediItal") || StartsWith("CMTI") || StartsWith("CMMI") || StartsWith("CMBXTI");
+        return (EndsWith("-Medi") || EndsWith("-MediItal") || StartsWith("CMBX"), italic);
+
+        bool EndsWith(string style) => name.EndsWith(style, StringComparison.Ordinal);
+        bool StartsWith(string family) => name.StartsWith(family, StringComparison.Ordinal);
+    }
+
     private static bool HasStyleSuffix(string? baseFont, string token) {
         if (string.IsNullOrWhiteSpace(baseFont)) return false;
         int subsetSeparator = baseFont!.Length > 7 && baseFont[6] == '+' ? 7 : 0;

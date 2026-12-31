@@ -40,6 +40,102 @@ public static partial class PdfPowerPointConverterExtensions {
         }
     }
 
+    /// <summary>
+    /// Sets the columns and rows where the page draws them: along the edges of cell fills and rules when these give the
+    /// whole grid, otherwise where the text of each column starts.
+    /// </summary>
+    private static void ApplySourceGrid(
+        PptCore.PowerPointTable table,
+        PdfCore.PdfLogicalPage page,
+        PdfCore.PdfLogicalTable source,
+        TableSegment segment,
+        EditableBounds bounds,
+        CellShape[] shapes,
+        EditablePagePlacement placement) {
+        if (page.RotationDegrees != 0) return;
+        double right = bounds.Left + bounds.Width, bottom = bounds.Top + bounds.Height;
+        const double Tolerance = 2D;
+        EditableBounds[] cells = shapes.Select(static shape => shape.Bounds).Where(shape => shape.Left >= bounds.Left - Tolerance && shape.Left + shape.Width <= right + Tolerance &&
+            shape.Top >= bounds.Top - Tolerance && shape.Top + shape.Height <= bottom + Tolerance).ToArray();
+        double[] columnEdges = CollectEdges(cells.Where(static cell => cell.Height > Tolerance).SelectMany(static cell => new[] { cell.Left, cell.Left + cell.Width }), bounds.Left, right, table.ColumnCount);
+        double[] rowEdges = CollectEdges(cells.Where(static cell => cell.Width > Tolerance).SelectMany(static cell => new[] { cell.Top, cell.Top + cell.Height }), bounds.Top, bottom, table.RowCount);
+        double sidePadding = EditableCellHorizontalPaddingPoints;
+        if (segment.ColumnStartIndex == 0 && source.Columns.Count == table.ColumnCount) {
+            if (columnEdges.Length == 0) {
+                double[] starts = FindColumnStarts(page, source, out double gap, out double textEnd) ?? source.Columns.Select(column => column.VisualBounds?.Left ?? page.TransformBoundsToVisual(column.From, source.YBottom, column.From + 1D, source.YBottom + 1D).Left).ToArray();
+                // Columns that stand close together have no room for the whole padding beside their text.
+                if (gap * placement.Scale < EditableCellHorizontalPaddingPoints * 2D) sidePadding *= 0.5D;
+                // The last column holds its text, which can reach past the edge that the reader found.
+                right = Math.Max(right, Math.Min(placement.MapX(textEnd) + sidePadding * 1.5D, right + bounds.Width * 0.1D));
+                columnEdges = starts.Select((start, index) => index == 0 ? bounds.Left : placement.MapX(start) - sidePadding).Append(right).ToArray();
+            }
+            // A column narrower than its padding would break words, so such a grid keeps the measured widths.
+            if (Enumerable.Range(0, table.ColumnCount).All(index => columnEdges[index + 1] - columnEdges[index] > EditableCellHorizontalPaddingPoints * 3D)) {
+                for (int index = 0; index < table.ColumnCount; index++) table.SetColumnWidth(index, OfficeLength.Points(columnEdges[index + 1] - columnEdges[index]));
+                bounds = bounds with { Left = columnEdges[0], Width = columnEdges[table.ColumnCount] - columnEdges[0] };
+            }
+        }
+        if (rowEdges.Length > 0) {
+            for (int index = 0; index < table.RowCount; index++) table.SetRowHeight(index, OfficeLength.Points(rowEdges[index + 1] - rowEdges[index]));
+            bounds = bounds with { Top = rowEdges[0], Height = rowEdges[table.RowCount] - rowEdges[0] };
+        }
+        table.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
+        table.Resize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
+        EditableBounds[] white = shapes.Where(static shape => shape.IsWhite).Select(static shape => shape.Bounds).Where(cells.Contains).ToArray();
+        double cellTop = bounds.Top;
+        for (int row = 0; row < table.RowCount; row++) {
+            double cellLeft = bounds.Left, rowHeight = table.GetRowHeight(row).ToPoints();
+            for (int column = 0; column < table.ColumnCount; column++) {
+                PptCore.PowerPointTableCell cell = table.GetCell(row, column);
+                double columnWidth = table.GetColumnWidth(column).ToPoints();
+                // White cells hide what lies behind the table.
+                if (!cell.FillColor.HasValue && white.Any(fill => fill.ContainsCenterOf(new EditableBounds(cellLeft, cellTop, columnWidth, rowHeight)))) cell.FillColor = OfficeColor.White;
+                cellLeft += columnWidth;
+                cell.PaddingLeft = OfficeLength.Points(sidePadding);
+                cell.PaddingRight = OfficeLength.Points(sidePadding);
+                // Rows set tighter than text with padding needs would push the table down over what follows it.
+                double free = rowHeight - (cell.FontSize?.ToPoints() ?? 0D) * 1.2D;
+                double padding = Math.Max(0D, Math.Min(EditableCellVerticalPaddingPoints, free / 2D));
+                cell.PaddingTop = OfficeLength.Points(padding);
+                cell.PaddingBottom = OfficeLength.Points(padding);
+            }
+            cellTop += rowHeight;
+        }
+    }
+
+    // The widest gaps that run through all rows separate the columns; a cell that spans columns leaves too few of them.
+    private static double[]? FindColumnStarts(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTable table, out double gap, out double end) {
+        gap = 0D;
+        end = 0D;
+        (double Left, double Right)[] text = page.TextBlocks.SelectMany(static line => line.Spans)
+            .Where(span => span.Y >= table.YBottom - 1D && span.Y <= table.YTop && span.X >= table.Columns[0].From - 1D && span.X <= table.Columns[table.Columns.Count - 1].To && span.Advance > 0D && Math.Abs(span.RotationDegrees) < 0.01D && !string.IsNullOrWhiteSpace(span.Text))
+            .Select(span => page.TransformBoundsToVisual(span.X, span.Y, span.X + span.Advance, span.Y + 1D)).Select(static bounds => (bounds.Left, bounds.Right))
+            .OrderBy(static bounds => bounds.Left).ToArray();
+        if (text.Length == 0) return null;
+        end = text.Max(static bounds => bounds.Right);
+        var gaps = new List<(double Width, double End)>();
+        double covered = text[0].Right;
+        foreach ((double left, double right) in text) {
+            if (left - covered > 3D) gaps.Add((left - covered, left));
+            covered = Math.Max(covered, right);
+        }
+        int count = table.Columns.Count - 1;
+        if (count == 0 || gaps.Count < count) return null;
+        (double Width, double End)[] widest = gaps.OrderByDescending(static candidate => candidate.Width).Take(count).ToArray();
+        gap = widest[count - 1].Width;
+        return widest.Select(static candidate => candidate.End).OrderBy(static start => start).Prepend(text[0].Left).ToArray();
+    }
+
+    // Returns nothing unless the edges give each row or column of the table; those of only some don't say how large the others are.
+    private static double[] CollectEdges(IEnumerable<double> positions, double start, double end, int count) {
+        var edges = new List<double>();
+        foreach (double position in positions.OrderBy(static value => value)) {
+            if (edges.Count == 0 || position - edges[edges.Count - 1] > 3D) edges.Add(position);
+        }
+        double tolerance = (end - start) / count * 0.5D;
+        return edges.Count == count + 1 && edges[0] - start <= tolerance && end - edges[count] <= tolerance ? edges.ToArray() : Array.Empty<double>();
+    }
+
     private static double GetMedianTableFontSize(
         PdfCore.PdfLogicalPage page,
         PdfCore.PdfLogicalTable table) {

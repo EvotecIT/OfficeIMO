@@ -3,24 +3,27 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdpTableCell {
-    /// <summary>Writes the fill and the borders of a cell, in the order left, top, right, bottom. Cells that look alike share a style.</summary>
-    internal void SetAppearance(OfficeColor? fill, IReadOnlyList<OfficeBorderSide?> borders, Dictionary<string, string> styles) {
+    /// <summary>Writes the fill, the borders and the margins of a cell, in the order left, top, right, bottom. Cells that look alike share a style.</summary>
+    internal void SetAppearance(OfficeColor? fill, IReadOnlyList<OfficeBorderSide?> borders, Dictionary<string, string> styles, IReadOnlyList<OfficeLength?>? padding = null) {
         string?[] sides = borders.Select(OdfBorder.Format).ToArray();
-        if (fill == null && sides.All(static side => side == null)) return;
+        string?[] margins = OdfBorder.Sides.Select((_, side) => padding?[side] is { } margin ? OdfLength.From(margin).ToString() : null).ToArray();
+        if (fill == null && sides.Concat(margins).All(static side => side == null)) return;
         string? color = fill is not { } value ? null : value.A == 0 ? "transparent" : OdfColor.Format(OfficeColor.FromRgb(value.R, value.G, value.B));
-        string key = color + "|" + string.Join("|", sides);
+        string key = color + "|" + string.Join("|", sides) + "|" + string.Join("|", margins);
         EnsureMaterialized();
         if (!styles.TryGetValue(key, out string? name)) {
             OdfStyle style = _presentation.Styles.EnsureAutomaticStyle(_element, OdfNamespaces.Table + "style-name", OdfStyleFamily.TableCell, "ofCell");
             styles.Add(key, name = style.Name!);
             XName cell = OdfNamespaces.Style + "table-cell-properties";
+            // LibreOffice and PowerPoint read the fill and margins of a presentation cell from this extension, other programs the fill from the standard property.
+            XName graphic = OdfNamespaces.LoExt + "graphic-properties";
             if (color != null) {
-                // LibreOffice and PowerPoint read the fill of a presentation cell from this extension, other programs from the standard property.
-                XName graphic = OdfNamespaces.LoExt + "graphic-properties";
                 style.SetProperty(graphic, OdfNamespaces.Draw + "fill", color == "transparent" ? "none" : "solid");
                 if (color != "transparent") style.SetProperty(graphic, OdfNamespaces.Draw + "fill-color", color);
                 style.SetProperty(cell, OdfNamespaces.Fo + "background-color", color);
             }
+            for (int side = 0; side < margins.Length; side++)
+                if (margins[side] != null) style.SetProperty(graphic, OdfNamespaces.Fo + "padding-" + OdfBorder.Sides[side], margins[side]);
             for (int side = 0; side < sides.Length; side++) if (sides[side] != null) {
                 style.SetProperty(cell, OdfNamespaces.Fo + "border-" + OdfBorder.Sides[side], sides[side]);
                 style.SetProperty(OdfNamespaces.Style + "paragraph-properties", OdfNamespaces.Fo + "border-" + OdfBorder.Sides[side], sides[side]);
