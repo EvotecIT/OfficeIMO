@@ -114,7 +114,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private int TryAddName(string text, int position, out uint index) {
             index = 0;
             int end = position;
-            if (!TryReadPart(text, ref end, inBrackets: false, out string first, out _)) return 0;
+            if (!TryReadPart(text, ref end, inBrackets: false, out string first, out bool isQuoted)) return 0;
+            if (!isQuoted && (Same(first, "TRUE") || Same(first, "FALSE")) && (end == text.Length || text[end] != '[')) return 0;
             (int Field, int Item) name = (-1, NoItem);
             if (end < text.Length && text[end] == '[') {
                 end++;

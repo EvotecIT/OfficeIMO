@@ -145,16 +145,22 @@ public sealed class ExcelXlsbPivotTableTests {
     [Theory]
     [InlineData("Amount/2", "Amount/2")]
     [InlineData("IF('amount'>3,-Amount%,\"none\")", "IF(Amount>3,-Amount%,\"none\")")]
+    [InlineData("Amount+NOW()", "Amount+NOW()")]
+    [InlineData("IF(TRUE,'TRUE')", "IF(TRUE,'TRUE')")] // the constant and the field
+    [InlineData("DCOUNT(Amount,1,Amount)", null)] // a list in cells
     [InlineData("Amount*A1", null)] // cells
     [InlineData("SUM(Amount:Amount)", null)]
     [InlineData("Missing+1", null)]
     public void The_formula_of_a_calculated_field_is_kept_or_reported(string formula, string? expected) {
-        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", formula));
+        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("TRUE", "Amount"), new ExcelPivotCalculatedField("Half", formula));
         if (expected == null) {
             Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
             return;
         }
-        using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb));
+        byte[] xlsb = document.ToBytes(ExcelFileFormat.Xlsb);
+        // PtgAttrSemi, the mark of a volatile function, is not allowed here.
+        Assert.DoesNotContain("19-01-00-00", BitConverter.ToString(PackageEntries.ReadBytes(xlsb, "xl/pivotCache/pivotCacheDefinition1.bin")));
+        using ExcelDocument loaded = Load(xlsb);
         Assert.Contains(Describe(loaded.ToBytes(ExcelFileFormat.Xlsx)), line => line.EndsWith("cacheField databaseField=0 formula=" + expected + " name=Half", StringComparison.Ordinal));
     }
 

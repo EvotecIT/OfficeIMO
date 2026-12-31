@@ -449,7 +449,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             } else if (!XlsbFunctions.IsSupportedArgumentCount(functionId, count)) {
                 return Fail($"Formula function {name.ToUpperInvariant()} does not accept {count} arguments.");
             }
-            if (LegacyXlsFormulaFunctionWriterMetadata.IsVolatileFixedFunction(functionId)) _tokens.AddRange(new byte[] { 0x19, 0x01, 0, 0 });
+            // The formulas of a pivot table can't hold the functions of a list in cells, nor mark a volatile function (2.5.98.15).
+            if (_pivotNames != null && functionId is (>= 0x28 and <= 0x2D) or 0x2F or 0xBD or 0xC3 or 0xC4 or 0xC7 or 0x166)
+                return Fail($"Function '{name}' can't be used in the formula of a pivot table.");
+            if (_pivotNames == null && LegacyXlsFormulaFunctionWriterMetadata.IsVolatileFixedFunction(functionId)) _tokens.AddRange(new byte[] { 0x19, 0x01, 0, 0 });
             if (stored && isFixed && functionId != IfErrorFunction) {
                 _tokens.Add(0x41); // PtgFunc
             } else {
