@@ -42,6 +42,9 @@ namespace OfficeIMO.Pdf.Word {
             /// <summary>The text is centred on the page or in its column.</summary>
             public bool IsCentered { get; set; }
 
+            /// <summary>The item is wider than the text column it was read in and stands outside the columns.</summary>
+            public bool SpansColumns { get; set; }
+
             /// <summary>Footnotes whose marks stand in this text.</summary>
             public List<SourceFootnote> Footnotes { get; } = new List<SourceFootnote>();
 
@@ -91,8 +94,8 @@ namespace OfficeIMO.Pdf.Word {
             public static ImportItem ForTable(PdfCore.PdfLogicalTableExtraction table, double y, int sequence, int? readingOrderIndex, IReadOnlyList<TableLink> links) =>
                 new ImportItem(ImportItemKind.Table, y, sequence, readingOrderIndex) { TableExtraction = table, TableLinks = links };
 
-            public static ImportItem ForImage(PdfCore.PdfLogicalImage image, PdfCore.PdfImagePlacement? placement, double y, int sequence, int? readingOrderIndex) =>
-                new ImportItem(ImportItemKind.Image, y, sequence, readingOrderIndex) { Image = image, ImagePlacement = placement };
+            public static ImportItem ForImage(PdfCore.PdfLogicalImage image, PdfCore.PdfImagePlacement? placement, double y, int sequence, int? readingOrderIndex, PdfCore.PdfLogicalLinkAnnotation? link = null) =>
+                new ImportItem(ImportItemKind.Image, y, sequence, readingOrderIndex) { Image = image, ImagePlacement = placement, Link = link };
 
             public static ImportItem ForFormWidget(PdfCore.PdfLogicalFormWidget widget, double y, int sequence, int? readingOrderIndex) =>
                 new ImportItem(ImportItemKind.FormWidget, y, sequence, readingOrderIndex) { FormWidget = widget };

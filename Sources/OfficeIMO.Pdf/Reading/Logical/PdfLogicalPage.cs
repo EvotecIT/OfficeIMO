@@ -744,17 +744,7 @@ public sealed partial class PdfLogicalPage {
                 IReadOnlyList<PdfLogicalTextBlock> lines = semantic is not null && semanticGroups.TryGetValue(semantic, out List<PdfLogicalTextBlock>? group)
                     ? group
                     : new[] { block };
-                IReadOnlyList<string> lineTexts = BuildListItemLineTexts(lines, block, item.Text);
-                result.Add(new PdfLogicalListItem(
-                    pageNumber,
-                    semantic?.Level ?? item.Level,
-                    item.Marker,
-                    string.Join(" ", lineTexts.Where(static part => part.Length > 0)),
-                    lines,
-                    lineTexts,
-                    semantic?.Confidence,
-                    semantic?.Evidence));
-                if (semantic?.Level is null) indentationLevelled.Add(result[result.Count - 1]);
+                AddItem(lines, block, semantic, item.Level, item.Marker, item.Text);
                 for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) represented.Add(lines[lineIndex]);
             }
         }
@@ -772,17 +762,7 @@ public sealed partial class PdfLogicalPage {
                 out string text,
                 out int level);
             string firstLineText = parsed ? text : block.Text;
-            IReadOnlyList<string> lineTexts = BuildListItemLineTexts(lines, block, firstLineText);
-            result.Add(new PdfLogicalListItem(
-                pageNumber,
-                semantic?.Level ?? level,
-                parsed ? marker : string.Empty,
-                string.Join(" ", lineTexts.Where(static part => part.Length > 0)),
-                lines,
-                lineTexts,
-                semantic?.Confidence,
-                semantic?.Evidence));
-            if (semantic?.Level is null) indentationLevelled.Add(result[result.Count - 1]);
+            AddItem(lines, block, semantic, level, parsed ? marker : string.Empty, firstLineText);
             for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) represented.Add(lines[lineIndex]);
         }
 
@@ -792,6 +772,40 @@ public sealed partial class PdfLogicalPage {
         AssignIndentationLevels(visualItems, layout, indentationLevelled);
         ResolveAmbiguousMarkers(visualItems, layout);
         return result.AsReadOnly();
+
+        void AddItem(IReadOnlyList<PdfLogicalTextBlock> lines, PdfLogicalTextBlock anchor, PdfUnderstandingSemanticElement? semantic, int level, string marker, string firstLineText) {
+            level = semantic?.Level ?? level;
+            for (int start = 0; start < lines.Count;) {
+                int end = start + 1;
+                while (end < lines.Count && !StartsWithLetterBullet(lines[end])) end++;
+                IReadOnlyList<PdfLogicalTextBlock> itemLines = start == 0 && end == lines.Count ? lines : lines.Skip(start).Take(end - start).ToArray();
+                bool nested = start > 0;
+                IReadOnlyList<string> lineTexts = nested
+                    ? BuildListItemLineTexts(itemLines, itemLines[0], itemLines[0].Text.TrimStart().Substring(1).Trim())
+                    : BuildListItemLineTexts(itemLines, anchor, firstLineText);
+                result.Add(new PdfLogicalListItem(
+                    pageNumber,
+                    nested ? level + 1 : level,
+                    nested ? "o" : marker,
+                    string.Join(" ", lineTexts.Where(static part => part.Length > 0)),
+                    itemLines,
+                    lineTexts,
+                    semantic?.Confidence,
+                    semantic?.Evidence));
+                if (semantic?.Level is null) indentationLevelled.Add(result[result.Count - 1]);
+                start = end;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Word processors draw the round bullet of a nested item as the letter "o" of a font of its own; the font tells it from a word.
+    /// </summary>
+    private static bool StartsWithLetterBullet(PdfLogicalTextBlock line) {
+        string text = line.Text.TrimStart();
+        if (text.Length < 3 || text[0] != 'o' || !char.IsWhiteSpace(text[1])) return false;
+        PdfLogicalTextRun[] runs = line.Runs.Where(static run => !string.IsNullOrWhiteSpace(run.Text)).Take(2).ToArray();
+        return runs.Length == 2 && runs[0].Text.Trim() == "o" && !string.Equals(runs[0].BaseFont, runs[1].BaseFont, StringComparison.Ordinal);
     }
 
     /// <summary>Reading-order positions of the page's lines, and which of them belong to list items.</summary>

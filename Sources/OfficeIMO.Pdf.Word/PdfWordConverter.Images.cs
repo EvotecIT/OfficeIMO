@@ -72,11 +72,13 @@ namespace OfficeIMO.Pdf.Word {
         private static bool AddImage(
             WordDocument document,
             PdfCore.PdfLogicalPage page,
-            PdfCore.PdfLogicalImage image,
-            PdfCore.PdfImagePlacement? placement,
+            ImportItem item,
             bool sourcePageSizeApplied,
             PdfWordExportOptions options,
+            ImportNavigationMap navigation,
             ImageImportContext imageContext) {
+            PdfCore.PdfLogicalImage image = item.Image!;
+            PdfCore.PdfImagePlacement? placement = item.ImagePlacement;
             PdfCore.PdfImagePlacementImportAssessment assessment =
                 PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement, PdfCore.PdfImageRotationSupport.AnyAngle);
             if (assessment.IsSuppressed) {
@@ -97,7 +99,7 @@ namespace OfficeIMO.Pdf.Word {
                 return false;
             }
 
-            if (options.EmbedsImages && TryAddEmbeddedImage(document, page, image, placement, assessment, sourcePageSizeApplied, options, imageContext)) {
+            if (options.EmbedsImages && TryAddEmbeddedImage(document, page, item, assessment, sourcePageSizeApplied, options, navigation, imageContext)) {
                 return true;
             }
 
@@ -128,12 +130,14 @@ namespace OfficeIMO.Pdf.Word {
         private static bool TryAddEmbeddedImage(
             WordDocument document,
             PdfCore.PdfLogicalPage page,
-            PdfCore.PdfLogicalImage image,
-            PdfCore.PdfImagePlacement? placement,
+            ImportItem item,
             PdfCore.PdfImagePlacementImportAssessment assessment,
             bool sourcePageSizeApplied,
             PdfWordExportOptions options,
+            ImportNavigationMap navigation,
             ImageImportContext imageContext) {
+            PdfCore.PdfLogicalImage image = item.Image!;
+            PdfCore.PdfImagePlacement? placement = item.ImagePlacement;
             PdfCore.PdfExtractedImage source = image.SourceImage;
             if (!source.IsImageFile || source.Bytes.Length == 0) {
                 AddImageSkippedWarning(image, "PDF image stream is not exposed as a complete image file payload.");
@@ -227,6 +231,10 @@ namespace OfficeIMO.Pdf.Word {
                     embeddedImage.VerticalFlip = frame.FlipVertical;
                 }
                 ApplyImagePlacementEffects(embeddedImage, image, assessment, options);
+                if (item.Link != null && TryResolveWordLinkTarget(item.Link, options, navigation, out WordLinkTarget target) && target.IsUri) {
+                    embeddedImage.Hyperlink = target.Uri;
+                    ReportReconstructedLink(item.Link, target, string.Empty, options);
+                }
                 AddWarning(
                     options,
                     "pdf-image-embedded",

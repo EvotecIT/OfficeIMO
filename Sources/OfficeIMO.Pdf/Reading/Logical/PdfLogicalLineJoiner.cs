@@ -43,6 +43,16 @@ internal sealed class PdfLogicalLineJoiner {
         return compound ? (0, false) : (1, false);
     }
 
+    /// <summary>Joins the words that line ends divided in text whose lines are joined by spaces already, such as a table cell.</summary>
+    internal string JoinDividedWords(string text) {
+        for (int index = text.IndexOf(' '); index > 0 && index + 1 < text.Length; index = text.IndexOf(' ', index + 1)) {
+            if (!IsHyphen(text[index - 1])) continue;
+            (int dropped, bool space) = Join(text.Substring(0, index), text.Substring(index + 1));
+            if (!space) text = text.Remove(index - dropped, dropped + 1);
+        }
+        return text;
+    }
+
     /// <summary>The place in the joined text where the line after <paramref name="line"/> begins, counted from the start of this line.</summary>
     internal int GetJoinedLength(string line, string next) {
         (int dropped, bool space) = Join(line, next);

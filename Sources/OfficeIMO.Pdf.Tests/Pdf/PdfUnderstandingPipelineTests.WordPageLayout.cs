@@ -98,6 +98,105 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void LinkedTableCellKeepsItsFormat() {
+        string[][] rows = { new[] { "Name", "Page" }, new[] { "Report and notes", "Download" }, new[] { "Invoice", "Open" }, new[] { "Letter", "Open" } };
+        var page = new StringBuilder("0 0 0 RG 0.5 w\n");
+        for (int row = 0; row <= rows.Length; row++) page.Append("50 ").Append(720 - row * 20).Append(" m 350 ").Append(720 - row * 20).Append(" l S\n");
+        for (int column = 0; column <= 2; column++) page.Append(50 + column * 150).Append(" 720 m ").Append(50 + column * 150).Append(" 640 l S\n");
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < 2; column++) page.Append(Line(55 + column * 150, 706 - row * 20, rows[row][column], 8));
+        }
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(page.ToString())).Replace("/BaseFont /Helvetica ", "/BaseFont /Helvetica-Bold ").Replace("/MediaBox [0 0 612 792]",
+            "/MediaBox [0 0 612 792] /Annots [<< /Type /Annot /Subtype /Link /Rect [54 683 82 696] /Border [0 0 0] /A << /S /URI /URI (https://example.com/report) >> >>]");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        TableCell cell = Assert.Single(word.MainDocumentPart!.Document!.Body!.Descendants<TableCell>(), static candidate => candidate.Descendants<Hyperlink>().Any());
+        Run[] runs = cell.Descendants<Run>().Where(static run => run.InnerText.Trim().Length > 0).ToArray();
+        Assert.Equal("Report", Assert.Single(cell.Descendants<Hyperlink>()).InnerText);
+        Assert.Equal(2, runs.Length);
+        Assert.All(runs, static run => {
+            Assert.Equal("16", run.RunProperties!.FontSize!.Val!.Value);
+            Assert.NotNull(run.RunProperties.Bold);
+        });
+        Assert.NotEqual("0000FF", runs[1].RunProperties!.Color?.Val?.Value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void IndexColumnsAreReadOneAfterTheOther() {
+        // The entries stand at different heights except for some that meet, and don't fill the width of their column.
+        var page = new StringBuilder();
+        for (int column = 0; column < 3; column++) {
+            for (int entry = 0; entry < 20; entry++) {
+                page.Append(Line(50 + column * 170 + (entry % 3 == 1 ? 12 : 0), 700 - entry * (9 + column), "Entry " + (char)('A' + column) + entry + (entry % 4 == 0 ? " of the garden index" : " roses"), 8));
+            }
+        }
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page.ToString()));
+
+        string text = word.MainDocumentPart!.Document!.Body!.InnerText;
+        int[] order = Enumerable.Range(0, 60).Select(index => text.IndexOf("Entry " + (char)('A' + index / 20) + index % 20 + " ", StringComparison.Ordinal)).ToArray();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.OrderBy(static value => value), order);
+    }
+
+    [Fact]
+    public void LabelOfAnIconStaysOutOfTheTextBesideIt() {
+        string page = Line(50, 720, "This text runs across the whole column.") +
+            Line(73, 690, "You may be able to visit the green-") +
+            Line(50, 680, "TIP", 8) + Line(73, 680, "house in the winter as well as in the") +
+            Line(50, 670, "summer, when all of the paths are dry.") +
+            Line(50, 640, "The next paragraph follows after the hint.");
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page));
+
+        Paragraph[] paragraphs = word.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>().ToArray();
+        Assert.Contains(paragraphs, static paragraph => paragraph.InnerText.Contains("visit the greenhouse in the winter", StringComparison.Ordinal));
+        Assert.Contains(paragraphs, static paragraph => paragraph.InnerText.Trim() == "TIP");
+    }
+
+    [Fact]
+    public void LetterBulletsBecomeNestedItems() {
+        string page = Line(50, 720, "The garden has these rules:") +
+            Line(60, 700, "\\267") + Line(75, 700, "Keep to the paths") +
+            Line(80, 686, "o").Replace("/F1", "/F2") + Line(95, 686, "Paths are open all day") +
+            Line(80, 672, "o").Replace("/F1", "/F2") + Line(95, 672, "Gates close at night") +
+            Line(60, 658, "\\267") + Line(75, 658, "Leave the flowers");
+
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(page)).Replace("/F1 3 0 R", "/F1 3 0 R /F2 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        Paragraph[] items = word.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>().Where(static paragraph => paragraph.ParagraphProperties?.NumberingProperties != null).ToArray();
+        Assert.Equal(new[] { "Keep to the paths", "Paths are open all day", "Gates close at night", "Leave the flowers" }, items.Select(static item => item.InnerText.Trim()));
+        Assert.Equal(new[] { 0, 1, 1, 0 }, items.Select(static item => item.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val!.Value));
+    }
+
+    [Fact]
+    public void LinkOverAPictureStaysOnThePicture() {
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(Line(50, 720, "Text above the badge.") +
+                "q 60 0 0 60 50 600 cm BI /W 2 /H 2 /CS /G /BPC 8 /F /AHx ID 00804020> EI Q\n" + Line(50, 560, "Text below the badge.")))
+            .Replace("/MediaBox [0 0 612 792]", "/MediaBox [0 0 612 792] /Annots [<< /Type /Annot /Subtype /Link /Rect [50 600 110 660] /Border [0 0 0] /A << /S /URI /URI (https://example.com/badge) >> >>]");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        Assert.Equal("https://example.com/badge", Assert.Single(word.MainDocumentPart!.HyperlinkRelationships).Uri.ToString());
+        Assert.DoesNotContain("example.com", word.MainDocumentPart.Document!.Body!.InnerText);
+    }
+
+    [Fact]
+    public void HeaderPiecesAtBothEdgesStayApart() {
+        // The left piece is ordinary page text on the same line, as some producers write it.
+        string[] pages = Enumerable.Range(1, 3).Select(static page => Line(50, 760, "Report 29") +
+            "/Artifact << /Type /Pagination /Subtype /Header >> BDC " + Line(440, 760, "The Garden Guide") + "EMC\n" + Line(50, 600, "Body text of page " + page + ".")).ToArray();
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(pages));
+
+        Assert.Contains(word.MainDocumentPart!.HeaderParts, static part => part.Header!.InnerText.Contains("The Garden Guide", StringComparison.Ordinal));
+        Assert.DoesNotContain("The Garden Guide", word.MainDocumentPart.Document!.Body!.InnerText);
+    }
+
+    [Fact]
     public void LeftAndRightPagesKeepTheirOwnHeaders() {
         string[] pages = Enumerable.Range(1, 6).Select(static page => Line(50, 600, "Body text of this page.") +
             "/Artifact << /Type /Pagination /Subtype /Header >> BDC " + (page % 2 == 1 ? Line(450, 760, "The Garden " + page) : Line(50, 760, page + " A Guide")) + "EMC\n").ToArray();

@@ -43,6 +43,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 if (TryGetGutter(context, columns[left], columns[right], lines, running, out ColumnGutter gutter)) gutters.Add(gutter);
             }
         }
+        AddUnalignedColumnGutters(context, lines, gutters);
         return gutters;
     }
 
@@ -119,18 +120,23 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 for (int index = lines.Count - 1; index >= 0; index--) {
                     context.ConsumeWork();
                     PdfUnderstandingLine line = lines[index];
-                    if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
+                    bool covered = gutter.Covers(line.BaselineY);
+                    if (!covered && (gutter.End - gutter.Start < line.FontSize || !ReachesGutter(gutter, line, lines)) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
                         Math.Abs(line.RotationDegrees) > 2D) continue;
                     context.ConsumeWork(line.Words.Count);
                     PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
                     PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
                     if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
+                    PdfUnderstandingLine leftLine = CreateLineSubset(context, line, left), rightLine = CreateLineSubset(context, line, right);
+                    // Away from the lines that showed the gutter, only two pieces of text are two columns.
+                    if (!covered && (!IsRunningText(leftLine) || !IsRunningText(rightLine))) continue;
                     context.ConsumeWork(lines.Count - index);
-                    lines[index] = CreateLineSubset(context, line, left);
-                    lines.Insert(index + 1, CreateLineSubset(context, line, right));
+                    lines[index] = leftLine;
+                    lines.Insert(index + 1, rightLine);
                 }
             }
         }
+        SplitSideLabels(context, lines);
     }
 
     /// <summary>

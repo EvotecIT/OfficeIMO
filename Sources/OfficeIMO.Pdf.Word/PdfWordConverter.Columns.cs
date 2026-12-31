@@ -59,6 +59,10 @@ namespace OfficeIMO.Pdf.Word {
             var region = new ColumnRegion(0, items.Count > 0 ? items[0] : null);
             regions.Add(region);
             for (int index = 0; index < items.Count; index++) {
+                if (index > 0 && items[index].SpansColumns != items[index - 1].SpansColumns) {
+                    region = new ColumnRegion(index, items[index]);
+                    regions.Add(region);
+                }
                 if (items[index].Bounds is not ItemBounds bounds) continue;
                 List<SourceColumn> columns = region.Columns;
                 if (columns.Count == 0) {
@@ -111,6 +115,39 @@ namespace OfficeIMO.Pdf.Word {
             }
             for (int index = 0; index < regions.Count; index++) FindColumnBreaks(regions[index], items, isLast: index == regions.Count - 1, pageHeight);
             return regions;
+        }
+
+        /// <summary>
+        /// Moves tables and pictures that reach over several columns out of the text that flows around them: before the
+        /// columns, or after them when the columns begin in the middle of a sentence.
+        /// </summary>
+        private static void MoveItemsAcrossColumns(PdfCore.PdfLogicalPage page, List<ImportItem> items) {
+            double[] widths = items.Where(static item => item.Kind == ImportItemKind.Paragraph && item.Lines.Count >= 3 && item.Bounds != null)
+                .Select(static item => item.Bounds!.Value.Right - item.Bounds!.Value.Left).OrderBy(static width => width).ToArray();
+            if (widths.Length < 4) return;
+            double limit = widths[widths.Length / 2] * 1.4D;
+            bool IsWide(ImportItem item) => item.Bounds is ItemBounds bounds && bounds.Right - bounds.Left > limit;
+            for (int index = 0; index < items.Count; index++) {
+                if (items[index].SpansColumns || !IsWide(items[index]) || items[index].Kind is not (ImportItemKind.Table or ImportItemKind.Image or ImportItemKind.Figure)) continue;
+                // Its heading and notes go with it.
+                int start = index, end = index + 1;
+                while (start > 0 && IsWide(items[start - 1]) || start > 1 && items[start - 1].Bounds == null && IsWide(items[start - 2])) start--;
+                while (end < items.Count && IsWide(items[end])) end++;
+                List<ImportItem> rest = items.Where((item, position) => position < start || position >= end).ToList();
+                List<ColumnRegion> regions = FindColumnRegions(page, rest);
+                int regionIndex = regions.FindLastIndex(region => region.Start < start);
+                if (regionIndex < 0 || regions[regionIndex].Columns.Count < 2) continue;
+                int regionStart = regions[regionIndex].Start, regionEnd = regionIndex + 1 < regions.Count ? regions[regionIndex + 1].Start : rest.Count;
+                if (start >= regionEnd) continue;
+                ImportItem? first = rest.Skip(regionStart).FirstOrDefault(static item => item.Lines.Count > 0);
+                bool after = first?.Kind == ImportItemKind.Paragraph && first.Lines[0].Text.Length > 0 && char.IsLower(first.Lines[0].Text[0]);
+                List<ImportItem> wide = items.GetRange(start, end - start);
+                foreach (ImportItem item in wide) item.SpansColumns = true;
+                rest.InsertRange(after ? regionEnd : regionStart, wide);
+                items.Clear();
+                items.AddRange(rest);
+                index = -1;
+            }
         }
 
         /// <summary>

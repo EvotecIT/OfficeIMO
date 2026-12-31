@@ -84,7 +84,7 @@ namespace OfficeIMO.Pdf.Word {
                 bool even = _nextPageNumber % 2 == 1;
                 WriteSide(story, even);
                 // Text that needs more pages than in the source also has a page on the other side.
-                if (pageIndex == 0) WriteSide(_pages[1], !even);
+                if (pageIndex + 1 < _pages.Length && _pages[pageIndex + 1] is { } next && (next.PageNumber?.Value ?? _nextPageNumber) % 2 == (even ? 1 : 0)) WriteSide(next, !even);
 
                 void WriteSide(RunningStory? running, bool evenPages) {
                     string signature = running == null ? string.Empty

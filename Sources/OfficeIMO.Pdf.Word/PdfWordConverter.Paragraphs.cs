@@ -21,6 +21,31 @@ namespace OfficeIMO.Pdf.Word {
             items.RemoveAll(joined.Contains);
         }
 
+        /// <summary>
+        /// Puts the labels of an icon before the text that runs beside the icon, so that they don't cut a sentence in two.
+        /// They take no part in the columns of the page.
+        /// </summary>
+        private static void MoveSideLabels(List<ImportItem> items) {
+            for (int index = 0; index + 1 < items.Count; index++) {
+                ImportItem text = items[index];
+                if (text.Kind != ImportItemKind.Paragraph || text.Lines.Count == 0 || text.Bounds is not ItemBounds bounds) continue;
+                int end = index + 1;
+                while (end < items.Count && end - index <= 3 && IsSideLabel(items[end])) items[end++].Bounds = null;
+                if (end == index + 1) continue;
+                int start = index;
+                while (start > 0 && items[start - 1].Kind == ImportItemKind.Paragraph && items[start - 1].Lines.Count > 0 && ContinuesParagraph(items[start - 1], text)) text = items[--start];
+                List<ImportItem> labels = items.GetRange(index + 1, end - index - 1);
+                items.RemoveRange(index + 1, labels.Count);
+                items.InsertRange(start, labels);
+                index = end - 1;
+
+                bool IsSideLabel(ImportItem item) => item.Kind is ImportItemKind.Paragraph or ImportItemKind.TextBlock && item.Lines.Count == 1 &&
+                    item.Lines[0].Text.Trim() is { Length: <= 12 } value && (value == "!" || value.Length > 1 && value.All(char.IsUpper)) && item.Bounds is ItemBounds label &&
+                    label.Right < bounds.Left + text.Lines[0].FontSize * 0.5D && label.Right > bounds.Left - text.Lines[0].FontSize * 4D &&
+                    label.Bottom > bounds.Top && label.Top < bounds.Bottom + text.Lines[0].FontSize;
+            }
+        }
+
         private static bool ContinuesParagraph(ImportItem previous, ImportItem next) {
             if (next.Kind != ImportItemKind.Paragraph || next.Lines.Count == 0 || next.Bounds == null) return false;
             PdfCore.PdfLogicalTextBlock before = previous.Lines[previous.Lines.Count - 1], after = next.Lines[0];

@@ -57,11 +57,22 @@ internal static class PdfLogicalInlineText {
 
     /// <summary>Where the text of a list item begins on its first line, after the marker.</summary>
     internal static int FindListBodyStart(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string? listMarker) =>
-        !string.IsNullOrEmpty(listMarker) && lines.Count > 0 && !text.StartsWith(lines[0].Text, StringComparison.Ordinal) &&
+        string.IsNullOrEmpty(listMarker) || lines.Count == 0 || text.StartsWith(lines[0].Text, StringComparison.Ordinal) ? 0 :
         ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _) &&
         (marker == listMarker || marker == listMarker!.TrimEnd('.', ')'))
             ? Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal))
-            : 0;
+            : FindTextAfterMarker(lines[0].Text, listMarker!);
+
+    /// <summary>Tags and fonts also mark items with labels that plain text doesn't show to be one, such as "a." or "o".</summary>
+    private static int FindTextAfterMarker(string line, string listMarker) {
+        int index = 0;
+        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
+        if (string.CompareOrdinal(line, index, listMarker, 0, listMarker.Length) != 0) return 0;
+        int end = index + listMarker.Length;
+        if (end >= line.Length || !char.IsWhiteSpace(line[end])) return 0;
+        while (end < line.Length && char.IsWhiteSpace(line[end])) end++;
+        return end;
+    }
 
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
