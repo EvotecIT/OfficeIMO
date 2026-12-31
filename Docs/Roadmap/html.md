@@ -29,6 +29,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Side-by-side blocks that hold columns**: Repeat table headers and follow page breaks in each block of flex and grid rows that hold columns, share the rows of a subgrid, or continue on pages of another width.
+- **Table headers in columns**: Repeat the header and footer of a table that stands directly in columns at the top and bottom of each column, as browsers do.
 - **Positioned boxes in tables and columns**: Place boxes that are positioned against a table or table row, continue a long positioned box past the last column around it, and balance columns inside a positioned box on each page.
 
 ## Images, colors and math
