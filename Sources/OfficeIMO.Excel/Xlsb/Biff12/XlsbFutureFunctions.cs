@@ -157,6 +157,7 @@ internal static class XlsbFutureFunctions {
     /// </summary>
     internal static byte CallResult(string name) {
         if (name is "_xlfn.TRIMRANGE" or "_xlfn._TRO_ALL" or "_xlfn._TRO_TRAILING" or "_xlfn._TRO_LEADING" or "_xlfn.XLOOKUP" or "_xlfn.ANCHORARRAY" or "_xlfn.LET"
+            or "_xlfn.IFS" or "_xlfn.SWITCH"
             || !IsEncodable(name)) return ExcelNativeFormulaOperandTypes.Reference;
         return ExcelFormulaSpills.ReturnsArray(name.Substring(name.LastIndexOf(name.StartsWith("_xlfn._xlws.", StringComparison.Ordinal) ? "_xlws." : "_xlfn.", StringComparison.Ordinal) + 6))
             ? ExcelNativeFormulaOperandTypes.Array : ExcelNativeFormulaOperandTypes.Value;

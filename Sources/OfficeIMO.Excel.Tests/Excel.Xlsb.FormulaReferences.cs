@@ -36,20 +36,25 @@ public sealed class ExcelXlsbFormulaReferenceTests {
 
     // The classes are those of a workbook saved by Excel. With the class of one value, the sum would only have the first item.
     [Theory]
-    [InlineData("SUM(_xlfn.UNIQUE(A1:A9))", 0x62)]
-    [InlineData("SUM(_xlfn._xlws.SORT(A1:A9))", 0x62)]
-    [InlineData("SUM(_xlfn.SEQUENCE(3))", 0x62)]
-    [InlineData("SUM(_xlfn.XLOOKUP(1,A1:A9,B1:C9))", 0x22)]
-    [InlineData("SUM(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)(A1:A9))", 0x22)]
-    [InlineData("SUM(_xlfn.STDEV.P(A1:A9))", 0x42)]
-    public void Arrays_given_to_a_function_stay_whole(string formula, int callClass) {
+    [InlineData("SUM(_xlfn.UNIQUE(A1:A9))", " 25 62 SUM", 45)]
+    [InlineData("SUM(_xlfn._xlws.SORT(A1:A9))", " 25 62 SUM", 45)]
+    [InlineData("SUM(_xlfn.SEQUENCE(3))", " 1E 62 SUM", 6)]
+    [InlineData("SUM(_xlfn.XLOOKUP(1,A1:A9,A1:B9))", " 25 22 SUM", 1)]
+    [InlineData("SUM(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)(A1:A9))", " 25 22 SUM", 45)]
+    [InlineData("SUM(_xlfn.IFS(TRUE,A1:A9))", " 25 22 SUM", 45)]
+    [InlineData("SUM(_xlfn.SWITCH(1,1,A1:A9))", " 25 22 SUM", 45)]
+    [InlineData("SUM(_xlfn.IFNA(A1:A9,0))", " 65 1E 62 SUM", 45)]
+    public void Arrays_given_to_a_function_stay_whole(string formula, string tokens, double value) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet data = document.AddSheet("Data");
         for (int row = 1; row <= 9; row++) data.Cell(row, 1).Value((double)row);
-        data.Cell(1, 5).Formula(formula);
+        // Excel stores IFNA of a range as an array formula, and the others as ordinary ones.
+        if (formula.Contains("IFNA")) data.SetDynamicArrayFormula("E1", formula);
+        else data.Cell(1, 5).Formula(formula);
         document.Calculate();
+        Assert.Equal(value, data.Cell(1, 5).GetValue<double>());
 
-        Assert.EndsWith(" " + callClass.ToString("X2") + " SUM", Assert.Single(Tokens(Save(document), "sheet1")));
+        Assert.EndsWith(tokens, Assert.Single(Tokens(Save(document), "sheet1", exact: true)));
     }
 
     [Theory]
@@ -101,7 +106,7 @@ public sealed class ExcelXlsbFormulaReferenceTests {
         document["Formulas"].InspectFormulas().Formulas.OrderBy(static item => item.CellReference, StringComparer.Ordinal).Select(static item => item.CellReference + " " + item.Formula.Replace("'", "")).ToArray();
 
     /// <summary>The operand and operator tokens of each formula, with names and without the optional jumps of IF.</summary>
-    private static string[] Tokens(byte[] workbook, string sheet) {
+    private static string[] Tokens(byte[] workbook, string sheet, bool exact = false) {
         string[] names = Records(workbook, "xl/workbook.bin").Where(static record => record.Type == BrtName).Select(static record => NameOf(record.Data)).ToArray();
         var formulas = new List<string>();
         foreach (XlsbRecord record in Records(workbook, "xl/worksheets/" + sheet + ".bin")) {
@@ -109,7 +114,7 @@ public sealed class ExcelXlsbFormulaReferenceTests {
             int start = record.Type switch { BrtFmlaNum => 18, BrtFmlaError => 11, BrtArrFmla => 17, _ => -1 };
             if (start < 0 || record.Data[start + 4] == 0x01) continue; // PtgExp stands for the array formula that follows
             var text = new StringBuilder();
-            bool array = record.Type == BrtArrFmla;
+            bool array = record.Type == BrtArrFmla && !exact;
             XlsbFormulaTokenScanner.Visit(record.Data, start + 4, BitConverter.ToInt32(record.Data, start), (offset, token, operand) => {
                 byte[] bytes = record.Data;
                 if (token == 0x19) text.Append((bytes[operand] & 0x10) != 0 ? " SUM" : string.Empty);

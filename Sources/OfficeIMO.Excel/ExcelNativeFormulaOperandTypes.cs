@@ -11,8 +11,8 @@ namespace OfficeIMO.Excel {
         /// <param name="binary12">Whether the tokens are those of XLSB.</param>
         /// <param name="resultType">The class of the result.</param>
         /// <param name="reason">Why the tokens have no classes.</param>
-        /// <param name="callResults">The class that a call through a name has where a reference can stand, by the name's index.</param>
-        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason, IReadOnlyDictionary<uint, byte>? callResults = null) {
+        /// <param name="calledNames">The names that the formula can call, by their index.</param>
+        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason, IReadOnlyDictionary<uint, string>? calledNames = null) {
             reason = null;
             var tokens = new List<TypeToken>();
             if (binary12) {
@@ -63,7 +63,8 @@ namespace OfficeIMO.Excel {
                     string name = (binary12
                         ? XlsbFunctions.TryGetName(token.Function.Value, out string? known)
                         : BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out known)) ? known! : string.Empty;
-                    byte called = binary12 && token.Function.Value == 0x00FF && node.Children.Length != 0 ? CallResult(bytes, node.Children[0].Token, callResults) : (byte)0;
+                    string? calledName = null;
+                    byte called = binary12 && token.Function.Value == 0x00FF && node.Children.Length != 0 ? CallResult(bytes, node.Children[0].Token, calledNames, out calledName) : (byte)0;
                     bool returnsReference = called == Reference || ReturnsReference(name), returnsArray = called == Array || ReturnsArray(name);
                     // As a single value, an array would lose all but its first item, like @UNIQUE(A1:A9).
                     byte output = required == Reference ? returnsReference ? Reference : returnsArray ? Array : Value : required;
@@ -79,7 +80,8 @@ namespace OfficeIMO.Excel {
                     for (int index = 0; index < node.Children.Length; index++) {
                         // User-defined and future functions (iftab 0x00FF) take their name and every argument as
                         // ref / val operands; a range stays a reference instead of being intersected to one cell.
-                        byte argument = token.Function.Value == 0x00FF ? Reference
+                        // Where arrays are calculated, IFNA takes its arguments as arrays.
+                        byte argument = token.Function.Value == 0x00FF ? index > 0 && output == Array && calledName == "_xlfn.IFNA" ? Array : Reference
                             : binary12 && XlsbFunctions.TakesReference(token.Function.Value, index) is bool reference ? reference ? Reference : Value
                             : ArgumentType(name, index);
                         if (argument == 0) argument = output; // IF/CHOOSE result branches follow the requested result class.
@@ -101,10 +103,12 @@ namespace OfficeIMO.Excel {
         }
 
         // The function that is called comes first: a name, or a lambda that is called where it is written.
-        private static byte CallResult(byte[] bytes, TypeToken callee, IReadOnlyDictionary<uint, byte>? callResults) =>
-            callee.Function.HasValue ? Reference
-            : callee.Code is 0x23 or 0x43 or 0x63 && callResults != null && callResults.TryGetValue(BitConverter.ToUInt32(bytes, callee.Offset + 1), out byte result) ? result
-            : (byte)0;
+        private static byte CallResult(byte[] bytes, TypeToken callee, IReadOnlyDictionary<uint, string>? calledNames, out string? name) {
+            name = null;
+            if (callee.Function.HasValue) return Reference;
+            return callee.Code is 0x23 or 0x43 or 0x63 && calledNames != null && calledNames.TryGetValue(BitConverter.ToUInt32(bytes, callee.Offset + 1), out name)
+                ? XlsbFutureFunctions.CallResult(name) : (byte)0;
+        }
 
         private sealed record TypeToken(int Offset, byte Code, ushort? Function, int? Count);
         private sealed record Node(TypeToken Token, Node[] Children);

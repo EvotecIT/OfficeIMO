@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (resultClass == 0) resultClass = arrayFormula ? ExcelNativeFormulaOperandTypes.Array : ExcelNativeFormulaOperandTypes.Value;
-            if (!ExcelNativeFormulaOperandTypes.TryApply(biff12Tokens, binary12: true, resultClass, out reason, parser.CallResults)) return false;
+            if (!ExcelNativeFormulaOperandTypes.TryApply(biff12Tokens, binary12: true, resultClass, out reason, parser.CalledNames)) return false;
             using var payload = new MemoryStream(checked(biff12Tokens.Length + extra.Length + 10));
             WriteUInt16(payload, 0); // grbit
             WriteUInt32(payload, checked((uint)biff12Tokens.Length));
