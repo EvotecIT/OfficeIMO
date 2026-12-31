@@ -162,12 +162,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                OfficeXmlNode sheetData = LegacyXlsWriter.ReadWorksheetGrid(sheet);
-                foreach (OfficeXmlNode row in sheetData.Children(Namespace, "row")) {
-                    foreach (OfficeXmlNode cell in row.Children(Namespace, "c")) {
-                        if (LegacyXlsWriter.ReadCellStyleIndex(cell) is uint styleIndex) {
-                            indexes.Add(styleIndex);
-                        }
+                foreach (ExcelSavedCell cell in ExcelSavedCell.Read(sheet.GetWorksheetGridIncludingPendingCells())) {
+                    if (LegacyXlsWriter.ReadCellStyleIndex(cell) is uint styleIndex) {
+                        indexes.Add(styleIndex);
                     }
                 }
             }

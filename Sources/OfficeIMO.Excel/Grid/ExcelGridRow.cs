@@ -497,7 +497,7 @@ namespace OfficeIMO.Excel {
 
         internal void ClearCompactCells() => TakeCompactCells(Array.Empty<ExcelStoredCell>(), 0);
 
-        private int CurrentRowIndex => RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
+        internal int CurrentRowIndex => RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
 
         /// <summary>Turns the row's stored formulas into markup cells, in place.</summary>
         internal void PromoteStoredFormulas() {

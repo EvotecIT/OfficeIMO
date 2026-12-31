@@ -72,7 +72,7 @@ internal static partial class LegacyXlsWriter {
             if (index < 0) throw new NotSupportedException("The edited worksheet is missing.");
             var sheet = sheets[index];
             convertedBySheet[group.Key] = new();
-            var data = ReadWorksheetGrid(sheet);
+            var data = sheet.GetWorksheetGridIncludingPendingCells();
             var shared = LegacyXlsSharedFormulaTable.Create(data, sheet, index, names);
             var arrays = LegacyXlsArrayFormulaTable.Create(data, sheet, index, names);
             foreach (var edit in group) {
@@ -85,10 +85,10 @@ internal static partial class LegacyXlsWriter {
                     var retained = native.ToArray(); byte[] payload = (byte[])retained[0].Payload.Clone();
                     WriteUInt16(payload, 4, PreservedStyle(edit) ?? styles.GetBiffStyleIndex(edit.Cell.StyleIndex));
                     retained[0] = new BiffRecord(retained[0].Type, retained[0].Offset, payload);
-                    result.Cells.Add((edit.Sheet, edit.Address), EncodePreservedFormulaCache(edit.Cell.Markup, sharedStrings, retained, document.DateSystem, structure?.NameIndexes));
+                    result.Cells.Add((edit.Sheet, edit.Address), EncodePreservedFormulaCache(new ExcelSavedCell(edit.Cell.Markup), sharedStrings, retained, document.DateSystem, structure?.NameIndexes));
                     continue;
                 }
-                var converted = ConvertCell(sheet, sharedStrings, index, edit.Cell.Markup,
+                var converted = ConvertCell(sheet, sharedStrings, index, new ExcelSavedCell(edit.Cell.Markup),
                     checked((ushort)(row - 1)), checked((ushort)(column - 1)), styles, document.DateSystem, names, shared, arrays, fonts,
                     PreservedStyle(edit));
                 if (!converted.HasValue) { result.Cells.Add((edit.Sheet, edit.Address), Array.Empty<BiffRecord>()); continue; }
@@ -99,7 +99,7 @@ internal static partial class LegacyXlsWriter {
                 }
                 convertedBySheet[group.Key].Add(cell);
                 using var output = new MemoryStream();
-                WriteCellRecords(output, index, new[] { cell }, dummyStrings);
+                WriteCellRecords(output, index, new[] { cell }, 0, 1, dummyStrings);
                 result.Cells.Add((edit.Sheet, edit.Address), BiffRecordReader.ReadRecords(output.ToArray(), new(), token));
             }
         }
@@ -134,7 +134,7 @@ internal static partial class LegacyXlsWriter {
 
     /// <summary>Encodes an edited row. A new row gets the default height of the sheet, which is 12.75 points when the sheet states none.</summary>
     internal static byte[] EncodePreservedRow(ushort row, IReadOnlyList<ushort> columns, byte[]? original, double? defaultRowHeight) {
-        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), null), defaultRowHeight ?? 12.75d) : (byte[])original.Clone();
+        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), 0, 0, null), defaultRowHeight ?? 12.75d) : (byte[])original.Clone();
         WriteUInt16(payload, 2, columns.Count == 0 ? (ushort)0 : columns.Min());
         WriteUInt16(payload, 4, columns.Count == 0 ? (ushort)0 : checked((ushort)(columns.Max() + 1)));
         return payload;
