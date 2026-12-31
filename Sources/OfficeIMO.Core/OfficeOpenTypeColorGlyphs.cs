@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Drawing;
 
@@ -61,6 +62,25 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         _approximatedGlyphs = approximatedGlyphs;
         _palettes = palettes;
         _paletteTypes = paletteTypes;
+    }
+
+    // Several readers load the same font bytes for one document: shaping, measuring, glyph checks and PDF embedding.
+    private static readonly ConditionalWeakTable<byte[], SharedTables> Shared = new();
+
+    private sealed class SharedTables {
+        internal SharedTables(OfficeOpenTypeReader reader) {
+            Default = new Lazy<OfficeOpenTypeColorGlyphs?>(() => TryParse(reader, varies: false));
+            Varied = new Lazy<OfficeOpenTypeColorGlyphs?>(() => TryParse(reader, varies: true));
+        }
+
+        internal Lazy<OfficeOpenTypeColorGlyphs?> Default { get; }
+        internal Lazy<OfficeOpenTypeColorGlyphs?> Varied { get; }
+    }
+
+    /// <summary>The color glyphs of a font, read on first use and shared by every font loaded from the same bytes.</summary>
+    internal static Lazy<OfficeOpenTypeColorGlyphs?> ReadLater(OfficeOpenTypeReader reader, bool varies) {
+        SharedTables tables = Shared.GetValue(reader.Data, _ => new SharedTables(reader));
+        return varies ? tables.Varied : tables.Default;
     }
 
     internal static OfficeOpenTypeColorGlyphs? TryParse(OfficeOpenTypeReader reader, bool varies) {
