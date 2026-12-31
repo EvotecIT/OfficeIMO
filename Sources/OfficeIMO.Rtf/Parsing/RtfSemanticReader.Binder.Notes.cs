@@ -13,6 +13,7 @@ internal static partial class RtfSemanticReader {
             RtfNote? savedNote = _currentNote;
             int savedCellIndex = _currentCellIndex;
             bool savedParagraphIsInTable = _currentParagraphIsInTable;
+            int savedInlineCaptureDepth = _inlineCaptureDepth;
 
             var note = new RtfNote(kind);
             _currentNote = note;
@@ -21,6 +22,8 @@ internal static partial class RtfSemanticReader {
             _currentRow = null;
             _currentCellIndex = 0;
             _currentParagraphIsInTable = false;
+            // The note has its own paragraphs, also when it stands in the result of a field.
+            _inlineCaptureDepth = 0;
 
             var childState = state.Clone();
             if (kind == RtfNoteKind.Annotation) {
@@ -78,6 +81,7 @@ internal static partial class RtfSemanticReader {
             _currentNote = savedNote;
             _currentCellIndex = savedCellIndex;
             _currentParagraphIsInTable = savedParagraphIsInTable;
+            _inlineCaptureDepth = savedInlineCaptureDepth;
 
             AttachNoteToCurrentInline(note);
         }

@@ -21,6 +21,8 @@ public sealed class RtfTextOutsideParagraphsTests {
     [InlineData(@"{\field{\*\fldinst EQ \\* jc2 \\* ""Font:Arial"" \\* hps10 \\o\\ad(\\s\\up 9(ruby),base)}{\fldrslt }}", "base(ruby)")]
     [InlineData(@"{\field{\*\fldinst FORMDROPDOWN {\*\formfield{\fftype2\ffres25\ffdefres1{\*\ffl One}{\*\ffl Two}}}}{\fldrslt }}", "Two")]
     [InlineData(@"{\field{\*\fldinst EQ \\f(a,b)}{\fldrslt Shown}}", "Shown")]
+    [InlineData(@"{\field{\*\fldinst SHAPE}{\fldrslt {" + Shape + "}}}", "Boxword")]
+    [InlineData(@"{\b\shp{\*\shpinst\shpleft0{\sp{\sn shapeType}{\sv 202}}{\shptxt\pard Boxword\par}}}", "Boxword")]
     public void WordsOutsideParagraphsAreReadOnce(string content, string expected) {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A " + content + @"\par}");
 
