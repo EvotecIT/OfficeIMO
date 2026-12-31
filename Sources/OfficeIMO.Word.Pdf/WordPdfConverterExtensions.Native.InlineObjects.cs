@@ -9,8 +9,8 @@ namespace OfficeIMO.Word.Pdf {
         /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
-            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported,
-            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, bool inCell = false) {
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, bool supported,
+            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, bool inCell = false, NativeGroupTextLayout? layOutText = null) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             // Measuring reads every run of the paragraph.
@@ -21,20 +21,18 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode);
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode, LineOf(drawingNode));
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
                         !WordConverterNodes.TryReadDrawingLayout(groupDrawing, out WordDrawingLayoutInfo layout) ||
                         layout.WidthPoints <= 0D || layout.HeightPoints <= 0D) continue;
-                    // A group wider than the text keeps its own size on a line of its own.
-                    if (layout.WidthPoints > textWidth) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
-                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
+                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount) ||
                         inCell && TryAddNativePartialGroup(ref scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing, groupDrawing,
-                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.HasText ? new OfficeDrawing(scene.Width, scene.Height) : scene.Drawing, groupDrawing,
+                            LineOf(groupDrawing), scene.HasText ? scene : null);
                 }
                 foreach (WordShape shape in run.NativeShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
@@ -44,10 +42,12 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key);
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key, LineOf(key));
                 }
             }
             return objects;
+
+            NativeInlineObjectLine LineOf(OfficeXmlNode node) => lines.Value?.TryGetValue(node, out NativeInlineObjectLine line) == true ? line : default;
         }
 
         private static double? GetNativeSectionTextWidth(WordSection? section, global::OfficeIMO.OfficePageSize pageSize, WordPdfExportOptions? options) {
@@ -64,14 +64,18 @@ namespace OfficeIMO.Word.Pdf {
         /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
         /// cell, and stands out of the top of an exact line that is lower.
         /// </summary>
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default, NativeGroupScene? scene = null) {
             OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
+            // The text of a group is laid out with its shapes, in place of a drawing.
+            PdfCore.PdfPageCanvas? canvas = scene == null ? null : new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
+            if (canvas != null) scene!.Paint(canvas);
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
                 AllowFrameOverflow = true, PaintsAboveExactLine = true,
-                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
+                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading, LeadingWhenWrapped = line.WrappedLeading,
+                Canvas = canvas == null ? null : new PdfCore.PdfCanvasBlock(canvas.Items)
             }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
         }

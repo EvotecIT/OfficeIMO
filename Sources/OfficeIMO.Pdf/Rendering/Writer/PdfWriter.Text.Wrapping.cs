@@ -480,8 +480,47 @@ internal static partial class PdfWriter {
             return spaces;
         }
 
+        // A line of pictures that ends because the next word or picture does not fit has no text or paragraph mark to give it their leading.
+        // Its spaces add no descent.
+        void SizeWrappedPictureLine(RichSeg? endingSpace) {
+            if (lineSpacing is not { FontLineBoxMultiplier: not null, Rule: OfficeLineSpacingRule.Multiple, LineGridPitch: null }) return;
+            List<RichSeg> line = lines[lines.Count - 1];
+            double leading = 0D;
+            bool ownLeading = false;
+            foreach (RichSeg segment in line) {
+                if (segment.InlineElement is not PdfInlineImage { EquationText: null, EquationSource: null } picture) return;
+                ownLeading |= picture.LeadingWhenWrapped.HasValue;
+                leading = Math.Max(leading, picture.LeadingWhenWrapped ?? 0D);
+            }
+            if (line.Count == 0) return;
+            if (!ownLeading && endingSpace != null)
+                leading = ResolvePictureLineMarkLeading(endingSpace.Font, endingSpace.NamedFont, endingSpace.FontSize, options, lineSpacing);
+            currentLineHeight = Math.Max(lineHeight, currentLineInlineAscent + currentLineInlineObjectDescent + leading) + (currentFrame?.Gap ?? 0D);
+        }
+
+        // Before Word 2013 the spaces after a picture that reaches past the line's end start the next line.
+        bool StartsLineAfterOverflowingPicture() => preserveWhitespace && pendingLeadingAdvance <= 0D && lineWidth > CurrentMaxWidth() + RichTextWidthTolerance &&
+            lineSpacing?.FontLineBoxMultiplier != null && lines[lines.Count - 1].LastOrDefault()?.InlineElement is
+                PdfInlineImage { AllowFrameOverflow: true, LeadingWhenWrapped: null, EquationText: null, EquationSource: null };
+
+        // Spaces that an object wider than the rest of the line leaves alone on it take the height of their own font, not the paragraph's.
+        void SizeLineBySpaces() {
+            var run = (currentRunAscent, currentRunDescent, currentRunContributesDescent, currentRunShift, currentRunIsInline);
+            foreach (PendingSpaceFragment fragment in pendingSpaceFragments) {
+                RichSeg space = fragment.Style;
+                if (space.LeadingIsTab) continue;
+                GetRichRunLineMetrics(space.Font, space.NamedFont, space.FontSize, space.Baseline, options, lineSpacing, out currentRunAscent, out currentRunDescent, space.ScriptLineBox);
+                (currentRunContributesDescent, currentRunShift, currentRunIsInline) = (true, space.BaselineShift - space.ScriptLineBox.Rise, false);
+                lines[lines.Count - 1].Add(new RichSeg(string.Empty, space.Bold, space.Italic, false, false, null, null, null, null, null, space.Font, space.FontSize,
+                    space.Baseline, 0D, namedFont: space.NamedFont, isLineBoxStrut: true, baselineShift: space.BaselineShift, scriptLineBox: space.ScriptLineBox));
+                RegisterLineHeight(space.FontSize);
+            }
+            (currentRunAscent, currentRunDescent, currentRunContributesDescent, currentRunShift, currentRunIsInline) = run;
+        }
+
         // Ends a line before a word, whose spaces stay behind.
         void EndLineBeforeWord(List<RichSeg> line) {
+            RichSeg? endingSpace = PendingSeparatorStyle();
             if (pendingLeadingAdvance > 0D) {
                 MarkRichLineTextSeparator(line, PendingSeparatorStyle());
             }
@@ -495,6 +534,7 @@ internal static partial class PdfWriter {
                        && trailing.Text.Length == 0 && trailing.InlineElement == null
                        && trailing.LeadingSpace && !trailing.LeadingIsTab) {
                     trailingSpace = trailing;
+                    endingSpace = trailing;
                     (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
                     line.RemoveAt(line.Count - 1);
                 }
@@ -503,7 +543,7 @@ internal static partial class PdfWriter {
                 if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(line, trailingSpace ?? PendingSeparatorStyle());
                 if (endingSpaces?.Any(IsRuledSpace) == true && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
             }
-            StartNewLine();
+            StartNewLine(endingSpace: endingSpace);
         }
 
         // Where the line ends in the rest of a word with East Asian text, when every run of it is known and the word follows Word's rules.
@@ -603,7 +643,8 @@ internal static partial class PdfWriter {
             line[line.Count - 1].EndsWithAddedHyphen = true;
         }
 
-        void StartNewLine(bool forceRow = false) {
+        void StartNewLine(bool forceRow = false, RichSeg? endingSpace = null) {
+            if (!forceRow) SizeWrappedPictureLine(endingSpace);
             ShowOptionalHyphen(lines[lines.Count - 1]);
             bool sameRow = rowComposition?.TryContinue(lines.Count, forceRow) == true;
             if ((rowComposition?.RowIndex ?? lines.Count) >= MaximumTextLayoutLines)
@@ -952,6 +993,8 @@ internal static partial class PdfWriter {
             pendingLeadingIsOrdinarySpace = !hadTab;
             pendingLeadingSpaceKerned = false;
             if (!hadTab) {
+                bool startsLine = StartsLineAfterOverflowingPicture();
+                if (startsLine) StartNewLine();
                 if (pendingLeadingIsTab && pendingTabSourceStyle != null) {
                     RichSeg tab = CreatePreservedTabFragment(pendingTabSourceStyle, pendingLeadingAdvance,
                         pendingLeadingTabStop, pendingLeadingTabAlignment, pendingLeadingTabLeader);
@@ -977,6 +1020,7 @@ internal static partial class PdfWriter {
                 pendingLeadingTabLeader = PdfTabLeaderStyle.None;
                 pendingLeadingTabStop = null;
                 pendingRelativeTabRun = null;
+                if (startsLine) SizeLineBySpaces();
                 return;
             }
 
@@ -1230,9 +1274,9 @@ internal static partial class PdfWriter {
                             fontSize, options, lineSpacing, out currentRunAscent, out currentRunDescent);
                     inlineHeight = RunLineHeight(runLineBoxSize);
                 } else {
-                    currentRunAscent = Math.Max(0D, ResolveInlineLineAscent(inlineElement, lineSpacing));
                     currentRunObjectDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
                         underline, options, lineSpacing);
+                    currentRunAscent = Math.Max(0D, ResolveInlineLineAscent(inlineElement, currentRunObjectDescent, lineSpacing));
                     currentRunDescent = inlineElement.LeadingBelow + currentRunObjectDescent;
                     inlineHeight = Math.Max(GetAscenderForOptions(baseFont, fontSize, options), inlineElement.LineAscent)
                         + Math.Max(GetDescenderForOptions(baseFont, fontSize, options), currentRunDescent);
@@ -1261,13 +1305,14 @@ internal static partial class PdfWriter {
                     if (!pendingLeadingIsTab) {
                         List<RichSeg>? spaces = EndLineAtSpaces();
                         currentLine = lines[lines.Count - 1];
+                        if (currentLine.Count == 0) SizeLineBySpaces();
                         if (spaces != null && currentLine.Count > 0) currentLine[currentLine.Count - 1].EndingSpaces = spaces;
                     }
                     if (endsAtSpace) {
                         MarkRichLineTextSeparator(currentLine);
                     }
 
-                    StartNewLine();
+                    StartNewLine(endingSpace: endsAtSpace ? PendingSeparatorStyle() : null);
                     PrepareLineFrame(inlineHeight, inlineElement.Width.ToPoints());
                     currentLine = lines[lines.Count - 1];
                     if (pendingLeadingIsTab) {

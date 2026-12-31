@@ -476,7 +476,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>A text box without text or drawings shows only its shape.</summary>
         private static bool HasNativeGroupText(OfficeXmlNode textBox) =>
-            textBox.DescendantElements().Any(node => node.IsW("t") && !string.IsNullOrWhiteSpace(node.InnerText) || node.IsW("drawing") || node.IsW("pict") ||
+            textBox.DescendantElements().Any(node => (node.IsW("t") || node.IsW("delText") && ShowsNativeRevisionMarkup) && !string.IsNullOrWhiteSpace(node.InnerText) || node.IsW("drawing") || node.IsW("pict") ||
                 node.IsW("object") || node.IsW("tbl") || node.IsW("sym") || node.IsW("numPr") || node.LocalName == "oMath");
 
         private static bool TryAddNativeGroupPicture(OfficeDrawing scene, OfficeXmlNode picture, double x, double y, double width, double height,

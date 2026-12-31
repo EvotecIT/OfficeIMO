@@ -147,11 +147,20 @@ internal static partial class PdfWriter {
             (image, shadow) => DrawImageShadow(image, shadow, onCanvas: false, clip);
 
         /// <summary>Writes the shadow of a picture in a line of text, which any story of the page may hold, over what the line has painted so far.</summary>
-        private void DrawInlineImageShadow(StringBuilder target, LayoutResult.Page page, PageImage image, OfficeShadow shadow, bool suppressAccessibility) {
+        private void DrawInlineImageShadow(StringBuilder target, LayoutResult.Page page, PageImage image, OfficeShadow shadow, bool suppressAccessibility) =>
+            PaintInLine(target, page, suppressAccessibility, () => DrawImageShadow(image, shadow, onCanvas: true));
+
+        /// <summary>Paints a canvas in a line of text, with its top left corner at the given place in page space.</summary>
+        private void RenderInlineCanvas(StringBuilder target, LayoutResult.Page page, PdfCanvasBlock canvas, double left, double top, bool suppressAccessibility) =>
+            PaintInLine(target, page, suppressAccessibility, () => RenderCanvasItems(new PdfCanvasItem[] {
+                new PdfCanvasEffectItem(canvas.Items, OfficeTransform.Translate(left, currentOpts.PageHeight.ToPoints() - top), 1D, OfficeBlendMode.Normal)
+            }));
+
+        private void PaintInLine(StringBuilder target, LayoutResult.Page page, bool suppressAccessibility, Action paint) {
             (StringBuilder content, LayoutResult.Page? current, bool suppressed) = (sb, currentPage, _suppressCanvasAccessibilityWrappers);
             (sb, currentPage, _suppressCanvasAccessibilityWrappers) = (target, page, suppressed || suppressAccessibility);
             try {
-                DrawImageShadow(image, shadow, onCanvas: true);
+                paint();
             } finally {
                 (sb, currentPage, _suppressCanvasAccessibilityWrappers) = (content, current, suppressed);
             }

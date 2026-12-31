@@ -79,7 +79,8 @@ namespace OfficeIMO.Word.Pdf {
                     AllowFrameOverflow = true,
                     PaintsAboveExactLine = paintsAboveExactLine,
                     SpaceAbove = above,
-                    LeadingBelow = line.Leading
+                    LeadingBelow = line.Leading,
+                    LeadingWhenWrapped = line.WrappedLeading
                 }));
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {

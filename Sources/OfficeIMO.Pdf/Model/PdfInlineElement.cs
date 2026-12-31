@@ -24,6 +24,12 @@ public abstract class PdfInlineElement {
     /// </summary>
     internal double LeadingBelow { get; init; }
 
+    /// <summary>
+    /// The leading below the text baseline, in points, of a line that ends with this element, or with spaces after it, because what
+    /// follows does not fit, when no text shares that line. Null when only such spaces give the line their leading.
+    /// </summary>
+    internal double? LeadingWhenWrapped { get; init; }
+
     /// <summary>The height the element takes above the text baseline, in points.</summary>
     internal double LineAscent => BaselineOffset.ToPoints() + Height.ToPoints() + SpaceAbove;
 
@@ -86,6 +92,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
+    /// <summary>What the frame shows instead of its drawing, in points from the frame's top left corner: shapes with laid-out text.</summary>
+    internal PdfCanvasBlock? Canvas { get; init; }
     /// <summary>How the strike of the run crosses the picture.</summary>
     internal PdfInlineImageStrike StrikePlacement { get; private init; } = PdfInlineImageStrike.Text;
 
@@ -119,7 +127,9 @@ public sealed class PdfInlineImage : PdfInlineElement {
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        LeadingWhenWrapped = source.LeadingWhenWrapped;
         StrikePlacement = source.StrikePlacement;
+        Canvas = source.Canvas;
     }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
@@ -141,7 +151,9 @@ public sealed class PdfInlineImage : PdfInlineElement {
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        LeadingWhenWrapped = source.LeadingWhenWrapped;
         StrikePlacement = source.StrikePlacement;
+        Canvas = source.Canvas;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
@@ -236,7 +248,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
             EquationSource = EquationSource,
             HangingSpace = HangingSpace * scale,
             SpaceAbove = SpaceAbove * scale,
-            LeadingBelow = LeadingBelow * scale
+            LeadingBelow = LeadingBelow * scale,
+            LeadingWhenWrapped = LeadingWhenWrapped * scale
         }.WithFrameMargin(margin.Left * scale, margin.Top * scale, margin.Right * scale, margin.Bottom * scale);
     }
 }
