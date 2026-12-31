@@ -68,6 +68,7 @@ public sealed class PdfOptimizerImageQualityTests {
         PdfOptimizationActionResult result = PdfDocument.Load(source).Optimization.Apply(new PdfOptimizationOptions { ImageQuality = PdfImageQuality.Medium });
 
         Assert.Equal((150, 150), ImageSize(result.Bytes));
+        Assert.Contains("/DCTDecode", PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
         Assert.Contains(colorSpace.Split(' ')[1].TrimStart('[', '/'), PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
         Assert.InRange(AverageDifference(source, result.Bytes), 0, 5);
     }

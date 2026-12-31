@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Optimizing a PDF now stores one-bit scans, faxes and masks again without loss as JBIG2, Group 4 or Flate, whichever is smallest, and UseJbig2 = false leaves JBIG2 out. With an image quality set, CMYK images are stored as CMYK JPEG instead of only losing resolution.",
+  "pr": 5257
+}

@@ -76,6 +76,12 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
     /// <summary>Deduplicate indirect page/form resource dictionaries with identical serialized structure.</summary>
     public bool DeduplicateResources { get; set; } = true;
 
+    /// <summary>
+    /// Allows one-bit scans and masks to be stored with the JBIG2 filter when that is smallest. Every pixel is kept, and similar characters are
+    /// never merged. When false, they are stored with Group 4 or Flate compression, for archives whose rules exclude JBIG2.
+    /// </summary>
+    public bool UseJbig2 { get; set; } = true;
+
     /// <summary>Pack eligible non-stream objects into PDF 1.5 object streams.</summary>
     public bool UseObjectStreams { get; set; }
 
@@ -127,6 +133,7 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
             DeduplicateImages = DeduplicateImages,
             DeduplicateFonts = DeduplicateFonts,
             DeduplicateResources = DeduplicateResources,
+            UseJbig2 = UseJbig2,
             UseObjectStreams = UseObjectStreams,
             XrefFormat = XrefFormat,
             Linearize = Linearize,

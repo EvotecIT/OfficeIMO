@@ -6,30 +6,39 @@ internal static class OfficeFaxEncoder {
     private static readonly int[] BlackCodes = OfficeFaxDecoder.CreateRunEncodingTable(black: true);
 
     internal static byte[] EncodeGroup4(OfficeRasterImage image, CancellationToken token = default,
-        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
+        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) =>
+        EncodeGroup4(image, null, image.Width, image.Height, token, checkpointObserver);
+
+    /// <summary>Encodes packed one-bit rows in which a 0 bit is black.</summary>
+    internal static byte[] EncodeGroup4(byte[] packed, int width, int height, CancellationToken token) =>
+        EncodeGroup4(null, packed, width, height, token, null);
+
+    private static byte[] EncodeGroup4(OfficeRasterImage? image, byte[]? packed, int width, int height, CancellationToken token,
+        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
         token.ThrowIfCancellationRequested();
         // Two transition rows avoid rescanning a long reference run for every short coding run.
         // The caller includes these arrays in its compression working-set reservation.
-        var current = new int[checked(image.Width + 2)];
+        var current = new int[checked(width + 2)];
         var reference = new int[current.Length];
         var counter = new FaxWriter(null);
-        EncodeRows(image, current, reference, ref counter, token, checkpointObserver);
+        EncodeRows(image, packed, width, height, current, reference, ref counter, token, checkpointObserver);
         byte[] output = new byte[counter.Length];
         var writer = new FaxWriter(output);
-        EncodeRows(image, current, reference, ref writer, token, checkpointObserver);
+        EncodeRows(image, packed, width, height, current, reference, ref writer, token, checkpointObserver);
         if (writer.Length != output.Length) throw new InvalidOperationException("Fax strip length changed during encoding.");
         return output;
     }
 
-    private static void EncodeRows(OfficeRasterImage image, int[] current, int[] reference,
+    private static void EncodeRows(OfficeRasterImage? image, byte[]? packed, int width, int height, int[] current, int[] reference,
         ref FaxWriter writer, CancellationToken token, Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
-        int width = image.Width;
         reference[0] = reference[1] = width; // The imaginary first reference row is white.
         int referenceCount = 2;
-        for (int row = 0; row < image.Height; row++) {
+        for (int row = 0; row < height; row++) {
             checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.TiffCompressionRow);
             token.ThrowIfCancellationRequested();
-            int currentCount = ReadTransitions(image.PixelBuffer, row * width * 4, width, current, token);
+            int currentCount = image is null
+                ? ReadPackedTransitions(packed!, row * ((width + 7) / 8), width, current)
+                : ReadTransitions(image.PixelBuffer, row * width * 4, width, current, token);
             int x = 0, aIndex = 0, referenceIndex = 0;
             bool black = false, first = true;
             while (x < width) {
@@ -71,6 +80,23 @@ internal static class OfficeFaxEncoder {
         writer.Write(1, 12);
         writer.Write(1, 12); // EOFB: two EOL codewords, then zero padding to a byte boundary.
         token.ThrowIfCancellationRequested();
+    }
+
+    private static int ReadPackedTransitions(byte[] packed, int offset, int width, int[] transitions) {
+        int count = 0, previous = 1;
+        for (int x = 0; x < width; x++) {
+            int value = packed[offset + (x >> 3)];
+            if ((x & 7) == 0 && value == (previous == 0 ? 0 : 255)) {
+                x += 7; // A whole byte without a change.
+                continue;
+            }
+            int bit = value >> (7 - (x & 7)) & 1;
+            if (bit != previous) transitions[count++] = x;
+            previous = bit;
+        }
+        transitions[count++] = width;
+        transitions[count++] = width;
+        return count;
     }
 
     private static int ReadTransitions(byte[] pixels, int offset, int width, int[] transitions, CancellationToken token) {

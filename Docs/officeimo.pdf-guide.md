@@ -1851,6 +1851,12 @@ Annotation creation and updates accept gray, RGB, or CMYK interior colors, opaci
 
 Optimization through `document.Optimization.Apply(...)` is lossless by default. It keeps XMP packets uncompressed and unchanged, preserves embedded XML and its associated-file relationships, and retains output intents and ICC profiles. It preserves an absent Info dictionary for PDF/A-4. `MaximumCompression` uses object and cross-reference streams and rejects PDF/A-1; choose `Balanced`, `Archival` or `Web` for that profile. Filtered XMP inputs are rejected before writing output. Optimize before signing: a signed input is refused because a full rewrite would invalidate its signatures. The compliance fixture gate validates representative PDF/A-2b, PDF/A-3b with PDF/UA-1 invoices, PDF/A-4 and PDF/UA-2 before and after each optimizer profile; conformance claims still require validation of the exact output artifact.
 
+One-bit scans, faxes and masks are stored again in the smallest lossless form: JBIG2, Group 4 or Flate. Every pixel, the polarity, the colour space and the masks stay the same, and an image is replaced only when it gets smaller. JBIG2 pages are written as one region without shared symbols, so no character is ever replaced by a similar one. Images that already use JBIG2 stay as they are. The filter is allowed in PDF/A; PDF/X files get Group 4 or Flate instead. Set `UseJbig2 = false` when the rules of an archive exclude JBIG2:
+
+```csharp
+document.Optimization.Apply(new PdfOptimizationOptions { UseJbig2 = false });
+```
+
 #### Compress photos and scans
 
 Set an image quality to compress photos and scans, which loses detail and cannot be undone:
@@ -1881,14 +1887,14 @@ Console.WriteLine($"{result.OptimizedLengthBytes} bytes, {result.ImageDpi} DPI, 
 
 Resolution is measured where an image is printed largest, so an image shared by several pages stays sharp on all of them. An image is replaced only when it gets smaller. Text and vector graphics never change, and these images are treated with more care:
 
-- One-bit scans and stencils are stored losslessly with Group 4 when that is smaller. Existing CCITT and JBIG2 images stay as they are.
+- One-bit scans and stencils are only ever stored losslessly, as described above.
 - Palette images, and losslessly stored drawings and screenshots with few colours, stay as they are.
 - Soft masks only lose resolution, never quality.
-- CMYK images keep their ink values. They only lose resolution, because there is no CMYK JPEG encoder, so they shrink less than RGB images.
+- CMYK images stay CMYK. They are stored as CMYK JPEG, with black at full resolution, and are never converted to RGB.
 - Images in Lab and DeviceN colour spaces, with a colour-key mask, or blended with their mask in advance stay as they are.
 - Images in annotations, patterns, Type 3 fonts and mask groups keep their resolution, because their printed size is not measured. They can still be stored as JPEG. Images written inside page content are not changed.
 
-ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result is used, images are not examined. Signed files are refused, as for lossless optimization.
+ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result is used, only one-bit images are examined. Signed files are refused, as for lossless optimization.
 
 ### Verified repair artifacts
 
