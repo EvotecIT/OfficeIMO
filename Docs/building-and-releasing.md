@@ -3,7 +3,7 @@
 OfficeIMO contains the document engines and the PSWriteOffice PowerShell module.
 The module source, tests, examples, and command documentation live in
 [`PowerShell/PSWriteOffice`](../PowerShell/PSWriteOffice/README.MD).
-Builds use the SDK selected by `global.json` and PSPublishModule 3.0.208 or newer, which generates the PSWriteOffice loader and packs and signs the per-platform `OfficeIMO.Tool` packages.
+Builds use the SDK selected by `global.json` and PSPublishModule 3.0.208 or newer, which generates the PSWriteOffice loader and packs and signs the per-platform `OfficeIMO.Tool` packages. Publishing a release needs 3.0.215 or newer, which also builds the stand-alone `officeimo` programs.
 
 ## Local validation
 
