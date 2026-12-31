@@ -185,6 +185,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _balancedHeight = height;
         }
 
+        /// <summary>Gives the balanced page more height while it is below the height of the page.</summary>
+        internal bool GrowBalancedBand(double factor) {
+            if (_balancedBand < 0 || _balancedHeight * factor >= (_balancedBand == 0 ? FirstHeight : FreshHeight) - 0.0001D) return false;
+            _balancedHeight *= factor;
+            return true;
+        }
+
         internal double Height(int column) {
             int band = BandForColumn(column);
             ValidateBand(band);
