@@ -10,6 +10,19 @@ internal sealed class HtmlCounterStyleRegistry {
     private const int MaximumFallbackDepth = 32;
     private readonly Dictionary<string, RegisteredDefinition> _definitions = new Dictionary<string, RegisteredDefinition>(StringComparer.Ordinal);
 
+    private readonly Dictionary<IElement, IReadOnlyDictionary<IElement, int>> _listOrdinals = new();
+
+    /// <summary>The number of a list item. A list is counted once for all its items.</summary>
+    internal bool TryResolveListOrdinal(IElement item, out int ordinal) {
+        ordinal = 0;
+        if (item.ParentElement is not { } list) return false;
+        if (!_listOrdinals.TryGetValue(list, out IReadOnlyDictionary<IElement, int>? ordinals)) {
+            ordinals = HtmlListSemantics.ResolveOrdinals(list);
+            _listOrdinals.Add(list, ordinals);
+        }
+        return ordinals.TryGetValue(item, out ordinal);
+    }
+
     internal static HtmlCounterStyleRegistry Parse(IHtmlDocument document, HtmlRenderOptions options) {
         var registry = new HtmlCounterStyleRegistry();
         var layers = new CascadeLayerRegistry();

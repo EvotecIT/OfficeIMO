@@ -147,8 +147,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssPageGeometry geometry,
         out HtmlRenderFlowBlock reflowed) {
         reflowed = block;
-        if (block.OwnerElement == null || HasInternalForcedBreak(block) || _pagedRowFlexEligibleElements.Count == 0
-            || !_pagedRowFlexEligibleElements.Any(element => ContainsElementOrSelf(block.OwnerElement, element))) return false;
+        if (block.OwnerElement == null || HasInternalForcedBreak(block) || !_pagedRowFlexEligibleOwners.Contains(block.OwnerElement)) return false;
         if (!HasPagedRowFlexAtBoundary(block.OwnerElement, blockOffset, available, pageHeight,
             out bool restoresTextLines)) return false;
         double remainingPages = Math.Ceiling(Math.Max(0D, block.Height - blockOffset - available) / pageHeight);

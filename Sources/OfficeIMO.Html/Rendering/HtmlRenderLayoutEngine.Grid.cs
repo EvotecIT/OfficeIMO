@@ -246,7 +246,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Select(offset => contentY + rows.Positions[item.Row] + item.OffsetY + offset));
         IEnumerable<double> breakOffsets = rowBreakOffsets.Concat(itemBreakOffsets).Distinct().OrderBy(offset => offset);
         if (_options.Mode == HtmlRenderMode.Paged)
-            breakOffsets = FilterSafeGridBreaks(breakOffsets, items, rows.Positions, contentY);
+            breakOffsets = FilterSafeParallelBreaks(breakOffsets,
+                items.Select(item => (item.Block!, rows.Positions[item.Row], item.OffsetY)), contentY, "grid shared-row fragmentation");
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = items.SelectMany(item =>
             item.Block!.LineBreakGroups.Select(group => group.Translate(
                 contentY + rows.Positions[item.Row] + item.OffsetY).WithInteriorBreaks()));

@@ -95,27 +95,22 @@ internal static class HtmlListSemantics {
         }));
     }
 
-    internal static bool TryResolveOrdinal(IElement item, out int ordinal) {
-        ordinal = 0;
-        IElement? list = item.ParentElement;
-        if (list == null || !Is(item, "li")) return false;
-
+    /// <summary>The numbers of all items of an ordered or unordered list.</summary>
+    internal static IReadOnlyDictionary<IElement, int> ResolveOrdinals(IElement list) {
+        var ordinals = new Dictionary<IElement, int>();
         if (Is(list, "ul")) {
-            foreach (IElement sibling in list.Children.Where(candidate => Is(candidate, "li"))) {
+            int ordinal = 0;
+            foreach (IElement child in list.Children) {
+                if (!Is(child, "li")) continue;
                 ordinal = HtmlIntegerSemantics.AdvanceSaturating(ordinal, 1);
-                if (ReferenceEquals(sibling, item)) return true;
+                ordinals.Add(child, ordinal);
             }
-            return false;
+        } else if (Is(list, "ol")) {
+            foreach (HtmlListItemProjection item in BuildItems(list, BuildList(list))) {
+                if (item.Semantics.Ordinal is int ordinal) ordinals.Add(item.Element, ordinal);
+            }
         }
-        if (!Is(list, "ol")) return false;
-
-        HtmlSemanticList semantics = BuildList(list);
-        HtmlListItemProjection? projection = BuildItems(list, semantics)
-            .FirstOrDefault(candidate => ReferenceEquals(candidate.Element, item));
-        if (projection == null || !projection.Semantics.Ordinal.HasValue) return false;
-
-        ordinal = projection.Semantics.Ordinal.Value;
-        return true;
+        return ordinals;
     }
 
     private static bool Is(IElement element, string name) =>

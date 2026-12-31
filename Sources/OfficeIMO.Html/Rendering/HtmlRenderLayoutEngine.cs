@@ -45,8 +45,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _inlineStackingElements = new HashSet<IElement>();
     private readonly HashSet<IElement> _suppressedEditableLayoutRegionMarkers = new HashSet<IElement>();
     private readonly HtmlRenderJournaledDictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new();
-    private readonly HashSet<IElement> _pagedRowFlexElements = new HashSet<IElement>();
+    private readonly HashSet<IElement> _pagedRowFlexOwners = new HashSet<IElement>();
     private readonly HashSet<IElement> _pagedRowFlexEligibleElements = new HashSet<IElement>();
+    private readonly HashSet<IElement> _pagedRowFlexEligibleOwners = new HashSet<IElement>();
     private readonly Dictionary<IElement, HtmlRenderFlowBlock> _pagedRowFlexBlocks = new Dictionary<IElement, HtmlRenderFlowBlock>();
     private readonly Dictionary<IElement, FlexLine> _pagedRowFlexLines = new Dictionary<IElement, FlexLine>();
     private readonly HashSet<HtmlRenderFlowBlock> _pagedFlexAlignedBlocks = new HashSet<HtmlRenderFlowBlock>();
@@ -612,8 +613,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ResetColumnPagination();
         ResetParallelTablePagination();
         ResetConstrainedSourceProjection();
-        _pagedRowFlexElements.Clear();
+        _pagedRowFlexOwners.Clear();
         _pagedRowFlexEligibleElements.Clear();
+        _pagedRowFlexEligibleOwners.Clear();
         _pagedRowFlexBlocks.Clear();
         _pagedRowFlexLines.Clear();
         _pagedFlexAlignedBlocks.Clear();
