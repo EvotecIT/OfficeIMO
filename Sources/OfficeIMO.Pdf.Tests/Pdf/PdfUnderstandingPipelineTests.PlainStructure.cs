@@ -91,6 +91,57 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Empty(page.Tables);
     }
 
+    [Theory]
+    // Text with double spacing, where the first line of a paragraph can be set in.
+    [InlineData(26, 0)]
+    [InlineData(26, 24)]
+    [InlineData(14, 24)]
+    public void WrappedLinesStayInOneParagraph(int pitch, int indent) {
+        string[] first = { "The first survey of the river was made by hand and took", "nearly eleven years because the teams could only work in", "the dry season and had to carry all of their instruments" };
+        string[] second = { "The second survey used boats and needed a single summer", "to measure the same length of the river and most of the", "smaller streams that reach it from the northern hills" };
+        int next = 700 - pitch * 3;
+        string Paragraph(string[] lines, int y) => Text(72 + indent, y, pitch, lines[0].Substring(0, lines[0].Length - (indent > 0 ? 5 : 0))) +
+            Text(72, y - pitch, pitch, lines.Skip(1).ToArray());
+
+        PdfLogicalPage page = Assert.Single(ReadPlain(Paragraph(first, 700) + Paragraph(second, next - 20)).Pages);
+
+        Assert.Empty(page.Headings);
+        Assert.Equal(2, page.Paragraphs.Count);
+        Assert.EndsWith("instruments", page.Paragraphs[0].Text);
+        Assert.StartsWith("The second survey", page.Paragraphs[1].Text);
+    }
+
+    [Fact]
+    public void BoldLineAboveTextOfTheSameSizeIsAHeading() {
+        string content = Text("F2", 12, 72, 700, 14, "Staff turnover") + Text(72, 680, 14, "Fewer people left the office this year than in any of the", "five years before, and most of them moved to another town") +
+            Text("F2", 12, 72, 630, 14, "Note:") + Text(110, 630, 14, "figures are rounded");
+
+        PdfLogicalPage page = Assert.Single(ReadPlain(content).Pages);
+
+        Assert.Equal("Staff turnover", Assert.Single(page.Headings).Text);
+    }
+
+    [Fact]
+    public void EndOfASentenceNearTheMiddleIsNotAHeading() {
+        string content = Text(72, 720, 14, "The committee read the letter", "aloud before the vote and then", "asked every member about it") +
+            Text(330, 660, 14, "Nobody spoke against it and", "the meeting closed an hour", "later than it was planned") +
+            Text(200, 600, 14, "another meeting is planned in the spring.");
+
+        Assert.Empty(Assert.Single(ReadPlain(content).Pages).Headings);
+    }
+
+    [Fact]
+    public void BodyTextBesideSmallNotesIsNotAHeading() {
+        string[] body = { "The harbour was extended twice and still could not take the", "largest ships that crossed the northern sea at that time", "so a new one was planned further along the eastern coast", "where the water is deeper and the wind comes from the land" };
+        string page = Text(72, 700, 14, body) + Text(72, 600, 14, body) + Text(72, 500, 14, body);
+        string notes = Text(72, 700, 14, "The harbour of the old town is described in the letters") +
+            string.Concat(Enumerable.Range(1, 12).Select(static index => Text("F1", 8, 72, 660 - index * 20, 10, "Letter of the harbour master, volume " + index + ", kept in the town archive")));
+
+        PdfDocumentReadResult result = ReadPlain(page, page, notes);
+
+        Assert.Empty(result.Pages[2].Headings);
+    }
+
     private static string LeaderRow(string name, string value, int y) =>
         Text(72, y, 14, name) + Text(160, y, 14, new string('.', 60)) + Text(400, y, 14, value);
 

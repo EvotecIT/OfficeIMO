@@ -1057,7 +1057,27 @@ internal static partial class PdfDocumentSemanticEnricher {
         return Array.AsReadOnly(result);
     }
 
+    /// <summary>The font size of at least half of the text outside tables, or zero when no size has that much or the document is short.</summary>
+    private static double GetDocumentBodyFontSize(List<PdfUnderstandingSemanticElement>[] elements, PdfUnderstandingWorkBudget workBudget) {
+        if (elements.Length < 3) return 0D;
+        var charactersBySize = new Dictionary<double, long>();
+        long total = 0;
+        foreach (PdfUnderstandingSemanticElement element in elements.SelectMany(static page => page)) {
+            workBudget.Consume(1 + element.Region.Lines.Count);
+            if (element.Kind == PdfUnderstandingSemanticKind.Table) continue;
+            foreach (PdfUnderstandingLine line in element.Region.Lines) {
+                double size = Math.Round(line.FontSize * 2D) / 2D;
+                charactersBySize[size] = (charactersBySize.TryGetValue(size, out long known) ? known : 0) + line.Text.Length;
+                total += line.Text.Length;
+            }
+        }
+        if (total == 0) return 0D;
+        KeyValuePair<double, long> most = charactersBySize.OrderByDescending(static item => item.Value).ThenBy(static item => item.Key).First();
+        return most.Value * 2 >= total ? most.Key : 0D;
+    }
+
     private static void ApplyHeadingFontTierEvidence(List<PdfUnderstandingSemanticElement>[] elements, PdfUnderstandingWorkBudget workBudget) {
+        double bodyFontSize = GetDocumentBodyFontSize(elements, workBudget);
         var candidates = new List<(int PageIndex, int ElementIndex, double FontSize)>();
         var fontSizes = new List<double>();
         for (int pageIndex = 0; pageIndex < elements.Length; pageIndex++) {
@@ -1068,6 +1088,13 @@ internal static partial class PdfDocumentSemanticEnricher {
                     element.Level.HasValue ||
                     element.Region.Lines.Count == 0) continue;
                 double fontSize = element.Region.Lines.Max(static line => line.FontSize);
+                // On a page of notes, sources or figures the body text of the document is large.
+                if (fontSize <= bodyFontSize * 1.05D && element.Evidence.Any(static evidence => evidence.Code is "semantic.large-font" or "semantic.local-font-transition") &&
+                    !element.Region.Lines.All(static line => line.Words.All(static word => word.SourceRuns.All(static run => run.Bold)))) {
+                    elements[pageIndex][elementIndex] = WithEvidence(element, PdfUnderstandingSemanticKind.Paragraph, 0.72D,
+                        new PdfInferenceEvidence("semantic-document-body-font", "The text has the font size of the document's body text.", 0.8D));
+                    continue;
+                }
                 candidates.Add((
                     pageIndex,
                     elementIndex,
