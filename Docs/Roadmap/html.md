@@ -93,7 +93,6 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Static rendering budgets**: Set time, allocation and peak-memory limits for static conversion on Windows, Linux and macOS from repeated comparable runs with recorded fonts and hardware. Keep failed measurements and don't raise limits to hide them.
 - **Page budgets**: Set time, allocation and peak-memory limits for each saved page on Windows and Linux as well as macOS.
-- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too.
-- **Long columns, preformatted text and many tables**: Lay out text in columns, long `<pre>` blocks and pages of many tables with repeated headers in time that grows with their length. With the default limits, layout stops within 5,000 paragraphs in two columns, 20,000 `<pre>` lines and 1,250 tables.
+- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too. Boxes with equal styles should share one resolved style, which is now the largest part of what layout holds for thousands of repeated cards.
 - **Large MHTML files**: Reduce allocations and peak memory when writing large MHTML files, with unchanged, reproducible output that other readers open. Set limits for Windows, Linux and macOS.
 - **Confluence section updates**: Copy less when replacing a managed section of a Confluence page on .NET Framework and `netstandard2.0`, keep other content byte for byte, and measure it on Linux and macOS.
