@@ -392,6 +392,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             _ => Math.Abs(last.Y - first.Y) > Math.Abs(last.X - first.X)
         };
         bool starts = Upright(begin), stops = Upright(end);
+        // Ends that differ by no more than the calculation can tell are one below or beside the other.
+        last = (Math.Abs(last.X - first.X) < 1E-6D ? first.X : last.X, Math.Abs(last.Y - first.Y) < 1E-6D ? first.Y : last.Y);
         var points = new List<(double X, double Y)> { first };
         if (starts != stops) points.Add(starts ? (first.X, last.Y) : (last.X, first.Y));
         else if (starts && first.X != last.X) points.AddRange(new[] { (first.X, CornerAt(state, first.Y, last.Y)), (last.X, CornerAt(state, first.Y, last.Y)) });

@@ -112,12 +112,24 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         (root.AsideX, root.AsideY) = (0D, 0D);
         var below = children.Where(child => IsHierarchy(child.Node)).Select(child => (State: child, Branch: MeasureHierarchy(child, scale))).Where(part => !part.Branch.IsEmpty).ToList();
         if (below.Count == 0) return result;
-        if (below.Count > 1) throw new OfficeDiagramLayoutException("The hierarchy has assistants.");
-        (State items, Branch branch) = below[0];
+        var assistants = below.Where(part => IsForAssistants(part.State.Node)).ToList();
+        below.RemoveAll(part => IsForAssistants(part.State.Node));
+        if (below.Count > 1 || assistants.Count > 1) throw new OfficeDiagramLayoutException("The layout definition has several groups of items below one shape.");
         string align = state.Node.Parameter("hierAlign", "tCtrCh"), side = align.Substring(0, Math.Min(1, align.Length)), along = align.Substring(side.Length);
         bool vertical = side is "t" or "b";
         double distance = Get(state, "sp") * scale, offset = Get(state, "alignOff");
         (double width, double height) = (root.Width, root.Height);
+        double start = 0D;
+        if (assistants.Count > 0) {
+            // They stand between the shape and the other items, with the line in the middle of the shape.
+            if (!vertical) throw new OfficeDiagramLayoutException("The hierarchy has assistants beside a shape.");
+            (State group, Branch others) = assistants[0];
+            (group.AsideX, group.AsideY) = ((width - others.Anchor.Left - others.Anchor.Right) / 2D, side == "b" ? -distance - others.Bottom : height + distance - others.Top);
+            result.Add(others, group.AsideX, group.AsideY, _model);
+            start = distance + others.Bottom - others.Top;
+        }
+        if (below.Count == 0) return result;
+        (State items, Branch branch) = below[0];
         (double least, double most) = along == "CtrDes" ? vertical ? (branch.Left, branch.Right) : (branch.Top, branch.Bottom)
             : vertical ? (branch.Anchor.Left, branch.Anchor.Right) : (branch.Anchor.Top, branch.Anchor.Bottom);
         double length = vertical ? width : height;
@@ -127,15 +139,17 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             _ => (length - least - most) / 2D
         };
         double away = side switch {
-            "b" => -distance - branch.Bottom,
+            "b" => -start - distance - branch.Bottom,
             "r" => -distance - branch.Right,
             "l" => width + distance - branch.Left,
-            _ => height + distance - branch.Top
+            _ => height + start + distance - branch.Top
         };
         (items.AsideX, items.AsideY) = vertical ? (across, away) : (away, across);
         result.Add(branch, items.AsideX, items.AsideY, _model);
         return result;
     }
+
+    private static bool IsForAssistants(OfficeDiagramLayoutNode node) => node.Children.Any(child => IsHierarchy(child) && child.Point.Kind == OfficeDiagramPointKind.Assistant);
 
     // Items beside or below each other, each as near to the ones before as the shapes below them allow.
     private Branch MeasureItems(State state, double scale) {

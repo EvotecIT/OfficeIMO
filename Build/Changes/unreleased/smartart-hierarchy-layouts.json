@@ -10,5 +10,5 @@
     "OfficeIMO.Word.Pdf",
     "OfficeIMO.Word.Html"
   ],
-  "description": "SmartArt hierarchies, organization charts and pyramids from Office are also laid out by the layout definition in the file when a label or their size was changed or the file has no stored drawing. Organization charts with assistants work as before."
+  "description": "SmartArt hierarchies, organization charts and pyramids from Office are also laid out by the layout definition in the file when a label or their size was changed or the file has no stored drawing."
 }

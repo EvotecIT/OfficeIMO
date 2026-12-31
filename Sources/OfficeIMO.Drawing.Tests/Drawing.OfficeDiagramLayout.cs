@@ -49,6 +49,30 @@ public partial class DrawingTests {
         Assert.All(shapes, shape => Assert.Equal((100D, 50D), (Math.Round(shape.Width, 1), Math.Round(shape.Height, 1))));
     }
 
+    // The assistants stand by turns on both sides below the first shape, and the other items below them.
+    [Theory]
+    [InlineData("1", "Lead 60,0 One 0,100 Two 0,200 Six 120,200")]
+    [InlineData("1,2", "Lead 60,0 One 0,100 Two 120,100 Six 60,200")]
+    [InlineData("1,2,3", "Lead 60,0 One 0,100 Two 120,100 Six 0,180")]
+    public void DiagramLayout_PutsAssistantsBetweenAShapeAndItsOtherItems(string assistants, string expected) {
+        static string Distance(string type, string scope, string share) => $"<dgm:constr type=\"{type}\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"{share}\"/>";
+        static string Items(string name, string kind, string parameters) => $"<dgm:layoutNode name=\"{name}\"><dgm:alg type=\"hierChild\">{parameters}</dgm:alg><dgm:shape/><dgm:presOf/><dgm:forEach axis=\"ch\" ptType=\"{kind}\">"
+            + "<dgm:layoutNode name=\"lower\"><dgm:alg type=\"hierRoot\"/><dgm:shape/><dgm:presOf/><dgm:layoutNode name=\"box\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode>";
+        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"hierChild\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
+            + "<dgm:constr type=\"w\" for=\"des\" forName=\"box\" refType=\"w\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/>"
+            + Distance("sibSp", "for=\"des\" forName=\"items\"", "0.2") + Distance("sibSp", "for=\"des\" forName=\"assistants\"", "0.2") + Distance("secSibSp", "for=\"des\" forName=\"assistants\"", "0.3") + Distance("sp", "for=\"des\" forName=\"branch\"", "0.5")
+            + "</dgm:constrLst><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"branch\"><dgm:alg type=\"hierRoot\"/><dgm:shape/><dgm:presOf/><dgm:layoutNode name=\"box\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode>"
+            + Items("items", "nonAsst", string.Empty) + Items("assistants", "asst", "<dgm:param type=\"chAlign\" val=\"l\"/><dgm:param type=\"secLinDir\" val=\"fromT\"/><dgm:param type=\"secChAlign\" val=\"t\"/>") + "</dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>");
+        XElement data = DiagramData(new[] { "Lead", "One", "Two", "Six" });
+        XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+        foreach (XElement connection in data.Descendants(dgm + "cxn").Skip(1)) connection.SetAttributeValue("srcId", "1");
+        foreach (string index in assistants.Split(',')) data.Descendants(dgm + "pt").ElementAt(int.Parse(index, System.Globalization.CultureInfo.InvariantCulture) + 1).SetAttributeValue("type", "asst");
+        double height = assistants.Length == 5 ? 230D : 250D;
+
+        Assert.True(OfficeDiagramLayoutEngine.TryLayout(data, definition, 220D, height, "Arial", out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason), reason);
+        Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{shape.Paragraphs[0].Text} {Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D}")).OrderBy(text => Array.IndexOf(new[] { "Lead", "One", "Two", "Six" }, text.Split(' ')[0]))));
+    }
+
     // Half the width is the pyramid. The text beside a level starts where the slope of that level does.
     [Fact]
     public void DiagramLayout_StacksTheLevelsOfAPyramidBesideTheirTexts() {
