@@ -140,8 +140,10 @@ public sealed class PdfImageOcrTests {
         var engine = new DelegateOcrEngine("image-preparation", (request, _) => {
             calls++;
             bool original = preparation == "none" || request.Operation == OcrOperation.DetectOrientation;
-            Assert.Equal(original ? "image/jpeg" : "image/png", request.MediaType);
-            Assert.EndsWith(original ? ".jpg" : ".png", request.FileName);
+            // A page that is only turned keeps its format.
+            bool keepsFormat = original || preparation == "orientation";
+            Assert.Equal(keepsFormat ? "image/jpeg" : "image/png", request.MediaType);
+            Assert.EndsWith(keepsFormat ? ".jpg" : ".png", request.FileName);
             Assert.Equal(request.MediaType, OfficeImageReader.Identify(request.Payload).ContentType);
             if (original) Assert.Equal(jpeg, request.Payload);
             return Task.FromResult(request.Operation == OcrOperation.DetectOrientation
