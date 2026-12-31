@@ -208,6 +208,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingWorkBudget workBudget) {
         var candidates = new List<PageEdgeCandidate>();
         int uniquePageCount = pageNumbers.Distinct().Count();
+        (double textTop, double textBottom) = GetTextEdges(document, pageNumbers, elements, workBudget);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             PdfReadPage readPage = document.Pages[pageNumbers[pageIndex] - 1];
             (double width, double height) = readPage.GetInteractionPageSize();
@@ -215,7 +216,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int elementIndex = 0; elementIndex < elements[pageIndex].Count; elementIndex++) {
                 workBudget.Consume();
                 PdfUnderstandingSemanticElement element = elements[pageIndex][elementIndex];
+                // A page number between dashes or a numbered title reads like a list item.
                 bool canRun = element.Kind is PdfUnderstandingSemanticKind.Paragraph or
+                    PdfUnderstandingSemanticKind.ListItem or
                     PdfUnderstandingSemanticKind.Heading or
                     PdfUnderstandingSemanticKind.Unknown or
                     PdfUnderstandingSemanticKind.Header or
@@ -230,8 +233,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     region.YBottom,
                     region.XEnd,
                     region.YTop);
-                double headerBandBottom = height * 0.15D;
-                double footerBandTop = height * 0.85D;
+                // A small text area on a large sheet has its running text further inside.
+                double headerBandBottom = height * Math.Max(0.15D, textTop + 0.04D);
+                double footerBandTop = height * Math.Min(0.85D, textBottom - 0.04D);
                 PageEdge edge = visual.Top <= headerBandBottom && visual.Bottom <= headerBandBottom
                     ? PageEdge.Header
                     : visual.Top >= footerBandTop && visual.Bottom >= footerBandTop
@@ -240,7 +244,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (edge == PageEdge.None) continue;
                 string signature = PdfTextSimilarity.NormalizeSignature(region.Text);
                 if (signature.Length == 0) continue;
-                if (canRun && PdfTextSimilarity.IsPageNumberText(region.Text)) {
+                if (canRun && (visual.Bottom <= height * 0.15D || visual.Top >= height * 0.85D) &&
+                    PdfTextSimilarity.IsPageNumberText(region.Text)) {
                     // A page number at the page edge is running content even on a single page, and its digits
                     // change from page to page, so it never forms a repeated signature.
                     elements[pageIndex][elementIndex] = WithEvidence(
@@ -271,13 +276,13 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         if (candidates.Count < 2) return;
 
-        int minimumPages = Math.Max(2, (int)Math.Ceiling(uniquePageCount * 0.5D));
+        var minimumPages = new RunningPages(pageNumbers.Distinct().ToArray());
         bool[] outermost = FindOutermostPageEdgeCandidates(candidates, minimumPages, workBudget);
         bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
             candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), minimumPages, workBudget);
         // A small table on two pages can be on two copies of one page.
-        bool[] repeatedTables = minimumPages >= MinimumPagesOfRunningTable || !candidates.Any(static candidate => candidate.IsTable) ? repeated : FindRepeatedPageEdgeCandidates(candidates,
-            candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), MinimumPagesOfRunningTable, workBudget);
+        bool[] repeatedTables = minimumPages.Most >= MinimumPagesOfRunningTable || !candidates.Any(static candidate => candidate.IsTable) ? repeated : FindRepeatedPageEdgeCandidates(candidates,
+            candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), new RunningPages(MinimumPagesOfRunningTable), workBudget);
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
             PageEdgeCandidate candidate = candidates[candidateIndex];
             if (!(candidate.IsTable ? repeatedTables : repeated)[candidateIndex]) continue;
@@ -300,7 +305,51 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
     }
 
+    /// <summary>Where the text of the document starts and ends on its pages, as parts of the page height.</summary>
+    private static (double Top, double Bottom) GetTextEdges(PdfReadDocument document, int[] pageNumbers,
+        List<PdfUnderstandingSemanticElement>[] elements, PdfUnderstandingWorkBudget workBudget) {
+        double top = 1D, bottom = 0D;
+        for (int pageIndex = 0; pageIndex < elements.Length; pageIndex++) {
+            PdfReadPage page = document.Pages[pageNumbers[pageIndex] - 1];
+            double height = page.GetInteractionPageSize().Height;
+            if (height <= 0D) continue;
+            foreach (PdfUnderstandingSemanticElement element in elements[pageIndex]) {
+                workBudget.Consume();
+                PdfVisualBounds visual = page.TransformBoundsToVisual(element.Region.XStart, element.Region.YBottom, element.Region.XEnd, element.Region.YTop);
+                top = Math.Min(top, visual.Top / height);
+                bottom = Math.Max(bottom, visual.Bottom / height);
+            }
+        }
+        // Text that keeps to the middle of the sheet has no edges to speak of.
+        return (Math.Min(top, 0.3D), Math.Max(bottom, 0.7D));
+    }
+
     private const int MinimumPagesOfRunningTable = 3;
+
+    /// <summary>
+    /// The pages a text has to stand on to run through the document: half of all pages, or half of the left or of the
+    /// right pages when it stands on that side only, as the title of a book and the name of its chapter do.
+    /// </summary>
+    private readonly struct RunningPages {
+        private readonly int _oddPages, _evenPages;
+
+        internal RunningPages(int most) => (Most, _oddPages, _evenPages) = (most, int.MaxValue, int.MaxValue);
+
+        internal RunningPages(int[] pageNumbers) {
+            Most = Math.Max(2, (pageNumbers.Length + 1) / 2);
+            int odd = pageNumbers.Count(static page => (page & 1) == 1);
+            _oddPages = Math.Max(3, (odd + 1) / 2);
+            _evenPages = Math.Max(3, (pageNumbers.Length - odd + 1) / 2);
+        }
+
+        internal int Most { get; }
+
+        internal bool AreEnough(HashSet<int> pages) {
+            if (pages.Count >= Most) return true;
+            int odd = pages.Count(static page => (page & 1) == 1);
+            return odd == 0 && pages.Count >= _evenPages || odd == pages.Count && odd >= _oddPages;
+        }
+    }
 
     /// <summary>The table read from this region by the alignment of its text alone, without rules or tags.</summary>
     private static PdfUnderstandingTableCandidate? FindAlignedTextTable(IReadOnlyList<PdfUnderstandingTableCandidate> tables,
@@ -317,7 +366,7 @@ internal static partial class PdfDocumentSemanticEnricher {
     /// Finds the text with nothing but running text between it and the edge of its page. Text that appears once there,
     /// such as the heading a page starts with, is body content, and what lies on the inner side of it is too.
     /// </summary>
-    private static bool[] FindOutermostPageEdgeCandidates(IReadOnlyList<PageEdgeCandidate> candidates, int minimumPages, PdfUnderstandingWorkBudget workBudget) {
+    private static bool[] FindOutermostPageEdgeCandidates(IReadOnlyList<PageEdgeCandidate> candidates, RunningPages minimumPages, PdfUnderstandingWorkBudget workBudget) {
         bool[] outermost = Enumerable.Repeat(true, candidates.Count).ToArray();
         var body = new Dictionary<(int PageIndex, PageEdge Edge), double>();
         bool changed = true;
@@ -327,7 +376,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             // Text that is still undecided in the last round is body content unless it runs over most pages.
             bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
                 candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(),
-                round < MaximumOutermostRounds ? 2 : minimumPages, workBudget);
+                round < MaximumOutermostRounds ? new RunningPages(2) : minimumPages, workBudget);
             for (int index = 0; index < candidates.Count; index++) {
                 if (repeated[index]) continue;
                 PageEdgeCandidate candidate = candidates[index];
@@ -417,7 +466,7 @@ internal static partial class PdfDocumentSemanticEnricher {
     private static bool[] FindRepeatedPageEdgeCandidates(
         IReadOnlyList<PageEdgeCandidate> candidates,
         bool[] considered,
-        int minimumPages,
+        RunningPages minimumPages,
         PdfUnderstandingWorkBudget workBudget) {
         var bySignature = new Dictionary<PageEdgeSignature, List<int>>();
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
@@ -442,7 +491,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int index = 0; index < signatureIndexes.Count; index++) {
                 pages.Add(candidates[signatureIndexes[index]].PageNumber);
             }
-            if (pages.Count < minimumPages) continue;
+            if (!minimumPages.AreEnough(pages)) continue;
 
             PageEdgeGeometryGroup[] geometryGroups = GroupPageEdgeGeometry(candidates, signatureIndexes, workBudget);
             if (geometryGroups.Length > 1 && HasCompatiblePageEdgeEnvelope(geometryGroups, workBudget)) {
@@ -466,7 +515,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     compatible.Add(candidate);
                     pages.UnionWith(candidate.PageNumbers);
                 }
-                if (pages.Count < minimumPages) continue;
+                if (!minimumPages.AreEnough(pages)) continue;
                 for (int groupIndex = 0; groupIndex < compatible.Count; groupIndex++) {
                     List<int> indexes = compatible[groupIndex].CandidateIndexes;
                     for (int index = 0; index < indexes.Count; index++) repeated[indexes[index]] = true;

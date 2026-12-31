@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Pdf"
+  ],
+  "description": "PDF reading no longer takes a line that starts with a year or the end of a bracket for a list item, or line numbers in a margin for a table. Tables of contents without links or a title are read as contents, rows with dot leaders form one table, and running headers that differ between odd and even pages stay out of the text."
+}

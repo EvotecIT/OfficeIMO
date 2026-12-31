@@ -159,8 +159,24 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
         if (table.Rows.Count == 2 && top - bottom < fontSize * 0.8D) return true;
         if (IsPageHeaderOrFooter(context, table, pageLines, top, bottom)) return true;
-        if (IsNumberedHeadings(context, table)) return true;
+        if (IsNumberedHeadings(context, table) || IsNumberedLines(context, table)) return true;
         return table.Rows.Count <= 3 && lines.Count > table.Rows.Count * table.Columns.Count * 6 && lines.Count(IsRunningText) * 4 < lines.Count;
+    }
+
+    // Bills, contracts and transcripts number their lines in the margin. The text beside the numbers goes on from line to line.
+    private static bool IsNumberedLines(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table) {
+        const int MinimumLines = 8;
+        if (table.Columns.Count != 2 || table.Rows.Count < MinimumLines) return false;
+        context.ConsumeWork(table.Rows.Count);
+        int numbered = 0, consecutive = 0, continued = 0, previous = -1;
+        foreach (IReadOnlyList<string> row in table.Rows) {
+            if (row.Count == 2 && char.IsLower(row[1].TrimStart().FirstOrDefault())) continued++;
+            if (row.Count != 2 || !int.TryParse(row[0].Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number)) continue;
+            numbered++;
+            if (number == previous + 1) consecutive++;
+            previous = number;
+        }
+        return numbered * 5 >= table.Rows.Count * 4 && consecutive * 4 >= numbered * 3 && continued * 4 >= table.Rows.Count;
     }
 
     // Headings stand after their section numbers as values do beside their labels. A single row besides them is a line of text.
