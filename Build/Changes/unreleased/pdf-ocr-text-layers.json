@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf.Ocr", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "Recognized words are kept on scans whose old text layer cannot be decoded. Before, such a layer hid nearly all text of the page."
+}
