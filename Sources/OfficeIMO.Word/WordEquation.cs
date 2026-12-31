@@ -106,9 +106,10 @@ namespace OfficeIMO.Word {
         public OfficeDrawing ToDrawing(OfficeMathRenderOptions? options = null) => OfficeMathRenderer.Render(ToExpression(), options);
 
         /// <summary>
-        /// Whether the equation stands on its own line as a display equation, rather than inside the text or after a list number.
+        /// Whether the equation stands on its own line as a display equation, rather than inside the text or a link, or after a list number.
         /// </summary>
-        internal bool IsDisplay => (MathNode.Is(M, "oMathPara") ? !SharesLine(MathNode) : StandsAlone(MathNode)) && !Paragraph.IsListItem;
+        internal bool IsDisplay => (MathNode.Is(M, "oMathPara") ? !SharesLine(MathNode) : StandsAlone(MathNode)) && !Paragraph.IsListItem &&
+            MathNode.Ancestor(WordXml.W, "hyperlink").IsNone;
 
         /// <summary>Word sets a display equation inside the line when its paragraph holds text beside it, deleted text included.</summary>
         internal static bool SharesLine(OfficeXmlNode math) {
@@ -260,7 +261,9 @@ namespace OfficeIMO.Word {
             }
 
             void AppendVisibleContentSegments(OfficeXmlNode element, OfficeXmlNode source, OfficeXmlNode artifactControl, int depth) {
+                // The tab stops of a paragraph are no tabs in its text.
                 if (depth >= MaximumInlineDepth || !element.Exists ||
+                    (element.NamespaceId == W && element.LocalName is "pPr" or "rPr") ||
                     (!includeDeletedRevisions && element.NamespaceId == W && element.LocalName is "del" or "moveFrom") ||
                     includeElement?.Invoke(element) == false) return;
                 if ((element.NamespaceId == W && element.LocalName is "hyperlink" or "r") || WordConverterNodes.IsInlineContentControl(element)) source = element;

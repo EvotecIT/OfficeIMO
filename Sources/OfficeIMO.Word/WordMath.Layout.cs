@@ -9,8 +9,11 @@ using static OfficeIMO.OpenXml.Internal.OfficeMathText;
 namespace OfficeIMO.Word {
     /// <summary>One stretch of an equation that is set on a single line; a long equation offers several.</summary>
     internal sealed class WordEquationLayoutPiece {
+        private readonly Func<IReadOnlyList<WordEquationLayoutPiece>> _parts;
+
         internal WordEquationLayoutPiece(OfficeMathExpression expression, string text, bool startsLine, bool startsRelation, bool hasManualBreak, bool isAlignmentPoint,
-            OfficeMathExpression lineStart) {
+            OfficeMathExpression lineStart, Func<IReadOnlyList<WordEquationLayoutPiece>> parts) {
+            _parts = parts;
             Expression = expression;
             LineStart = lineStart;
             Text = text;
@@ -33,6 +36,15 @@ namespace OfficeIMO.Word {
         internal bool HasManualBreak { get; }
         /// <summary>Whether the piece opens at the point its line is aligned by with the document's other lines.</summary>
         internal bool IsAlignmentPoint { get; }
+
+        /// <summary>The bracket a split piece closes with, which Word doesn't count when it fills a line.</summary>
+        internal OfficeMathExpression? ClosingBracket { get; init; }
+
+        /// <summary>The pieces a bracket in this one offers when it is wider than its line, none when it stays whole.</summary>
+        internal IReadOnlyList<WordEquationLayoutPiece> GetParts() => _parts();
+
+        internal WordEquationLayoutPiece WithText(string text) =>
+            new WordEquationLayoutPiece(Expression, text, StartsLine, StartsRelation, HasManualBreak, IsAlignmentPoint, LineStart, _parts) { ClosingBracket = ClosingBracket };
     }
 
     // How Word sets OMML on the page: letter shapes, spacing around operators, limits and hidden parts.
@@ -59,6 +71,8 @@ namespace OfficeIMO.Word {
             internal string Text { get; }
             internal bool HasManualBreak { get; set; }
             internal bool IsAlignmentPoint { get; set; }
+            /// <summary>Takes the brackets of a structure apart, also those with several contents when asked; null when the structure stays whole.</summary>
+            internal Func<bool, List<MathItem>?>? Expand { get; set; }
         }
 
         private readonly struct LayoutContext {
@@ -96,47 +110,10 @@ namespace OfficeIMO.Word {
             var context = new LayoutContext(display, display, false,
                 ReadMathValue(FindFirstChild(defaults, "intLim")) != "undOvr",
                 ReadMathValue(FindFirstChild(defaults, "naryLim")) == "subSup", color);
-            var pieces = new List<WordEquationLayoutPiece>();
-            bool startsLine = false;
             IEnumerable<OfficeXmlNode> equations = element.Is(MathNamespaceId, "oMathPara")
                 ? MathChildren(element).Where(child => !IsMathProperties(child))
                 : new[] { element };
-            foreach (OfficeXmlNode equation in equations) {
-                List<MathItem> items = LayoutItems(equation, context);
-                var current = new List<MathItem>();
-                void Flush() {
-                    if (current.Count == 0) return;
-                    OfficeMathExpression piece = Collapse(current), lineStart = piece;
-                    if (current[0].Atom is (MathAtom.Relation or MathAtom.Binary) && current[0].Expression is { Kind: OfficeMathKind.Operator } opening) {
-                        current[0].Expression = SpacedOperator(opening.Text!, opening.PaintText, 0D,
-                            current[0].Atom == MathAtom.Relation ? ThickSpace : MediumSpace, opening.LargeOperator).WithColor(opening.Color);
-                        lineStart = Collapse(current);
-                    }
-                    pieces.Add(new WordEquationLayoutPiece(piece, string.Concat(current.Select(item => item.Text)), startsLine,
-                        current[0].Atom == MathAtom.Relation, IsOperator(current[0]) && current[0].HasManualBreak,
-                        IsOperator(current[0]) && current[0].IsAlignmentPoint, lineStart));
-                    current.Clear();
-                    startsLine = false;
-                }
-
-                int depth = 0;
-                foreach (MathItem item in items) {
-                    if (item.Atom == MathAtom.Break) {
-                        Flush();
-                        startsLine = pieces.Count > 0;
-                        continue;
-                    }
-                    // Word breaks a long equation at an operator that no fence encloses: before it in a display equation, after it in a line of text.
-                    bool breaks = depth == 0 && IsOperator(item);
-                    if ((breaks || IsOperator(item) && item.HasManualBreak) && display && current.Count > 0) Flush();
-                    if (item.Atom == MathAtom.Opening) depth++;
-                    else if (item.Atom == MathAtom.Closing && depth > 0) depth--;
-                    current.Add(item);
-                    if (breaks && !display) Flush();
-                }
-                Flush();
-            }
-            return pieces;
+            return CollectPieces(equations.Select(equation => LayoutItems(equation, context)), display, BreakLevel.Outside);
         }
 
         private static bool IsOperator(MathItem item) => item.Atom is MathAtom.Relation or MathAtom.Binary;
@@ -234,7 +211,9 @@ namespace OfficeIMO.Word {
                 } else if (child.LocalName != "t") {
                     OfficeMathExpression structure = LayoutComposite(child, context);
                     // A structure that draws nothing itself, such as a phantom that shows its content, can be its content, which has its own color.
-                    items.Add(new MathItem(MathAtom.Ordinary, structure.Color == null ? structure.WithColor(context.Color?.Invoke(child)) : structure, LinearText(child)));
+                    items.Add(new MathItem(MathAtom.Ordinary, structure.Color == null ? structure.WithColor(context.Color?.Invoke(child)) : structure, LinearText(child)) {
+                        Expand = lists => ExpandBrackets(child, context, lists)
+                    });
                 }
             }
         }
