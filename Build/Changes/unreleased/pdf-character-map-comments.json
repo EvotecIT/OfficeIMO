@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Text is read from PDF files whose character maps contain comments or strings, or map all codes with one range as the searchable PDF files of Tesseract do. Font inspection reports a character map with entries that had to be left out."
+}
