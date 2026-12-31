@@ -52,6 +52,16 @@ public sealed class PdfOptimizerBilevelTests {
     }
 
     [Fact]
+    public void Group4KeepsWideRowsThatChangeAtEveryPixel() {
+        const int width = 20_000;
+        byte[] rows = Enumerable.Range(0, width / 8 * 3).Select(static index => (byte)(index < width / 8 ? 0xAA : index % 7 == 0 ? 0x5A : 0xFF)).ToArray();
+
+        byte[] encoded = OfficeFaxEncoder.EncodeGroup4(rows, width, 3, default);
+
+        Assert.Equal(rows, OfficeFaxDecoder.Decode(encoded, width, 3, -1, false, false, false, true, rows.Length, default));
+    }
+
+    [Fact]
     public void ArithmeticCoderWritesTheSequenceOfTheStandard() {
         // ITU-T T.88 Annex H.2: 256 decisions coded with one context.
         byte[] input = Hex("00020051000000C00352872AAAAAAAAA82C02000FCD79EF6BF7FED904F46A3BF");

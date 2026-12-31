@@ -79,6 +79,7 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
     /// <summary>
     /// Allows one-bit scans and masks to be stored with the JBIG2 filter when that is smallest. Every pixel is kept, and similar characters are
     /// never merged. When false, they are stored with Group 4 or Flate compression, for archives whose rules exclude JBIG2.
+    /// Images that already use JBIG2 stay as they are either way.
     /// </summary>
     public bool UseJbig2 { get; set; } = true;
 

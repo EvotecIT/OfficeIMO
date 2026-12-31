@@ -18,7 +18,8 @@ internal static class OfficeFaxEncoder {
         token.ThrowIfCancellationRequested();
         // Two transition rows avoid rescanning a long reference run for every short coding run.
         // The caller includes these arrays in its compression working-set reservation.
-        var current = new int[checked(width + 2)];
+        // Packed rows can be very wide and nearly empty, so their arrays start small and grow with the transitions found.
+        var current = new int[packed is null ? checked(width + 2) : Math.Min(width, 4096) + 2];
         var reference = new int[current.Length];
         var counter = new FaxWriter(null);
         EncodeRows(image, packed, width, height, current, reference, ref counter, token, checkpointObserver);
@@ -37,7 +38,7 @@ internal static class OfficeFaxEncoder {
             checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.TiffCompressionRow);
             token.ThrowIfCancellationRequested();
             int currentCount = image is null
-                ? ReadPackedTransitions(packed!, row * ((width + 7) / 8), width, current)
+                ? ReadPackedTransitions(packed!, row * ((width + 7) / 8), width, ref current)
                 : ReadTransitions(image.PixelBuffer, row * width * 4, width, current, token);
             int x = 0, aIndex = 0, referenceIndex = 0;
             bool black = false, first = true;
@@ -82,7 +83,7 @@ internal static class OfficeFaxEncoder {
         token.ThrowIfCancellationRequested();
     }
 
-    private static int ReadPackedTransitions(byte[] packed, int offset, int width, int[] transitions) {
+    private static int ReadPackedTransitions(byte[] packed, int offset, int width, ref int[] transitions) {
         int count = 0, previous = 1;
         for (int x = 0; x < width; x++) {
             int value = packed[offset + (x >> 3)];
@@ -91,7 +92,11 @@ internal static class OfficeFaxEncoder {
                 continue;
             }
             int bit = value >> (7 - (x & 7)) & 1;
-            if (bit != previous) transitions[count++] = x;
+            if (bit != previous) {
+                // The two end markers always fit.
+                if (count + 3 > transitions.Length) Array.Resize(ref transitions, (int)Math.Min(width + 2L, transitions.Length * 2L));
+                transitions[count++] = x;
+            }
             previous = bit;
         }
         transitions[count++] = width;

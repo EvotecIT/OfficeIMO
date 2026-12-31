@@ -70,7 +70,8 @@ public sealed class PdfOptimizerImageQualityTests {
         Assert.Equal((150, 150), ImageSize(result.Bytes));
         Assert.Contains("/DCTDecode", PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
         Assert.Contains(colorSpace.Split(' ')[1].TrimStart('[', '/'), PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
-        Assert.InRange(AverageDifference(source, result.Bytes), 0, 5);
+        // The image covers a sixteenth of the page and the rest is equal, so this is the difference within the image.
+        Assert.InRange(AverageDifference(source, result.Bytes) * 16D, 0, 5);
     }
 
     [Fact]
