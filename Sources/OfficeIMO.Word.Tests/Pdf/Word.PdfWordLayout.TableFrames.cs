@@ -90,6 +90,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(pdf.GetPage(1), "T1") > Below(pdf.GetPage(1), "F30"));
     }
 
+    // An indent wider than the cell leaves each letter a line of its own beyond the cell's edge, where it is not visible.
+    [Theory]
+    [InlineData(50D)]
+    [InlineData(150D)]
+    public void SaveAsPdf_IndentWiderThanTheCellKeepsItsWidth(double indent) {
+        string cell = Exact("ABC", 20D).Replace("</w:pPr>", $"<w:ind w:left=\"{Twips(indent)}\"/></w:pPr>");
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(100D, cell) + Cell(200D, Exact("SIDE", 20D)))) + Exact("END", 20D));
+        Letter first = pdf.GetPage(1).Letters.First(letter => letter.Value == "A");
+        double start = pdf.GetPage(1).Letters.First(letter => letter.Value == "S").StartBaseLine.X - 100D;
+        Assert.Equal(indent, first.StartBaseLine.X - start, 0.6D);
+        Assert.Equal(indent > 95D ? 60D : 20D, Below(pdf.GetPage(1), "END") - Below(pdf.GetPage(1), "SIDE"), 0.6D);
+    }
+
     // Below repeated header rows, Word 2013 layout starts the rest of a split row without room for the header's bottom line,
     // unless the row has a top line itself. Earlier layouts always leave that room.
     [Theory]
