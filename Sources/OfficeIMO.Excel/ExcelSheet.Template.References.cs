@@ -373,8 +373,10 @@ namespace OfficeIMO.Excel {
                     return TemplateReferenceUse.List;
                 case "COVARIANCE.P": case "COVARIANCE.S": case "CHISQ.TEST": case "F.TEST": case "T.TEST":
                     return argument < 2 ? TemplateReferenceUse.Range : TemplateReferenceUse.Value;
-                case "FORECAST.LINEAR":
+                case "FORECAST.LINEAR": case "FORECAST.ETS": case "FORECAST.ETS.CONFINT":
                     return argument is 1 or 2 ? TemplateReferenceUse.Range : TemplateReferenceUse.Value;
+                case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT":
+                    return argument < 2 ? TemplateReferenceUse.Range : TemplateReferenceUse.Value;
                 case "Z.TEST": case "PERCENTRANK.INC": case "PERCENTRANK.EXC":
                     return argument == 0 ? TemplateReferenceUse.Range : TemplateReferenceUse.Value;
                 // These take a cell for its position, not for the values of a list.

@@ -48,6 +48,10 @@ namespace OfficeIMO.Excel {
                     return true;
                 case "FORECAST": case "FORECAST.LINEAR": case "NPV": case "XNPV": case "FVSCHEDULE":
                     return index == 0;
+                case "FORECAST.ETS": case "FORECAST.ETS.CONFINT":
+                    return index is not (1 or 2);
+                case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT":
+                    return index >= 2;
                 case "IRR": case "TRIMMEAN":
                     return index == 1;
                 case "MIRR": case "ZTEST": case "Z.TEST":
