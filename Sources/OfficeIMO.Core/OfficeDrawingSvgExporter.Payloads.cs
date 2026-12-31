@@ -15,6 +15,7 @@ internal static partial class OfficeDrawingSvgExporter {
         // Unique to this export, so no text of a document can be taken for a token. The output never contains it.
         private readonly string _mark = Guid.NewGuid().ToString("N");
         private readonly List<byte[]> _payloads = new();
+        // What the pictures add to the markup, which already holds their tokens.
         private long _characters;
 
         /// <summary>The characters that are left for <paramref name="builder"/>, with the pictures it only names.</summary>
@@ -32,7 +33,7 @@ internal static partial class OfficeDrawingSvgExporter {
         private string Defer(byte[] bytes) {
             if (bytes.Length < MinimumDeferredBytes) return Convert.ToBase64String(bytes);
             _payloads.Add(bytes);
-            _characters += GetBase64Length(bytes);
+            _characters += GetBase64Length(bytes) - TokenLength;
             return _mark + (_payloads.Count - 1).ToString("D10", CultureInfo.InvariantCulture);
         }
 

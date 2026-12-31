@@ -23,8 +23,31 @@ public sealed class SvgPicturePayloadTests {
 
         Assert.Equal(pictures, Regex.Matches(markup, "base64,([^\"]*)\"").Cast<Match>().Select(static match => Convert.FromBase64String(match.Groups[1].Value)));
         Assert.Equal(expected, OfficeDrawingSvgExporter.ToSvgBytes(drawing));
+        AssertExactLimit(drawing, expected);
+    }
+
+    [Fact]
+    public void PicturesWithoutOtherContentFillTheOutputLimitExactly() {
+        // The picture of the tile is painted 16 times and written once. Nothing but pictures follows it.
+        var tile = new OfficeDrawing(10D, 10D);
+        tile.AddImage(Picture(1_024, 0), "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 10D, 10D)));
+        var drawing = new OfficeDrawing(400D, 40D);
+        drawing.AddTilingPattern(tile, new OfficeImagePlacement(0D, 0D, 40D, 40D), 10D, 10D);
+        for (int index = 1; index <= 10; index++)
+            drawing.AddImage(Picture(1_024, index), "image/png", new OfficeImageProjection(new OfficeImagePlacement(index * 30D, 0D, 30D, 30D)));
+
+        string markup = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+        Assert.Equal(11, Regex.Matches(markup, "base64,").Count);
+        Assert.Equal(16, Regex.Matches(markup, "<use ").Count);
+        AssertExactLimit(drawing, Encoding.UTF8.GetBytes(markup));
+    }
+
+    private static void AssertExactLimit(OfficeDrawing drawing, byte[] expected) {
         Assert.Equal(expected, Bounded(expected.Length));
-        Assert.Throws<OfficeLimitExceededException>(() => Bounded(expected.Length - 1));
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Bounded(expected.Length - 1));
+        Assert.Equal(OfficeLimitOwners.ImageExportBatch, exceeded.Owner);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exceeded.LimitName);
 
         byte[] Bounded(long limit) => OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Point, imageCodec: null,
             resourceIdPrefix: null, maximumUtf8Bytes: limit, cancellationToken: default);
