@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             var numbers = new double[count];
             for (int index = 0; index < tokens.Count; index++) {
                 if (string.IsNullOrWhiteSpace(tokens[index])) continue;
-                if (!TryFinancialScalar(tokens[index], out numbers[index], out result, allowBoolean: false)) return false;
+                if (!TryFinancialScalar(tokens[index], out numbers[index], out result)) return false;
                 if (result.IsError) return true;
             }
             double first = Math.Truncate(numbers[0]), second = Math.Truncate(numbers[1]);
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
             if (tokens.Count != 2) return false;
             if (!TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
             if (value.IsError) { result = value; return true; }
-            if (!TryFinancialScalar(tokens[1], out double radixValue, out result, allowBoolean: false)) return false;
+            if (!TryFinancialScalar(tokens[1], out double radixValue, out result)) return false;
             if (result.IsError) return true;
             int radix = (int)Math.Truncate(radixValue);
             string text = FormulaValueToText(value).TrimStart(' ');

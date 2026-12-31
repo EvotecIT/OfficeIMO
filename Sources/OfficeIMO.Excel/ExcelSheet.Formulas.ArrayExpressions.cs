@@ -102,12 +102,20 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Finds an OFFSET or INDIRECT call that a list of positions or texts turns into a list of references.</summary>
-        private bool TryGetReferenceList(string expression, int depth, out ExcelFormulaFunctionCallSyntax call, out IReadOnlyList<string> tokens) {
+        /// <summary>
+        /// Finds the argument of a function that a list of positions or texts turns into a list of references: OFFSET, INDIRECT,
+        /// and in array formulas INDEX, where each position can select a whole row or column.
+        /// </summary>
+        private bool TryGetReferenceList(string function, int argument, string expression, int depth,
+            out ExcelFormulaFunctionCallSyntax call, out IReadOnlyList<string> tokens) {
             tokens = Array.Empty<string>();
-            if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? parsed)
-                || parsed!.UpperName is not ("OFFSET" or "INDIRECT")) { call = null!; return false; }
-            call = parsed;
+            call = null!;
+            bool references = TakesReferenceList(function, argument), selections = argument == 0 && CalculatesEachSelection(function);
+            if (!references && !selections
+                || !ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? parsed)) return false;
+            call = parsed!;
+            if (selections && call.UpperName == "INDEX") return IsSelectionList(call, out tokens);
+            if (!references || call.UpperName is not ("OFFSET" or "INDIRECT")) return false;
             tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
             for (int index = call.UpperName == "OFFSET" ? 1 : 0; index < tokens.Count; index++)
                 if (OperandYieldsArray(tokens[index], depth)) return true;
@@ -115,11 +123,20 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsReferenceListArgument(string function, int index, string token, int depth = 0) =>
-            TakesReferenceList(function, index) && TryGetReferenceList(token, depth, out _, out _);
+            TryGetReferenceList(function, index, token, depth, out _, out _);
 
-        private bool HasReferenceList(string function, string arguments) {
-            if (!TakesReferenceList(function, 0)) return false;
-            return IsReferenceListArgument(function, 0, SplitFormulaArguments(arguments, preserveEmpty: true)[0]);
+        private bool HasReferenceList(string function, string arguments) =>
+            IsReferenceListArgument(function, 0, SplitFormulaArguments(arguments, preserveEmpty: true)[0]);
+
+        /// <summary>Functions that calculate each row or column that INDEX selects with a list of positions on its own.</summary>
+        private static bool CalculatesEachSelection(string function) => function is "SUM" or "ROWS" or "COLUMNS" or "N";
+
+        private bool IsSelectionList(ExcelFormulaFunctionCallSyntax call, out IReadOnlyList<string> tokens) {
+            tokens = Array.Empty<string>();
+            if (t_formulaArrayMode != FormulaArrayMode.ArrayFormula || call.UpperName != "INDEX") return false;
+            tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+            // The positions that N(IF(1,{1,3})) gives select an array of values instead.
+            return tokens.Count is 2 or 3 && tokens.Skip(1).Any(IsPositionList) && !tokens.Skip(1).Any(IsDereferencedPosition);
         }
 
         /// <summary>
@@ -245,40 +262,37 @@ namespace OfficeIMO.Excel {
 
         private bool HasElementwiseArray(string function, IReadOnlyList<string> tokens) {
             for (int index = 0; index < tokens.Count; index++)
-                if (IsElementwiseArgument(function, index) && YieldsArray(tokens[index])
+                if (IsElementwiseArgument(function, index) && (YieldsArray(tokens[index]) || RefusesRange(function, index) && IsSeveralCells(tokens[index]))
                     || IsReferenceListArgument(function, index, tokens[index])) return true;
             return false;
         }
 
-        /// <summary>What a function makes of a range of several cells in an argument that takes one value.</summary>
-        private enum ElementRangeUse { EachCell, ValueError, Unknown }
-
         /// <summary>
         /// Functions that came from an add-in calculate every element of an array but refuse a range of several cells.
-        /// Where no workbook calculated by Excel shows the result, the formula stays uncalculated.
         /// </summary>
-        private static ElementRangeUse GetElementRangeUse(string function, int index) {
+        private static bool RefusesRange(string function, int index) {
             switch (function) {
                 case "EDATE": case "EOMONTH": case "WEEKNUM": case "YEARFRAC": case "WORKDAY": case "NETWORKDAYS":
                 case "EFFECT": case "NOMINAL": case "CUMIPMT": case "CUMPRINC": case "XIRR": case "XNPV":
                 case "DISC": case "INTRATE": case "RECEIVED": case "TBILLEQ": case "TBILLPRICE": case "TBILLYIELD":
                 case "MROUND": case "FACTDOUBLE": case "SQRTPI": case "CONVERT": case "DELTA": case "GESTEP":
                 case "ERF": case "ERF.PRECISE": case "ERFC": case "ERFC.PRECISE":
-                case "BESSELI": case "BESSELJ": case "BESSELK": case "BESSELY": case "HEX2BIN": case "HEX2DEC": case "HEX2OCT":
-                    return ElementRangeUse.ValueError;
-                case "WORKDAY.INTL": case "NETWORKDAYS.INTL":
-                    return index == 2 ? ElementRangeUse.EachCell : ElementRangeUse.Unknown;
+                case "BESSELI": case "BESSELJ": case "BESSELK": case "BESSELY":
+                case "QUOTIENT": case "FVSCHEDULE": case "DOLLARDE": case "DOLLARFR": case "DURATION": case "MDURATION":
                 case "COUPDAYBS": case "COUPDAYS": case "COUPDAYSNC": case "COUPNCD": case "COUPNUM": case "COUPPCD":
                 case "PRICE": case "PRICEDISC": case "PRICEMAT": case "YIELD": case "YIELDDISC": case "YIELDMAT":
-                case "DURATION": case "MDURATION": case "DOLLARDE": case "DOLLARFR": case "FVSCHEDULE": case "QUOTIENT": case "BASE": case "COMBINA":
-                    return ElementRangeUse.Unknown;
+                    return true;
+                case "WORKDAY.INTL": case "NETWORKDAYS.INTL":
+                    // A range of weekend numbers gives a result for each.
+                    return index != 2;
                 default:
-                    if (IsComplexFunction(function)) return ElementRangeUse.ValueError;
-                    return IsOddSecurityFunction(function) || IsIntegerRadixFunction(function) ? ElementRangeUse.Unknown : ElementRangeUse.EachCell;
+                    return IsComplexFunction(function) || IsOddSecurityFunction(function) || IsIntegerRadixFunction(function);
             }
         }
 
         private bool IsSeveralCells(string token) {
+            // IF(TRUE,A1:A3) and CHOOSE(1,A1:A3) hand on the range itself.
+            if (TrySelectRangeBranch(token, out string branch)) return IsSeveralCells(branch);
             token = StripReferenceParentheses(token);
             return MayBeRange(token)
                 && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
@@ -289,44 +303,59 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateElementwiseCall(string name, string function, IReadOnlyList<string> tokens, int depth,
             out FormulaArrayValue array) {
             array = null!;
-            for (int index = 0; index < tokens.Count; index++) {
-                if (!IsElementwiseArgument(function, index)) continue;
-                ElementRangeUse use = GetElementRangeUse(function, index);
-                if (use == ElementRangeUse.EachCell || !IsSeveralCells(tokens[index])) continue;
-                if (use == ElementRangeUse.Unknown) return false;
+            bool refused = false;
+            for (int index = 0; index < tokens.Count && !refused; index++)
+                refused = IsElementwiseArgument(function, index) && RefusesRange(function, index) && IsSeveralCells(tokens[index]);
+            if (refused) {
+                // Beside an array Excel refuses the first element only and pairs the later ones with cells in an order that isn't understood.
+                bool besideArray = false;
+                for (int index = 0; index < tokens.Count && !besideArray; index++)
+                    besideArray = IsElementwiseArgument(function, index) && YieldsArray(tokens[index])
+                        && !(RefusesRange(function, index) && IsSeveralCells(tokens[index]));
+                if (besideArray && t_formulaArrayMode != FormulaArrayMode.Ordinary) return false;
                 array = ArrayError("#VALUE!");
-                return CanEvaluateArguments(tokens, 0, depth);
+                return CanEvaluateArguments(tokens.Where((token, index) => !RefusesRange(function, index) || !IsSeveralCells(token)).ToList(), 0, depth);
             }
-            var inputs = new List<(string Name, FormulaArrayValue Values)>();
+            var inputs = new List<(string Name, FormulaArrayValue Values, bool RefusesBooleans)>();
+            var sources = new List<(string Name, FormulaArrayValue Values)>();
             var arguments = new string[tokens.Count];
             int rows = 1, columns = 1;
-            bool scalar = true;
+            bool scalar = true, selections = false;
             for (int index = 0; index < arguments.Length; index++) {
                 arguments[index] = tokens[index];
                 string elementName = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (TakesReferenceList(function, index)
-                    && TryGetReferenceList(tokens[index], 0, out ExcelFormulaFunctionCallSyntax list, out IReadOnlyList<string> listTokens)) {
+                if (TryGetReferenceList(function, index, tokens[index], 0, out ExcelFormulaFunctionCallSyntax list, out IReadOnlyList<string> listTokens)) {
                     var positions = listTokens.ToArray();
-                    for (int position = list.UpperName == "OFFSET" ? 1 : 0; position < positions.Length; position++) {
+                    selections |= list.UpperName == "INDEX";
+                    if (list.UpperName == "INDEX" && !TryResolveFormulaRangeReferenceWithError(positions[0], out _, out _, out _, out _, out _, out _)) {
+                        // A calculated source is the same for every element.
+                        if (!TryEvaluateArrayValue(positions[0], depth + 1, out FormulaArrayValue source)
+                            || source.StoredValues.Any(value => value.IsUnresolvedFormula)
+                            // SUM(INDEX(SORT(A1:A9),{1;2})): no workbook shows whether Excel adds the values of a single row or column.
+                            || positions.Length == 2 && (source.Rows == 1 || source.Columns == 1)) return false;
+                        positions[0] = elementName + "_source";
+                        sources.Add((positions[0], source));
+                    }
+                    for (int position = list.UpperName == "INDIRECT" ? 0 : 1; position < positions.Length; position++) {
                         if (!OperandYieldsArray(positions[position], 0)) continue;
                         string positionName = elementName + "_" + position.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                        if (!AddInput(positions[position], positionName)) return false;
+                        if (!AddInput(positions[position], positionName, refusesBooleans: false)) return false;
                         positions[position] = positionName;
                     }
                     arguments[index] = list.Name + "(" + string.Join(",", positions) + ")";
                 } else if (IsElementwiseArgument(function, index) && YieldsArray(tokens[index])) {
-                    if (!AddInput(tokens[index], elementName)) return false;
+                    if (!AddInput(tokens[index], elementName, RefusesRange(function, index))) return false;
                     arguments[index] = elementName;
                 }
             }
 
-            bool AddInput(string token, string inputName) {
+            bool AddInput(string token, string inputName, bool refusesBooleans) {
                 if (!TryEvaluateArrayOperand(token, depth + 1, out FormulaArrayValue input)
                     || input.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
                 scalar &= input.IsScalarArgument;
                 rows = Math.Max(rows, input.Rows);
                 columns = Math.Max(columns, input.Columns);
-                inputs.Add((inputName, input));
+                inputs.Add((inputName, input, refusesBooleans));
                 return true;
             }
             // SUMPRODUCT(IFERROR(A1:A3,0)) needs an array formula in Excel.
@@ -357,12 +386,15 @@ namespace OfficeIMO.Excel {
             int textBudget = ArrayOperatorTextBudget;
             string calculation = name + "(" + string.Join(",", arguments) + ")";
             var results = new FormulaArgumentValue[storedRows * columns];
+            foreach (var source in sources) scope.Bindings[source.Name] = new FormulaLexicalValue(source.Values.First, source.Values);
             _formulaLexicalScope = scope;
+            using var elementMode = new FormulaArrayModeScope(selections ? FormulaArrayMode.Ordinary : t_formulaArrayMode);
             try {
                 for (int index = 0; index < results.Length; index++) {
                     bool complete = true;
                     foreach (var input in inputs) {
                         complete &= TryGetArrayOperatorOperand(input.Values, index / columns, index % columns, out FormulaArgumentValue element);
+                        if (input.RefusesBooleans && element.IsBoolean) element = FormulaArgumentValue.Error("#VALUE!");
                         scope.Bindings[input.Name] = new FormulaLexicalValue(element);
                     }
                     if (!complete) { results[index] = FormulaArgumentValue.Error("#N/A"); continue; }

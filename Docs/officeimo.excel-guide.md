@@ -2204,10 +2204,17 @@ and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
 functions calculate every element of an array argument, as in
 `NORM.S.INV(A1:A9)` or `NETWORKDAYS.INTL(A1,B1,{1,11})`. Functions that came from
 an add-in, such as `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY`,
-`NETWORKDAYS`, `CONVERT`, `EFFECT`, `DISC` and the `IM` functions, return `#VALUE!` for
-a range of several cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)`
-calculates every cell. The bond functions, `QUOTIENT`, `COMBINA` and a few others
-keep the stored value for such a range, because the result in Excel isn't confirmed.
+`NETWORKDAYS`, `CONVERT`, `EFFECT`, `QUOTIENT`, the bond, coupon and number base
+functions and the `IM` functions, return `#VALUE!` for a range of several cells, as in
+Excel; `EDATE(A1:A9+0,1)` calculates every cell. `BASE`, `DECIMAL` and `COMBINA` take
+every cell of a range. An array formula keeps its stored value when such a range stands
+beside an array, as in `QUOTIENT(A1:A3,{2;3;4})`.
+
+`INDEX` with a list of rows and column 0 gives the first value of each row in an array
+formula, and `SUM`, `ROWS`, `COLUMNS` and `N` around it calculate each row on its own:
+`SUM(INDEX(A1:C9,{1;3},0))` gives two sums. An ordinary formula reads the first position.
+Other aggregates over such a list, and `SUM` over a list from a calculated single row or
+column, as in `SUM(INDEX(SORT(A1:A9),{1;2}))`, keep the stored value.
 `LAMBDA` takes optional parameters, as in `LAMBDA(a,[b],...)`, and the functions
 that call a lambda also take a function name, as in `BYROW(A1:C9,SUM)`.
 
@@ -2263,10 +2270,14 @@ Booleans in ascending order; descending order reverses those nonblank groups.
 Blanks remain last in either direction and their output cells contain zero, as
 in Excel's cached results. Text compares without ASCII case and equal keys keep
 their input order. Sort inputs dependent on an unevaluated formula cache remain
-deferred. Text follows the order Excel documents: digits, a space and punctuation,
-then letters, passing over hyphens and apostrophes. Letters outside A to Z, error
-keys, and lists where a digit meets punctuation remain deferred, because their order
-depends on the language. `UNIQUE` preserves the first
+deferred. Text sorts a space and punctuation first, then digits, then letters.
+Hyphens and apostrophes count only between texts that are otherwise equal. The order
+uses the language of `CultureInfo.CurrentCulture`. It was checked against Excel with the
+Polish regional format only, where Polish letters have their own places and other accented
+Latin letters sort beside their base letter. In other languages the order of signs, digits
+and the letters A to Z is the same but not checked against Excel, and lists with letters
+outside A to Z keep the stored value. So do lists with letters that a language sorts
+together, such as `ch` in Czech, and with other scripts. `UNIQUE` preserves the first
 occurrence of distinct rows or columns and supports `exactly_once`. `SORTBY`
 sorts by one or more single-row or single-column keys with `SORT`'s collation.
 `TRANSPOSE` swaps rows and columns, and `MMULT` multiplies numeric arrays,
