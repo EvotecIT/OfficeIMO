@@ -42,6 +42,9 @@ public sealed class OfficeChartImageExportOptions : OfficeImageExportOptions {
         return clone;
     }
 
+    /// <summary>Charts are laid out in points, as in their documents, so text and lines keep their size beside the frame.</summary>
+    protected override double LogicalUnitsPerInch => 72D;
+
     /// <inheritdoc />
     internal override bool FormatsCultureValues => true;
 

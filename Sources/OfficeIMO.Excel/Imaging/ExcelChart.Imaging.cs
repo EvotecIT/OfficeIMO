@@ -85,14 +85,16 @@ namespace OfficeIMO.Excel {
         public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) {
             snapshot = null!;
             if (!TryGetSnapshot(out ExcelChartInfo info)) return false;
-            // The renderer path sizes snapshots in pixels; the public snapshot reports the anchor in points.
             if (!ExcelRangeImageRenderer.TryCreateOfficeChartSnapshot(info,
-                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Width)).ToPoints(),
-                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Height)).ToPoints(),
+                AnchorPoints(info.Width),
+                AnchorPoints(info.Height),
                 null, _sheetName, out OfficeChartSnapshot? created) || created == null) return false;
             snapshot = _chartEx != null ? OfficeOpenXmlChartExReader.AsStoredType(created, _chartEx.ReadPart().Root, cells: true) : created;
             return true;
         }
+
+        // The anchor in points, rounded to whole pixels as Excel shows it.
+        private static double AnchorPoints(OfficeLength extent) => OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(extent)).ToPoints();
 
         private OfficeChartImageSource CreateImageSource() {
             // Round each complete anchor extent once, as the chart snapshot does, so the image keeps the anchor's aspect ratio.
@@ -130,8 +132,8 @@ namespace OfficeIMO.Excel {
             int firstNewDiagnostic = diagnostics.Count;
             if (!ExcelRangeImageRenderer.TryCreateOfficeChartSnapshot(
                 info,
-                width ?? ExcelImageExportLimits.ExtentPixels(info.Width),
-                height ?? ExcelImageExportLimits.ExtentPixels(info.Height),
+                width ?? AnchorPoints(info.Width),
+                height ?? AnchorPoints(info.Height),
                 diagnostics,
                 _sheetName,
                 out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {

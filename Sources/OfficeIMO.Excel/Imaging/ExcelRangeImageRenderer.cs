@@ -410,7 +410,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
-            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, chart.Width, chart.Height, diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
+            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, ChartPoints(chart.Width), ChartPoints(chart.Height), diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
                 return;
             }
 
@@ -421,8 +421,8 @@ namespace OfficeIMO.Excel {
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             OfficeColor chartBackground = officeSnapshot.Style?.ShowBackground == false ? OfficeColor.Transparent : OfficeColor.White;
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
-                drawing.Width,
-                drawing.Height,
+                OfficeLength.Points(drawing.Width).ToPixels(),
+                OfficeLength.Points(drawing.Height).ToPixels(),
                 OfficeImageExportFormat.Png,
                 options,
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
@@ -430,7 +430,7 @@ namespace OfficeIMO.Excel {
             OfficeRasterImage chartImage = OfficeDrawingRasterRenderer.Render(
                 drawing,
                 new OfficeDrawingRasterRenderOptions {
-                    Scale = plan.Limit.Scale,
+                    Scale = plan.Limit.Scale * 96D / 72D,
                     Background = chartBackground,
                     TextShapingProvider = options.TextShapingProvider,
                     TextShapingLanguage = options.TextShapingLanguage,
@@ -450,7 +450,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
-            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, chart.Width, chart.Height, diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
+            if (!TryCreateOfficeChartSnapshot(chart.Snapshot, ChartPoints(chart.Width), ChartPoints(chart.Height), diagnostics, snapshot.SheetName, out OfficeChartSnapshot? officeSnapshot) || officeSnapshot == null) {
                 return;
             }
 
@@ -477,6 +477,9 @@ namespace OfficeIMO.Excel {
                 drawing.Height,
                 OfficeSvgFormatting.ExtractSvgInner(chartSvg));
         }
+
+        // The range is laid out in pixels, and a chart in points as in Excel, so its text and lines keep their size beside its frame.
+        private static double ChartPoints(double pixels) => OfficeLength.Pixels(pixels).ToPoints();
 
         // The renderer rejects charts it cannot draw as Office does; the range keeps its other content.
         private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,

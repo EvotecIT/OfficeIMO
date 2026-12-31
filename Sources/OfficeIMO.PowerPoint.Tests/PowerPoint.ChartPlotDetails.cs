@@ -216,8 +216,8 @@ public sealed class PowerPointChartPlotDetailsTests {
         // The label is moved by a tenth of the chart, up and to the right.
         (double x, double y) = Place(svg);
         (double plainX, double plainY) = Place(Render(2, OfficeChartFidelity.Strict, out _, "BubbleLabels", "bubble-labels"));
-        Assert.Equal(76.8D, x - plainX, 1);
-        Assert.Equal(-43.2D, y - plainY, 1);
+        Assert.Equal(57.6D, x - plainX, 1);
+        Assert.Equal(-32.4D, y - plainY, 1);
 
         static (double X, double Y) Place(string svg) {
             // The axis shows the same number further to the left.
