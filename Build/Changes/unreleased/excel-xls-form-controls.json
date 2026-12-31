@@ -4,5 +4,5 @@
     "OfficeIMO.Excel"
   ],
   "description": "Buttons, check boxes, option buttons, lists, scroll bars and the other form controls are loaded from .xls files and saved to them with their text, state, linked cells and place. They were left out before.",
-  "pr": 5250
+  "pr": 5252
 }
