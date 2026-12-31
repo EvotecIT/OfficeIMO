@@ -80,8 +80,10 @@ internal static partial class DocumentReaderEngine {
         ReaderOptions effective = NormalizeOptions(options);
         string[] lines = (markdown ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         var tables = new List<ReaderTable>();
+        var fence = new ReaderMarkdownFence();
         for (int index = 0; index + 1 < lines.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (fence.Contains(lines[index])) continue;
             string[] headers = SplitPipeRow(lines[index]);
             if (headers.Length == 0 || !IsPipeSeparator(lines[index + 1], headers.Length)) continue;
 
@@ -106,9 +108,9 @@ internal static partial class DocumentReaderEngine {
             tables.Add(new ReaderTable {
                 Kind = "markdown-table",
                 Columns = columns,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => !string.IsNullOrWhiteSpace(headers[column])),
                 Rows = rows,
                 TotalRowCount = sourceRows,
-                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => !string.IsNullOrWhiteSpace(headers[column])),
                 Truncated = sourceRows > rows.Count,
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                 Location = new ReaderLocation { StartLine = index + 1, EndLine = Math.Max(index + 2, cursor) }

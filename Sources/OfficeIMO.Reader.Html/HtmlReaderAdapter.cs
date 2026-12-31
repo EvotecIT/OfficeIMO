@@ -100,11 +100,16 @@ internal static partial class HtmlReaderAdapter {
         var sourceTables = DocumentReaderEngine.ExtractMarkdownTables(markdown, effective, cancellationToken);
 
         int chunkIndex = 0;
+        int tableIndex = 0;
         foreach (var part in parts) {
             cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<ReaderTable> tables = chunkIndex == 0
-                ? sourceTables
-                : Array.Empty<ReaderTable>();
+            // A table belongs to the part that its first line is in.
+            int? nextStartLine = chunkIndex + 1 < parts.Count ? parts[chunkIndex + 1].StartLine : null;
+            var tables = new List<ReaderTable>();
+            while (tableIndex < sourceTables.Count && (nextStartLine == null || sourceTables[tableIndex].Location!.StartLine < nextStartLine
+                || sourceTables[tableIndex].Location!.StartLine == part.StartLine)) {
+                tables.Add(sourceTables[tableIndex++]);
+            }
 
             var location = new ReaderLocation {
                 Path = logicalSourceName,
@@ -171,7 +176,10 @@ internal static partial class HtmlReaderAdapter {
         string? currentHeadingPath = null;
         string? currentHierarchyHeadingPath = null;
 
-        void FlushCurrent() {
+        bool continues = false;
+        var fence = new ReaderMarkdownFence();
+
+        void FlushCurrent(bool insideLine = false) {
             if (currentText.Length == 0) return;
 
             var text = currentText.ToString().TrimEnd();
@@ -197,7 +205,7 @@ internal static partial class HtmlReaderAdapter {
             int headingLevel = 0;
             string headingText = string.Empty;
             bool isHeading = false;
-            if (chunkByHeadings) {
+            if (!fence.Contains(line) && chunkByHeadings) {
                 isHeading = TryParseAtxHeading(line, out headingLevel, out headingText);
             }
 
