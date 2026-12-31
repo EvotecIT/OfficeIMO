@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Pdf.Ocr"],
+  "description": "Layout reconstruction of recognized pages starts from the lines that the engine found and splits them only at column gaps, and follows the lean of a page when the engine reports no lines. Neighboring lines of slightly crooked scans no longer mix."
+}

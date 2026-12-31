@@ -1435,6 +1435,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         internal BaselineGroup(double angle, double normal) { Angle = angle; Normal = normal; }
         internal double Angle { get; }
         internal double Normal { get; set; }
+        internal bool IsProviderLine { get; init; }
         internal List<PdfUnderstandingWord> Words { get; } = new();
         // Words ordered along the baseline, computed once after grouping, and the work that ordering cost.
         internal PdfUnderstandingWord[]? AlongOrdered { get; set; }
