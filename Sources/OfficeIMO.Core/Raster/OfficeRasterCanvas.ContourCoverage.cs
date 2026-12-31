@@ -589,8 +589,18 @@ internal sealed partial class OfficeRasterCanvas {
                 double start = previous < left ? left : previous, end = x > limit ? limit : x;
                 int pixel = (int)start;
                 // Most intervals of small text start and end inside one pixel.
-                if (end > start && end <= pixel + 1D) coverage[pixel - left] += (end - start) * weight;
-                else AccumulateInterval(start, end, left, weight, coverage);
+                if (end > start && end <= pixel + 1D) {
+                    coverage[pixel - left] += (end - start) * weight;
+                } else if (end > start && end - pixel <= 6D) {
+                    // The stems of ordinary text cover a few pixels: one part, whole pixels, and another part.
+                    int column = pixel - left;
+                    double next = pixel + 1D;
+                    coverage[column++] += (next - start) * weight;
+                    for (next += 1D; next <= end; next += 1D) coverage[column++] += weight;
+                    if (end > next - 1D) coverage[column] += (end - (next - 1D)) * weight;
+                } else {
+                    AccumulateInterval(start, end, left, weight, coverage);
+                }
             }
             do {
                 winding += crossings[index].WindingDelta;
@@ -705,6 +715,10 @@ internal sealed partial class OfficeRasterCanvas {
 
     private static void AddWeight(double[] coverage, int start, int length, double weight) {
         int index = start, end = start + length;
+        if (length <= 4) {
+            for (; index < end; index++) coverage[index] += weight;
+            return;
+        }
 #if NET8_0_OR_GREATER
         if (Vector.IsHardwareAccelerated && length >= Vector<double>.Count) {
             var increment = new Vector<double>(weight);

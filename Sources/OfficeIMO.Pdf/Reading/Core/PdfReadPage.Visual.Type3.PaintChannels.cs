@@ -86,8 +86,7 @@ public sealed partial class PdfReadPage {
                 form.Dictionary);
             Matrix2D formTransform = Matrix2D.Multiply(invocationState.Transform, authoredFormMatrix);
             PdfType3PaintChannels channels = PdfType3PaintChannels.None;
-            PdfPageInvokedResourceNames invokedResources = GetInvokedResourceNames(
-                content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
+            PdfPageInvokedResourceNames invokedResources = pageContentBudget.GetFormResourceNames(form, resources, content);
             Dictionary<string, PdfPageColorSpace> colorSpaces = GetColorSpaceResources(resources, invokedResources.ColorSpaces, pageContentBudget);
             IReadOnlyDictionary<string, PdfPageGraphicsStateResource> graphicsStates = GetGraphicsStateResources(resources, pageContentBudget);
             IReadOnlyList<PdfPageDrawingEffectTransition> effects = PdfPageGraphicsEffectTimelineParser.Parse(
