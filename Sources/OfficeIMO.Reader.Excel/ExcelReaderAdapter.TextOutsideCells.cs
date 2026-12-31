@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Xml;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reader.Excel;
@@ -34,7 +33,7 @@ internal static partial class ExcelReaderAdapter {
             try {
                 Add("Chart", string.Join("; ", new[] { chart.Title }.Concat(chart.GetAxisAndTrendlineWords()).Concat(chart.GetWordsStoredInChart()).Concat(chart.GetUndrawnWords())
                     .Where(static word => !string.IsNullOrWhiteSpace(word)).Distinct(StringComparer.Ordinal)));
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException) {
+            } catch (Exception exception) when (ExcelDocument.IsDamagedPart(exception)) {
                 warnings.Add("Chart '" + chart.Name + "' on worksheet '" + sheet.Name + "' was not read, because its part is missing or damaged.");
             }
         }
@@ -56,7 +55,7 @@ internal static partial class ExcelReaderAdapter {
         IReadOnlyList<(string Label, string Text)>? lines = null;
         try {
             lines = sheet.Chart?.GetChartSheetWords();
-        } catch (Exception exception) when (exception is InvalidDataException or XmlException) {
+        } catch (Exception exception) when (ExcelDocument.IsDamagedPart(exception)) {
             // The warning below covers it.
         }
         IReadOnlyList<string>? warnings = lines is { Count: > 0 } ? null : new[] { "Chart sheet '" + sheet.Name + "' was not read." };

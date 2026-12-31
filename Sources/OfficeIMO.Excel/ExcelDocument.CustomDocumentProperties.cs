@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool IsDamagedPart(Exception exception) => exception is InvalidDataException
+        internal static bool IsDamagedPart(Exception exception) => exception is InvalidDataException
             || exception is System.Xml.XmlException xml && !OfficeInvalidFile.IsXmlCharacterLimit(xml);
 
         private void ReadCustomDocumentProperties() {
