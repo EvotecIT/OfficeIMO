@@ -58,6 +58,8 @@ public static partial class PowerPointPdfConverterExtensions {
                 "PDF table text uses default character spacing; explicit spacing is retained in the presentation.");
         string? fontFamily = ReadRunFontName(cell, sources) ?? fallbackFontFamily;
         string? underline = sources.Select(source => source.Attribute("u")).FirstOrDefault(value => value != null);
+        OfficeXmlNode underlineFill = directProperties.Child(DrawingNamespace, "uFill");
+        if (underlineFill.Child(DrawingNamespace, "noFill").Exists) underline = "none";
         string? strike = sources.Select(source => source.Attribute("strike")).FirstOrDefault(value => value != null);
         int? baseline = sources
             .Select(source => source.Int32Attribute("baseline"))
@@ -107,7 +109,9 @@ public static partial class PowerPointPdfConverterExtensions {
                 ? OfficeIMO.OfficeTextDecorationStyle.Double
                 : strike == "sngStrike"
                     ? OfficeIMO.OfficeTextDecorationStyle.Single
-                    : OfficeIMO.OfficeTextDecorationStyle.None);
+                    : OfficeIMO.OfficeTextDecorationStyle.None,
+            // One color holds for both lines, so text that is also struck through keeps its own for them.
+            decorationColor: strike is "sngStrike" or "dblStrike" ? null : ReadRunColor(cell, new[] { underlineFill }));
     }
 
     private static IReadOnlyList<OfficeXmlNode> ResolveTableTextPropertySources(

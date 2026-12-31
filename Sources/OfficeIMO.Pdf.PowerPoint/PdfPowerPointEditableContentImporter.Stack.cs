@@ -111,7 +111,7 @@ public static partial class PdfPowerPointConverterExtensions {
         void WriteTexts(List<EditableText> list) {
             foreach (EditableText text in list) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (text.Group != null) WriteTextGroup(slide, page, text.Group, placement, links, cancellationToken);
+                if (text.Group != null) WriteTextGroup(slide, page, text.Group, placement, links, graphics, cancellationToken);
                 else WriteTextLine(slide, page, text, placement, links, cancellationToken);
             }
         }

@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.TestSupport;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -144,6 +147,84 @@ public sealed class PdfPowerPointPageLayoutTests {
         PowerPointTextBox words = Assert.Single(slide.TextBoxes, static box => box.Text == "Linked words");
         Assert.All(words.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
         Assert.Contains(slide.Shapes, static shape => shape.FillColor == OfficeColor.FromRgb(255, 0, 0) || shape.StrokeColor == OfficeColor.FromRgb(255, 0, 0));
+    }
+
+    [Fact]
+    public void ALinkHasTheUnderlineOfThePage() {
+        const string link = "<< /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (https://example.org/) >> /Rect ";
+        // The words stand 40 points apart: a thin red line, a thick red line, no line, and a line in the colour of the text beside words of its style.
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 170 Tm (Thin words) Tj 1 0 0 1 20 130 Tm (Thick words) Tj 1 0 0 1 20 90 Tm (Bare words) Tj " +
+            "1 0 0 1 20 50 Tm (See ) Tj 1 0 0 1 42.23 50 Tm (page words) Tj 1 0 0 1 20 20 Tm (Some ) Tj 1 0 0 1 49.46 20 Tm (marked words) Tj ET " +
+            "1 0 0 rg 20 168.3 50 0.6 re f 20 127 53.4 1.4 re f 0 g 42.23 48.3 52.2 0.6 re f 49.46 18.3 63.4 0.6 re f",
+            // Closes the resources so that the links become an entry of the page.
+            ">> /Annots [5 0 R 6 0 R 7 0 R 8 0 R] /PieceInfo <<",
+            link + "[20 167 70 180] >>", link + "[20 127 73.4 140] >>", link + "[20 87 70 100] >>", link + "[42.23 47 94.4 60] >>"));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        XElement xml = XElement.Parse(PackageEntries.ReadText(deck.ToBytes(), "ppt/slides/slide1.xml"));
+        (bool Underline, string Fill) thin = Read("Thin words"), thick = Read("Thick words"), bare = Read("Bare words"), page = Read("page words");
+        Assert.True(thin.Underline);
+        Assert.Contains("FF0000", thin.Fill, StringComparison.Ordinal);
+        Assert.Contains("noFill", thick.Fill, StringComparison.Ordinal);
+        Assert.Contains("noFill", bare.Fill, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, page.Fill);
+        // The thick line, and the one under a part of plain text, stay on the slide as they are.
+        Assert.Equal(new[] { OfficeColor.FromRgb(255, 0, 0), OfficeColor.Black }, slide.Shapes.Where(static shape => shape is not PowerPointTextBox).Select(static shape => shape.FillColor!.Value));
+
+        (bool Underline, string Fill) Read(string text) {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            XElement run = Assert.Single(xml.Descendants(a + "r"), run => run.Element(a + "t")!.Value.Trim() == text).Element(a + "rPr")!;
+            Assert.NotNull(run.Element(a + "hlinkClick"));
+            return ((string?)run.Attribute("u") == "sng", run.Element(a + "uFill")?.ToString() ?? string.Empty);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASlideShowsTheUnderlineColorOfALinkAndHidesOneWithoutAFill(bool table) {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide();
+        PowerPointTextRun run;
+        if (table) {
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(80) }).GetCell(0, 0);
+            cell.Text = "Linked words";
+            run = cell.Runs.Single();
+        } else run = slide.AddTextBox("Linked words").Paragraphs.Single().Runs.Single();
+        run.Color = OfficeColor.Black;
+        run.FontSize = OfficeLength.Points(40);
+        run.Underline = true;
+        run.Hyperlink("https://example.org/");
+        byte[] deck = source.ToBytes();
+
+        foreach ((string fill, bool shown) in new[] { ("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", true), ("<a:noFill/>", false) }) {
+            using PowerPointDocument read = PowerPointDocument.Load(new MemoryStream(PackageEntries.Rewrite(deck, "ppt/slides/slide1.xml",
+                xml => xml.Replace("<a:hlinkClick", "<a:uFill>" + fill + "</a:uFill><a:hlinkClick"))));
+            Assert.True(OfficePngReader.TryDecode(read.Slides[0].ToImage().Bytes, out OfficeRasterImage? image));
+            Assert.Equal(shown, HasRed(image!));
+            string svg = Encoding.UTF8.GetString(read.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+            Assert.Equal(shown, svg.IndexOf("#FF0000", StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.Equal(shown, svg.IndexOf("underline", StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.Equal(shown, HasRed(OfficeDrawingRasterRenderer.Render(PdfDocument.Load(read.ToPdf().ToBytes()).Render.Drawing(1), 3D, OfficeColor.White)));
+        }
+
+        static bool HasRed(OfficeRasterImage image) => Enumerable.Range(0, image.Width * image.Height)
+            .Any(index => image.GetPixel(index % image.Width, index / image.Width) is { R: > 200, G: < 90, B: < 90 });
+    }
+
+    [Theory]
+    [InlineData("0 0 1 RG 1 w 18 143 28 13 re S", true)]
+    [InlineData("0 0 1 RG 1 w 10 135 200 55 re S", false)]
+    public void ShrunkTextBreaksOnlyBeforeALineWithAMarkOnSomeOfItsWords(string drawing, bool breaks) {
+        // The font of the page is narrower than the one of the slide, so the text shrinks.
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 70 Tz 1 0 0 1 20 170 Tm (Paragraphs that follow each other in a) Tj " +
+            "1 0 0 1 20 158 Tm (column belong to one text box, so that the) Tj 1 0 0 1 20 146 Tm (second moves down with the first one.) Tj ET " + drawing, string.Empty));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.InRange(box.TextAutoFitOptions?.FontScalePercent ?? 100D, 40D, 99D);
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement? line = XElement.Parse(PackageEntries.ReadText(deck.ToBytes(), "ppt/slides/slide1.xml")).Descendants(a + "br").SingleOrDefault();
+        Assert.Equal(breaks ? "second moves down with the first one." : null, line?.ElementsAfterSelf(a + "r").First().Element(a + "t")!.Value);
     }
 
     [Fact]

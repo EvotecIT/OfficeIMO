@@ -35,7 +35,7 @@ internal static partial class OfficeTextLayoutEngine {
                 run.UnderlineStyle,
                 run.StrikethroughStyle,
                 run.Baseline,
-                run.ParagraphIndent) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
+                run.ParagraphIndent) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor });
             remainingCharacters -= Math.Min(remainingCharacters, run.Text?.Length ?? 0);
             processedRuns = i + 1;
         }
@@ -67,7 +67,7 @@ internal static partial class OfficeTextLayoutEngine {
                 run.UnderlineStyle,
                 run.StrikethroughStyle,
                 run.Baseline,
-                factor > 0D ? run.ParagraphIndent?.Scale(factor) : null) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
+                factor > 0D ? run.ParagraphIndent?.Scale(factor) : null) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor });
         }
 
         return scaled;
@@ -380,9 +380,10 @@ internal static partial class OfficeTextLayoutEngine {
             segment.StrikethroughStyle == run.StrikethroughStyle &&
             segment.Baseline == run.Baseline &&
             Nullable.Equals(segment.BackgroundColor, run.BackgroundColor) &&
+            Nullable.Equals(segment.DecorationColor, run.DecorationColor) &&
             string.Equals(segment.FontFamily, run.FontFamily, StringComparison.Ordinal);
 
         internal static OfficeRichTextSegment CreateSegment(OfficeRichTextRun run, string text, double width) =>
-            new OfficeRichTextSegment(text, width, run.FontSizePoints, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName };
+            new OfficeRichTextSegment(text, width, run.FontSizePoints, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor };
     }
 }

@@ -62,7 +62,7 @@ public static partial class PdfPowerPointConverterExtensions {
             cancellationToken.ThrowIfCancellationRequested();
             int slideIndex = presentation.Slides.Count;
             PptCore.PowerPointSlide slide = presentation.AddSlide();
-            links.StartSlide();
+            links.StartSlide(hidesUnderlines: drawing != null);
             EditablePagePlacement placement = GetEditablePagePlacement(
                 drawing?.Width ?? page.GetVisualPageSize().Width,
                 drawing?.Height ?? page.GetVisualPageSize().Height,
@@ -93,6 +93,7 @@ public static partial class PdfPowerPointConverterExtensions {
             EditableStack stack = WriteStack(presentation, slide, page, collector.Graphics, texts.Take(textLimit).ToArray(), graphicsLimit, placement, links, warnings, cancellationToken);
             omittedText += texts.Count - textLimit + collector.UnreadableText;
             int remainingObjects = limit - textLimit - stack.Shapes - stack.Images;
+            links.WritesTables = true;
             EditableTableImportCount tableImport = ImportEditableTables(
                 pageIndex,
                 page,

@@ -247,15 +247,40 @@ public static partial class PdfPowerPointConverterExtensions {
                 PdfCore.PdfTextSpan[] spans = text.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text) && Math.Abs(span.RotationDegrees) < 0.01D).ToArray();
                 PdfCore.PdfTextSpan[] covered = spans.Where(span => span.X >= left - tolerance && span.X + span.Advance <= right + tolerance).ToArray();
                 if (covered.Length == 0 || covered.Min(static span => span.X) - left > tolerance || right - covered.Max(static span => span.X + span.Advance) > tolerance) continue;
-                // An underline has the colour of its text; a line in another one stays a line.
                 OfficeColor color = (shape.Kind == OfficeShapeKind.Line ? shape.StrokeColor : shape.FillColor) ?? OfficeColor.Black;
-                if (covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color))) return false;
+                bool ownColor = covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color));
+                // A slide draws its underline a twentieth of the letters thick. One in another colour that is clearly thicker or lower stays a line.
+                double thickness = shape.Kind == OfficeShapeKind.Line ? shape.StrokeWidth : shape.Height;
+                if (ownColor && (struck || color.A < byte.MaxValue || (shape.FillOpacity ?? 1D) * (shape.StrokeOpacity ?? 1D) < 1D || thickness > size * 0.09D || below > 0.2D)) {
+                    _links.Marked.UnionWith(covered);
+                    return false;
+                }
                 // Text of one style is written as one piece, so the line has to hold for all of it.
                 HashSet<PdfCore.PdfTextSpan> pieces = new(covered);
-                if (text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
-                    text.Runs.Any(other => other.SourceSpan is { } partner && pieces.Contains(partner) && PdfCore.PdfLogicalInlineText.SameStyle(run, other)))) return false;
-                foreach (PdfCore.PdfTextSpan span in covered) _links.AddDrawnLine(span, struck);
+                if (CoversPartOfRun(text, spans, pieces) || text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
+                    text.Runs.Any(other => other.SourceSpan is { } partner && pieces.Contains(partner) && PdfCore.PdfLogicalInlineText.SameStyle(run, other)))) {
+                    // A link is a piece of its own, even in the style of the text around it.
+                    if (!struck && _page.Links.FirstOrDefault(link => PdfCore.PdfLogicalInlineText.Overlaps(link, text) &&
+                        Math.Abs(link.X1 - left) <= size * 0.5D && Math.Abs(link.X2 - right) <= size * 0.5D) is { } underlined) {
+                        _links.UnderlinedLinks[underlined] = ownColor ? color : null;
+                        return true;
+                    }
+                    _links.Marked.UnionWith(covered);
+                    return false;
+                }
+                foreach (PdfCore.PdfTextSpan span in covered) _links.AddDrawnLine(span, struck, ownColor ? color : null);
                 return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether a run holds more spans than the covered ones. It names only the first span that it was read from.</summary>
+        private static bool CoversPartOfRun(PdfCore.PdfLogicalTextBlock text, PdfCore.PdfTextSpan[] spans, HashSet<PdfCore.PdfTextSpan> covered) {
+            HashSet<PdfCore.PdfTextSpan> starts = new(text.Runs.Select(static run => run.SourceSpan).OfType<PdfCore.PdfTextSpan>());
+            bool runCovered = false;
+            foreach (PdfCore.PdfTextSpan span in spans) {
+                if (starts.Contains(span)) runCovered = covered.Contains(span);
+                else if (runCovered != covered.Contains(span)) return true;
             }
             return false;
         }

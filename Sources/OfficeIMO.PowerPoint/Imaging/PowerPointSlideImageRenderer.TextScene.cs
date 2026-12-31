@@ -64,14 +64,15 @@ namespace OfficeIMO.PowerPoint {
                 string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run?.Hyperlink, out int targetSlide)
                     ? PowerPointHyperlinkResolver.GetSlideDestinationName(targetSlide) : null;
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
-                if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
+                if (run?.HidesUnderline == true) underline = OfficeTextDecorationStyle.None;
+                else if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
                 yield return new OfficeRichTextRun(value,
                     OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
                     color, style.Bold ?? false, style.Italic ?? false,
                     underline != OfficeTextDecorationStyle.None, style.FontName ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
                     style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
                     ResolveTextRunBackgroundColor(run, textBox, colors, paragraph), underline, MapStrikeStyle(style.StrikeStyle),
-                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint };
+                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint, DecorationColor = PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(run) };
             }
         }
     }

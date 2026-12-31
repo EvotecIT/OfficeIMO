@@ -389,6 +389,20 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>Whether the underline has no fill. PowerPoint underlines every link, and this is what hides that line.</summary>
+        internal bool HidesUnderline => PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "uFill").Child(OfficeXmlNamespaces.DrawingML, "noFill").Exists;
+
+        /// <summary>Gives the underline a color of its own. Null hides it, also the one that PowerPoint draws under a link.</summary>
+        internal void SetUnderlineFill(OfficeColor? color) {
+            OfficeXmlNode properties = EnsurePropertiesElement();
+            properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFillTx");
+            properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFill");
+            OfficeXmlNode fill = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "uFill");
+            fill.Append(color is { } value ? PowerPointDrawingColor.CreateFill(fill, value, null) : fill.CreateElement(OfficeXmlNamespaces.DrawingML, "noFill"));
+            properties.InsertOrdered(fill, ATextCharacterPropertiesView.Order);
+            SyncLineContinuation();
+        }
+
         private OfficeXmlNode ClickHyperlinkElement => PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "hlinkClick");
 
         /// <summary>

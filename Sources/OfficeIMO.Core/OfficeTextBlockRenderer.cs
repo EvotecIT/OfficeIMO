@@ -346,7 +346,8 @@ internal static partial class OfficeTextBlockRenderer {
                     flipHorizontal,
                     flipVertical,
                     segment.UnderlineStyle,
-                    segment.StrikethroughStyle);
+                    segment.StrikethroughStyle,
+                    segment.DecorationColor);
                 cursor += segment.Width;
             }
 
@@ -404,7 +405,7 @@ internal static partial class OfficeTextBlockRenderer {
             strikethrough: segment.Strikethrough, textAdvanceWidth: null,
             underlineStyle: segment.UnderlineStyle,
             strikethroughStyle: segment.StrikethroughStyle,
-            baseline: segment.Baseline, featureSettings: segment.KerningFeatures);
+            baseline: segment.Baseline, decorationColor: segment.DecorationColor, featureSettings: segment.KerningFeatures);
         if (linked) builder.Append("</a>");
         return builder;
     }

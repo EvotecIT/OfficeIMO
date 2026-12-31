@@ -86,7 +86,7 @@ internal static partial class PowerPointSlideImageRenderer {
     private static OfficeRichTextRun WithTextColor(OfficeRichTextRun run, OfficeColor? color, bool keepsHighlight) =>
         new(run.FontSizePoints, run.Text, color ?? OfficeColor.Transparent, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
             keepsHighlight ? run.BackgroundColor : null, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
-            AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName
+            AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor
         };
 
     /// <summary>Draws letters as shapes with their color and line. Returns null when a font has no outlines or nothing would show.</summary>

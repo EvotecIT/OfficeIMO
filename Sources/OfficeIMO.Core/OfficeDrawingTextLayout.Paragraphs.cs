@@ -190,7 +190,7 @@ internal static partial class OfficeDrawingTextLayout {
             double size = fontScale == 1D ? run.FontSizePoints * scale : Math.Max(1D, run.FontSizePoints * scale * fontScale);
             runs.Add(new OfficeRichTextRun(size, run.Text, run.Color, run.Bold, run.Italic,
                 run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
-                run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
+                run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor });
         }
         OfficeRichTextMeasurement paragraphMeasure = paragraph.UsesPublisherKerningContext ? measure.ForPublisherContext() : measure;
         if (paragraph.KeepsStyledWords) paragraphMeasure = paragraphMeasure.ForStyledWords();

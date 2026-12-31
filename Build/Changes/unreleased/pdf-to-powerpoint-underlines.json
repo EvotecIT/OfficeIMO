@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.OpenDocument.Odp.Pdf",
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "Links in a PDF converted to PowerPoint have the underline of the page: in its color, or none where the page has none, instead of the one that PowerPoint adds. An underline below only some words of a line is no longer lost, and a frame around a word stays on it when the text shrinks to fit. Slide images, PDF and ODP also show the color of an underline, and leave out one that a presentation hides.",
+  "pr": 0
+}
