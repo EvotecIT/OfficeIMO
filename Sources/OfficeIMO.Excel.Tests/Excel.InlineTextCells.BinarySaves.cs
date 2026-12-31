@@ -67,6 +67,25 @@ public sealed partial class ExcelInlineTextCellTests {
         Assert.Equal(Saved(untouched), Saved(document));
     }
 
+    [Fact]
+    public void Row_definitions_keep_both_rows_that_a_file_stores_under_one_number() {
+        using var package = new MemoryStream();
+        byte[] sheet = Package("<row r=\"1\" hidden=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"1\"><c r=\"B1\"><v>2</v></c></row>", string.Empty);
+        package.Write(sheet, 0, sheet.Length);
+        using (var sdk = SpreadsheetDocument.Open(package, true)) {
+            WorksheetPart part = sdk.WorkbookPart!.WorksheetParts.Single();
+            string xml;
+            using (var reader = new StreamReader(part.GetStream())) xml = reader.ReadToEnd();
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create, FileAccess.Write));
+            writer.Write(xml.Replace("<sheetData>", "<sheetFormatPr defaultRowHeight=\"15\" zeroHeight=\"1\"/><sheetData>"));
+        }
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package.ToArray()));
+        Assert.True(document.Sheets[0].GetOrCreateSheetData().UsesCompactRows);
+        document.Sheets[0].Cell(3, 1).Value(3d);
+
+        Assert.Equal(new[] { (1, true), (1, false), (3, false) }, document.Sheets[0].GetRowDefinitions().Select(row => (row.Index, row.Hidden)));
+    }
+
     private static int CompactValues(ExcelWorksheetGrid grid) {
         int count = 0;
         foreach (ExcelGridRow row in grid.Rows) {
