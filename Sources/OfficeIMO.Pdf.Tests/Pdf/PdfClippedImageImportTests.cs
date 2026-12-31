@@ -229,6 +229,15 @@ public sealed class PdfClippedImageImportTests {
             diagnostic.Code == OfficeDiagnosticCodes.ImageClipNotSafelyEditable && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 
+    [Fact]
+    public void ImagesOfAPageUpsideDownFollowEachOtherAsSeenInRtf() {
+        byte[] pdf = CreateImagePdf("q 20 0 0 20 20 100 cm /Im1 Do Q q 30 0 0 30 100 20 cm /Im1 Do Q\n", "/Rotate 180");
+
+        using RtfDocument rtf = PdfDocumentReadResult.Load(pdf).ToRtf();
+
+        Assert.Equal(new[] { 30D, 20D }, rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines).OfType<RtfImage>().Select(static image => image.ResolveLayout().Width!.Value.ToPoints()));
+    }
+
     private static void AssertEveryTargetCarriesOneImage(
         PdfDocumentReadResult logical,
         int width,

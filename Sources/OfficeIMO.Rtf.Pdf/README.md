@@ -84,7 +84,7 @@ foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {
 
 `ToRtfAsync` returns `OfficeConversionResult<RtfDocument>`. `SaveAsRtf` and `SaveAsRtfAsync` return `OfficeConversionReport` directly. Set `PdfRtfExportOptions.LossPolicy` to `OfficeLossPolicy.Fail` to reject lossy reconstruction before writing; the exception carries the completed report.
 
-The semantic importer preserves detected run color, font size, bold, and italic through shared logical PDF runs. Visible images are embedded as PNG or JPEG pictures in reading position; a rectangular clip that cuts into an image crops it to its visible pixels. Images that cannot be carried over safely, tables, links, and form widgets produce structured loss diagnostics instead of disappearing silently. Set `PdfRtfExportOptions.IncludeImages = false` to leave images out.
+The semantic importer preserves detected run color, font size, bold, and italic through shared logical PDF runs. Visible images are embedded as PNG or JPEG pictures in reading position; a rectangular clip that cuts into an image crops it to its visible pixels. Images turned by quarter turns or mirrored are written the way the page shows them. Images that cannot be carried over safely, tables, links, and form widgets produce structured loss diagnostics instead of disappearing silently. Set `PdfRtfExportOptions.IncludeImages = false` to leave images out.
 
 ## Export with diagnostics
 

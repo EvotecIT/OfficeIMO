@@ -43,6 +43,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 if (TryGetGutter(context, columns[left], columns[right], lines, running, out ColumnGutter gutter)) gutters.Add(gutter);
             }
         }
+        AddUnalignedColumnGutters(context, lines, gutters);
         return gutters;
     }
 
@@ -61,12 +62,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
         gutter = default;
         double end = right.Min(static line => line.XStart);
         PdfUnderstandingLine[] ending = left.Where(line => line.XEnd < end).ToArray();
-        if (ending.Length < MinimumFlowLines) return false;
+        // One line of a short column can be joined with its neighbor and end there.
+        int minimumEnding = left.Length > ending.Length ? MinimumFlowLines - 1 : MinimumFlowLines;
+        if (ending.Length < minimumEnding) return false;
         double top = Math.Min(ending.Max(static line => line.BaselineY), right.Max(static line => line.BaselineY));
         double bottom = Math.Max(ending.Min(static line => line.BaselineY), right.Min(static line => line.BaselineY));
         ending = ending.Where(line => line.BaselineY >= bottom && line.BaselineY <= top).ToArray();
         PdfUnderstandingLine[] starting = right.Where(line => line.BaselineY >= bottom && line.BaselineY <= top).ToArray();
-        if (ending.Length < MinimumFlowLines || starting.Length < MinimumFlowLines || !FillsColumn(ending) || !FillsColumn(starting)) return false;
+        if (ending.Length < minimumEnding || starting.Length < MinimumFlowLines || !FillsColumn(ending) || !FillsColumn(starting)) return false;
         double start = ending.Max(static line => line.XEnd);
         double fontSize = Math.Min(ending[0].FontSize, starting[0].FontSize);
         if (end - start < Math.Max(3D, fontSize * 0.5D)) return false;
@@ -119,18 +122,23 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 for (int index = lines.Count - 1; index >= 0; index--) {
                     context.ConsumeWork();
                     PdfUnderstandingLine line = lines[index];
-                    if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
-                        Math.Abs(line.RotationDegrees) > 2D) continue;
+                    bool covered = gutter.Covers(line.BaselineY);
+                    if (line.XStart >= gutter.Start || line.XEnd <= gutter.End || Math.Abs(line.RotationDegrees) > 2D ||
+                        !covered && (gutter.End - gutter.Start < line.FontSize || !ReachesGutter(context, gutter, line, lines))) continue;
                     context.ConsumeWork(line.Words.Count);
                     PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
                     PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
                     if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
+                    PdfUnderstandingLine leftLine = CreateLineSubset(context, line, left), rightLine = CreateLineSubset(context, line, right);
+                    // Away from the lines that showed the gutter, only two pieces of text are two columns.
+                    if (!covered && (!IsRunningText(leftLine) || !IsRunningText(rightLine))) continue;
                     context.ConsumeWork(lines.Count - index);
-                    lines[index] = CreateLineSubset(context, line, left);
-                    lines.Insert(index + 1, CreateLineSubset(context, line, right));
+                    lines[index] = leftLine;
+                    lines.Insert(index + 1, rightLine);
                 }
             }
         }
+        SplitSideLabels(context, lines);
     }
 
     /// <summary>

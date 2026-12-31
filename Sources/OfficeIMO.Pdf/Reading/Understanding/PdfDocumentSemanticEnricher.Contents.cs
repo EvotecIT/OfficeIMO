@@ -99,6 +99,8 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
         }
 
+        int first = entries.Count;
+        var unnumbered = new HashSet<PdfContentsEntrySource>();
         foreach (int objectNumber in order) {
             budget.Consume();
             var item = owners[objectNumber];
@@ -132,7 +134,16 @@ internal static partial class PdfDocumentSemanticEnricher {
                 new PdfInferenceEvidence("semantic-tagged-contents-item",
                     "The nearest tagged TOCI structure " + objectNumber.ToString(CultureInfo.InvariantCulture) +
                     " owns this contents entry's text on the page.", 0.99D), lastTitleText));
-            foreach (PdfUnderstandingLine line in item.Lines) claimed.Add(line);
+            if (string.IsNullOrEmpty(pageLabel) && !item.Words.Any(word => word.Text.Contains("...") || HasRole(word, "Link"))) unnumbered.Add(entries[entries.Count - 1]);
+        }
+        // Some producers tag the title of the contents as its first item. It leads to no page while the entries do. An
+        // entry with others nested below it is a part of the document.
+        for (int index = first; index + 1 < entries.Count; index++) {
+            if (entries[index + 1].Level > entries[index].Level) unnumbered.Remove(entries[index]);
+        }
+        if (unnumbered.Count < entries.Count - first) entries.RemoveAll(unnumbered.Contains);
+        for (int index = first; index < entries.Count; index++) {
+            foreach (PdfUnderstandingLine line in entries[index].Lines) claimed.Add(line);
         }
 
         bool HasRole(PdfUnderstandingWord word, string role) => word.SourceRuns.Any(run => run.MarkedContentId.HasValue &&

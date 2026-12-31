@@ -76,7 +76,7 @@ internal sealed partial class PdfUnderstandingReadingFrame {
             _context.ConsumeWork();
             if (elements.TryGetValue(element, out PdfUnderstandingSemanticElement? restored)) return restored;
             restored = new PdfUnderstandingSemanticElement(RestoreRegion(element.Region), element.Kind,
-                element.Confidence, element.Evidence, element.Level);
+                element.Confidence, element.Evidence, element.Level) { TaggedParagraph = element.TaggedParagraph };
             elements.Add(element, restored);
             return restored;
         }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace OfficeIMO.Pdf;
 
@@ -21,32 +22,41 @@ internal sealed class PdfLineBreakWords {
     private const char HyphenKey = '-';
     private readonly Dictionary<string, int> _words = new(StringComparer.Ordinal);
     private readonly HashSet<string> _afterOpenHyphen = new(StringComparer.Ordinal);
-    private bool _dividesWords;
+    private bool _dividesWords, _dividesSomeWords;
+
+    // Words that follow the open hyphen of "pre- and postwar" in the languages that write it that way.
+    private static readonly HashSet<string> Conjunctions = new(StringComparer.Ordinal) {
+        "and", "or", "to", "und", "oder", "bzw", "bis", "et", "ou", "y", "o", "e", "en", "of", "i", "oraz", "lub", "och", "og"
+    };
 
     private PdfLineBreakWords() { }
 
-    /// <summary>Reads the words of the document, or returns null when no line ends with a hyphen.</summary>
-    internal static PdfLineBreakWords? Read(IReadOnlyList<PdfUnderstandingSemanticElement>[] pages, PdfUnderstandingWorkBudget budget) {
+    /// <summary>Reads the words of the document, or returns null when no line, also in a table cell, ends with a hyphen.</summary>
+    internal static PdfLineBreakWords? Read(IReadOnlyList<PdfUnderstandingSemanticElement>[] pages,
+        IReadOnlyList<PdfUnderstandingTableCandidate>[] tables, PdfUnderstandingWorkBudget budget) {
         var breaks = new List<(string Before, string After)>();
         ForEachLine(pages, budget, (line, next) => {
             if (next is not null && TryGetBreak(line, next, out string before, out string after)) breaks.Add((before, after));
         });
-        if (breaks.Count == 0) return null;
+        if (breaks.Count == 0 && !HasDividedCell(tables, budget)) return null;
 
         var words = new PdfLineBreakWords();
         bool continues = false;
         ForEachLine(pages, budget, (line, next) => {
-            bool divided = next is not null && TryGetBreak(line, next, out _, out _);
-            words.Add(line, continues, divided);
-            continues = divided;
+            // The piece before a hyphen at the end of a line isn't a word by itself, whatever follows the line.
+            string end = line.TrimEnd();
+            words.Add(line, continues, divided: end.Length > 1 && IsHyphen(end[end.Length - 1]) && IsWordCharacter(end[end.Length - 2]));
+            continues = next is not null && TryGetBreak(line, next, out _, out _);
         });
         int divides = 0, keeps = 0;
         foreach ((string before, string after) in breaks) {
             budget.Consume();
             int joined = words.Count(before + after), hyphenated = words.Count(before + HyphenKey + after);
             if (joined > hyphenated) divides++;
-            else if (hyphenated > joined) keeps++;
+            // "W-|2" says nothing about ordinary words.
+            else if (hyphenated > joined && !HasDigit(before) && !HasDigit(after)) keeps++;
         }
+        words._dividesSomeWords = divides >= 3;
         words._dividesWords = divides >= 3 && divides >= keeps * 4;
         return words;
     }
@@ -62,14 +72,54 @@ internal sealed class PdfLineBreakWords {
         int joined = Count(before + after), hyphenated = Count(before + HyphenKey + after);
         if (joined > hyphenated) return PdfLineJoin.Word;
         if (hyphenated > 0) return PdfLineJoin.Hyphen;
-        // Codes, ranges and versions divide like words only when the document shows them whole.
-        if (HasDigit(before) || HasDigit(after)) return PdfLineJoin.Space;
         // "pre- and postwar": the hyphen stands for a word left out.
-        if (_afterOpenHyphen.Contains(after)) return PdfLineJoin.Space;
+        if (_afterOpenHyphen.Contains(after) || Conjunctions.Contains(after)) return PdfLineJoin.Space;
+        // "state-of-the-art": the word has a hyphen already.
+        int wordStart = GetWordStart(end, end.Length - 1);
+        if (wordStart > 1 && IsHyphen(end[wordStart - 1])) return PdfLineJoin.Hyphen;
+        // Codes, ranges and versions, such as "COVID-19", keep their hyphen unless the document shows them without it.
+        if (HasDigit(before) || HasDigit(after)) return PdfLineJoin.Hyphen;
         bool lowercase = char.IsLower(end[end.Length - 2]) && char.IsLower(start[0]);
-        return _dividesWords && lowercase && before.Length > 1 && after.Length > 1 && (Count(before) == 0 || Count(after) == 0)
+        // Neither part is a word of the document, or at least one is not where line ends nearly always divide words.
+        bool unknown = _dividesWords ? Count(before) == 0 || Count(after) == 0 : _dividesSomeWords && Count(before) == 0 && Count(after) == 0;
+        return unknown && lowercase && before.Length > 1 && after.Length > 1
             ? PdfLineJoin.Word
             : PdfLineJoin.Hyphen;
+    }
+
+    /// <summary>Joins the words that line ends divided in text whose lines are joined by spaces already, such as a table cell.</summary>
+    internal string JoinDividedWords(string text) {
+        const int longestWord = 256;
+        StringBuilder? joined = null;
+        // Everything before this place is in the joined text already.
+        int copied = 0;
+        for (int index = text.IndexOf(' '); index >= 0 && index + 1 < text.Length; index = text.IndexOf(' ', index + 1)) {
+            if (index == 0 || !IsHyphen(text[index - 1])) continue;
+            joined ??= new StringBuilder(text.Length);
+            joined.Append(text, copied, index - copied);
+            copied = index;
+            // Only the words beside the space decide.
+            int start = joined.Length, end = index + 1;
+            while (start > 0 && joined.Length - start < longestWord && !char.IsWhiteSpace(joined[start - 1])) start--;
+            while (end < text.Length && end - index <= longestWord && !char.IsWhiteSpace(text[end])) end++;
+            PdfLineJoin join = GetJoin(joined.ToString(start, joined.Length - start), text.Substring(index + 1, end - index - 1));
+            if (join == PdfLineJoin.Space) continue;
+            if (join == PdfLineJoin.Word) joined.Length--;
+            copied++;
+        }
+        return joined is null ? text : joined.Append(text, copied, text.Length - copied).ToString();
+    }
+
+    private static bool HasDividedCell(IReadOnlyList<PdfUnderstandingTableCandidate>[] tables, PdfUnderstandingWorkBudget budget) {
+        foreach (PdfUnderstandingTableCandidate table in tables.SelectMany(static page => page)) {
+            foreach (string cell in table.Rows.SelectMany(static row => row)) {
+                budget.Consume();
+                for (int index = cell.IndexOf(' '); index > 0; index = cell.IndexOf(' ', index + 1)) {
+                    if (index > 1 && IsHyphen(cell[index - 1]) && IsWordCharacter(cell[index - 2])) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private int Count(string word) => _words.TryGetValue(word, out int count) ? count : 0;
@@ -106,11 +156,17 @@ internal sealed class PdfLineBreakWords {
 
     private static void ForEachLine(IReadOnlyList<PdfUnderstandingSemanticElement>[] pages, PdfUnderstandingWorkBudget budget, Action<string, string?> read) {
         foreach (IReadOnlyList<PdfUnderstandingSemanticElement> elements in pages) {
+            // A word can go on in the next element, at the top of the next column for example.
+            string? line = null;
             foreach (PdfUnderstandingSemanticElement element in elements) {
                 IReadOnlyList<PdfUnderstandingLine> lines = element.Region.Lines;
                 budget.Consume(1 + lines.Count);
-                for (int index = 0; index < lines.Count; index++) read(lines[index].Text, index + 1 < lines.Count ? lines[index + 1].Text : null);
+                for (int index = 0; index < lines.Count; index++) {
+                    if (line is not null) read(line, lines[index].Text);
+                    line = lines[index].Text;
+                }
             }
+            if (line is not null) read(line, null);
         }
     }
 
