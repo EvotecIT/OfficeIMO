@@ -11,14 +11,14 @@ public sealed class WordChartFillsTests {
     private static string Fixture => Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "Fills", "fills.docx");
 
     [Fact]
-    public void OnlyRectanglesAroundACornerOfTheChartAreaAreReported() {
+    public void EveryFillIsDrawnWithoutAReport() {
         using var document = WordDocument.Load(Fixture);
 
         int[] reported = Enumerable.Range(0, document.Charts.Count)
             .Where(index => Render(document.Charts[index]).Diagnostics.Any(diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart))
             .Select(index => index + 1).ToArray();
 
-        Assert.Equal(new[] { 30, 33 }, reported);
+        Assert.Empty(reported);
     }
 
     [Theory]

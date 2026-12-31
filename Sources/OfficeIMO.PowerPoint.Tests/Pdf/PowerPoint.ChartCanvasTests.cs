@@ -13,10 +13,12 @@ public sealed class PowerPointChartCanvasTests {
             new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Trend", new[] { 1d, 3d, 2d }) }),
             new OfficeChartOptions { Width = OfficeLength.Points(120), Height = OfficeLength.Points(80) });
 
-        string expanded = ContentText(presentation.ToPdf(new PowerPointPdfExportOptions()).ToBytes());
+        string expanded = ContentText(presentation.ToPdf(new PowerPointPdfExportOptions { ChartRendering = { ExpandToMinimumCanvas = true } }).ToBytes());
         string source = ContentText(presentation.ToPdf(new PowerPointPdfExportOptions { ChartRendering = { ExpandToMinimumCanvas = false } }).ToBytes());
+        string standard = ContentText(presentation.ToPdf(new PowerPointPdfExportOptions()).ToBytes());
 
         Assert.NotEqual(expanded, source);
+        Assert.Equal(source, standard);
     }
 
     // Page and form content only, so document IDs and timestamps do not decide the comparison.

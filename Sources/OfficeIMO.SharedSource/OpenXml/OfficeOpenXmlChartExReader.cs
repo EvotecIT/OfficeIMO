@@ -319,7 +319,7 @@ internal static class OfficeOpenXmlChartExReader {
                         RestateAxis(categories, "catAx", "1", "2", funnel ? "l" : "b", "categoryAxis"), RestateAxis(values, "valAx", "2", "1", funnel ? "b" : "l", "valueAxis"),
                         lines == null ? null : RestateAxis(null, "catAx", "3", "4", "b", "categoryAxis"), lines == null ? null : RestateAxis(share, "valAx", "4", "3", "r", "valueAxis"),
                         Rename(region.Element(Cx + "plotSurface")?.Element(Cx + "spPr"), C + "spPr"), new XElement(C + "extLst", note)),
-                    RestateLegend(chart.Element(Cx + "legend")), Val("plotVisOnly", "0"), Val("dispBlanksAs", "gap")),
+                    RestateLegend(chart.Element(Cx + "legend")), Val("plotVisOnly", _resolve != null ? "1" : "0"), Val("dispBlanksAs", "gap")),
                 Rename(space.Element(Cx + "spPr"), C + "spPr"));
         }
 

@@ -24,6 +24,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
             group.ChildVal(NsC, "radarStyle") != "filled" && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone
                 ? OfficeOpenXmlChartAutomaticColors.ResolveLineWidth(ReadChartStyle(group)) : null) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group),
+                    AutomaticMarker = series.Child(NsC, "marker").ChildVal(NsC, "symbol") is null or "auto",
                     MarkerEffects = OfficeOpenXmlChartPointStyles.ReadEffects(series, markers, scheme, marker: true),
                     MarkerFill = OfficeOpenXmlChartPointStyles.ReadStyle(markers, scheme) is { HasDrawnFill: true } fill ? fill.FillOnly(null) : null };
         return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null || details.MarkerEffects != null || details.MarkerFill != null
