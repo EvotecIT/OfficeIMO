@@ -119,10 +119,10 @@ public sealed partial class PdfLoadOptions {
     public long? InputLength { get; set; }
 
     /// <summary>
-    /// The most pages that whole-document text extraction and the structured page extractors read at the same time. <c>null</c> (the default) reads up to
+    /// The most pages that text extraction, the structured page extractors and logical reads with the built-in stages work on at the same time. <c>null</c> (the default) reads up to
     /// four pages at once, never more than the processor count; <c>1</c> reads every page on the calling thread, which
     /// suits callers that already process several documents in parallel. Documents with fewer than four pages are always
-    /// read on the calling thread. The extracted text is the same for every value.
+    /// read on the calling thread. The result is the same for every value.
     /// </summary>
     public int? MaxDegreeOfParallelism { get; set; }
 
