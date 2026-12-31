@@ -91,7 +91,12 @@ public static class PdfLogicalTableAnalysis {
             diagnostics,
             rows,
             numericColumns,
-            rows.Count < structure.TotalBodyRowCount);
+            rows.Count < structure.TotalBodyRowCount) {
+            CellSpans = table.CellSpans.Count == 0 ? table.CellSpans : table.CellSpans
+                .Where(span => span.Row >= structure.BodyStartRowIndex || structure.BodyStartRowIndex == 1)
+                .Select(span => span with { Row = span.Row - structure.BodyStartRowIndex })
+                .ToArray()
+        };
     }
 
     /// <summary>

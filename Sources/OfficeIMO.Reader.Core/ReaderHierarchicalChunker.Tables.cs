@@ -161,6 +161,7 @@ internal static partial class ReaderHierarchicalChunker {
                 : ReaderTableProfiler.CreateProfiles(source.Columns, rows),
             Diagnostics = source.Diagnostics,
             Rows = rows,
+            MergedCells = ReaderTableMergedCells.Slice(source.MergedCells, start, end),
             TotalRowCount = count
         };
     }

@@ -31,7 +31,8 @@ internal static partial class OfficeJpegWriter {
         int columns = (width + mcuWidth - 1) / mcuWidth;
         int rows = (height + mcuHeight - 1) / mcuHeight;
         ComponentSpec y = components[0];
-        bool hasChroma = components.Length > 1;
+        bool hasChroma = components.Length > 1, fourInks = components.Length == 4;
+        int previousK = 0;
         for (int row = 0; row < rows; row++) {
             // The first row checkpoint runs before any output in WriteRgbaCore.
             if (row != 0) checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.JpegCoefficientRow);
@@ -40,7 +41,7 @@ internal static partial class OfficeJpegWriter {
                 for (int vertical = 0; vertical < y.V; vertical++) {
                     for (int horizontal = 0; horizontal < y.H; horizontal++) {
                         LoadBlockLuma(rgba, stride, rowOffset, rowStride, width, height,
-                            column * mcuWidth + horizontal * 8, row * mcuHeight + vertical * 8, luma);
+                            column * mcuWidth + horizontal * 8, row * mcuHeight + vertical * 8, luma, opaque: fourInks);
                         if (counts != null) CountBlock(luma, qY, counts.DcLuma, counts.AcLuma, ref previousY, quantized, workspace);
                         else EncodeBlock(writer!, luma, qY, tables.DcLuma.Table, tables.AcLuma.Table,
                             ref previousY, quantized, workspace);
@@ -48,16 +49,25 @@ internal static partial class OfficeJpegWriter {
                 }
                 if (!hasChroma) continue;
                 LoadBlockChroma(rgba, stride, rowOffset, rowStride, width, height,
-                    column * mcuWidth, row * mcuHeight, maxH / components[1].H, maxV / components[1].V, cb, cr);
+                    column * mcuWidth, row * mcuHeight, maxH / components[1].H, maxV / components[1].V, cb, cr, opaque: fourInks);
                 if (counts != null) {
                     CountBlock(cb, qC, counts.DcChroma, counts.AcChroma, ref previousCb, quantized, workspace);
                     CountBlock(cr, qC, counts.DcChroma, counts.AcChroma, ref previousCr, quantized, workspace);
-                    continue;
+                } else {
+                    EncodeBlock(writer!, cb, qC, tables.DcChroma.Table, tables.AcChroma.Table,
+                        ref previousCb, quantized, workspace);
+                    EncodeBlock(writer!, cr, qC, tables.DcChroma.Table, tables.AcChroma.Table,
+                        ref previousCr, quantized, workspace);
                 }
-                EncodeBlock(writer!, cb, qC, tables.DcChroma.Table, tables.AcChroma.Table,
-                    ref previousCb, quantized, workspace);
-                EncodeBlock(writer!, cr, qC, tables.DcChroma.Table, tables.AcChroma.Table,
-                    ref previousCr, quantized, workspace);
+                if (!fourInks) continue;
+                for (int vertical = 0; vertical < y.V; vertical++) {
+                    for (int horizontal = 0; horizontal < y.H; horizontal++) {
+                        LoadBlockFourth(rgba, rowOffset, rowStride, width, height,
+                            column * mcuWidth + horizontal * 8, row * mcuHeight + vertical * 8, luma);
+                        if (counts != null) CountBlock(luma, qY, counts.DcLuma, counts.AcLuma, ref previousK, quantized, workspace);
+                        else EncodeBlock(writer!, luma, qY, tables.DcLuma.Table, tables.AcLuma.Table, ref previousK, quantized, workspace);
+                    }
+                }
             }
         }
     }

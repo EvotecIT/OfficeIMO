@@ -10,7 +10,8 @@ internal static partial class OfficeJpegWriter {
         int height,
         int bx,
         int by,
-        int[] yBlock) {
+        int[] yBlock,
+        bool opaque = false) {
         var i = 0;
         for (var y = 0; y < 8; y++) {
             var py = by + y;
@@ -24,7 +25,7 @@ internal static partial class OfficeJpegWriter {
                 var g = rgba[p + 1];
                 var b = rgba[p + 2];
                 var a = rgba[p + 3];
-                if (a != 255) {
+                if (a != 255 && !opaque) {
                     var inv = 255 - a;
                     r = (byte)((r * a + 255 * inv + 127) / 255);
                     g = (byte)((g * a + 255 * inv + 127) / 255);
@@ -50,7 +51,8 @@ internal static partial class OfficeJpegWriter {
         int sampleW,
         int sampleH,
         int[] cbBlock,
-        int[] crBlock) {
+        int[] crBlock,
+        bool opaque = false) {
         var i = 0;
         var count = sampleW * sampleH;
         for (var y = 0; y < 8; y++) {
@@ -73,7 +75,7 @@ internal static partial class OfficeJpegWriter {
                         var g = rgba[p + 1];
                         var b = rgba[p + 2];
                         var a = rgba[p + 3];
-                        if (a != 255) {
+                        if (a != 255 && !opaque) {
                             var inv = 255 - a;
                             r = (byte)((r * a + 255 * inv + 127) / 255);
                             g = (byte)((g * a + 255 * inv + 127) / 255);
@@ -96,6 +98,13 @@ internal static partial class OfficeJpegWriter {
                 crBlock[i] = cr - 128;
                 i++;
             }
+        }
+    }
+
+    private static void LoadBlockFourth(byte[] rgba, int rowOffset, int rowStride, int width, int height, int bx, int by, int[] block) {
+        for (int y = 0, index = 0; y < 8; y++) {
+            int row = Math.Min(by + y, height - 1) * rowStride + rowOffset;
+            for (int x = 0; x < 8; x++, index++) block[index] = rgba[row + Math.Min(bx + x, width - 1) * 4 + 3] - 128;
         }
     }
 

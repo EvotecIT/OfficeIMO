@@ -9,6 +9,7 @@ internal static partial class OfficeDocumentModelTraversal {
         merged.TotalRowCount = Math.Max(primary.TotalRowCount, alias.TotalRowCount);
         merged.Diagnostics = MergeTableDiagnostics(primary.Diagnostics, alias.Diagnostics);
         if (merged.ColumnProfiles == null || merged.ColumnProfiles.Count == 0) merged.ColumnProfiles = alias.ColumnProfiles;
+        if (merged.MergedCells.Count == 0) merged.MergedCells = alias.MergedCells;
         return merged;
     }
 

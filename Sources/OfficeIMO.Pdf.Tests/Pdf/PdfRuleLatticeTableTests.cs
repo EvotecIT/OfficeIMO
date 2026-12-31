@@ -697,9 +697,11 @@ public sealed partial class PdfRuleLatticeTableTests {
     // Tagged: a marked catalog whose Table element holds one paragraph over marked content 0.
     // Structure, when given, replaces it from object 6 (the StructTreeRoot) on; untagged, it is extra objects from 6 on.
     private static PdfLogicalPage Read(StringBuilder content, string font, bool tagged, out PdfDocumentReadResult read,
-        string resources = "", IReadOnlyList<string>? structure = null) {
+        string resources = "", IReadOnlyList<string>? structure = null, PdfReadingDirection direction = PdfReadingDirection.Auto) {
         using PdfDocument document = PdfDocument.Load(Document(content, font, tagged, resources, structure));
-        read = document.Read();
+        var options = new PdfLoadOptions();
+        options.LayoutOptions.ReadingDirection = direction;
+        read = document.Read(options);
         return Assert.Single(read.Pages);
     }
 

@@ -16,6 +16,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div><div style='float:left;width:150px;height:50000px'></div>", "<div style='float:left;width:25%'>ITEM-{0}</div>", "</div>")]
     [InlineData("<div>", "<div><div style='float:left;width:30%'>ITEM-{0}</div><div style='clear:both'></div></div>", "</div>")]
     [InlineData("<div>", "<div style='float:left;width:80px;height:10px'></div><p>ITEM-{0}</p>", "</div>")]
+    [InlineData("<div>", "<table><thead><tr><th>HEAD</th></tr></thead><tr><td>ITEM-{0}</td></tr></table>", "</div>")]
+    [InlineData("<div>", "<table><tr><td>ITEM-{0}</td></tr><tfoot><tr><td>FOOT</td></tr></tfoot></table>", "</div>")]
     public void HtmlManySizedBlocks_RenderWithinTheDefaultLimits(string before, string item, string after) {
         const int count = 2500;
         string html = "<style>body,h4,p{margin:0}</style>" + before
@@ -24,6 +26,19 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
 
         Assert.Equal(Enumerable.Range(0, count).Select(index => "ITEM-" + index), SizedBlockItems(rendered));
+    }
+
+    [Fact]
+    public void HtmlManySizedBlocks_KeepEveryParagraphOfLongColumnsWithinTheDefaultLimits() {
+        const int count = 4000;
+        string words = string.Concat(Enumerable.Repeat(" lorem ipsum dolor sit amet", 8));
+        string html = "<div style='columns:2'>"
+            + string.Concat(Enumerable.Range(0, count).Select(index => "<p>ITEM-" + index + words + "</p>")) + "</div>";
+
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        Assert.Equal(Enumerable.Range(0, count),
+            SizedBlockItems(rendered).Select(text => int.Parse(text.Substring(5).Split(' ')[0])).OrderBy(index => index));
     }
 
     [Fact]

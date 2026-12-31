@@ -14,8 +14,8 @@ namespace OfficeIMO.Excel {
                 Justification = "OfficeIMO preserves the DataTable column type supplied by the caller. Framework scalar types used by the AOT-safe tabular APIs are statically rooted; applications that use custom DataColumn types must preserve those model members at the application boundary.")]
 #endif
             internal DataTable ToDataTable(bool preserveMissingValues = true) {
-                if (_sourceTable != null && preserveMissingValues) {
-                    return _sourceTable;
+                if (_source != null && preserveMissingValues) {
+                    return _source.Table;
                 }
 
                 var table = new DataTable { Locale = CultureInfo.InvariantCulture };

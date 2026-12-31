@@ -117,6 +117,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_disposed) return;
             _owner._columnSourceFlowContext = _previous;
             _owner._emptyColumnBreakThreshold = _previousBreakThreshold;
+            _owner._columnFlowBreaks = null;
             _disposed = true;
         }
     }

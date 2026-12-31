@@ -153,6 +153,8 @@ public sealed class ReaderPublisherTableTests {
         ReaderTable table = Assert.Single(result.Tables);
         Assert.Equal("Table on page 2\nTop right", table.Rows[0][0]); Assert.Empty(table.Rows[0][1]);
         Assert.Single(table.Rows.SelectMany(row => row), value => value.Contains("Top right"));
+        ReaderTableMergedCell merged = Assert.Single(table.MergedCells);
+        Assert.Equal((0, 0, 1, 2), (merged.RowIndex, merged.ColumnIndex, merged.RowSpan, merged.ColumnSpan));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_TABLE_SPANS_FLATTENED"
             && diagnostic.Attributes["lossKind"] == OfficeConversionLossKind.Approximation.ToString());
         OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(result.ToJson());

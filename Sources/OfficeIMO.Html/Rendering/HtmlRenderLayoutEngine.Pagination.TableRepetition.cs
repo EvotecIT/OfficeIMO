@@ -13,19 +13,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (ResolveDividedBoxes(block) != null) effectOwners.UnionWith(block.ContinuationGroups.Select(group => group.Visuals)
             .Concat(block.TrailingGroups.Select(group => group.Visuals)).Select(visuals => RepeatedTable(visuals)?.StructureElementKey)
             .OfType<string>().Where(owner => !movedOwners.Contains(owner)));
+        // The tables are found in one pass, which stops at the last table asked for.
+        var tables = new Dictionary<string, HtmlRenderSemanticGroup>(StringComparer.Ordinal);
+        using IEnumerator<HtmlRenderVisual> remainingVisuals = EnumeratePageFloatVisuals(block.Visuals).GetEnumerator();
         var tablePaintEnds = new Dictionary<string, double>(StringComparer.Ordinal);
         double DiagnosticEnd(string? owner, double sourceEnd) {
             if (owner == null) return sourceEnd;
             if (!tablePaintEnds.TryGetValue(owner, out double paintEnd)) {
-                paintEnd = sourceEnd;
-                foreach (HtmlRenderVisual visual in EnumeratePageFloatVisuals(block.Visuals)) {
+                while (!tables.ContainsKey(owner) && remainingVisuals.MoveNext()) {
                     ChargeLayoutOperation("table repetition painted extent");
-                    if (visual is HtmlRenderSemanticGroup table && IsTableFormattingGroup(table)
-                        && table.StructureElementKey == owner) {
-                        paintEnd = LastAtomicParallelVisualBottom(new[] { table }, includePaintAndMetadata: true);
-                        break;
-                    }
+                    if (remainingVisuals.Current is HtmlRenderSemanticGroup { StructureElementKey: { } key } found
+                        && IsTableFormattingGroup(found) && !tables.ContainsKey(key)) tables.Add(key, found);
                 }
+                paintEnd = tables.TryGetValue(owner, out HtmlRenderSemanticGroup? table)
+                    ? LastAtomicParallelVisualBottom(new[] { table }, includePaintAndMetadata: true) : sourceEnd;
                 tablePaintEnds.Add(owner, paintEnd);
             }
             // A wrapper's unpainted trailing margin needs no repeated group.
@@ -36,12 +37,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var owners = headers.Select(header => (Owner: header.Table?.StructureElementKey, Start: header.Group.StartsAfter, End: header.Group.EndsAt))
             .Concat(block.TrailingGroups.Select(group =>
                 (Owner: RepeatedTable(group.Visuals)?.StructureElementKey, Start: group.StartsAt, End: group.SourceEndsAt))).ToArray();
+        var ownerSpans = new HtmlRenderFragmentIndex.Spans(headers.Length == 0 ? 0 : owners.Length, index => (owners[index].Start, owners[index].End));
+        var overlapping = new List<int>();
         var suppressed = new List<SuppressedTableRepeat>();
         var continuations = new List<HtmlRenderContinuationGroup>();
         foreach (var header in headers) {
             bool hasEffect = header.Table?.StructureElementKey is { } headerOwner && movedOwners.Contains(headerOwner);
             bool parallel = false;
-            foreach (var other in owners) {
+            overlapping.Clear();
+            ownerSpans.AddTouching(header.Group.StartsAfter, header.Group.EndsAt, overlapping);
+            foreach (int index in overlapping) {
+                var other = owners[index];
                 ChargeLayoutOperation("parallel table header ownership");
                 if (header.Table?.StructureElementKey != other.Owner
                     && header.Group.StartsAfter < other.End - 0.0001D
@@ -56,16 +62,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         var trailing = new List<HtmlRenderTrailingGroup>();
-        foreach (HtmlRenderTrailingGroup group in block.TrailingGroups) {
-            HtmlRenderSemanticGroup? table = RepeatedTable(group.Visuals);
+        HtmlRenderSemanticGroup?[] footerTables = block.TrailingGroups.Select(group => RepeatedTable(group.Visuals)).ToArray();
+        var foreignContent = new FooterForeignContent(block.TrailingGroups, footerTables);
+        FindForeignContentInTableFooters(block.Visuals, foreignContent);
+        for (int index = 0; index < footerTables.Length; index++) {
+            HtmlRenderTrailingGroup group = block.TrailingGroups[index];
+            HtmlRenderSemanticGroup? table = footerTables[index];
             string? owner = table?.StructureElementKey;
             bool hasEffect = owner != null && movedOwners.Contains(owner);
             // Consuming a repeated footer advances the shared source offset past
             // its original footer. That interval must contain no other content.
             // Assess the complete scene so later anonymous chunks and ordinary
             // paragraphs participate alongside other floats.
-            bool parallel = owner != null && HasForeignContentInTableFooterInterval(
-                block.Visuals, owner, group.ContentEndsAt, group.SourceEndsAt);
+            bool parallel = foreignContent.Found[index];
             if (parallel || hasEffect) suppressed.Add(new SuppressedTableRepeat(owner, table?.Source, false,
                 group.StartsAt, DiagnosticEnd(owner, group.SourceEndsAt), hasEffect));
             else trailing.Add(group);
@@ -173,15 +182,57 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    /// <summary>The footers of a block, and those that other content lies beside.</summary>
+    private sealed class FooterForeignContent {
+        private readonly string?[] _owners;
+        private readonly double[] _starts;
+        private readonly double[] _ends;
+        private readonly HtmlRenderFragmentIndex.Spans _spans;
+        private readonly List<int> _touched = new();
+        private readonly string? _singleOwner;
+
+        internal FooterForeignContent(IReadOnlyList<HtmlRenderTrailingGroup> groups, HtmlRenderSemanticGroup?[] tables) {
+            _owners = tables.Select(table => table?.StructureElementKey).ToArray();
+            _starts = groups.Select(group => group.ContentEndsAt).ToArray();
+            _ends = groups.Select(group => group.SourceEndsAt).ToArray();
+            _spans = new HtmlRenderFragmentIndex.Spans(groups.Count, index => (_starts[index], _ends[index]));
+            Found = new bool[groups.Count];
+            Remaining = _owners.Count(owner => owner != null);
+            string[] distinct = _owners.OfType<string>().Distinct(StringComparer.Ordinal).Take(2).ToArray();
+            _singleOwner = distinct.Length == 1 ? distinct[0] : null;
+        }
+
+        internal bool[] Found { get; }
+        /// <summary>The footers without other content so far.</summary>
+        internal int Remaining { get; private set; }
+        /// <summary>Whether no other table has a footer, so that the content of this one needs no reading.</summary>
+        internal bool AreAllIn(string table) => _singleOwner == table;
+        /// <summary>The tables around the visual being read.</summary>
+        internal List<string> Tables { get; } = new();
+
+        /// <summary>Marks the footers beside a visual that is not in their table. Returns the number compared.</summary>
+        internal int Mark(double top, double bottom) {
+            _touched.Clear();
+            _spans.AddTouching(top, bottom, _touched);
+            foreach (int index in _touched) {
+                if (Found[index] || _owners[index] is not { } owner
+                    || !(top < _ends[index] - 0.0001D && bottom > _starts[index] + 0.0001D) || Tables.Contains(owner)) continue;
+                Found[index] = true;
+                Remaining--;
+            }
+            return _touched.Count;
+        }
+    }
+
     // Pending semantic-group translations are followed through their offsets rather than
     // copied: a leaf's layout top after the offsets is all this scan needs.
-    private bool HasForeignContentInTableFooterInterval(IReadOnlyList<HtmlRenderVisual> visuals,
-        string owner, double start, double end, double verticalTranslation = 0D, HtmlRenderOffset[]? pending = null) {
-        for (int index = 0; index < visuals.Count; index++) {
+    private void FindForeignContentInTableFooters(IReadOnlyList<HtmlRenderVisual> visuals, FooterForeignContent footers,
+        double verticalTranslation = 0D, HtmlRenderOffset[]? pending = null) {
+        for (int index = 0; index < visuals.Count && footers.Remaining > 0; index++) {
             HtmlRenderVisual visual = visuals[index];
             ChargeLayoutOperation("parallel table footer ownership");
-            if (visual is HtmlRenderSemanticGroup table
-                && IsTableFormattingGroup(table) && table.StructureElementKey == owner) continue;
+            string? owner = visual is HtmlRenderSemanticGroup table && IsTableFormattingGroup(table) ? table.StructureElementKey : null;
+            if (owner != null && footers.AreAllIn(owner)) continue;
             HtmlRenderOffset[]? childPending = pending;
             IReadOnlyList<HtmlRenderVisual>? children;
             if (visual is HtmlRenderSemanticGroup semantic
@@ -210,7 +261,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && TryGetVerticalPaintTranslation(effect.Transform, out double translation)) {
                     childTranslation += translation;
                 }
-                if (HasForeignContentInTableFooterInterval(children, owner, start, end, childTranslation, childPending)) return true;
+                if (owner != null) footers.Tables.Add(owner);
+                FindForeignContentInTableFooters(children, footers, childTranslation, childPending);
+                if (owner != null) footers.Tables.RemoveAt(footers.Tables.Count - 1);
             } else if (visual is HtmlRenderText or HtmlRenderImage or HtmlRenderDrawing or HtmlRenderFormField
                 or HtmlRenderShape { IsAtomicReplacedPlaceholder: true }) {
                 double layoutY = visual.LayoutY;
@@ -218,10 +271,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     foreach (HtmlRenderOffset offset in childPending) if (!offset.PaintOnly) layoutY += offset.Y;
                 }
                 double top = layoutY + verticalTranslation;
-                if (top < end - 0.0001D && top + visual.LayoutHeight > start + 0.0001D) return true;
+                ChargeLayoutOperations(footers.Mark(top, top + visual.LayoutHeight), "parallel table footer ownership");
             }
         }
-        return false;
     }
 
     private void ReportTableRepeatSuppressed(HtmlRenderFlowBlock block, string? owner, string? source, bool header, bool hasEffect) {

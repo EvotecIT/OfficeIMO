@@ -115,6 +115,57 @@ public sealed class PdfStructuredTable {
     internal IReadOnlyList<TextLayoutEngine.TextLine> SourceLines { get; set; } =
         Array.Empty<TextLayoutEngine.TextLine>();
     internal PdfLogicalVisualBounds? VisualBounds { get; set; }
+
+    private string[][] _drawnRows = Array.Empty<string[]>();
+    private int _drawnColumnCount;
+    private IReadOnlyList<PdfTableCellSpan> _drawnSpans = Array.Empty<PdfTableCellSpan>();
+
+    /// <summary>Records the merged cells of the current rows.</summary>
+    internal void SetCellSpans(IReadOnlyList<PdfTableCellSpan> spans) {
+        _drawnSpans = spans;
+        _drawnRows = spans.Count == 0 ? Array.Empty<string[]>() : MutableRows.ToArray();
+        _drawnColumnCount = Columns.Count;
+    }
+
+    /// <summary>Puts the columns in the opposite order. The text of a merged cell stays in the first column it covers.</summary>
+    internal void ReverseColumns() {
+        IReadOnlyList<PdfTableCellSpan> spans = GetCellSpans();
+        MutableColumns.Reverse();
+        foreach (string[] row in MutableRows) Array.Reverse(row);
+        var reversed = new PdfTableCellSpan[spans.Count];
+        for (int index = 0; index < reversed.Length; index++) {
+            PdfTableCellSpan span = spans[index] with { Column = Columns.Count - spans[index].Column - spans[index].ColumnSpan };
+            string[] row = MutableRows[span.Row];
+            int last = span.Column + span.ColumnSpan - 1;
+            (row[span.Column], row[last]) = (row[last], row[span.Column]);
+            reversed[index] = span;
+        }
+        SetCellSpans(reversed);
+    }
+
+    /// <summary>
+    /// The merged cells, wherever rows added above or below have moved them. None when the rows they were recorded for or
+    /// the columns have changed since, and none that would cover text.
+    /// </summary>
+    internal IReadOnlyList<PdfTableCellSpan> GetCellSpans() {
+        if (_drawnSpans.Count == 0 || Columns.Count != _drawnColumnCount) return Array.Empty<PdfTableCellSpan>();
+        int first = MutableRows.FindIndex(row => ReferenceEquals(row, _drawnRows[0]));
+        if (first < 0 || Rows.Count - first < _drawnRows.Length) return Array.Empty<PdfTableCellSpan>();
+        for (int row = 1; row < _drawnRows.Length; row++) {
+            if (!ReferenceEquals(Rows[first + row], _drawnRows[row])) return Array.Empty<PdfTableCellSpan>();
+        }
+        var spans = new List<PdfTableCellSpan>(_drawnSpans.Count);
+        foreach (PdfTableCellSpan span in _drawnSpans) {
+            bool alone = true;
+            for (int row = span.Row; alone && row < span.Row + span.RowSpan; row++) {
+                for (int column = span.Column; alone && column < span.Column + span.ColumnSpan; column++) {
+                    alone = row == span.Row && column == span.Column || string.IsNullOrWhiteSpace(_drawnRows[row][column]);
+                }
+            }
+            if (alone) spans.Add(span with { Row = first + span.Row });
+        }
+        return spans;
+    }
 }
 
 /// <summary>Column geometry for a detected table.</summary>

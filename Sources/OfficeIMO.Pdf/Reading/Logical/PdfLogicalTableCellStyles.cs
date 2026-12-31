@@ -391,7 +391,7 @@ internal static class PdfLogicalTableCellStyleAnalysis {
                 (double low, double high, double from, double to) = rule.Horizontal ? (bottom, top, left, right) : (left, right, bottom, top);
                 if (rule.Position >= low - Reach && rule.Position <= high + Reach && rule.From <= to + Reach && rule.To >= from - Reach) near.Add(rule);
             }
-            return PdfLogicalTableLayout.Create(columns, texts, near, table.TaggedSegment?.Spans, (row, column) => rows[row][column]?.FillColor is not null);
+            return PdfLogicalTableLayout.Create(columns, texts, near, table.CellSpans, (row, column) => rows[row][column]?.FillColor is not null);
         }
     }
 

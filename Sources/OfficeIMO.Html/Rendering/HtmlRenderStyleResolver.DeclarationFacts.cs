@@ -4,6 +4,14 @@ internal sealed partial class HtmlRenderStyleResolver {
     private const int MaximumDeclarationFacts = 1024;
     private readonly Dictionary<object, DeclarationFacts> _declarationFacts = new();
 
+    private readonly Dictionary<object, HtmlRenderBoxStyle> _declarationStyles = new();
+
+    /// <summary>Boxes with the same declarations, such as repeated cards, mostly have the same values and keep them once.</summary>
+    private void ShareValuesOfSameDeclarations(HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        if (_declarationStyles.TryGetValue(computed.DeclarationIdentity, out HtmlRenderBoxStyle? earlier)) style.ShareEqualValues(earlier);
+        else if (_declarationStyles.Count < MaximumDeclarationFacts) _declarationStyles.Add(computed.DeclarationIdentity, style);
+    }
+
     /// <summary>Reuses only immutable declaration predicates; character metrics and used values still resolve in the current context.</summary>
     private DeclarationFacts GetDeclarationFacts(HtmlComputedStyle computed) {
         object identity = computed.DeclarationIdentity;

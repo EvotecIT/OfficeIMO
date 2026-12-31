@@ -80,6 +80,21 @@ internal sealed class ExcelExtractTable {
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
     /// <summary>
+    /// One-based worksheet row of the first of <see cref="Rows"/>, which follow each other on the sheet.
+    /// </summary>
+    public int FirstRow { get; set; }
+
+    /// <summary>
+    /// One-based worksheet row of the column headers, or 0 when they have generated names.
+    /// </summary>
+    public int HeaderRow { get; set; }
+
+    /// <summary>
+    /// One-based worksheet column of the first of <see cref="Columns"/>.
+    /// </summary>
+    public int FirstColumn { get; set; }
+
+    /// <summary>
     /// Total row count before any truncation.
     /// </summary>
     public int TotalRowCount { get; set; }

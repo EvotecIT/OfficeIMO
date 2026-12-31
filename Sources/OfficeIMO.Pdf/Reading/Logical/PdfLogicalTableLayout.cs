@@ -24,7 +24,7 @@ internal readonly record struct PdfLogicalTableCellText(double Left, double Righ
     int Lines, int LongestLine);
 
 /// <summary>
-/// The rules drawn around the cells of a logical table and the merged cells they show, read from the page. The rows and
+/// The rules drawn around the cells of a logical table, and its merged cells with the headings centred over several columns. The rows and
 /// texts of the table are settled before; this only says how they stand on the page.
 /// </summary>
 internal sealed class PdfLogicalTableLayout {
@@ -37,8 +37,6 @@ internal sealed class PdfLogicalTableLayout {
 
     /// <summary>A straight rule of the page, in visual coordinates or along and across the rows of a table.</summary>
     internal readonly record struct Rule(bool Horizontal, double Position, double From, double To, OfficeColor Color, double Width);
-
-    private enum Side : byte { Open, Broken, Drawn }
 
     private readonly PdfLogicalTableCellBorders[]? _borders;
     private readonly PdfLogicalTableCellText?[,] _texts;
@@ -139,32 +137,28 @@ internal sealed class PdfLogicalTableLayout {
 
     /// <summary>Reads the layout of a table whose columns, texts and rules are given along and across its rows.</summary>
     internal static PdfLogicalTableLayout Create((double From, double To)[] columns, PdfLogicalTableCellText?[,] texts, List<Rule> rules,
-        IReadOnlyList<PdfTaggedTableCellSpan>? taggedSpans, Func<int, int, bool> isFilled) {
+        IReadOnlyList<PdfTableCellSpan> cellSpans, Func<int, int, bool> isFilled) {
         int rowCount = texts.GetLength(0), columnCount = columns.Length;
         var merged = new List<PdfLogicalTableMergedCell>();
         var taken = new bool[rowCount * columnCount];
-        if (taggedSpans is not null) {
-            foreach (PdfTaggedTableCellSpan span in taggedSpans) {
-                if (span.Row + span.RowSpan > rowCount || span.Column + span.ColumnSpan > columnCount) continue;
-                TryMerge(span.Row, span.Column, span.RowSpan, span.ColumnSpan, span.Row, span.Column, centered: null);
-            }
-        }
         bool reversed = columnCount > 1 && columns[0].From > columns[columnCount - 1].From;
         if (reversed) columns = Enumerable.Reverse(columns).ToArray();
         for (int column = 1; column < columnCount; column++) {
-            if (columns[column].From <= columns[column - 1].From) return new PdfLogicalTableLayout(columnCount, texts, null, merged);
+            if (columns[column].From > columns[column - 1].From) continue;
+            MergeSpans(null);
+            return new PdfLogicalTableLayout(columnCount, texts, null, merged);
         }
         PdfLogicalTableCellText? Text(int row, int column) => texts[row, reversed ? columnCount - 1 - column : column];
 
         double[] x = FindColumnBoundaries(columns, Text, rowCount, rules);
+        MergeSpans(x);
         double[]? y = FindRowBoundaries(Text, rowCount, columnCount, x, rules);
         if (y is null) return new PdfLogicalTableLayout(columnCount, texts, null, merged);
 
         var uprightRules = new Rule[rowCount * (columnCount + 1)];
         var levelRules = new Rule[(rowCount + 1) * columnCount];
-        Side[] uprights = Measure(rules, horizontal: false, x, y, rowCount, uprightRules);
-        Side[] levels = Measure(rules, horizontal: true, x, y, rowCount, levelRules);
-        FindMergedCells();
+        bool[] uprights = Measure(rules, horizontal: false, x, y, rowCount, uprightRules);
+        bool[] levels = Measure(rules, horizontal: true, x, y, rowCount, levelRules);
         FindGroupHeadings();
 
         var borders = new PdfLogicalTableCellBorders[rowCount * columnCount];
@@ -178,13 +172,13 @@ internal sealed class PdfLogicalTableLayout {
                     reversed ? left : right, Border(levels[level + columnCount], levelRules[level + columnCount]));
 
                 // White rules show only on a fill.
-                PdfLogicalTableBorder Border(Side side, Rule rule) =>
-                    side != Side.Drawn || !filled && rule.Color is { R: >= 250, G: >= 250, B: >= 250 } ? default : new PdfLogicalTableBorder(rule.Color, rule.Width);
+                PdfLogicalTableBorder Border(bool drawn, Rule rule) =>
+                    !drawn || !filled && rule.Color is { R: >= 250, G: >= 250, B: >= 250 } ? default : new PdfLogicalTableBorder(rule.Color, rule.Width);
             }
         }
         return new PdfLogicalTableLayout(columnCount, texts, borders, merged);
 
-        bool TryMerge(int row, int column, int rowSpan, int columnSpan, int textRow, int textColumn, bool? centered) {
+        bool TryMerge(int row, int column, int rowSpan, int columnSpan, int textRow, int textColumn, bool centered) {
             if (rowSpan * columnSpan < 2) return false;
             for (int r = row; r < row + rowSpan; r++) {
                 for (int c = column; c < column + columnSpan; c++) if (taken[r * columnCount + c]) return false;
@@ -192,78 +186,22 @@ internal sealed class PdfLogicalTableLayout {
             for (int r = row; r < row + rowSpan; r++) {
                 for (int c = column; c < column + columnSpan; c++) taken[r * columnCount + c] = true;
             }
-            merged.Add(new PdfLogicalTableMergedCell(row, column, rowSpan, columnSpan, textRow, textColumn, centered ?? columnSpan > 1 && row < MaximumHeaderRows));
+            merged.Add(new PdfLogicalTableMergedCell(row, column, rowSpan, columnSpan, textRow, textColumn, centered));
             return true;
         }
 
-        // Cells are merged where a rule other rows and columns have is left out between them.
-        void FindMergedCells() {
-            var parent = new int[rowCount * columnCount];
-            for (int cell = 0; cell < parent.Length; cell++) parent[cell] = cell;
-            for (int column = 1; column < columnCount; column++) {
-                int drawn = 0;
-                for (int row = 0; row < rowCount; row++) if (uprights[row * (columnCount + 1) + column] == Side.Drawn) drawn++;
-                if (drawn == 0 || drawn * 3 < rowCount) continue;
-                for (int row = 0; row < rowCount; row++) {
-                    if (uprights[row * (columnCount + 1) + column] == Side.Open) Join(row * columnCount + column, row * columnCount + column - 1);
-                }
+        void MergeSpans(double[]? boundaries) {
+            foreach (PdfTableCellSpan span in cellSpans) {
+                if (span.Row + span.RowSpan > rowCount || span.Column + span.ColumnSpan > columnCount) continue;
+                TryMerge(span.Row, span.Column, span.RowSpan, span.ColumnSpan, span.Row, span.Column, IsCentered(span, boundaries));
             }
-            for (int row = 1; row < rowCount; row++) {
-                int drawn = 0;
-                for (int column = 0; column < columnCount; column++) if (levels[row * columnCount + column] == Side.Drawn) drawn++;
-                if (drawn == 0 || drawn * 3 < columnCount) continue;
-                for (int column = 0; column < columnCount; column++) {
-                    if (levels[row * columnCount + column] == Side.Open) Join(row * columnCount + column, (row - 1) * columnCount + column);
-                }
-            }
-            var last = new int[parent.Length];
-            var size = new int[parent.Length];
-            var filledCells = new int[parent.Length];
-            var textCell = new int[parent.Length];
-            for (int cell = 0; cell < parent.Length; cell++) {
-                int region = Find(cell);
-                last[region] = cell;
-                size[region]++;
-                if (Text(cell / columnCount, cell % columnCount) is null) continue;
-                filledCells[region]++;
-                textCell[region] = cell;
-            }
-            for (int region = 0; region < parent.Length; region++) {
-                if (size[region] < 2 || filledCells[region] > 1) continue;
-                int top = region / columnCount, left = region % columnCount, bottom = last[region] / columnCount, right = last[region] % columnCount;
-                if (right < left || (bottom - top + 1) * (right - left + 1) != size[region] || size[region] == parent.Length || !IsClosed(region, top, left, bottom, right)) continue;
-                int text = filledCells[region] == 0 ? region : textCell[region];
-                int textColumn = text % columnCount;
-                bool centered = right > left && Text(text / columnCount, textColumn) is { } held &&
-                    Math.Abs((held.Left + held.Right) - (x[left] + x[right + 1])) / 2D <= Math.Max(4D, (x[right + 1] - x[left]) * 0.06D);
-                TryMerge(top, reversed ? columnCount - 1 - right : left, bottom - top + 1, right - left + 1,
-                    text / columnCount, reversed ? columnCount - 1 - textColumn : textColumn, centered);
-            }
+        }
 
-            bool IsClosed(int region, int top, int left, int bottom, int right) {
-                for (int row = top; row <= bottom; row++) {
-                    for (int column = left; column <= right; column++) if (Find(row * columnCount + column) != region) return false;
-                    if (left > 0 && uprights[row * (columnCount + 1) + left] != Side.Drawn ||
-                        right + 1 < columnCount && uprights[row * (columnCount + 1) + right + 1] != Side.Drawn) return false;
-                }
-                for (int column = left; column <= right; column++) {
-                    if (top > 0 && levels[top * columnCount + column] != Side.Drawn ||
-                        bottom + 1 < rowCount && levels[(bottom + 1) * columnCount + column] != Side.Drawn) return false;
-                }
-                return true;
-            }
-
-            void Join(int first, int second) {
-                first = Find(first);
-                second = Find(second);
-                if (first < second) parent[second] = first;
-                else parent[first] = second;
-            }
-
-            int Find(int cell) {
-                while (parent[cell] != cell) cell = parent[cell] = parent[parent[cell]];
-                return cell;
-            }
+        bool IsCentered(PdfTableCellSpan span, double[]? boundaries) {
+            if (span.ColumnSpan == 1 || boundaries is null || texts[span.Row, span.Column] is not { } text) return false;
+            int first = reversed ? columnCount - span.Column - span.ColumnSpan : span.Column;
+            double from = boundaries[first], to = boundaries[first + span.ColumnSpan];
+            return Math.Abs((text.Left + text.Right) - (from + to)) / 2D <= Math.Max(4D, (to - from) * 0.06D);
         }
 
         // Without rules between the columns a heading over several of them shows by the rule below it, or by headings that
@@ -451,8 +389,8 @@ internal sealed class PdfLogicalTableLayout {
         }
     }
 
-    // How much of each side the rules on its boundary cover, and the longest of them.
-    private static Side[] Measure(List<Rule> rules, bool horizontal, double[] x, double[] y, int rowCount, Rule[] longest) {
+    // Whether the rules on its boundary cover each side, and the longest of them.
+    private static bool[] Measure(List<Rule> rules, bool horizontal, double[] x, double[] y, int rowCount, Rule[] longest) {
         int columnCount = x.Length - 1;
         var covered = new double[longest.Length];
         var length = new double[longest.Length];
@@ -481,11 +419,11 @@ internal sealed class PdfLogicalTableLayout {
                 longest[side] = rule;
             }
         }
-        var sides = new Side[longest.Length];
+        var sides = new bool[longest.Length];
         for (int side = 0; side < sides.Length; side++) {
             int cell = horizontal ? side % columnCount : side / (columnCount + 1);
             double full = along[cell + 1] - along[cell];
-            sides[side] = covered[side] >= full * 0.6D ? Side.Drawn : covered[side] <= Math.Min(3D, full * 0.3D) ? Side.Open : Side.Broken;
+            sides[side] = covered[side] >= full * 0.6D;
         }
         return sides;
     }

@@ -40,7 +40,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     includeGeneratedBefore: index == 0,
                     includeGeneratedAfter: index == partitions.Count - 1);
             }
-            bool childPageBreaks = BuildColumnFlowBreaks(children).HasPageBreaks;
+            bool childPageBreaks = ResolveColumnFlowBreaks(children).HasPageBreaks;
             if (childPageBreaks) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "Authored page breaks inside multi-column content retain the source-flow fallback.",

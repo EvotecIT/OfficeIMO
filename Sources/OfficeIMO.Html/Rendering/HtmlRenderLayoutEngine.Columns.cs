@@ -47,7 +47,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool pagedColumnRegion = CanPaginateColumnRegion(element, style);
         IReadOnlyList<HtmlRenderFlowBlock> children = BuildColumnChildren(
             element, columnWidth, style, depth);
-        if (BuildColumnFlowBreaks(children).HasPageBreaks) {
+        if (ResolveColumnFlowBreaks(children).HasPageBreaks) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                 "Authored page breaks inside multi-column content retain the source-flow fallback.",
                 OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
@@ -263,8 +263,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ColumnNotePlan? notes = null, ColumnEdgeFloatPlan? floats = null, ColumnPageBands? pageBands = null,
         bool balanceVisibleOverflow = false, int initialColumn = 0, double? initialY = null) {
         var fragments = new List<MultiColumnFragment>();
-        ColumnFlowBreaks source = BuildColumnFlowBreaks(blocks);
-        DividedBoxes?[] cloned = blocks.Select(block => ResolveDividedBoxes(block) is { Clones: true } boxes ? boxes : null).ToArray();
+        ColumnFlowBreaks source = ResolveColumnFlowBreaks(blocks);
         int forcedIndex = 0;
         double childSourceStart = 0D;
         bool pendingNaturalAdvance = false;
@@ -317,7 +316,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 // Cloned boxes repeat their edges in each column that has room for more than these.
-                DividedBoxes? boxes = withoutEdges ? null : cloned[childIndex];
+                DividedBoxes? boxes = withoutEdges ? null : source.ClonedBoxes[childIndex];
                 double edgesAbove = start > 0.0001D ? boxes?.Above(start) ?? 0D : 0D;
                 if (edgesAbove + (boxes?.Below(start) ?? 0D) >= available - 0.0001D) {
                     boxes = null;
@@ -359,8 +358,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         sourceStart + available, freshHeight, freshColumn)) {
                     end = child.Height;
                 } else {
-                    ChargeLayoutOperations((long)source.Metrics.LineBreakGroups.Count
-                        + source.Metrics.AvoidBreakRanges.Count, "column source constraints");
+                    // A cut reads the constraints within its column, not those of the whole flow.
+                    ChargeLayoutOperations((long)Math.Ceiling(Math.Max(0D, Math.Min(1D, available / Math.Max(1D, source.Metrics.Height)))
+                        * (source.Metrics.LineBreakGroups.Count + source.Metrics.AvoidBreakRanges.Count)), "column source constraints");
                     end = FindFragmentEnd(source.Metrics, sourceStart, available,
                         Math.Min(maximumEnd, nextForced), fullPageHeight: freshHeight,
                         fragmentationScope: HtmlFragmentationScope.Column, isFreshFragmentainer: freshColumn,

@@ -106,9 +106,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     || !HasPaintableMetricText(text.Text) || text.PreparedShaping != null) continue;
                 if (!_estimatedMetricRequests.Contains((text.Font.FamilyName, text.FontDescriptor))
                     && !_estimatedMetricRequestsSaturated) continue;
-                ChargeLayoutOperations(text.Text.Length, "font metric attribution text");
-                if (text.EstimatedFontMetrics == false
-                    || text.EstimatedFontMetrics == null && HasCoveringMetricFont(text, fonts)) continue;
+                if (text.EstimatedFontMetrics == false) continue;
+                if (text.EstimatedFontMetrics == null) {
+                    // Only text that did not record how it was measured has its characters read again.
+                    ChargeLayoutOperations(text.Text.Length, "font metric attribution text");
+                    if (HasCoveringMetricFont(text, fonts)) continue;
+                }
 
                 string source = BoundMetricIdentity(string.IsNullOrWhiteSpace(text.Source) ? "html:text" : text.Source!);
                 string family = BoundMetricIdentity(text.Font.FamilyName);

@@ -102,6 +102,5 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## File size
 
-- **Smaller scanned pages**: Extend lossless compression to one-bit image streams of existing PDFs and to JBIG2 generic regions. Keep masks, polarity and dimensions, and compare pixels with an independent reader.
-- **Lossy image compression**: Extend the opt-in compression to CMYK JPEG, JBIG2 for one-bit scans, inline images and measured print sizes of images in annotations and patterns, and report the visual difference per image.
+- **Lossy image compression**: Extend the opt-in compression to large inline images and measured print sizes of images in annotations and patterns, and report the visual difference per image.
 - **Compression levels in the apps**: Offer the quality levels, target size and size estimate in Studio and the browser workspace.
