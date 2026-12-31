@@ -101,6 +101,9 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
+            // List blocks write their markers as text.
+            if (info.Value.PictureBulletId.HasValue) return false;
+
             // Space and nothing suffixes follow each item's actual marker advance.
             // The paragraph path retains that per-item position instead of a shared column.
             if (info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing) return false;
@@ -400,7 +403,7 @@ namespace OfficeIMO.Word.Pdf {
             // Only the numbering level underlines a number; the underline of its paragraph's text leaves it out.
             OfficeTextDecorationStyle underline = revision?.Deleted == false ? revision.Value.Style
                 : MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None;
-            return ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
+            return ApplyNativePictureBullet(ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
                 marker + (includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty),
                 bold: info.Value.MarkerBold ?? textStyle.Bold,
                 underline: revision?.Deleted == false || underline != OfficeTextDecorationStyle.None,
@@ -412,7 +415,7 @@ namespace OfficeIMO.Word.Pdf {
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
                     : textStyle.FontFamily, strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : struck ? textStyle.StrikeStyle : OfficeTextDecorationStyle.None,
-                underlineStyle: underline) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
+                underlineStyle: underline) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize), info.Value, nativeFontMap);
         }
 
         /// <summary>The gap a tab leaves between a list label and its text, ruled like a label whose change covers it.</summary>
@@ -421,12 +424,13 @@ namespace OfficeIMO.Word.Pdf {
                 ? PdfCore.PdfTextRun.Inline(gap, marker) : PdfCore.PdfTextRun.Inline(gap);
 
         // Word sizes the marker's line from the numbering level's font even when the
-        // marker paints as a Unicode bullet in the text font, as Symbol and picture
-        // bullets do. Like the marker itself, the strut adds ascent but no descent.
+        // marker paints as a Unicode bullet in the text font, as Symbol bullets do.
+        // Like the marker itself, the strut adds ascent but no descent.
+        // The picture of a picture bullet sizes the line alone.
         private static PdfCore.PdfTextRun? CreateNativeListMarkerFontStrut(string marker, WordParagraph paragraph,
             PdfCore.PdfTextRun markerRun, NativeFontMap? nativeFontMap) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
-            if (info == null) return null;
+            if (info == null || markerRun.InlineElement != null) return null;
             if (ResolveNativeListMarkerFontStrut(info.Value, marker, markerRun.FontFamily, markerRun.StandardFont, nativeFontMap)
                 is not { } font) return null;
             // The numbering font alone sizes the marker's line, so the glyph painted in its place adds no height of its own.

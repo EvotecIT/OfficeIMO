@@ -22,6 +22,8 @@ namespace OfficeIMO.Word.Pdf {
             public HashSet<OfficeXmlNode> DrawnEquations { get; } = new();
             /// <summary>The export's cancellation, which every equation observes while it is laid out.</summary>
             public System.Threading.CancellationToken CancellationToken { get; set; }
+            /// <summary>The pictures the document's lists show as bullets.</summary>
+            public NativePictureBullets? PictureBullets { get; set; }
 
             public NativeFontMap() : this(null) { }
 
@@ -220,7 +222,7 @@ namespace OfficeIMO.Word.Pdf {
             public bool HasEmbeddedFont(PdfCore.PdfStandardFont fontSlot) =>
                 _resolvedOptions?.HasEmbeddedStandardFontFamily(fontSlot) == true;
 
-            public double? MeasureText(PdfCore.PdfTextRun run) => _resolvedOptions == null
+            public double? MeasureText(PdfCore.PdfTextRun run) => run.InlineElement is { } inline ? inline.Width.ToPoints() : _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
 
             /// <summary>The size a run is painted at, which is smaller for subscript and superscript text.</summary>

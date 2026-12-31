@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html"],
+  "description": "PDF, HTML and image output of Word documents show the picture of a picture bullet at the size and position Word draws it. A text bullet with a warning remains when the picture can't be read, in headers and footers with nested text boxes in PDF, and in HTML for pictures over the image limits and bullets on numbered headings.",
+  "pr": 5243
+}
