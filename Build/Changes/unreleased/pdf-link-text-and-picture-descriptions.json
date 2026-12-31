@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 5275,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Pdf"
+  ],
+  "description": "Links read from PDF files carry the text they cover, pictures carry their alternative text, and web addresses written in UTF-8 keep their letters.",
+  "breaking": [
+    "pdf/pdf-reading-structure"
+  ]
+}

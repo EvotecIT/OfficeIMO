@@ -190,7 +190,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         Type sourceProviderType,
         CancellationToken cancellationToken,
         long priorWorkUnits = 0, bool reconstructOcrLayout = false,
-        IReadOnlyList<PdfFontInspectionDiagnostic>? textDecodingDiagnostics = null) {
+        IReadOnlyList<PdfFontInspectionDiagnostic>? textDecodingDiagnostics = null, int skippedBodyLetters = 0) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(runs, nameof(runs));
         Guard.NotNull(words, nameof(words));
@@ -240,7 +240,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
         context.DecodedRuns = runs;
         var trace = new List<PdfUnderstandingStageTrace>(8) {
-            new PdfUnderstandingStageTrace("positioned-word-input", sourceProviderType, runs.Count, words.Count),
+            new PdfUnderstandingStageTrace("positioned-word-input", sourceProviderType, runs.Count, words.Count) { SkippedBodyLetters = skippedBodyLetters },
             new PdfUnderstandingStageTrace("positioned-line-input", sourceProviderType, words.Count, lines.Count)
         };
         IReadOnlyList<PdfUnderstandingTableCandidate> tableCandidates = NotNull(
@@ -339,7 +339,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         context.DecodedRuns = runs;
         cancellationToken.ThrowIfCancellationRequested();
         var trace = new List<PdfUnderstandingStageTrace>(8);
-        trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count));
+        trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count) { SkippedBodyLetters = context.SkippedBodyLetters });
         IReadOnlyList<PdfUnderstandingWord> words = NotNull(_wordGrouping.GroupWords(context, runs), nameof(IPdfWordGroupingStage));
         EnsureCount(words.Count, _limits.MaxWordsPerPage, nameof(_limits.MaxWordsPerPage));
         EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));

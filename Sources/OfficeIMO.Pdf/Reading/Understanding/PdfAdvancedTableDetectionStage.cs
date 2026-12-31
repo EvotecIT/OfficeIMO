@@ -94,6 +94,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 context.SkippedTableBorders = true;
             }
         }
+        JoinLeaderRows(tables, nativeLines, context);
         TableDetector.AttachGroupHeadings(tables, nativeLines, context);
         result.Capacity = tables.Count;
         List<PdfUnderstandingWord>? ownedWords = null;
@@ -187,6 +188,37 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 evidence,
                 context.ConsumeWorkCallback,
                 context.CancellationCheck));
+        }
+    }
+
+    /// <summary>Joins rows with dot leaders that follow each other and end at one margin. Each was read as a table of its own.</summary>
+    private static void JoinLeaderRows(List<PdfStructuredTable> tables, List<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
+        PdfStructuredTable? above = null;
+        for (int index = 0; index < tables.Count; index++) {
+            context.ConsumeWork();
+            PdfStructuredTable table = tables[index];
+            if (table.Kind != "leaders" || table.Columns.Count != 2 || table.SourceRuns.Count == 0) continue;
+            if (above is null || !Follows(above, table)) {
+                above = table;
+                continue;
+            }
+            above.YBottom = table.YBottom;
+            above.MutableRows.AddRange(table.Rows);
+            for (int column = 0; column < 2; column++) {
+                above.MutableColumns[column].From = Math.Min(above.Columns[column].From, table.Columns[column].From);
+                above.MutableColumns[column].To = Math.Max(above.Columns[column].To, table.Columns[column].To);
+            }
+            above.SourceRuns = above.SourceRuns.Concat(table.SourceRuns).Distinct().ToArray();
+            tables.RemoveAt(index--);
+        }
+
+        bool Follows(PdfStructuredTable first, PdfStructuredTable second) {
+            double size = second.SourceRuns.Max(static run => run.FontSize);
+            double gap = first.YBottom - second.YTop;
+            if (gap <= 0D || gap > size * 3D || Math.Abs(first.Columns[1].To - second.Columns[1].To) > size) return false;
+            context.ConsumeWork(lines.Count);
+            return !lines.Exists(line => line.Y < first.YBottom - 0.5D && line.Y > second.YTop + 0.5D &&
+                line.XStart < second.Columns[1].To && line.XEnd > second.Columns[0].From);
         }
     }
 

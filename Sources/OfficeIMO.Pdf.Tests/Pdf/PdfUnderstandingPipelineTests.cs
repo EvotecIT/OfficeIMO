@@ -1649,9 +1649,11 @@ public partial class PdfUnderstandingPipelineTests {
             span.ParentObjectNumber);
     }
 
-    [Fact]
-    public void StructuredRead_StopsTaggedAncestorCyclesWithoutLeakingARole() {
-        PdfDocumentReadResult result = PdfDocument.Load(CreateCyclicTaggedStructurePdf()).Read();
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StructuredRead_StopsTaggedAncestorCyclesWithoutLeakingARole(bool named) {
+        PdfDocumentReadResult result = PdfDocument.Load(WithElementTypes(CreateCyclicTaggedStructurePdf(), named)).Read();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         PdfUnderstandingSemanticElement element = Assert.Single(

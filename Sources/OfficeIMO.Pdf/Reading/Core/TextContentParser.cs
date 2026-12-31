@@ -499,7 +499,8 @@ internal static partial class TextContentParser {
         Func<string, bool>? isForm = null,
         Action<string>? operatorVisitor = null,
         List<PdfTextSpan>? output = null,
-        Func<string, bool>? isSimpleFontForResource = null) {
+        Func<string, bool>? isSimpleFontForResource = null,
+        Action<double, string>? onArtifactText = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDecodedTextCharacters);
 
@@ -1729,6 +1730,7 @@ internal static partial class TextContentParser {
                 // Hidden optional-content still advances text state but should not emit visible/logical spans.
             } else if (isArtifact) {
                 // Artifact content is visual decoration, not logical page text.
+                if (onArtifactText is not null && isVisibleText && Math.Abs(rotationDegrees) <= 0.5D) onArtifactText(dy, textOut);
             } else if (actualTextState is not null && !actualTextState.ActualTextEmitted) {
                 textOut = actualTextState.ReadAndChargeActualText(textOutputBudget);
                 actualTextState.ActualTextEmitted = true;

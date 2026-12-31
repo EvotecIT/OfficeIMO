@@ -1,0 +1,10 @@
+{
+  "kind": "added",
+  "pr": 5275,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Reading a PDF and converting it to HTML report a warning when text in the body of a page is left out because the file marks it as a page decoration."
+}

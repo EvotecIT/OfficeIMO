@@ -366,17 +366,19 @@ internal static class ContentStructureExtractor {
         return false;
     }
 
+    /// <summary>Separates the marker of an item from its text. A line that is <paramref name="knownItem">known to be an item</paramref> can have any marker.</summary>
     internal static bool TryParseListItemText(
         string text,
         out string marker,
         out string body,
-        out int level) {
+        out int level,
+        bool knownItem = false) {
         marker = string.Empty;
         body = string.Empty;
         level = 1;
         if (string.IsNullOrWhiteSpace(text)) return false;
 
-        if (TryParseNumberedListItem(text, out marker, out body, out level)) return true;
+        if (TryParseNumberedListItem(text, out marker, out body, out level)) return knownItem || !IsSentenceRemainder(marker, body);
 
         Match bullet = BulletRegex.Match(text);
         if (bullet.Success) {
@@ -385,9 +387,18 @@ internal static class ContentStructureExtractor {
             return body.Length > 0;
         }
 
-        if (TryParseParenthesizedListItem(text, out marker, out body)) return true;
+        if (TryParseParenthesizedListItem(text, out marker, out body)) return knownItem || !IsSentenceRemainder(marker.Substring(1, marker.Length - 2), body);
         return TryParseIdeographicListItem(text, out marker, out body);
     }
+
+    /// <summary>
+    /// Whether a line that opens like an item is the rest of a sentence from the line above: "2018. As a result" and
+    /// "(2019) reports" open with a year, and "2), as described" goes on with a comma.
+    /// </summary>
+    private static bool IsSentenceRemainder(string marker, string body) =>
+        body[0] is ',' or ';' or ')' or '\u060C' or '\u061B' or '\uFF0C' or '\uFF1B' ||
+        marker.Length == 4 && int.TryParse(marker, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int year) &&
+        year is >= 1500 and < 2100;
 
     private static bool TryParseNumberedListItem(
         string text,

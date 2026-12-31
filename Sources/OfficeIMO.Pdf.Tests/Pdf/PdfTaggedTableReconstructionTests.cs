@@ -296,6 +296,38 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
+    public void HeadingRowMergedOnlyOnThePageStandsOverItsColumns() {
+        PdfDocumentReadResult read = ReadHeadingMergedOnlyOnThePage(lastColumn: "20");
+
+        Assert.Empty(read.TaggedTableDiagnostics);
+        Assert.Equal(new[] { "Visit", string.Empty, "Dose", string.Empty }, Assert.Single(read.Pages[0].Tables).Rows[0]);
+    }
+
+    [Fact]
+    public void HeadingRowMergedOnlyOnThePageFallsBackToGeometryWhenAColumnHasNoText() {
+        // Without text in the last column nothing shows where it stands, so the cells cannot be placed.
+        PdfDocumentReadResult read = ReadHeadingMergedOnlyOnThePage(lastColumn: " ");
+
+        Assert.Equal(PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout, Assert.Single(read.TaggedTableDiagnostics).Reason);
+        Assert.DoesNotContain(read.Pages[0].Tables.SelectMany(static table => table.Rows), static row => row.Count > 1 && row[1] == "Dose");
+    }
+
+    // "Dose" stands over the last two columns, but its tags name no span and would put it over the second.
+    private static PdfDocumentReadResult ReadHeadingMergedOnlyOnThePage(string lastColumn) {
+        static void Row(PdfPageCanvas body, double top, params (int Column, string Text)[] cells) =>
+            body.Structure(PdfCanvasStructureRole.TableRow, row => {
+                foreach ((int column, string text) in cells) row.Structure(PdfCanvasStructureRole.TableCell, cell => Lines(cell, column, top, text));
+            });
+        byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table =>
+            table.Structure(PdfCanvasStructureRole.TableBody, body => {
+                Row(body, 100D, (0, "Visit"), (2, "Dose"));
+                Row(body, 120D, (0, "One"), (1, "Arm"), (2, "10"), (3, lastColumn));
+                Row(body, 140D, (0, "Two"), (1, "Leg"), (2, "30"), (3, lastColumn));
+            })));
+        return PdfDocument.Load(new MemoryStream(bytes)).Read();
+    }
+
+    [Fact]
     public void PageSelectionWithoutTheTablePageIgnoresTheTable() {
         byte[] bytes = CreateTaggedDocument(
             canvas => canvas.Structure(PdfCanvasStructureRole.Paragraph, paragraph => Lines(paragraph, 0, 100D, "Introduction")),

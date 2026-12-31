@@ -235,7 +235,7 @@ public sealed partial class PdfPageInteractionMap {
     /// Returns whether most characters of a run are known. Codes without a mapping are still given some text, but reading
     /// leaves that out, so recognition is then the only source of the words.
     /// </summary>
-    private static bool HasReadableText(PdfTextSpan span) {
+    internal static bool HasReadableText(PdfTextSpan span) {
         string? text = span.DecodingEvidence.FailureCode is null ? span.Text : span.PartlyMappedText?.Text;
         if (text is null) return false;
         int readable = 0, unreadable = 0;

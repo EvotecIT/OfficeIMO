@@ -266,7 +266,7 @@ internal static partial class PdfReaderAdapter {
     private static IReadOnlyList<int> FindUnreviewedImagePages(IReadOnlyList<PdfLogicalPage> pages, ReaderPdfOptions options, CancellationToken cancellationToken) {
         if (options.IncludeMixedPageOcrCandidates) return Array.Empty<int>();
         return pages.Where(page => page.TextBlocks.Any(static block => !string.IsNullOrWhiteSpace(block.Text)) &&
-                HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken))
+                HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken, skipRecognized: true))
             .Select(static page => page.PageNumber).Distinct().ToArray();
     }
 
@@ -282,12 +282,13 @@ internal static partial class PdfReaderAdapter {
         }
 
         return options.IncludeMixedPageOcrCandidates &&
-            HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken)
+            HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken, skipRecognized: true)
                 ? "PDF page contains substantial image content alongside native text; review whether OCR is needed for the image content."
                 : null;
     }
 
-    private static bool HasSubstantialImageContent(PdfLogicalPage page, double minimumRatio, CancellationToken cancellationToken) {
+    private static bool HasSubstantialImageContent(PdfLogicalPage page, double minimumRatio, CancellationToken cancellationToken,
+        bool skipRecognized = false) {
         double pageArea = page.Width * page.Height;
         if (!(pageArea > 0) || double.IsInfinity(pageArea) || page.Geometry.HasEmptyEffectiveBoxIntersection) return false;
 
@@ -296,6 +297,7 @@ internal static partial class PdfReaderAdapter {
             ? page.Analysis.ImagePlacements : page.Images.SelectMany(static image => image.Placements);
         var seen = new HashSet<(double Left, double Bottom, double Right, double Top)>();
         double imageArea = 0;
+        PdfRecognizedText? recognized = skipRecognized ? PdfRecognizedText.Find(page) : null;
         foreach (PdfImagePlacement placement in placements) {
             cancellationToken.ThrowIfCancellationRequested();
             if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D) continue;
@@ -314,7 +316,13 @@ internal static partial class PdfReaderAdapter {
             if (!(right > left && top > bottom)) continue;
             double area = (right - left) * (top - bottom);
             if (double.IsInfinity(area) || !seen.Add((left, bottom, right, top))) continue;
+            if (recognized is not null) continue;
             imageArea += area;
+            if (imageArea / pageArea >= minimumRatio) return true;
+        }
+        if (recognized is null) return false;
+        foreach ((double left, double bottom, double right, double top) in recognized.FindUnread(seen, cancellationToken)) {
+            imageArea += (right - left) * (top - bottom);
             if (imageArea / pageArea >= minimumRatio) return true;
         }
         return false;
