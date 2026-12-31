@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Charts loaded from .xls files keep the title that Excel makes from their only series and still move and change size with their cells, and sheets without printer settings no longer print on Letter paper. Saving as .xls keeps the width of automatic chart lines, and Excel recognizes connectors as connectors.",
+  "description": "Charts loaded from .xls files keep the title that Excel makes from their only series and still move and change size with their cells, and sheets without printer settings no longer print on Letter paper. Saving as .xls keeps the width of automatic chart lines and the style of connectors.",
   "pr": 5253
 }
