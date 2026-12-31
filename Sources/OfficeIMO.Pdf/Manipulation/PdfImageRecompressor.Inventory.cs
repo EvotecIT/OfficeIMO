@@ -76,21 +76,17 @@ internal sealed partial class PdfImageRecompressor {
 
     private void CollectImages(Dictionary<int, (double Width, double Height)> sizes) {
         var masks = new HashSet<int>();
-        var stencils = new HashSet<int>();
+        HashSet<int> stencils = FindStencils();
         foreach (KeyValuePair<int, PdfIndirectObject> entry in _objects) {
-            if (entry.Value.Value is not PdfStream stream) continue;
-            foreach (string key in new[] { "SMask", "Mask" }) {
-                if (!stream.Dictionary.Items.TryGetValue(key, out PdfObject? value) || value is not PdfReference reference ||
-                    !PdfObjectLookup.TryGet(_objects, reference, out PdfIndirectObject? mask) || mask.Value is not PdfStream) continue;
-                (key == "SMask" ? masks : stencils).Add(mask.ObjectNumber);
-                if (key == "Mask") continue;
-                // A soft mask covers its image, so both have the same printed size even when their pixel counts differ.
-                if (sizes.TryGetValue(entry.Key, out (double Width, double Height) size)) {
-                    sizes.TryGetValue(mask.ObjectNumber, out (double Width, double Height) known);
-                    sizes[mask.ObjectNumber] = (Math.Max(size.Width, known.Width), Math.Max(size.Height, known.Height));
-                } else {
-                    sizes[mask.ObjectNumber] = (double.PositiveInfinity, double.PositiveInfinity);
-                }
+            if (entry.Value.Value is not PdfStream stream || !stream.Dictionary.Items.TryGetValue("SMask", out PdfObject? value) || value is not PdfReference reference ||
+                !PdfObjectLookup.TryGet(_objects, reference, out PdfIndirectObject? mask) || mask.Value is not PdfStream) continue;
+            masks.Add(mask.ObjectNumber);
+            // A soft mask covers its image, so both have the same printed size even when their pixel counts differ.
+            if (sizes.TryGetValue(entry.Key, out (double Width, double Height) size)) {
+                sizes.TryGetValue(mask.ObjectNumber, out (double Width, double Height) known);
+                sizes[mask.ObjectNumber] = (Math.Max(size.Width, known.Width), Math.Max(size.Height, known.Height));
+            } else {
+                sizes[mask.ObjectNumber] = (double.PositiveInfinity, double.PositiveInfinity);
             }
         }
 
@@ -98,9 +94,10 @@ internal sealed partial class PdfImageRecompressor {
             _cancellationToken.ThrowIfCancellationRequested();
             if (entry.Value.Value is not PdfStream stream || ReadName(stream.Dictionary, "Subtype") != "Image") continue;
             PdfDictionary dictionary = stream.Dictionary;
-            bool isStencil = Resolve(dictionary, "ImageMask") is PdfBoolean { Value: true } || stencils.Contains(entry.Key);
+            // One-bit images were stored losslessly before, and JPEG would blur their hard edges.
+            if (IsBilevel(entry.Key, dictionary, stencils)) continue;
             int width = ReadInteger(dictionary, "Width"), height = ReadInteger(dictionary, "Height");
-            int bits = isStencil ? 1 : ReadInteger(dictionary, "BitsPerComponent");
+            int bits = ReadInteger(dictionary, "BitsPerComponent");
             string? filter = GetLastFilter(dictionary);
             if (filter is "DCTDecode" or "JPXDecode") bits = 8;
             PdfObject? colorSpace = Resolve(dictionary, "ColorSpace");
@@ -109,9 +106,6 @@ internal sealed partial class PdfImageRecompressor {
 
             if (width <= 0 || height <= 0) {
                 Skip(entry.Key, stream, "InvalidImage", "Kept an image without valid dimensions.");
-            } else if (isStencil || bits == 1 && (components == 1 || IsIndexed(colorSpace))) {
-                if (filter is "CCITTFaxDecode" or "JBIG2Decode") Skip(entry.Key, stream, "AlreadyBilevelCompressed", "Kept a one-bit image that already uses a one-bit compression.");
-                else _images.Add(new Image(entry.Key, stream, ImageKind.Bilevel, width, height, 1, colorSpace, 1, GetStoredLength(stream), inches: null));
             } else if (IsIndexed(colorSpace)) {
                 Skip(entry.Key, stream, "Graphic", "Kept an image with a colour palette lossless, so its edges stay sharp.");
             } else if (Resolve(dictionary, "Mask") is PdfArray) {
@@ -153,35 +147,4 @@ internal sealed partial class PdfImageRecompressor {
         _skipped.Add(new PdfOptimizationSkippedAction(ActionKind, objectNumber, stream.Data.LongLength, reason, description));
 
     private bool HasMatte(PdfDictionary dictionary) => Resolve(dictionary, "SMask") is PdfStream mask && Resolve(mask.Dictionary, "Matte") is PdfArray;
-
-    private bool IsIndexed(PdfObject? colorSpace) => PdfIndexedImageNormalizer.IsIndexedColorSpace(colorSpace, _objects);
-
-    /// <summary>Components of a space whose values can be averaged and stored as grey or RGB numbers; 0 for the others.</summary>
-    private int GetComponentCount(PdfObject? colorSpace) {
-        string? name = colorSpace is PdfArray { Items.Count: > 0 } array ? (PdfObjectLookup.ResolveChain(_objects, array.Items[0]) as PdfName)?.Name
-            : (colorSpace as PdfName)?.Name;
-        switch (name) {
-            case "DeviceGray" or "CalGray" or "Separation": return 1;
-            case "DeviceRGB" or "CalRGB": return 3;
-            case "DeviceCMYK": return 4;
-            case "ICCBased":
-                return PdfObjectLookup.ResolveChain(_objects, ((PdfArray)colorSpace!).Items.ElementAtOrDefault(1)) is PdfStream profile &&
-                    ReadInteger(profile.Dictionary, "N") is 1 or 3 or 4 ? ReadInteger(profile.Dictionary, "N") : 0;
-            default: return 0;
-        }
-    }
-
-    private string? GetLastFilter(PdfDictionary dictionary) => Resolve(dictionary, "Filter") switch {
-        PdfName name => name.Name,
-        PdfArray { Items.Count: > 0 } filters => (PdfObjectLookup.ResolveChain(_objects, filters.Items[filters.Items.Count - 1]) as PdfName)?.Name,
-        _ => null
-    };
-
-    private int ReadInteger(PdfDictionary dictionary, string key) =>
-        Resolve(dictionary, key) is PdfNumber { Value: > 0D and <= int.MaxValue } number ? (int)number.Value : 0;
-
-    private string? ReadName(PdfDictionary dictionary, string key) => (Resolve(dictionary, key) as PdfName)?.Name;
-
-    private PdfObject? Resolve(PdfDictionary dictionary, string key) =>
-        dictionary.Items.TryGetValue(key, out PdfObject? value) ? PdfObjectLookup.ResolveChain(_objects, value) : null;
 }

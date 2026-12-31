@@ -182,6 +182,7 @@ internal static partial class PdfOptimizer {
         if (effectiveOptions.RemoveUnreferencedObjects) {
             RemoveUnreferencedObjects(optimizedObjects, catalogObjectNumber, infoObjectNumber, actions, cancellationToken);
         }
+        new PdfBilevelImageCompressor(source, optimizedObjects, effectiveOptions).Apply(preservedStreams, actions, skippedActions);
         cancellationToken.ThrowIfCancellationRequested();
 
         return new PreparedRewrite(pdf, source, optimizedObjects, catalogObjectNumber, infoObjectNumber, BuildSafeTrailerIdEntry(pdf),
