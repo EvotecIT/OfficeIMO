@@ -305,10 +305,10 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             }
             value = Get(source, reference);
             // A definition compares the sizes of its shapes before they get smaller to fit.
-            if (source != state && (targets[0] != state || IsHierarchy(state.Node) && (type is "sp" or "sibSp"))) value /= Math.Max(1E-9D, Shrink(state.Node, source.Node, reference));
+            if (source != state && (targets[0] != state || IsHierarchy(state.Node) && (type is "sp" or "sibSp" or "secSibSp"))) value /= Math.Max(1E-9D, Shrink(state.Node, source.Node, reference));
             value *= factor;
             // The distances in a node already follow its shapes.
-            final |= source == state && reference is "sp" or "sibSp" || followsFont;
+            final |= source == state && reference is "sp" or "sibSp" or "secSibSp" || followsFont;
         } else if (OfficeDiagramNumber.Read(constraint.Attribute("val")) is { } given) {
             value = given;
         } else if (constraint.Attribute("val") != null) {

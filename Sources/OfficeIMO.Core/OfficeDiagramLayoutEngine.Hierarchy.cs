@@ -143,7 +143,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         List<State> items = Children(state).Where(child => IsShape(child.Node)).ToList();
         var result = new Branch();
         if (items.Count == 0) return result;
-        if (state.Node.Parameters.ContainsKey("secLinDir")) throw new OfficeDiagramLayoutException("The hierarchy has items on both sides of a line.");
+        if (state.Node.Parameters.ContainsKey("secLinDir")) return MeasureSides(state, items, scale);
         string direction = state.Node.Parameter("linDir", "fromL");
         bool vertical = direction is "fromT" or "fromB", backwards = direction is "fromR" or "fromB";
         string align = state.Node.Parameter("chAlign", vertical ? "l" : "t");
@@ -152,7 +152,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         foreach (State item in items) {
             Branch branch = MeasureHierarchy(item, scale);
             double aside = align switch {
-                "r" => -branch.Anchor.Right,
+                "r" => -branch.Right,
                 "b" => -branch.Anchor.Bottom,
                 "l" => -branch.Anchor.Left,
                 _ => -branch.Anchor.Top
@@ -164,6 +164,30 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                 Math.Max(anchor.Right, branch.Anchor.Right + item.AsideX), Math.Max(anchor.Bottom, branch.Anchor.Bottom + item.AsideY));
         }
         result.Anchor = anchor;
+        return result;
+    }
+
+    // Items by turns on both sides of a line, which runs down from the middle of the shape above them.
+    private Branch MeasureSides(State state, List<State> items, double scale) {
+        string direction = state.Node.Parameter("linDir", "fromL");
+        if (direction is not ("fromL" or "fromR") || state.Node.Parameter("secLinDir", "fromT") != "fromT" || state.Node.Parameter("chAlign", "l") != "l" || state.Node.Parameter("secChAlign", "t") != "t")
+            throw new OfficeDiagramLayoutException("The hierarchy has items on both sides of a line in an unknown order.");
+        double across = Get(state, "sibSp") * scale, down = Get(state, "secSibSp") * scale, top = 0D;
+        List<Branch> branches = items.Select(item => MeasureHierarchy(item, scale)).ToList();
+        int left = direction == "fromL" ? 0 : 1;
+        double line = branches.Where((_, index) => index % 2 == left).Select(branch => branch.Right - branch.Left).DefaultIfEmpty(0D).Max() + across / 2D;
+        var result = new Branch();
+        for (int row = 0; row < items.Count; row += 2) {
+            double height = 0D;
+            for (int index = row; index < Math.Min(items.Count, row + 2); index++) {
+                Branch branch = branches[index];
+                (items[index].AsideX, items[index].AsideY) = ((index % 2 == left ? 0D : line + across / 2D) - branch.Left, top - branch.Top);
+                result.Add(branch, items[index].AsideX, items[index].AsideY, _model);
+                height = Math.Max(height, branch.Bottom - branch.Top);
+            }
+            top += height + down;
+        }
+        result.Anchor = (line, 0D, line, result.Bottom);
         return result;
     }
 

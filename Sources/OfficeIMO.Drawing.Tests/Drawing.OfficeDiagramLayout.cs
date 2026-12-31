@@ -26,20 +26,23 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1)},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
     }
 
-    // "A" has two items below it and "B" none, so "B" moves in above the second one.
+    // "A" has two items below it and "B" none, so "B" moves in above the second one. The last two have all others below "A", by turns on both sides of a line.
     [Theory]
-    [InlineData("tCtrCh", "fromL", "t", 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]
-    [InlineData("tL", "fromT", "l", 220D, 220D, "A 0,0 A1 25,100 A2 25,170 B 120,0")]
-    public void DiagramLayout_PutsTheItemsOfAHierarchyAsCloseAsTheirBranchesAllow(string align, string direction, string childAlign, double width, double height, string expected) {
-        static string Distances(string scope) => $"<dgm:constr type=\"sibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.2\"/>";
+    [InlineData("tCtrCh", "fromL", "t", 2, 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]
+    [InlineData("tL", "fromT", "l", 2, 220D, 220D, "A 0,0 A1 25,100 A2 25,170 B 120,0")]
+    [InlineData("tCtrCh", "fromL", "l", 3, 220D, 230D, "A 60,0 A1 0,100 A2 120,100 B 0,180")]
+    [InlineData("tCtrCh", "fromR", "l", 3, 220D, 230D, "A 60,0 A1 120,100 A2 0,100 B 120,180")]
+    public void DiagramLayout_PutsTheItemsOfAHierarchyAsCloseAsTheirBranchesAllow(string align, string direction, string childAlign, int below, double width, double height, string expected) {
+        static string Distances(string scope) => $"<dgm:constr type=\"sibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.2\"/><dgm:constr type=\"secSibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.3\"/>";
+        string sides = below == 3 ? "<dgm:param type=\"secLinDir\" val=\"fromT\"/><dgm:param type=\"secChAlign\" val=\"t\"/>" : string.Empty;
         XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"hierChild\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
             + "<dgm:constr type=\"w\" for=\"des\" forName=\"box\" refType=\"w\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/>" + Distances("") + Distances("for=\"des\" forName=\"below\"")
             + "<dgm:constr type=\"sp\" for=\"des\" forName=\"branch\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/></dgm:constrLst>"
             + $"<dgm:forEach name=\"again\" axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"branch\"><dgm:alg type=\"hierRoot\"><dgm:param type=\"hierAlign\" val=\"{align}\"/></dgm:alg><dgm:shape/><dgm:presOf/><dgm:constrLst><dgm:constr type=\"alignOff\" val=\"0.25\"/></dgm:constrLst>"
             + "<dgm:layoutNode name=\"box\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode>"
-            + $"<dgm:layoutNode name=\"below\"><dgm:alg type=\"hierChild\"><dgm:param type=\"linDir\" val=\"{direction}\"/><dgm:param type=\"chAlign\" val=\"{childAlign}\"/></dgm:alg><dgm:shape/><dgm:presOf/><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>");
+            + $"<dgm:layoutNode name=\"below\"><dgm:alg type=\"hierChild\"><dgm:param type=\"linDir\" val=\"{direction}\"/><dgm:param type=\"chAlign\" val=\"{childAlign}\"/>{sides}</dgm:alg><dgm:shape/><dgm:presOf/><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>");
         XElement data = DiagramData(new[] { "A", "A1", "A2", "B" });
-        foreach (XElement connection in data.Descendants(XName.Get("cxn", "http://schemas.openxmlformats.org/drawingml/2006/diagram")).Skip(1).Take(2)) connection.SetAttributeValue("srcId", "1");
+        foreach (XElement connection in data.Descendants(XName.Get("cxn", "http://schemas.openxmlformats.org/drawingml/2006/diagram")).Skip(1).Take(below)) connection.SetAttributeValue("srcId", "1");
 
         Assert.True(OfficeDiagramLayoutEngine.TryLayout(data, definition, width, height, "Arial", out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason), reason);
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{shape.Paragraphs[0].Text} {Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D}"))));
@@ -146,7 +149,7 @@ public partial class DrawingTests {
 
     [Theory]
     [InlineData("<dgm:alg type=\"other\"/>", "'other'")]
-    [InlineData("<dgm:alg type=\"hierChild\"><dgm:param type=\"secLinDir\" val=\"fromT\"/></dgm:alg><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"tx\"/></dgm:layoutNode></dgm:forEach>", "both sides")]
+    [InlineData("<dgm:alg type=\"hierChild\"><dgm:param type=\"secLinDir\" val=\"fromB\"/></dgm:alg><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"tx\"/></dgm:layoutNode></dgm:forEach>", "both sides")]
     [InlineData("<dgm:alg type=\"composite\"/><dgm:choose><dgm:if func=\"later\" op=\"equ\" val=\"1\"/></dgm:choose>", "'later'")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"again\" axis=\"self\"><dgm:layoutNode name=\"inner\"><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:forEach>", "nested too deeply")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"a\" axis=\"ch\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"/></dgm:forEach></dgm:forEach></dgm:forEach>", "too much work")]

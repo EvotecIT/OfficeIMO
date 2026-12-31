@@ -112,7 +112,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         foreach (State child in Children(state)) {
             _model.Charge(1);
             foreach (string type in child.Values.Keys.ToList())
-                child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : type is "sp" or "sibSp" or "diam" ? Math.Min(wide, high) : 1D;
+                child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : type is "sp" or "sibSp" or "secSibSp" or "diam" ? Math.Min(wide, high) : 1D;
             (child.PlacedWidth, child.PlacedHeight) = (child.PlacedWidth * wide, child.PlacedHeight * high);
             ScaleSizes(child, wide, high);
         }

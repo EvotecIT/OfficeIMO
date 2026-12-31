@@ -419,9 +419,8 @@ diagram, so producer layouts keep their geometry, colours and text. When that
 drawing is missing or no longer matches the diagram text, the diagram is laid
 out by the layout definition in the file, with the size of its text. Changing a
 label or the size of a diagram does the same. Organization charts with
-assistants, or with items on both sides of a line, are not laid out yet: such a
-diagram keeps its cached shapes with the new labels, or export falls back to
-the supported semantic layouts.
+assistants are not laid out yet: such a diagram keeps its cached shapes with the
+new labels, or export falls back to the supported semantic layouts.
 
 `PowerPointSmartArt.TryGetTopology(...)` exposes text, sibling order, and parent
 connections only when the imported layout can be represented safely.
