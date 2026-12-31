@@ -34,6 +34,8 @@ public sealed class PowerPointChartImageExportTests {
         Assert.Equal(1L, report.ItemsWritten);
         Assert.True(OfficeImageReader.TryIdentifyByContent(stream.ToArray(), ".svg", out var svg));
         Assert.Equal((384, 240), (svg.Width, svg.Height));
+        // Laid out in points, so the text has the size it has on the slide.
+        Assert.Contains("viewBox=\"0 0 288 180\"", Encoding.UTF8.GetString(stream.ToArray()), StringComparison.Ordinal);
     }
 
     [Fact]

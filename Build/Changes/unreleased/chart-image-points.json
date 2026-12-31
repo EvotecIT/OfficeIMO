@@ -1,0 +1,14 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "PSWriteOffice"
+  ],
+  "description": "Charts in images of worksheets, and Word, Excel and PowerPoint charts saved as images with `ToImage` or `SaveAsImage`, have text, lines and markers of the size Office gives them. They were a quarter too small beside the chart. The pictures keep their size in pixels, so stored reference pictures of charts need an update."
+}

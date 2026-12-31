@@ -33,6 +33,35 @@ namespace OfficeIMO.Tests {
             Assert.True(result.Length > 0);
         }
 
+        // Excel gives an 18-point title of a 360-point chart a twentieth of its width, whatever the scale of the picture.
+        [Theory]
+        [InlineData(1D)]
+        [InlineData(2D)]
+        public void ChartsInSheetImagesAndAloneAreLaidOutInPoints(double scale) {
+            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Summary");
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Open");
+            sheet.Cell(2, 2).Value(12);
+            ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Points(360), Height = OfficeLength.Points(216), Title = "Ticket status" });
+            var range = new ExcelImageExportOptions { Scale = scale, Format = OfficeImageExportFormat.Svg };
+            var alone = new OfficeIMO.OfficeChartImageExportOptions { Scale = scale, Format = OfficeImageExportFormat.Svg };
+
+            Assert.Contains($"width=\"{480 * scale}\" height=\"{288 * scale}\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(sheet.ToImage(range).Bytes), StringComparison.Ordinal);
+            Assert.Contains($"width=\"{480 * scale}px\" height=\"{288 * scale}px\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(chart.ToImage(alone).Bytes), StringComparison.Ordinal);
+
+            // The raster picture of the sheet shows the same chart, pixel by pixel.
+            ExcelVisualChart placed = Assert.Single(sheet.Range("A1:N20").CreateVisualSnapshot(range).Charts);
+            Assert.True(OfficePngReader.TryDecode(sheet.Range("A1:N20").ToImage(range.WithFormat(OfficeImageExportFormat.Png)).Bytes, out OfficeRasterImage? sheetImage));
+            alone.Format = OfficeImageExportFormat.Png;
+            Assert.True(OfficePngReader.TryDecode(chart.ToImage(alone).Bytes, out OfficeRasterImage? chartImage));
+            Assert.Equal(((int)(480 * scale), (int)(288 * scale)), (chartImage!.Width, chartImage.Height));
+            int left = (int)(placed.X * scale), top = (int)(placed.Y * scale);
+            Assert.All(Enumerable.Range(0, chartImage.Height), y => Assert.All(Enumerable.Range(0, chartImage.Width),
+                x => Assert.Equal(chartImage.GetPixel(x, y), sheetImage!.GetPixel(left + x, top + y))));
+        }
+
         [Fact]
         public void ExcelChart_UsesTheSharedFluentImageBuilder() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());

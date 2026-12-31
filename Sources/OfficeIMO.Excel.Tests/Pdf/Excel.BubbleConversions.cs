@@ -96,7 +96,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             var second = (C.BubbleChartSeries)native.Elements<C.BubbleChartSeries>().Single().CloneNode(true);
             second.GetFirstChild<C.Index>()!.Val = 1U;
             second.GetFirstChild<C.Order>()!.Val = 1U;
-            foreach (var value in second.GetFirstChild<C.YValues>()!.Descendants<C.NumericValue>()) value.Text = "25";
+            foreach (var value in second.GetFirstChild<C.YValues>()!.Descendants<C.NumericValue>()) value.Text = "28";
             native.InsertAfter(second, native.Elements<C.BubbleChartSeries>().Single());
         });
         ExcelChart chart = BubbleConversionChart(document);
