@@ -20,17 +20,20 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
     /// <summary>Represents the normal worksheet print-option flags stored in BIFF12.</summary>
     internal sealed class XlsbPrintOptions {
-        internal XlsbPrintOptions(bool horizontalCentered, bool verticalCentered, bool headings, bool gridLines) {
+        internal XlsbPrintOptions(bool horizontalCentered, bool verticalCentered, bool headings, bool gridLines, bool gridLinesSet) {
             HorizontalCentered = horizontalCentered;
             VerticalCentered = verticalCentered;
             Headings = headings;
             GridLines = gridLines;
+            GridLinesSet = gridLinesSet;
         }
 
         internal bool HorizontalCentered { get; }
         internal bool VerticalCentered { get; }
         internal bool Headings { get; }
         internal bool GridLines { get; }
+        /// <summary>Whether the gridline choice was made. The format's description calls the bit unused, but without it Excel prints gridlines.</summary>
+        internal bool GridLinesSet { get; }
     }
 
     /// <summary>Identifies how worksheet cell errors are rendered when printed.</summary>

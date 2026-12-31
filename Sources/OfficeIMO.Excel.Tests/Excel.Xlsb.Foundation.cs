@@ -1748,7 +1748,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(records, record => record.Type == 166);
                 Assert.Single(records, record => record.Type == 164);
                 XlsbRecord printOptions = Assert.Single(records, record => record.Type == 477);
-                Assert.Equal((ushort)0x000D, BitConverter.ToUInt16(printOptions.Data, 0));
+                Assert.Equal((ushort)0x001D, BitConverter.ToUInt16(printOptions.Data, 0));
                 XlsbRecord margins = Assert.Single(records, record => record.Type == 476);
                 Assert.Equal(0.25D, BitConverter.ToDouble(margins.Data, 0));
                 Assert.Equal(0.3D, BitConverter.ToDouble(margins.Data, 40));

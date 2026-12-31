@@ -139,6 +139,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
                 byte[] bytes = ReadEmbeddedImageBytes(image, name);
+                ReportPictureInBrowsers(bytes);
                 if (IsMetafileImage(image) && TryConvertMetafile(bytes, out byte[] svg)) {
                     bytes = svg;
                     extension = "svg";
@@ -147,6 +148,12 @@ namespace OfficeIMO.Word.Html {
                 global::OfficeIMO.Core.Internal.OfficeConversionAssets.WriteFile(Path.Combine(options.ImageDirectory!, fileName),
                     output => output.Write(bytes, 0, bytes.Length));
                 return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
+            }
+
+            void ReportPictureInBrowsers(byte[] picture) {
+                if (OfficeImageReader.CreateBrowserPictureDiagnostic(picture, "word:document", cancellationToken) is { } finding) {
+                    options.ConversionReport.Add("OfficeIMO.Word.Html", finding.Code, finding.Message, finding.Severity, finding.Location, null, finding.LossKind);
+                }
             }
 
             // A browser cannot show a metafile at all, so a picture drawn in part is still written as SVG and reported.
@@ -676,6 +683,7 @@ namespace OfficeIMO.Word.Html {
                                 ? MimeFromFileName(imgObj.FileName ?? string.Empty)
                                 : imgObj.ContentType;
                             var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
+                            ReportPictureInBrowsers(bytes);
                             string src = Base64DataUri("data:" + mime + ";base64,", bytes);
                             SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                         }

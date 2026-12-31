@@ -129,7 +129,7 @@ internal sealed class XlsbRelatedPartProjector {
         if (!visited.Add(sourceName) || !workbook.RelatedParts.TryGetValue(sourceName, out var source)) return;
         workbook.ProjectionPartUris[sourceName] = part.Name;
         foreach (var relationship in source.Relationships.Values) {
-            if (relationship.IsExternal) continue;
+            if (!relationship.IsPart) continue;
             ExcelPartRef child = part.GetPartById(relationship.Id);
             if (child.Exists) MapGraph(workbook, XlsbPackagePartReader.ResolveTarget(sourceName, relationship.Target), child, visited);
         }
@@ -276,6 +276,8 @@ internal sealed class XlsbRelatedPartProjector {
                 var target = OfficeIMO.Excel.OpenXml.ExcelPartRef.ToUri(relationship.Target);
                 if (relationship.Type == OfficeRelationships + "hyperlink") owner.AddExternalHyperlink(target, relationship.Id);
                 else owner.AddExternalReference(relationship.Type, target, relationship.Id);
+            } else if (!relationship.IsPart) {
+                owner.AddHyperlink(ExcelPartRef.ToUri(relationship.Target), isExternal: false, relationship.Id);
             } else Copy(owner, XlsbPackagePartReader.ResolveTarget(sourceName, relationship.Target), relationship.Type, relationship.Id);
         }
     }

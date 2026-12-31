@@ -244,6 +244,21 @@
           "focus": ["calls of lambdas that a lambda, a name or LET returns"]
         },
         {
+          "file": "excel-generated/pivot-calculated-field.xlsb",
+          "sha256": "257b39c6bdd7b362dd2204c57610d29c7f9862dd2788d825a5e214fd9b9d43b9",
+          "focus": ["calculated fields of a pivot table"]
+        },
+        {
+          "file": "excel-generated/pivot-calculated-item.xlsb",
+          "sha256": "1ec9fc5a3576abbd0c79b4270f2915320483e5b9f4c1f0d27df7f6cd4b360233",
+          "focus": ["calculated items of a pivot table"]
+        },
+        {
+          "file": "excel-generated/pivot-conditional-formats.xlsb",
+          "sha256": "69413deb3bc5f5bdc7247df807d561a50b0a55cf0345664df0bcfc95ce1fbdf2",
+          "focus": ["conditional formatting that follows a pivot table"]
+        },
+        {
           "file": "excel-generated/formula-references.xlsb",
           "sha256": "6df5a0db55af7378a48c7940e74840aaca7474624dcff0725541a1c2f519aaee",
           "focus": ["lambda calls", "trimmed ranges", "undefined names", "deleted references"]

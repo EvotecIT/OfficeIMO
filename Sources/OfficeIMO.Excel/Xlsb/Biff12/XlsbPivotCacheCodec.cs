@@ -35,6 +35,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private readonly ExcelDateSystem _dates;
 
         private XlsbCellReadBudget? _definitionItems;
+        // The formula of the calculated field or item at hand, and those read so far.
+        private XlsbPivotFormula? _formula;
+        private readonly List<XlsbPivotFormula> _formulas = new();
+        private XlsbPivotFormula.Fields? _fields;
 
         private XlsbPivotCacheCodec(XlsbRecordTree tree, ExcelDateSystem dates) {
             _tree = tree;
@@ -83,18 +87,19 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             cache.Text("r:id");
             if (!refreshedBy) cache.Padding(4);
         }, cache => {
+            _fields = new XlsbPivotFormula.Fields(cache);
             _tree.Each(cache, "cacheSource", 185, 186, static source => {
                 source.Choice("type", 4, new[] { "worksheet" }, string.Empty);
                 source.Number("connectionId", 4, 0);
             }, source => _tree.Each(source, "worksheetSource", 187, 188, SourceFields));
-            _tree.Collection(cache, "cacheFields", "cacheField", 181, 182, fields => _tree.Each(fields, "cacheField", 183, 184, static field => {
+            _tree.Collection(cache, "cacheFields", "cacheField", 181, 182, fields => _tree.Each(fields, "cacheField", 183, 184, field => {
                 field.Flag("serverField", false);
                 field.NotFlag("uniqueList", true);
                 field.Flag("databaseField", true);
                 field.HasFlag("caption");
                 field.Flag("memberPropertyField", false);
                 field.Unused(3);
-                field.Refuse(1, "formula");
+                bool calculated = field.HasFlag("formula");
                 field.Refuse(1, "propertyName");
                 field.Unused(6);
                 field.Number("numFmtId", 4, 0);
@@ -105,7 +110,18 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 field.Refuse(16, "mappingCount");
                 field.RequiredText("name");
                 field.Text("caption");
+                _formula = calculated ? Formula(field) : null;
             }, FieldContent));
+            _tree.Collection(cache, "calculatedItems", "calculatedItem", 243, 244, items => _tree.Each(items, "calculatedItem", 245, 246, item => {
+                if (item.Reading) item.ReadUnsigned(4); // unused
+                else item.WriteUnsigned(uint.MaxValue, 4);
+                _formula = Formula(item);
+            }, item => {
+                XlsbPivotFormula formula = _formula!;
+                XlsbPivotTableCodec.Area(_tree, item);
+                Names(formula);
+            }));
+            foreach (XlsbPivotFormula formula in _formulas) formula.Finish();
             _tree.Extensions(cache, XlsbWriteLoss.Codes.PivotTable, null,
                 new Extension(ExcelExtensionUris.PivotCacheId, XlsbPivotTableCodec.Excel2010, "x14", "pivotCacheDefinition", XlsbPivotTableCodec.Version2010, 1066, 1067, static fields => {
                     fields.Flag("slicerData", false);
@@ -117,8 +133,23 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 }),
                 new Extension(ExcelExtensionUris.PivotCacheVersionInfo, "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotVersionInfo", "xxpvi", "cacheVersionInfo", 0x0002_0041, 5111, 5112, static _ => { }, hasHeader: false) {
                     Texts = new[] { ("requiredFeature", 5113), ("lastRefreshFeature", 5114) }
-                });
+                },
+                new Extension(ExcelExtensionUris.PivotCacheDataSourceClean, "http://schemas.microsoft.com/office/spreadsheetml/2026/pivotDataSourceClean", "xlpdsc", "dataSourceClean", 0x0002_0054, 5153, 0, static clean => {
+                    if (clean.Reading) clean.Element.SetInnerText(clean.ReadUnsigned(1) != 0U ? "1" : "0");
+                    else clean.WriteUnsigned(clean.Element.InnerText.Trim() is "1" or "true" ? 1U : 0U, 1);
+                }, hasHeader: false));
         });
+
+        private XlsbPivotFormula Formula(XlsbRecordFields fields) {
+            if (!fields.Reading) return XlsbPivotFormula.Write(fields, _fields!);
+            _formulas.Add(XlsbPivotFormula.Read(fields, _fields!));
+            return _formulas[_formulas.Count - 1];
+        }
+
+        private void Names(XlsbPivotFormula? formula) {
+            if (_tree.Reading) formula?.ReadNames(_tree);
+            else formula?.WriteNames(_tree);
+        }
 
         private static void RefreshedDate(XlsbRecordFields cache) {
             const string name = "refreshedDate", iso = "refreshedDateIso";
@@ -157,6 +188,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private void FieldContent(OfficeXmlNode field) {
+            Names(_formula);
             _tree.Each(field, "sharedItems", 189, 190, SharedItemFields, items => {
                 Items(items);
                 if (_tree.Reading && items.FirstChild.Exists) items.SetUInt32Attribute("count", (uint)items.Children().Count);
@@ -225,6 +257,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         OfficeXmlNode node = XlsbWorksheetMarkup.Append(owner, item.Name);
                         if (item.Value != null) node.SetAttribute("v", item.Name == "s" ? ExcelSanitizer.EncodeAttributeXString(item.Value) : item.Value);
                         if (item.Unused) node.SetAttribute("u", "1");
+                        if (item.Calculated) node.SetAttribute("f", "1");
                     }
                     if (type == BrtBeginPCDIRun && _tree.Take().Type != BrtEndPCDIRun) throw new InvalidDataException("A run of pivot cache items is not closed.");
                 }
@@ -232,9 +265,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             }
             foreach (string name in ItemNames) _tree.Declare(name);
             foreach (OfficeXmlNode node in owner.Children()) {
-                bool unused = false;
+                bool unused = false, calculated = false;
                 foreach (OfficeXmlAttribute attribute in node.Attributes()) {
                     if (attribute.LocalName == "u") unused = XmlConvert.ToBoolean(attribute.Value);
+                    else if (attribute.LocalName == "f") calculated = XmlConvert.ToBoolean(attribute.Value);
                     else if (attribute.LocalName != "v" && !XlsbEditorMarkup.IsIgnorable(attribute)) throw Unsupported(node.LocalName, attribute.LocalName);
                 }
                 if (node.FirstChild.Exists) throw Unsupported(node.LocalName, node.FirstChild.LocalName);
@@ -242,11 +276,11 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 if (index < 0) return; // The caller reports elements without a record.
                 using var payload = new MemoryStream();
                 WriteValue(payload, node.LocalName, node.Attribute("v"));
-                if (unused) {
-                    XlsbPayloadWriter.WriteUInt16(payload, 1);
+                if (unused || calculated) {
+                    XlsbPayloadWriter.WriteUInt16(payload, (ushort)((unused ? 1 : 0) | (calculated ? 2 : 0)));
                     XlsbPayloadWriter.WriteUInt32(payload, 0U);
                 }
-                _tree.Write((unused ? BrtPCDIAMissing : BrtPCDIMissing) + index, payload.ToArray());
+                _tree.Write((unused || calculated ? BrtPCDIAMissing : BrtPCDIMissing) + index, payload.ToArray());
             }
         }
 
@@ -257,16 +291,19 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         #region Item values
 
         private readonly struct Item {
-            internal Item(string name, string? value, bool unused) {
+            internal Item(string name, string? value, bool unused, bool calculated = false) {
                 Name = name;
                 Value = value;
                 Unused = unused;
+                Calculated = calculated;
             }
 
             internal string Name { get; }
             internal string? Value { get; }
             /// <summary>Whether the source no longer has the item.</summary>
             internal bool Unused { get; }
+            /// <summary>Whether a formula gives its values.</summary>
+            internal bool Calculated { get; }
         }
 
         private static IEnumerable<Item> ReadItems(XlsbRecord record, XlsbImportOptions options) {
@@ -280,9 +317,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 string name = ItemNames[record.Type - (annotated ? BrtPCDIAMissing : BrtPCDIMissing)];
                 string? value = ReadValue(cursor, name, options);
                 int flags = annotated ? cursor.ReadUInt16() : 0;
-                // Calculated items need their formula, and captions and member properties belong to multidimensional sources.
-                if ((flags & 6) != 0 || annotated && cursor.ReadUInt32() != 0U) throw Damaged(record);
-                yield return new Item(name, value, (flags & 1) != 0);
+                // Captions and member properties belong to multidimensional sources.
+                if ((flags & 4) != 0 || annotated && cursor.ReadUInt32() != 0U) throw Damaged(record);
+                yield return new Item(name, value, (flags & 1) != 0, (flags & 2) != 0);
             }
             if (cursor.Remaining != 0) throw Damaged(record);
         }

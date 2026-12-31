@@ -318,7 +318,9 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append("pt; Type: ")
                 .Append(OfficeHtmlText.Escape(picture.ContentType ?? string.Empty))
                 .Append("</div>");
-            if (!AppendPicturePreview(body, picture, label)) {
+            byte[]? pictureBytes = TryReadPicture(picture);
+            ReportPictureInBrowsers(picture, pictureBytes, diagnostics);
+            if (!AppendPicturePreview(body, picture, pictureBytes, label)) {
                 diagnostics.Add(new HtmlDiagnostic(
                     "OfficeIMO.PowerPoint.Html",
                     HtmlConversionDiagnosticCodes.ContentOmitted,
@@ -396,7 +398,7 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendPictureShape(StringBuilder body, PptCore.PowerPointImage picture) {
         string label = GetShapeLabel(picture);
-        string? dataUri = TryCreatePictureDataUri(picture);
+        string? dataUri = TryCreatePictureDataUri(picture, TryReadPicture(picture));
         if (dataUri == null) {
             body.Append("<div class=\"officeimo-shape-placeholder\">")
                 .Append(OfficeHtmlText.Escape(label))
@@ -411,8 +413,8 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append("\">");
     }
 
-    private static bool AppendPicturePreview(StringBuilder body, PptCore.PowerPointImage picture, string label) {
-        string? dataUri = TryCreatePictureDataUri(picture);
+    private static bool AppendPicturePreview(StringBuilder body, PptCore.PowerPointImage picture, byte[]? bytes, string label) {
+        string? dataUri = TryCreatePictureDataUri(picture, bytes);
         if (dataUri == null) {
             body.Append("<div class=\"officeimo-diagnostic\">Picture bytes unavailable.</div>");
             return false;
@@ -426,13 +428,25 @@ public static partial class PowerPointHtmlConverterExtensions {
         return true;
     }
 
-    private static string? TryCreatePictureDataUri(PptCore.PowerPointImage picture) {
+    private static void ReportPictureInBrowsers(PptCore.PowerPointImage picture, byte[]? bytes, IList<HtmlDiagnostic> diagnostics) {
+        if (bytes == null || OfficeImageReader.CreateBrowserPictureDiagnostic(bytes,
+                "powerpoint:picture:" + picture.DrawingOrder.ToString(CultureInfo.InvariantCulture), default) is not { } finding) return;
+        diagnostics.Add(new HtmlDiagnostic("OfficeIMO.PowerPoint.Html", finding.Code, finding.Message, finding.Severity, finding.Location, lossKind: finding.LossKind));
+    }
+
+    /// <summary>Reads a picture, or returns null when its part is empty or damaged, so that the rest of the slides still convert.</summary>
+    private static byte[]? TryReadPicture(PptCore.PowerPointImage picture) {
         try {
             byte[] bytes = picture.ToBytes();
-            if (bytes.Length == 0) {
-                return null;
-            }
+            return bytes.Length == 0 ? null : bytes;
+        } catch {
+            return null;
+        }
+    }
 
+    private static string? TryCreatePictureDataUri(PptCore.PowerPointImage picture, byte[]? bytes) {
+        if (bytes == null) return null;
+        try {
             string contentType = string.IsNullOrWhiteSpace(picture.ContentType) ? "image/png" : picture.ContentType!;
             return "data:" + contentType + ";base64," + Convert.ToBase64String(bytes);
         } catch {

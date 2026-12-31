@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5240,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Calculated pivot fields with a function that Excel refuses in pivot tables, such as NOW, INDEX or SUMIF, are now refused with an error that names the function. Excel could not open workbooks with such a field."
+}

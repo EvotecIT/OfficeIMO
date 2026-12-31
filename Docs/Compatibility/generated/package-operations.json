@@ -5278,7 +5278,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:modern-to-legacy",
@@ -7798,7 +7798,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:new-legacy-write",
@@ -8232,7 +8232,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-import",
@@ -8666,7 +8666,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-edit",
@@ -9100,7 +9100,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-preserve",
@@ -9534,7 +9534,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-to-modern",

@@ -346,7 +346,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "note":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"Excel.Xlsb.Analytics.Sparklines",

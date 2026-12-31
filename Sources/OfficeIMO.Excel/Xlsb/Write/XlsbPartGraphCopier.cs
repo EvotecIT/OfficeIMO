@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     XlsbWorksheetPackageParts.RelativeTarget(partName, Copy(child, depth + 1)), isExternal: false));
             }
             foreach (var (relationshipId, type, target, external) in part.ReferenceRelationships()) {
-                if (!external && !loaded) {
+                if (!external && !loaded && !XlsbPackageRelationship.IsPlace(target)) {
                     throw new NotSupportedException($"Native XLSB generation does not support an internal {_content} hyperlink relationship{_location}.");
                 }
                 string normalized = OfficeXmlNamespaces.NormalizeRelationshipType(type);
