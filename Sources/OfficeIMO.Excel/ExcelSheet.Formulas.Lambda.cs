@@ -101,11 +101,32 @@ namespace OfficeIMO.Excel {
             }
             int opening = callable.IndexOf('(');
             if (opening < 0) return false;
+            if (ExcelFormulaExpressionParser.TryParseReturnedLambdaCalls(callable, out string first, out List<string> calls)) {
+                arguments = calls[calls.Count - 1];
+                return TryGetReturnedLambda(qualifier + first, calls, out lambda);
+            }
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(callable, out ExcelFormulaFunctionCallSyntax? call)
                 || call!.IsBuiltIn || IsLambdaDefinition(call)
                 || !TryGetLambdaValue(qualifier + call.Name, out lambda)) return false;
             arguments = call.Arguments;
             return true;
+        }
+
+        /// <summary>Evaluates all calls but the last one, each of which has to return the lambda that the next one calls.</summary>
+        private bool TryGetReturnedLambda(string first, List<string> calls, out FormulaLambda lambda) {
+            lambda = null!;
+            FormulaEvaluationGuardState guard = BeginLambdaArguments();
+            try {
+                if (!TryEvaluateLambdaResult(first, arrayContext: true, 0, out FormulaLexicalValue value)) return false;
+                for (int index = 0; index < calls.Count - 1; index++) {
+                    if (value.Lambda == null || !TryEvaluateLambdaCall(value.Lambda, calls[index], arrayContext: true, 0, out value)) return false;
+                }
+                if (value.Lambda == null) return false;
+                lambda = value.Lambda;
+                return true;
+            } finally {
+                guard.LambdaArgumentsDepth--;
+            }
         }
 
         private static int FindLambdaCallSheetSeparator(string expression) {

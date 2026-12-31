@@ -34,6 +34,46 @@ public sealed class ExcelXlsbFormulaReferenceTests {
         Assert.Equal(5D, defined["Formulas"].Cell(11, 1).GetValue<double>());
     }
 
+    // Excel saved these workbooks in both formats too: arrays given to SUM and MAX, and lambdas that return a lambda.
+    [Theory]
+    [InlineData("formula-array-arguments", "Nested", "sheet3", new[] { 39, 45, 45, 6, 4, 3 })]
+    [InlineData("returned-lambdas", "Calls", "sheet1", new[] { 3, 3, 7, 6 })]
+    public void Arrays_and_returned_lambdas_are_stored_as_Excel_does(string file, string sheet, string part, int[] values) {
+        byte[] excel = Fixture(file + ".xlsb");
+        using ExcelDocument xlsx = Load(Fixture(file + ".xlsx"));
+        using ExcelDocument xlsb = Load(excel);
+        byte[] written = Save(xlsx);
+        using ExcelDocument back = Load(written);
+
+        string[] expected = Formulas(xlsx, sheet);
+        Assert.Equal(values.Length, expected.Length);
+        Assert.Equal(expected, Formulas(xlsb, sheet));
+        Assert.Equal(expected, Formulas(back, sheet));
+        Assert.Equal(Calls(excel), Calls(written));
+        back.ClearCachedFormulaResults();
+        back.Calculate();
+        Assert.Equal(values, Enumerable.Range(1, values.Length).Select(row => (int)back[sheet].Cell(row, 1).GetValue<double>()));
+
+        // Excel gives the range of UNIQUE and SORT the array class, where the writer keeps a reference. Both stand for the range.
+        string[] Calls(byte[] workbook) => Tokens(workbook, part).Select(static formula => formula.Replace(" 7B", " 3B")).ToArray();
+    }
+
+    // In the name Adder, x and y have the array class. The class of one value would make them @x and @y.
+    [Fact]
+    public void Parameters_of_a_named_lambda_can_hold_arrays() {
+        using ExcelDocument xlsx = Load(Fixture("returned-lambdas.xlsx"));
+
+        Assert.Equal(Classes(Fixture("returned-lambdas.xlsb")), Classes(Save(xlsx)));
+
+        static string Classes(byte[] workbook) {
+            byte[] record = NameRecord(workbook, "Adder");
+            int start = 13 + 2 * "Adder".Length;
+            var classes = new StringBuilder();
+            XlsbFormulaTokenScanner.Visit(record, start + 4, BitConverter.ToInt32(record, start), (_, token, _) => classes.Append(token.ToString("X2")).Append(' '));
+            return classes.ToString();
+        }
+    }
+
     // The classes are those of a workbook saved by Excel. With the class of one value, the sum would only have the first item.
     [Theory]
     [InlineData("SUM(_xlfn.UNIQUE(A1:A9))", " 25 62 SUM", 45)]
@@ -107,8 +147,8 @@ public sealed class ExcelXlsbFormulaReferenceTests {
         Assert.Equal(new[] { stored, "[1]List!A1", stored + "+1" }, formulas);
     }
 
-    private static string[] Formulas(ExcelDocument document) =>
-        document["Formulas"].InspectFormulas().Formulas.OrderBy(static item => item.CellReference, StringComparer.Ordinal).Select(static item => item.CellReference + " " + item.Formula.Replace("'", "")).ToArray();
+    private static string[] Formulas(ExcelDocument document, string sheet = "Formulas") =>
+        document[sheet].InspectFormulas().Formulas.OrderBy(static item => item.CellReference, StringComparer.Ordinal).Select(static item => item.CellReference + " " + item.Formula.Replace("'", "")).ToArray();
 
     /// <summary>The operand and operator tokens of each formula, with names and without the optional jumps of IF.</summary>
     private static string[] Tokens(byte[] workbook, string sheet, bool exact = false) {

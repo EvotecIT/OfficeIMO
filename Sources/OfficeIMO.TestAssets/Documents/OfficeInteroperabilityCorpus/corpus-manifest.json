@@ -224,6 +224,16 @@
           "focus": ["rich formula tokens", "formula preservation"]
         },
         {
+          "file": "excel-generated/formula-array-arguments.xlsb",
+          "sha256": "3e7794d6c0d4c61c7fd31adf0bf611af1b67ccc1eb1861a27644d556cef89de8",
+          "focus": ["arrays inside other functions", "lambdas that return a lambda"]
+        },
+        {
+          "file": "excel-generated/returned-lambdas.xlsb",
+          "sha256": "458122967737b830a4241a49d49168777cd906fc4475cb10a4cc3aed48407833",
+          "focus": ["calls of lambdas that a lambda, a name or LET returns"]
+        },
+        {
           "file": "excel-generated/formula-references.xlsb",
           "sha256": "6df5a0db55af7378a48c7940e74840aaca7474624dcff0725541a1c2f519aaee",
           "focus": ["lambda calls", "trimmed ranges", "undefined names", "deleted references"]

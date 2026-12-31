@@ -396,13 +396,13 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function
         // BrtName, of a name that holds a lambda, or of a function the workbook doesn't define. It can also be a LAMBDA call,
-        // for a lambda that is called where it is written.
+        // for a lambda that is called where it is written, or a call that gives a lambda.
         private static bool ApplyFutureFunction(Stack<FormulaExpression> stack, int count) {
             if (count < 1 || stack.Count < count) return false;
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
             if (!arguments[0].IsFutureFunctionName && !arguments[0].IsCallable || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
-            bool lambda = arguments[0].IsFutureFunctionName && arguments[0].Text.Equals("_xlfn.LAMBDA", StringComparison.OrdinalIgnoreCase);
+            bool lambda = arguments[0].IsCallable || arguments[0].Text.Equals("_xlfn.LAMBDA", StringComparison.OrdinalIgnoreCase);
             stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
                 argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence, callable: lambda));
             return true;
@@ -545,7 +545,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 IsCallable = callable;
             }
 
-            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it, or a lambda itself.</summary>
+            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it, a lambda itself, or a call that can give one.</summary>
             internal bool IsCallable { get; }
 
             /// <summary>A future-function name, which is valid only as the first parameter of iftab 0x00FF.</summary>

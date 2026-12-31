@@ -440,34 +440,38 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 _tokens.Add((byte)count);
             }
             AddUInt16(_tokens, functionId);
-            return stored || TryParseLambdaCall(canonical == "_xlfn.LAMBDA");
+            // A name without a canonical spelling is a parameter, a defined name or an unknown function, which can give a lambda.
+            return stored || TryParseLambdaCalls(canonical.Length == 0 || canonical == "_xlfn.LAMBDA", called: canonical.Length == 0);
         }
 
         /// <summary>
         /// Parses the arguments of a lambda that is called where it is written, as in LAMBDA(x,x+1)(5). The call takes the lambda
-        /// itself as its first parameter, where other calls have the name of the function.
+        /// itself as its first parameter, where other calls have the name of the function. When the result is a lambda, its call
+        /// follows in the same way, as in LAMBDA(x,LAMBDA(y,x+y))(1)(2) or, for a name that was called, Adder(1)(2).
         /// </summary>
-        private bool TryParseLambdaCall(bool isLambda, bool called = false) {
-            int end = _position;
-            SkipWhitespace();
-            if (Current != '(') {
-                _position = end;
-                return true;
+        private bool TryParseLambdaCalls(bool isLambda, bool called) {
+            for (; ; called = true) {
+                int end = _position;
+                SkipWhitespace();
+                if (Current != '(') {
+                    _position = end;
+                    return true;
+                }
+                bool spaced = _position != end;
+                if (!isLambda && spaced) {
+                    // After a space, it is an intersection, as in XLOOKUP(1,A1:A9,B1:B9) (B1:B9).
+                    _position = end;
+                    return true;
+                }
+                if (!isLambda || called && spaced) return Unsupported();
+                _position++;
+                var arguments = new List<int>();
+                if (!TryParseArguments(arguments)) return false;
+                if (arguments.Count + 1 > byte.MaxValue) return Fail("A lambda is called with more than 254 arguments.");
+                _tokens.Add(0x42); // PtgFuncVar
+                _tokens.Add((byte)(arguments.Count + 1));
+                AddUInt16(_tokens, UserDefinedFunction);
             }
-            if (!isLambda) {
-                if (called || _position == end) return Unsupported();
-                // After a space, it is an intersection, as in XLOOKUP(1,A1:A9,B1:B9) (B1:B9).
-                _position = end;
-                return true;
-            }
-            _position++;
-            var arguments = new List<int>();
-            if (!TryParseArguments(arguments)) return false;
-            if (arguments.Count + 1 > byte.MaxValue) return Fail("A lambda is called with more than 254 arguments.");
-            _tokens.Add(0x42); // PtgFuncVar
-            _tokens.Add((byte)(arguments.Count + 1));
-            AddUInt16(_tokens, UserDefinedFunction);
-            return TryParseLambdaCall(isLambda: false, called: true);
         }
 
         /// <summary>

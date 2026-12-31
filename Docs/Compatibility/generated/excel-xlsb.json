@@ -61,7 +61,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. This includes a LAMBDA called where it is written, trimmed ranges, undefined names and deleted references. A call of the result of a LAMBDA call and a function of the workbook's own VBA project block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. This includes a LAMBDA called where it is written, calls of a LAMBDA that another one returns, trimmed ranges, undefined names and deleted references. A function of the workbook's own VBA project blocks; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"Excel.Xlsb.Formatting.Styles",
