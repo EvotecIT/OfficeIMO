@@ -334,7 +334,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             double start = 0D;
-            bool withoutEdges = false;
+            bool withoutEdges = false, withoutHeader = false;
             while (start < child.Height - 0.0001D) {
                 CheckCancellation();
                 ChargeLayoutOperation("column body fragmentation");
@@ -373,6 +373,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (edgesAbove + (boxes?.Below(start) ?? 0D) >= available - 0.0001D) {
                     boxes = null;
                     edgesAbove = 0D;
+                }
+                // Tables repeat their header at the top of each column in which their rows continue.
+                HtmlRenderFlowBlock? repeatedTables = source.RepeatedTables(childIndex, QualifySharedTableRepetition);
+                HtmlRenderContinuationGroup? header = withoutHeader ? null : FindColumnTableHeader(repeatedTables, start, ColumnHeightAt);
+                if (header != null) {
+                    if (edgesAbove + header.Height >= available - 0.0001D) header = null;
+                    else edgesAbove += header.Height;
                 }
                 y += edgesAbove;
                 available -= edgesAbove;
@@ -440,6 +447,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         y = floats?.Top(column) ?? 0D;
                         continue;
                     }
+                    if (end <= start + 0.0001D && header != null) {
+                        // Not even one row fits below the header.
+                        y -= edgesAbove;
+                        withoutHeader = true;
+                        continue;
+                    }
                     if (end <= start + 0.0001D && boxes is { Clones: true }) {
                         // Not even one line fits between the edges.
                         y -= edgesAbove;
@@ -450,6 +463,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (childSourceStart + end >= nextForced - 0.0001D) {
                         end = nextForced - childSourceStart;
                         forcedEnd = true;
+                    }
+                }
+
+                HtmlRenderTrailingGroup? footer = null;
+                if (repeatedTables != null && end < child.Height - 0.0001D) {
+                    end = ReserveColumnTableFooter(repeatedTables, source, childSourceStart, start, end, available,
+                        Math.Min(maximumEnd, nextForced) - childSourceStart, ColumnHeightAt, freshHeight, freshColumn,
+                        endsPage ? HtmlFragmentationScope.Column | HtmlFragmentationScope.Page : HtmlFragmentationScope.Column, edgesBelow, out footer);
+                    forcedEnd = Math.Abs(childSourceStart + end - nextForced) <= 0.0001D;
+                    if (end <= start + 0.0001D) {
+                        if (column + 2 > maximumGeneratedColumns) {
+                            if (throwOnLimit) EnsureMultiColumnLimit(column + 2, pageBands);
+                            return new MultiColumnPlan(fragments, column + 2, usedHeight);
+                        }
+                        column++;
+                        y = floats?.Top(column) ?? 0D;
+                        continue;
                     }
                 }
 
@@ -477,16 +507,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                 }
 
+                if (footer != null && end <= footer.StartsAt + 0.0001D) footer = null;
                 double height = Math.Max(0.01D, end - start);
                 fragments.Add(new MultiColumnFragment(child, start, end, column, y,
-                    backgroundWindowEnd: start + available, repeatsEdges: boxes != null));
-                withoutEdges = false;
-                double edges = boxes?.Below(end) ?? 0D;
+                    backgroundWindowEnd: start + available, repeatsEdges: boxes != null) {
+                    Repeats = header == null && footer == null ? null : new ColumnTableRepeats(repeatedTables!, header, footer)
+                });
+                withoutEdges = withoutHeader = false;
+                double edges = (boxes?.Below(end) ?? 0D) + (footer?.Height ?? 0D);
                 balanceExtent = Math.Max(balanceExtent, y + (start <= 0.0001D
                     && end >= child.Height - 0.0001D ? childContentExtent : height + edges));
                 y += height + edges;
                 usedHeight = Math.Max(usedHeight, y);
-                start = end;
+                // The repeated footer below the last rows stands for the one of the table.
+                start = footer != null && end >= footer.ContentEndsAt - 0.0001D ? Math.Min(footer.SourceEndsAt, end + footer.Height) : end;
                 if (start < child.Height - 0.0001D && !forcedEnd) {
                     // A natural cut discards only a proven unpainted margin.
                     // Consume it before advancing so a following forced sibling
@@ -509,6 +543,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         return new MultiColumnPlan(fragments, fragments.Count == 0 ? 1 : column + 1, usedHeight,
             balanceExtent: Math.Max(usedHeight, balanceExtent));
+
+        // The height of the column that holds a position of the last block.
+        double ColumnHeightAt(double offset) {
+            for (int index = fragments.Count - 1; index >= 0 && ReferenceEquals(fragments[index].Block, fragments[fragments.Count - 1].Block); index--)
+                if (fragments[index].Start <= offset + 0.0001D && offset < fragments[index].End) return Height(fragments[index].Column);
+            return Height(column);
+
+            double Height(int at) => pageBands?.Height(at) ?? targetHeight;
+        }
 
         double NextForcedColumnBoundary() {
             while (forcedIndex < source.Forced.Count
@@ -551,14 +594,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IReadOnlyList<HtmlRenderVisual> SliceDividedColumnVisuals(MultiColumnFragment fragment) {
         PagedBackgroundWindow? window = fragment.BackgroundWindowEnd is { } backgroundEnd
-            ? new PagedBackgroundWindow(backgroundEnd, null, fragment.End) : null;
+            ? new PagedBackgroundWindow(backgroundEnd, fragment.Repeats?.Footer is { } footer && fragment.End >= footer.ContentEndsAt - 0.0001D
+                ? footer.SourceEndsAt : null, fragment.End + fragment.Below) : null;
         BoxDivision? outer = _boxDivision;
         bool outerSlicesColumn = _slicesColumn;
         _slicesColumn = true;
         if (ResolveDividedBoxes(fragment.Block) is { } boxes) _boxDivision = new BoxDivision(boxes, fragment.Start, fragment.End,
             fragment.BackgroundWindowEnd ?? fragment.End, fragment.RepeatsEdges, fragment.RepeatsEdges) { RetainsParts = true };
         try {
-            return SliceBlockVisuals(fragment.Block, fragment.Start, fragment.End, window);
+            return fragment.Repeats != null ? SliceRepeatedColumnTable(fragment, window)
+                : SliceBlockVisuals(fragment.Block, fragment.Start, fragment.End, window);
         } finally {
             _boxDivision = outer;
             _slicesColumn = outerSlicesColumn;
@@ -612,11 +657,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (MultiColumnFragment fragment in plan.PaintFragments) {
             if (!fragment.CarriesSourceFlow) continue;
             HashSet<long> offsets = offsetsByColumn[fragment.Column];
-            AddColumnBreak(offsets, candidates, fragment.Y);
-            AddColumnBreak(offsets, candidates, fragment.Y + fragment.Height);
-            heightsByColumn[fragment.Column] = Math.Max(heightsByColumn[fragment.Column], fragment.Y + fragment.Height);
+            AddColumnBreak(offsets, candidates, fragment.Top);
+            AddColumnBreak(offsets, candidates, fragment.Bottom);
+            heightsByColumn[fragment.Column] = Math.Max(heightsByColumn[fragment.Column], fragment.Bottom);
             foreach (double childOffset in fragment.Block.BreakOffsets) {
-                if (childOffset < fragment.Start - 0.0001D || childOffset > fragment.End + 0.0001D) continue;
+                if (!fragment.CanBreakAt(childOffset)) continue;
                 AddColumnBreak(offsets, candidates, fragment.Y + childOffset - fragment.Start);
             }
         }
@@ -729,7 +774,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             PaintColumnCount = Math.Max(columnCount, PaintFragments.Select(fragment => fragment.Column + 1)
                 .DefaultIfEmpty(1).Max());
             PaintExtent = paintFragments == null ? usedHeight : Math.Max(usedHeight,
-                paintFragments.Select(fragment => fragment.Y + fragment.Height).DefaultIfEmpty(0D).Max());
+                paintFragments.Select(fragment => fragment.Bottom).DefaultIfEmpty(0D).Max());
         }
         internal IReadOnlyList<MultiColumnFragment> Fragments { get; }
         internal int ColumnCount { get; }
@@ -771,5 +816,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>Whether cloned boxes repeat their edges around this fragment.</summary>
         internal bool RepeatsEdges { get; }
         internal double Height => Math.Max(0.01D, End - Start);
+        /// <summary>The header and footer that a table repeats in this column, above and below the fragment.</summary>
+        internal ColumnTableRepeats? Repeats { get; init; }
+        internal double Below => Repeats?.Below ?? 0D;
+        internal double Top => Y - (Repeats?.Above ?? 0D);
+        internal double Bottom => Y + Height + Below;
+        /// <summary>Whether a source position is in the fragment, and not between the rows and their repeated header or footer.</summary>
+        internal bool CanBreakAt(double offset) =>
+            offset >= Start + (Repeats?.Header == null ? -0.0001D : 0.0001D) && offset <= End - (Repeats?.Footer == null ? -0.0001D : 0.0001D);
     }
 }

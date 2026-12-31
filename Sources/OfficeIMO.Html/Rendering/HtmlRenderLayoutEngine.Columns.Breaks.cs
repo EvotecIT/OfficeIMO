@@ -93,12 +93,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveNaturalColumnRunHeight(IReadOnlyList<HtmlRenderFlowBlock> children) {
         ColumnFlowBreaks source = ResolveColumnFlowBreaks(children);
         double start = 0D, height = 0D;
+        ColumnForcedBoundary? previous = null;
         foreach (ColumnForcedBoundary boundary in source.Forced) {
             if (!boundary.Column) continue;
-            height = Math.Max(height, boundary.Offset - start);
+            height = Math.Max(height, boundary.Offset - start + ResolveRepeatedTableHeight(source, previous, boundary));
             start = boundary.Offset;
+            previous = boundary;
         }
-        return Math.Max(height, source.Metrics.Height - start);
+        return Math.Max(height, source.Metrics.Height - start + ResolveRepeatedTableHeight(source, previous, null));
     }
 
     /// <summary>Overlapping keeps form one group; touching groups can still split.</summary>
@@ -155,6 +157,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlPageBreakTarget PageBreakBefore { get; }
         internal HtmlPageBreakTarget PageBreakAfter { get; }
         internal HtmlRenderFlowBlock Metrics { get; }
+
+        private HtmlRenderFlowBlock?[]? _repeatedTables;
+        /// <summary>A child whose tables repeat their header or footer, with the groups that can be repeated.</summary>
+        internal HtmlRenderFlowBlock? RepeatedTables(int index, Func<HtmlRenderFlowBlock, HtmlRenderFlowBlock> qualify) {
+            HtmlRenderFlowBlock child = Children[index];
+            if (child.ContinuationGroups.Count == 0 && child.TrailingGroups.Count == 0) return null;
+            return (_repeatedTables ??= new HtmlRenderFlowBlock?[Children.Count])[index] ??= qualify(child);
+        }
         internal IReadOnlyList<HtmlRenderAvoidBreakRange> ColumnKeeps { get; }
         internal IReadOnlyList<ColumnForcedBoundary> Forced { get; }
     }

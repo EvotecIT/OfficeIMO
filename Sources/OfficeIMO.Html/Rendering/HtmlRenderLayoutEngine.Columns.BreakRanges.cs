@@ -20,16 +20,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("column safe break intersection");
             // Source-only anchors do not occupy a vertical content interval.
             if (fragment.End <= fragment.Start) continue;
-            double end = fragment.Y + fragment.End - fragment.Start;
-            var occupied = new[] { new HtmlRenderBreakRange(fragment.Y, end) };
+            double end = fragment.Y + fragment.End - fragment.Start + fragment.Below;
+            var occupied = new[] { new HtmlRenderBreakRange(fragment.Top, end) };
             IEnumerable<HtmlRenderBreakRange> fragmentCuts = SliceColumnSafeBreakRanges(
                 fragment.Block.SafeBreakRanges, fragment.Start, fragment.End)
                 .Select(range => range.Translate(fragment.Y))
                 .Concat(fragment.Block.BreakOffsets
-                    .Where(offset => offset >= fragment.Start && offset <= fragment.End)
+                    .Where(offset => offset >= fragment.Start && offset <= fragment.End && (fragment.Repeats == null || fragment.CanBreakAt(offset)))
                     .Select(offset => new HtmlRenderBreakRange(
                         fragment.Y + offset - fragment.Start, fragment.Y + offset - fragment.Start)))
-                .Concat(new[] { new HtmlRenderBreakRange(fragment.Y, fragment.Y), new HtmlRenderBreakRange(end, end) });
+                .Concat(new[] { new HtmlRenderBreakRange(fragment.Top, fragment.Top), new HtmlRenderBreakRange(end, end) });
             candidates = HtmlRenderBreakRange.Intersect(candidates,
                 HtmlRenderBreakRange.Exclude(domain, occupied).Concat(fragmentCuts));
             if (candidates.Count == 0) break;

@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ColumnFragmentExtent(MultiColumnFragment fragment) =>
         fragment.Start <= 0.0001D && fragment.End >= fragment.Block.Height - 0.0001D
-            ? ResolveColumnInFlowExtent(fragment.Block) : fragment.Height;
+            ? ResolveColumnInFlowExtent(fragment.Block) : fragment.Height + fragment.Below;
 
     /// <summary>Checks the shared source and ancestor assumptions for outer page flow.</summary>
     private bool CanUseOuterColumnPageFlow(IElement element, HtmlRenderBoxStyle style, bool reportsMovingAlignment = true) {

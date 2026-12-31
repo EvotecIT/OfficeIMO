@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             ChargeLayoutOperations(selectedNodeCount, "column overflow selected materialization");
                             painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
                                 item.Column, item.Y, carriesSourceFlow: ownsMetrics,
-                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges));
+                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = item.Repeats });
                         }
                         ownsMetrics = false;
                     }
@@ -86,7 +86,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column overflow parallel cut");
             if (!fragment.CarriesSourceFlow) continue;
-            if (offset <= fragment.Y + 0.0001D || offset >= fragment.Y + fragment.Height - 0.0001D) continue;
+            if (offset <= fragment.Top + 0.0001D || offset >= fragment.Bottom - 0.0001D) continue;
+            if (!fragment.CanBreakAt(fragment.Start + offset - fragment.Y)) return false;
             double sourceOffset = fragment.Start + offset - fragment.Y;
             ChargeLayoutOperations((long)fragment.Block.BreakOffsets.Count + fragment.Block.SafeBreakRanges.Count,
                 "column overflow source cut constraints");
