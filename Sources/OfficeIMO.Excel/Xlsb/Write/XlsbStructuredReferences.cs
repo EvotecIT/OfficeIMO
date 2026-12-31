@@ -77,6 +77,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// </summary>
         internal static bool TryEncodeLinked(string selector, string table, ushort workbook, out byte[] token, out byte[] extra, out string? reason) {
             token = extra = Array.Empty<byte>();
+            // Files store the row of the formula as #This Row, so [@Amount] is a column whose name starts with @.
+            if (selector.Length > 3 && selector.StartsWith("[@", StringComparison.Ordinal) && selector[2] != '[') selector = "[['" + selector.Substring(1) + "]";
             if (!TryReadSelector(selector, table, out byte rowType, out List<string> columns, out reason)) return false;
             if (table.Length > 255 || columns.Any(static column => column.Length is 0 or > 255)) {
                 reason = $"Structured reference '{table}{selector}' has a name that is empty or too long.";

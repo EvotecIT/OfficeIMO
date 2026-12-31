@@ -447,14 +447,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Parses the arguments of a lambda that is called where it is written, as in LAMBDA(x,x+1)(5). The call takes the lambda
         /// itself as its first parameter, where other calls have the name of the function.
         /// </summary>
-        private bool TryParseLambdaCall(bool isLambda) {
+        private bool TryParseLambdaCall(bool isLambda, bool called = false) {
             int end = _position;
             SkipWhitespace();
             if (Current != '(') {
                 _position = end;
                 return true;
             }
-            if (!isLambda) return Unsupported();
+            if (!isLambda) {
+                if (called || _position == end) return Unsupported();
+                // After a space, it is an intersection, as in XLOOKUP(1,A1:A9,B1:B9) (B1:B9).
+                _position = end;
+                return true;
+            }
             _position++;
             var arguments = new List<int>();
             if (!TryParseArguments(arguments)) return false;
@@ -462,7 +467,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _tokens.Add(0x42); // PtgFuncVar
             _tokens.Add((byte)(arguments.Count + 1));
             AddUInt16(_tokens, UserDefinedFunction);
-            return TryParseLambdaCall(isLambda: false);
+            return TryParseLambdaCall(isLambda: false, called: true);
         }
 
         /// <summary>

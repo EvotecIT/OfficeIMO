@@ -43,16 +43,18 @@ public sealed class ExcelXlsbFormulaReferenceTests {
     [InlineData("SUM(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)(A1:A9))", " 25 22 SUM", 45)]
     [InlineData("SUM(_xlfn.IFS(TRUE,A1:A9))", " 25 22 SUM", 45)]
     [InlineData("SUM(_xlfn.SWITCH(1,1,A1:A9))", " 25 22 SUM", 45)]
+    [InlineData("SUM(_xlfn.STOCKHISTORY(\"MSFT\",45000))", " 17 1E 62 SUM", null)]
     [InlineData("SUM(_xlfn.IFNA(A1:A9,0))", " 65 1E 62 SUM", 45)]
-    public void Arrays_given_to_a_function_stay_whole(string formula, string tokens, double value) {
+    public void Arrays_given_to_a_function_stay_whole(string formula, string tokens, int? value) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet data = document.AddSheet("Data");
         for (int row = 1; row <= 9; row++) data.Cell(row, 1).Value((double)row);
+        data.Cell(1, 5).Value(0D);
         // Excel stores IFNA of a range as an array formula, and the others as ordinary ones.
         if (formula.Contains("IFNA")) data.SetDynamicArrayFormula("E1", formula);
         else data.Cell(1, 5).Formula(formula);
         document.Calculate();
-        Assert.Equal(value, data.Cell(1, 5).GetValue<double>());
+        if (value != null) Assert.Equal(value.Value, data.Cell(1, 5).GetValue<double>());
 
         Assert.EndsWith(tokens, Assert.Single(Tokens(Save(document), "sheet1", exact: true)));
     }
@@ -83,7 +85,9 @@ public sealed class ExcelXlsbFormulaReferenceTests {
     [InlineData("SUM([1]!Sales[Amount])")]
     [InlineData("SUM([1]!Sales[[#Headers],[Net price]:[Tax '#]])")]
     [InlineData("ROWS([1]!Sales[#All])")]
-    public void Names_and_tables_elsewhere_survive_both_formats(string formula) {
+    [InlineData("SUM([1]!Sales[@Amount])", "SUM([1]!Sales[['@Amount]])")] // a column named @Amount
+    [InlineData("SUM(_xlfn.XLOOKUP(1,C1:C9,D1:D9) (D1:D9))")] // an intersection
+    public void Names_and_tables_elsewhere_survive_both_formats(string formula, string? stored = null) {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet data = created.AddSheet("Data"), report = created.AddSheet("Report");
         report.Cell(1, 1).Value(3D);
@@ -97,9 +101,10 @@ public sealed class ExcelXlsbFormulaReferenceTests {
         // Editing the workbook writes the formula again.
         binary["Data"].Cell(3, 1).Formula(formula + "+1");
         using ExcelDocument edited = Load(Save(binary));
-        string stored = PackageEntries.ReadText(edited.ToBytes(ExcelFileFormat.Xlsx), "xl/worksheets/sheet1.xml");
-        string[] formulas = Regex.Matches(stored, "<(?:x:)?f[^>]*>(.*?)</(?:x:)?f>").Cast<Match>().Select(static match => match.Groups[1].Value).ToArray();
-        Assert.Equal(new[] { formula, "[1]List!A1", formula + "+1" }, formulas);
+        string sheet = PackageEntries.ReadText(edited.ToBytes(ExcelFileFormat.Xlsx), "xl/worksheets/sheet1.xml");
+        string[] formulas = Regex.Matches(sheet, "<(?:x:)?f[^>]*>(.*?)</(?:x:)?f>").Cast<Match>().Select(static match => match.Groups[1].Value).ToArray();
+        stored ??= formula;
+        Assert.Equal(new[] { stored, "[1]List!A1", stored + "+1" }, formulas);
     }
 
     private static string[] Formulas(ExcelDocument document) =>

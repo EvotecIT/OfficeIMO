@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "XLSB workbooks keep whole arrays in formulas such as SUM(UNIQUE(A1:A9)), where a function that gives several values, such as FILTER, SORT, SEQUENCE, TAKE, VSTACK, XLOOKUP, IFS, SWITCH, LET or a LAMBDA, is an argument of another function. Workbooks saved by 4.1.0 stored the inner result as a single value, so Excel could use only its first item when it calculated the formula again. Save those workbooks again from their source to correct them. SUM(IFS(...)) and SUM(SWITCH(...)) with a range as the result are also calculated instead of giving #VALUE!."
+  "description": "Formulas such as SUM(UNIQUE(A1:A9)) in XLSB workbooks keep the whole array that FILTER, SORT, SEQUENCE, TAKE, VSTACK, XLOOKUP, IFS, SWITCH, LET, a LAMBDA and similar functions give to another function, and SUM(IFS(...)) and SUM(SWITCH(...)) with a range as the result are calculated instead of giving #VALUE!. Workbooks saved by 4.1.0 can hold only the first item of such an array once Excel calculates them again, so save them again from their source."
 }
