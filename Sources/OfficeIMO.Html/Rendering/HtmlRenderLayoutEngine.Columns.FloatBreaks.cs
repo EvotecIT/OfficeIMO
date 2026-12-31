@@ -13,6 +13,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // The top of each of these floats below the top of the column content.
     private readonly Dictionary<IElement, double> _columnFloatOffsets = new();
     private readonly HashSet<IElement> _undividedColumnFloats = new();
+    private readonly Dictionary<IElement, DividedParallelItem> _dividedColumnFloats = new();
 
     /// <summary>The columns from the one that holds the start of a float. A column ends early where the text beside the float does.</summary>
     private sealed record ColumnFloatBands(int Column, double First, double[] Heights, double[] Limits) {
@@ -27,6 +28,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _columnFloatBands.Clear();
         _columnFloatOffsets.Clear();
         _undividedColumnFloats.Clear();
+        _dividedColumnFloats.Clear();
     }
 
     private static bool IsInteriorColumnBreak(HtmlRenderForcedBreak cut) =>
@@ -36,7 +38,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderFlowBlock DivideColumnFloat(IElement element, HtmlRenderBoxStyle style, HtmlRenderFlowBlock block,
         Func<HtmlRenderBoxStyle, PagedFloatBoundary?, HtmlRenderFlowBlock> layout, out IReadOnlyList<HtmlRenderBreakRange>? gaps) {
         gaps = null;
-        if (_undividedColumnFloats.Contains(element) || !block.ForcedBreaks.Any(IsInteriorColumnBreak) || !RegisterColumnFloat(element, style)) return block;
+        // A page break inside belongs to the pages around the columns.
+        if (_undividedColumnFloats.Contains(element) || !block.ForcedBreaks.Any(IsInteriorColumnBreak)
+            || block.ForcedBreaks.Any(cut => cut.Edge == HtmlRenderBreakEdge.Interior && cut.Target != HtmlPageBreakTarget.Column)
+            || !RegisterColumnFloat(element, style)) return block;
         double[] cuts = block.ForcedBreaks.Where(IsInteriorColumnBreak).Select(cut => cut.Offset).Distinct().OrderBy(offset => offset).ToArray();
         _columnFloatParts[element] = cuts.Append(block.Height).Zip(cuts.Prepend(0D), (end, start) => Math.Max(0D, end - start)).ToArray();
         if (!_columnFloatBands.TryGetValue(element, out ColumnFloatBands? bands)) {
@@ -52,6 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         });
         if (DivideParallelItem(new ParallelItem(source, unbroken, PageParallelItem(unbroken), 0, 1, 0D, Layout), 0D, pages) is not { } divided) return block;
         bands.Used = divided.Pages.Count;
+        _dividedColumnFloats[element] = divided;
         double[] starts = divided.Pages.Skip(1).Select(part => part.Page.Start).ToArray();
         gaps = starts.Select(start => new HtmlRenderBreakRange(divided.Fragments.Where(fragment => fragment.Place < start - 0.0001D)
             .Select(fragment => fragment.Place + fragment.Size).DefaultIfEmpty(0D).Max(), start)).ToArray();
@@ -91,6 +97,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             regions.Remove(element);
         }
         return unplaced.Length > 0;
+    }
+
+    private void ReportColumnFloatLosses(IElement owner) {
+        foreach (IElement region in _nestedColumnRegions[owner])
+            if (_columnFloatBands.ContainsKey(region) && _dividedColumnFloats.TryGetValue(region, out DividedParallelItem? divided)) divided.ReportLosses(this);
     }
 
     /// <summary>The columns that floats with column breaks take beyond the one with the text beside them, and the height that their later parts need.</summary>

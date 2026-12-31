@@ -193,8 +193,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal double Height(int column) {
+            ValidateBand(BandForColumn(column));
+            return PlannedHeight(column);
+        }
+
+        /// <summary>The height of a column that the content may not reach, so that its page does not have to exist.</summary>
+        internal double PlannedHeight(int column) {
             int band = BandForColumn(column);
-            ValidateBand(band);
             double physical = Math.Min(_maximumHeight, band == 0 ? FirstHeight : Nested != null ? NestedHeight(band) : FreshHeight);
             if (band == _balancedBand) physical = Math.Min(physical, _balancedHeight);
             return !Supported ? _sourceHeight : _declaredExtent.HasValue

@@ -20,6 +20,8 @@ public sealed partial class HtmlRenderingTests {
         for (int index = 0; index < 24; index++) Assert.Single(text, item => item.Text.Text == "A" + index);
         int[] pages = text.Where(item => item.Text.Text.StartsWith("A", StringComparison.Ordinal)).Select(item => item.Page).Distinct().ToArray();
         Assert.Equal(firstPage, pages[0]);
+        Assert.True(pages.Length > 2);
+        Assert.All(text, item => Assert.InRange(item.Y, 0D, 190D));
         Assert.Equal(pages, text.Where(item => item.Text.Text == "AH").Select(item => item.Page));
         Assert.Equal(pages[pages.Length - 1] + 1, Assert.Single(text, item => item.Text.Text == "New").Page);
         // The box takes no room in the text around it.
@@ -72,7 +74,62 @@ public sealed partial class HtmlRenderingTests {
         }
     }
 
-    private static IReadOnlyList<(int Page, double Y, HtmlRenderText Text)> RenderFragments(string body) =>
-        HtmlRenderTestDriver.Render(FragmentStyle + body, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged }).Pages
+    /// <summary>A page break in a float with column breaks still starts a page.</summary>
+    [Fact]
+    public void HtmlColumnFloats_FollowTheirPageBreaks() {
+        var text = RenderFragments("<div style='columns:2;column-gap:0'><div style='float:left;width:80px'><p>A0</p><p style='break-before:column'>B0</p>"
+            + "<p style='break-before:page'>C0</p></div><p>T0</p></div>");
+
+        Assert.Equal(0, Assert.Single(text, item => item.Text.Text == "A0").Page);
+        Assert.Equal(1, Assert.Single(text, item => item.Text.Text == "C0").Page);
+    }
+
+    /// <summary>Content that ends in the last column of the last allowed page needs no page after it.</summary>
+    [Theory]
+    [InlineData("<div style='float:left;width:80px'><p>A0</p><p style='break-before:column'>B0</p></div><p>T0</p>")]
+    [InlineData("<div style='display:flex'><div style='flex:1'>{table}</div><div style='flex:1'><p>B0</p></div></div>")]
+    public void HtmlColumns_EndOnTheLastAllowedPage(string content) {
+        var text = RenderFragments("<div style='columns:2;column-gap:0;column-fill:auto'>" + content.Replace("{table}", ParallelRegionTable("A", 14)) + "</div>", 1);
+
+        Assert.True(Assert.Single(text, item => item.Text.Text is "A13" or "B0" && item.Text.X >= 200D).Page == 0);
+    }
+
+    /// <summary>The place of a box counts against the real heights of the pages.</summary>
+    [Fact]
+    public void HtmlPositionedBoxes_ReachTheLastAllowedPageBelowAShortFirstPage() {
+        var text = RenderFragments("<style>@page{size:400px 300px;margin:0}@page:first{size:400px 100px}</style><p>Intro</p>"
+            + "<div style='break-before:page;position:relative'><p>Second</p><div style='position:absolute;top:150px'>Box</div></div>", 2);
+
+        var box = Assert.Single(text, item => item.Text.Text == "Box");
+        Assert.Equal(1, box.Page);
+        Assert.Equal(150D + Assert.Single(text, item => item.Text.Text == "Second").Y, box.Y, 1);
+    }
+
+    /// <summary>A running string changes on the page that shows the heading in the box.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("position:relative")]
+    public void HtmlPositionedBoxes_SetRunningStringsOnTheirOwnPages(string container) {
+        var text = RenderFragments("<style>@page{size:400px 200px;margin:30px 0 0;@top-left{content:'Now ' string(chapter,last)}}h2{string-set:chapter content();margin:0;font:inherit}</style>"
+            + "<div style='" + container + "'><p>Intro</p><div style='position:absolute;top:40px'><h2>One</h2><h2 style='break-before:page'>Two</h2></div></div>");
+
+        Assert.Equal(1, Assert.Single(text, item => item.Text.Text == "Two").Page);
+        Assert.Equal(new[] { "Now One", "Now Two" }, text.Where(item => item.Text.Text.StartsWith("Now", StringComparison.Ordinal)).OrderBy(item => item.Page).Select(item => item.Text.Text));
+    }
+
+    /// <summary>A cell that hides its overflow also clips the boxes that take their place from it.</summary>
+    [Fact]
+    public void HtmlTableCells_ClipTheirPositionedBoxes() {
+        HtmlRenderDocument document = HtmlRenderTestDriver.Render(FragmentStyle + "<table><tr><td style='position:relative;overflow:hidden;height:40px;width:100px'>Cell"
+            + "<div style='position:absolute;top:60px'>Low</div></td></tr></table>", new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        HtmlRenderClipGroup clip = Assert.Single(EnumerateRenderVisuals(document.Pages[0].Scene).OfType<HtmlRenderClipGroup>(),
+            group => EnumerateRenderVisuals(group.Visuals).OfType<HtmlRenderText>().Any(text => text.Text == "Low"));
+        Assert.Equal(40D, clip.ClipHeight, 1);
+    }
+
+    private static IReadOnlyList<(int Page, double Y, HtmlRenderText Text)> RenderFragments(string body, int? maxPages = null) =>
+        HtmlRenderTestDriver.Render(FragmentStyle + body, maxPages is { } limit ? new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPages = limit }
+            : new HtmlRenderOptions { Mode = HtmlRenderMode.Paged }).Pages
             .SelectMany((page, index) => EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().Select(text => (index, text.Y, text))).ToArray();
 }

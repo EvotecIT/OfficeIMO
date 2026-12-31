@@ -97,6 +97,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly Dictionary<HtmlRenderVisual, bool> _holdsAnchors = new();
         private readonly HashSet<HtmlRenderVisual> _ownedText = new();
         private List<(int Page, HtmlRenderClipGroup Clip)>? _clips;
+        private readonly HashSet<string> _assignedAnchors = new(StringComparer.Ordinal);
+        private bool _assignsRunningStrings;
         private int _materialized;
 
         internal PositionedPagePlacement(HtmlRenderLayoutEngine engine, List<HtmlRenderPage> pages, IReadOnlyList<HtmlRenderFlowBlock> blocks) {
@@ -129,10 +131,38 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _engine.ChargeLayoutOperation("positioned box pages");
                 _engine.SetActivePageGeometry(window.Geometry);
                 _engine.ValidateSurface(window.Geometry.Width, window.Geometry.Height);
+                Assignments(_pages.Count);
                 _engine.CommitPage(_pages, _engine.CreatePageVisuals(window.Geometry.Width, window.Geometry.Height, window.Geometry), window.Geometry, window.Name);
+                // The boxes have assigned the running strings of this page already.
+                _engine._pageRunningStringAssignments.RemoveAt(_engine._pageRunningStringAssignments.Count - 1);
                 _scenes[_pages.Count - 1].InsertRange(0, _pages[_pages.Count - 1].Scene);
             }
             for (int page = 0; page < _pages.Count; page++) _pages[page] = _pages[page].WithScene(_scenes[page]);
+            if (_assignsRunningStrings) AssignRunningStrings();
+        }
+
+        /// <summary>Gives every page the running strings again, with those of the boxes that it shows.</summary>
+        private void AssignRunningStrings() {
+            Dictionary<string, string> values = _engine._runningStringValues;
+            values.Clear();
+            for (int page = 0; page < _pages.Count; page++) {
+                var context = new HtmlCssRunningStringPageContext(values);
+                foreach (HtmlCssRunningStringAssignment assignment in Assignments(page).OrderBy(item => item.OrderOffset)) {
+                    _engine.ChargeLayoutOperation("positioned box running strings");
+                    context.Assign(assignment, values);
+                }
+                _pages[page] = _pages[page].WithRunningStrings(context);
+            }
+        }
+
+        private List<HtmlCssRunningStringAssignment> Assignments(int page) {
+            while (_engine._pageRunningStringAssignments.Count <= page) _engine._pageRunningStringAssignments.Add(new());
+            return _engine._pageRunningStringAssignments[page];
+        }
+
+        private void Assign(int page, HtmlCssRunningStringAssignment assignment, double y) {
+            _assignsRunningStrings = true;
+            Assignments(page).Add(assignment.Translate(y));
         }
 
         private List<HtmlRenderVisual> Scene(int page) {
@@ -251,14 +281,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (anchor.IsRoot && IsWhollyBeforePagedArea(layer)) return result;
             double start = !KeepsStaticTop(request) ? origin + layer.Y : anchor.IsRoot ? RootFlowPosition(layer.Y) : origin;
             double x = marker.X + layer.X;
-            if (start >= Window(0).Height * _engine._options.MaxPages) {
+            if (IsBelowLastPage(start)) {
                 _engine._diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PositioningModeUnsupported,
                     "A positioned box lies below the last page that the page limit allows and was left out.",
                     OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(request.Element), "maxPages=" + _engine._options.MaxPages);
                 return result;
             }
             int page = Find(start);
-            foreach ((int index, IReadOnlyList<HtmlRenderVisual> visuals, double y) in Divide(request, layer, anchor.Width, height, start, page, x)) {
+            // A header that repeats on every page assigns its running strings once.
+            bool assigns = _assignedAnchors.Add(anchor.Key);
+            foreach ((int index, IReadOnlyList<HtmlRenderVisual> visuals, double y) in Divide(request, layer, anchor.Width, height, start, page, x, assigns)) {
                 double left = x + Window(index).Geometry.Margins.Left - Window(markerPage).Geometry.Margins.Left;
                 var placed = new List<HtmlRenderVisual>(visuals.Count);
                 foreach (HtmlRenderVisual visual in visuals) {
@@ -282,7 +314,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         private IEnumerable<(int Page, IReadOnlyList<HtmlRenderVisual> Visuals, double Y)> Divide(PositionedElementRequest request, PositionedLayer layer,
-            double width, double height, double start, int page, double x) {
+            double width, double height, double start, int page, double x, bool assigns) {
             PageWindow window = Window(page);
             double y = window.Top + start - window.Start;
             var source = new FlexItem(request.Element, layer.Style, 0);
@@ -292,7 +324,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderFlowBlock paged = _engine.PageParallelItem(block);
             // A box that is moved out of the page to the left stays hidden and needs no pages.
             if (paged.Height <= window.End - start + Epsilon && !HasInteriorPageBreak(paged)
-                || x + Math.Max(block.Width, MaximumScrollRight(block.Visuals)) <= 0D) return new[] { (page, block.Visuals, y) };
+                || x + Math.Max(block.Width, MaximumScrollRight(block.Visuals)) <= 0D) {
+                if (assigns) foreach (HtmlCssRunningStringAssignment assignment in block.RunningStringAssignments) Assign(page, assignment, y);
+                return new[] { (page, block.Visuals, y) };
+            }
             var pages = new ParallelPages(_engine, new ParallelRegionContext(window.End - start, page + 1, window.Geometry, window.Name, CanMove: false) {
                 PageNames = number => Window(number - 1).Name
             });
@@ -303,12 +338,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double offset = 0D;
                 for (int index = page; offset < paged.Height - Epsilon; index++) {
                     double end = Math.Max(offset, Window(index).End - start);
-                    slices.Add((index, _engine.SliceBlockVisuals(paged, offset, end), Window(index).Top + Math.Max(start + offset, Window(index).Start) - Window(index).Start));
+                    double top = Window(index).Top + Math.Max(start + offset, Window(index).Start) - Window(index).Start;
+                    slices.Add((index, _engine.SliceBlockVisuals(paged, offset, end), top));
+                    if (assigns) foreach (HtmlCssRunningStringAssignment assignment in paged.RunningStringAssignments)
+                        if ((assignment.Offset >= offset - Epsilon || offset <= 0D) && (assignment.Offset < end - Epsilon || end >= paged.Height - Epsilon)) Assign(index, assignment, top - offset);
                     offset = end;
                 }
                 return slices;
             }
             divided.ReportLosses(_engine);
+            if (assigns) foreach (HtmlCssRunningStringAssignment assignment in divided.Block.RunningStringAssignments) {
+                ParallelPage holder = divided.Pages.LastOrDefault(part => part.Page.Start <= assignment.Offset + Epsilon).Page ?? divided.Pages[0].Page;
+                Assign(holder.Number - 1, assignment, Window(holder.Number - 1).Top - holder.Start);
+            }
             return divided.Pages.Select((part, index) => {
                 int end = index + 1 < divided.Pages.Count ? divided.Pages[index + 1].First : divided.Block.Visuals.Count;
                 return (part.Page.Number - 1, (IReadOnlyList<HtmlRenderVisual>)divided.Block.Visuals.Skip(part.First).Take(end - part.First).ToArray(),
@@ -339,6 +381,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private double Flow(int page, double y) => Window(page).Start + y - Window(page).Top;
 
         private double OffsetY(int page, int target) => Window(page).Start - Window(target).Start + Window(target).Top - Window(page).Top;
+
+        private bool IsBelowLastPage(double position) {
+            for (int page = 0; page < _engine._options.MaxPages; page++) if (Window(page).End > position + Epsilon) return false;
+            return true;
+        }
 
         private int Find(double position) {
             int page = 0;

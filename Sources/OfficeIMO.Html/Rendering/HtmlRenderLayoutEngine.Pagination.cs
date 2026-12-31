@@ -5,6 +5,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _runningStringValues.Clear();
         _rootFlowFragments.Clear();
         _currentPageRunningStringAssignments.Clear();
+        _pageRunningStringAssignments.Clear();
         _currentRunningStringPage = new HtmlCssRunningStringPageContext(_runningStringValues);
         string? currentPageName = blocks.Count > 0 ? blocks[0].PageName : null;
         HtmlCssPageGeometry pageGeometry = _pageRules.ResolveGeometry(1, currentPageName, _options);

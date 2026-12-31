@@ -227,7 +227,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock laidOut = Layout();
         HtmlRenderFlowBlock block = Prepare(laidOut);
         // Pages can divide the empty end of an item anywhere.
-        bool endsAnywhere = !block.AvoidBreakInside && block.ForcedBreaks.Count == 0 && block.ContinuationGroups.Count == 0 && block.TrailingGroups.Count == 0;
+        bool endsAnywhere = EndsAnywhere(block);
         double contentEnd = endsAnywhere ? ParallelContentEnd(block) : double.PositiveInfinity;
         if (natural != null) {
             HtmlRenderFlowBlock known = natural.Source!;
@@ -260,6 +260,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 relaid = Prepare(relaid);
                 CarryConsumedForcedBreaks(block, relaid, offset, consumedBoundaries);
                 block = relaid;
+                // The rows inside can take more room than before.
+                endsAnywhere = EndsAnywhere(block);
+                contentEnd = endsAnywhere ? ParallelContentEnd(block) : double.PositiveInfinity;
                 continue;
             }
             // Below its content a taller item is empty, so it can fill any space.
@@ -321,6 +324,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return new DividedParallelItem(start, height, ParallelItemBlock(block, visuals, height, height, assignments)) {
             Source = block, SourceContentEnd = ParallelContentEnd(block), SourceBreaks = sourceBreaks, Losses = losses, Fragments = fragments, FlowHeight = laidOut.Height, Pages = parts
         };
+
+        static bool EndsAnywhere(HtmlRenderFlowBlock source) => !source.AvoidBreakInside && source.ForcedBreaks.Count == 0
+            && source.ContinuationGroups.Count == 0 && source.TrailingGroups.Count == 0;
 
         // An item can contain floats or text beside its table, which its footer must not skip.
         HtmlRenderFlowBlock Prepare(HtmlRenderFlowBlock source) => QualifySharedTableRepetition(PageParallelItem(source));

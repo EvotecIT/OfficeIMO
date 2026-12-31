@@ -91,6 +91,9 @@ public sealed partial class HtmlRenderPage {
     internal HtmlRenderPage WithScene(IEnumerable<HtmlRenderVisual> scene) =>
         new(PageNumber, Width, Height, scene, PageName, _fonts, _runningStrings, Margins, PrintProduction);
 
+    internal HtmlRenderPage WithRunningStrings(HtmlCssRunningStringPageContext runningStrings) =>
+        new(PageNumber, Width, Height, _scene, PageName, _fonts, runningStrings, Margins, PrintProduction);
+
     /// <summary>Creates a dependency-free drawing snapshot for PNG or SVG rendering.</summary>
     public OfficeDrawing CreateDrawing(CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

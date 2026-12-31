@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             height += child.Height;
         }
         MultiColumnFragment[] fragments = plan.Fragments.Where(fragment => fragment.End > fragment.Start + 0.0001D).ToArray();
-        double ColumnHeight(int column) => pageBands?.Height(column) ?? targetHeight;
+        double ColumnHeight(int column) => pageBands?.PlannedHeight(column) ?? targetHeight;
         bool changed = false;
         // What stands beside a float decides where its columns end, so the floats follow the other content.
         foreach (IElement region in regions.OrderBy(_columnFloatParts.ContainsKey).ToArray()) {
@@ -199,6 +199,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner), "nested columns");
         // Rows divided for other columns than their own would repeat their headers in the wrong place.
         if (ReleaseUnplacedColumnFloats(owner) | ReleaseColumnRows(owner)) plan = build(layout(), targetHeight);
+        // Without their rows, floats that held these can have registered only now.
+        if (ReleaseUnplacedColumnFloats(owner)) plan = build(layout(), targetHeight);
         return plan;
     }
 }

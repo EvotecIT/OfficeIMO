@@ -216,7 +216,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (IsPlacedByPages(request)) {
             foreach (HtmlRenderVisual anchor in CreatePositionedAnchors(request, layer, requestWidth, requestHeight,
                 originX + requestOriginX, originY + requestOriginY)) visuals.Add(anchor.Translate(0D, 0D, visuals.Count));
-            AssignRunningStrings();
             return;
         }
         // A positioned body uses the root padding edge, not its content
@@ -351,6 +350,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             surfaceHeight,
             contentWidth,
             contentHeight)) {
+            if (IsPlacedByPages(placement.Request)) continue;
             PositionedLayer layer = placement.Request.Resolve(this, placement.Width, placement.Height);
             foreach (HtmlCssRunningStringAssignment assignment in layer.Block.RunningStringAssignments) {
                 target.Add(assignment.Translate(placement.OriginY + layer.Y));

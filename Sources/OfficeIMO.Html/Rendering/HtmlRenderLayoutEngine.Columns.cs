@@ -115,6 +115,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     return BuildPlan();
                 },
                 current => BalanceLastColumnBand(children, current, pageBands!, requestedCount, BuildPlan));
+            ReportColumnFloatLosses(element);
         }
         if (pageBands != null)
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);

@@ -17,9 +17,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style = cell.Style.Clone();
         style.PaddingTop = Math.Max(0D, cell.ContentOffsetY - style.BorderTopWidth);
         _layoutStyles[cell.Element] = style;
-        AppendLocalPositionedVisuals(cell.Element, Math.Max(1D, cell.Width - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, height - style.BorderTopWidth - style.BorderBottomWidth), x + style.BorderLeftWidth, y + style.BorderTopWidth,
-            band, visuals, runningStringAssignments);
+        double width = Math.Max(1D, cell.Width - style.BorderLeftWidth - style.BorderRightWidth);
+        double innerHeight = Math.Max(0.01D, height - style.BorderTopWidth - style.BorderBottomWidth);
+        double left = x + style.BorderLeftWidth, top = y + style.BorderTopWidth;
+        var positioned = new List<HtmlRenderVisual>();
+        AppendLocalPositionedVisuals(cell.Element, width, innerHeight, left, top, band, positioned, runningStringAssignments);
+        if (positioned.Count == 0) return;
+        if (style.OverflowX == "visible" && style.OverflowY == "visible") foreach (HtmlRenderVisual visual in positioned) visuals.Add(visual.Translate(0D, 0D, visuals.Count));
+        else AppendOverflowContent(visuals, positioned, style, cell.Element, left, top, width, innerHeight, propagateViewportOverflow: false);
     }
 
     /// <summary>Lays out cell or caption content through the same inline and block formatting paths.</summary>
