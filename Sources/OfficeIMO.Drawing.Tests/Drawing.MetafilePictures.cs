@@ -118,6 +118,8 @@ public partial class DrawingTests {
     [InlineData("pictures inside the picture", "size limit")]
     [InlineData("picture under a deep clip", "picture inside the picture")]
     [InlineData("mask larger than its bitmaps", "size limit")]
+    [InlineData("open inversions", "size limit")]
+    [InlineData("line ends", "size limit")]
     public void WorkThatASmallMetafileAsksForAgainAndAgainEndsWithAnOmission(string content, string omission) {
         var records = new List<byte[]> { EmfRecord(43, 10, 10, 90, 90) };      // RECTANGLE
         if (content == "stored path") {
@@ -162,6 +164,20 @@ public partial class DrawingTests {
             plus.AddRange(PlusRecord(0x4008, 0x0500, Ints(unchecked((int)0xDBC01002), 2, 3, inner.Length).Concat(inner).ToArray()));
             byte[] draw = PlusRecord(0x401A, 0, Ints(0, 2, Single(0), Single(0), Single(100), Single(100), Single(0), Single(0), Single(100), Single(100)));
             for (int index = 0; index < 50_000; index++) plus.AddRange(draw);
+            records = new List<byte[]> { PlusComment(plus.ToArray()) };
+        } else if (content == "open inversions") {
+            // Shapes that each lie over every inversion before them.
+            byte[] white = EmfRecord(37, unchecked((int)0x80000000)), black = EmfRecord(37, unchecked((int)0x80000004));
+            for (int index = 0; index < 10_000; index++) records.AddRange(new[] { white, PatternInvert(index % 40, 0, 50, 100), black, EmfRecord(43, 0, 0, 100, 100) });
+        } else if (content == "line ends") {
+            // An arrow of 20,000 points at both ends of 3,000 lines.
+            const int Points = 20_000;
+            byte[] shape = Ints(unchecked((int)0xDBC01002), Points, 0x4000).Concat(Enumerable.Range(0, Points).SelectMany(index => Ints((index * 7 & 0xFF) | (index * 13 & 0xFF) << 16)))
+                .Concat(Enumerable.Range(0, Points).Select(index => (byte)(index == 0 ? 0 : index == Points - 1 ? 0x81 : 1))).ToArray();
+            byte[] cap = Ints(unchecked((int)0xDBC01002), 0, 1, 0, 0, 0, 0, 0, Single(10), Single(1), 0, 0, 0, 0, shape.Length).Concat(shape).ToArray();
+            var plus = new List<byte>(PlusRecord(0x4008, 0x0200, Pen(0x1800, Ints(cap.Length).Concat(cap).Concat(Ints(cap.Length)).Concat(cap).ToArray())));
+            byte[] line = PlusRecord(0x400D, 0, 2, Single(10), Single(50), Single(90), Single(50));
+            for (int index = 0; index < 3_000; index++) plus.AddRange(line);
             records = new List<byte[]> { PlusComment(plus.ToArray()) };
         } else {
             for (int index = 0; index < 8; index++) records.Add(OversizedBitmapRecord());
@@ -317,6 +333,103 @@ public partial class DrawingTests {
         Assert.True(complete);
         Assert.Equal(new[] { "#FFFFFF", "#000000" }, XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "path").Select(path => (string?)path.Attribute("fill")?.Value.ToUpperInvariant()));
     }
+
+    [Fact]
+    public void GradientDrawnByInvertingThePageFillsTheShapeBetweenTheTwoPasses() {
+        // Red, green and blue strips in XOR mode, a black ellipse with a black outline, the same strips again.
+        var strips = new List<byte[]>();
+        int[] colors = { 0x0000FF, 0x00FF00, 0xFF0000 };
+        for (int index = 0; index < 3; index++) {
+            strips.Add(EmfRecord(39, index + 1, 0, colors[index], 0));
+            strips.Add(EmfRecord(37, index + 1));
+            strips.Add(EmfRecord(43, index * 30, 0, index * 30 + 30, 100));
+        }
+        byte[] noPen = EmfRecord(37, unchecked((int)0x80000008)), xor = EmfRecord(20, 7), copy = EmfRecord(20, 13);
+        var records = new List<byte[]> { noPen, xor };
+        records.AddRange(strips);
+        records.AddRange(new[] { copy, EmfRecord(37, unchecked((int)0x80000004)), EmfRecord(37, unchecked((int)0x80000007)), EmfRecord(42, 5, 10, 85, 90), noPen, xor });
+        records.AddRange(strips);
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, records), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Red, At(image!, 20, 50));
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), At(image!, 45, 50));
+        Assert.Equal(OfficeColor.Blue, At(image!, 75, 50));
+        Assert.Equal(0, At(image!, 2, 5).A);
+        Assert.Equal(0, At(image!, 45, 4).A);
+    }
+
+    [Theory]
+    [InlineData(0, 128)]
+    [InlineData(0x80, 188)]                                                    // Mixed as light.
+    public void PathGradientRunsFromTheColoursOfItsCornersToItsCentre(int gammaFlag, int middle) {
+        // A white centre at 50, 50; the corners are black, black, blue and blue.
+        int black = unchecked((int)0xFF000000), blue = unchecked((int)0xFF0000FF);
+        byte[] brush = Ints(unchecked((int)0xDBC01002), 3, gammaFlag, 4, -1, Single(50), Single(50), 4, black, black, blue, blue, 4,
+            Single(0), Single(0), Single(100), Single(0), Single(100), Single(100), Single(0), Single(100));
+        byte[] plus = PlusRecord(0x4008, 0x0100, brush).Concat(PlusRecord(0x400A, 0, 0, 1, Single(0), Single(0), Single(100), Single(100))).ToArray();
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        AssertNear(255, 255, 255, At(image!, 50, 50));
+        AssertNear(middle, middle, middle, At(image!, 50, 25));
+        AssertNear(middle, middle, 255, At(image!, 50, 75));
+        Assert.InRange(At(image!, 1, 50).B, 110, 200);                         // Halfway between the black and the blue corner.
+    }
+
+    [Fact]
+    public void LineEndsOfAnEmfPlusPenAreDrawnBesideTheLine() {
+        // A blue pen 10 wide with a round anchor at the start and an arrow at the end.
+        byte[] plus = PlusRecord(0x4008, 0x0200, Pen(0x6, Ints(0x12, 0x14))).Concat(PlusRecord(0x400D, 0, 2, Single(30), Single(50), Single(80), Single(50))).ToArray();
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Blue, At(image!, 50, 50));
+        Assert.Equal(0, At(image!, 50, 58).A);                                 // The line itself reaches 5 to each side,
+        Assert.Equal(OfficeColor.Blue, At(image!, 30, 58));                    // the anchor and the arrow 10.
+        Assert.Equal(OfficeColor.Blue, At(image!, 65, 57));
+        Assert.Equal(0, At(image!, 77, 55).A);
+    }
+
+    [Fact]
+    public void DeviceBitmapTakesItsColoursFromTheTextOrTheSelectedPalette() {
+        byte[] wmf = BuildPlaceableWmf(0, 0, 100, 100, 100, new List<byte[]> {
+            WmfRecord(0x0209, 0x00FF, 0),                                      // SETTEXTCOLOR red
+            WmfRecord(0x0201, 0, 0x00FF),                                      // SETBKCOLOR blue
+            WmfRecord(0x0922, 0x0020, 0x00CC, 0, 0, 50, 100, 0, 0, 0, 2, 1, 2, 0x0101, 0x0040),
+            WmfRecord(0x00F7, 0x0300, 2, 0xFF00, 0, 0xFFFF, 0),                // CREATEPALETTE green, yellow
+            WmfRecord(0x0234, 0),                                              // SELECTPALETTE
+            WmfRecord(0x0B23, 0x0020, 0x00CC, 1, 2, 0, 0, 50, 100, 50, 0, 0, 2, 1, 2, 0x0801, 0x0100)
+        });
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(wmf, null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Red, At(image!, 20, 25));
+        Assert.Equal(OfficeColor.Blue, At(image!, 80, 25));
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), At(image!, 20, 75));
+        Assert.Equal(OfficeColor.FromRgb(255, 255, 0), At(image!, 80, 75));
+    }
+
+    // The pixel at a place given in hundredths of the picture.
+    private static OfficeColor At(OfficeRasterImage image, int x, int y) => image.GetPixel(image.Width * x / 100, image.Height * y / 100);
+
+    private static void AssertNear(int red, int green, int blue, OfficeColor color) {
+        Assert.InRange(color.R, red - 8, red + 8);
+        Assert.InRange(color.G, green - 8, green + 8);
+        Assert.InRange(color.B, blue - 8, blue + 8);
+    }
+
+    // PATBLT with PATINVERT and the selected brush.
+    private static byte[] PatternInvert(int x, int y, int width, int height) =>
+        EmfRecord(76, 0, 0, 0, 0, x, y, width, height, 0x005A0049, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    // A solid blue EMF+ pen, 10 pixels wide, with the optional data its flags name.
+    private static byte[] Pen(int flags, byte[] data) =>
+        Ints(unchecked((int)0xDBC01002), 0, flags, 2, Single(10)).Concat(data).Concat(Ints(unchecked((int)0xDBC01002), 0, unchecked((int)0xFF0000FF))).ToArray();
 
     private static byte[] BlueRectangle(float x, float y, float width, float height) =>
         PlusRecord(0x400A, 0x8000, Ints(unchecked((int)0xFF0000FF), 1, Single(x), Single(y), Single(width), Single(height)));

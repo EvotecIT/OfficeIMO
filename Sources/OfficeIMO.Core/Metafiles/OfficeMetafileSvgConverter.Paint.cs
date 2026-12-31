@@ -38,6 +38,7 @@ internal static partial class OfficeMetafileSvgConverter {
             case 9: return Darken(color);                  // R2_MASKPEN
             case 15: return Lighten(color);                // R2_MERGEPEN
             case 7 when color == 0: return null;           // R2_XORPEN with black
+            case 10 when color == 0xFFFFFF: return null;   // R2_NOTXORPEN with white
             case 6:
             case 7:
             case 10:
@@ -65,11 +66,9 @@ internal static partial class OfficeMetafileSvgConverter {
     private static string? FillAttributes(SvgCanvas canvas, MetafileBrush brush, int mode) {
         string rule = canvas.State.PolyFillMode == 2 ? "nonzero" : "evenodd";
         string paint;
-        // Black drawn between two PATINVERT fills shows the inverted brush, pattern included.
-        if (mode == 13 && !brush.IsTiled && brush.Color == 0 && canvas.InvertBrush is { IsTiled: true } inverted) brush = inverted;
         if (brush.IsTiled) {
             if (mode == 11) return null;
-            paint = " fill=\"" + TiledPaint(canvas, brush) + '"';
+            paint = " fill=\"" + TiledPaint(canvas, brush, mode) + '"';
         } else {
             if (Mix(canvas, brush.Color, mode) is not { } mixed) return null;
             paint = " fill=\"" + Color(mixed.Color) + '"' + OpacityAttribute("fill-opacity", mixed.Opacity);
@@ -124,28 +123,44 @@ internal static partial class OfficeMetafileSvgConverter {
         }
         if (canvas.Muted) return;
 
-        canvas.PlaceShape(data);
-        string? strokes = stroke ? StrokeAttributes(canvas) : null;
+        MetafileBrush brush = canvas.State.Brush;
+        if (fill && !brush.IsNull) fill = !FillInverted(canvas, data, brush);
+        bool stroked = stroke && !canvas.State.Pen.IsNull && canvas.State.ForegroundMix != 11;
+        List<InvertedLayer>? parts = stroked ? canvas.PlaceStroke(data) : null;
+        string? strokes = stroked ? StrokeAttributes(canvas) : null;
         if (!fill && strokes != null) {
             canvas.AddStroke(data, " fill=\"none\"" + strokes, line);
+            if (parts != null) canvas.StrokeInParts(data, parts);
             return;
         }
-        MetafileBrush brush = canvas.State.Brush;
         string? fills = fill && !brush.IsNull ? FillAttributes(canvas, brush, canvas.State.ForegroundMix) : null;
         if (fills == null && strokes == null) return;
         canvas.AddElement("<path d=\"" + data + "\"" + (fills ?? " fill=\"none\"") + (strokes ?? " stroke=\"none\"") + "/>");
     }
 
+    /// <summary>Fills a shape that inverts the page or lies where the page is inverted.</summary>
+    private static bool FillInverted(SvgCanvas canvas, string data, MetafileBrush brush) {
+        int mode = canvas.State.ForegroundMix;
+        if (!IsInverting(mode)) return canvas.TryFillInverted(data, canvas.State.PolyFillMode != 2, brush, mode);
+        // XOR with black leaves the page as it is.
+        if (!brush.IsTiled && InvertingColor(brush.Color, mode) == 0) return true;
+        if (brush.IsTiled && mode == 10) {
+            canvas.Omit("inverting raster mode");
+            return true;
+        }
+        canvas.Invert("inverting raster mode", data, brush.IsTiled && mode == 7 ? ResolveBrush(canvas, brush) : new MetafileBrush { Color = InvertingColor(brush.Color, mode) });
+        return true;
+    }
+
     private static void FillPath(SvgCanvas canvas, string data, MetafileBrush brush) {
-        if (brush.IsNull || canvas.Muted) return;
-        canvas.PlaceShape(data);
+        if (brush.IsNull || canvas.Muted || data.Length == 0 || FillInverted(canvas, data, brush)) return;
         if (FillAttributes(canvas, brush, canvas.State.ForegroundMix) is { } fill)
             canvas.AddElement("<path d=\"" + data + "\"" + fill + " stroke=\"none\"/>");
     }
 
     private static void FillRectangle(SvgCanvas canvas, string pathData, int color) {
-        canvas.PlaceShape(pathData);
-        canvas.AddElement("<path d=\"" + pathData + "\" fill=\"" + Color(canvas.Paint(color)) + "\" stroke=\"none\"/>");
+        if (!canvas.TryFillInverted(pathData, evenOdd: true, new MetafileBrush { Color = color }, 13))
+            canvas.AddElement("<path d=\"" + pathData + "\" fill=\"" + Color(color) + "\" stroke=\"none\"/>");
     }
 
     /// <summary>Fills a rectangle with a raster operation that uses the brush and the page but no source bitmap.</summary>
@@ -160,13 +175,15 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x00AA0029: break;                        // DSTCOPY leaves the page as it is.
             case 0x00A000C9: Fill(brush, 9); break;        // Brush AND page
             case 0x00FA0089: Fill(brush, 15); break;       // Brush OR page
-            case PatternInvert when canvas.TryInvert(ResolveBrush(canvas, brush), path): break;
+            case PatternInvert:
+                if (!brush.IsNull) canvas.Invert("PATINVERT", path, ResolveBrush(canvas, brush));
+                break;
+            case 0x00550009: canvas.Invert("DSTINVERT", path, new MetafileBrush { Color = 0xFFFFFF }); break;
             default: canvas.Omit(OperationName(operation)); break;
         }
 
         void Fill(MetafileBrush with, int mode) {
-            if (with.IsNull || canvas.Muted) return;
-            canvas.PlaceShape(path);
+            if (with.IsNull || canvas.TryFillInverted(path, evenOdd: true, with, mode)) return;
             if (FillAttributes(canvas, with, mode) is { } fill) canvas.AddElement("<path d=\"" + path + "\"" + fill + " stroke=\"none\"/>");
         }
     }
@@ -190,7 +207,7 @@ internal static partial class OfficeMetafileSvgConverter {
         };
     }
 
-    private static MetafileBrush ReadPatternBrush(SvgCanvas canvas, byte[] data, int info, int infoSize, int bits, int bitsSize, int end, bool deviceColors) {
+    private static MetafileBrush ReadPatternBrush(SvgCanvas canvas, byte[] data, int info, int infoSize, int bits, int bitsSize, int end, bool deviceColors, int usage = 0) {
         var gray = new MetafileBrush { Color = 0x808080 };
         if (infoSize < 40 || bitsSize <= 0 || info < 0 || bits < 0 || info > end - infoSize || bits > end - bitsSize) return gray;
         int width = ReadInt32(data, info + 4), height = ReadInt32(data, info + 8), depth = ReadUInt16(data, info + 14);
@@ -207,7 +224,7 @@ internal static partial class OfficeMetafileSvgConverter {
             }
             return new MetafileBrush { Pattern = new MetafilePattern(width, height, pixels, deviceColors: true) };
         }
-        if (deviceColors || DecodeBitmap(canvas, new BitmapSource(data, info, infoSize, bits, bitsSize)) is not { } raster) return gray;
+        if (deviceColors && usage == 0 || DecodeBitmap(canvas, ResolvePalette(canvas, new BitmapSource(data, info, infoSize, bits, bitsSize), usage)) is not { } raster) return gray;
         for (int index = 0; index < pixels.Length; index++) {
             OfficeColor color = raster.GetPixel(index % width, index / width);
             pixels[index] = color.R | color.G << 8 | color.B << 16;
@@ -234,12 +251,12 @@ internal static partial class OfficeMetafileSvgConverter {
         return Channel(0) | Channel(8) | Channel(16);
     }
 
-    private static string TiledPaint(SvgCanvas canvas, MetafileBrush brush) {
+    private static string TiledPaint(SvgCanvas canvas, MetafileBrush brush, int mode) {
         MetafilePattern? pattern = brush.Pattern;
         int columns = pattern?.Width ?? 8, rows = pattern?.Height ?? 8;
         MetafilePattern? resolved = pattern == null ? null : ResolveBrush(canvas, brush).Pattern;
         if (pattern != null && (resolved == null || pattern.Pixels.All(pixel => pixel == pattern.Pixels[0])) || !canvas.TryChargePattern())
-            return Color(AverageColor(canvas, brush));
+            return Shade(AverageColor(canvas, brush)) is { Opacity: >= 1D } plain ? Color(plain.Color) : AddTile(1D, 1D, Cell(0, 0, 1D, 1D, AverageColor(canvas, brush)));
         // Pattern pixels follow the device grid; a large page takes larger ones so the tiles stay countable.
         double pixel = Math.Max(canvas.Hairline, Math.Sqrt(canvas.ViewWidth * canvas.ViewHeight / (6000D * columns * rows)));
         double width = columns * pixel, height = rows * pixel;
@@ -247,9 +264,12 @@ internal static partial class OfficeMetafileSvgConverter {
         if (pattern != null) {
             int[] pixels = resolved!.Pixels;
             int background = pixels.GroupBy(value => value).OrderByDescending(group => group.Count()).First().Key;
-            tile.Append("<rect width=\"").Append(Number(width)).Append("\" height=\"").Append(Number(height)).Append("\" fill=\"").Append(Color(background)).Append("\"/>");
-            foreach (IGrouping<int, int> color in Enumerable.Range(0, pixels.Length).Where(index => pixels[index] != background).GroupBy(index => pixels[index])) {
-                tile.Append("<path fill=\"").Append(Color(color.Key)).Append("\" d=\"");
+            // Under AND and OR the colours of the tile let the page through, so none may lie over another.
+            bool layered = Shade(background) is null or { Opacity: >= 1D };
+            if (layered) tile.Append(Cell(0, 0, width, height, background));
+            foreach (IGrouping<int, int> color in Enumerable.Range(0, pixels.Length).Where(index => !layered || pixels[index] != background).GroupBy(index => pixels[index])) {
+                if (Shade(color.Key) is not { } shade) continue;
+                tile.Append("<path fill=\"").Append(Color(shade.Color)).Append('"').Append(OpacityAttribute("fill-opacity", shade.Opacity)).Append(" d=\"");
                 foreach (int index in color) {
                     double left = index % columns * pixel, top = index / columns * pixel;
                     tile.Append(RectanglePath(left, top, left + pixel, top + pixel));
@@ -257,11 +277,18 @@ internal static partial class OfficeMetafileSvgConverter {
                 tile.Append("\"/>");
             }
         } else {
-            if (canvas.State.BackgroundMode == 2)
-                tile.Append("<rect width=\"").Append(Number(width)).Append("\" height=\"").Append(Number(height)).Append("\" fill=\"").Append(Color(canvas.State.BackgroundColor)).Append("\"/>");
-            tile.Append(HatchLines(brush.Hatch, width, pixel, Color(canvas.Paint(brush.Color)), string.Empty));
+            if (canvas.State.BackgroundMode == 2) tile.Append(Cell(0, 0, width, height, canvas.State.BackgroundColor));
+            if (Shade(brush.Color) is { } line) tile.Append(HatchLines(brush.Hatch, width, pixel, Color(line.Color), OpacityAttribute("stroke-opacity", line.Opacity)));
         }
-        return "url(#" + AddPattern(canvas, width, height, tile.ToString()) + ")";
+        return AddTile(width, height, tile.ToString());
+
+        (int Color, double Opacity)? Shade(int color) => mode == 9 ? Darken(color) : mode == 15 ? Lighten(color) : (color, 1D);
+
+        string Cell(double x, double y, double cellWidth, double cellHeight, int color) => Shade(color) is not { } shade ? string.Empty :
+            "<rect x=\"" + Number(x) + "\" y=\"" + Number(y) + "\" width=\"" + Number(cellWidth) + "\" height=\"" + Number(cellHeight) + "\" fill=\"" + Color(shade.Color) + "\"" +
+            OpacityAttribute("fill-opacity", shade.Opacity) + "/>";
+
+        string AddTile(double tileWidth, double tileHeight, string content) => "url(#" + AddPattern(canvas, tileWidth, tileHeight, content) + ")";
     }
 
     private static string AddPattern(SvgCanvas canvas, double width, double height, string tile) =>
@@ -288,7 +315,11 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private static string GradientStops(IEnumerable<GradientStop> stops) {
         var markup = new StringBuilder();
-        foreach (GradientStop stop in stops) {
+        GradientStop[] all = stops.ToArray();
+        int count = Math.Min(all.Length, MaximumGradientStops);
+        for (int index = 0; index < count; index++) {
+            // A bell-shaped blend has more steps than an SVG gradient may have. The ends stay.
+            GradientStop stop = count == all.Length ? all[index] : all[(int)((long)index * (all.Length - 1) / (count - 1))];
             markup.Append("<stop offset=\"").Append(Number(stop.Offset)).Append("\" stop-color=\"").Append(Color(stop.Color)).Append('"')
                 .Append(OpacityAttribute("stop-opacity", stop.Opacity)).Append("/>");
         }
