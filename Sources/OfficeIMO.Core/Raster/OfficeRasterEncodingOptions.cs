@@ -11,20 +11,27 @@ public sealed class OfficeRasterEncodingOptions {
     /// <summary>RGB profile of the picture being saved, written although <see cref="Metadata"/> is not set.</summary>
     internal byte[]? ColorProfile { get; set; }
 
-    private long _maxEncodedBytes = OfficeRasterGuards.MaxEncodedBytes;
+    private long? _maxEncodedBytes;
 
     /// <summary>
     /// Maximum bytes <see cref="OfficeRasterImageEncoder"/> may produce; at least one byte, and 128 MiB by default.
+    /// Unless this is set, a single TIFF picture without <see cref="Metadata"/> may use one and a half times the size of its pixels when that is more.
     /// The ceiling is enforced as bytes are written. Writing <see cref="Metadata"/> never exceeds 128 MiB.
     /// Image exports use <see cref="OfficeOutputOptions.MaxOutputBytes"/> instead.
     /// </summary>
     public long MaxEncodedBytes {
-        get => _maxEncodedBytes;
+        get => _maxEncodedBytes ?? OfficeRasterGuards.MaxEncodedBytes;
         set {
             if (value < 1L) throw new ArgumentOutOfRangeException(nameof(MaxEncodedBytes), "The encoding ceiling must be at least one byte.");
             _maxEncodedBytes = value;
         }
     }
+
+    /// <summary>The ceiling for one picture: the one that was set, or a default that leaves room for the largest TIFF its pixels can need.</summary>
+    internal long GetMaxEncodedBytes(OfficeRasterImage image, OfficeImageExportFormat format) =>
+        _maxEncodedBytes ?? (format == OfficeImageExportFormat.Tiff
+            ? Math.Max(OfficeRasterGuards.MaxEncodedBytes, image.PixelBuffer.LongLength / 2L * 3L)
+            : OfficeRasterGuards.MaxEncodedBytes);
 
     /// <summary>
     /// Primary-image metadata written by <see cref="OfficeRasterImageEncoder"/>, or null to write only density and the color profile of the picture.
@@ -98,7 +105,7 @@ public sealed class OfficeRasterEncodingOptions {
                 RetainedManagedBytes = jpeg.RetainedManagedBytes
             },
             Tiff = Tiff is not { } tiff ? null! : new OfficeTiffEncodeOptions {
-                Compression = tiff.Compression,
+                RequestedCompression = tiff.RequestedCompression,
                 Predictor = tiff.Predictor,
                 DpiX = tiff.DpiX,
                 DpiY = tiff.DpiY,

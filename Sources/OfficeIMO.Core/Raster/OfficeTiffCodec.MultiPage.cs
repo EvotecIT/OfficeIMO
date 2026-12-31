@@ -120,14 +120,16 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
-    // Pixels that don't compress, with their header and profile, stay within the encoded-size limit, and the single strip can be decoded again.
+    // Pixels that don't compress, with their header and profile, stay within the size limit for reading a file.
     private const long MaximumUnbufferedPixels = 33_000_000L;
 
     /// <summary>The most pixels a single page can have with these settings, whatever it shows.</summary>
-    internal static long GetMaximumPixelCount(OfficeTiffEncodeOptions options) =>
-        options.Compression is OfficeTiffCompression.None or OfficeTiffCompression.PackBits
-            ? MaximumUnbufferedPixels
-            : (OfficeRasterGuards.MaxDecodedBytes - 64L * 1024L - 64L) / (4L * (1L + GetCompressionWorkFactor(options)));
+    internal static long GetMaximumPixelCount(OfficeTiffEncodeOptions options) => options.RequestedCompression switch {
+        OfficeTiffCompression.None or OfficeTiffCompression.PackBits => MaximumUnbufferedPixels,
+        OfficeTiffCompression.CcittGroup4 =>
+            (OfficeRasterGuards.MaxDecodedBytes - 64L * 1024L - 64L) / (4L * (1L + GetCompressionWorkFactor(options))),
+        _ => OfficeRasterGuards.MaxPixels
+    };
 
     /// <summary>How many times the source size a buffered compression can allocate.</summary>
     private static long GetCompressionWorkFactor(OfficeTiffEncodeOptions options) => options.Compression switch {
@@ -240,7 +242,9 @@ internal static partial class OfficeTiffCodec {
         int xResolutionOffset,
         int yResolutionOffset,
         int nextIfdOffset,
-        int profileOffset) {
+        int profileOffset,
+        int stripCount = 1,
+        int rowsPerStrip = 0) {
         bool writePredictor = UsesHorizontalPredictor(options);
         bool bilevel = options.Compression == OfficeTiffCompression.CcittGroup4;
         int entryCount = GetEncodingEntryCount(options);
@@ -252,11 +256,11 @@ internal static partial class OfficeTiffCodec {
         else WriteEntry(output, ref entry, 258, 3, 4, bitsOffset);
         WriteShortEntry(output, ref entry, 259, (int)options.Compression);
         WriteShortEntry(output, ref entry, 262, bilevel ? 0 : 2);
-        WriteEntry(output, ref entry, 273, 4, 1, stripOffset);
+        WriteEntry(output, ref entry, 273, 4, stripCount, stripOffset);
         WriteShortEntry(output, ref entry, 274, 1);
         WriteShortEntry(output, ref entry, 277, bilevel ? 1 : 4);
-        WriteEntry(output, ref entry, 278, 4, 1, image.Height);
-        WriteEntry(output, ref entry, 279, 4, 1, stripLength);
+        WriteEntry(output, ref entry, 278, 4, 1, stripCount == 1 ? image.Height : rowsPerStrip);
+        WriteEntry(output, ref entry, 279, 4, stripCount, stripLength);
         if (options.WriteResolution) {
             WriteEntry(output, ref entry, 282, 5, 1, xResolutionOffset);
             WriteEntry(output, ref entry, 283, 5, 1, yResolutionOffset);
