@@ -6,7 +6,10 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>The worksheet's drawing part, for an importer that builds its drawings itself.</summary>
-        internal ExcelPartRef GetImportedDrawingPart() => GetOrCreateDrawingsPart();
+        // Each part added to the worksheet makes it read its relationships again, so the drawing is looked up only once while a file is loaded.
+        private ExcelPartRef _importedDrawingPart;
+
+        internal ExcelPartRef GetImportedDrawingPart() => _importedDrawingPart.Exists ? _importedDrawingPart : _importedDrawingPart = GetOrCreateDrawingsPart();
 
         internal static uint NextImportedDrawingId(ExcelPartRef drawingPart) => NextDrawingId(drawingPart);
 

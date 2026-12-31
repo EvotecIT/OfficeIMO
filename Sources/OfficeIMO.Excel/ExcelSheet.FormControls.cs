@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel {
 
         // The number of the control that was added last, so that adding many of them doesn't count the shapes again each time.
         private int _lastFormControlShapeId;
+        private ExcelPartRef _formControlVmlPart;
 
         /// <summary>What a form control has besides its state: its name, how it follows its cells, and the settings of its object.</summary>
         internal sealed record ImportedFormControl(LegacyXlsFormControl Control, string? Name, string? Description, bool IsHidden, bool IsLocked, bool IsPrinted, bool IsDisabled,
@@ -27,7 +28,7 @@ namespace OfficeIMO.Excel {
         /// <param name="source">The control.</param>
         internal OfficeXmlNode AddImportedFormControl(OfficeXmlNode shape, ImportedFormControl source) {
             LegacyXlsFormControl control = source.Control;
-            ExcelPartRef vmlPart = GetOrCreateCommentVmlPart();
+            ExcelPartRef vmlPart = _formControlVmlPart.Exists ? _formControlVmlPart : _formControlVmlPart = GetOrCreateCommentVmlPart();
             XDocument document = LoadCommentVmlDocument(vmlPart);
             XElement root = document.Root!;
             int id = NextFormControlShapeId(root);
@@ -37,7 +38,7 @@ namespace OfficeIMO.Excel {
             KeepVmlDocument(vmlPart, document);
             Persistence.CommentVmlShapes = null;
 
-            ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
+            ExcelPartRef drawingPart = GetImportedDrawingPart();
             OfficeXmlNode nonVisual = shape.New(Xdr, "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr"), extensions = names.New(A, "extLst"), extension = extensions.New(A, "ext");
             names.Attr("id", id).Attr("name", name).Attr("descr", string.IsNullOrEmpty(source.Description) ? null : source.Description).Attr("hidden", true);
             OfficeXmlNode compatibility = extension.CreateElement(Drawing2010Namespace, "compatExt", "a14").Attr("spid", shapeId);
