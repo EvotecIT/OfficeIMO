@@ -69,9 +69,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
-            if (childStyle.Display != "contents" && childStyle.ClipPath != "none") {
+            if (childStyle.Display == "inline" && childStyle.ClipPath != "none") {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
-                    "A clipped ancestor containing a column spanner retains its original source-flow layout.",
+                    "A clipped inline ancestor containing a column spanner retains its original source-flow layout.",
                     OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(child),
                     "descendant spanner ancestor clip-path");
                 nodes.Add(node);

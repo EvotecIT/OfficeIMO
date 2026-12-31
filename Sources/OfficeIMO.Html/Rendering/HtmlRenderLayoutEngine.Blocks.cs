@@ -575,6 +575,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool hasFloatsAbove = false;
             IReadOnlyList<InlineFloatPlacement> fragmentPlacements = hasPagedFloats
                 ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin, out hasFloatsAbove) : Array.Empty<InlineFloatPlacement>();
+            RecordFloatPlacements(element, style, fragmentPlacements);
             breakOffsets = hasPagedFloats
                 ? CollectSafeFloatBreaks(breakOffsets, fragmentPlacements, atomicRanges,
                     pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight, hasFloatsAbove)

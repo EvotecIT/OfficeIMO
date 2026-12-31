@@ -14,6 +14,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ResetColumnPagination() {
         _columnFlowBreaks = null;
+        _columnPageBreakRegions.Clear();
+        _floatPlacements.Clear();
+        _pagedColumnHolders.Clear();
         _pagedColumnRegions.Clear();
         _balancedColumnHeights.Clear();
         _pendingColumnRegions.Clear();
@@ -22,15 +25,78 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _deferredColumnWrappers.Clear();
         _columnPaginationAttempt = null;
         ResetColumnSiblings();
+        ResetNestedColumns();
+        ResetColumnPlanAhead();
     }
 
-    private void RegisterPagedColumnRegion(IElement element, HtmlRenderFlowBlock block) {
+    // Columns with a page break between two of their boxes are laid out for the page they stand on, even when they fit it.
+    private readonly HashSet<IElement> _columnPageBreakRegions = new();
+
+    private bool RegisterColumnPageBreaks(IElement element, ColumnFlowBreaks breaks, bool pagedColumnRegion) {
+        // Without pages these breaks have nothing to break.
+        if (_options.Mode != HtmlRenderMode.Paged || !breaks.HasPageBreaks && !HasNestedPageBreaks(element)) return false;
+        if (pagedColumnRegion) _columnPageBreakRegions.Add(element);
+        else ReportColumnPageBreaks(element);
+        return pagedColumnRegion;
+    }
+
+    // Where the floats that hold columns stand below the top of the content of the box around them.
+    private readonly Dictionary<IElement, (IElement Container, double Y)> _floatPlacements = new();
+
+    private void RecordFloatPlacements(IElement container, HtmlRenderBoxStyle style, IReadOnlyList<InlineFloatPlacement> placements) {
+        if (_pagedColumnRegions.Count == 0) return;
+        foreach (InlineFloatPlacement placement in placements) {
+            CheckCancellation();
+            ChargeLayoutOperation("floated column positions");
+            if (placement.Run.FloatingBlock!.OwnerElement is { } element && !ReferenceEquals(element, container))
+                _floatPlacements[element] = (container, placement.Y - style.MarginTop - style.BorderTopWidth - style.PaddingTop);
+        }
+    }
+
+    /// <summary>The top of the content of a column region, which can stand in the normal flow or in a float.</summary>
+    private bool TryResolveColumnContentOrigin(IElement region, IElement owner, out PositionedPoint origin) {
+        origin = PositionedPoint.Zero;
+        double y = 0D;
+        IElement element = region;
+        while (!TryResolveContentOrigin(element, owner, out origin)) {
+            IElement? floated = element;
+            while (floated != null && !_floatPlacements.ContainsKey(floated)) floated = ReferenceEquals(floated, owner) ? null : floated.ParentElement;
+            if (floated == null || !_layoutStyles.TryGetValue(floated, out HtmlRenderBoxStyle? style)) return false;
+            double inside = 0D;
+            if (!ReferenceEquals(element, floated)) {
+                if (!TryResolveContentOrigin(element, floated, out PositionedPoint local)) return false;
+                inside = local.Y - style.PaddingTop;
+            }
+            (IElement container, double top) = _floatPlacements[floated];
+            y += inside + top + style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+            element = container;
+        }
+        // The position inside the root already counts its margin and border, but that inside another box does not.
+        if (!IsRootLayoutContainer(owner) && !IsAbsoluteDocumentRoot(owner) && _layoutStyles.TryGetValue(owner, out HtmlRenderBoxStyle? ownerStyle))
+            y += ownerStyle.MarginTop + ownerStyle.BorderTopWidth;
+        origin = new PositionedPoint(origin.X, origin.Y + y);
+        return true;
+    }
+
+    // The columns that are laid out for their page, and the boxes around them.
+    private readonly HashSet<IElement> _pagedColumnHolders = new();
+
+    /// <summary>Whether columns in this block already end where their pages end.</summary>
+    private bool HoldsPagedColumns(HtmlRenderFlowBlock block) =>
+        block.OwnerElement != null && _pagedColumnHolders.Contains(block.OwnerElement) && HasInternalForcedBreak(block);
+
+    private void ReportColumnPageBreaks(IElement element) => _diagnostics.Add(ComponentName,
+        HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported, "Page breaks inside these columns are not applied.",
+        OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), "page breaks in column content");
+
+    private void RegisterPagedColumnRegion(IElement element, HtmlRenderFlowBlock block, double containingWidth, HtmlRenderBoxStyle style, int depth) {
         if (!_pagedColumnRegions.ContainsKey(element)) {
             IElement holder = ColumnRegionHolder(element);
             if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? regions)) _pendingColumnRegions.Add(holder, regions = new());
             regions.Add(element);
         }
         _pagedColumnRegions[element] = block;
+        _columnRegionInputs[element] = (containingWidth, style.Clone(), depth);
     }
 
     private IElement ColumnRegionHolder(IElement element) {
@@ -68,6 +134,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double targetContentStart = 0D;
         double targetStart = double.PositiveInfinity;
         double unfragmentedHeight = 0D;
+        IElement? misplaced = TakeMisplacedColumnRegion(block, owner, offset, available, pageNumber);
         List<IElement> pending = PendingColumnRegions(owner);
         if (pending.Count == 0 || HasTooManyColumnLayouts(owner)) return false;
         pending.RemoveAll(region => _pagedColumnContexts.ContainsKey(region) || _retainedSourceColumnRegions.Contains(region));
@@ -75,22 +142,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column page-boundary discovery");
             var entry = new KeyValuePair<IElement, HtmlRenderFlowBlock>(region, _pagedColumnRegions[region]);
-            if (!ContainsElementOrSelf(owner, entry.Key)
-                || !_layoutStyles.TryGetValue(entry.Key, out HtmlRenderBoxStyle? entryStyle)) continue;
-            double start;
-            double contentStart;
-            if (ReferenceEquals(owner, entry.Key)) {
-                start = 0D;
-                // The absolute root's padding edge already includes its inset, margin and border.
-                double paddingOrigin = absoluteRoot ? _absoluteRootPaddingOrigin : entryStyle.MarginTop + entryStyle.BorderTopWidth;
-                contentStart = paddingOrigin + entryStyle.PaddingTop;
-            } else if (TryResolveContentOrigin(entry.Key, owner, out PositionedPoint origin)) {
-                contentStart = origin.Y + (absoluteRoot ? _absoluteRootPaddingOrigin : 0D);
-                start = contentStart - entryStyle.MarginTop - entryStyle.BorderTopWidth - entryStyle.PaddingTop;
-            } else continue;
+            if (!_layoutStyles.TryGetValue(entry.Key, out HtmlRenderBoxStyle? entryStyle)) continue;
+            if (!TryLocateColumnRegion(block, owner, region, out double start, out double contentStart)) continue;
             if (start < offset - 0.0001D || start >= offset + available - 0.0001D
-                || (entryStyle.ColumnFill != "auto" || ResolveDeclaredColumnContentHeight(entryStyle).HasValue)
-                    && start + entry.Value.PagedPaintExtent <= offset + available + 0.0001D) continue;
+                || !ReferenceEquals(region, misplaced) && (entryStyle.ColumnFill != "auto" || ResolveDeclaredColumnContentHeight(entryStyle).HasValue)
+                    && !_columnPageBreakRegions.Contains(region) && start + entry.Value.PagedPaintExtent <= offset + available + 0.0001D) continue;
             // Let an earlier authored page or page-name break establish the
             // destination before capturing this region's pagination context.
             // Synthetic overflow breaks inside the region remain eligible.
@@ -128,7 +184,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             block.PageName, columnBoundary, unfragmentedHeight);
         _columnPaginationAttempt = attempt;
         _columnRelayoutOwner = owner;
+        MarkColumnHolders(target, _pagedColumnHolders);
         try {
+            if (columnPageNumber == pageNumber)
+                PlanFollowingColumnRegions(block, owner, attempt, targetStart, targetContentStart, pending);
+            attempt.Context = null;
             HtmlRenderFlowBlock candidate = absoluteRoot
                 ? LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth)
                 : isRoot
@@ -139,12 +199,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // layout. Keep the rebuilt owner and continue discovery so that
             // this fallback cannot hide an eligible parallel sibling. Each
             // retained region is attempted only once in this layout pass.
-            if (attempt.Context == null) _retainedSourceColumnRegions.Add(target);
+            if (attempt.Context == null) {
+                _retainedSourceColumnRegions.Add(target);
+                if (_columnPageBreakRegions.Contains(target)) ReportColumnPageBreaks(target);
+            }
             else _pagedColumnContexts.Add(target, attempt.Context);
             reflowed = candidate;
             return true;
         } finally {
             _columnPaginationAttempt = null;
+            _changedColumnHolders.Clear();
         }
     }
 
@@ -166,7 +230,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || wrapper.Display is not ("block" or "flow-root")
             || wrapper.ExplicitHeight.HasValue && !wrapper.AutoHeightLayoutStretch
             || IsRootLayoutContainer(placement.Parent)
-            || !TryResolveContentOrigin(placement.Parent, owner, out PositionedPoint origin)) return false;
+            || !TryResolveColumnContentOrigin(placement.Parent, owner, out PositionedPoint origin)) return false;
         double inset = wrapper.BorderTopWidth + wrapper.PaddingTop;
         double start = origin.Y - wrapper.MarginTop - inset;
         freshContentHeight = boundary.PageHeight - inset;
