@@ -25,20 +25,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>
-    /// Reuses the ordinary physical column bands at the terminal set's actual
-    /// origin. The owner retains its original context so rebuilding does not
+    /// Reuses the ordinary physical column bands at the set's actual origin,
+    /// which follows from the last set with a known one. The owner retains its original context so rebuilding does not
     /// subtract the preceding sets twice.
     /// </summary>
     private ColumnPageBands? ResolveSpanningColumnPageBands(IElement owner, double width,
         HtmlRenderBoxStyle style, int count, double sourceHeight, double precedingHeight,
-        HtmlRenderFlowBlock? prefix,
+        HtmlRenderFlowBlock? prefix, ColumnPaginationContext? precedingOrigin, double precedingOriginHeight,
         out ColumnPaginationContext? ownerContext) {
         ColumnPageBands? ownerBands = ResolveColumnPageBands(owner, width,
             ResolveDeclaredColumnContentHeight(style), count, sourceHeight);
         ownerContext = ownerBands?.Context;
         if (ownerContext == null) return null;
         if (prefix != null) {
-            if (!TryResolveSpanningPageOrigin(prefix, precedingHeight, ownerContext, out ColumnPaginationContext terminal)) {
+            if (!TryResolveSpanningPageOrigin(prefix, precedingHeight - precedingOriginHeight, precedingOrigin ?? ownerContext, out ColumnPaginationContext terminal)) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "Spanning column content retains source column allocation because its physical page origin could not be mapped safely.",
                     OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner),

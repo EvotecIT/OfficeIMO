@@ -170,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
         HtmlRenderBoxStyle style = isRoot
             ? rootStyle
-            : _styleResolver.Resolve(block.OwnerElement, geometry.ContentWidth, rootStyle);
+            : ResolveTopLevelBlockStyle(block.OwnerElement, geometry.ContentWidth, rootStyle);
         double leadingAdjustment = isRoot ? 0D : block.LeadingFlowAdjustment;
         var boundary = new PagedFloatBoundary(
             blockOffset + available + leadingAdjustment,

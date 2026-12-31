@@ -1155,7 +1155,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlRender_Paged_RepeatsLeadingTableHeaderRowsInImagesAndSearchablePdf() {
         string rows = string.Join(string.Empty, Enumerable.Range(0, 18).Select(index => "<tr><td>Row" + index.ToString("D2") + "</td></tr>"));
-        string html = "<div style='padding:2px'><table><thead><tr><th>HeaderMarker</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+        string html = "<style>td,th{padding:2px}</style><div style='padding:2px'><table><thead><tr><th>HeaderMarker</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
         var renderOptions = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(3D), global::OfficeIMO.OfficeLength.Inches(2D)),
@@ -1227,7 +1227,7 @@ public sealed partial class HtmlRenderingTests {
         string groups = string.Join(string.Empty, Enumerable.Range(0, 10).Select(index =>
             "<tr><td id='span" + index + "' rowspan='2'>Group" + index.ToString("D2") + "</td><td id='regular" + index + "'>Row" + index.ToString("D2") + "A</td></tr>"
             + "<tr><td>Row" + index.ToString("D2") + "B</td></tr>"));
-        string html = "<style>td{background:#f0f0f0}</style><div><table><thead><tr><th>HeaderMarker</th><th>Value</th></tr></thead><tbody>" + groups
+        string html = "<style>td{background:#f0f0f0;padding:2px}</style><div><table><thead><tr><th>HeaderMarker</th><th>Value</th></tr></thead><tbody>" + groups
             + "</tbody><tbody><tr><td id='zero' rowspan='0'>ZeroMarker</td><td>ZeroA</td></tr><tr><td>ZeroB</td></tr></tbody>"
             + "<tfoot><tr><td>FooterMarker</td><td>End</td></tr></tfoot></table></div>";
         var options = new HtmlRenderOptions {
