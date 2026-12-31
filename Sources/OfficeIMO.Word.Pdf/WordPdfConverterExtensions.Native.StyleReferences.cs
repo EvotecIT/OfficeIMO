@@ -22,9 +22,9 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// The body text that the STYLEREF fields of headers and footers can show, and the bookmarks whose page the PAGEREF fields of the
-    /// body show. Their runs, and the page and column breaks in them, mark the pages they are laid out on.
+    /// body show, and the headings and link targets of the PDF. Their runs, and the page and column breaks in them, mark the pages they are laid out on.
     /// </summary>
-    private sealed class NativeStyleReferences {
+    private sealed partial class NativeStyleReferences {
         private static readonly Regex FieldCode = new("^\\s*STYLEREF\\s+(?:\"(?<name>[^\"]*)\"|(?<name>[^\\s\"\\\\]+))(?<rest>.*)$",
             RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
@@ -60,6 +60,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (NativePageReference field in pageReferences)
                 references._pageNumbers[field.Result.Parent] = new PdfCore.PdfPageNumberText(
                     2 * references.GetBookmarkMark(document, field.Bookmark, cancellationToken), MapNativePageNumberFieldStyle(field.Code), WordXml.VisibleText(field.Result));
+            references.ReadNavigation(document, cancellationToken);
             var targets = new HashSet<string>(references._styles.Values.OfType<string>(), StringComparer.Ordinal);
             if (targets.Count == 0) return references._texts.Count > 0 ? references : null;
             string? defaultStyle = document.StylesNode().WElements("style")
