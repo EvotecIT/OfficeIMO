@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeTablePreferredWidth(tableStyleDefaults.PreferredWidth, contentWidth);
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
-                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowVerticalMarginExceptions(sourceRows[rowIndex]);
+                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]);
                 var nativeCells = new List<PdfCore.PdfTableCell>();
                 int logicalColumnIndex = GetNativeTableRowStartColumn(layout, rowIndex);
                 AddNativeTableGridBeforePlaceholders(nativeCells, logicalColumnIndex);

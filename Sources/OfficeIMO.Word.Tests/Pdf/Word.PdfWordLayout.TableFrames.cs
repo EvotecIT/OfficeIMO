@@ -135,4 +135,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((1, 2), (PageOf(pdf, "S2"), PageOf(pdf, "S3")));
         Assert.Equal((firstPage, lastPage), (PageOf(pdf, "M1"), PageOf(pdf, "M3")));
     }
+
+    // A row can replace the cell margins of its table at all sides; the margins of a single cell still win.
+    [Fact]
+    public void SaveAsPdf_RowReplacesTheSideMarginsOfItsTable() {
+        const string margins = "<w:tblCellMar><w:left w:w=\"{0}\" w:type=\"dxa\"/><w:right w:w=\"{0}\" w:type=\"dxa\"/></w:tblCellMar>";
+        string plain = Row(Cell(200D, Exact("PLAIN", 20D)) + Cell(100D, Exact("P2", 20D)));
+        string replaced = Row(Cell(200D, Exact("MOVED", 20D)) + Cell(100D, Exact("OWN", 20D), "<w:tcMar><w:left w:w=\"40\" w:type=\"dxa\"/></w:tcMar>"))
+            .Replace("<w:tr>", "<w:tr><w:tblPrEx>" + string.Format(margins, 400) + "</w:tblPrEx>");
+        string table = Table(300D, plain + replaced).Replace("<w:tblLayout w:type=\"fixed\"/>", "<w:tblLayout w:type=\"fixed\"/>" + string.Format(margins, 100));
+        using PdfPigDocument pdf = Render(table + Exact("END", 20D));
+        Page page = pdf.GetPage(1);
+        Assert.Equal(15D, Left(page, "MOVED") - Left(page, "PLAIN"), 0.3D);
+        Assert.Equal(-3D, Left(page, "OWN") - Left(page, "P2"), 0.3D);
+    }
 }
