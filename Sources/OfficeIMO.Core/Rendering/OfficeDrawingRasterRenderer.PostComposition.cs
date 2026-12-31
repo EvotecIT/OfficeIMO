@@ -47,11 +47,18 @@ internal static partial class OfficeDrawingRasterRenderer {
         pixelTransform = OfficeTransform.Translate(left, top).Then(pixelTransform);
     }
 
+    private const int MaximumConvertedColors = 8192;
+
     private static void ApplyPostCompositionColorTransform(OfficeRasterImage image,
         IOfficePostCompositionColorTransform? transform, CancellationToken cancellationToken) {
         if (transform == null) return;
         byte[] pixels = image.PixelBuffer;
         int stride = checked(image.Width * 4);
+        // A page repeats few colors, and the conversion of one costs far more than finding it again. Each slot holds
+        // the last color that fell into it, with its conversion, so the table stays small for photographs too.
+        int slots = 256;
+        while (slots < MaximumConvertedColors && slots < (long)image.Width * image.Height) slots <<= 1;
+        var convertedColors = new ulong[slots];
         for (int y = 0; y < image.Height; y++) {
             cancellationToken.ThrowIfCancellationRequested();
             int rowEnd = checked((y + 1) * stride);
@@ -59,11 +66,19 @@ internal static partial class OfficeDrawingRasterRenderer {
                 if ((offset & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                 byte alpha = pixels[offset + 3];
                 if (alpha == 0) continue;
-                OfficeColor source = OfficeColor.FromRgba(pixels[offset], pixels[offset + 1], pixels[offset + 2], alpha);
-                if (!transform.TryTransform(source, out OfficeColor converted)) continue;
-                pixels[offset] = converted.R;
-                pixels[offset + 1] = converted.G;
-                pixels[offset + 2] = converted.B;
+                uint color = (uint)(pixels[offset] << 16 | pixels[offset + 1] << 8 | pixels[offset + 2]);
+                uint key = color | 0x01000000U;
+                ref ulong slot = ref convertedColors[(int)((color * 0x9E3779B1U) >> 16) & (slots - 1)];
+                if ((uint)(slot >> 32) != key) {
+                    OfficeColor source = OfficeColor.FromRgb(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+                    slot = (ulong)key << 32 | (transform.TryTransform(source, out OfficeColor converted)
+                        ? (uint)(converted.R << 16 | converted.G << 8 | converted.B)
+                        : color);
+                }
+                uint result = (uint)slot;
+                pixels[offset] = (byte)(result >> 16);
+                pixels[offset + 1] = (byte)(result >> 8);
+                pixels[offset + 2] = (byte)result;
                 // A color transform cannot change surface coverage.
             }
         }

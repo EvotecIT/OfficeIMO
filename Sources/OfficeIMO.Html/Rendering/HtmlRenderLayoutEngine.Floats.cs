@@ -424,6 +424,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && lines[0].Width > lines[0].AvailableWidth + 0.0001D) {
             ApplyEndEllipsis(lines[0], width, completeLogicalProgress: 0);
         }
+        MoveLinesPastPageEnds(lines, context, defaultLineHeight);
         return RenderInlineLines(lines, width, paragraphStyle, formattingContainer, placements, sharedContext == null ? context.Bottom : 0D,
             paintCapture: paintCapture, flowExclusions: context.OriginatingPageExclusions,
             localFloatPageHeight: sharedContext == null && _options.Mode == HtmlRenderMode.Paged
@@ -553,10 +554,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether a float does not fit on the rest of its page. A long one can still start here.</summary>
     private bool DefersFloat(HtmlInlineRun run, double y, PagedFloatBoundary page, out bool startsHere) {
         HtmlRenderFlowBlock block = run.FloatingBlock!;
+        // Columns inside this float are already laid out for the rest of this page and the next ones.
+        if (HoldsPagedColumns(block)) {
+            startsHere = false;
+            return false;
+        }
         // A first letter stays with its own first line: the page break moves both, never the letter alone.
         bool defers = !run.IsFirstLetter && page.ShouldDefer(y, block.Height);
         startsHere = defers && StartsOnRemainingPage(block, page.RemainingHeight - y, page.PageHeight);
         return defers;
+    }
+
+    /// <summary>
+    /// Moves lines that would cross the end of a page to the next one. Columns in a float beside them end exactly there,
+    /// so no other place is left to break the page.
+    /// </summary>
+    private void MoveLinesPastPageEnds(IReadOnlyList<InlineLine> lines, InlineFloatContext context, double defaultLineHeight) {
+        if (_pagedColumnHolders.Count == 0 || context.PageBoundary is not { PageHeight: > 0.0001D } page) return;
+        double shift = 0D;
+        foreach (InlineLine line in lines) {
+            double top = line.Y + shift;
+            double height = line.ResolveLineHeight(defaultLineHeight);
+            double end = page.RemainingHeight;
+            if (end <= top + 0.0001D) end += (Math.Floor((top + 0.0001D - end) / page.PageHeight) + 1D) * page.PageHeight;
+            if (top + height > end + 0.0001D && height <= page.PageHeight && context.HasFloatAcross(end, HoldsPagedColumns)) {
+                shift += end - top;
+                top = end;
+            }
+            if (shift > 0D) line.Place(line.X, top, line.AvailableWidth);
+        }
     }
 
     // A small float moves to the next page as a whole. A long column starts here and continues there,

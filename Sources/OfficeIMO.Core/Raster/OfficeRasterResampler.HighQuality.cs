@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeRasterResampler {
@@ -27,7 +29,6 @@ internal static partial class OfficeRasterResampler {
                 height,
                 mode,
                 retainedManagedBytes,
-                out int intermediateLength,
                 out int horizontalContributionCount,
                 out int verticalContributionCount,
                 out _, cancellationToken)) {
@@ -40,24 +41,12 @@ internal static partial class OfficeRasterResampler {
         AxisContributions vertical = CreateContributions(
             source.Height, height, mode, verticalContributionCount, cancellationToken);
         var result = new OfficeRasterImage(width, height);
-        float[] intermediate = AllocateExactHighQualityScratch(intermediateLength);
         if (horizontalFirstLength <= verticalFirstLength) {
-            ResampleHorizontal(source.PixelBuffer, source.Width, source.Height, width, horizontal, intermediate, colorSpace, cancellationToken, resamplingWorkStarted);
-            ResampleVertical(intermediate, width, height, vertical, result.PixelBuffer, colorSpace, cancellationToken);
+            ResampleHorizontalFirst(source, result, horizontal, vertical, colorSpace, cancellationToken, resamplingWorkStarted);
         } else {
-            ResampleVertical(source.PixelBuffer, source.Width, source.Height, height, vertical, intermediate, colorSpace, cancellationToken, resamplingWorkStarted);
-            ResampleHorizontal(intermediate, source.Width, width, height, horizontal, result.PixelBuffer, colorSpace, cancellationToken);
+            ResampleVerticalFirst(source, result, horizontal, vertical, colorSpace, cancellationToken, resamplingWorkStarted);
         }
         return result;
-    }
-
-    internal static float[] AllocateExactHighQualityScratch(int length) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length);
-#if NET8_0_OR_GREATER
-        return GC.AllocateUninitializedArray<float>(length);
-#else
-        return new float[length];
-#endif
     }
 
     internal static bool TryGetHighQualityWorkingSetBytes(
@@ -74,7 +63,6 @@ internal static partial class OfficeRasterResampler {
             height,
             mode,
             retainedManagedBytes: 0L,
-            out _,
             out _,
             out _,
             out workingSetBytes);
@@ -96,7 +84,6 @@ internal static partial class OfficeRasterResampler {
             retainedManagedBytes,
             out _,
             out _,
-            out _,
             out workingSetBytes);
 
     private static bool TryMeasureSeparableWorkingSet(
@@ -106,18 +93,18 @@ internal static partial class OfficeRasterResampler {
         int height,
         OfficeRasterResamplingMode mode,
         long retainedManagedBytes,
-        out int intermediateLength,
         out int horizontalContributionCount,
         out int verticalContributionCount,
         out long workingSetBytes,
         CancellationToken cancellationToken = default) {
-        intermediateLength = 0;
         horizontalContributionCount = 0;
         verticalContributionCount = 0;
         workingSetBytes = 0L;
         if (sourceWidth <= 0 || sourceHeight <= 0 || width <= 0 || height <= 0 ||
             retainedManagedBytes < 0L) return false;
         try {
+            // Resizing holds a few rows of the intermediate picture. The limit still charges for all of it, so that what is
+            // accepted does not depend on how the rows are divided.
             long requiredIntermediate = GetSeparableScratchLength(sourceWidth, sourceHeight, width, height);
             if (requiredIntermediate <= 0L || requiredIntermediate > int.MaxValue ||
                 !TryMeasureContributions(
@@ -133,7 +120,6 @@ internal static partial class OfficeRasterResampler {
                 sourceBytes + destinationBytes + requiredIntermediate * sizeof(float) +
                 horizontalBytes + verticalBytes + retainedManagedBytes + 64L * 1024L);
             if (workingSetBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
-            intermediateLength = (int)requiredIntermediate;
             return true;
         } catch (OverflowException) {
             return false;
@@ -301,88 +287,97 @@ internal static partial class OfficeRasterResampler {
         for (int index = 0; index < count; index++) weights[offset + index] /= total;
     }
 
-    private static void ResampleHorizontal(
-        byte[] input,
-        int sourceWidth,
-        int sourceHeight,
-        int destinationWidth,
-        AxisContributions contributions,
-        float[] output,
-        OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken,
-        Action? resamplingWorkStarted) {
-        ResampleRows(sourceHeight, (long)contributions.Weights.Length * sourceHeight, cancellationToken, y => {
-            cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < destinationWidth; x++) {
-                if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int target = ((y * destinationWidth) + x) * 4;
-                AccumulateBytes(input, (y * sourceWidth) * 4, 4, contributions, x, output, target, colorSpace, cancellationToken);
-            }
-            if (y == 0) resamplingWorkStarted?.Invoke();
-        });
-    }
-
-    private static void ResampleVertical(
-        byte[] input,
-        int sourceWidth,
-        int sourceHeight,
-        int destinationHeight,
-        AxisContributions contributions,
-        float[] output,
-        OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken,
-        Action? resamplingWorkStarted) {
-        ResampleRows(destinationHeight, (long)contributions.Weights.Length * sourceWidth, cancellationToken, y => {
-            cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < sourceWidth; x++) {
-                if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int target = ((y * sourceWidth) + x) * 4;
-                AccumulateBytes(input, x * 4, sourceWidth * 4, contributions, y, output, target, colorSpace, cancellationToken);
-            }
-            if (y == 0) resamplingWorkStarted?.Invoke();
-        });
-    }
-
-    private static void ResampleHorizontal(
-        float[] input,
-        int sourceWidth,
-        int destinationWidth,
-        int height,
-        AxisContributions contributions,
-        byte[] output,
-        OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken) {
-        ResampleRows(height, (long)contributions.Weights.Length * height, cancellationToken, y => {
-            cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < destinationWidth; x++) {
-                if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int target = ((y * destinationWidth) + x) * 4;
-                AccumulateFloats(input, (y * sourceWidth) * 4, 4, contributions, x, output, target, colorSpace, cancellationToken);
+    /// <summary>
+    /// Narrows source rows first. Each band of output rows keeps only the narrowed rows its next output row reads.
+    /// </summary>
+    private static void ResampleHorizontalFirst(OfficeRasterImage source, OfficeRasterImage result, AxisContributions horizontal,
+        AxisContributions vertical, OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken, Action? workStarted) {
+        byte[] input = source.PixelBuffer, output = result.PixelBuffer;
+        int width = result.Width, height = result.Height, sourceHeight = source.Height, sourceStride = source.Width * 4, stride = width * 4;
+        int taps = 1;
+        foreach (int count in vertical.Counts) taps = Math.Max(taps, count);
+        // Neighbouring bands both narrow the rows they share, so a band is several times longer than those.
+        int minimumRows = (int)Math.Min(height, (8L * taps * height + sourceHeight - 1) / sourceHeight);
+        long work = (long)horizontal.Weights.Length * sourceHeight + (long)vertical.Weights.Length * width;
+        ResampleBands(height, minimumRows, work, cancellationToken, (first, end) => {
+            int bandRows = vertical.Starts[end - 1] + vertical.Counts[end - 1] - vertical.Starts[first];
+            int capacity = (int)Math.Min(bandRows, 2L * taps);
+            float[] window = ArrayPool<float>.Shared.Rent(checked(capacity * stride));
+            try {
+                int windowStart = vertical.Starts[first], windowEnd = windowStart;
+                for (int y = first; y < end; y++) {
+                    int needed = vertical.Starts[y] + vertical.Counts[y];
+                    if (vertical.Starts[y] >= windowEnd) {
+                        windowStart = windowEnd = vertical.Starts[y];
+                    } else if (needed - windowStart > capacity) {
+                        int kept = windowEnd - vertical.Starts[y];
+                        Array.Copy(window, (windowEnd - kept - windowStart) * stride, window, 0, kept * stride);
+                        windowStart = windowEnd - kept;
+                    }
+                    for (; windowEnd < needed; windowEnd++) {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        for (int x = 0; x < width; x++) {
+                            if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                            AccumulateBytes(input, windowEnd * sourceStride, 4, horizontal, x, window,
+                                (windowEnd - windowStart) * stride + x * 4, colorSpace, cancellationToken);
+                        }
+                        if (first == 0 && windowEnd == 0) workStarted?.Invoke();
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    for (int x = 0; x < width; x++) {
+                        if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                        AccumulateFloats(window, x * 4 - windowStart * stride, stride, vertical, y, output, y * stride + x * 4, colorSpace, cancellationToken);
+                    }
+                }
+            } finally {
+                ArrayPool<float>.Shared.Return(window);
             }
         });
     }
 
-    private static void ResampleVertical(
-        float[] input,
-        int width,
-        int destinationHeight,
-        AxisContributions contributions,
-        byte[] output,
-        OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken) {
-        ResampleRows(destinationHeight, (long)contributions.Weights.Length * width, cancellationToken, y => {
-            cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < width; x++) {
-                if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int target = ((y * width) + x) * 4;
-                AccumulateFloats(input, x * 4, width * 4, contributions, y, output, target, colorSpace, cancellationToken);
+    /// <summary>Shortens the picture first, one output row at a time.</summary>
+    private static void ResampleVerticalFirst(OfficeRasterImage source, OfficeRasterImage result, AxisContributions horizontal,
+        AxisContributions vertical, OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken, Action? workStarted) {
+        byte[] input = source.PixelBuffer, output = result.PixelBuffer;
+        int width = result.Width, height = result.Height, sourceWidth = source.Width, sourceStride = sourceWidth * 4;
+        long work = (long)vertical.Weights.Length * sourceWidth + (long)horizontal.Weights.Length * height;
+        ResampleBands(height, 1, work, cancellationToken, (first, end) => {
+            float[] row = ArrayPool<float>.Shared.Rent(sourceStride);
+            try {
+                for (int y = first; y < end; y++) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    for (int x = 0; x < sourceWidth; x++) {
+                        if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                        AccumulateBytes(input, x * 4, sourceStride, vertical, y, row, x * 4, colorSpace, cancellationToken);
+                    }
+                    if (y == 0) workStarted?.Invoke();
+                    for (int x = 0; x < width; x++) {
+                        if ((x & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                        AccumulateFloats(row, 0, 4, horizontal, x, output, (y * width + x) * 4, colorSpace, cancellationToken);
+                    }
+                }
+            } finally {
+                ArrayPool<float>.Shared.Return(row);
             }
         });
+    }
+
+    private static void ResampleBands(int rowCount, int minimumRows, long contributionCount, CancellationToken cancellationToken,
+        Action<int, int> processBand) {
+        const int Bands = 32;
+        int bandRows = contributionCount < 262_144L ? rowCount : Math.Max(minimumRows, (rowCount + Bands - 1) / Bands);
+        int bands = (rowCount + bandRows - 1) / bandRows;
+        ResampleRows(bands, bands == 1 ? 0L : contributionCount, cancellationToken,
+            band => processBand(band * bandRows, Math.Min(rowCount, (band + 1) * bandRows)));
     }
 
     // Rows write disjoint ranges into pre-budgeted buffers. Parallel work never changes
-    // a pixel's tap order, and completion of each pass precedes reading its output.
+    // a pixel's tap order.
     // Keep small images sequential and bound workers so one resize cannot occupy all
     // cores of a large host. The same token gives callers OperationCanceledException.
     private static void ResampleRows(int rowCount, long contributionCount, CancellationToken cancellationToken, Action<int> processRow) {
         int workers = Math.Min(8, Environment.ProcessorCount);
-        if (workers <= 1 || rowCount < 4 || contributionCount < 262_144L) {
+        if (workers <= 1 || rowCount < 2 || contributionCount < 262_144L) {
             for (int row = 0; row < rowCount; row++) processRow(row);
             return;
         }

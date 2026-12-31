@@ -21,7 +21,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int requestedCount = ResolveRequestedColumnCount(style, contentWidth, gap);
         EnsureMultiColumnLimit(requestedCount);
         double columnWidth = Math.Max(0.01D, (contentWidth - gap * Math.Max(0, requestedCount - 1)) / requestedCount);
-        if (TryLayoutSpanningMultiColumnContainer(
+        IElement? outerFlow = _columnFlowOwner;
+        _columnFlowOwner = null;
+        bool spanning;
+        try {
+            spanning = TryLayoutSpanningMultiColumnContainer(
                 element,
                 containingWidth,
                 style,
@@ -32,9 +36,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 gap,
                 requestedCount,
                 source,
-                out block)) {
-            return true;
+                out block);
+        } finally {
+            _columnFlowOwner = outerFlow;
         }
+        if (spanning) return true;
         using IDisposable sourceFlow = EnterColumnSourceFlow();
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         double? maximumHeight = style.MaxHeight.HasValue
@@ -45,13 +51,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.ColumnFill == "auto" && (style.ExplicitHeight ?? style.MaxHeight) > 0D)
             _emptyColumnBreakThreshold = declaredHeight.HasValue ? 0D : maximumHeight;
         bool pagedColumnRegion = CanPaginateColumnRegion(element, style);
+        bool nested = RegisterNestedColumns(element, style);
+        // The unbroken content comes first, because its height decides what continues in another column.
+        ForgetNestedColumnFlows(element);
         IReadOnlyList<HtmlRenderFlowBlock> children = LayoutKeptColumnChildren(
             element, columnWidth, style, depth);
-        if (ResolveColumnFlowBreaks(children).HasPageBreaks) {
+        ColumnFlowBreaks flowBreaks = ResolveColumnFlowBreaks(children);
+        bool pageBreaks = RegisterColumnPageBreaks(element, flowBreaks, pagedColumnRegion || nested);
+        if (_columnContentDepth > 0 && !nested && flowBreaks.Forced.Any(boundary => boundary.Column))
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
-                "Authored page breaks inside multi-column content retain the source-flow fallback.",
-                OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
-        }
+                "Column breaks inside these columns are placed without the columns around them.",
+                OfficeDiagnosticSeverity.Warning, source, "column breaks in nested columns");
         double naturalHeight = children.Sum(child => child.Height);
         double targetHeight;
         if (style.ColumnFill == "auto") {
@@ -72,9 +82,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         targetHeight = Math.Max(0.01D, targetHeight);
 
         ColumnPageBands? pageBands = pagedColumnRegion
-            ? ResolveColumnPageBands(element, contentWidth, declaredHeight, requestedCount, targetHeight) : null;
+            ? ResolveColumnPageBands(element, contentWidth, declaredHeight, requestedCount, targetHeight)
+            : nested && _nestedColumnFlows.TryGetValue(element, out NestedColumnFlow? outerColumns)
+                ? new ColumnPageBands(this, outerColumns, requestedCount, targetHeight, source) : null;
         // Balanced columns that end on this page keep their layout.
-        if (style.ColumnFill != "auto" && pageBands != null && targetHeight <= pageBands.FirstHeight + 0.0001D) pageBands = null;
+        if (style.ColumnFill != "auto" && pageBands != null && !pageBreaks && targetHeight <= pageBands.FirstHeight + 0.0001D) pageBands = null;
         bool hadPhysicalColumnBands = pageBands != null;
         MultiColumnPlan BuildPlan() => ResolveColumnReservedLayout(element, children,
             BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns, throwOnLimit: true, pageBands: pageBands,
@@ -90,6 +102,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (pageBands != null && style.ColumnFill != "auto")
             plan = BalanceLastColumnBand(children, plan, pageBands, requestedCount, BuildPlan);
+        if (_nestedColumnRegions.ContainsKey(element)) {
+            plan = FitNestedColumns(element, plan, requestedCount, style.ColumnFill != "auto" && !declaredHeight.HasValue && !maximumHeight.HasValue,
+                children, targetHeight, pageBands, () => BuildColumnChildren(element, columnWidth, style, depth),
+                (blocks, height) => {
+                    children = blocks;
+                    targetHeight = height;
+                    return BuildPlan();
+                },
+                current => BalanceLastColumnBand(children, current, pageBands!, requestedCount, BuildPlan));
+        }
         if (pageBands != null)
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
         pageBands?.ValidateExtent(declaredHeight ?? 0D);
@@ -167,15 +189,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             containingWidth,
             outerHeight,
             visuals,
-            style.BreakBefore,
-            style.BreakAfter,
+            CombineForcedPageTargets(style.BreakBefore, flowBreaks.PageBreakBefore),
+            CombineForcedPageTargets(flowBreaks.PageBreakAfter, style.BreakAfter) is var after && after != HtmlPageBreakTarget.None ? after : style.BreakAfter,
             style.AvoidBreakInside,
             source,
             breakOffsets,
             lineBreakGroups: EnumerateMultiColumnLineBreakGroups(plan, contentY),
             pageName: style.PageName,
             pagedPaintExtent: pagedPaintExtent,
-            forcedBreaks: columnPageBreaks.Select(offset => new HtmlRenderForcedBreak(contentY + offset, HtmlPageBreakTarget.Page)),
+            forcedBreaks: columnPageBreaks.Select(offset => new HtmlRenderForcedBreak(contentY + offset, pageBands?.Nested != null ? HtmlPageBreakTarget.Column : HtmlPageBreakTarget.Page)),
             avoidBreakRanges: ResolveColumnReservationKeepRanges(element, columnPageBreaks, contentY, contentHeight)
                 .Concat(EnumerateMultiColumnAvoidBreakRanges(plan, contentY)),
             runningStringAssignments: EnumerateMultiColumnRunningStringAssignments(plan, contentY)
@@ -187,12 +209,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         ? new[] { new HtmlRenderBreakRange(plan.UsedHeight, contentHeight) }
                         : Array.Empty<HtmlRenderBreakRange>())
                     .Select(range => range.Translate(contentY)).ToArray(), visuals));
-        block.UnfragmentedHeight = pageBands?.Context.UnfragmentedHeight;
+        // Containers that keep the height from before the pages still need room for everything the pages show.
+        if (pageBands is { Nested: null } && !pageBreaks) block.UnfragmentedHeight = Math.Max(outerHeight, pageBands.Context.UnfragmentedHeight);
         if (pagedColumnRegion && style.ColumnFill != "auto" && children.FirstOrDefault(child => child.Height > 0.0001D) is { } firstChild)
             block.FirstColumnContentExtent = contentY + Math.Max(
                 FirstKeptContentExtent(firstChild, HtmlFragmentationScope.Column), FirstKeptContentExtent(firstChild));
         block = ApplyColumnSourceOpacity(block);
-        if (pagedColumnRegion) RegisterPagedColumnRegion(element, block);
+        if (pagedColumnRegion) RegisterPagedColumnRegion(element, block, containingWidth, style, depth);
+        if (nested && pageBands == null) _nestedColumnHeights[element] = contentHeight;
         return true;
     }
 
@@ -279,6 +303,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < firstBlock; index++) childSourceStart += blocks[index].Height;
         bool pendingNaturalAdvance = false;
         int column = initialColumn;
+        // The first column and one after a forced break keep the margin above their first box.
+        int forcedColumn = initialColumn;
         double y = initialY ?? floats?.Top(column) ?? 0D;
         double usedHeight = 0D;
         double balanceExtent = 0D;
@@ -312,6 +338,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (throwOnLimit) EnsureMultiColumnLimit(column + 1, pageBands);
                     return new MultiColumnPlan(fragments, column + 1, usedHeight);
                 }
+                if (start <= 0.0001D && column > forcedColumn && y <= (floats?.Top(column) ?? 0D) + 0.0001D)
+                    start = SkipMarginAboveColumn(child);
                 double columnHeight = pageBands?.Height(column) ?? targetHeight;
                 double freshHeight = pageBands?.FreshHeightForColumn(column) ?? targetHeight;
                 double available = columnHeight - (notes?.Reserved(column) ?? 0D) - (floats?.Bottom(column) ?? 0D) - y;
@@ -479,7 +507,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double NextForcedColumnBoundary() {
             while (forcedIndex < source.Forced.Count
-                && (!source.Forced[forcedIndex].Column || source.Forced[forcedIndex].Page)) forcedIndex++;
+                && !source.Forced[forcedIndex].Column
+                && (pageBands == null || source.Forced[forcedIndex].Page == HtmlPageBreakTarget.None)) forcedIndex++;
             return forcedIndex < source.Forced.Count ? source.Forced[forcedIndex].Offset : double.PositiveInfinity;
         }
 
@@ -489,13 +518,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && source.Forced[forcedIndex].ChildIndex <= childIndex) {
                 CheckCancellation();
                 ChargeLayoutOperation("authored column advance");
-                column++;
+                HtmlPageBreakTarget page = source.Forced[forcedIndex].Page;
+                column = pageBands != null && page != HtmlPageBreakTarget.None ? pageBands.NextPageColumn(column, page) : column + 1;
+                forcedColumn = column;
                 if (throwOnLimit) EnsureMultiColumnLimit(column + 1, pageBands);
                 y = floats?.Top(column) ?? 0D;
                 forcedIndex++;
             }
             return column != originalColumn;
         }
+    }
+
+    /// <summary>The margin above a box that moves to the next column on its own ends with the column before it.</summary>
+    private double SkipMarginAboveColumn(HtmlRenderFlowBlock child) {
+        double margin = child.HasCollapsibleMargins ? Math.Max(0D, child.CollapsibleMarginTop - child.LeadingFlowAdjustment) : 0D;
+        return margin <= 0.0001D || margin >= child.Height - 0.0001D
+            || child.RunningStringAssignments.Any(item => item.Offset < margin - 0.0001D)
+            || SliceBlockVisuals(child, 0D, margin).Any(visual => ContainsPageStartMarginContent(visual, child)) ? 0D : margin;
     }
 
     private IReadOnlyList<HtmlRenderVisual> SliceColumnFragmentVisuals(MultiColumnFragment fragment) =>
@@ -655,7 +694,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private bool HasOrdinaryColumnBreakContext(IElement element, HtmlRenderBoxStyle style) {
-        if (_columnContentDepth > 1 || _columnBreakFallbackDepth > 0) return false;
+        if (_columnBreakFallbackDepth > 0) return false;
         for (IElement? current = element; current != null; current = current.ParentElement) {
             HtmlRenderBoxStyle currentStyle;
             if (ReferenceEquals(current, element)) currentStyle = style;

@@ -98,4 +98,40 @@ public sealed class PngRgbaScanlineTests {
             ? left
             : aboveDistance <= diagonalDistance ? above : diagonal;
     }
+
+    [Theory]
+    [InlineData(2, 3)]
+    [InlineData(6, 4)]
+    [InlineData(0, 1)]
+    public void LargeUncompressedPictureIsReadExactlyAndCheckedCompletely(int colorType, int channels) {
+        // Larger than the row buffer the reader borrows, with rows that cross the borders of the stored blocks.
+        int width = 4099 * 4 / channels, height = 1100, stride = width * channels + 1;
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(width, height, 8, colorType, null, (rows, start) => {
+            for (int index = 0; index < stride * height; index++) rows[start + index] = index % stride == 0 ? (byte)0 : (byte)(index * 31 + index / 257);
+        });
+
+        Assert.True(OfficePngReader.TryDecode(png, out OfficeRasterImage? image));
+        byte[] pixels = image!.GetPixels();
+        for (int y = 0; y < height; y += 37) {
+            for (int x = 0; x < width; x += 3) {
+                int first = y * stride + 1 + x * channels;
+                for (int channel = 0; channel < 4; channel++) {
+                    int index = first + (channels == 1 ? 0 : channel);
+                    byte expected = channel == 3 && channels != 4 ? (byte)255 : (byte)(index * 31 + index / 257);
+                    Assert.Equal(expected, pixels[(y * width + x) * 4 + channel]);
+                }
+            }
+        }
+
+        // The last block says it is not the last one, then the checksum is wrong. The container checks pass both times.
+        int data = 8 + 25 + 8, dataLength = png.Length - data - 4 - 12;
+        int lastBlock = data + 2 + (stride * height - 1) / 65535 * 65540;
+        foreach (int damaged in new[] { lastBlock, data + dataLength - 1 }) {
+            byte[] broken = (byte[])png.Clone();
+            broken[damaged] ^= 1;
+            uint crc = OfficeCrc32.Compute(broken, data - 4, dataLength + 4);
+            for (int index = 0; index < 4; index++) broken[data + dataLength + index] = (byte)(crc >> (24 - index * 8));
+            Assert.False(OfficePngReader.TryDecode(broken, out _));
+        }
+    }
 }

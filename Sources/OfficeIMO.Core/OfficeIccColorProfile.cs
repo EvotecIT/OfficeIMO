@@ -603,7 +603,7 @@ public sealed partial class OfficeIccColorProfile {
         internal static ToneCurve FromSamples(double[] samples) => new ToneCurve(-2, samples);
         internal static ToneCurve FromParameters(int functionType, double[] parameters) => new ToneCurve(functionType, parameters);
 
-        internal long RetainedByteCount => checked(32L + _values.LongLength * 8L);
+        internal long RetainedByteCount => checked(32L + _values.LongLength * 8L + (_functionType == -2 ? (InverseParts + 1L) * 4L : 0L));
 
         internal double Evaluate(double value) {
             if (_functionType == 0 && _values.Length == 0) return value;
@@ -664,6 +664,20 @@ public sealed partial class OfficeIccColorProfile {
             }
         }
 
+        private const int InverseParts = 256;
+        private int[]? _inverseStarts;
+
+        /// <summary>Finds, for each equal part of the output range, the last sample that is not above its start.</summary>
+        private static int[] CreateInverseStarts(double[] values) {
+            var starts = new int[InverseParts + 1];
+            int sample = 0;
+            for (int part = 0; part <= InverseParts; part++) {
+                while (sample < values.Length - 1 && values[sample + 1] <= part / (double)InverseParts) sample++;
+                starts[part] = sample;
+            }
+            return starts;
+        }
+
         internal double EvaluateInverse(double value) {
             value = Clamp01(value);
             if (_functionType == 0 && _values.Length == 0) return value;
@@ -673,6 +687,11 @@ public sealed partial class OfficeIccColorProfile {
                 int upper = _values.Length - 1;
                 if (value <= _values[lower]) return 0D;
                 if (value >= _values[upper]) return 1D;
+                // Narrow the search to the samples that share the value's part of the range.
+                int[] starts = _inverseStarts ??= CreateInverseStarts(_values);
+                int part = Math.Min((int)(value * InverseParts), InverseParts - 1);
+                lower = starts[part];
+                upper = Math.Min(starts[part + 1] + 1, upper);
                 while (upper - lower > 1) {
                     int middle = lower + ((upper - lower) / 2);
                     if (_values[middle] <= value) lower = middle;

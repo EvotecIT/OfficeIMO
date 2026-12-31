@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5286,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML columns honor page breaks in their content, and page and column breaks inside floats, flex items, grid items and nested columns. Nested columns continue at the top of each column around them, paragraphs keep or lose their top margin at a break as in browsers, and hundreds of column blocks in one wrapper all fill their pages. A `clip-path` now applies to a column box with a spanning heading."
+}

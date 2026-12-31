@@ -2,6 +2,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Converts a surface pixel after all source paints have been composited.</summary>
 internal interface IOfficePostCompositionColorTransform {
+    /// <summary>Converts one color. The result depends only on red, green and blue, so callers may reuse it.</summary>
     bool TryTransform(OfficeColor source, out OfficeColor transformed);
 }
 

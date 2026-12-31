@@ -8,9 +8,7 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal static partial class OfficePngReader {
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
-#if NET8_0_OR_GREATER
     private const int MaximumPooledScanlineBytes = 16 * 1024 * 1024;
-#endif
 
     /// <summary>
     /// Inspects a PNG container without decoding pixels and reports its declared APNG frame count.
@@ -63,6 +61,12 @@ internal static partial class OfficePngReader {
             if (NeedsRowDecoding(bytes, retainedManagedBytes)) {
                 return (containerValidation.IsFor(bytes) || OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out _, out _)) &&
                     TryDecodeRows(bytes, reduction: 1, cancellationToken, retainedManagedBytes, out image);
+            }
+            if (MayHoldLargeStoredRows(bytes) &&
+                (containerValidation.IsFor(bytes) || OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out _, out _)) &&
+                TryDecodeRows(bytes, reduction: 1, cancellationToken, retainedManagedBytes, out image, onlyStored: true)) {
+                if (deepSamples != null) deepSamples.SourceBits = 8;
+                return true;
             }
             if (!TryReadPayload(
                     bytes, cancellationToken, includeRgbaOutput: true,
