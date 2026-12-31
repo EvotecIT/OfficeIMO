@@ -486,6 +486,9 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("truncat") || lower.Contains("split due to maxchars")) {
             code = "content-truncated";
             category = OfficeDocumentDiagnosticCategory.Content;
+        } else if (IsLosslessSplit(lower)) {
+            // Every character is in one of the parts, so nothing is missing from the result.
+            code = "content-split";
         } else if (lower.Contains("read error") || lower.Contains("i/o") || lower.Contains("could not be read")) {
             code = "read-failed";
             category = OfficeDocumentDiagnosticCategory.Input;
@@ -504,6 +507,10 @@ internal static partial class DocumentReaderEngine {
             Location = location
         };
     }
+
+    private static bool IsLosslessSplit(string lowerCaseWarning) =>
+        lowerCaseWarning.Contains("split due to maxchars") || lowerCaseWarning.Contains("split due to readeroptions.maxchars")
+        || lowerCaseWarning.Contains("split at readeroptions.maxchars");
 
     private static void AddDetectionDiagnostic(
         List<OfficeDocumentDiagnostic> diagnostics,

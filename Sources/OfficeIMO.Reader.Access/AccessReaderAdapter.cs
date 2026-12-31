@@ -24,7 +24,7 @@ internal static class AccessReaderAdapter {
         var budget = new ProjectionBudget(reader, options);
         var inventory = document.Audit(token);
         foreach (string code in inventory.DiagnosticCodes)
-            Warn(code, "Access inspection reported a limitation. Inspect the database for details.");
+            Warn(code, "Access inspection reported a limitation. Inspect the database for details.", OfficeDocumentDiagnosticCategory.Parsing);
         if (document.CatalogStatus != AccessCatalogStatus.Decoded) {
             Warn("access.catalog.not-decoded", "The Access catalog was not decoded. No rows were extracted.");
         } else {
@@ -66,9 +66,9 @@ internal static class AccessReaderAdapter {
             chunks.Add(DocumentReaderEngine.ApplyAdapterSource(chunk, input, reader.ComputeHashes));
         }
 
-        void Warn(string code, string message) => diagnostics.Add(new OfficeDocumentDiagnostic {
+        void Warn(string code, string message, OfficeDocumentDiagnosticCategory category = OfficeDocumentDiagnosticCategory.Content) => diagnostics.Add(new OfficeDocumentDiagnostic {
             Code = code, Message = message, Source = Handler,
-            Category = OfficeDocumentDiagnosticCategory.Parsing, Severity = OfficeDiagnosticSeverity.Warning,
+            Category = category, Severity = OfficeDiagnosticSeverity.Warning,
             IsRecoverable = true, Location = new ReaderLocation { Path = input.Source.Path }
         });
     }
