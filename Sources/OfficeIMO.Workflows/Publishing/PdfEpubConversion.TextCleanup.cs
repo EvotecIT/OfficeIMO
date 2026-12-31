@@ -69,13 +69,15 @@ internal static partial class PdfEpubConversion {
 
         for (int index = 1; index < pages.Length; index++) {
             token.ThrowIfCancellationRequested();
-            PdfLogicalParagraph? previous = snapshot.Pages[index - 1].Paragraphs.LastOrDefault();
+            // Notes at the foot of the page stand after the text that runs on over the page.
+            PdfLogicalParagraph? previous = snapshot.Pages[index - 1].Paragraphs.LastOrDefault(static paragraph =>
+                paragraph.Lines.Count == 0 || paragraph.Lines[0].Kind != PdfLogicalElementKind.Footnote);
             PdfLogicalParagraph? current = snapshot.Pages[index].Paragraphs.FirstOrDefault();
             if (previous == null || current == null || !continuations.Contains((previous, current)) ||
                 paragraphs[index - 1] == null || paragraphs[index] == null ||
                 !paragraphs[index - 1].TryGetValue(previous, out HtmlElement? end) ||
                 !paragraphs[index].TryGetValue(current, out HtmlElement? start) ||
-                !ReferenceEquals(end, pages[index - 1].Children.LastOrDefault()) ||
+                !ReferenceEquals(end, pages[index - 1].Children.LastOrDefault(static block => !IsPageNote(block))) ||
                 !ReferenceEquals(start, pages[index].Children.FirstOrDefault())) continue;
 
             string before = end.TextContent.TrimEnd(), after = start.TextContent.TrimStart();
@@ -94,6 +96,8 @@ internal static partial class PdfEpubConversion {
             if (paragraphs[index] != null) LinkFootnotes(document, pages[index], snapshot.Pages[index], index + 1);
         }
     }
+
+    private static bool IsPageNote(HtmlElement element) => element.ClassList.Contains("pdf-footnote", StringComparer.Ordinal);
 
     private static bool IsPlainParagraph(HtmlElement element) => element.LocalName == "p" &&
         element.ClassName.Length == 0 && !element.Children.Any();
@@ -169,7 +173,7 @@ internal static partial class PdfEpubConversion {
                 continue;
             candidates.Add(line.Text.Trim());
         }
-        return page.Children.Where(element => element.ClassList.Contains("pdf-footnote", StringComparer.Ordinal) ||
+        return page.Children.Where(element => IsPageNote(element) ||
             IsPlainParagraph(element) && candidates.Contains(element.TextContent.Trim()));
     }
 
