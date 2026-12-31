@@ -11,8 +11,8 @@ namespace OfficeIMO.Excel {
         /// <param name="binary12">Whether the tokens are those of XLSB.</param>
         /// <param name="resultType">The class of the result.</param>
         /// <param name="reason">Why the tokens have no classes.</param>
-        /// <param name="referenceCalls">The names whose calls give a reference where one can stand.</param>
-        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason, ICollection<uint>? referenceCalls = null) {
+        /// <param name="callResults">The class that a call through a name has where a reference can stand, by the name's index.</param>
+        internal static bool TryApply(byte[] bytes, bool binary12, byte resultType, out string? reason, IReadOnlyDictionary<uint, byte>? callResults = null) {
             reason = null;
             var tokens = new List<TypeToken>();
             if (binary12) {
@@ -63,15 +63,17 @@ namespace OfficeIMO.Excel {
                     string name = (binary12
                         ? XlsbFunctions.TryGetName(token.Function.Value, out string? known)
                         : BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out known)) ? known! : string.Empty;
-                    bool returnsReference = ReturnsReference(name) || token.Function.Value == 0x00FF && referenceCalls is { Count: > 0 }
-                        && node.Children.Length != 0 && node.Children[0].Token is { Code: 0x23 or 0x43 or 0x63 } called && referenceCalls.Contains(BitConverter.ToUInt32(bytes, called.Offset + 1));
-                    byte output = required == Reference ? returnsReference ? Reference : ReturnsArray(name) ? Array : Value : required;
+                    byte called = binary12 && token.Function.Value == 0x00FF && node.Children.Length != 0 ? CallResult(bytes, node.Children[0].Token, callResults) : (byte)0;
+                    bool returnsReference = called == Reference || ReturnsReference(name), returnsArray = called == Array || ReturnsArray(name);
+                    // As a single value, an array would lose all but its first item, like @UNIQUE(A1:A9).
+                    byte output = required == Reference ? returnsReference ? Reference : returnsArray ? Array : Value : required;
                     // Array evaluation survives scalar functions and value operators even when
                     // an aggregate requests its argument as a reference. Reference-returning
                     // functions keep scalar address/size arguments outside that evaluation.
-                    bool scalarFunction = !returnsReference && !ReturnsArray(name);
+                    bool scalarFunction = !returnsReference && !returnsArray;
                     bool conditionalFunction = name is "IF" or "CHOOSE";
-                    bool arrayEvaluation = (scalarFunction || conditionalFunction) && (work.ArrayEvaluation || output == Array);
+                    bool arrayEvaluation = (scalarFunction || conditionalFunction) && (work.ArrayEvaluation || output == Array)
+                        || called != 0 && (work.ArrayEvaluation || output == Array);
                     if ((scalarFunction || conditionalFunction) && work.ArrayEvaluation) output = Array;
                     bytes[token.Offset] = (byte)(kind | output);
                     for (int index = 0; index < node.Children.Length; index++) {
@@ -97,6 +99,12 @@ namespace OfficeIMO.Excel {
             }
             return true;
         }
+
+        // The function that is called comes first: a name, or a lambda that is called where it is written.
+        private static byte CallResult(byte[] bytes, TypeToken callee, IReadOnlyDictionary<uint, byte>? callResults) =>
+            callee.Function.HasValue ? Reference
+            : callee.Code is 0x23 or 0x43 or 0x63 && callResults != null && callResults.TryGetValue(BitConverter.ToUInt32(bytes, callee.Offset + 1), out byte result) ? result
+            : (byte)0;
 
         private sealed record TypeToken(int Offset, byte Code, ushort? Function, int? Count);
         private sealed record Node(TypeToken Token, Node[] Children);

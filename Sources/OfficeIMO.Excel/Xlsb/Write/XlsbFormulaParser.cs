@@ -47,8 +47,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _allowsUndefinedNames = allowsUndefinedNames;
         }
 
-        /// <summary>The names whose calls give a reference where one can stand.</summary>
-        internal HashSet<uint> ReferenceCalls { get; } = new();
+        /// <summary>The class that a call through a name has where a reference can stand, by the name's index.</summary>
+        internal Dictionary<uint, byte> CallResults { get; } = new();
 
         internal bool TryParse(out byte[] tokens, out byte[] extra, out string? reason) {
             tokens = Array.Empty<byte>();
@@ -760,7 +760,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool TryAddName(uint nameIndex, string name) {
             if (nameIndex == XlsbNewWorkbookFormulaContext.LeftOutName) return Fail($"The formula refers to '{name}', which the save leaves out.");
-            if (XlsbFutureFunctions.ReturnsReference(name)) ReferenceCalls.Add(nameIndex);
+            CallResults[nameIndex] = XlsbFutureFunctions.CallResult(name);
             _tokens.Add(0x23);
             AddUInt32(_tokens, nameIndex);
             _computed++;

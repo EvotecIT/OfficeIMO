@@ -34,6 +34,24 @@ public sealed class ExcelXlsbFormulaReferenceTests {
         Assert.Equal(5D, defined["Formulas"].Cell(11, 1).GetValue<double>());
     }
 
+    // The classes are those of a workbook saved by Excel. With the class of one value, the sum would only have the first item.
+    [Theory]
+    [InlineData("SUM(_xlfn.UNIQUE(A1:A9))", 0x62)]
+    [InlineData("SUM(_xlfn._xlws.SORT(A1:A9))", 0x62)]
+    [InlineData("SUM(_xlfn.SEQUENCE(3))", 0x62)]
+    [InlineData("SUM(_xlfn.XLOOKUP(1,A1:A9,B1:C9))", 0x22)]
+    [InlineData("SUM(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)(A1:A9))", 0x22)]
+    [InlineData("SUM(_xlfn.STDEV.P(A1:A9))", 0x42)]
+    public void Arrays_given_to_a_function_stay_whole(string formula, int callClass) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        for (int row = 1; row <= 9; row++) data.Cell(row, 1).Value((double)row);
+        data.Cell(1, 5).Formula(formula);
+        document.Calculate();
+
+        Assert.EndsWith(" " + callClass.ToString("X2") + " SUM", Assert.Single(Tokens(Save(document), "sheet1")));
+    }
+
     [Theory]
     [InlineData("1F FFFFFFFFFFFF3F43", "", "9007199254740991")]
     [InlineData("20 0000000000000000000000000000", "01000000 01000000 00 FFFFFFFFFFFF3F43", "{9007199254740991}")]
@@ -91,19 +109,21 @@ public sealed class ExcelXlsbFormulaReferenceTests {
             int start = record.Type switch { BrtFmlaNum => 18, BrtFmlaError => 11, BrtArrFmla => 17, _ => -1 };
             if (start < 0 || record.Data[start + 4] == 0x01) continue; // PtgExp stands for the array formula that follows
             var text = new StringBuilder();
+            bool array = record.Type == BrtArrFmla;
             XlsbFormulaTokenScanner.Visit(record.Data, start + 4, BitConverter.ToInt32(record.Data, start), (offset, token, operand) => {
                 byte[] bytes = record.Data;
                 if (token == 0x19) text.Append((bytes[operand] & 0x10) != 0 ? " SUM" : string.Empty);
                 else if ((token & 0x1F) == 0x02 && token >= 0x20 && BitConverter.ToUInt16(bytes, operand + 1) == 4 && bytes[operand] == 1) text.Append(" SUM");
-                else if ((token & 0x1F) == 0x03 && token >= 0x20) text.Append(' ').Append(Class(token)).Append(names[BitConverter.ToInt32(bytes, operand) - 1]);
-                else text.Append(' ').Append(Class(token));
+                else if ((token & 0x1F) == 0x03 && token >= 0x20) text.Append(' ').Append(Class(token, array)).Append(names[BitConverter.ToInt32(bytes, operand) - 1]);
+                else text.Append(' ').Append(Class(token, array));
             });
             formulas.Add(text.ToString());
         }
         return formulas.ToArray();
 
-        // In an array formula, Excel gives some operands the value class where the writer uses the array class.
-        static string Class(byte token) => (token >= 0x60 ? token - 0x20 : token).ToString("X2");
+        // In an array formula, Excel gives some operands the value class where the writer uses the array class. In others, the value
+        // class takes one item of an array.
+        static string Class(byte token, bool array) => (array && token >= 0x60 ? token - 0x20 : token).ToString("X2");
     }
 
     private const int BrtFmlaNum = 9, BrtFmlaError = 11, BrtName = 39, BrtArrFmla = 426;

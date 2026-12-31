@@ -151,9 +151,16 @@ internal static class XlsbFutureFunctions {
         : name.ToUpperInvariant() is "_XLFN.DETECTLANGUAGE" or "_XLFN.IMAGE" or "_XLFN.IMPORTCSV" or "_XLFN.IMPORTTEXT" or "_XLFN.STOCKHISTORY" or "_XLFN.TRANSLATE"
             ? NameFlags | ExternalDataFlag : NameFlags;
 
-    /// <summary>Whether Excel stores a call as one that gives a reference where a reference can stand.</summary>
-    internal static bool ReturnsReference(string name) =>
-        name is "_xlfn.TRIMRANGE" or "_xlfn._TRO_ALL" or "_xlfn._TRO_TRAILING" or "_xlfn._TRO_LEADING" || name.StartsWith(ParameterPrefix, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// The class Excel stores a call with where a reference can stand: a reference for functions that can give one and for lambdas,
+    /// an array for functions that give several values, and otherwise a value.
+    /// </summary>
+    internal static byte CallResult(string name) {
+        if (name is "_xlfn.TRIMRANGE" or "_xlfn._TRO_ALL" or "_xlfn._TRO_TRAILING" or "_xlfn._TRO_LEADING" or "_xlfn.XLOOKUP" or "_xlfn.ANCHORARRAY" or "_xlfn.LET"
+            || !IsEncodable(name)) return ExcelNativeFormulaOperandTypes.Reference;
+        return ExcelFormulaSpills.ReturnsArray(name.Substring(name.LastIndexOf(name.StartsWith("_xlfn._xlws.", StringComparison.Ordinal) ? "_xlws." : "_xlfn.", StringComparison.Ordinal) + 6))
+            ? ExcelNativeFormulaOperandTypes.Array : ExcelNativeFormulaOperandTypes.Value;
+    }
 
     internal static bool TakesLambdaNames(string canonical) => LambdaFunctions.Contains(canonical);
 

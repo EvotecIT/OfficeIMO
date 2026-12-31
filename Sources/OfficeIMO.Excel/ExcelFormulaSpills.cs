@@ -45,6 +45,9 @@ namespace OfficeIMO.Excel {
             _definedName = definedName;
         }
 
+        /// <summary>Whether a newer function gives several values.</summary>
+        internal static bool ReturnsArray(string function) => SpillingFunctions.Contains(function) || function is "MODE.MULT" or "MUNIT";
+
         /// <param name="formula">The formula text.</param>
         /// <param name="definedName">Gives the text of a name the workbook defines, to find calls of a LAMBDA saved as a name.</param>
         internal static bool IsDynamicArrayFormula(string formula, Func<string, string?>? definedName = null) {

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5225,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSB workbooks keep whole arrays in formulas such as SUM(UNIQUE(A1:A9)), where a function that gives several values, such as FILTER, SORT, SEQUENCE, TAKE, VSTACK, XLOOKUP, LET or a LAMBDA, is an argument of another function. Workbooks saved by 4.1.0 stored the inner result as a single value, so Excel could use only its first item when it calculated the formula again. Save those workbooks again from their source to correct them."
+}
