@@ -157,11 +157,7 @@ namespace OfficeIMO.Word.Html {
                         OfficeConversionLossKind.Omission);
                     return false;
                 }
-                if (omitted != null) {
-                    AddExportDiagnostic(options, "word-image-metafile-approximated",
-                        "An EMF or WMF picture was converted to SVG without some of its content: " + omitted + ".",
-                        OfficeConversionLossKind.Approximation);
-                }
+                if (omitted != null) ReportMetafileOmission(options, omitted);
                 return true;
             }
 

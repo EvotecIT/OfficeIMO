@@ -150,24 +150,31 @@ public sealed class WordPictureBulletExportTests {
     }
 
     [Fact]
-    public void HtmlShowsAMetafileBulletPictureAsSvg() {
-        // A complete EMF of 20 by 20 units with one rectangle.
-        var words = new int[33];
+    public void AMetafileBulletPictureIsShownAndItsOmissionReportedOnce() {
+        // A complete EMF of 20 by 20 units with one rectangle and a flood fill, which is left out.
+        var words = new int[39];
         words[0] = 1; words[1] = 88; words[4] = 20; words[5] = 20; words[8] = 530; words[9] = 530;
-        words[10] = 0x464D4520; words[11] = 0x00010000; words[12] = words.Length * 4; words[13] = 3; words[14] = 1;
+        words[10] = 0x464D4520; words[11] = 0x00010000; words[12] = words.Length * 4; words[13] = 4; words[14] = 1;
         words[18] = 1000; words[19] = 1000; words[20] = 265; words[21] = 265;
         words[22] = 43; words[23] = 24; words[26] = 20; words[27] = 20;
-        words[28] = 14; words[29] = 20; words[32] = 20;
+        words[28] = 53; words[29] = 24;
+        words[34] = 14; words[35] = 20; words[38] = 20;
         var emf = new byte[words.Length * 4];
         Buffer.BlockCopy(words, 0, emf, 0, emf.Length);
         using WordDocument document = WordDocument.Create();
         using var picture = new MemoryStream(emf);
-        document.AddPictureBulletList(picture).AddItem("Harbour");
+        WordList list = document.AddPictureBulletList(picture);
+        AddItem(list, "Harbour", 11D);
+        AddItem(list, "Quay", 24D);
 
-        var html = document.ConvertToHtmlWithEvidence();
+        var html = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { LossPolicy = OfficeLossPolicy.Report });
+        PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence();
 
         Assert.DoesNotContain(html.Report.Diagnostics, diagnostic => diagnostic.Code == "picture-bullet-text-fallback");
-        Assert.Contains("list-style-image:url", html.Value, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(html.Value, "list-style-image:url").Count);
+        Assert.Single(html.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-approximated");
+        pdf.ToBytes();
+        Assert.DoesNotContain(pdf.Warnings, warning => warning.Code == "native-picture-bullet-text-fallback");
     }
 
     private static void AttachToList(WordParagraph item, WordList list) =>

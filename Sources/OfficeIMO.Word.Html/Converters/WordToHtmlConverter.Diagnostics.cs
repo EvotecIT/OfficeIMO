@@ -331,6 +331,11 @@ namespace OfficeIMO.Word.Html {
             return false;
         }
 
+        private static void ReportMetafileOmission(WordHtmlExportOptions options, string omitted) =>
+            AddExportDiagnostic(options, "word-image-metafile-approximated",
+                "An EMF or WMF picture was converted to SVG without some of its content: " + omitted + ".",
+                OfficeConversionLossKind.Approximation);
+
         private static void AddExportDiagnostic(WordHtmlExportOptions options, string code, string message, OfficeConversionLossKind lossKind) {
             options.ConversionReport.Add(
                 "OfficeIMO.Word.Html",

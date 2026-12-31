@@ -4,8 +4,8 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
-        /// <summary>A bullet picture ready for PDF, with the size its proportions come from.</summary>
-        private sealed record NativePictureBullet(byte[] Bytes, double Width, double Height);
+        /// <summary>A bullet picture prepared for PDF once and shared by its markers, with the size its proportions come from.</summary>
+        private sealed record NativePictureBullet(PdfCore.PdfDocument.PreparedImage Image, double Width, double Height);
 
         /// <summary>
         /// The bullet pictures of a document, read when a marker that shows one is drawn. So a picture that can't be read
@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (WordDocumentTraversal.ReadPictureBullet(document, id) is { } bytes &&
                         TryPrepareNativePdfImageBytes(bytes, out byte[] prepared, out _, options?.CancellationToken ?? default) &&
                         OfficeImageReader.TryIdentifyByContent(prepared, null, out OfficeImageInfo info) && info.Width > 0 && info.Height > 0)
-                        picture = new NativePictureBullet(prepared, info.Width, info.Height);
+                        picture = new NativePictureBullet(PdfCore.PdfDocument.PrepareImageKeepingSvg(prepared), info.Width, info.Height);
                     _pictures[id] = picture;
                 }
                 if (picture == null) ReportTextFallback(id);
@@ -42,8 +42,8 @@ namespace OfficeIMO.Word.Pdf {
             if (info.PictureBulletId is not { } id || marker.FontSize is not { } fontSize ||
                 nativeFontMap?.PictureBullets?.Find(id) is not { } picture) return marker;
             (double width, double height) = WordDocumentTraversal.GetPictureBulletSize(fontSize.ToPoints(), picture.Width, picture.Height);
-            PdfCore.PdfTextRun run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(picture.Bytes, OfficeLength.Points(width), OfficeLength.Points(height),
-                new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch, ScaleDownToFit = false, AltText = marker.Text }, OfficeLength.Points(marker.BaselineShift)) {
+            PdfCore.PdfTextRun run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(picture.Image, OfficeLength.Points(width), OfficeLength.Points(height),
+                new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch, ScaleDownToFit = false, AltText = marker.Text }, OfficeLength.Points(marker.BaselineShift), linkUri: null) {
                 AllowFrameOverflow = true, PaintsAboveExactLine = true, SearchableText = marker.Text
             }, marker);
             run.ScriptLineBox = new PdfCore.PdfScriptLineBox(double.Epsilon, 0D);

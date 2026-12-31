@@ -14,10 +14,11 @@ namespace OfficeIMO.Word.Html {
             private readonly WordDocument _document;
             private readonly WordHtmlExportOptions _options;
             private readonly bool _inline;
-            private readonly Dictionary<int, (string Source, double Width, double Height)?> _pictures = new();
+            private readonly Dictionary<int, (string Source, double Width, double Height, string? Omitted)?> _pictures = new();
             private readonly Dictionary<(int Id, double Height), SizedPicture> _sizes = new();
             private readonly Dictionary<IElement, SizedPicture?> _shown = new();
             private readonly HashSet<int> _reported = new();
+            private readonly HashSet<int> _reportedOmissions = new();
             private readonly StringBuilder _css = new();
             private int _classes;
 
@@ -28,9 +29,13 @@ namespace OfficeIMO.Word.Html {
             }
 
             /// <summary>One picture at one size, as the class or, without a style element, the declaration that shows it.</summary>
+            /// <remarks>Both are only written once the picture fits the image limits, so sizes that do not fit take no memory.</remarks>
             internal sealed class SizedPicture {
                 internal int Id;
-                internal string Declaration = string.Empty;
+                internal string Source = string.Empty;
+                internal double Width, Height;
+                internal string? Omitted;
+                internal string? Declaration;
                 internal long Bytes;
                 internal string? Class;
             }
@@ -38,7 +43,7 @@ namespace OfficeIMO.Word.Html {
             /// <summary>The bullet picture of a paragraph at its size, or null when it has none that can be shown.</summary>
             internal SizedPicture? Find(WordParagraph paragraph, WordDocumentTraversal.ListInfo info) {
                 if (info.PictureBulletId is not { } id) return null;
-                if (!_pictures.TryGetValue(id, out (string Source, double Width, double Height)? picture)) {
+                if (!_pictures.TryGetValue(id, out (string Source, double Width, double Height, string? Omitted)? picture)) {
                     picture = Read(id);
                     _pictures[id] = picture;
                 }
@@ -49,10 +54,10 @@ namespace OfficeIMO.Word.Html {
                 double fontSize = info.MarkerFontSize ?? paragraph.ParagraphMarkRunView().EffectiveFormatting.FontSize?.ToPoints() ?? 10D;
                 (double width, double height) = WordDocumentTraversal.GetPictureBulletSize(fontSize, found.Width, found.Height);
                 if (_sizes.TryGetValue((id, height), out SizedPicture? sized)) return sized;
-                byte[] svg = CreateSizedPicture(found.Source, width, height);
                 sized = new SizedPicture {
-                    Id = id, Bytes = svg.Length,
-                    Declaration = "list-style-image:url(\"" + Base64DataUri("data:image/svg+xml;base64,", svg) + "\")"
+                    Id = id, Source = found.Source, Width = width, Height = height, Omitted = found.Omitted,
+                    // The data URI is ASCII, so its length is its size.
+                    Bytes = CreateSizedPicture(string.Empty, width, height).LongLength + found.Source.Length
                 };
                 _sizes.Add((id, height), sized);
                 return sized;
@@ -83,12 +88,16 @@ namespace OfficeIMO.Word.Html {
                         return false;
                     }
                     embeddedImageBytes += picture.Bytes;
+                    if (picture.Omitted != null && _reportedOmissions.Add(picture.Id)) ReportMetafileOmission(_options, picture.Omitted);
+                    string declaration = picture.Declaration ?? "list-style-image:url(\"" +
+                        Base64DataUri("data:image/svg+xml;base64,", CreateSizedPicture(picture.Source, picture.Width, picture.Height)) + "\")";
                     if (_inline) {
-                        AppendStyle(element, picture.Declaration);
+                        picture.Declaration = declaration;
+                        AppendStyle(element, declaration);
                         return true;
                     }
                     picture.Class = "word-picture-bullet-" + (++_classes).ToString(CultureInfo.InvariantCulture);
-                    _css.Append('.').Append(picture.Class).Append(" { ").Append(picture.Declaration).Append("; }\n");
+                    _css.Append('.').Append(picture.Class).Append(" { ").Append(declaration).Append("; }\n");
                 }
                 AppendClass(element, picture.Class);
                 return true;
@@ -119,16 +128,17 @@ namespace OfficeIMO.Word.Html {
                         OfficeConversionLossKind.Approximation);
             }
 
-            private (string Source, double Width, double Height)? Read(int id) {
+            private (string Source, double Width, double Height, string? Omitted)? Read(int id) {
                 if (WordDocumentTraversal.ReadPictureBullet(_document, id) is not { } bytes) return null;
                 if (!OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info) || info.Width <= 0 || info.Height <= 0) return null;
                 string mime = info.ContentType;
+                string? omitted = null;
                 if (info.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf &&
-                    OfficeMetafileSvgConverter.TryConvert(bytes, out byte[] svg, out string? _, default)) {
+                    OfficeMetafileSvgConverter.TryConvert(bytes, out byte[] svg, out omitted, default)) {
                     bytes = svg;
                     mime = "image/svg+xml";
                 } else if (!OfficeImageInfo.IsBrowserPreviewSafeContentType(mime)) return null;
-                return (Base64DataUri("data:" + mime + ";base64,", bytes), info.Width, info.Height);
+                return (Base64DataUri("data:" + mime + ";base64,", bytes), info.Width, info.Height, omitted);
             }
 
             private static byte[] CreateSizedPicture(string source, double width, double height) {
