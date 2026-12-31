@@ -61,6 +61,20 @@ A GitHub Actions step looks like this:
 - run: dotnet officeimo convert docs/report.docx artifacts/report.pdf
 ```
 
+## Install without .NET
+
+[Releases on GitHub](https://github.com/EvotecIT/OfficeIMO/releases) after 4.1.0 also carry the command line as a native program for Windows and Linux on x64 and Arm64. It needs no .NET installation and starts faster than the NuGet tool, which matters most for scripts that start it once per document. Download the archive for your platform, unpack it into a folder of its own and put that folder on your `PATH`:
+
+```shell
+unzip officeimo-<version>-linux-x64.zip -d officeimo
+./officeimo/officeimo --version
+```
+
+Compare the download with `officeimo-<version>-SHA256SUMS.txt`. The Windows programs are signed by Evotec. For the Linux ones, `gh attestation verify <archive> --repo EvotecIT/OfficeIMO` shows where they were built. Each archive also holds the licenses and a CycloneDX list of its components.
+
+- The Linux builds need glibc 2.35 or later and the ICU libraries (`libicu`). Use the NuGet tool on Alpine and other musl systems, and on macOS.
+- `--ocr-provider-assembly` loads a .NET assembly, which a native program can't do. Use the NuGet tool for it. All other commands are the same.
+
 ## Check what your version supports
 
 The commands print their contracts from the installed version, which is the source to trust when scripts move between versions:

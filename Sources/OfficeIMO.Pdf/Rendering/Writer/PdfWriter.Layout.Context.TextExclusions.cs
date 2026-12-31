@@ -131,7 +131,14 @@ internal static partial class PdfWriter {
         }
 
         private IEnumerable<TextExclusionBounds> GetCurrentPictureTextExclusions() =>
-            CurrentPictureExclusions().Select(GetPictureTextExclusion);
+            CurrentPictureExclusions().Select(GetPictureTextExclusion).Where(StandsOverTextColumn);
+
+        /// <summary>A picture with text above and below it clears the whole width of the columns it stands over, and no other column.</summary>
+        private bool StandsOverTextColumn(TextExclusionBounds region) {
+            if (region.Kind != PdfImageTextWrapKind.TopAndBottom || activeColumnFlow == null && columnBalanceMeasurementScope == null) return true;
+            (double left, double width) = GetTextColumn();
+            return region.Right > left + .001D && region.Left < left + width - .001D;
+        }
 
         private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture) {
             PdfImageTextExclusion wrap = picture.Exclusion!;

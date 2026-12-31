@@ -653,7 +653,7 @@ namespace OfficeIMO.Word.Pdf {
             // The text of a placed box is drawn with the box.
             if (floating != null && runs.Count == 0 && !hasEquationContent) content = string.Empty;
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineBoxes = floating is { InlineBoxes.Count: > 0 } ? floating.InlineBoxes : null;
-            IReadOnlyList<WordParagraph> textRuns = inlineBoxes == null ? runs : runs.Where(run => !TryGetNativeInlineCellTextBox(inlineBoxes, run, out _, out _)).ToList();
+            IReadOnlyList<WordParagraph> textRuns = inlineBoxes == null ? runs : runs.Where(run => !TryGetNativeInlineTextBox(inlineBoxes, run, out _, out _)).ToList();
             if (inlineBoxes != null) content = string.Concat(textRuns.Select(run => run.Text));
             bool hasRenderableRuns = inlineBoxes != null || runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
             bool hasInlineImages = inlineImages != null && runs.Any(run =>
@@ -673,7 +673,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (IsNativeHiddenTextRun(run, paragraph)) {
                         continue;
                     }
-                    if (TryGetNativeInlineCellTextBox(inlineBoxes, run, out OfficeXmlNode boxNode, out PdfCore.PdfTextRun? box)) {
+                    if (TryGetNativeInlineTextBox(inlineBoxes, run, out OfficeXmlNode boxNode, out PdfCore.PdfTextRun? box)) {
                         result.AddRange(StyleNativeInlinePictures(new[] { (boxNode, box!) }, run, tableStyleDefaults, nativeDefaults, nativeFontMap, drawnObjects: true));
                         continue;
                     }

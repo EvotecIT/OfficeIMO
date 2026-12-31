@@ -216,10 +216,17 @@ internal static partial class PdfWriter {
                 TableCellTextLayout lines = rowLines[rowIndex][c];
                 int sourceStartLine = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 ? 0 : startLine;
                 int requestedLineCount = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 || slice.CellFragments != null ? lines.LineCount : lineCount;
-                RenderFlowTableCellContent(tb, style, cell, lines, rowIndex, sourceStartLine, requestedLineCount,
+                int drawn = RenderFlowTableCellContent(tb, style, cell, lines, rowIndex, sourceStartLine, requestedLineCount,
                     xi, y, cellWidth, cellHeight, rowSize, rowLeading, preparedRows.RunFontSizeScales[rowIndex],
                     rowUsesBold, renderAsHeader, wholeRowSegment, suppressCellObjects, textColor,
                     rowStructureElementIndex, rowStructureElement);
+                // A cell that ended on an earlier page is an empty cell of the row that this page has.
+                if (drawn == 0 && sourceStartLine > 0 && existingRowStructureElement == null && rowStructureElement != null &&
+                    !HasCellLinkTarget(cell.LinkUri, cell.LinkDestinationName)) {
+                    string headerScope = GetTableCellHeaderScope(style, rowIndex, c, renderAsHeader);
+                    RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructureElement, headerScope, cell.ColumnSpan,
+                        logicalOrder: style.GetReadingOrder(c));
+                }
             }
             if (style?.CellBorders != null && style.CellBorders.Count > 0) {
                 // On a rounded row a per-cell border (e.g. a left accent stripe or a top accent bar)

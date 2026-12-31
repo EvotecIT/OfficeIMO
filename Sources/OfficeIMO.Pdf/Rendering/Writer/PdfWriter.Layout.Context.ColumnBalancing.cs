@@ -13,7 +13,7 @@ internal static partial class PdfWriter {
         private bool CanQueueColumnBalanceRemainder(IList<IPdfBlock> blocks, bool forcePhysicalPage = false) =>
             activeColumnFlow is { } scope && scope.Options.BalanceLastPage &&
             (forcePhysicalPage || scope.RequiresPhysicalContinuation || scope.ColumnIndex + 1 == scope.Widths.Length) &&
-            HasColumnBalanceSequencePath(blocks, scope) && scope.Widths.All(value => Math.Abs(value - scope.Widths[0]) <= 0.001D);
+            !scope.IsTrial && HasColumnBalanceSequencePath(blocks, scope);
 
         private void QueueColumnBalanceRemainder(List<ColumnBalanceUnit>? units, IPdfBlock continuingBlock,
             IList<IPdfBlock> blocks, int blockIndex) {
@@ -52,8 +52,15 @@ internal static partial class PdfWriter {
 
         private double ResolveBalancedColumnHeightCore(ColumnBalanceContent content, ColumnFlowScope scope) {
             double available = scope.Top - scope.ParentOptions.MarginBottom.ToPoints();
-            if (!scope.Options.BalanceLastPage || content.Blocks.Any(block => block is ColumnBreakBlock or PageBreakBlock) ||
-                scope.Widths.Any(value => Math.Abs(value - scope.Widths[0]) > 0.001D)) return available;
+            if (!scope.Options.BalanceLastPage || content.Blocks.Any(block => block is ColumnBreakBlock or PageBreakBlock)) return available;
+            if (NeedsColumnTrial(scope) && AllowsColumnTrial(scope)) {
+                // What is left of a list, table or panel is measured; the blocks after it are laid out.
+                List<ColumnBalanceUnit>? prefix = content.NestedPrefix == null && content.PrefixUnits == null ? null :
+                    MeasureColumnBalanceContent(new ColumnBalanceContent(Array.Empty<IPdfBlock>(), content.PrefixUnits, content.PrefixKeepsNext, content.NestedPrefix), scope, scope.Widths[0]);
+                if (prefix == null && content.NestedPrefix != null) return available;
+                return ResolveColumnHeightByTrial(content, prefix, scope, available) ?? available;
+            }
+            if (!HasEqualColumnWidths(scope)) return available;
             List<ColumnBalanceUnit>? units = MeasureColumnBalanceContent(content, scope, scope.Widths[0]);
             if (units == null) return available;
             if (units.Count == 0) return available;
