@@ -113,6 +113,25 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(parts[1].X, other.Max(item => item.X + item.TextAdvanceWidth!.Value), 1);
     }
 
+    // The line has room for one pair of edges, so repeating them on both parts is an approximation.
+    [Theory]
+    [InlineData("clone", 1)]
+    [InlineData("slice", 0)]
+    public void HtmlRender_InlineText_SplitBoxReportsRepeatedEdges(string value, int expected) {
+        foreach (string html in new[] { "<style>span{", "<style>p::before{content:'A \u05d0\u05d1';" }) {
+            HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html + "padding:0 10px;background:lime;box-decoration-break:" + value + "}</style><p>"
+                + (html.Contains("span") ? "<span>A \u05d0\u05d1</span>" : "") + "\u05d2\u05d3</p>", TableGeometryOptions());
+
+            Assert.Equal(expected, rendered.Diagnostics.Count(item => item.Code == HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported));
+        }
+    }
+
+    [Theory]
+    [InlineData("x y", "x y")]
+    [InlineData("x", "\U0001D465")]
+    public void HtmlRender_InlineText_FirstLineMathAutoUsesTextNodeBoundaries(string text, string expected) =>
+        Assert.Equal(expected, string.Concat(FirstLineTexts("<style>p::first-line{text-transform:math-auto}</style><p>" + text + "</p>", TableGeometryOptions())));
+
     [Fact]
     public void HtmlRender_InlineText_SplitBoxKeepsItsPartsWhenTheTextBetweenMovesOverThem() {
         double[] Widths(string style) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<style>span{padding:0 10px;background:lime}</style><p dir='rtl'><span>\u05d0 AB</span><b style='"

@@ -132,6 +132,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double cursor = rightToLeftLine ? lineStart + lineExtent : lineStart;
             IReadOnlyList<InlineSegment> visualSegments = rightToLeftLine ? paintLineSegments.Reverse().ToArray() : paintLineSegments;
             current.PlaceInlineScopes(visualSegments, lineStart, _currentInlineEdgeGeometry);
+            ReportSplitClonedInlineBoxes();
             bool separatesNextLine = lineIndex < lines.Count - 1 && (current.EndsAtSpace || current.HasForcedBreak);
             // The piece that is last in the source holds the separator, wherever reordering paints it.
             HtmlInlineRun? lastTextRun = separatesNextLine

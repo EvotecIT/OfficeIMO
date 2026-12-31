@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using System.Globalization;
 
 namespace OfficeIMO.Html;
 
@@ -73,6 +74,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return null;
         }
         return new HtmlInlineEdgeScope(element, style, paintOffsetX, generatedSource);
+    }
+
+    /// <summary>Reports boxes that repeat their edges on parts split by reordering: the line has room for one pair of edges only.</summary>
+    private void ReportSplitClonedInlineBoxes() {
+        foreach (KeyValuePair<HtmlInlineEdgeScope, List<(double Left, double Right)>> entry in _currentInlineEdgeGeometry) {
+            HtmlInlineEdgeScope scope = entry.Key;
+            if (!scope.Clone || entry.Value.Count < 2 || scope.Style.HorizontalInsets == 0D || !_reportedInlineEdgeFallbacks.Add(scope.Element)) continue;
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
+                "The repeated edges of an inline box that text reordering splits cover the text beside them.",
+                OfficeDiagnosticSeverity.Warning, scope.GeneratedSource ?? HtmlRenderStyleResolver.DescribeSource(scope.Element),
+                "inline-edges;box-decoration-break=clone;parts=" + entry.Value.Count.ToString(CultureInfo.InvariantCulture),
+                OfficeConversionLossKind.Approximation);
+        }
     }
 
     private static HtmlInlineRun CreateInlineEdgeBoundary(HtmlInlineEdgeScope scope, bool opening,

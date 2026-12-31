@@ -243,7 +243,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style, string previousText, string followingText) {
         if (!run.IsFirstLetter && !IsWhitespaceToken(text)) {
             if (!string.Equals(style.TextTransform, run.Style.TextTransform, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(style.TextTransform, "none", StringComparison.OrdinalIgnoreCase)) {
+                && !string.Equals(style.TextTransform, "none", StringComparison.OrdinalIgnoreCase)
+                // math-auto changes a letter only when it is the whole text, not one word of it.
+                && (logicalText == run.LogicalText || !string.Equals(style.TextTransform, "math-auto", StringComparison.OrdinalIgnoreCase))) {
                 // The text around it decides whether a letter starts or ends a word.
                 text = logicalText = ApplyTextTransformSegments(new[] { previousText, text, followingText }, style, applySmallCaps: false)[1];
             }
