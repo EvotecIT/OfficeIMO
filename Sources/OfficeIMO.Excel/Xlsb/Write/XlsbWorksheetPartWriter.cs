@@ -103,10 +103,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 buffer => XlsbWorksheetProtectionWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName)));
             WriteFeature(output, XlsbWriteLoss.Codes.AllowedEditRange, sheet,
                 buffer => WriteRecords(buffer, XlsbProtectedRangeCodec.CreateRecords(worksheetRoot, sheet.Name)));
+            WriteAnalysis(XlsbWorksheetAnalysisCodec.Scenarios);
             WriteFeature(output, XlsbWriteLoss.Codes.AutoFilter, sheet,
                 buffer => XlsbWorksheetAutoFilterWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet));
             WriteFeature(output, XlsbWriteLoss.Codes.SortState, sheet,
                 buffer => XlsbSortStateCodec.Write(buffer, XlsbSortStateCodec.Find(worksheetRoot), sheet));
+            WriteAnalysis(XlsbWorksheetAnalysisCodec.Consolidation);
             WriteRecords(output, geometry.SuffixRecords);
             WriteFeature(output, XlsbWriteLoss.Codes.Layout, sheet,
                 buffer => WriteRecords(buffer, XlsbPhoneticSettingsCodec.CreateRecords(worksheetRoot, sheet.Name)));
@@ -117,6 +119,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteFeature(output, XlsbWriteLoss.Codes.PrintSettings, sheet,
                 buffer => XlsbWorksheetPrintSettingsWriter.Write(buffer, worksheetRoot, sheet.Name, features.PrinterSettingsRelationshipId));
             WriteRecords(output, features.PageBreaks);
+            WriteAnalysis(XlsbWorksheetAnalysisCodec.CellWatches);
             WriteRecords(output, features.IgnoredErrors);
             WriteRecords(output, features.Drawings);
             WriteRecords(output, features.TableParts);
@@ -124,6 +127,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteRecords(output, features.FutureRecords);
             XlsbRecordWriter.Write(output, 130); // BrtEndSheet
             return output.ToArray();
+
+            void WriteAnalysis(string element) => WriteFeature(output, Array.Find(XlsbWorksheetAnalysisCodec.Collections, item => item.Element == element).LossCode, sheet,
+                buffer => WriteRecords(buffer, XlsbWorksheetAnalysisCodec.CreateRecords(worksheetRoot, element)));
         }
 
         /// <summary>

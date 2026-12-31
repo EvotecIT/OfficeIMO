@@ -87,6 +87,14 @@ namespace OfficeIMO.Excel {
                 changed = true;
             }
 
+            foreach (OfficeXmlNode source in ExcelSheet.DataConsolidationCollections(worksheet).SelectMany(static sources => ExcelSheet.CompatibleRangeChildren(sources, "dataRef"))) {
+                // One with a relationship names a sheet of another workbook.
+                if (!string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                    || !string.Equals(source.Attribute("sheet"), oldSheetName, StringComparison.OrdinalIgnoreCase)) continue;
+                source.SetAttribute("sheet", newSheetName);
+                changed = true;
+            }
+
             if (changed) sheet.SaveWorksheetMetadata();
         }
 

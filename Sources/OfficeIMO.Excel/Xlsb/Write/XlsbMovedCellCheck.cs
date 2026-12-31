@@ -15,13 +15,13 @@ internal static class XlsbMovedCellCheck {
 
     // Records about the cells of their own worksheet.
     private static readonly Dictionary<int, string> OwnCellRecords = new() {
-        [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [500] = "scenarios",
-        [554] = "ranges published as web pages", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects",
+        [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views",
+        [554] = "ranges published as web pages", [594] = "smart tags", [638] = "embedded objects",
         [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors"
     };
 
     // Records that can also name the cells of other worksheets.
-    private static readonly Dictionary<int, string> AnyCellRecords = new() { [495] = "a consolidation", [643] = FormControls, [2070] = "add-in content" };
+    private static readonly Dictionary<int, string> AnyCellRecords = new() { [643] = FormControls, [2070] = "add-in content" };
 
     // Collections whose readers deal with the future records inside them, by begin and end record: views, cells, filter, conditional formatting, sort order, ignored errors.
     private static readonly Dictionary<int, int> ReadCollections = new() { [133] = 134, [145] = 146, [161] = 162, [461] = 462, [530] = 531, [648] = 650 };
@@ -46,6 +46,10 @@ internal static class XlsbMovedCellCheck {
             kept.Add("formulas that could not be read");
         AddRecords(kept, part, moved, workbook);
         if (source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
+        foreach (var (element, _, _, _, description) in XlsbWorksheetAnalysisCodec.Collections) {
+            // A consolidation can take cells of any worksheet.
+            if (source.UnreadAnalysis.Contains(element) && (moved || element == XlsbWorksheetAnalysisCodec.Consolidation)) kept.Add(description);
+        }
         if (source.HasUndecodedDataValidations) kept.Add("data validations");
         if (source.HasUnprojectedSparklines) kept.Add("sparklines");
         if (source.HasUnreadableTables) kept.Add("tables that could not be read");
