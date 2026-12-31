@@ -27,7 +27,7 @@ public static partial class WordPdfConverterExtensions {
                CanRenderNativeParagraphFrame(next) && ResolveNativeParagraphFrame(next) is { Exists: true } nextFrame &&
                NativeFrameKey(nextFrame) == key) paragraphs.Add(next);
 
-        WordTable table = CreateNativeFrameTable(first._document, frame, paragraphs, notBeside, clearsBothSides);
+        WordTable table = CreateNativeFrameTable(first._document, frame, paragraphs, notBeside, clearsBothSides, contentWidth);
         foreach (WordParagraph paragraph in paragraphs) {
             OfficeXmlNode node = paragraph.Node();
             if (node.Exists) options?.DiagnosedFrameParagraphs.Add(node);
@@ -229,13 +229,16 @@ public static partial class WordPdfConverterExtensions {
         if (IsSectionMarkOnly(source) || properties.WChild("sectPr").Exists) return false;
         NativeParagraphStyleDefaults styles = GetNativeParagraphStyleDefaults(paragraph);
         // Word writes keep-with-next on every drop cap; the cap is drawn beside the next paragraph.
-        bool dropCapFrame = IsNativeDropCapFrame(ResolveNativeParagraphFrame(paragraph));
-        if (properties.WChild("bidi").OnOff() == true || (!dropCapFrame && properties.WChild("keepNext").OnOff() == true) ||
-            properties.WChild("keepLines").OnOff() == true ||
-            properties.WChild("outlineLvl").Exists || styles.KeepWithNext == true || styles.KeepTogether == true) return false;
+        OfficeXmlNode frame = ResolveNativeParagraphFrame(paragraph);
+        bool dropCapFrame = IsNativeDropCapFrame(frame);
+        // A frame with a place of its own on the page never leaves the text after it, so a heading in it has nothing to keep with.
+        bool placed = IsNativePagePlacedFrame(frame);
+        if (properties.WChild("bidi").OnOff() == true || (!dropCapFrame && !placed && properties.WChild("keepNext").OnOff() == true) ||
+            !placed && (properties.WChild("keepLines").OnOff() == true ||
+            properties.WChild("outlineLvl").Exists || styles.KeepWithNext == true || styles.KeepTogether == true)) return false;
         if (GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId).Any(style =>
                 style.WChild("pPr") is var styleParagraph &&
-                (styleParagraph.WChild("bidi").OnOff() == true || styleParagraph.WChild("outlineLvl").Exists ||
+                (styleParagraph.WChild("bidi").OnOff() == true || !placed && styleParagraph.WChild("outlineLvl").Exists ||
                  style.WChild("rPr").WChild("rtl").OnOff() == true))) return false;
         // Automatic spacing follows table-cell rules inside the projection, which Word does not apply to frames.
         NativeParagraphSpacing spacing = styles.ParagraphSpacing.Merge(properties);
@@ -327,8 +330,10 @@ public static partial class WordPdfConverterExtensions {
         (location == null || dropCap == location);
 
     private static WordTable CreateNativeFrameTable(WordDocument document, OfficeXmlNode frame,
-        IReadOnlyList<WordParagraph> paragraphs, bool notBeside, bool clearsBothSides) {
-        int? width = ParseNativeFrameTwips(frame.WAttr("w"));
+        IReadOnlyList<WordParagraph> paragraphs, bool notBeside, bool clearsBothSides, double? contentWidth) {
+        // Only a frame around a single paragraph is as wide as its text; one around several takes the whole text width.
+        int? width = ParseNativeFrameTwips(frame.WAttr("w")) ??
+            (paragraphs.Count > 1 && contentWidth is double points ? (int)Math.Round(points * 20D) : null);
         OfficeXmlNode table = CreateNativeDetachedBodyElement(document, "tbl");
         // A reserved, undefined style keeps the document's default table style from formatting
         // frame text that was never in a table.

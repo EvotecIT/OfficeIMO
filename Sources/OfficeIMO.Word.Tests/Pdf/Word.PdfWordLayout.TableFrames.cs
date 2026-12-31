@@ -43,6 +43,27 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(140D, Below(page, "END") - Below(page, "T6"), 0.2D);
     }
 
+    // Without a width of its own, a frame around one paragraph is as wide as its text and one around more as the text area.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void SaveAsPdf_FrameAroundSeveralParagraphsTakesTheWholeWidth(int count, bool beside) {
+        using PdfPigDocument pdf = Render(Framed("F", count, PageFrame(36D)) + Exact("END", 12D));
+        Page page = Assert.Single(pdf.GetPages());
+        Assert.Equal(beside, Left(page, "END") > Left(page, "F1") + 10D);
+        Assert.Equal(!beside, Below(page, "END") > Below(page, "F" + count) + 5D);
+    }
+
+    // A heading keeps its frame, so the text runs beside it and the heading stands at the frame's place.
+    [Fact]
+    public void SaveAsPdf_FramedHeadingStandsAtItsPlaceOnThePage() {
+        string heading = FramedParagraph("HEADING", "<w:keepNext/><w:keepLines/>" + PageFrame(300D, 200D)).Replace("</w:pPr>", "<w:outlineLvl w:val=\"0\"/></w:pPr>");
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D) + heading + Exact("END", 20D));
+        Page page = Assert.Single(pdf.GetPages());
+        Assert.InRange(Below(page, "HEADING"), 300D, 315D);
+        Assert.Equal(20D, Below(page, "END") - Below(page, "TOP"), 0.2D);
+    }
+
     // Before Word 2013 layout, text goes beside a frame only where an inch is free. A floating table has no such limit.
     [Theory]
     [InlineData(60D, true, WordCompatibilityMode.Word2010, true)]
