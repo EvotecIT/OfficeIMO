@@ -9,6 +9,9 @@ internal sealed partial class HtmlTextEncodingResolver {
     // Like a browser deciding from its first network chunks, the UTF-8 check reads a bounded window, so an oversized
     // input is never scanned in full before the conversion limits apply. A later invalid byte decodes as U+FFFD.
     private const int DefaultEncodingSniffLength = 1024 * 1024;
+
+    // Text that is not UTF-8 needs its declaration, so the search goes on this far when the first bytes have none.
+    private const int LateDeclarationLength = 64 * 1024;
     private const int CssSniffLength = 4096;
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
@@ -178,6 +181,7 @@ internal sealed partial class HtmlTextEncodingResolver {
 
     private Encoding DefaultEncoding(Utf8Sniffer sniffer) {
         if (sniffer.IsUtf8) return Utf8;
+        if (PrescanHtmlEncoding(sniffer.Bytes, Math.Min(sniffer.Count, LateDeclarationLength), skipRawText: true) is { } declared) return WithReplacementDecoderFallback(declared);
         // A provider without windows-1252 keeps the earlier result: UTF-8 with replacement characters.
         Encoding? legacy = ResolveHtmlLabel("windows-1252");
         return legacy == null ? Utf8 : WithReplacementDecoderFallback(legacy);
@@ -202,7 +206,7 @@ internal sealed partial class HtmlTextEncodingResolver {
 
         internal byte[] Bytes { get; private set; }
         internal int Count { get; private set; }
-        internal bool NeedsMore => !_invalid && !_ended && Count <= _limit;
+        internal bool NeedsMore => !_ended && Count <= _limit && (!_invalid || Count < LateDeclarationLength);
 
         internal int Reserve() {
             int length = Math.Min(16 * 1024, _limit + 1 - Count);
@@ -255,7 +259,7 @@ internal sealed partial class HtmlTextEncodingResolver {
         return encoding == null ? null : WithReplacementDecoderFallback(encoding);
     }
 
-    private Encoding? PrescanHtmlEncoding(byte[] bytes, int count) {
+    private Encoding? PrescanHtmlEncoding(byte[] bytes, int count, bool skipRawText = false) {
         if (StartsWith(bytes, count, 0, 0x3C, 0x00, 0x3F, 0x00, 0x78, 0x00)) {
             return new UnicodeEncoding(false, false, true);
         }
@@ -264,6 +268,8 @@ internal sealed partial class HtmlTextEncodingResolver {
         }
 
         int position = 0;
+        // Only in SVG and MathML can an element end in its own start tag, such as <title/>.
+        int foreignDepth = 0;
         while (position < count) {
             if (StartsWith(bytes, count, position, 0x3C, 0x21, 0x2D, 0x2D)) {
                 int commentEnd = FindSequence(bytes, position + 4, count, 0x2D, 0x2D, 0x3E);
@@ -282,12 +288,23 @@ internal sealed partial class HtmlTextEncodingResolver {
             }
 
             if (IsTagStart(bytes, count, position)) {
+                string? rawText = skipRawText ? RawTextElements.FirstOrDefault(name => IsElementStart(bytes, count, position, name)) : null;
+                int foreign = !skipRawText ? 0
+                    : IsElementStart(bytes, count, position, "svg") || IsElementStart(bytes, count, position, "math") ? 1
+                    : IsElementStart(bytes, count, position, "/svg") || IsElementStart(bytes, count, position, "/math") ? -1 : 0;
                 position++;
                 if (position < count && bytes[position] == 0x2F) position++;
                 while (position < count && !IsHtmlSpace(bytes[position]) && bytes[position] != 0x3E) position++;
                 while (TryReadPrescanAttribute(bytes, count, ref position, out _, out _)) { }
                 if (position >= count) return null;
+                bool selfClosing = bytes[position - 1] == 0x2F;
                 position++;
+                if (foreign < 0 || !selfClosing) foreignDepth = Math.Max(0, foreignDepth + foreign);
+                if (rawText != null && !(selfClosing && foreignDepth > 0)) {
+                    // Markup in a script or a style sheet is only text.
+                    string end = "/" + rawText;
+                    while (position < count && !(bytes[position] == 0x3C && IsElementStart(bytes, count, position, end))) position++;
+                }
                 continue;
             }
 
@@ -399,10 +416,18 @@ internal sealed partial class HtmlTextEncodingResolver {
     private Encoding NormalizeHtmlDeclaredEncoding(Encoding encoding) =>
         IsUtf16(encoding) ? Utf8 : encoding;
 
+    private static readonly string[] RawTextElements = { "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes" };
+
     private bool IsMetaStart(byte[] bytes, int count, int position) =>
         StartsWithAsciiCaseInsensitive(bytes, count, position, "<meta")
         && position + 5 < count
         && (IsHtmlSpace(bytes[position + 5]) || bytes[position + 5] == 0x2F);
+
+    private bool IsElementStart(byte[] bytes, int count, int position, string name) {
+        int end = position + 1 + name.Length;
+        return end < count && StartsWithAsciiCaseInsensitive(bytes, count, position + 1, name)
+            && (IsHtmlSpace(bytes[end]) || bytes[end] == 0x2F || bytes[end] == 0x3E);
+    }
 
     private bool IsTagStart(byte[] bytes, int count, int position) {
         if (position >= count || bytes[position] != 0x3C) return false;

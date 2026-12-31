@@ -56,7 +56,8 @@ internal static partial class IcsCalendarCodec {
         if (EmailAttachmentContent.ReadOrNull(attachment, long.MaxValue) is not { } content) return null;
         attachment.ContentTypeParameters.TryGetValue("charset", out string? charset);
         try {
-            return IcsDocument.Parse(MimeTextCodec.DecodeText(content, charset, new List<EmailDiagnostic>(), "calendar").TrimStart('\uFEFF'));
+            return IcsDocument.Parse(MimeTextCodec.DecodeText(content, charset, new List<EmailDiagnostic>(), "calendar").TrimStart('\uFEFF'),
+                ContentLineLoadOptions.StrictDefaults);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             return null;
         }

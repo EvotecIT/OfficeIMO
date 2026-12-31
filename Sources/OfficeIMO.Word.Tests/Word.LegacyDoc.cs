@@ -77,6 +77,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyDoc_LoadLegacyDocWithReport_ReadsOnlyTheResultOfFieldsWithNestedOrDamagedMarks() {
+            byte[] docBytes = LegacyDocTestBuilder.CreateSimpleDoc(
+                "Nested \u0013 INCLUDEPICTURE \u0013 QUOTE name \u0014name\u0015 \u0014Shown\u0015 after",
+                "Link \u0013 HYPERLINK \\l \"_Toc1\" \u0014INTRO\u0001 \u0013 PAGEREF _Toc1 \u00143\u0015\u0015 after",
+                "Block \u0013 REF text \u0014First",
+                "Second\u0015 after",
+                "Open \u0013 KEEP text");
+
+            using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
+
+            result.EnsureNoImportErrors();
+            Assert.Equal(new[] { "Nested Shown after", "Link INTRO 3 after", "Block First", "Second after", "Open  KEEP text" },
+                result.Document.Paragraphs.Select(paragraph => paragraph.Text));
+        }
+
+        [Fact]
+        public void LegacyDoc_LoadLegacyDocWithReport_ReportsEncryptionBeforeTheScrambledFileHeader() {
+            byte[] docBytes = LegacyDocTestBuilder.CreateSimpleDoc("Secret");
+            Assert.True(OfficeCompoundFileReader.TryRead(docBytes, out OfficeCompoundFile? file, out string? error), error);
+            byte[] header = (byte[])file!.Streams["WordDocument"].Clone();
+            header[0x0B] |= 0x01;
+            // Encryption covers what follows the start of the header, so the number of offset pairs is random.
+            header[0x9A] = header[0x9B] = 0x7F;
+            header[0x98] = header[0x99] = 0x7F;
+            docBytes = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { ["WordDocument"] = header });
+
+            using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
+
+            Assert.False(result.HasDocument);
+            Assert.Equal("doc-encrypted", Assert.Single(result.NativeDiagnostics).Code);
+        }
+
+        [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsSimpleTable() {
             byte[] docBytes = LegacyDocTestBuilder.CreateSimpleDocWithTable();
 

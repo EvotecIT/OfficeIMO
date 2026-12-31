@@ -11,6 +11,9 @@ public sealed class ContentLineLoadOptions {
 
     internal static ContentLineLoadOptions Defaults { get; } = new ContentLineLoadOptions();
 
+    /// <summary>The default limits for a part of a message, which keeps its source when it does not follow the format.</summary>
+    internal static ContentLineLoadOptions StrictDefaults { get; } = new ContentLineLoadOptions { StrictParsing = true };
+
     /// <summary>Maximum source bytes accepted. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
     /// <summary>Maximum UTF-8 byte length of one unfolded logical line. Defaults to 16 MiB, like the source: the picture of a contact is one line.</summary>
@@ -27,12 +30,19 @@ public sealed class ContentLineLoadOptions {
     /// </summary>
     public Encoding Encoding { get; set; } = DefaultEncoding;
 
+    /// <summary>
+    /// Whether one line that does not follow the format refuses the whole document. By default such a line is left out, the
+    /// valid entries are kept, and the report given to <see cref="OnReport"/> says where the line stands. Set this to true to
+    /// get an exception instead. The limits always apply.
+    /// </summary>
+    public bool StrictParsing { get; set; }
+
     /// <summary>Whether the source decides about its encoding, because the caller did not.</summary>
     internal bool DetectsEncoding => ReferenceEquals(Encoding, DefaultEncoding);
 
-    /// <summary>Limits for one source size, so that a line can be as long as the source.</summary>
+    /// <summary>Limits for one source size, so that a line can be as long as the source. A part of a message has to follow the format, because the message keeps its source otherwise.</summary>
     internal static ContentLineLoadOptions ForSize(long maxBytes) => new ContentLineLoadOptions {
-        MaxInputBytes = Math.Max(1, maxBytes), MaxUnfoldedLineBytes = (int)Math.Min(int.MaxValue, Math.Max(1, maxBytes))
+        StrictParsing = true, MaxInputBytes = Math.Max(1, maxBytes), MaxUnfoldedLineBytes = (int)Math.Min(int.MaxValue, Math.Max(1, maxBytes))
     };
 
     /// <summary>Limits for a document that this library has just written from objects in memory.</summary>

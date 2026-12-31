@@ -101,7 +101,7 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | Single compressed file | `.gz`, `.zst`, `.xz`, `.lz` | gzip uses its stored name; the others are named after the input without the suffix |
 | Windows Installer | `.msi` | Only with `ReaderArchiveOptions.ReadInstallerPackages`; members are named by their installed path |
 
-Once a source reaches this handler, most formats are detected from content. Brotli has no signature and is selected by the source name. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. With the OneNote handler registered, OneNote packages named `.cab` are routed to it at the top level and inside archives.
+Once a source reaches this handler, most formats are detected from content. Brotli has no signature and is selected by the source name. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`, or when its name promises text, such as `.txt`. With the OneNote handler registered, OneNote packages named `.cab` are routed to it at the top level and inside archives.
 
 - `ReadDocument` reports members skipped because of unsupported names or content as `unsupported-content` diagnostics at their virtual paths, subject to `MaxDiagnostics`. Existing enumeration warnings still report issues such as skipped entries at a traversal limit. Set `DetectionMode = ReaderDetectionMode.PreferContent` to admit unknown filenames for verified reads and bounded content detection. These members count against the same traversal and decoded-byte limits as other candidates.
 - Path and stream dispatch, including non-seekable stream support. Paths are read in place.

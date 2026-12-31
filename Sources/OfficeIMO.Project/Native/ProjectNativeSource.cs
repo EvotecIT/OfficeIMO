@@ -146,6 +146,7 @@ internal sealed class ProjectNativeSource {
     internal bool HasSyntheticSummary;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
+    internal bool ProjectGuidOmitted;
     internal IReadOnlyList<OfficeDiagnostic> UnrepresentedValues = Array.Empty<OfficeDiagnostic>();
     internal ProjectNativeSource(byte[] bytes, ProjectNativeInfo info) { Bytes = bytes; Info = info; }
 }

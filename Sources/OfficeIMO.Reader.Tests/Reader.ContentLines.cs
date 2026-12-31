@@ -45,6 +45,18 @@ public sealed class ReaderContentLineTests {
     }
 
     [Fact]
+    public async Task ReadsKeepTheValidEventsAndReportTheLinesTheyLeaveOut() {
+        byte[] bytes = Encoding.UTF8.GetBytes("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Reader//EN\r\nBEGIN:VEVENT\r\nSUMMARY:Kept meeting\r\n" +
+            "a line without a delimiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+        OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
+
+        foreach (OfficeDocumentReadResult result in new[] { reader.ReadDocument(bytes, "meeting.ics"), await reader.ReadDocumentAsync(bytes, "meeting.ics") }) {
+            Assert.Contains("SUMMARY:Kept meeting", result.GetText());
+            Assert.Contains("Line 6 ", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_CONTENT_LINE_SKIPPED").Message);
+        }
+    }
+
+    [Fact]
     public void VCardReadSupportsMultipleCardsAndContentDetection() {
         byte[] bytes = Encoding.UTF8.GetBytes("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:First contact\r\nEND:VCARD\r\n" +
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Second contact\r\nEND:VCARD\r\n");
