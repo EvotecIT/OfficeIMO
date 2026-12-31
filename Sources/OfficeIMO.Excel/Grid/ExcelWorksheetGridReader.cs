@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     internal static class ExcelWorksheetGridReader {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private static readonly byte[] MainNamespaceBytes = Encoding.ASCII.GetBytes(MainNamespace);
         private const string DyDescentNamespaceDeclaration = "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\"";
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
         private const string InlineStringType = "inlineStr";
@@ -491,6 +492,9 @@ namespace OfficeIMO.Excel {
                 }
 
                 bool hasFormula = hasContent && Skip(_tags.Formula);
+                // Versions up to 4.1 saved a calculated formula under a prefix it declared itself.
+                bool selfPrefixed = hasContent && !hasFormula && ReferenceEquals(_tags, Tags.Unprefixed) && Skip(Tags.XPrefixed.Formula);
+                hasFormula |= selfPrefixed;
                 int column = 0;
                 uint styleIndex = 0;
                 bool isInline = ReferenceEquals(cellType, InlineStringType);
@@ -532,7 +536,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (type) cell.SetAttribute("t", cellType);
                 if (hasContent) {
-                    if (hasFormula && !TryReadFormula(cell)) return false;
+                    if (hasFormula && !TryReadFormula(cell, selfPrefixed)) return false;
                     if (Skip(_tags.Value)) {
                         if (!TryReadText(_tags.ValueEnd, out string? text)) return false;
                         cell.Append(cell.CreateElement(Spreadsheet, "v")).SetInnerText(text!);
@@ -628,10 +632,10 @@ namespace OfficeIMO.Excel {
                 return Skip(_tags.InlineStringEnd);
             }
 
-            private bool TryReadFormula(OfficeXmlNode cell) {
+            private bool TryReadFormula(OfficeXmlNode cell, bool selfPrefixed) {
                 OfficeXmlNode formula = cell.CreateElement(Spreadsheet, "f");
                 bool hasContent;
-                bool type = false, reference = false, sharedIndex = false, calculate = false;
+                bool type = false, reference = false, sharedIndex = false, calculate = false, declared = false;
                 while (true) {
                     if (!TryReadAttribute(out ReadOnlySpan<byte> name, out ReadOnlySpan<byte> value, out hasContent, out bool done)) return false;
                     if (done) break;
@@ -650,14 +654,19 @@ namespace OfficeIMO.Excel {
                     } else if (Is(name, "ca"u8)) {
                         if (calculate) return false;
                         calculate = true;
-                        formula.SetAttribute("ca", Text(value));
+                        // Those versions wrote the default out for every calculated formula.
+                        if (!selfPrefixed || !Is(value, "0"u8)) formula.SetAttribute("ca", Text(value));
+                    } else if (selfPrefixed && Is(name, "xmlns:x"u8)) {
+                        if (declared || !Is(value, MainNamespaceBytes)) return false;
+                        declared = true;
                     } else {
                         return false;
                     }
                 }
 
+                if (selfPrefixed && !declared) return false;
                 if (hasContent) {
-                    if (!TryReadText(_tags.FormulaEnd, out string? text)) return false;
+                    if (!TryReadText(selfPrefixed ? Tags.XPrefixed.FormulaEnd : _tags.FormulaEnd, out string? text)) return false;
                     formula.SetInnerText(text!);
                 }
                 cell.Append(formula);
@@ -674,6 +683,8 @@ namespace OfficeIMO.Excel {
                 if (next == (byte)'/') { done = true; return Skip("/>"u8); }
                 if (next != (byte)' ') return false;
                 _position++;
+                // The writers here end an empty element with a space before its slash.
+                if (Skip("/>"u8)) { done = true; return true; }
 
                 int equals = _xml.Slice(_position).IndexOf((byte)'=');
                 if (equals <= 0 || _position + equals + 1 >= _xml.Length || _xml[_position + equals + 1] != (byte)'"') return false;
