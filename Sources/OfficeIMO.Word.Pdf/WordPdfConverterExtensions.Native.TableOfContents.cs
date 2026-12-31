@@ -7,11 +7,12 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private sealed class NativeTableOfContentsEntry {
-            public NativeTableOfContentsEntry(string text, int level, string destinationName, string? number) {
+            public NativeTableOfContentsEntry(string text, int level, string destinationName, string? number, bool hidesPageNumber) {
                 Text = text;
                 Level = level;
                 DestinationName = destinationName;
                 Number = number;
+                HidesPageNumber = hidesPageNumber;
             }
 
             /// <summary>For the stories other than the body, which hold no generated table of contents.</summary>
@@ -23,14 +24,22 @@ namespace OfficeIMO.Word.Pdf {
             public string DestinationName { get; }
             /// <summary>The number that the text starts with, when a tab stands after it.</summary>
             public string? Number { get; }
+            public bool HidesPageNumber { get; }
         }
 
         // The headings do not hold the entries of an index or a list of captions, so the stored ones are all there is.
         private static bool ShowsNativeStoredEntries(WordTableOfContents contents) => contents.ShowsStoredEntries || contents.ListsOtherThanHeadings;
 
-        private static Dictionary<OfficeXmlNode, string> BuildNativeHeadingDestinations(WordDocument document) {
+        private const string NativeHeadingDestinationPrefix = "officeimo-heading-";
+
+        /// <summary>The bookmarks that have the name of a generated destination, as a document that was made from such a PDF can have.</summary>
+        private static string[] GetNativeHeadingDestinationBookmarks(WordDocument document) => GetNativeLinkRoots(document)
+            .SelectMany(root => root.ModelDescendants("bookmarkStart")).Select(bookmark => bookmark.WAttr("name")).OfType<string>()
+            .Where(name => name.StartsWith(NativeHeadingDestinationPrefix, StringComparison.Ordinal)).ToArray();
+
+        private static Dictionary<OfficeXmlNode, string> BuildNativeHeadingDestinations(WordDocument document, IEnumerable<string> bookmarkNames) {
             var destinations = new Dictionary<OfficeXmlNode, string>();
-            var used = new HashSet<string>(StringComparer.Ordinal);
+            var used = new HashSet<string>(bookmarkNames, StringComparer.Ordinal);
             var nextSuffixByBaseName = new Dictionary<string, int>(StringComparer.Ordinal);
             int headingIndex = 0;
 
@@ -58,7 +67,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string CreateNativeHeadingDestinationName(string text, int headingIndex, HashSet<string> used, Dictionary<string, int> nextSuffixByBaseName) {
-            var builder = new StringBuilder("officeimo-heading-");
+            var builder = new StringBuilder(NativeHeadingDestinationPrefix);
             foreach (char ch in text) {
                 if (char.IsLetterOrDigit(ch)) {
                     builder.Append(char.ToLowerInvariant(ch));
@@ -73,7 +82,7 @@ namespace OfficeIMO.Word.Pdf {
 
             string baseName = builder.ToString().TrimEnd('-');
             if (baseName.Length <= "officeimo-heading".Length) {
-                baseName = "officeimo-heading-" + headingIndex.ToString(CultureInfo.InvariantCulture);
+                baseName = NativeHeadingDestinationPrefix + headingIndex.ToString(CultureInfo.InvariantCulture);
             }
 
             if (!used.Contains(baseName)) {
@@ -177,7 +186,7 @@ namespace OfficeIMO.Word.Pdf {
                         entry.DestinationName, entry.Level, "Table of contents: " + NormalizeNativeDirectText(entry.Text)) {
                         ParagraphStyle = levelStyle.Style,
                         Number = entry.Number == null ? null : NormalizeNativeDirectText(entry.Number),
-                        PageNumberSeparator = withoutPageNumber.Contains(entry.Level) ? null : separator
+                        PageNumberSeparator = entry.HidesPageNumber || withoutPageNumber.Contains(entry.Level) ? null : separator
                     };
                 }).ToArray();
             // Word shares the space between paragraphs: the next entry's space before is reduced by the declared space after.

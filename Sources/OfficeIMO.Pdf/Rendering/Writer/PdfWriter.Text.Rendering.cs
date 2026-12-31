@@ -717,7 +717,7 @@ internal static partial class PdfWriter {
                     double y1 = baselineY - desc;
                     double y2 = baselineY + asc;
                     AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex,
-                        afterTab: s.LeadingIsTab && s.LeadingTabLeader == PdfTabLeaderStyle.None);
+                        afterTab: s.LeadingIsTab && s.LeadingTabLeader == PdfTabLeaderStyle.None && FollowsSameLink(lines[li], si));
                 }
                 if (s.LayoutAnchor != null) {
                     var (above, below) = GetRichLineBand(lines[li], s, runFontSize, opts);
@@ -944,6 +944,13 @@ internal static partial class PdfWriter {
         if (markedContentId.HasValue) {
             sb.Append("EMC\n");
         }
+    }
+
+    // Whether the text before a segment is part of the same link.
+    private static bool FollowsSameLink(List<RichSeg> line, int index) {
+        int previous = index - 1;
+        while (previous >= 0 && line[previous].Text.Length == 0 && line[previous].InlineElement == null) previous--;
+        return previous >= 0 && line[previous].Uri == line[index].Uri && line[previous].DestinationName == line[index].DestinationName;
     }
 
     private static void AddRichTextLinkAnnotation(System.Collections.Generic.List<LinkAnnotation> annots, LayoutResult.Page? structurePage, double x1, double y1, double x2, double y2, string? uri, string? destinationName, string? contents, int? structElementIndex, bool afterTab) {

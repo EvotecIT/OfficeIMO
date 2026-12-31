@@ -108,15 +108,22 @@ public partial class Word {
     public void SaveAsPdf_GeneratedContentsKeepAHeadingThatIsNotDrawn() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddTableOfContents();
+        source.AddPageBreak();
         WordTextBox box = source.AddParagraph("Anchor").AddTextBox("First line", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
-        box.Height = global::OfficeIMO.OfficeLength.Points(20);
         for (int line = 0; line < 5; line++) box.Paragraphs[0].AddParagraphAfterSelf().Text = "More text";
-        WordParagraph cut = box.Paragraphs[0].AddParagraphAfterSelf();
+        WordParagraph cut = box.Paragraphs.Last().AddParagraphAfterSelf();
         cut.Text = "Cut off";
         cut.Style = WordParagraphStyle.Heading1;
+        // A box that keeps its height cuts off the text below it.
+        box.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
+        box.Height = global::OfficeIMO.OfficeLength.Points(20);
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        Assert.Contains("Cut off", PdfDocument.Load(document.ToPdf(FootnoteDiagnosticOptions()).ToBytes()).Reader.TextByPage()[0]);
+        using var stream = new MemoryStream();
+        var result = document.SaveAsPdf(stream, FootnoteDiagnosticOptions());
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(stream.ToArray());
+        Assert.Equal(new[] { "Cut off" }, ReadContentsLines(pdf));
+        Assert.Contains(result.Diagnostics, item => item.Code == "native-bookmark-target-unprojected");
     }
 
     [Theory]
@@ -137,9 +144,7 @@ public partial class Word {
         Assert.Equal(2, PdfInspector.Inspect(bytes).LinkAnnotations.Count(link => link.DestinationName != null));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         UglyToad.PdfPig.Content.Letter[] letters = pdf.GetPage(1).Letters.ToArray();
-        // The title of the table comes first. The dots that lead to the page number are not part of the text.
-        Assert.Equal(expected, string.Join("|", pdf.GetPage(1).GetWords().GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y)).OrderByDescending(line => line.Key).Skip(1)
-            .Select(line => string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text.Trim('.')).Where(text => text.Length > 0)))));
+        Assert.Equal(expected, string.Join("|", ReadContentsLines(pdf)));
         double number = letters.First(letter => letter.Value == "1").StartBaseLine.X, size = letters.First(letter => letter.Value == "1").PointSize;
         Assert.Equal(number + 2 * size, FindRichNoteToken(letters, "First")[0].StartBaseLine.X, 1);
     }
@@ -174,6 +179,52 @@ public partial class Word {
         Assert.Equal(expected, string.Join("|", info.LinkAnnotations.Where(link => link.DestinationName != null)
             .Select(link => link.Contents!.Replace("Table of contents: ", string.Empty))));
     }
+
+    [Fact]
+    public void SaveAsPdf_GeneratedContentsListEachMarkedEntryOnceAtItsPlace() {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        source.AddTableOfContents();
+        source.AddPageBreak();
+        source.AddParagraph("Text").Edit(p => p.Append(
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }), new W.Run(new W.FieldCode(" TC \"Alpha\" ")),
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }), new W.SimpleField { Instruction = " TC \"Beta\" \\n " }));
+        source.AddParagraph("Anchor").AddTextBox("Text", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText }).Paragraphs[0]
+            .Edit(p => p.Append(new W.SimpleField { Instruction = " TC \"Boxed\" " }));
+        WordParagraph hidden = source.AddParagraph("Hidden heading");
+        hidden.Style = WordParagraphStyle.Heading1;
+        hidden.Hidden = true;
+        hidden.Edit(p => p.Append(new W.SimpleField { Instruction = " TC \"Unseen\" " }));
+        SetContentsInstruction(source, @" TOC \f \h ");
+
+        using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(FootnoteDiagnosticOptions()).ToBytes());
+
+        Assert.Equal(new[] { "Alpha 2", "Beta", "Boxed 2", "Unseen 2" }, ReadContentsLines(pdf));
+    }
+
+    [Theory]
+    [InlineData("Heading1")]
+    [InlineData("Annex")]
+    public void SaveAsPdf_GeneratedContentsDoNotTakeTheNameOfABookmark(string style) {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(new W.StyleName { Val = "Appendix" }) { Type = W.StyleValues.Paragraph, StyleId = "Annex" }));
+        source.AddTableOfContents();
+        source.AddParagraph(string.Empty).AddBookmarkLink("OPEN", "officeimo-heading-alpha");
+        source.AddPageBreak();
+        source.AddParagraph("Alpha").Edit(p => p.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = style }));
+        source.AddPageBreak();
+        source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("TARGET").AddBookmark("officeimo-heading-alpha");
+        SetContentsInstruction(source, @" TOC \o ""1-1"" \t ""Appendix,1"" \h ");
+
+        PdfDocumentInfo info = PdfInspector.Inspect(ReloadToPdf(source));
+
+        Assert.Equal(new int?[] { 2, 3 }, info.LinkAnnotations.Select(link => Assert.Single(info.NamedDestinations, item => item.Name == link.DestinationName).PageNumber));
+    }
+
+    // The lines of the first page below the title of the table. The dots that lead to the page number are not part of the text.
+    private static IEnumerable<string> ReadContentsLines(UglyToad.PdfPig.PdfDocument pdf) => pdf.GetPage(1).GetWords().GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y))
+        .OrderByDescending(line => line.Key).Skip(1).Select(line => string.Join(" ", line.OrderBy(word => word.BoundingBox.Left)
+            .Select(word => word.Text.Trim('.')).Where(text => text.Length > 0)));
 
     private static void SetContentsInstruction(WordDocument source, string instruction) => WordPartXml.EditDocument(source, markup => {
         foreach (W.SimpleField field in markup.Descendants<W.SimpleField>().Where(field => field.Instruction!.Value!.Contains("TOC"))) field.Instruction = instruction;

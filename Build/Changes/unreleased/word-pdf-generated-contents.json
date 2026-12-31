@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 5251,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word"],
-  "description": "A table of contents that PDF export generates lists what Word lists by the switches of its field: numbered headings with their number, headings in table cells and text boxes, custom styles and paragraphs with an outline level, and TC fields. It leaves out page numbers and uses another separator where the field says so. Hidden headings are left out, and lists of figures and indexes keep their stored entries. Refreshing a table of contents keeps the level of a built-in heading that sets another one and leaves out text set to body level."
+  "description": "A table of contents that PDF export generates follows the switches of its field as Word does: it lists numbered headings, headings in table cells and text boxes, custom styles, outline levels and TC fields, and leaves out hidden headings. Refreshing a table of contents keeps the level of a built-in heading, leaves out text set to body level and lists the TC fields of text boxes once, at their place."
 }

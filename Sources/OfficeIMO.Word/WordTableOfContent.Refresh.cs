@@ -84,7 +84,7 @@ namespace OfficeIMO.Word {
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 if (listed.FieldText == null) RemoveImportedTableTocBookmarks(listed.Paragraph, bookmarks);
                 string bookmarkName = EnsureBookmark(listed.Paragraph, bookmarks, headings.Count);
-                headings.Add(new TocHeadingEntry(text, listed.Level, listed.PageNumber, bookmarkName, listed.ApplyLevelRange));
+                headings.Add(new TocHeadingEntry(text, listed.Level, listed.PageNumber, bookmarkName, listed.ApplyLevelRange, listed.HidesPageNumber));
             }
 
             // Reading the levels goes through the whole table of contents, so it is read once rather than for each heading.
@@ -100,7 +100,7 @@ namespace OfficeIMO.Word {
         /// A paragraph that a table of contents lists. The text is that of its TC field, or null for the text of the paragraph
         /// itself, which can be empty.
         /// </summary>
-        internal readonly record struct ListedParagraph(OfficeXmlNode Paragraph, OfficeXmlNode Field, string? FieldText, int Level, bool ApplyLevelRange, int PageNumber);
+        internal readonly record struct ListedParagraph(OfficeXmlNode Paragraph, OfficeXmlNode Field, string? FieldText, int Level, bool ApplyLevelRange, int PageNumber, bool HidesPageNumber = false);
 
         /// <summary>The levels whose entries show no page number, and the text between the entry and the page number of the others.</summary>
         internal (ISet<int> LevelsWithoutPageNumber, string Separator) ReadPageNumberSwitches() {
@@ -154,7 +154,7 @@ namespace OfficeIMO.Word {
                     HashSet<string>? seenIds = null;
                     foreach (OfficeXmlNode candidate in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                         if (!candidate.Is(W, "p") || !candidate.AncestorOrSelf(W, "txbxContent").Exists ||
-                            GetHeadingLevel(candidate, customStyleLevels, sourceOptions, styles) == null) continue;
+                            !sourceOptions.IncludeTocEntryFields && GetHeadingLevel(candidate, customStyleLevels, sourceOptions, styles) == null) continue;
                         string? id = candidate.Attributes().FirstOrDefault(attr => attr.NamespaceUri == Word2010 && attr.LocalName == "paraId").Value;
                         if (!string.IsNullOrWhiteSpace(id) && !(seenIds ??= new HashSet<string>(StringComparer.Ordinal)).Add(id!))
                             continue;
@@ -176,8 +176,8 @@ namespace OfficeIMO.Word {
 
                 if (!sourceOptions.IncludeTocEntryFields) yield break;
                 foreach ((OfficeXmlNode field, string code) in EnumerateTocEntryInstructions(paragraph)) {
-                    if (TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level))
-                        yield return new ListedParagraph(paragraph, field, text, level, ApplyLevelRange: false, pageNumber);
+                    if (TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber))
+                        yield return new ListedParagraph(paragraph, field, text, level, ApplyLevelRange: false, pageNumber, hidesPageNumber);
                 }
             }
         }
@@ -221,18 +221,17 @@ namespace OfficeIMO.Word {
             return default;
         }
 
+        // The TC fields of a paragraph in their order, without those of the text boxes in it.
         private static IEnumerable<(OfficeXmlNode Field, string Instruction)> EnumerateTocEntryInstructions(OfficeXmlNode paragraph) {
             const int W = TocNamespace;
-            OfficeXmlNode[] content = WordFieldInventory.EnumerateFieldContent(paragraph).ToArray();
-            foreach (OfficeXmlNode node in content) {
-                if (node.Is(W, "fldSimple") && node.Attribute(W, "instr") is { } instruction && IsTocEntryInstruction(instruction))
-                    yield return (node, instruction);
-            }
-
             List<string>? current = null;
             OfficeXmlNode start = default;
-            foreach (OfficeXmlNode node in content) {
-                if (node.Is(W, "fldChar")) {
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                bool simple = node.Is(W, "fldSimple"), mark = node.Is(W, "fldChar");
+                if (!simple && !mark && !node.Is(W, "instrText") || node.AncestorOrSelf(W, "p") != paragraph) continue;
+                if (simple) {
+                    if (node.Attribute(W, "instr") is { } instruction && IsTocEntryInstruction(instruction)) yield return (node, instruction);
+                } else if (mark) {
                     string? marker = node.Attribute(W, "fldCharType");
                     if (marker == "begin") {
                         current = new List<string>();
@@ -242,7 +241,7 @@ namespace OfficeIMO.Word {
                         if (IsTocEntryInstruction(instruction)) yield return (start, instruction);
                         current = null;
                     }
-                } else if (node.Is(W, "instrText")) {
+                } else {
                     string instruction = node.InnerText;
                     if (current != null) current.Add(instruction);
                     else if (IsTocEntryInstruction(instruction)) yield return (node, instruction);
@@ -260,7 +259,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Reads a TC field that this table lists: one with text, a valid level and the entry type the table asks for.</summary>
-        private static bool TryReadTocEntry(string instruction, string? tcEntryTypeFilter, out string text, out int level) {
+        private static bool TryReadTocEntry(string instruction, string? tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber) {
+            hidesPageNumber = false;
             text = string.Empty;
             level = 1;
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(instruction);
@@ -288,6 +288,7 @@ namespace OfficeIMO.Word {
                 level = ClampLevel(parsedLevel);
             }
 
+            hidesPageNumber = HasTocSwitch(parsed, "\\n");
             return true;
         }
 
@@ -764,12 +765,13 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class TocHeadingEntry {
-            internal TocHeadingEntry(string text, int level, int pageNumber, string bookmarkName, bool applyLevelRange) {
+            internal TocHeadingEntry(string text, int level, int pageNumber, string bookmarkName, bool applyLevelRange, bool hidesPageNumber) {
                 Text = text;
                 Level = level;
                 PageNumber = pageNumber;
                 BookmarkName = bookmarkName;
                 ApplyLevelRange = applyLevelRange;
+                HidesPageNumber = hidesPageNumber;
             }
 
             internal string Text { get; }
@@ -781,6 +783,8 @@ namespace OfficeIMO.Word {
             internal string BookmarkName { get; }
 
             internal bool ApplyLevelRange { get; }
+
+            internal bool HidesPageNumber { get; }
 
             internal WordTableOfContentsEntry ToPublicEntry() {
                 return new WordTableOfContentsEntry(Text, Level, PageNumber, BookmarkName);

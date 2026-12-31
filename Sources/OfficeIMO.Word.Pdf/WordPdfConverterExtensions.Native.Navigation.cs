@@ -102,9 +102,10 @@ public static partial class WordPdfConverterExtensions {
         /// has a target there; the others get one at their mark.
         /// </summary>
         internal Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> GetContentsEntries(WordDocument document,
-            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations) {
+            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> markers, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations,
+            IEnumerable<string> bookmarkNames) {
             var result = new Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>>();
-            var used = new HashSet<string>(headingDestinations.Values, StringComparer.Ordinal);
+            var used = new HashSet<string>(headingDestinations.Values.Concat(bookmarkNames), StringComparer.Ordinal);
             var suffixes = new Dictionary<string, int>(StringComparer.Ordinal);
             var marked = new Dictionary<OfficeXmlNode, string>();
             foreach (KeyValuePair<OfficeXmlNode, IReadOnlyList<WordTableOfContents.ListedParagraph>> contents in _contents) {
@@ -114,13 +115,15 @@ public static partial class WordPdfConverterExtensions {
                     string text = listed.FieldText ?? GetTitle(document, listed.Paragraph, markers);
                     string? number = listed.FieldText == null && GetNumber(document, listed.Paragraph, markers, out bool hasTab) is { } own && hasTab ? own : null;
                     if (string.IsNullOrWhiteSpace(text)) continue;
-                    if (!headingDestinations.TryGetValue(listed.Paragraph, out string? destination) && !marked.TryGetValue(listed.Paragraph, out destination)) {
+                    // The flow does not place a heading whose text is all hidden, which can still hold a TC field.
+                    string? destination = null;
+                    if ((target.Title.Length == 0 || !headingDestinations.TryGetValue(listed.Paragraph, out destination)) && !marked.TryGetValue(listed.Paragraph, out destination)) {
                         destination = CreateNativeHeadingDestinationName(target.Title.Length > 0 ? target.Title : text, used.Count + 1, used, suffixes);
                         used.Add(destination);
                         marked.Add(listed.Paragraph, destination);
                         Navigation.AddDestination(target.Mark, destination);
                     }
-                    entries.Add(new NativeTableOfContentsEntry(text, listed.Level, destination, number));
+                    entries.Add(new NativeTableOfContentsEntry(text, listed.Level, destination!, number, listed.HidesPageNumber));
                 }
                 result.Add(contents.Key, entries);
             }

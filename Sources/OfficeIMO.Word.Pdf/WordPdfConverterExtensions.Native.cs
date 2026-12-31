@@ -240,9 +240,10 @@ namespace OfficeIMO.Word.Pdf {
             });
 
             Dictionary<WordParagraph, (int Level, int Index)> listIndices = WordDocumentTraversal.BuildListIndices(document);
-            Dictionary<OfficeXmlNode, string> headingDestinations = BuildNativeHeadingDestinations(document);
+            string[] destinationBookmarks = GetNativeHeadingDestinationBookmarks(document);
+            Dictionary<OfficeXmlNode, string> headingDestinations = BuildNativeHeadingDestinations(document, destinationBookmarks);
             IReadOnlyDictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> tableOfContentsEntries =
-                CurrentNativeStyleReferences?.GetContentsEntries(document, resolvedMarkers, headingDestinations) ?? NativeTableOfContentsEntry.None;
+                CurrentNativeStyleReferences?.GetContentsEntries(document, resolvedMarkers, headingDestinations, destinationBookmarks) ?? NativeTableOfContentsEntry.None;
             NativeDocumentDefaults nativeDefaults = GetNativeDocumentDefaults(document, nativeFontMap);
             nativeDefaults = nativeDefaults with {
                 RunningTextBoxStoryPeers = GetNativeRunningTextBoxStoryPeers(document, options)
