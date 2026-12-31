@@ -36,10 +36,11 @@ namespace OfficeIMO.Word {
                 .Where(shape => RedlineImageEntry.SurvivesRejection(shape) && !IsInOwnRemoval(shape)).ToList();
             if (originals.Count == 0 && rejected.Count == 0) return;
 
-            IReadOnlyList<MatchedIndexPair> matches = FindMatchingIndexes(
-                originals.Select(GetShapeSignature).ToList(), rejected.Select(GetShapeSignature).ToList(), StringComparer.Ordinal);
-            var kept = new HashSet<OfficeXmlNode>(matches.Select(match => rejected[match.TargetIndex]));
-            var restored = new HashSet<OfficeXmlNode>(matches.Select(match => originals[match.SourceIndex]));
+            var kept = new HashSet<OfficeXmlNode>();
+            var restored = new HashSet<OfficeXmlNode>();
+            // Boxes of one size and style differ only in their text, so those with the same text are paired first.
+            Pair(shape => GetShapeSignature(shape) + "\n" + OriginalText(shape));
+            Pair(GetShapeSignature);
             DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             foreach (OfficeXmlNode shape in rejected) {
                 // Text the target's box shares with the source's isn't inserted, so neither is the box around it.
@@ -63,6 +64,12 @@ namespace OfficeIMO.Word {
                 // Without a paragraph of its own in the redline, the box stands where its text was.
                 OfficeXmlNode paragraph = inRemovedControl ? refilled : targetForSourceParagraph(AncestorW(shape, "p"));
                 foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
+                // The box brings its blank lines back, so body paragraphs that were matched with them are new.
+                foreach (OfficeXmlNode inner in inRemovedControl ? Enumerable.Empty<OfficeXmlNode>() : shape.DescendantElements(W, "txbxContent").SelectMany(box => box.DescendantElements(W, "p"))) {
+                    string blank = GetParagraphText(inner);
+                    if (blank.Length != 0 && !deletedParagraphCopies.ContainsKey(inner) && targetForSourceParagraph(inner) is { Exists: true, IsAttached: true } match &&
+                        IsBodySibling(match) && match.Child(W, "ins").IsNone) TrackInsertedParagraph(match, blank, options);
+                }
                 OfficeXmlNode deleted = WrapRunAsDeleted(container.Container, run, options);
                 if (boxCopies.Count > 0 && !paragraph.Exists && !inRemovedControl &&
                     TryInsertInOwnDeletedParagraph(target, entry, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) {
@@ -72,6 +79,7 @@ namespace OfficeIMO.Word {
                 if (boxCopies.Count > 0 && !paragraph.Exists) {
                     paragraph = boxCopies[0];
                     ClearBoxCopy(paragraph);
+                    if (paragraph.LastChild is var stayed && HoldsDrawing(stayed)) placed[paragraph] = stayed;
                     boxCopies.RemoveAt(0);
                     // It stands for the paragraph the box was in, not for the one inside the box.
                     foreach (OfficeXmlNode property in paragraph.Child(W, "pPr").Children().ToList()) {
@@ -93,6 +101,18 @@ namespace OfficeIMO.Word {
                     placed[paragraph] = paragraph.InsertBefore(deleted, paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
                 }
             }
+
+            void Pair(Func<OfficeXmlNode, string> signature) {
+                List<OfficeXmlNode> before = originals.Where(shape => !restored.Contains(shape)).ToList(), after = rejected.Where(shape => !kept.Contains(shape)).ToList();
+                if (before.Count == 0 || after.Count == 0) return;
+                foreach (MatchedIndexPair match in FindMatchingIndexes(before.Select(signature).ToList(), after.Select(signature).ToList(), StringComparer.Ordinal)) {
+                    restored.Add(before[match.SourceIndex]);
+                    kept.Add(after[match.TargetIndex]);
+                }
+            }
+
+            static string OriginalText(OfficeXmlNode shape) => string.Concat(ShapeOf(shape).DescendantElements()
+                .Where(node => (node.Is(W, "t") || node.Is(W, "delText")) && AncestorW(node, "ins").IsNone).Select(node => node.InnerText));
 
             bool IsInOwnRemoval(OfficeXmlNode node) {
                 for (; node.Exists; node = node.Parent) {
@@ -117,7 +137,7 @@ namespace OfficeIMO.Word {
                         if (inRemovedControl && !copy.IsAttached) continue;
                         if (!copy.IsAttached || HasAncestorW(copy, "txbxContent") || HasPictures(copy) || HasDescendant(copy, W, "ins")) return false;
                         copies.Add(copy);
-                    } else if (GetParagraphText(paragraph).Length != 0 && !InFallback(paragraph) &&
+                    } else if (!string.IsNullOrWhiteSpace(GetParagraphText(paragraph)) && !InFallback(paragraph) &&
                         (!inRemovedControl || targetForSourceParagraph(paragraph).Exists)) {
                         return false;
                     }
@@ -150,16 +170,20 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemoveBoxCopy(OfficeXmlNode copy) {
-            if (ChildrenW(copy.Parent, "p").Count > 1) {
+            if (ChildrenW(copy.Parent, "p").Count > 1 && !HoldsDrawing(copy)) {
                 copy.Remove();
             } else {
                 ClearBoxCopy(copy);
             }
         }
 
+        private static bool HoldsDrawing(OfficeXmlNode node) => node.DescendantElements(excludeUnknownContent: false)
+            .Any(static element => element.NamespaceId == W && PictureRunContent.Contains(element.LocalName));
+
+        // An object placed there since the copy was made stays.
         private static void ClearBoxCopy(OfficeXmlNode copy) {
             foreach (OfficeXmlNode child in copy.Children().ToList()) {
-                if (!child.Is(W, "pPr")) child.Remove();
+                if (!child.Is(W, "pPr") && !HoldsDrawing(child)) child.Remove();
             }
         }
 
@@ -177,8 +201,9 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode content in body.DescendantElements(excludeUnknownContent: false)) {
                 if (!content.Parent.Is(W, "r") || !(content.Is(W, "drawing") || content.Is(W, "pict") || content.Is(Mc, "AlternateContent")) ||
                     HasAncestorW(content, "txbxContent") ||
-                    content.DescendantElements(excludeUnknownContent: false).Any(static node => node.Is(Dml, "blip") || node.Is(Vml, "imagedata")) ||
-                    ShapeOf(content).IsNone) {
+                    ShapeOf(content) is not { Exists: true } shape ||
+                    // The picture pass reads the same branch: a shape can have a picture only in its fallback.
+                    (content.Is(Mc, "AlternateContent") && WordAlternateContentResolver.SelectBranch(content) is { Exists: true } branch ? branch : shape).DescendantElements(excludeUnknownContent: false).Any(static node => node.Is(Dml, "blip") || node.Is(Vml, "imagedata"))) {
                     continue;
                 }
                 shapes.Add(content);

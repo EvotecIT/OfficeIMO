@@ -169,7 +169,9 @@ namespace OfficeIMO.Word {
                                 rewrittenParagraphs.Add(modifiedIndex);
                                 break;
                             }
-                            if (TrackReplacedTextBox(source, target, options, trackedTextBoxNodes)) {
+                            // Body text that has nothing to do with the box's caption is new, and the box goes back where it stood.
+                            bool unrelatedBox = unrelated.Contains(finding) && BlockContainer(target).Is(W, "body") && HasPlaceBefore(sourceParagraphs[finding.SourceIndex!.Value]);
+                            if (!unrelatedBox && TrackReplacedTextBox(source, target, options, trackedTextBoxNodes)) {
                                 rewrittenParagraphs.Add(modifiedIndex);
                                 break;
                             }
@@ -715,10 +717,12 @@ namespace OfficeIMO.Word {
                     (string.IsNullOrEmpty(finding.SourceText) && IsNewParagraphHoldingControls(targetParagraphs[targetIndex].Paragraph) &&
                      !HasDescendant(sourceParagraphs[sourceIndex].Paragraph, OfficeXmlNamespaces.Math, "oMath")) ||
                     // A picture both paragraphs hold stays where it is, in one edited paragraph: it isn't part of the text
-                    // that changed. So does a picture in a paragraph that has or gets no text. A picture that only one of
+                    // that changed. So does a picture that a paragraph without text gets, or that is all that stays of a
+                    // paragraph. A picture that only one of
                     // two paragraphs of text holds comes and goes with its paragraph.
                     (HasPicture(sourceParagraphs[sourceIndex].Paragraph) && HasPicture(targetParagraphs[targetIndex].Paragraph)) ||
-                    ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
+                    (HasPicture(sourceParagraphs[sourceIndex].Paragraph) && string.IsNullOrWhiteSpace(finding.TargetText)) ||
+                    (HasPicture(targetParagraphs[targetIndex].Paragraph) &&
                      (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
                     gaps.PairsParagraphs(sourceIndex) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
@@ -747,11 +751,10 @@ namespace OfficeIMO.Word {
             WordComparisonResult result, WordComparisonOptions options, DeletedParagraphPlaces places) =>
             new(result.Findings.Where(finding => finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Modified &&
                 ShouldTrackFinding(finding, options) && IsParagraphTextRedlineFinding(finding) &&
-                !string.IsNullOrEmpty(finding.SourceText) && !string.IsNullOrEmpty(finding.TargetText) &&
                 IsBodyEntry(source, finding.SourceIndex) && IsBodyEntry(target, finding.TargetIndex) &&
                 source[finding.SourceIndex!.Value] is var before && target[finding.TargetIndex!.Value] is var after &&
                 IsBodySibling(before.Paragraph) && IsBodySibling(after.Paragraph) &&
-                !HasPicture(before.Paragraph) && !places.SameTableGap(before, after)));
+                !places.SameTableGap(before, after)));
 
         /// <summary>
         /// Which changed places pair their paragraphs: a place is the paragraphs between two unchanged ones. When a place

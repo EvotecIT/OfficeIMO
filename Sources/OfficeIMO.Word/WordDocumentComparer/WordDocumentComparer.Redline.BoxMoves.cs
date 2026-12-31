@@ -74,6 +74,8 @@ namespace OfficeIMO.Word {
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _survivors = new();
             /// <summary>The copy each removed table of the original has in the redline.</summary>
             internal Dictionary<OfficeXmlNode, OfficeXmlNode> RemovedTables { get; } = new();
+            /// <summary>The body tables of the original that stay, with what they became.</summary>
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptTables { get; } = new();
             internal List<(OfficeXmlNode Source, Action Restore)> PendingPictures { get; } = new();
 
             // Work outwards from the original location. Never put a deleted

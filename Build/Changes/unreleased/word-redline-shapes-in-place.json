@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Rejecting the changes in a compared Word document no longer loses text boxes and shapes, and puts them back where they stood. Removed text before a table that stays is no longer moved below it.",
+  "pr": 5264
+}
