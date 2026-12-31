@@ -43,14 +43,7 @@ internal static partial class PdfWriter {
             double? contentHeight = MeasureCanvasFlow(item, currentOpts.DefaultFontSize.ToPoints());
             double clipHeight = item.ClipHeight, clipX = item.ClipX, clipY = item.ClipY, moveX = 0D, moveY = 0D;
             if (item.GrowingFrameTurn != 0D && contentHeight is { } turned) {
-                // The center of the grown frame is half the growth lower or, for a frame that lies on its side, further right.
-                // The move is that offset turned back, less the offset that the growth itself gives the center.
-                double offset = Math.Max(0D, item.FitHeight(turned) - item.StoredFrameHeight) / 2D;
-                double angle = item.GrowingFrameTurn * Math.PI / 180D;
-                double side = Math.Abs(item.GrowingFrameTurn % 180D);
-                bool sideways = side >= 45D && side < 135D;
-                moveX = offset * (sideways ? Math.Cos(angle) : Math.Sin(angle));
-                moveY = offset * ((sideways ? -Math.Sin(angle) : Math.Cos(angle)) - 1D);
+                (moveX, moveY) = item.TurnedGrowthMove(turned);
                 clipX += moveX;
                 clipY += moveY;
             } else if (contentHeight is { } stored) {

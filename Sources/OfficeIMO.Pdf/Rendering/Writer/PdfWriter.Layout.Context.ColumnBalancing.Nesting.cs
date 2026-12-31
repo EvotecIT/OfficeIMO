@@ -3,6 +3,8 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly List<BlockSequenceScope> activeBlockSequences = new();
+        // How far the panels around the text being measured move it in from the edge of its column.
+        private double columnBalanceInset;
 
         /// <summary>Retains the actual sequence path so a leaf continuation includes unfinished wrappers and their following siblings.</summary>
         private bool HasColumnBalanceSequencePath(IList<IPdfBlock> blocks, ColumnFlowScope scope) {
@@ -84,8 +86,11 @@ internal static partial class PdfWriter {
                 double? keptHeight = MeasureWholeBlockHeight(container, frame.X, frameWidth, currentOpts.DefaultFontSize.ToPoints());
                 return keptHeight.HasValue ? new() { new(keptHeight.Value) } : null;
             }
+            double outerInset = columnBalanceInset;
+            columnBalanceInset += frame.X + style.LeftPadding - scope.ParentOptions.MarginLeft.ToPoints();
             List<ColumnBalanceUnit>? units = MeasureWithContainerPaddingReservation(style, () =>
                 MeasureColumnBalanceContent(remainder ?? new ColumnBalanceContent(container.Blocks), scope, frame.ContentWidth), isContinuation: remainder != null);
+            columnBalanceInset = outerInset;
             if (units == null) return null;
             double firstHeight = remainder != null || container.Blocks.Count == 0 ? 0D :
                 MeasureWithContainerPaddingReservation(style, () => MeasureNextBlockFirstVisualHeight(

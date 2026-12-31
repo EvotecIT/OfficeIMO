@@ -51,9 +51,14 @@ public partial class Word {
         Assert.InRange(intro - body, 30D, 60D);
     }
 
-    // A wrapping box that grows to fit its text keeps body text out of all of that text, not just its stored height.
-    [Fact]
-    public void SaveAsPdf_GrowingWrappingTextBoxKeepsBodyTextOutOfItsText() {
+    // A wrapping box that grows to fit its text keeps body text out of all of that text, not just its stored height,
+    // also when it is turned.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void SaveAsPdf_GrowingWrappingTextBoxKeepsBodyTextOutOfItsText(int degrees) {
         using WordDocument document = WordDocument.Create();
         WordTextBox box = document.AddParagraph().AddTextBox("BOX1", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         box.RelativeWidthPercentage = 0;
@@ -63,13 +68,22 @@ public partial class Word {
         box.Height = OfficeIMO.OfficeLength.Points(20);
         WordParagraph inner = box.Paragraphs[0];
         for (int line = 2; line <= 6; line++) inner.AddBreak().AddText("BOX" + line);
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties>(document, box.ShapePropertiesNode,
+            shape => shape.GetFirstChild<DocumentFormat.OpenXml.Drawing.Transform2D>()!.Rotation = degrees * 60000);
         document.AddParagraph(string.Join(" ", System.Linq.Enumerable.Range(0, 120).Select(i => "body" + i)));
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
-        var words = pdf.GetPage(1).GetWords().ToList();
-        var boxLines = words.Where(word => word.Text.StartsWith("BOX", System.StringComparison.Ordinal)).Select(word => word.BoundingBox).ToList();
-        Assert.Equal(6, boxLines.Count);
-        foreach (var body in words.Where(word => word.Text.StartsWith("body", System.StringComparison.Ordinal)).Select(word => word.BoundingBox))
-            Assert.DoesNotContain(boxLines, line => body.Left < line.Right && line.Left < body.Right && body.Bottom < line.Top && line.Bottom < body.Top);
+        var letters = pdf.GetPage(1).Letters.Where(letter => char.IsLetter(letter.Value[0])).ToList();
+        var boxed = letters.Where(letter => char.IsUpper(letter.Value[0])).ToList();
+        Assert.Equal(18, boxed.Count);
+        var taken = Bounds(boxed);
+        Assert.DoesNotContain(letters.Where(letter => char.IsLower(letter.Value[0])).Select(letter => Bounds(new[] { letter })),
+            body => body.Left < taken.Right && taken.Left < body.Right && body.Bottom < taken.Top && taken.Bottom < body.Top);
+
+        // Turned letters have their corners in another order.
+        static (double Left, double Right, double Bottom, double Top) Bounds(System.Collections.Generic.IEnumerable<UglyToad.PdfPig.Content.Letter> text) {
+            var points = text.SelectMany(letter => new[] { letter.BoundingBox.BottomLeft, letter.BoundingBox.TopRight }).ToList();
+            return (points.Min(point => point.X), points.Max(point => point.X), points.Min(point => point.Y), points.Max(point => point.Y));
+        }
     }
 }

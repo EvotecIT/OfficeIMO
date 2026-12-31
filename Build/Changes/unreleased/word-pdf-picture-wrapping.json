@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5272,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "PDF files and page images of Word documents wrap text around more pictures as Word does: turned pictures, pictures without stored distances, pictures placed from a text column in sections with several columns, and gaps inside the outline of through pictures. Floating pictures in text boxes, footnotes and endnotes are kept and stand in their line of text, as in the PDF files that Word writes."
 }

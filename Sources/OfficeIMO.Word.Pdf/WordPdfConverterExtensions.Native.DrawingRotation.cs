@@ -61,15 +61,19 @@ public static partial class WordPdfConverterExtensions {
     private static PdfCore.PdfCanvasAnchoredImageItem CreateNativeTurnedAnchorItem(object source, IReadOnlyList<PdfCore.PdfCanvasItem> paint,
         double width, double height, PdfCore.PdfAnchoredImagePosition position, PdfCore.PdfImageTextExclusion exclusion, double rotation,
         Func<IReadOnlyList<PdfCore.PdfCanvasItem>, PdfCore.PdfCanvasItem> layer) {
+        bool onSide = rotation % 180D is >= 45D and < 135D;
+        double shift = onSide ? (width - height) / 2D : 0D;
         if (exclusion.Polygon is { } polygon && rotation != 0D) {
             OfficeTransform turn = OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D);
+            // The outline is a share of the frame that the drawing takes on the page.
+            (double frameWidth, double frameHeight) = onSide ? (height, width) : (width, height);
             exclusion = new PdfCore.PdfImageTextExclusion(exclusion.Kind, exclusion.Side, exclusion.DistanceLeft, exclusion.DistanceTop,
                 exclusion.DistanceRight, exclusion.DistanceBottom, polygon.Select(point => {
                     OfficePoint turned = turn.TransformPoint(new OfficePoint(point.X * width, point.Y * height));
-                    return (turned.X / width, turned.Y / height);
+                    return ((turned.X - shift) / frameWidth, (turned.Y + shift) / frameHeight);
                 }).ToArray());
-        } else if (rotation % 180D is >= 45D and < 135D) {
-            double shift = (width - height) / 2D;
+        }
+        if (onSide) {
             var moved = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             moved.Effect(OfficeTransform.Translate(-shift, shift), 1D, target => target.AddItems(paint));
             paint = moved.Items;

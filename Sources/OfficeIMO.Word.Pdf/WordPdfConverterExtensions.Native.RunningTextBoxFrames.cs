@@ -183,39 +183,13 @@ public static partial class WordPdfConverterExtensions {
                 }
                 foreach (WordTextBox box in childBoxes) {
                     if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
-                        frame!.InlineHeight > 0D || !CanPlaceNativeGrowingBodyTextBox(box, frame)) return false;
+                        frame!.InlineHeight > 0D) return false;
                     boxes.Add((box, frame));
                 }
             }
             if (rest.Count > 0) own.Add(CreateNativeRunContentView(run, rest));
         }
         return boxes.Count > 0 || hasGroup;
-    }
-
-    /// <summary>
-    /// Text keeps out of a turned wrapping box by its stored height, which Word saves as it last fitted the box to its text.
-    /// A turned box whose stored height clearly cannot hold its text was not fitted yet and keeps the bounded flow.
-    /// </summary>
-    private static bool CanPlaceNativeGrowingBodyTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
-        if (frame.Exclusion == null || frame.Rotation == 0D || !GrowsNativeTextBoxWithText(box)) return true;
-        double width = Math.Max(1D, frame.Width - frame.LeftInset - frame.RightInset);
-        double needed = frame.TopInset + frame.BottomInset, after = 0D;
-        foreach (WordParagraph paragraph in GetNativeTextBoxParagraphs(box)) {
-            // A lower bound: characters rarely average less than two fifths of the font size, nor lines less than the size.
-            double size = 0D, advance = 0D;
-            int lines = 1;
-            foreach (WordParagraph run in GetNativeRuns(paragraph)) {
-                double runSize = run.FontSize?.ToPoints() ?? 8D;
-                size = Math.Max(size, runSize);
-                advance += run.Text.Length * runSize * 0.4D;
-                lines += run.RunNode().Elements().Count(node => node.IsW("br") || node.IsW("cr"));
-            }
-            // The space between two paragraphs is the larger of the two they ask for.
-            needed += Math.Max(after, paragraph.SpacingBefore?.ToPoints() ?? 0D) + Math.Max(lines, Math.Ceiling(advance / width)) * size;
-            after = paragraph.SpacingAfter?.ToPoints() ?? 0D;
-        }
-        // Word stores the height in whole twips.
-        return needed <= frame.Height + 0.05D;
     }
 
     /// <summary>
@@ -311,7 +285,7 @@ public static partial class WordPdfConverterExtensions {
                 PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
                         frame.ParagraphRelative, frame.FirstLineRelative, frame.FollowsLine, frame.VerticalMargins, frame.Column), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
-                if (growsWithText && frame.Rotation == 0D) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
+                if (growsWithText) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
                 anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;
             }
@@ -449,8 +423,6 @@ public static partial class WordPdfConverterExtensions {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
                             running && !CanPaintNativePlacedTextBox(box, frame!))
                             return false;
-                        if (defaults?.RunningContentContext == null && IsNativePlainBodyParagraph(paragraph) &&
-                            !CanPlaceNativeGrowingBodyTextBox(box, frame!)) return false;
                         boxes.Add((box, frame!));
                     }
                     continue;

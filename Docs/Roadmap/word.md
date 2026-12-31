@@ -14,6 +14,7 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
 - **Equations**: Typeset equations in headers, footers, notes and hyperlinks, which are written as linear text today, and break equations whose brackets are wider than the line.
 - **Page borders**: Draw art and compound page borders, which are plain lines today.
+- **Balanced columns beside pictures**: Count wrapped pictures that stand over a later column when balancing the text of a section. The last column can be longer than the others today.
 - **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out, but does not balance their text at the end of a section as Word does.
 - **Text boxes in line with cell text**: Keep the paragraphs, fill, size and line height of text boxes that stand in the text of a table cell. They are [flattened and reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports) today.
 - **Generated table of contents**: List headings in table cells, custom styles with an outline level and paragraphs with a level of their own when a table of contents has no stored entries. It lists only the built-in headings today.

@@ -114,7 +114,7 @@ internal static partial class PdfWriter {
                 double size = style?.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
                 double leading = GetParagraphLeading(style, size);
                 var frame = GetParagraphTextFrame(style, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth);
-                var wrapped = scope.HasWrappedPictures ? WrapPictureParagraph(paragraph, GetTextColumn().Left, frameWidth, size, y - GetParagraphSpacingBefore(style)) :
+                var wrapped = scope.HasWrappedPictures ? WrapPictureParagraph(paragraph, GetTextColumn().Left + columnBalanceInset, frameWidth, size, y - GetParagraphSpacingBefore(style)) :
                     WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont),
                     leading, frame.FirstLineWidth, frame.Width - frame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
                     GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);

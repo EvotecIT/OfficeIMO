@@ -84,6 +84,39 @@ public sealed class PdfWrappedPictureShapeTests {
         Assert.All(rows, left => Assert.InRange(left, Margin + 120D + Distance - .5D, Margin + 120D + Distance + .5D));
     }
 
+    // The page's edge limits the place that the picture takes there, not the one it had before it was turned.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("tight")]
+    public void SaveAsPdf_PictureTurnedOnItsSideStandsAtThePageEdge(string? wrap) {
+        using WordDocument document = AddPicture(wrap, polygon: Rectangle, width: 160D, height: 80D);
+        document.Images[0].Rotation = 90;
+        document.Images[0].HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        document.Images[0].HorizontalPositionOffset = OfficeLength.Points(-40D);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var picture = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        Assert.InRange(Math.Min(picture.BottomLeft.X, picture.TopRight.X), -.5D, .5D);
+    }
+
+    // Balancing measures an indented paragraph where it stands, so a picture it does not reach takes no room from it.
+    [Fact]
+    public void SaveAsPdf_ColumnsBalanceWithAShadedParagraphBesideAPicture() {
+        using WordDocument document = AddPicture(null, width: 60D, height: 160D, words: 25);
+        document.Sections[0].ColumnCount = 2;
+        document.Sections[0].ColumnsSpace = OfficeLength.Points(36D);
+        WordParagraph shaded = document.AddParagraph(string.Join(" ", Enumerable.Range(1, 90).Select(index => "shade" + index)));
+        shaded.IndentStart = OfficeLength.Points(80D);
+        shaded.ParagraphFillColor = OfficeColor.Parse("DDE8F0");
+        document.AddSection(WordSectionBreakType.Continuous).ColumnCount = 1;
+        document.AddParagraph("After");
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var words = pdf.GetPage(1).GetWords().Where(word => word.Text != "After").ToList();
+        const double middle = Margin + 216D + 18D;
+        double left = words.Where(word => word.BoundingBox.Left < middle).Min(word => word.BoundingBox.Bottom);
+        double right = words.Where(word => word.BoundingBox.Left > middle).Min(word => word.BoundingBox.Bottom);
+        Assert.InRange(Math.Abs(left - right), 0D, 30D);
+    }
+
     // Word covers text with the corners of a turned picture when the file stores no room for them; the text stays readable here.
     [Fact]
     public void SaveAsPdf_CornersOfATurnedPictureCoverNoText() {

@@ -154,11 +154,26 @@ internal static partial class PdfWriter {
             if (!fittedContentBoxes.TryGetValue(content, out (double Left, double Down, double Width, double Height) box)) {
                 PdfCanvasFlowItem fitted = FitUnwrappedWidth(content);
                 box = MeasureCanvasFlow(fitted, currentOpts.DefaultFontSize.ToPoints()) is { } measured
-                    ? (fitted.ClipX, fitted.FitOffset(measured), fitted.ClipWidth, fitted.FitHeight(measured))
+                    ? fitted.GrowingFrameTurn != 0D ? GetTurnedBox(item, content, fitted, measured)
+                    : (fitted.ClipX, fitted.FitOffset(measured), fitted.ClipWidth, fitted.FitHeight(measured))
                     : (fitted.ClipX, 0D, fitted.ClipWidth, item.Height);
                 fittedContentBoxes.Add(content, box);
             }
             return box;
+        }
+
+        /// <summary>
+        /// The place that a turned box takes on the page once it has grown, from the corner of the place its stored size takes.
+        /// Its stored center, about which it turns, is the center of that place.
+        /// </summary>
+        private static (double Left, double Down, double Width, double Height) GetTurnedBox(PdfCanvasAnchoredImageItem item,
+            PdfCanvasFlowItem stored, PdfCanvasFlowItem fitted, double contentHeight) {
+            double height = Math.Max(fitted.StoredFrameHeight, fitted.FitHeight(contentHeight));
+            (double moveX, double moveY) = fitted.TurnedGrowthMove(contentHeight);
+            OfficePoint center = OfficeTransform.RotateDegrees(fitted.GrowingFrameTurn, 0D, 0D).TransformPoint(new OfficePoint(
+                fitted.ClipX + moveX + fitted.ClipWidth / 2D - stored.ClipX - stored.ClipWidth / 2D, moveY + (height - fitted.StoredFrameHeight) / 2D));
+            (double across, double down) = fitted.LiesOnSide ? (height, fitted.ClipWidth) : (fitted.ClipWidth, height);
+            return ((item.Width - across) / 2D + center.X, (item.Height - down) / 2D + center.Y, across, down);
         }
 
         private static bool HasParagraphPictures(PdfParagraphStyle? style) =>

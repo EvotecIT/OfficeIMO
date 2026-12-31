@@ -166,7 +166,7 @@ public sealed class WordPdfRunningPictureWrapTests {
         Assert.Equal(sourceXml, SourceXml(document));
     }
 
-    /// <summary>Gives a square-wrapped picture an outline without an area, which text cannot wrap around.</summary>
+    /// <summary>Gives a square-wrapped picture an outline of two points, which text cannot wrap around.</summary>
     internal static void UseFlatOutline(DW.Anchor anchor) {
         DW.WrapSquare square = anchor.GetFirstChild<DW.WrapSquare>()!;
         var polygon = new DW.WrapPolygon { Edited = false };

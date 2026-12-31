@@ -86,7 +86,7 @@ public sealed class WordPdfSvgPictureTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
-        // Text cannot wrap around an outline without an area, so the picture is placed in document flow.
+        // Text cannot wrap around an outline of two points, so the picture is placed in document flow.
         paragraph.Image!.WrapText = WordTextWrapping.Square;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, paragraph.Image.ImageDrawingNode,
             drawing => WordPdfRunningPictureWrapTests.UseFlatOutline(drawing.Anchor!));
