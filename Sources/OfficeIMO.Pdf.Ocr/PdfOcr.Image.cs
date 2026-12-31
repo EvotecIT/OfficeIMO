@@ -66,12 +66,8 @@ internal static partial class PdfOcr {
             Language = effective.Language, ProviderOptions = effective.ProviderOptions
         };
         PreparedPage prepared = await PreparePageAsync(request, execution, effective, cancellationToken).ConfigureAwait(false);
-        if (prepared.HasGeometryTransform) {
-            prepared.RecognitionWidth = request.Region!.Width;
-            prepared.RecognitionHeight = request.Region.Height;
-        }
-        OcrResult recognized = await execution.RecognizeAsync(request, effective.ProviderTimeout,
-            new OcrResultCaptureLimits(effective.MaxOcrSpansPerPage, effective.MaxDiagnosticsPerPage, 0), cancellationToken).ConfigureAwait(false);
+        OcrResult recognized;
+        (recognized, request) = await RecognizePreparedAsync(request, prepared, execution, effective, cancellationToken).ConfigureAwait(false);
         ProjectedOcrResult projected = ProjectResult(recognized, request, execution.Id, effective, cancellationToken, prepared);
         if (prepared.Diagnostics.Count > 0) {
             string[] diagnostics = prepared.Diagnostics.Concat(projected.Diagnostics).ToArray();

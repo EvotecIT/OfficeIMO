@@ -41,14 +41,21 @@ public sealed class PdfOcrMergeOptions {
     internal bool UsesScanResolution => _dpi is null;
     /// <summary>Optional shared raster decoder for source encodings such as JPEG 2000.</summary>
     public OfficeIMO.Drawing.IOfficeRasterImageCodec? ImageCodec { get; set; }
-    /// <summary>Optional shared scan-cleanup settings. Null preserves the rendered samples.</summary>
+    /// <summary>
+    /// Straightens pages for the provider that lean by about 1 to 15 degrees, lie on their side or are upside down. Defaults to true.
+    /// A page is changed only when its lines of text show the angle clearly, and it is turned only by a provider that detects
+    /// orientation, which can take one or two extra calls for that page. The PDF and all positions stay those of the original page.
+    /// Has no effect when <see cref="ScanProcessing"/> or <see cref="Perspective"/> is set, because they decide the geometry.
+    /// </summary>
+    public bool StraightenScans { get; set; } = true;
+    /// <summary>Optional shared scan-cleanup settings. Null preserves the tones of the rendered page.</summary>
     public OfficeIMO.Drawing.OfficeScanProcessingOptions? ScanProcessing { get; set; }
     /// <summary>Optional explicit perspective corners, relative to each selected region or full page. Applied before affine cleanup.</summary>
     public OfficeIMO.Drawing.OfficeScanPerspectiveOptions? Perspective { get; set; }
     /// <summary>Optional OCR rectangles, at most one per page. A nonempty list sends only these pages and cropped pixels to the provider.
     /// Every region page must also belong to ReadOptions.PageSelector when it is supplied.</summary>
     public IReadOnlyList<PdfOcrPageRegion> Regions { get; set; } = Array.Empty<PdfOcrPageRegion>();
-    /// <summary>Requests provider orientation evidence before cleanup. Unsupported or inconclusive detection retains the source orientation.</summary>
+    /// <summary>Requests provider orientation evidence for every page before recognition, not only for pages that seem to be turned. Unsupported or inconclusive detection retains the source orientation.</summary>
     public bool DetectOrientation { get; set; }
     /// <summary>
     /// Minimum normalized provider orientation confidence required to rotate the OCR image. The default suits Tesseract, which
@@ -109,6 +116,7 @@ public sealed class PdfOcrMergeOptions {
                 : ProviderOptions.ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal),
             _dpi = _dpi,
             ImageCodec = ImageCodec,
+            StraightenScans = StraightenScans,
             ScanProcessing = ScanProcessing?.Clone(),
             Perspective = Perspective?.Clone(),
             Regions = Regions?.ToArray()!,

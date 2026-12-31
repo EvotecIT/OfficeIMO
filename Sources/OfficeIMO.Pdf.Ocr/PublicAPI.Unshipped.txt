@@ -93,6 +93,8 @@ OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceId.get -> string?
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceId.set -> void
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceName.get -> string?
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceName.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.StraightenScans.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.StraightenScans.set -> void
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.UseLineSpansWhenWordsUnavailable.get -> bool
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.UseLineSpansWhenWordsUnavailable.set -> void
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Validate() -> void
@@ -245,6 +247,7 @@ static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ScanProcessing(this OfficeIMO.
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ScanProcessing(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Action<OfficeIMO.Drawing.OfficeScanProcessingOptions!>! configure) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceId(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceName(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.StraightenScans(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.UseLineSpansWhenWordsUnavailable(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrRedactionExtensions.SearchRedactionCandidatesWithOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.PdfRedactionSearchOptions! search, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult!>!
 OfficeIMO.Pdf.Ocr.PdfOcrIncompleteException
