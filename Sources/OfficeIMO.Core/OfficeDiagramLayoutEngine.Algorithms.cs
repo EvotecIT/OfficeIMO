@@ -13,15 +13,18 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         foreach (State state in _states.Values) (state.Unfitted, state.BothBefore, state.Shrinking) = (null, false, null);
         Evaluate();
         foreach (State state in _states.Values) state.Unfitted = new Dictionary<string, double>(state.Values) { ["w"] = Get(state, "w"), ["h"] = Get(state, "h") };
+        List<OfficeDiagramLayoutNode> trees = _nodes.Where(IsHierarchy).ToList(), others = _nodes.Where(node => !IsHierarchy(node)).ToList();
         for (int fit = 0; fit < MaximumFits; fit++) {
             bool changed = false;
             _model.Charge(_nodes.Count);
-            foreach (OfficeDiagramLayoutNode node in _nodes) {
+            // The lines around a hierarchy need its size first.
+            foreach (OfficeDiagramLayoutNode node in trees.Concat(others)) {
                 State state = _states[node];
                 changed |= node.Children.Count > 0 && node.Algorithm switch {
                     "lin" => FitLine(state),
                     "snake" => FitRows(state),
                     "cycle" => FitCircle(state),
+                    "hierRoot" or "hierChild" => FitHierarchy(state),
                     _ => false
                 };
                 // What is inside a node that got smaller has to be measured again.
@@ -40,6 +43,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                 case "lin": PlaceLine(state); break;
                 case "snake": PlaceRows(state); break;
                 case "cycle": PlaceCircle(state); break;
+                case "hierRoot" or "hierChild": PlaceHierarchy(state); break;
+                case "pyra": PlacePyramid(state); break;
                 default: PlaceComposite(state); break;
             }
         }
@@ -85,6 +90,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private void PlaceComposite(State state) {
         var places = CompositePlaces(state);
         if (places.Count == 0) return;
+        if (state.Node.Parent?.Algorithm == "pyra") {
+            // The pyramid has said where they are.
+            foreach (var place in places) (place.Item.X, place.Item.Y, place.Item.PlacedWidth, place.Item.PlacedHeight) = (state.X + place.X, state.Y + place.Y, place.Width, place.Height);
+            return;
+        }
         (double left, double top, double right, double bottom) = BoundsOf(places);
         double wide = right - left > state.RoomWidth ? state.RoomWidth / (right - left) : 1D, high = bottom - top > state.RoomHeight ? state.RoomHeight / (bottom - top) : 1D;
         // Only a composite with a ratio of its own keeps the proportions of its shapes.
@@ -375,22 +385,35 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     }
 
     // A line that leaves and reaches its shapes at right angles, with one or two corners.
-    private static void Bend(State state, (double X, double Y) first, (double X, double Y) last, string begin, string end) {
+    private void Bend(State state, (double X, double Y) first, (double X, double Y) last, string begin, string end) {
         bool Upright(string point) => point switch {
             "tCtr" or "bCtr" => true,
             "midL" or "midR" => false,
             _ => Math.Abs(last.Y - first.Y) > Math.Abs(last.X - first.X)
         };
         bool starts = Upright(begin), stops = Upright(end);
-        double middleX = (first.X + last.X) / 2D, middleY = (first.Y + last.Y) / 2D;
         var points = new List<(double X, double Y)> { first };
         if (starts != stops) points.Add(starts ? (first.X, last.Y) : (last.X, first.Y));
-        else if (starts && first.X != last.X) points.AddRange(new[] { (first.X, middleY), (last.X, middleY) });
-        else if (!starts && first.Y != last.Y) points.AddRange(new[] { (middleX, first.Y), (middleX, last.Y) });
+        else if (starts && first.X != last.X) points.AddRange(new[] { (first.X, CornerAt(state, first.Y, last.Y)), (last.X, CornerAt(state, first.Y, last.Y)) });
+        else if (!starts && first.Y != last.Y) points.AddRange(new[] { (CornerAt(state, first.X, last.X), first.Y), (CornerAt(state, first.X, last.X), last.Y) });
         points.Add(last);
         (state.X, state.Y) = (points.Min(point => point.X), points.Min(point => point.Y));
         (state.PlacedWidth, state.PlacedHeight) = (points.Max(point => point.X) - state.X, points.Max(point => point.Y) - state.Y);
+        if (state.Width == 0D) (state.X, state.PlacedWidth) = (state.X - LineBox / 2D, LineBox);
+        if (state.Height == 0D) (state.Y, state.PlacedHeight) = (state.Y - LineBox / 2D, LineBox);
         (state.Rotation, state.Path) = (0D, points);
+    }
+
+    // The corner stands in the middle, or at a distance from the end that the definition names.
+    private double CornerAt(State state, double first, double last) {
+        double distance = Offset(state, "bendDist");
+        for (OfficeDiagramLayoutNode? above = state.Node.Parent; above != null; above = above.Parent) {
+            _model.Charge(1);
+            if (IsHierarchy(above)) distance *= _states[above].ShrinkWidth;
+        }
+        string point = state.Node.Parameter("bendPt", "def");
+        if (point is not ("beg" or "end") || distance <= 0D || distance >= Math.Abs(last - first)) return (first + last) / 2D;
+        return point == "beg" ? first + Math.Sign(last - first) * distance : last - Math.Sign(last - first) * distance;
     }
 
     // An arrow along a circle has the box of the whole circle, and angles for its ends.
@@ -468,6 +491,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         } else if (Sibling(node, source) is { } first && Sibling(node, target) is { } last) {
             return (first, last);
         }
+        if (IsHierarchy(node.Parent)) return HierarchyEnds(node);
         List<OfficeDiagramLayoutNode> all = node.Parent?.Children ?? new List<OfficeDiagramLayoutNode>();
         int index = all.IndexOf(node);
         _model.Charge(all.Count);
@@ -481,6 +505,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     // The shape next to a connection, where the definition doesn't name one.
     private State? Beside(OfficeDiagramLayoutNode node, string name, bool after) {
         if (name.Length > 0 || node.Parent == null) return null;
+        if (IsHierarchy(node.Parent)) return after ? HierarchyEnds(node).To : HierarchyEnds(node).From;
         int index = node.Parent.Children.IndexOf(node);
         _model.Charge(node.Parent.Children.Count);
         return (after ? node.Parent.Children.Skip(index + 1).FirstOrDefault(IsShape) : node.Parent.Children.Take(index).LastOrDefault(IsShape)) is { } found ? _states[found] : null;

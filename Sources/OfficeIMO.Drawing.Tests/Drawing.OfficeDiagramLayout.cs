@@ -26,6 +26,39 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1)},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
     }
 
+    // "A" has two items below it and "B" none, so "B" moves in above the second one.
+    [Theory]
+    [InlineData("tCtrCh", "fromL", "t", 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]
+    [InlineData("tL", "fromT", "l", 220D, 220D, "A 0,0 A1 25,100 A2 25,170 B 120,0")]
+    public void DiagramLayout_PutsTheItemsOfAHierarchyAsCloseAsTheirBranchesAllow(string align, string direction, string childAlign, double width, double height, string expected) {
+        static string Distances(string scope) => $"<dgm:constr type=\"sibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.2\"/>";
+        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"hierChild\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
+            + "<dgm:constr type=\"w\" for=\"des\" forName=\"box\" refType=\"w\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/>" + Distances("") + Distances("for=\"des\" forName=\"below\"")
+            + "<dgm:constr type=\"sp\" for=\"des\" forName=\"branch\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/></dgm:constrLst>"
+            + $"<dgm:forEach name=\"again\" axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"branch\"><dgm:alg type=\"hierRoot\"><dgm:param type=\"hierAlign\" val=\"{align}\"/></dgm:alg><dgm:shape/><dgm:presOf/><dgm:constrLst><dgm:constr type=\"alignOff\" val=\"0.25\"/></dgm:constrLst>"
+            + "<dgm:layoutNode name=\"box\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode>"
+            + $"<dgm:layoutNode name=\"below\"><dgm:alg type=\"hierChild\"><dgm:param type=\"linDir\" val=\"{direction}\"/><dgm:param type=\"chAlign\" val=\"{childAlign}\"/></dgm:alg><dgm:shape/><dgm:presOf/><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>");
+        XElement data = DiagramData(new[] { "A", "A1", "A2", "B" });
+        foreach (XElement connection in data.Descendants(XName.Get("cxn", "http://schemas.openxmlformats.org/drawingml/2006/diagram")).Skip(1).Take(2)) connection.SetAttributeValue("srcId", "1");
+
+        Assert.True(OfficeDiagramLayoutEngine.TryLayout(data, definition, width, height, "Arial", out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason), reason);
+        Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{shape.Paragraphs[0].Text} {Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D}"))));
+        Assert.All(shapes, shape => Assert.Equal((100D, 50D), (Math.Round(shape.Width, 1), Math.Round(shape.Height, 1))));
+    }
+
+    // Half the width is the pyramid. The text beside a level starts where the slope of that level does.
+    [Fact]
+    public void DiagramLayout_StacksTheLevelsOfAPyramidBesideTheirTexts() {
+        string item = "<dgm:layoutNode name=\"item\"><dgm:alg type=\"composite\"/><dgm:shape/><dgm:presOf/><dgm:layoutNode name=\"level\"><dgm:alg type=\"tx\"/><dgm:shape type=\"trapezoid\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode>"
+            + "<dgm:layoutNode name=\"text\"><dgm:alg type=\"tx\"/><dgm:shape type=\"nonIsoscelesTrapezoid\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:layoutNode>";
+        IReadOnlyList<OfficeDiagramLayoutShape> shapes = LayOut(Definition("pyra", "<dgm:param type=\"linDir\" val=\"fromB\"/><dgm:param type=\"pyraLvlNode\" val=\"level\"/><dgm:param type=\"pyraAcctTxNode\" val=\"text\"/>",
+            "<dgm:constr type=\"pyraAcctRatio\" val=\"0.5\"/>", item), new[] { "One", "Two" }, 200D, 100D);
+
+        Assert.Equal("25,0,50,50,0 50,0,150,50,180 0,50,100,50,0 75,50,125,50,180",
+            string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)},{shape.Rotation}"))));
+        Assert.All(shapes, shape => Assert.Equal(50000D, shape.Adjustments!.Values.Max()));
+    }
+
     [Fact]
     public void DiagramLayout_GivesTextTheLargestSizeThatFitsAllItsShapes() {
         const string Constraints = "<dgm:constr type=\"w\" for=\"ch\" forName=\"item\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"item\" refType=\"h\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"item\" op=\"equ\" val=\"40\"/>";
@@ -112,7 +145,8 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData("<dgm:alg type=\"hierChild\"/>", "'hierChild'")]
+    [InlineData("<dgm:alg type=\"other\"/>", "'other'")]
+    [InlineData("<dgm:alg type=\"hierChild\"><dgm:param type=\"secLinDir\" val=\"fromT\"/></dgm:alg><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"tx\"/></dgm:layoutNode></dgm:forEach>", "both sides")]
     [InlineData("<dgm:alg type=\"composite\"/><dgm:choose><dgm:if func=\"later\" op=\"equ\" val=\"1\"/></dgm:choose>", "'later'")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"again\" axis=\"self\"><dgm:layoutNode name=\"inner\"><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:forEach>", "nested too deeply")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"a\" axis=\"ch\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"/></dgm:forEach></dgm:forEach></dgm:forEach>", "too much work")]
