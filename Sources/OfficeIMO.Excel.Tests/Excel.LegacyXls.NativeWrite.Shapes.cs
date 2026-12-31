@@ -175,8 +175,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected, Links(original));
 
             // Saving fails when a link has to be left out. The copy has none of the original records.
-            using ExcelDocument copy = ExcelDocument.Load(new MemoryStream(original.ToBytes()));
+            // One of its links goes to a sheet whose name reads like an escaped space.
+            using ExcelDocument copy = EditPart(original, "xl/drawings/_rels/drawing", relationships =>
+                relationships.Elements().Single(item => (string?)item.Attribute("Target") == "#Target!B2").SetAttributeValue("Target", "#'Rate%2520Plan'!B2"));
             using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(copy.ToBytes(new ExcelSaveOptions { Format = format })));
+            expected[4] = "RectCell #'Rate%2520Plan'!B2  ";
             Assert.Equal(expected, Links(saved));
         }
 
