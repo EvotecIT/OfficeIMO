@@ -149,4 +149,12 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(15D, Left(page, "MOVED") - Left(page, "PLAIN"), 0.3D);
         Assert.Equal(-3D, Left(page, "OWN") - Left(page, "P2"), 0.3D);
     }
+
+    // Columns that the grid declares and no row reaches take no part in the table.
+    [Fact]
+    public void SaveAsPdf_GridColumnsWithoutCellsAreLeftOut() {
+        string table = Table(200D, Row(Cell(100D, Exact("A", 20D)) + Cell(100D, Exact("B", 20D)))).Replace("</w:tblGrid>", "<w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>");
+        using PdfPigDocument pdf = Render(table + Exact("END", 20D));
+        Assert.Equal(100D, Left(pdf.GetPage(1), "B") - Left(pdf.GetPage(1), "A"), 0.3D);
+    }
 }
