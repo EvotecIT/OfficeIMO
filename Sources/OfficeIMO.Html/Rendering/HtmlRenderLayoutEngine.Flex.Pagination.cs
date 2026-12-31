@@ -330,7 +330,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 bool absorbInStretchTail = !line.Items[index].HasExplicitCrossSize
                     && line.Items[index].Style.ExplicitHeight.HasValue
                     && retainedEnd + gap <= item.Height + 0.0001D;
-                line.Items[index].Block = InsertPagedSourceBreakGap(item, cuts[index], gap, absorbInStretchTail);
+                line.Items[index].Block = InsertPagedSourceGaps(item,
+                    new[] { new PagedSourceGap(cuts[index], gap, gap) }, absorbInStretchTail);
                 changed = true;
             }
 

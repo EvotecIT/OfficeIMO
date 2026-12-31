@@ -6,6 +6,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Fewer children are cheaper to test one by one than to index.
     private const int IndexedSliceChildCount = 32;
     private static readonly ConditionalWeakTable<HtmlRenderVisual, SliceIndex> SliceIndexes = new();
+    private static readonly ConditionalWeakTable<HtmlRenderFlowBlock, SliceIndex> BlockSliceIndexes = new();
 
     /// <summary>The bottom a visual reaches for page slicing, including children that continue past its box.</summary>
     private static double SliceBottom(HtmlRenderVisual visual) {
@@ -43,6 +44,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // The owner's children are immutable; a different list is not the one indexed.
         return ReferenceEquals(index.Source, list) ? index.Select(start, end) : sourceVisuals;
     }
+
+    /// <summary>The visuals of a block that can reach a slice, in source order.</summary>
+    private IReadOnlyList<HtmlRenderVisual> SliceCandidates(HtmlRenderFlowBlock block, double start, double end) =>
+        _pageFloatEntries.Count > 0 || _columnEdgeFloatEntries.Count > 0 || block.Visuals.Count < IndexedSliceChildCount ? block.Visuals
+            : BlockSliceIndexes.GetValue(block, item => new SliceIndex(item.Visuals)).Select(start, end);
 
     private sealed class SliceIndex {
         private readonly int[] _byTop;
@@ -123,17 +129,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 visuals.Add(Source[selected[position]]);
             }
             return visuals;
-        }
-
-        private static int LowerBound(double[] values, double value) {
-            int low = 0;
-            int high = values.Length;
-            while (low < high) {
-                int middle = low + ((high - low) >> 1);
-                if (values[middle] < value) low = middle + 1;
-                else high = middle;
-            }
-            return low;
         }
     }
 }

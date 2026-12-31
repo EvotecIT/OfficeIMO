@@ -4,7 +4,7 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<HtmlRenderVisual> SliceBlockVisuals(HtmlRenderFlowBlock block, double start, double end, PagedBackgroundWindow? backgroundWindow = null) {
-        return SliceVisuals(block.Visuals, start, end, includeEndAnchor: end >= block.PagedPaintExtent - 0.0001D,
+        return SliceVisuals(SliceCandidates(block, start, end), start, end, includeEndAnchor: end >= block.PagedPaintExtent - 0.0001D,
             backgroundWindow: backgroundWindow);
     }
 

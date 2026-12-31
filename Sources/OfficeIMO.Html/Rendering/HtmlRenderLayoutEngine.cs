@@ -38,13 +38,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly List<PositionedElementRequest> _fixedPositionedElements = new List<PositionedElementRequest>();
     private readonly List<PositionedElementRequest> _rootPositionedElements = new List<PositionedElementRequest>();
     private readonly Dictionary<IElement, List<PositionedElementRequest>> _localPositionedElements = new Dictionary<IElement, List<PositionedElementRequest>>();
-    private readonly Dictionary<IElement, NormalFlowPlacement> _normalFlowPlacements = new Dictionary<IElement, NormalFlowPlacement>();
+    private readonly HtmlRenderJournaledDictionary<IElement, NormalFlowPlacement> _normalFlowPlacements = new();
     private readonly Dictionary<IElement, PositionedContainingRect> _positionedContainingRects = new Dictionary<IElement, PositionedContainingRect>();
     private readonly Dictionary<IElement, InlineContainingRect> _inlineContainingRects = new Dictionary<IElement, InlineContainingRect>();
     private readonly Dictionary<IElement, InlineStaticPosition> _inlineStaticPositions = new Dictionary<IElement, InlineStaticPosition>();
     private readonly HashSet<IElement> _inlineStackingElements = new HashSet<IElement>();
     private readonly HashSet<IElement> _suppressedEditableLayoutRegionMarkers = new HashSet<IElement>();
-    private readonly Dictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new Dictionary<IElement, HtmlRenderBoxStyle>();
+    private readonly HtmlRenderJournaledDictionary<IElement, HtmlRenderBoxStyle> _layoutStyles = new();
     private readonly HashSet<IElement> _pagedRowFlexElements = new HashSet<IElement>();
     private readonly HashSet<IElement> _pagedRowFlexEligibleElements = new HashSet<IElement>();
     private readonly Dictionary<IElement, HtmlRenderFlowBlock> _pagedRowFlexBlocks = new Dictionary<IElement, HtmlRenderFlowBlock>();
@@ -52,10 +52,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<HtmlRenderFlowBlock> _pagedFlexAlignedBlocks = new HashSet<HtmlRenderFlowBlock>();
     private bool _pagedFlexAlignedInRelayout;
     private readonly Dictionary<IElement, bool> _containsInFlowFloatCache = new Dictionary<IElement, bool>();
-    private readonly Dictionary<IElement, double> _inlineFloatOverhangs = new Dictionary<IElement, double>();
+    private readonly HtmlRenderJournaledDictionary<IElement, double> _inlineFloatOverhangs = new();
     private readonly Dictionary<int, int> _rootStackingPaintOrders = new Dictionary<int, int>();
     private readonly Dictionary<IElement, int> _positionedSourceOrdersByElement = new Dictionary<IElement, int>();
-    private readonly Dictionary<IElement, int> _semanticNodeIds = new Dictionary<IElement, int>();
+    private readonly HtmlRenderJournaledDictionary<IElement, int> _semanticNodeIds = new();
     private readonly Dictionary<IElement, FlattenedSemanticBoundary> _flattenedSemanticBoundaries = new Dictionary<IElement, FlattenedSemanticBoundary>();
     private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, int> _documentOrderByElement = new();
     private readonly Dictionary<IElement, int> _footnoteNumbers = new Dictionary<IElement, int>();
@@ -952,7 +952,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static HtmlInlineBreakProgress? ResolveInlineContinuationProgress(HtmlRenderFlowBlock block, double fragmentEnd) {
         if (!block.SupportsInlineContinuationReflow) return null;
         HtmlInlineBreakProgress? selected = null;
-        foreach (HtmlInlineBreakProgress item in block.InlineBreakProgress) {
+        foreach (HtmlInlineBreakProgress item in HtmlRenderFragmentIndex.InlineBreakProgress(block, fragmentEnd)) {
             if (!item.IsBlockExit && !item.IsFlexGap && item.OwnerElement != null && Math.Abs(item.Offset - fragmentEnd) <= 0.0001D) selected = item;
         }
         return selected;

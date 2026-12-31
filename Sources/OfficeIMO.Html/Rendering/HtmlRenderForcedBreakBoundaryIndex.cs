@@ -10,6 +10,7 @@ internal static class HtmlRenderForcedBreakBoundaryIndex {
     // Short lists are scanned directly; an index costs more than it saves there.
     private const int IndexedCount = 16;
     private static readonly ConditionalWeakTable<IReadOnlyList<HtmlRenderForcedBreak>, Dictionary<object, List<int>>> Indexes = new();
+    private static readonly ConditionalWeakTable<IReadOnlyList<HtmlRenderForcedBreak>, int[]> UnprojectedPositions = new();
 
     /// <summary>
     /// The ascending positions of the entries whose boundary is <paramref name="boundary"/>. <paramref name="inspected"/>
@@ -27,6 +28,37 @@ internal static class HtmlRenderForcedBreakBoundaryIndex {
             index = Indexes.GetValue(forcedBreaks, Build);
         }
         return index.TryGetValue(boundary, out List<int>? positions) ? positions : Array.Empty<int>();
+    }
+
+    /// <summary>
+    /// The first position from <paramref name="position"/> on whose break is not realized by space before it yet, or
+    /// the count of the list. A laid out block can hold a realized break for each of its pages.
+    /// </summary>
+    internal static int NextUnprojected(IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks, int position, out int inspected) {
+        inspected = 0;
+        if (position >= forcedBreaks.Count) return forcedBreaks.Count;
+        if (forcedBreaks.Count <= IndexedCount) {
+            while (position < forcedBreaks.Count && forcedBreaks[position].Projected) {
+                position++;
+                inspected++;
+            }
+            return position;
+        }
+        if (!UnprojectedPositions.TryGetValue(forcedBreaks, out int[]? next)) {
+            inspected = forcedBreaks.Count;
+            next = UnprojectedPositions.GetValue(forcedBreaks, BuildUnprojectedPositions);
+        }
+        return next[position];
+    }
+
+    private static int[] BuildUnprojectedPositions(IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks) {
+        var next = new int[forcedBreaks.Count];
+        int following = forcedBreaks.Count;
+        for (int position = forcedBreaks.Count - 1; position >= 0; position--) {
+            if (!forcedBreaks[position].Projected) following = position;
+            next[position] = following;
+        }
+        return next;
     }
 
     /// <summary>The first position in <paramref name="positions"/> that is at least <paramref name="value"/>.</summary>
