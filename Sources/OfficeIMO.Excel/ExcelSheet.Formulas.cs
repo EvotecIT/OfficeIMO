@@ -544,6 +544,7 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateEngineeringScalar(function, args, out result);
                     if (function[0] == 'D' && IsDatabaseFunction(function)) return TryEvaluateDatabaseFunction(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
+                    if (IsSmoothingForecast(function)) return TryEvaluateSmoothingForecast(function, args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "FREQUENCY" or "MODE.MULT") {
                         bool evaluated = function == "FREQUENCY"
@@ -729,9 +730,10 @@ namespace OfficeIMO.Excel {
                         result = value.Number!.Value;
                         return true;
                     }
-                    if (function is "GCD" or "LCM" or "PROB" or "RANDBETWEEN" or "RAND" or "OFFSET" or "INDIRECT" or "LOOKUP" || IsDistributionFunction(function)) {
+                    if (function is "GCD" or "LCM" or "PROB" or "RANDBETWEEN" or "RAND" or "OFFSET" or "INDIRECT" or "LOOKUP" || IsDistributionFunction(function) || IsSmoothingForecast(function)) {
                         bool evaluated = function is "GCD" or "LCM" ? TryEvaluateIntegerAggregateValue(function, args, out FormulaArgumentValue value)
                             : function == "PROB" ? TryEvaluateProbabilityValue(args, out value)
+                            : IsSmoothingForecast(function) ? TryEvaluateSmoothingForecast(function, args, out value)
                             : function == "RANDBETWEEN" ? TryEvaluateRandomBetweenValue(args, out value)
                             : function == "RAND" ? TryEvaluateRandomFraction(args, out value)
                             : function == "INDIRECT" ? TryEvaluateIndirectValue(args, out value)

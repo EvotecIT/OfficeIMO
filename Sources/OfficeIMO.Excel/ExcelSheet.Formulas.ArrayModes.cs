@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                 case "MATCH": case "VLOOKUP": case "HLOOKUP": case "XMATCH": case "FVSCHEDULE":
                     first = last = 1;
                     break;
-                case "XLOOKUP": case "FORECAST": case "FORECAST.LINEAR":
+                case "XLOOKUP": case "FORECAST": case "FORECAST.LINEAR": case "FORECAST.ETS": case "FORECAST.ETS.CONFINT":
                     first = 1;
                     last = 2;
                     break;
@@ -70,6 +70,10 @@ namespace OfficeIMO.Excel {
                 case "LINEST": case "LOGEST": case "TREND": case "GROWTH": case "XIRR": case "XNPV":
                     first = 0;
                     last = 2;
+                    break;
+                case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT":
+                    first = 0;
+                    last = 1;
                     break;
                 case "SERIESSUM": case "NETWORKDAYS.INTL":
                     first = last = 3;
