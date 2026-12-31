@@ -118,12 +118,14 @@ public sealed class PdfPageNoteTests {
         Assert.Contains("[^1]: See the annual report", document.ExtractMarkdown(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ANoteTaggedInsideTheListItemOfItsMarkIsNoPartOfTheItem() {
+    [Theory]
+    [InlineData("Note")]
+    [InlineData("P")]
+    public void ANoteTaggedInsideTheListItemOfItsMarkIsNoPartOfTheItem(string role) {
         string content = Tagged(0, Body(700)) + Tagged(1, Lines(50, 600, 11, 14, "- the costs of the first year^1"), 2)
             + Tagged(3, Lines(50, 100, 8, 10, "1 The costs were first published in the spring."));
         using PdfDocument document = LoadTagged(new[] { content }, new Tag("P", 0, 0), new Tag("L", 0, null, new Tag("LI", 0, null,
-            new Tag("LBody", 0, 1), new Tag("Reference", 0, 2), new Tag("Note", 0, 3))));
+            new Tag("LBody", 0, 1), new Tag("Reference", 0, 2), new Tag(role, 0, 3))));
 
         PdfLogicalPage page = document.Read().Pages[0];
 
