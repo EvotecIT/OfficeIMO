@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
@@ -108,6 +109,36 @@ public sealed class ReaderMergedCellsTests {
         Assert.Equal("0,0,1,2", Describe(Assert.Single(Read(Encoding.ASCII.GetBytes(rtf), "branches.rtf", new ReaderOptions { MaxTableRows = 2 }).Tables)));
     }
 
+    [Fact]
+    public void RtfCellOverSeveralColumnsOfTheOtherRowsIsMergedWithoutFlags() {
+        const string rtf = @"{\rtf1\ansi "
+            + @"\trowd\cellx4000\cellx6000\intbl Branch\cell Total\cell\row "
+            + @"\trowd\clvmgf\cellx2000\cellx4000\cellx6000\intbl North\cell Shop\cell 12\cell\row "
+            + @"\trowd\clvmrg\cellx2000\cellx4000\cellx6000\intbl\cell Store\cell 7\cell\row\pard After\par}";
+
+        OfficeDocumentReadResult result = Read(Encoding.ASCII.GetBytes(rtf), "branches.rtf");
+
+        AssertMergedCells(AsData, result);
+        Assert.Equal(Grid[0], Assert.Single(result.EnumerateTables()).Rows[0]);
+    }
+
+    [Fact]
+    public void RepeatedOdsRowsEachHaveTheirMergedCells() {
+        OdsDocument workbook = OdsDocument.Create();
+        OdsSheet sheet = workbook.AddSheet("Branches");
+        Fill((row, column, value) => sheet.Cell(row, column).Text(value));
+        sheet.MergeCells(0, 0, 1, 2);
+        XDocument flat = workbook.ToFlatXml();
+        flat.Descendants(OdfNamespaces.Table + "table-row").First().SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 3);
+        using var stream = new MemoryStream();
+        flat.Save(stream);
+        stream.Position = 0;
+
+        ReaderTable table = Assert.Single(Read(OdfDocument.Load(stream).ToBytes(), "branches.ods").EnumerateTables());
+
+        Assert.Equal("-1,0,1,2 0,0,1,2 1,0,1,2", Describe(table));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -188,8 +219,8 @@ public sealed class ReaderMergedCellsTests {
         var source = new ReaderChunk { Id = "revenue", Kind = ReaderInputKind.Excel, Location = table.Location, Markdown = table.ToMarkdownTable(), Tables = new[] { table } };
 
         ReaderChunkHierarchyResult hierarchy = ReaderHierarchicalChunker.Chunk(new[] { source }, new ReaderHierarchicalChunkingOptions {
-            TokenCounter = new ReaderDelegateTokenCounter("characters", value => value.Length),
-            MaxTokens = 76,
+            TokenCounter = new ReaderDelegateTokenCounter("cell borders", static value => value.Count(static character => character == '|')),
+            MaxTokens = 12, // The header, its divider and two rows, whatever the line endings.
             OverlapTokens = 0
         });
 
