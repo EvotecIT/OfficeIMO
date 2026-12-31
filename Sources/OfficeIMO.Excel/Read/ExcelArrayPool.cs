@@ -76,6 +76,14 @@ namespace OfficeIMO.Excel {
             else LargeLongs.TryAdd(array);
         }
 
+        /// <summary>Leaves the retained arrays and part buffers to the collector.</summary>
+        internal static void ReleaseIdle() {
+            LargeInts.ReleaseIdle();
+            LargeBytes.ReleaseIdle();
+            LargeLongs.ReleaseIdle();
+            OpenXmlPartBufferPool.ReleaseIdle();
+        }
+
         private static int RoundUpToPowerOfTwo(int value) {
             if (value > 1 << 30) return value;
             int result = 1;

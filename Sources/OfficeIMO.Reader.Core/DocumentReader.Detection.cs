@@ -718,8 +718,7 @@ internal static partial class DocumentReaderEngine {
         if (lower.StartsWith("{\\rtf", StringComparison.Ordinal)) {
             return DetectionCandidate.High(ReaderInputKind.Rtf, "application/rtf", "signature:rtf");
         }
-        if (lower.StartsWith("<!doctype html", StringComparison.Ordinal) ||
-            lower.StartsWith("<html", StringComparison.Ordinal)) {
+        if (StartsWithHtmlRoot(lower)) {
             return DetectionCandidate.High(ReaderInputKind.Html, "text/html", "text:html-root");
         }
         if (ReaderSourceCodeLanguages.TryGetExtensionFromShebang(text, out string scriptExtension)) {
@@ -769,6 +768,22 @@ internal static partial class DocumentReaderEngine {
         }
 
         return DetectionCandidate.Low(ReaderInputKind.Text, "text/plain", "content:mostly-text");
+    }
+
+    // A longer name, such as htmlReport or html:root, is the root of another XML format.
+    private static bool StartsWithHtmlRoot(string value) {
+        const string docType = "<!doctype";
+        int position = 0;
+        if (value.StartsWith(docType, StringComparison.Ordinal)) {
+            position = docType.Length;
+            while (position < value.Length && char.IsWhiteSpace(value[position])) position++;
+            if (position == docType.Length) return false;
+        } else if (value.StartsWith("<", StringComparison.Ordinal)) {
+            position = 1;
+        }
+        if (position == 0 || string.CompareOrdinal(value, position, "html", 0, 4) != 0) return false;
+        position += 4;
+        return position == value.Length || char.IsWhiteSpace(value[position]) || value[position] is '>' or '/' or '[';
     }
 
     private static bool StartsWithContentLineRoot(string value, string root) {

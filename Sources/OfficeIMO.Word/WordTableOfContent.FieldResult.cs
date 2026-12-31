@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
             var paragraphs = new List<OfficeXmlNode>(entries.Count);
             foreach (TocHeadingEntry entry in entries) {
                 OfficeXmlNode paragraph = content.CreateElement(W, "p");
-                PopulateFieldEntry(paragraph, entry, !pageNumberSuppressedLevels.Contains(entry.Level), pageNumberSeparator, rightTabPosition);
+                PopulateFieldEntry(paragraph, entry, !entry.HidesPageNumber && !pageNumberSuppressedLevels.Contains(entry.Level), pageNumberSeparator, rightTabPosition);
                 paragraphs.Add(paragraph);
             }
             AppendGeneratedFieldResult(content, instruction, paragraphs, noContentText);

@@ -473,13 +473,7 @@ internal static partial class OfficeTiffCodec {
                 blue = ColorMapByte(colorMap[2 * (colorMap.Length / 3) + paletteIndex]);
                 return;
             case 5:
-                int cyan = Component(0);
-                int magenta = Component(1);
-                int yellow = Component(2);
-                int black = Component(3);
-                red = (byte)(255 - Math.Min(255, cyan + black));
-                green = (byte)(255 - Math.Min(255, magenta + black));
-                blue = (byte)(255 - Math.Min(255, yellow + black));
+                OfficeColorSpaceConverter.FromCmykBytes(Component(0), Component(1), Component(2), Component(3), out red, out green, out blue);
                 return;
             default:
                 red = green = blue = 0;

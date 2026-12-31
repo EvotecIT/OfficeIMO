@@ -411,6 +411,10 @@ internal static class PdfFontInspector {
                         : toUnicodeDecodeFailure == FontStreamDecodeFailure.PerStreamLimit
                             ? "ToUnicode mapping exceeded the configured per-map decoded-byte limit."
                             : "Font dictionary declares a ToUnicode mapping that could not be decoded."));
+            } else if (resource.CMap.IsIncomplete) {
+                AddFontDiagnostic(new PdfFontInspectionDiagnostic(
+                    PdfFontInspectionDiagnosticCode.IncompleteToUnicode,
+                    "ToUnicode mapping holds entries beyond the supported size, which were left out."));
             }
             if (programUnavailable) {
                 AddFontDiagnostic(new PdfFontInspectionDiagnostic(

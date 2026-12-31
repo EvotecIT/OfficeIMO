@@ -108,57 +108,36 @@ internal static partial class VisioReaderAdapter {
             yield break;
         }
 
-        IReadOnlyList<string> textParts = SplitByMaxChars(text, maxChars);
-        IReadOnlyList<string> markdownParts = SplitByMaxChars(markdown, maxChars);
-        int partCount = Math.Max(textParts.Count, markdownParts.Count);
-        for (int partIndex = 0; partIndex < partCount; partIndex++) {
+        IReadOnlyList<(string Text, string Markdown, bool Continues)> parts = SplitPage(text, markdown, maxChars);
+        for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
             string blockAnchor = "page-" + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + "-part-" + (partIndex + 1).ToString(CultureInfo.InvariantCulture);
             yield return new ReaderChunk {
                 Id = "visio-page-" + (pageIndex + 1).ToString("D4", CultureInfo.InvariantCulture) + "-part-" + (partIndex + 1).ToString("D4", CultureInfo.InvariantCulture),
                 Kind = ReaderInputKind.Visio,
                 Location = BuildLocation(source, pageIndex, "page", blockAnchor),
-                Text = partIndex < textParts.Count ? textParts[partIndex] : string.Empty,
-                Markdown = partIndex < markdownParts.Count ? markdownParts[partIndex] : string.Empty,
+                Text = parts[partIndex].Text,
+                Markdown = parts[partIndex].Markdown,
+                ContinuesPreviousChunk = parts[partIndex].Continues,
                 Tables = partIndex == 0 && shapeDataTable != null ? new[] { shapeDataTable } : null
             };
         }
     }
 
-    private static IReadOnlyList<string> SplitByMaxChars(string value, int maxChars) {
-        if (string.IsNullOrEmpty(value)) {
-            return new[] { string.Empty };
+    // The text and the Markdown are cut at different places. When only one of them is cut inside a word, the other one keeps
+    // its own line, so that joining the parts leaves both as they were.
+    private static IReadOnlyList<(string Text, string Markdown, bool Continues)> SplitPage(string text, string markdown, int maxChars) {
+        IReadOnlyList<(string Text, bool Continues)> texts = DocumentReaderEngine.SplitAdapterLines(text, maxChars);
+        IReadOnlyList<(string Text, bool Continues)> markdowns = DocumentReaderEngine.SplitAdapterLines(markdown, maxChars);
+        var parts = new (string Text, string Markdown, bool Continues)[Math.Max(texts.Count, markdowns.Count)];
+        for (int index = 0; index < parts.Length; index++) {
+            bool textContinues = index < texts.Count && texts[index].Continues;
+            bool markdownContinues = index < markdowns.Count && markdowns[index].Continues;
+            parts[index] = (index < texts.Count ? texts[index].Text : string.Empty, index < markdowns.Count ? markdowns[index].Text : string.Empty,
+                textContinues || markdownContinues);
+            if (textContinues == markdownContinues) continue;
+            if (!textContinues && index < texts.Count) parts[index - 1].Text += "\n";
+            if (!markdownContinues && index < markdowns.Count) parts[index - 1].Markdown += "\n";
         }
-
-        var parts = new List<string>();
-        int offset = 0;
-        while (offset < value.Length) {
-            int length = Math.Min(maxChars, value.Length - offset);
-            int cut = length;
-            if (offset + length < value.Length) {
-                int newlineIndex = value.LastIndexOf('\n', offset + length - 1, length);
-                if (newlineIndex > offset) {
-                    cut = newlineIndex - offset + 1;
-                } else {
-                    int spaceIndex = value.LastIndexOf(' ', offset + length - 1, length);
-                    if (spaceIndex > offset) {
-                        cut = spaceIndex - offset + 1;
-                    }
-                }
-            }
-
-            string part = value.Substring(offset, cut).Trim();
-            if (part.Length == 0) {
-                part = value.Substring(offset, length);
-                cut = length;
-            }
-
-            parts.Add(part);
-            offset += cut;
-            while (offset < value.Length && char.IsWhiteSpace(value[offset])) {
-                offset++;
-            }
-        }
-
         return parts;
     }
 

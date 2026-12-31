@@ -46,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && Math.Abs(boundary - start) <= 0.0001D) {
                     // A resumed fragment retains both sides of its starting rule.
                     // The preceding fragment clips that rule at its ending centerline.
-                    fragment.Add(visual.Translate(0D, -start, fragment.Count));
+                    fragment.Add(_slicesColumn ? ResumeColumnRule(visual, start, fragment.Count) : visual.Translate(0D, -start, fragment.Count));
                     continue;
                 }
 
@@ -350,16 +350,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Slices the lines of a grid by the rules that <see cref="SliceVisuals"/> has for a single line.</summary>
-    private static void SliceBorderLines(HtmlRenderBorderLines lines, double start, double end, List<HtmlRenderVisual> fragment) {
+    private void SliceBorderLines(HtmlRenderBorderLines lines, double start, double end, List<HtmlRenderVisual> fragment) {
         lines.Slice(start, end, line => {
             // A resumed fragment retains both sides of its starting rule.
-            if (line.CollapsedBorderBoundaryY is double boundary && Math.Abs(boundary - start) <= 0.0001D) return HtmlRenderLineFit.Whole;
+            if (line.CollapsedBorderBoundaryY is double boundary && Math.Abs(boundary - start) <= 0.0001D)
+                return _slicesColumn ? HtmlRenderLineFit.Cut : HtmlRenderLineFit.Whole;
             double bottom = line.LayoutY + line.LayoutHeight;
             if (Math.Min(end, bottom) <= Math.Max(start, line.LayoutY) + 0.0001D) return HtmlRenderLineFit.Outside;
             return line.LayoutY >= start - 0.0001D && bottom <= end + 0.0001D ? HtmlRenderLineFit.Whole : HtmlRenderLineFit.Cut;
         }, part => fragment.Add(part.Translate(0D, -start, fragment.Count)),
-            line => fragment.Add(CreateVerticallyClippedVisualFragment(line, start, Math.Max(start, line.LayoutY),
-                Math.Min(end, line.LayoutY + line.LayoutHeight), fragment.Count)));
+            line => fragment.Add(_slicesColumn && line.CollapsedBorderBoundaryY is double boundary && Math.Abs(boundary - start) <= 0.0001D
+                ? ResumeColumnRule(line, start, fragment.Count)
+                : CreateVerticallyClippedVisualFragment(line, start, Math.Max(start, line.LayoutY),
+                    Math.Min(end, line.LayoutY + line.LayoutHeight), fragment.Count)));
+    }
+
+    /// <summary>
+    /// Places the rule that starts a column. Half of it is painted above the column, which can be the end of the page
+    /// before, so the rule belongs to the content below it.
+    /// </summary>
+    private static HtmlRenderVisual ResumeColumnRule(HtmlRenderVisual rule, double start, int paintOrder) {
+        double above = Math.Max(0D, start - rule.LayoutY);
+        return rule.Translate(0D, above - start, paintOrder).TranslatePaint(0D, -above, paintOrder);
     }
 
     private bool ContainsFlowAnchor(HtmlRenderVisual visual) {

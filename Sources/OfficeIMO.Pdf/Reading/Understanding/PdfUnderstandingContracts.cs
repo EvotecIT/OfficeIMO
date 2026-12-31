@@ -145,6 +145,8 @@ public sealed class PdfUnderstandingPageContext {
 public sealed class PdfUnderstandingWord {
     // Positioned OCR geometry describes selection boxes, rather than typographic baselines.
     internal bool IsSelectionBox { get; set; }
+    /// <summary>The number of the line in which a recognition provider returned this word, or null when it named none.</summary>
+    internal int? ProviderLine { get; set; }
     internal bool HasMarkedWordSeparatorBefore { get; set; }
     /// <summary>Creates a positioned word artifact for a custom grouping stage.</summary>
     public PdfUnderstandingWord(string text, double xStart, double xEnd, double baselineY, double fontSize, double rotationDegrees, IReadOnlyList<PdfTextSpan> sourceRuns, double confidence = 1D, IEnumerable<PdfInferenceEvidence>? evidence = null, double? advance = null, PdfLogicalVisualBounds? visualBounds = null, int? sourceSequence = null) {

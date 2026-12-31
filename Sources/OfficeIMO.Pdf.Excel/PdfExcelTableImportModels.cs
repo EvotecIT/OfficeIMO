@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf.Excel {
     public enum ExcelPdfTableColumnKind {
         /// <summary>Text cells.</summary>
         Text,
-        /// <summary>Numeric cells.</summary>
+        /// <summary>Numeric cells. A few words or dashes among the numbers stay text.</summary>
         Number,
         /// <summary>Fractional numeric cells parsed from percentage text.</summary>
         Percentage,
@@ -91,7 +91,7 @@ public sealed class PdfExcelTableImportEntry {
         /// <summary>Worksheet that received the imported table.</summary>
         public string SheetName { get; }
 
-        /// <summary>Excel table name requested for the imported range.</summary>
+        /// <summary>Name of the Excel table, or empty when the table has several header rows or merged cells and is written as plain cells.</summary>
         public string TableName { get; }
 
         /// <summary>A1 range occupied by the imported Excel table.</summary>

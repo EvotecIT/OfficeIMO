@@ -201,7 +201,7 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
+    internal static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
         return JoinChunkMarkdown(
             chunks,
             static (chunk, _) => chunk.ContinuesPreviousChunk && chunk.Markdown == string.Empty
@@ -374,13 +374,17 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static IEnumerable<OfficeDocumentOcrCandidate> BuildChunkDocumentOcrCandidates(IReadOnlyList<OfficeDocumentBlock> blocks, IReadOnlyList<OfficeDocumentAsset> assets) {
+        Dictionary<(char Kind, int Number, string? Name, int? Selection), int>? textBlockCounts = null;
         for (int i = 0; i < assets.Count; i++) {
             OfficeDocumentAsset asset = assets[i];
             if (!string.Equals(asset.Kind, "image", StringComparison.OrdinalIgnoreCase)) {
                 continue;
             }
 
-            int textBlockCount = CountSubstantiveTextBlocksForAssetContainer(blocks, asset.Location);
+            textBlockCounts ??= CountSubstantiveTextBlocks(blocks);
+            var container = ReaderContainers.GetKey(asset.Location);
+            // A file without pages, slides or sheets counts all of its blocks.
+            textBlockCounts.TryGetValue(container.Kind == 'f' ? default : container, out int textBlockCount);
             string reason = textBlockCount == 0
                 ? "Image asset has no substantive native text in the same document container."
                 : "Image asset may contain text that native extraction cannot inspect.";
@@ -398,17 +402,12 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static int CountSubstantiveTextBlocksForAssetContainer(IReadOnlyList<OfficeDocumentBlock> blocks, ReaderLocation location) {
-        IEnumerable<OfficeDocumentBlock> candidates = blocks;
-        if (location.PageNumber.HasValue) {
-            candidates = candidates.Where(block => block.Location.PageNumber == location.PageNumber);
-        } else if (location.Slide.HasValue) {
-            candidates = candidates.Where(block => block.Location.Slide == location.Slide);
-        } else if (!string.IsNullOrWhiteSpace(location.Sheet)) {
-            candidates = candidates.Where(block => string.Equals(block.Location.Sheet, location.Sheet, StringComparison.Ordinal));
-        }
-
-        return candidates.Count(static block => HasSubstantiveNativeText(block.Text));
+    /// <summary>Counts the blocks with text of their own in each page, slide and sheet, and in the whole document under the default key.</summary>
+    private static Dictionary<(char Kind, int Number, string? Name, int? Selection), int> CountSubstantiveTextBlocks(IReadOnlyList<OfficeDocumentBlock> blocks) {
+        var counts = ReaderContainers.Group(blocks.Where(static block => HasSubstantiveNativeText(block.Text)), static block => block.Location)
+            .ToDictionary(static group => group.Key, static group => group.Count());
+        counts[default] = counts.Values.Sum();
+        return counts;
     }
 
     private static bool HasSubstantiveNativeText(string? text) {
@@ -483,9 +482,12 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("unsupported")) {
             code = "unsupported-content";
             category = OfficeDocumentDiagnosticCategory.Content;
-        } else if (lower.Contains("truncat") || lower.Contains("split due to maxchars")) {
+        } else if (lower.Contains("truncat")) {
             code = "content-truncated";
             category = OfficeDocumentDiagnosticCategory.Content;
+        } else if (IsLosslessSplit(lower)) {
+            // Every character is in one of the parts, so nothing is missing from the result.
+            code = "content-split";
         } else if (lower.Contains("read error") || lower.Contains("i/o") || lower.Contains("could not be read")) {
             code = "read-failed";
             category = OfficeDocumentDiagnosticCategory.Input;
@@ -504,6 +506,10 @@ internal static partial class DocumentReaderEngine {
             Location = location
         };
     }
+
+    private static bool IsLosslessSplit(string lowerCaseWarning) =>
+        lowerCaseWarning.Contains("split due to maxchars") || lowerCaseWarning.Contains("split due to readeroptions.maxchars")
+        || lowerCaseWarning.Contains("split at readeroptions.maxchars");
 
     private static void AddDetectionDiagnostic(
         List<OfficeDocumentDiagnostic> diagnostics,

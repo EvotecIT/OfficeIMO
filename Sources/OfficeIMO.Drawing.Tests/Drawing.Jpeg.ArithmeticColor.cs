@@ -26,9 +26,9 @@ public sealed class JpegArithmeticColorTests {
             Assert.True(OfficeJpegCodec.TryDecode(jpeg, out var raster, options));
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
                 int at = (y * width + x) * 4; var pixel = raster!.GetPixel(x, y);
-                int Rgb(int c) => 255 - Math.Min(255, Expected(at + c) + Expected(at + 3));
-                Assert.True(Math.Abs(pixel.R - Rgb(0)) <= 4 && Math.Abs(pixel.G - Rgb(1)) <= 4 &&
-                    Math.Abs(pixel.B - Rgb(2)) <= 4 && pixel.A == 255, fields[0]);
+                int[] rgb = DeviceCmykReference.ToRgb(Expected(at) / 255D, Expected(at + 1) / 255D, Expected(at + 2) / 255D, Expected(at + 3) / 255D);
+                Assert.True(Math.Abs(pixel.R - rgb[0]) <= 4 && Math.Abs(pixel.G - rgb[1]) <= 4 &&
+                    Math.Abs(pixel.B - rgb[2]) <= 4 && pixel.A == 255, fields[0]);
             }
         }
     }

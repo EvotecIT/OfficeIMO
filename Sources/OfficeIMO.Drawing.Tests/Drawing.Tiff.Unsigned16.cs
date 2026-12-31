@@ -34,6 +34,11 @@ public sealed class DrawingTiffUnsigned16Tests {
         for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) {
             int offset = (y * image.Width + x) * 4;
             OfficeColor actual = image.GetPixel(x, y);
+            if (fields[3] == "5" && fields[5] != "1") {
+                Assert.True(DeviceCmykReference.Matches(expected, offset, actual, 1), $"{fields[0]} {x},{y}");
+                Assert.Equal(expected[offset + 3], actual.A);
+                continue;
+            }
             Assert.InRange(Math.Abs(actual.R - expected[offset]), 0, tolerance);
             Assert.InRange(Math.Abs(actual.G - expected[offset + 1]), 0, tolerance);
             Assert.InRange(Math.Abs(actual.B - expected[offset + 2]), 0, tolerance);

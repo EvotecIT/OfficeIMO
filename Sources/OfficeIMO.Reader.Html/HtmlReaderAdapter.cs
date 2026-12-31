@@ -100,11 +100,16 @@ internal static partial class HtmlReaderAdapter {
         var sourceTables = DocumentReaderEngine.ExtractMarkdownTables(markdown, effective, cancellationToken);
 
         int chunkIndex = 0;
+        int tableIndex = 0;
         foreach (var part in parts) {
             cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<ReaderTable> tables = chunkIndex == 0
-                ? sourceTables
-                : Array.Empty<ReaderTable>();
+            // A table belongs to the part that its first line is in.
+            int? nextStartLine = chunkIndex + 1 < parts.Count ? parts[chunkIndex + 1].StartLine : null;
+            var tables = new List<ReaderTable>();
+            while (tableIndex < sourceTables.Count && (nextStartLine == null || sourceTables[tableIndex].Location!.StartLine < nextStartLine
+                || sourceTables[tableIndex].Location!.StartLine == part.StartLine)) {
+                tables.Add(sourceTables[tableIndex++]);
+            }
 
             var location = new ReaderLocation {
                 Path = logicalSourceName,
@@ -119,6 +124,7 @@ internal static partial class HtmlReaderAdapter {
                 Location = location,
                 Text = part.Text,
                 Markdown = part.Text,
+                ContinuesPreviousChunk = part.Continues,
                 Tables = tables.Count > 0 ? tables : null,
                 Warnings = part.Warnings
             }, effective.ComputeHashes);
@@ -171,18 +177,23 @@ internal static partial class HtmlReaderAdapter {
         string? currentHeadingPath = null;
         string? currentHierarchyHeadingPath = null;
 
-        void FlushCurrent() {
+        bool continues = false;
+        var fence = new ReaderMarkdownFence();
+
+        void FlushCurrent(bool insideLine = false) {
             if (currentText.Length == 0) return;
 
-            var text = currentText.ToString().TrimEnd();
+            var text = insideLine ? currentText.ToString() : currentText.ToString().TrimEnd();
             if (text.Length > 0) {
                 parts.Add(new MarkdownPart(
                     text,
                     currentStartLine,
                     currentHeadingPath,
                     currentHierarchyHeadingPath,
-                    currentWarnings.Count == 0 ? null : currentWarnings.ToArray()));
+                    currentWarnings.Count == 0 ? null : currentWarnings.ToArray(),
+                    continues));
             }
+            continues = insideLine;
 
             currentText.Clear();
             currentWarnings.Clear();
@@ -197,7 +208,7 @@ internal static partial class HtmlReaderAdapter {
             int headingLevel = 0;
             string headingText = string.Empty;
             bool isHeading = false;
-            if (chunkByHeadings) {
+            if (!fence.Contains(line) && chunkByHeadings) {
                 isHeading = TryParseAtxHeading(line, out headingLevel, out headingText);
             }
 
@@ -229,13 +240,13 @@ internal static partial class HtmlReaderAdapter {
                         currentHierarchyHeadingPath = chunkByHeadings ? BuildHierarchyHeadingPath(headingStack) : null;
                     }
 
-                    int take = Math.Min(maxChars, line.Length - segmentIndex);
+                    int take = DocumentReaderEngine.GetAdapterCutLength(line, segmentIndex, maxChars);
                     currentText.Append(line, segmentIndex, take);
                     segmentIndex += take;
                     AddSplitWarning(currentWarnings);
 
                     if (segmentIndex < line.Length) {
-                        FlushCurrent();
+                        FlushCurrent(insideLine: true);
                     }
                 }
 
@@ -377,12 +388,13 @@ internal static partial class HtmlReaderAdapter {
     }
 
     private sealed class MarkdownPart {
-        public MarkdownPart(string text, int startLine, string? headingPath, string? hierarchyHeadingPath, IReadOnlyList<string>? warnings) {
+        public MarkdownPart(string text, int startLine, string? headingPath, string? hierarchyHeadingPath, IReadOnlyList<string>? warnings, bool continues) {
             Text = text;
             StartLine = startLine;
             HeadingPath = headingPath;
             HierarchyHeadingPath = hierarchyHeadingPath;
             Warnings = warnings;
+            Continues = continues;
         }
 
         public string Text { get; }
@@ -390,5 +402,7 @@ internal static partial class HtmlReaderAdapter {
         public string? HeadingPath { get; }
         public string? HierarchyHeadingPath { get; }
         public IReadOnlyList<string>? Warnings { get; }
+        /// <summary>Whether the previous part was cut inside a line and this one goes on with it.</summary>
+        public bool Continues { get; }
     }
 }

@@ -123,6 +123,9 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
     /// <summary>Per-row, per-column visible cell styling read from the source page, when it was analyzed.</summary>
     internal IReadOnlyList<IReadOnlyList<PdfLogicalTableCellStyle?>>? CellStyles { get; set; }
 
+    /// <summary>Rules and merged cells read from the source page, when it was analyzed.</summary>
+    internal PdfLogicalTableLayout? Layout { get; set; }
+
     /// <summary>
     /// The table's bounds in user space, where the positions of words and text blocks are, whatever
     /// <see cref="CoordinateSpace"/> the table itself uses.

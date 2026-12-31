@@ -298,6 +298,11 @@ public static partial class ExcelOdsConverterExtensions {
                     truncated = true;
                     continue;
                 }
+                if (effective.IncludeBasicStyles && materializedCoordinates.Contains((merged.StartRow, merged.StartColumn))) {
+                    ApplyMergedOutline(sheet.Cell(merged.StartRow - 1L, merged.StartColumn - 1L),
+                        columnSpan > 1L && materializedCoordinates.Contains((merged.StartRow, merged.EndColumn)) ? sheet.Cell(merged.StartRow - 1L, merged.EndColumn - 1L) : null,
+                        rowSpan > 1L && materializedCoordinates.Contains((merged.EndRow, merged.StartColumn)) ? sheet.Cell(merged.EndRow - 1L, merged.StartColumn - 1L) : null);
+                }
                 sheet.MergeCells(merged.StartRow - 1L, merged.StartColumn - 1L, rowSpan, columnSpan, mergeCells);
                 for (int row = merged.StartRow; row <= merged.EndRow; row++) {
                     for (int column = merged.StartColumn; column <= merged.EndColumn; column++) {

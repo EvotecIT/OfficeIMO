@@ -58,7 +58,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             height += child.Height;
             offsets.Add(height);
         }
-        HtmlRenderAvoidBreakRange[] columnKeeps = MergeColumnKeeps(keeps);
+        HtmlRenderAvoidBreakRange[] columnKeeps = MergeColumnKeeps(keeps, HtmlFragmentationScope.Column);
+        HtmlRenderAvoidBreakRange[] pageKeeps = MergeColumnKeeps(keeps, HtmlFragmentationScope.Page);
         var metrics = new HtmlRenderFlowBlock(0D, height, Array.Empty<HtmlRenderVisual>(),
             HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, false, "column source breaks", offsets,
             lineBreakGroups: lines, inlineBreakProgress: progress, avoidBreakRanges: columnKeeps.Concat(keeps
@@ -82,7 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             else if (IsForcedPageBreak(item.Target)) boundary.Page = true;
         }
         DividedBoxes?[] cloned = children.Select(child => ResolveDividedBoxes(child) is { Clones: true } boxes ? boxes : null).ToArray();
-        return new ColumnFlowBreaks(children, cloned, metrics, columnKeeps, events.OrderBy(item => item.Offset).ThenBy(item => item.ChildIndex).ToArray(),
+        return new ColumnFlowBreaks(children, cloned, metrics, columnKeeps, pageKeeps, events.OrderBy(item => item.Offset).ThenBy(item => item.ChildIndex).ToArray(),
             forced.Any(item => IsForcedPageBreak(item.Target)));
     }
 
@@ -98,10 +99,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Overlapping keeps form one group; touching groups can still split.</summary>
-    private HtmlRenderAvoidBreakRange[] MergeColumnKeeps(IEnumerable<HtmlRenderAvoidBreakRange> ranges) {
+    private HtmlRenderAvoidBreakRange[] MergeColumnKeeps(IEnumerable<HtmlRenderAvoidBreakRange> ranges, HtmlFragmentationScope scope) {
         var merged = new List<HtmlRenderAvoidBreakRange>();
         foreach (HtmlRenderAvoidBreakRange range in ranges.Where(range =>
-                     (range.Scope & HtmlFragmentationScope.Column) != 0).OrderBy(range => range.Start)) {
+                     (range.Scope & scope) != 0).OrderBy(range => range.Start)) {
             CheckCancellation();
             ChargeLayoutOperation("column keep union");
             if (merged.Count > 0 && range.Start < merged[merged.Count - 1].End - 0.0001D) {
@@ -109,14 +110,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 merged[merged.Count - 1] = previous with {
                     End = Math.Max(previous.End, range.End), Soft = previous.Soft && range.Soft
                 };
-            } else merged.Add(range with { Scope = HtmlFragmentationScope.Column });
+            } else merged.Add(range with { Scope = scope });
         }
         return merged.ToArray();
     }
 
-    private static bool ColumnKeepRequiresBacktracking(ColumnFlowBreaks source, double start, double childEnd,
+    private static bool ColumnKeepRequiresBacktracking(IReadOnlyList<HtmlRenderAvoidBreakRange> ranges, double start, double childEnd,
         double limit, double freshHeight, bool freshColumn) {
-        IReadOnlyList<HtmlRenderAvoidBreakRange> ranges = source.ColumnKeeps;
         int low = 0, high = ranges.Count;
         while (low < high) {
             int middle = low + ((high - low) >> 1);
@@ -131,15 +131,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private sealed class ColumnFlowBreaks {
         internal ColumnFlowBreaks(IReadOnlyList<HtmlRenderFlowBlock> children, IReadOnlyList<DividedBoxes?> clonedBoxes, HtmlRenderFlowBlock metrics, IReadOnlyList<HtmlRenderAvoidBreakRange> columnKeeps,
+            IReadOnlyList<HtmlRenderAvoidBreakRange> pageKeeps,
             IReadOnlyList<ColumnForcedBoundary> forced, bool hasPageBreaks) {
             Children = children;
             ClonedBoxes = clonedBoxes;
             HasPageBreaks = hasPageBreaks;
             Metrics = metrics;
             ColumnKeeps = columnKeeps;
+            PageKeeps = pageKeeps;
             Forced = forced;
         }
         internal IReadOnlyList<HtmlRenderFlowBlock> Children { get; }
+        internal IReadOnlyList<HtmlRenderAvoidBreakRange> PageKeeps { get; }
         /// <summary>The boxes of each child that repeat their edges in every column.</summary>
         internal IReadOnlyList<DividedBoxes?> ClonedBoxes { get; }
         internal bool HasPageBreaks { get; }

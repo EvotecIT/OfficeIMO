@@ -1261,8 +1261,8 @@ public class PdfIccColorRenderingTests {
         Assert.True(OfficeJpegCodec.TryDecode(jpeg, out OfficeRasterImage? decodedJpeg));
         OfficeColor decodedPixel = decodedJpeg!.GetPixel(0, 0);
         Assert.InRange(decodedPixel.R, 220, 255);
-        Assert.InRange(decodedPixel.G, 0, 35);
-        Assert.InRange(decodedPixel.B, 0, 35);
+        Assert.InRange(decodedPixel.G, 0, 40);
+        Assert.InRange(decodedPixel.B, 0, 40);
         byte[] pdf = BuildIccImagePdf(
             IccLutTestProfiles.CreateCmykLut8(),
             jpeg,

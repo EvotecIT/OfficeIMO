@@ -173,7 +173,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Json = result.Json,
             Chunks = chunks,
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
-            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, remaining),
+            Pages = BuildPages(result.Kind, result.Pages, enrichedBlocks, replacedBlocks, remaining, FindPdfPaths(result.Chunks)),
             Blocks = blocks,
             Tables = result.Tables ?? Array.Empty<ReaderTable>(),
             Assets = result.Assets ?? Array.Empty<OfficeDocumentAsset>(),
@@ -182,7 +182,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             NestedDocuments = result.NestedDocuments ?? Array.Empty<OfficeDocumentNestedResult>(),
             OcrCandidates = remaining,
             Visuals = result.Visuals ?? Array.Empty<ReaderVisual>(),
-            Diagnostics = BuildDiagnostics(result.Diagnostics, unresolved, effectiveOptions)
+            Diagnostics = BuildDiagnostics(result.Kind, result.Diagnostics, candidates, unresolved, effectiveOptions)
         };
 
         return new OfficeDocumentOcrEnrichmentResult {
@@ -277,19 +277,22 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return location;
     }
 
-    private static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks,
-        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replacedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates) {
+    internal static IReadOnlyList<OfficeDocumentPage> BuildPages(ReaderInputKind kind, IReadOnlyList<OfficeDocumentPage>? pages, IReadOnlyList<OfficeDocumentBlock> enrichedBlocks,
+        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replacedBlocks, IReadOnlyList<OfficeDocumentOcrCandidate> remainingCandidates, HashSet<string?> pdfPaths) {
         if (pages == null || pages.Count == 0) {
             return Array.Empty<OfficeDocumentPage>();
         }
 
+        var blocksByContainer = ReaderContainers.Group(enrichedBlocks, static block => block.Location);
+        var candidatesByContainer = ReaderContainers.Group(remainingCandidates, static candidate => candidate.Location);
         OfficeDocumentPage[] enrichedPages = new OfficeDocumentPage[pages.Count];
         for (int i = 0; i < pages.Count; i++) {
             OfficeDocumentPage page = pages[i];
-            OfficeDocumentBlock[] pageBlocks = enrichedBlocks
+            var container = ReaderContainers.GetKey(page.Location);
+            OfficeDocumentBlock[] pageBlocks = blocksByContainer[container]
                 .Where(block => IsOnPage(block.Location, page.Location, kind))
                 .ToArray();
-            OfficeDocumentOcrCandidate[] pageCandidates = remainingCandidates
+            OfficeDocumentOcrCandidate[] pageCandidates = candidatesByContainer[container]
                 .Where(candidate => IsOnPage(candidate.Location, page.Location, kind))
                 .ToArray();
             enrichedPages[i] = new OfficeDocumentPage {
@@ -299,7 +302,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 Height = page.Height,
                 RotationDegrees = page.RotationDegrees,
                 Location = page.Location,
-                Blocks = PlaceBlocks(page.Blocks, pageBlocks, replacedBlocks),
+                Blocks = PlaceBlocks(page.Blocks, pageBlocks, replacedBlocks, pdfPaths),
                 Tables = page.Tables ?? Array.Empty<ReaderTable>(),
                 Assets = page.Assets ?? Array.Empty<OfficeDocumentAsset>(),
                 Links = page.Links ?? Array.Empty<OfficeDocumentLink>(),
@@ -355,21 +358,25 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return attributes;
     }
 
-    private static IReadOnlyList<OfficeDocumentDiagnostic> BuildDiagnostics(IReadOnlyList<OfficeDocumentDiagnostic>? diagnostics, IReadOnlyList<OfficeDocumentOcrCandidate> unresolved, OfficeDocumentOcrEnrichmentOptions options) {
+    /// <summary>
+    /// Rebuilds the warnings of the places that have candidates: one for every page that still has text to recognize, and one for
+    /// every other candidate. A warning without a candidate stays, because nothing was recognized there.
+    /// </summary>
+    private static IReadOnlyList<OfficeDocumentDiagnostic> BuildDiagnostics(ReaderInputKind kind, IReadOnlyList<OfficeDocumentDiagnostic>? diagnostics,
+        IReadOnlyList<OfficeDocumentOcrCandidate> candidates, IReadOnlyList<OfficeDocumentOcrCandidate> unresolved, OfficeDocumentOcrEnrichmentOptions options) {
         IReadOnlyList<OfficeDocumentDiagnostic> existing = diagnostics ?? Array.Empty<OfficeDocumentDiagnostic>();
         if (!options.RemoveResolvedOcrNeededDiagnostics) {
             return existing;
         }
 
-        var rebuilt = new List<OfficeDocumentDiagnostic>();
-        for (int i = 0; i < existing.Count; i++) {
-            if (!IsOcrNeededDiagnostic(existing[i])) {
-                rebuilt.Add(existing[i]);
+        var candidatesByContainer = ReaderContainers.Group(candidates, static candidate => candidate.Location);
+        var rebuilt = existing.Where(diagnostic => !IsOcrNeededDiagnostic(diagnostic) || (diagnostic.Location == null ? candidates.Count == 0
+            : !candidatesByContainer[ReaderContainers.GetKey(diagnostic.Location)].Any(candidate => IsOnPage(candidate.Location, diagnostic.Location, kind)))).ToList();
+        var pages = new HashSet<(char Kind, int Number, string? Name, int? Selection)>();
+        foreach (OfficeDocumentOcrCandidate candidate in unresolved) {
+            if (candidate.Location?.PageNumber == null || pages.Add(ReaderContainers.GetKey(candidate.Location, bySelection: kind == ReaderInputKind.Pdf))) {
+                rebuilt.Add(BuildOcrNeededDiagnostic(candidate));
             }
-        }
-
-        for (int i = 0; i < unresolved.Count; i++) {
-            rebuilt.Add(BuildOcrNeededDiagnostic(unresolved[i]));
         }
 
         return rebuilt.Count == 0 ? Array.Empty<OfficeDocumentDiagnostic>() : rebuilt.ToArray();

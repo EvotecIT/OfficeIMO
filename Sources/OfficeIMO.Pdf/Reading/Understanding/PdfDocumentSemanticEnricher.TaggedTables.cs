@@ -495,6 +495,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "Row " + (conflictingRow + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " lists its cells in a different order than they appear on the page.");
         }
+        PlaceIncompleteRows(grid, columnCount, workBudget);
+        JoinBrokenWords(grid, workBudget);
 
         // Drop rows and columns that hold no text anywhere in the selected rows: spreadsheet exports
         // tag unused grid tracks and spacer rows. Empty cells inside a kept row and column remain.
@@ -562,7 +564,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             // The page that shows the header was not selected, but still names the columns of the pages that were.
             List<string[]> firstPage = ReadRowsOutsideSelection(document, grid.Where(row => row.PageNumber == firstRow.PageNumber), columnMap, keptColumnCount, workBudget);
             firstPage.RemoveAll(static row => row.All(static text => text.Length == 0));
-            if (PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(firstPage, keptColumnCount)) inferredHeader = firstPage[0];
+            if (PdfLogicalTableAnalysis.CountTypedColumnHeaderRows(firstPage, keptColumnCount) == 1) inferredHeader = firstPage[0];
         }
         candidates = new List<PdfUnderstandingTableCandidate>();
         int segmentIndex = 0;
@@ -594,7 +596,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 }
                 candidates.Add(candidate);
                 // Later pages name their columns from an inferred header too, and may repeat its row.
-                if (mayInferHeader && start == 0 && candidate.Evidence.Any(PdfLogicalTableAnalysis.IsTypedColumnHeaderEvidence)) inferredHeader = candidate.Rows[0];
+                if (mayInferHeader && start == 0 && PdfLogicalTableAnalysis.CountTypedColumnHeaderRows(candidate.Rows, keptColumnCount) == 1) inferredHeader = candidate.Rows[0];
             }
             segmentIndex++;
             start = end;
@@ -1137,7 +1139,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "table-tagged-header-row",
                 "Tagged-PDF THead or top-row TH structure identifies the first table row as column headers.",
                 0.99D));
-        } else if (mayInferHeader && PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(rows, columnCount)) {
+        } else if (mayInferHeader && PdfLogicalTableAnalysis.CountTypedColumnHeaderRows(rows, columnCount) > 0) {
             evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
         }
         PdfUnderstandingTableCandidate candidate = PdfUnderstandingTableCandidate.FromTagged(
@@ -1636,7 +1638,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             IsHeader = isHeader;
         }
         internal PdfStructureElementInfo Element { get; }
-        internal int Column { get; }
+        internal int Column { get; set; }
         internal int RowSpan { get; }
         internal int ColumnSpan { get; }
         internal bool IsHeader { get; }

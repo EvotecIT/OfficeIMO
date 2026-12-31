@@ -100,12 +100,11 @@ public sealed class XzLzipArchiveTests {
         }
     }
 
-    /// <summary>Every length for fixtures up to 8 KiB. Larger ones would decode quadratically, so they get every length
-    /// through the headers and the first blocks, every length through the last blocks, the index and the footer, and
-    /// every 11th length between.</summary>
+    /// <summary>Every length through the headers and the first blocks, every length through the last blocks, the index and the
+    /// footer, and every 11th length between, because each length is decoded from the start.</summary>
     private static IEnumerable<int> TruncationLengths(int size) {
         for (int length = 0; length < size; length++)
-            if (size <= 8192 || length < 1024 || length >= size - 1024 || length % 11 == 0) yield return length;
+            if (length < 1024 || length >= size - 1024 || length % 11 == 0) yield return length;
     }
 
     [Theory]

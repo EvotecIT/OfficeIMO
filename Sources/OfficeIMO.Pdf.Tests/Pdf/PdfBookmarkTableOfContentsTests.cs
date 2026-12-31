@@ -60,6 +60,19 @@ public sealed class PdfBookmarkTableOfContentsTests {
         }
     }
 
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData("Text between the links", 2)]
+    public void LinksAreJoinedAcrossATabOnlyWithoutTextBetween(string between, int expected) {
+        byte[] bytes = PdfDocument.Create().Bookmark("details").Paragraph(paragraph => {
+            paragraph.AddRuns(new[] { PdfTextRun.LinkToBookmark("1", "details", contents: "Entry") });
+            if (between.Length > 0) paragraph.AddRuns(new[] { PdfTextRun.Create(between) });
+            paragraph.AddRuns(new[] { PdfTextRun.Tab(), PdfTextRun.LinkToBookmark("Title", "details", contents: "Entry") });
+        }).ToBytes();
+
+        Assert.Equal(expected, PdfInspector.Inspect(bytes).LinkAnnotations.Count);
+    }
+
     [Fact]
     public void TableOfContents_RowColumnsRetainTheirPageDependentContentRestriction() {
         Assert.Throws<NotSupportedException>(() => PdfDocument.Create()

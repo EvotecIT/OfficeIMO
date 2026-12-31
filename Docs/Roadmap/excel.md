@@ -32,13 +32,12 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **Pivot tables and OLAP slicers**: Write slicers of OLAP cubes, and pivot tables with OLAP or external sources, consolidated ranges, or calculated items that name another item by its place, such as `Month[-1]`.
 - **Formulas `.xlsb` can't store yet**: Save calls of functions from the workbook's own VBA project, which a save leaves out today. Compare them with files saved by Excel first.
-- **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
+- **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside custom views, form controls, embedded objects, smart tags, ranges published as web pages, XML-mapped cells, consolidations with sources in other workbooks, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
 
 - **Default sizes for every font**: Match Excel's default row height and column width for more fonts than the measured ones (Calibri 11 and 14, Aptos 11, Aptos Narrow 11, Arial 10, Times New Roman 12 and Segoe UI 9), and the height of lines in large fonts, which images and PDF files scale from the workbook font.
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 

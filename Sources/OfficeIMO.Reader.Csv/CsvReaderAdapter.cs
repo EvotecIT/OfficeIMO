@@ -122,7 +122,7 @@ internal static class CsvReaderAdapter {
 
             if (rows.Count >= options.ChunkRows) {
                 headers ??= GenerateDefaultHeaders(rows);
-                yield return source.Enrich(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
+                yield return source.Enrich(BuildCsvChunk(sourcePath, headers, options.HasHeaderRow, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
                 rows = new List<IReadOnlyList<string>>(capacity: options.ChunkRows);
                 chunkIndex++;
             }
@@ -130,7 +130,7 @@ internal static class CsvReaderAdapter {
 
         if (rows.Count > 0) {
             headers ??= GenerateDefaultHeaders(rows);
-            yield return source.Enrich(BuildCsvChunk(sourcePath, headers, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
+            yield return source.Enrich(BuildCsvChunk(sourcePath, headers, options.HasHeaderRow, rows, chunkIndex, rowIndex - rows.Count, options.IncludeMarkdown), computeHashes);
             yield break;
         }
 
@@ -139,6 +139,7 @@ internal static class CsvReaderAdapter {
                 yield return source.Enrich(BuildCsvChunk(
                         sourcePath,
                         headers,
+                        hasHeaderRow: true,
                         Array.Empty<IReadOnlyList<string>>(),
                         chunkIndex,
                         sourceRowStart: 0,
@@ -162,6 +163,7 @@ internal static class CsvReaderAdapter {
     private static ReaderChunk BuildCsvChunk(
         string path,
         IReadOnlyList<string> headers,
+        bool hasHeaderRow,
         IReadOnlyList<IReadOnlyList<string>> rows,
         int chunkIndex,
         int sourceRowStart,
@@ -171,6 +173,8 @@ internal static class CsvReaderAdapter {
         var table = new ReaderTable {
             Title = Path.GetFileName(path),
             Columns = effectiveHeaders,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(effectiveHeaders,
+                column => hasHeaderRow && column < headers.Count && !string.IsNullOrWhiteSpace(headers[column])),
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(effectiveHeaders, normalizedRows),
             Rows = normalizedRows,
             TotalRowCount = normalizedRows.Count,

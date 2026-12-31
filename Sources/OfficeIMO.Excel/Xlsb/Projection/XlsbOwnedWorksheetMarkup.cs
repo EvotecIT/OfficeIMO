@@ -18,9 +18,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorksheetGeometryMarkup.WriteBeforeGrid(worksheet, source, tabSelected);
             XlsbWorksheetMarkup.Append(worksheet, "sheetData");
             if (source.Protection != null) XlsbWorksheetProtectionProjector.Apply(worksheet, source.Protection);
-            WriteFeatures(worksheet, source, XlsbProtectedRangeCodec.ElementName);
+            WriteFeatures(worksheet, source, XlsbProtectedRangeCodec.ElementName, XlsbWorksheetAnalysisCodec.Scenarios);
             if (source.AutoFilter != null) XlsbWorksheetAutoFilterProjector.Append(worksheet, source.AutoFilter);
-            WriteFeatures(worksheet, source, "sortState");
+            WriteFeatures(worksheet, source, "sortState", XlsbWorksheetAnalysisCodec.Consolidation);
             XlsbWorksheetGeometryMarkup.WriteMerges(worksheet, source.MergedRanges);
 
             WriteFeatures(worksheet, source, "phoneticPr", "conditionalFormatting", "dataValidations");
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 related.Link(partName, source.PrinterSettingsPartName, Write.XlsbWorksheetPrinterSettings.RelationshipType,
                     source.PageSetup!.PrinterSettingsRelationshipId);
             }
-            WriteFeatures(worksheet, source, "rowBreaks", "colBreaks", "ignoredErrors");
+            WriteFeatures(worksheet, source, "rowBreaks", "colBreaks", XlsbWorksheetAnalysisCodec.CellWatches, "ignoredErrors");
             if (source.DrawingRelationshipId is string id && source.DrawingPartName is string drawing) {
                 related.Link(partName, drawing, source.Relationships[id].Type, id);
                 XlsbWorksheetMarkup.Append(worksheet, "drawing").SetAttribute(Relationships, "id", id);

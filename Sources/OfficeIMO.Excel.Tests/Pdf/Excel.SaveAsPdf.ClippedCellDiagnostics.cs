@@ -44,6 +44,17 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_NamesClippedCellsOnLaterPagesByTheirPlaceInTheSheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("first page");
+        sheet.Cell(150, 40).Value(LongCellText);
+        sheet.Cell(150, 41).Value("x");
+
+        Assert.Equal("Data!AN150", Assert.Single(CollectContentClipping(document)).Location);
+    }
+
+    [Fact]
     public void SaveAsPdf_PerCellDiagnosticsReportEveryClippedCell() {
         using ExcelDocument document = CreateClippedCellWorkbook();
 
@@ -53,6 +64,29 @@ public partial class Excel {
         Assert.Equal(13, clipped.Count);
         Assert.All(clipped, diagnostic => Assert.StartsWith("PdfTableCell[", diagnostic.Location));
         Assert.Equal(13, clipped.Select(diagnostic => diagnostic.Location).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void SaveAsPdf_RangeOfClippedCellsQuotesTheFindingOfItsFirstCell() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        // Every text has its own width, and so its own finding.
+        foreach (int row in new[] { 1, 2, 3, 5, 6, 8 }) {
+            sheet.Cell(row, 1).Value(LongCellText + new string('w', row));
+            sheet.Cell(row, 2).Value("x");
+        }
+
+        List<OfficeDiagnostic> ranges = CollectContentClipping(document);
+        Dictionary<int, string> findings = CollectContentClipping(document, new ExcelPdfExportOptions { DiagnosticsDetail = ExcelPdfDiagnosticsDetail.PerCell })
+            .ToDictionary(diagnostic => int.Parse(diagnostic.Location!.Substring("PdfTableCell[".Length).Split(',')[0], System.Globalization.CultureInfo.InvariantCulture) + 1,
+                diagnostic => diagnostic.Message);
+
+        Assert.Equal(6, findings.Values.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(new[] {
+            ("Data!A1:A3", "3 cells (A1, A2, A3). First cell: " + findings[1]),
+            ("Data!A5:A6", "2 cells (A5, A6). First cell: " + findings[5]),
+            ("Data!A8", "1 cell (A8). First cell: " + findings[8])
+        }, ranges.Select(range => (range.Location!, range.Message)));
     }
 
     [Fact]

@@ -19,7 +19,8 @@ public sealed class TiffExtraSamplesTests {
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
                 int p = (y * width + x) * 4; var actual = image.GetPixel(x, y);
                 int delta = Math.Max(Math.Abs(actual.R - expected[p]), Math.Max(Math.Abs(actual.G - expected[p + 1]), Math.Abs(actual.B - expected[p + 2])));
-                Assert.True(delta <= tolerance && Math.Abs(actual.A - expected[p + 3]) <= 1,
+                bool color = f[1] == "5" ? DeviceCmykReference.Matches(expected, p, actual, tolerance + 1) : delta <= tolerance;
+                Assert.True(color && Math.Abs(actual.A - expected[p + 3]) <= 1,
                     $"{f[0]} {x},{y}: RGB {delta}, alpha {actual.A}/{expected[p + 3]}");
             }
         }

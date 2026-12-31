@@ -136,8 +136,8 @@ public sealed class DrawingPremiumTiffDecodingTests {
         Assert.NotNull(image);
         Assert.Equal(
             new byte[] {
-                0, 255, 255, 255,
-                255, 0, 255, 255
+                0, 173, 239, 255,
+                236, 0, 140, 255
             },
             image!.GetPixels());
     }

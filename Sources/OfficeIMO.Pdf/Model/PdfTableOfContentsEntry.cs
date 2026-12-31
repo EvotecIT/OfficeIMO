@@ -31,4 +31,8 @@ public sealed class PdfTableOfContentsEntry {
     /// by <see cref="PdfTableOfContentsOptions.IndentPerLevel"/>. A right tab with the leader is always added for the page number.
     /// </summary>
     internal PdfParagraphStyle? ParagraphStyle { get; set; }
+    /// <summary>The number before the title, which stands at a tab stop after it. Null for an entry without one.</summary>
+    internal string? Number { get; set; }
+    /// <summary>What stands between the title and the page number, where a tab goes to the right edge. Null leaves the page number out.</summary>
+    internal string? PageNumberSeparator { get; set; } = "\t";
 }

@@ -28,9 +28,8 @@ namespace OfficeIMO.Tests.Pdf;
 /// </summary>
 internal sealed class PdfTestPki : IDisposable {
     private static readonly SecureRandom Random = new();
-    private readonly AsymmetricCipherKeyPair _rootKey = CreateKey();
-    private readonly AsymmetricCipherKeyPair _tsaKey = CreateKey();
-    private readonly AsymmetricCipherKeyPair _responderKey = CreateKey();
+    // Making a key takes far longer than a test needs otherwise, so the tests of a run share one key for each role.
+    private static readonly AsymmetricCipherKeyPair RootKey = CreateKey(), TsaKey = CreateKey(), ResponderKey = CreateKey(), SignerKey = CreateKey();
     private readonly ConcurrentDictionary<string, DateTime> _revoked = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, BcCertificate> _issued = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, AsymmetricKeyParameter> _signerKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -66,18 +65,18 @@ internal sealed class PdfTestPki : IDisposable {
         BaseUrl = "http://127.0.0.1:" + ((IPEndPoint)_listener.LocalEndpoint).Port + "/";
 
         var rootName = new X509Name("CN=OfficeIMO revocation test root");
-        _rootCertificate = Issue(rootName, rootName, _rootKey.Public, _rootKey.Private, now.AddDays(-365), now.AddDays(365), generator => {
+        _rootCertificate = Issue(rootName, rootName, RootKey.Public, RootKey.Private, now.AddDays(-365), now.AddDays(365), generator => {
             generator.AddExtension(X509Extensions.BasicConstraints, true, new BasicConstraints(true));
             generator.AddExtension(X509Extensions.KeyUsage, true, new KeyUsage(KeyUsage.KeyCertSign | KeyUsage.CrlSign));
         });
-        _tsaCertificate = IssueLeaf("CN=OfficeIMO revocation test TSA", _tsaKey.Public, now.AddDays(-60), now.AddDays(60), generator => {
+        _tsaCertificate = IssueLeaf("CN=OfficeIMO revocation test TSA", TsaKey.Public, now.AddDays(-60), now.AddDays(60), generator => {
             generator.AddExtension(X509Extensions.KeyUsage, true, new KeyUsage(KeyUsage.DigitalSignature));
             generator.AddExtension(X509Extensions.ExtendedKeyUsage, true,
                 new ExtendedKeyUsage(new List<DerObjectIdentifier> { new("1.3.6.1.5.5.7.3.8") }));
         });
         if (delegatedResponder) {
-            _responderCertificate = Issue(new X509Name("CN=OfficeIMO revocation test OCSP responder"), rootName, _responderKey.Public,
-                _rootKey.Private, now.AddDays(-60), responderNotAfter ?? now.AddDays(60), generator => {
+            _responderCertificate = Issue(new X509Name("CN=OfficeIMO revocation test OCSP responder"), rootName, ResponderKey.Public,
+                RootKey.Private, now.AddDays(-60), responderNotAfter ?? now.AddDays(60), generator => {
                     generator.AddExtension(X509Extensions.BasicConstraints, true, new BasicConstraints(false));
                     generator.AddExtension(X509Extensions.KeyUsage, true, new KeyUsage(KeyUsage.DigitalSignature));
                     generator.AddExtension(X509Extensions.ExtendedKeyUsage, false,
@@ -86,7 +85,7 @@ internal sealed class PdfTestPki : IDisposable {
                 });
         }
         Root = Load(_rootCertificate.GetEncoded());
-        Tsa = ToPlatform(_tsaCertificate, _tsaKey);
+        Tsa = ToPlatform(_tsaCertificate, TsaKey);
         // The platform can synchronously fetch revocation data while worker threads are occupied.
         _serverThread = new Thread(Serve) { IsBackground = true, Name = "OfficeIMO test PKI responder" };
         _serverThread.Start();
@@ -107,7 +106,7 @@ internal sealed class PdfTestPki : IDisposable {
     internal int CrlRequests => Volatile.Read(ref _crlRequests);
 
     internal X509Certificate2 IssueSigner(string name, DateTime notBefore, DateTime notAfter) {
-        AsymmetricCipherKeyPair key = CreateKey();
+        AsymmetricCipherKeyPair key = SignerKey;
         BcCertificate certificate = IssueLeaf("CN=" + name, key.Public, notBefore, notAfter, generator =>
             generator.AddExtension(X509Extensions.KeyUsage, true, new KeyUsage(KeyUsage.DigitalSignature | KeyUsage.NonRepudiation)));
         X509Certificate2 platform = ToPlatform(certificate, key);
@@ -209,7 +208,7 @@ internal sealed class PdfTestPki : IDisposable {
 
     private BcCertificate IssueLeaf(string subject, AsymmetricKeyParameter publicKey, DateTime notBefore, DateTime notAfter,
         Action<X509V3CertificateGenerator> extensions) =>
-        Issue(new X509Name(subject), _rootCertificate.SubjectDN, publicKey, _rootKey.Private, notBefore, notAfter, generator => {
+        Issue(new X509Name(subject), _rootCertificate.SubjectDN, publicKey, RootKey.Private, notBefore, notAfter, generator => {
             generator.AddExtension(X509Extensions.BasicConstraints, true, new BasicConstraints(false));
             if (_ocsp) {
                 generator.AddExtension(X509Extensions.AuthorityInfoAccess, false, new AuthorityInformationAccess(
@@ -255,7 +254,7 @@ internal sealed class PdfTestPki : IDisposable {
                 : null;
             generator.AddResponse(id, status, thisUpdate, thisUpdate.AddDays(7), extensions);
         }
-        AsymmetricKeyParameter key = _responderCertificate is null ? _rootKey.Private : _responderKey.Private;
+        AsymmetricKeyParameter key = _responderCertificate is null ? RootKey.Private : ResponderKey.Private;
         BcCertificate[] chain = _responderCertificate is null ? Array.Empty<BcCertificate>() : new[] { _responderCertificate };
         BasicOcspResp basic = generator.Generate(new Asn1SignatureFactory("SHA256WITHRSA", key, Random), chain, thisUpdate);
         return new OCSPRespGenerator().Generate(OCSPRespGenerator.Successful, basic).GetEncoded();
@@ -277,12 +276,12 @@ internal sealed class PdfTestPki : IDisposable {
             generator.AddExtension(X509Extensions.IssuingDistributionPoint, true,
                 new IssuingDistributionPoint(null, false, true, null, false, false));
         }
-        return generator.Generate(new Asn1SignatureFactory("SHA256WITHRSA", _rootKey.Private, Random)).GetEncoded();
+        return generator.Generate(new Asn1SignatureFactory("SHA256WITHRSA", RootKey.Private, Random)).GetEncoded();
     }
 
     private byte[] CreateTimestampResponse(byte[] request, DateTime generationTime) {
         SignerInfoGenerator signer = new SignerInfoGeneratorBuilder()
-            .Build(new Asn1SignatureFactory("SHA256WITHRSA", _tsaKey.Private, Random), _tsaCertificate);
+            .Build(new Asn1SignatureFactory("SHA256WITHRSA", TsaKey.Private, Random), _tsaCertificate);
         var tokens = new TimeStampTokenGenerator(signer, Asn1DigestFactory.Get("SHA256"), new DerObjectIdentifier("1.3.6.1.4.1.59069.1.1"), true);
         tokens.SetCertificates(CollectionUtilities.CreateStore(new[] { _tsaCertificate, _rootCertificate }));
         var responses = new TimeStampResponseGenerator(tokens, TspAlgorithms.Allowed);

@@ -25,6 +25,7 @@ internal static partial class PdfWriter {
         private readonly System.Collections.Generic.List<SectionBlock> encounteredSectionDefinitions = new System.Collections.Generic.List<SectionBlock>();
         private readonly System.Collections.Generic.Dictionary<System.Collections.Generic.List<ColItem>, double[]> rowColumnKeepChainHeights = new System.Collections.Generic.Dictionary<System.Collections.Generic.List<ColItem>, double[]>();
         private bool encounteredTableOfContents;
+        private readonly bool hasResolvedSectionPages;
         private readonly HashSet<string> tableOfContentsDestinations = new(StringComparer.Ordinal);
         private PdfCreateOptions currentOpts;
         private PdfCreateOptions currentPageBaseOptions;
@@ -112,6 +113,7 @@ internal static partial class PdfWriter {
             this.previousDocumentPages = previousDocumentPages;
             emitGeneratedStructure = !isRunningContent && options.TaggedStructureMode == PdfTaggedStructureMode.CatalogMarkers;
             sectionDefinitions = sections ?? System.Array.Empty<SectionBlock>();
+            hasResolvedSectionPages = resolvedSectionPages != null;
             sectionPageNumbers = resolvedSectionPages ?? new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
             deferredMaterializations = materializations ?? new System.Collections.Generic.Dictionary<FlowMaterializationKey, System.Collections.Generic.IReadOnlyList<IPdfBlock>>();
             optionsStack.Push(options);

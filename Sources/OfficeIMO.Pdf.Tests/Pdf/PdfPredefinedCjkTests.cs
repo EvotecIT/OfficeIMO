@@ -95,6 +95,8 @@ namespace OfficeIMO.Tests.Pdf {
         [InlineData("<0000> <FFFF>", "1 beginnotdefrange\n<0000> <FFFF> 1\nendnotdefrange\n1 begincidchar\n<D800> 41\nendcidchar", "D800", "H")]
         // A later declaration overrides an earlier one across range and single-code sections.
         [InlineData("<0000> <FFFF>", "1 begincidchar\n<D800> 1\nendcidchar\n1 begincidrange\n<D800> <D801> 41\nendcidrange", "D800", "H")]
+        // Comments and strings hold no mappings, whatever they look like.
+        [InlineData("<0000> % <00> <FF>\n<FFFF>", "/Note (1 begincidchar <D800> 1 endcidchar) def\n1 begincidchar % endcidchar\n<D800> % old: 1\n41\nendcidchar\n% 1 begincidchar <D800> 1 endcidchar", "D800", "H")]
         public void EmbeddedEncodingCMapDecodesThroughTheDescendantCollectionWithoutToUnicode(
             string codespace, string mappings, string code, string expected) {
             Assert.Contains(expected, PdfReadDocument.Open(BuildEmbeddedKoreaCMapPdf(codespace, mappings, code)).Pages[0].ExtractText(), StringComparison.Ordinal);
