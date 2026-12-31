@@ -287,7 +287,8 @@ internal static partial class ExcelReaderAdapter {
                 foreach (ReaderChunk chunk in ExtractChartSheet(chartSheet, sourceName, readerOptions, firstChunk ? legacyWarnings : null, cancellationToken)) {
                     yield return chunk;
                     firstChunk = false;
-                    anyRead = true;
+                    // A chunk that only reports a damaged chart sheet has no text.
+                    anyRead |= chunk.Text.Length > 0;
                 }
                 continue;
             }

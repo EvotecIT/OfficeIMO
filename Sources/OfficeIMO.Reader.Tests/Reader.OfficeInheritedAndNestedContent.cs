@@ -185,6 +185,10 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
 
         Assert.Contains("Orders by region", result.GetText());
         Assert.Contains(result.Diagnostics, item => item.Message.Contains("The cells of worksheet 'Data' were not read"));
+        // Without the chart nothing of the workbook was read.
+        byte[] damaged = EditParts(file, "/charts/chart", _ => "<c:chartSpace");
+        Assert.Throws<OfficeLimitExceededException>(() => new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 1 }).Build()
+            .ReadDocument(damaged, "book.xlsx"));
     }
 
     [Fact]
@@ -255,6 +259,44 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
         using JsonDocument payload = JsonDocument.Parse(visual.Content);
         Assert.Equal("Sales total", payload.RootElement.GetProperty("title").GetString());
         Assert.Equal(7, payload.RootElement.GetProperty("series")[0].GetProperty("values")[0].GetDouble());
+    }
+
+    [Fact]
+    public void EmptyCellOfAWordChartIsNotReadAsZero() {
+        byte[] file;
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 7, 8 }) }), new WordChartOptions { Title = "Sales" });
+            file = document.ToBytes();
+        }
+        // A three-dimensional chart with drawn shapes on it, and no value for the second category.
+        file = EditParts(file, "/charts/chart", xml => {
+            int value = xml.LastIndexOf("<c:pt idx=\"1\">", StringComparison.Ordinal);
+            xml = xml.Remove(value, xml.IndexOf("</c:pt>", value, StringComparison.Ordinal) + "</c:pt>".Length - value);
+            return xml.Replace("c:barChart>", "c:bar3DChart>").Replace("</c:chartSpace>", "<c:userShapes xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rId99\"/></c:chartSpace>");
+        });
+
+        ReaderVisual visual = Assert.Single(Read(file, "report.docx", ReaderProjection.Full).Visuals);
+
+        using JsonDocument payload = JsonDocument.Parse(visual.Content);
+        JsonElement values = payload.RootElement.GetProperty("series")[0].GetProperty("values");
+        Assert.Equal(7, values[0].GetDouble());
+        Assert.Equal(JsonValueKind.Null, values[1].ValueKind);
+    }
+
+    [Fact]
+    public void PropertiesOverTheCharacterLimitAreNotReportedAsDamaged() {
+        byte[] file;
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("Body");
+            document.Properties.Title = "Title";
+            file = document.ToBytes();
+        }
+        file = EditParts(file, "core", xml => xml + "<!--" + new string('x', 300_000) + "-->");
+        var options = new ReaderOptions { OpenXmlMaxCharactersInPart = 200_000 };
+
+        Exception exception = Assert.ThrowsAny<Exception>(() => ReaderTestReaders.All.ReadDocument(file, "report.docx", options));
+
+        Assert.Contains("MaxCharacters", exception.ToString());
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -42,7 +43,7 @@ internal static class WordOwnedCoreProperties {
     internal static object? ReadShown(WordPackageModel model, WordCoreProperty property) {
         try {
             return Read(model, property);
-        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+        } catch (Exception exception) when (IsDamagedPart(exception)) {
             (int ns, string name) = Names[(int)property];
             OfficeXmlNode element = FindReadableRoot(model).Child(ns, name);
             if (element.IsNone) return null;
@@ -57,10 +58,14 @@ internal static class WordOwnedCoreProperties {
         try {
             _ = Read(model, WordCoreProperty.Title);
             return WordOwnedSave.RelatedPartNames(model, sourcePart: null, CoreRelationship).Any(target => !model.Package.PartExists(target));
-        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+        } catch (Exception exception) when (IsDamagedPart(exception)) {
             return true;
         }
     }
+
+    // A part over the character limit is not damaged, so the limit is reported as such.
+    private static bool IsDamagedPart(Exception exception) => exception is InvalidDataException
+        || exception is XmlException xml && !OfficeInvalidFile.IsXmlCharacterLimit(xml);
 
     // The first part that is XML at all.
     private static OfficeXmlNode FindReadableRoot(WordPackageModel model) {
@@ -68,7 +73,7 @@ internal static class WordOwnedCoreProperties {
             try {
                 OfficeXmlTree tree = model.Package.GetXml(target);
                 return new OfficeXmlNode(tree, tree.Root);
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            } catch (Exception exception) when (IsDamagedPart(exception)) {
                 // The next part may be readable.
             }
         }

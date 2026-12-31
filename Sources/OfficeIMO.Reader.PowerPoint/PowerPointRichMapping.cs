@@ -37,7 +37,7 @@ internal static partial class PowerPointRichMapping {
             var slideBlocks = new List<OfficeDocumentBlock>();
             var slideTables = new List<ReaderTable>();
             var slideLinks = new List<OfficeDocumentLink>();
-            var shapeAnchors = new HashSet<string>(StringComparer.Ordinal);
+            var shapeAnchors = new Dictionary<string, int>(StringComparer.Ordinal);
             PowerPointShape[] slideShapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes, drawnCharts: false).ToArray();
             for (int shapeIndex = 0; shapeIndex < slideShapes.Length; shapeIndex++) {
                 PowerPointShape shape = slideShapes[shapeIndex];
@@ -344,12 +344,12 @@ internal static partial class PowerPointRichMapping {
 
     // Shape ids name the anchors. Files with repeated ids exist, and equal anchors would read as one shape, so each
     // further shape with an id gets a number after it.
-    private static string BuildShapeAnchor(HashSet<string> usedAnchors, int slideNumber, uint? shapeId, int shapeIndex) {
+    private static string BuildShapeAnchor(Dictionary<string, int> usedAnchors, int slideNumber, uint? shapeId, int shapeIndex) {
         string anchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture)
             + "-shape-" + (shapeId?.ToString(CultureInfo.InvariantCulture) ?? shapeIndex.ToString(CultureInfo.InvariantCulture));
-        string unique = anchor;
-        for (int number = 2; !usedAnchors.Add(unique); number++) unique = anchor + "-" + number.ToString(CultureInfo.InvariantCulture);
-        return unique;
+        usedAnchors.TryGetValue(anchor, out int used);
+        usedAnchors[anchor] = ++used;
+        return used == 1 ? anchor : anchor + "-" + used.ToString(CultureInfo.InvariantCulture);
     }
 
     private static OfficeDocumentRegion? BuildPowerPointRegion(PowerPointShape shape, out bool? isAxisAligned) {

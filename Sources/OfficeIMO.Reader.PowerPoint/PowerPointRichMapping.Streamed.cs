@@ -14,7 +14,7 @@ internal static partial class PowerPointRichMapping {
         int slideNumber = slide.Number;
         var slideBlocks = new List<OfficeDocumentBlock>();
         var slideTables = new List<ReaderTable>();
-        var shapeAnchors = new HashSet<string>(StringComparer.Ordinal);
+        var shapeAnchors = new Dictionary<string, int>(StringComparer.Ordinal);
         int linkIndex = 0;
         int shapeIndex = 0;
         string? title = null;

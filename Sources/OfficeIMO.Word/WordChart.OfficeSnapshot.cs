@@ -61,7 +61,7 @@ public partial class WordChart {
             if (flatFallback && groups != null) {
                 if (TryReadShared(out snapshot, out _)) return true;
                 OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
-                if (!TryGetSnapshot(chart, out var legacy) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
+                if (!TryGetSnapshot(chart, out var legacy, keepMissingValues: dataOnly) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
                 snapshot = new OfficeChartSnapshot(legacyKind, new OfficeChartData(legacy.Data.Categories, legacy.Data.Series.Select(series => series.ToOfficeSeries()).ToArray())) {
                     Name = legacy.Name,
                     Title = legacy.Title ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart),
