@@ -55,3 +55,8 @@ that are turned by 0, 30 and 90 degrees and flipped both ways, one of them in a
 group, and three shapes with pattern fills. Excel shows the same turns, flips and
 patterns in both files. Its shapes need more than one record's worth of drawing
 data, so most of them are in `Continue` records.
+
+`excel-shape-links.xlsx`, `.xls` and `.xlsb` are one workbook saved by Excel in
+three formats. Its 11 links to addresses, a file, a cell and a name lie on
+rectangles, a picture, a chart, a connector, a group and a shape in a group.
+Excel shows the same links in all three files.

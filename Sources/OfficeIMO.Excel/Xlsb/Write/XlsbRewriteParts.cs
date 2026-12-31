@@ -215,7 +215,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (relationships == null) yield break;
             using var input = new MemoryStream(relationships, writable: false);
             foreach (XElement element in XDocument.Load(input).Root!.Elements()) {
-                if ((string?)element.Attribute("TargetMode") == "External" || (string?)element.Attribute("Target") is not string target) continue;
+                if ((string?)element.Attribute("TargetMode") == "External" || (string?)element.Attribute("Target") is not string target
+                    || Package.XlsbPackageRelationship.IsPlace(target)) continue;
                 yield return ((string?)element.Attribute("Id") ?? string.Empty, XlsbPackagePartReader.ResolveTarget(owner, target));
             }
         }

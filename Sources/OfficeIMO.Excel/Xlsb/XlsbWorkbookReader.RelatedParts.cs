@@ -228,7 +228,7 @@ internal static partial class XlsbWorkbookReader {
         var relationships = parts.ReadRelationships(partName, options.CancellationToken);
         workbook.RelatedParts.Add(partName, new(parts.GetContentType(partName), parts.ReadPart(partName, options.CancellationToken), relationships));
         foreach (var relationship in relationships.Values) {
-            if (!relationship.IsExternal) ReadRelatedGraph(parts, XlsbPackagePartReader.ResolveTarget(partName, relationship.Target), options, workbook, depth + 1);
+            if (relationship.IsPart) ReadRelatedGraph(parts, XlsbPackagePartReader.ResolveTarget(partName, relationship.Target), options, workbook, depth + 1);
         }
     }
 }

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
@@ -14,7 +15,8 @@ internal static partial class LegacyXlsWorkbookProjector {
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
-                if (sheet != null && FindChartObject(drawings, source.Offset) is var owner && owner > 0
+                int owner = FindChartObject(drawings, source.Offset);
+                if (sheet != null && owner > 0
                     && legacy.GroupedCharts.TryGetValue(drawings[owner].RecordOffset, out OfficeXmlNode frame)) {
                     if (LegacyXlsEditableChart.TryCreate(source.Records, sheet, anchor: null) is { } grouped) {
                         ExcelDocument.MoveChartToFrame(grouped.Write(sheet, workbook), frame);
@@ -23,9 +25,11 @@ internal static partial class LegacyXlsWorkbookProjector {
                     }
                     frame.Remove();
                 }
-                var shape = FindChartAnchor(drawings, source.Offset);
+                LegacyXlsDrawingAnchor? shape = owner < 1 ? null : drawings[owner - 1].AnchorEntries.LastOrDefault();
                 if (sheet != null && shape is { StartColumn: < ExcelA1.MaxColumns } && LegacyXlsEditableChart.TryCreate(source.Records, sheet, shape) is { } chart) {
-                    chart.Write(sheet, workbook);
+                    (OfficeXmlNode chartFrame, ExcelPartRef part) = chart.Write(sheet, workbook).DrawingLocation;
+                    if (legacy.ChartProperties.TryGetValue(drawings[owner].RecordOffset, out OfficeArtProperty[]? properties))
+                        ApplyNames(workbook, legacy, drawings[owner - 1].RecordOffset, part, chartFrame.Child(ExcelChartXml.Xdr, "nvGraphicFramePr").Child(ExcelChartXml.Xdr, "cNvPr"), properties);
                     ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
                     int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);
@@ -41,7 +45,7 @@ internal static partial class LegacyXlsWorkbookProjector {
                     "This embedded chart has no place on the sheet or no series that can be read.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
             }
-            if (sheet == null || legacy.GroupedCharts.Count == 0) continue;
+            if (sheet == null || legacy.GroupedCharts.Count == 0 && legacy.ChartProperties.Count == 0) continue;
             foreach (OfficeXmlNode frame in legacy.GroupedCharts.Values.Where(frame => frame.Parent.Exists && frame.Child(ExcelChartXml.A, "graphic").IsNone)) frame.Remove();
             RemoveEmptyGroups(legacy);
             sheet.GetImportedDrawingPart().SaveRoot();
@@ -78,11 +82,6 @@ internal static partial class LegacyXlsWorkbookProjector {
             workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart, "xls-chart-detail-unprojected",
                 message, sheet, offset, 0x0809, "Chart:Detail"));
         }
-    }
-
-    private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
-        int index = FindChartObject(drawings, chartOffset);
-        return index < 1 ? null : drawings[index - 1].AnchorEntries.LastOrDefault();
     }
 
     // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.

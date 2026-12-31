@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Approximate("transparent, outlined, gradient, highlighted, spaced and capitalized text and other text effects of shapes");
             }
             if (underline is not (null or "none" or "sng" or "dbl")) Approximate("underlines of shape text other than single and double ones");
-            if (own.Children().ToList().Any(static child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) LegacyXlsPictureWriter.Omit(_sheet, "hyperlinks on shapes");
+            if (own.Children().ToList().Any(static child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) LegacyXlsPictureWriter.Omit(_sheet, "links on words of the text in shapes");
             ushort colorIndex = _fonts.GetNearestColorIndex(OfficeColor.FromRgb(color.R, color.G, color.B), out bool isExact);
             if (!isExact) Approximate("the exact colors of shape text, because the workbook already uses the 56 the format has room for");
             int baseline = OfficeDrawingColorTransforms.ParsePercentage(Inherited("baseline")) ?? 0;
