@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 5211,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSB workbooks keep slicers, timelines, their custom styles and gradient fills in conditional and table formatting, and what can't be written, such as a slicer of an OLAP cube, is reported and left out together with its drawing object. New timelines use the style names Excel knows, starting with `TimeSlicerStyleLight2`; the former `TimelineStyle` names are still accepted."
+}

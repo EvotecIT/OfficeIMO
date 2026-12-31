@@ -34,9 +34,9 @@ namespace OfficeIMO.Excel {
                 case "PROB": case "LOOKUP": case "AGGREGATE":
                     return FormulaArrayMode.ArrayArgument;
                 case "TRANSPOSE": case "LINEST": case "LOGEST": case "TREND": case "GROWTH":
-                    return FormulaArrayMode.Ordinary;
+                // The calculation of a LET in an ordinary formula takes one value of a range too: SUM(LET(x,A1:A3,@x*2)).
                 case "LET":
-                    return FormulaArrayMode.ArrayFormula;
+                    return FormulaArrayMode.Ordinary;
                 default:
                     // Excel saves the functions that came with dynamic arrays in array formulas.
                     return IsLambdaArrayFunction(function) || IsGroupAggregationFunction(function) || ExcelFormulaCapabilities.IsArrayFunction(function)
@@ -207,6 +207,11 @@ namespace OfficeIMO.Excel {
         private bool TryIntersectRange(string expression, out FormulaArgumentValue value, out bool isRange) {
             value = FormulaArgumentValue.UnresolvedFormula();
             isRange = false;
+            // A name of LET or LAMBDA can hold an array without cells, which gives its first element.
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical) && lexical.Array?.Length > 1) {
+                value = lexical.Array.First;
+                return isRange = true;
+            }
             if (expression.Length > 0 && expression[0] == '(') {
                 if (expression.IndexOf(',') >= 0 && TryReduceUnion(expression, out value)) return isRange = true;
                 expression = StripReferenceParentheses(expression);
@@ -259,7 +264,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Finds the argument of a range function when it is an IF or CHOOSE that hands on one of its ranges whole.
+        /// Finds the argument of a range function when it is an IF, CHOOSE, IFS or SWITCH that hands on one of its ranges whole.
         /// </summary>
         private bool TrySelectRangeBranch(string expression, out string branch) {
             branch = string.Empty;
@@ -290,13 +295,20 @@ namespace OfficeIMO.Excel {
         }
 
         private bool SelectsRange(string expression, int depth) {
-            if (depth >= 32 || !ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
-                || GetArrayFunctionName(call!.Name) is not ("IF" or "CHOOSE")) return false;
+            if (depth >= 32 || !ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
+            string name = GetArrayFunctionName(call!.Name);
+            if (name is not ("IF" or "CHOOSE" or "IFS" or "SWITCH")) return false;
             IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
-            if (tokens.Count < 2 || GetArrayFunctionName(call.Name) == "IF" && tokens.Count > 3 || YieldsArray(tokens[0])) return false;
-            for (int index = 1; index < tokens.Count; index++)
-                if (YieldsArray(tokens[index]) || SelectsRange(tokens[index], depth + 1)) return true;
-            return false;
+            if (tokens.Count < 2 || name == "IF" && tokens.Count > 3 || YieldsArray(tokens[0])) return false;
+            bool selects = false;
+            for (int index = 1; index < tokens.Count; index++) {
+                // IFS has a condition in front of each result. SWITCH has a value there, and can end with a default.
+                bool compared = name == "IFS" ? index % 2 == 0 : name == "SWITCH" && index % 2 == 1 && index != tokens.Count - 1;
+                if (!YieldsArray(tokens[index]) && (compared || !SelectsRange(tokens[index], depth + 1))) continue;
+                if (compared) return false;
+                selects = true;
+            }
+            return selects;
         }
     }
 }

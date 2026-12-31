@@ -34,8 +34,8 @@ public sealed class ExcelChartPointStylesTests {
             .GetFirstChild<C.Marker>()!.ChartShapeProperties!.GetFirstChild<A.PatternFill>());
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(hatch.Hatch, snapshot.Data.Series[0].PointStyles![0]!.Hatch);
-        Assert.Contains("#7300A3", System.Text.Encoding.UTF8.GetString(
-            chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes), System.StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("data:image/png", System.Text.Encoding.UTF8.GetString(
+            chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes), System.StringComparison.Ordinal);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class ExcelChartPointStylesTests {
         Assert.Equal(12701, savedPoint.ChartShapeProperties!.GetFirstChild<A.Outline>()!.Width!.Value);
 
         string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
-        Assert.Contains("#7300A3", svg, System.StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("data:image/png", svg, System.StringComparison.Ordinal);
         Assert.Contains("clipPath", svg, System.StringComparison.Ordinal);
         byte[] pdf = reopened.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:

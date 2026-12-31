@@ -3227,3 +3227,6 @@ OfficeIMO.Pdf.PdfTableStyle.Shadow.set -> void
 static OfficeIMO.Pdf.PdfTableStyleFluent.Shadow(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfContentBuilder.SignatureField(string! name, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Start, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!
 OfficeIMO.Pdf.PdfFontInspectionDiagnosticCode.IncompleteToUnicode = 15 -> OfficeIMO.Pdf.PdfFontInspectionDiagnosticCode
+OfficeIMO.Pdf.PdfOptimizationOptions.UseJbig2.get -> bool
+OfficeIMO.Pdf.PdfOptimizationOptions.UseJbig2.set -> void
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.UseJbig2(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, bool value = true) -> OfficeIMO.Pdf.PdfOptimizationOptions!

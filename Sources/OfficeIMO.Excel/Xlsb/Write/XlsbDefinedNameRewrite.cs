@@ -59,14 +59,14 @@ internal sealed class XlsbDefinedNameRewrite {
             // A name whose formula could not be read is missing from the model, so its absence says nothing.
             bool projected = !string.IsNullOrWhiteSpace(original.FormulaText);
             if (!names.TryGetValue(key, out Name? current)) {
-                if (!projected || XlsbFutureFunctions.IsFutureFunctionName(original.Flags, original.FormulaTokens)) continue;
+                if (!projected || XlsbFutureFunctions.IsFutureFunctionName(original)) continue;
                 _missing.Add(index);
                 continue;
             }
             paired.Add(key);
             if (projected && XlsbDefinedNameProjector.Matches(current.Source.Node, original)
                 && sourceFormulas.Matches(original.FormulaText, current.Source.Node.InnerText)) continue;
-            if (!projected || !original.IsSimpleName) {
+            if (!projected && !XlsbFutureFunctions.IsUndefinedNameRecord(original) || !original.IsSimpleName) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Native XLSB rewriting cannot change defined name '{original.Name}'. Save that change as .xlsx.");
                 continue;
             }

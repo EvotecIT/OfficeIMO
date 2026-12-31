@@ -17,12 +17,12 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
             IReadOnlyList<XlsbSheet> worksheets = workbook.Sheets;
             formulaText = null;
             reason = null;
-            if (XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens)) {
+            if (XlsbFutureFunctions.IsFutureFunctionName(definedName)) {
                 // SpreadsheetML spells a future-function name as a hidden #NAME? defined name.
                 formulaText = XlsbFutureFunctions.NameFormulaText;
                 return true;
             }
-            // SpreadsheetML spells the names of LET, LAMBDA and undefined functions in the formulas alone, so the workbook gets no defined name.
+            // SpreadsheetML spells the names of LET and LAMBDA and undefined ones in the formulas alone, so the workbook gets no defined name.
             if (XlsbFutureFunctions.IsDeclaredNameRecord(definedName)) return true;
             if (definedName.FormulaTokens.Length == 0) {
                 reason = "defined names without a formula";

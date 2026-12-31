@@ -46,6 +46,26 @@ public partial class Excel {
         }
     }
 
+    // Excel saved the same formulas as array formulas, where x is the whole range, and in ordinary cells, where it is @x.
+    [Fact]
+    public void FormulaEvaluator_ParametersInOrdinaryCellsAreSingleValues() {
+        using var document = ExcelDocument.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "single-parameter.xlsx"));
+        ExcelSheet sheet = document["Calls"];
+        sheet.Cell(6, 5).Formula("LAMBDA(x,x*2)(C6:C8)");
+        sheet.Cell(7, 6).Formula("SUM(LET(x,{4;5},x*2))");
+        sheet.Cell(7, 7).Formula("LET(x,C6:C8,x)");
+        document.ClearCachedFormulaResults();
+
+        document.Calculate();
+
+        Assert.Equal("12 #VALUE! #VALUE! 12 4 6 12 12", Values(1, 1, 2, 3, 6, 7, 8, 9, 10));
+        Assert.Equal("2 4 6", Values(5, 6, 7, 8)); // stored as an array formula
+        Assert.Equal("8", Values(6, 7));
+        Assert.Equal("2", Values(7, 7));
+
+        string Values(int column, params int[] rows) => string.Join(" ", rows.Select(row => sheet.Cell(row, column).GetValue<string>()));
+    }
+
     private static IEnumerable<Cell> ReadLambdaResultCells(SpreadsheetDocument workbook, string name) {
         var part = workbook.WorkbookPart!;
         var sheet = part.Workbook!.Sheets!.Elements<Sheet>().Single(item => item.Name == name);

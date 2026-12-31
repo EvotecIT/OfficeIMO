@@ -21,6 +21,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static bool IsSupportedExtensionList(OfficeXmlNode extensionList) {
             foreach (OfficeXmlNode extension in extensionList.Children()) {
                 if (!extension.Is(Spreadsheet, "ext")) return false;
+                if (Biff12.XlsbFilterControlKind.IsList(extension, Biff12.XlsbFilterControlKind.Worksheet)) continue;
                 if (!ExcelSheet.IsDataValidationOnlyExtension(extension) && !extension.Children().ToList().All(static child => child.NamespaceUri == Biff12.XlsbFutureRecord.Excel2010
                     && child.LocalName is XlsbExtendedConditionalFormattingWriter.ElementName or Biff12.XlsbSparklineCodec.ElementName)) return false;
             }
@@ -50,7 +51,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Returns the first worksheet relationship the native writers cannot carry.</summary>
-        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent) {
+        /// <param name="sheet">The worksheet being written.</param>
+        /// <param name="externalContent">What to call relationships to something outside the workbook.</param>
+        /// <param name="keepsDrawing">Whether the loaded worksheet has a drawing that can stay without notes, for objects such as form controls.</param>
+        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent, bool keepsDrawing = false) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
             string? legacyId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
                 .Attribute(OfficeXmlNamespaces.Relationships, "id");
@@ -65,8 +69,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.PrinterSettings:
                     case ExcelPartKind.ThreadedComments:
                     case ExcelPartKind.Pivot:
+                    case ExcelPartKind.Slicers:
+                    case ExcelPartKind.Timeline:
                         continue;
-                    case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
+                    case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && (hasNotes || keepsDrawing):
                         continue;
                     case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
                         continue;

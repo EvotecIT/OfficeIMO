@@ -22,8 +22,8 @@ namespace OfficeIMO.Word {
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
 
-            // A grouped picture carries its own captions. Use the first
-            // deleted caption as its anchor, outside any newly inserted rows.
+            // A grouped picture carries its own captions. It goes where its paragraph stood; when that place
+            // is gone, the first deleted caption is its anchor, outside any newly inserted rows.
             bool RestoreCaptionedPicture(RedlineImageEntry image) {
                 var captions = image.ImageElement.DescendantElements(W, "txbxContent").SelectMany(box => BlocksIn(box, "p"))
                     .Where(deletedParagraphCopies.ContainsKey).ToList();
@@ -34,13 +34,25 @@ namespace OfficeIMO.Word {
                 var container = GetTargetImageContainer(image, targetContainers);
                 var run = CloneImageRunForPart(anchor, image, container.Part, targetDocument);
                 if (run.IsNone) return false;
-                foreach (var child in anchor.Children().ToList()) {
-                    if (!child.Is(W, "pPr")) child.Remove();
-                }
-                anchor.Append(WrapRunAsDeleted(anchor, run, options));
-                foreach (var copy in copies.Skip(1)) copy.Remove();
-                foreach (var caption in captions) deletedParagraphCopies.Remove(caption);
+                var deleted = WrapRunAsDeleted(anchor, run, options);
+                var paragraph = AncestorW(image.Run, "p");
+                if (StandsBeforeATable(paragraph, targetForSourceParagraph)) moves.PendingPictures.Add((paragraph, Place));
+                else Place();
                 return true;
+
+                void Place() {
+                    if (!targetForSourceParagraph(paragraph).Exists &&
+                        TryInsertInOwnDeletedParagraph(targetDocument, image, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) {
+                        foreach (var copy in copies) RemoveBoxCopy(copy);
+                    } else {
+                        foreach (var child in anchor.Children().ToList()) {
+                            if (!child.Is(W, "pPr")) child.Remove();
+                        }
+                        anchor.Append(deleted);
+                        foreach (var copy in copies.Skip(1)) copy.Remove();
+                    }
+                    foreach (var caption in captions) deletedParagraphCopies.Remove(caption);
+                }
             }
 
             // Paragraphs added or removed above a picture change where it stands in the document, not the picture.
@@ -68,7 +80,7 @@ namespace OfficeIMO.Word {
             // with goes back where the original had it.
             bool ReplaceInOwnParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
                 OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
-                if (original.PartKey != edited.PartKey || !IsBodySibling(source) || !IsBodySibling(target) || IsInTrackedRun(edited.Run) ||
+                if (original.PartKey != edited.PartKey || !IsBodySibling(source) || !target.Exists || IsInTrackedRun(edited.Run) ||
                     targetForSourceParagraph(source) == target ||
                     !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && Became(source, target)) return false;
                 RedlineImageContainer container = GetTargetImageContainer(original, targetContainers);
@@ -85,6 +97,7 @@ namespace OfficeIMO.Word {
                         }
                     }));
                 } else if (!TryInsertInOwnDeletedParagraph(targetDocument, original, deleted, targetForSourceParagraph, deletedParagraphCopies, options) &&
+                    !TryInsertInOwnTextParagraph(original, targetImages, container, deleted, targetForSourceParagraph, insertedBeforeImageAnchors, options) &&
                     !TryInsertDeletedImageAtSourceParagraphGap(original, container, deleted, insertedBeforeImageAnchors, options)) {
                     return false;
                 }
@@ -221,11 +234,34 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            // Of two equal pictures the one that stayed can be paired with the other, whose paragraph is gone. That other one is
+            // the removed picture, and it is already in the redline when its paragraph's deleted copy has it.
+            Dictionary<int, int>? partners = null;
+            int RemovedTwin(int deletedIndex) {
+                RedlineImageEntry deleted = sourceImages[deletedIndex];
+                int kept = targetImages.FindIndex(image => !IsInTrackedRun(image.Run) && RedlineImageEntry.SurvivesRejection(image.Run) && StaysInItsParagraph(deleted, image));
+                if (kept < 0) return deletedIndex;
+                partners ??= RedlinePairs(result, WordComparisonScope.Image, sourceImages.Count, targetImages.Count).ToDictionary(pair => pair.TargetIndex, pair => pair.SourceIndex);
+                if (!partners.TryGetValue(kept, out int partner) || partner == deletedIndex || insertedSourceImages.Contains(partner) ||
+                    !IsBodySibling(AncestorW(sourceImages[partner].Run, "p"))) return deletedIndex;
+                partners[kept] = deletedIndex;
+                return partner;
+            }
+
             foreach (WordComparisonFinding finding in imageFindings
                 .Where(finding => finding.ChangeKind == WordComparisonChangeKind.Deleted)
                 .OrderBy(finding => GetSourceImageIndex(finding))) {
                 int deletedSourceIndex = GetSourceImageIndex(finding);
                 if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
+                int twin = RemovedTwin(deletedSourceIndex);
+                if (twin != deletedSourceIndex) {
+                    insertedSourceImages.Add(deletedSourceIndex);
+                    deletedSourceIndex = twin;
+                    if (deletedParagraphCopies.TryGetValue(AncestorW(sourceImages[twin].Run, "p"), out OfficeXmlNode twinCopy) && twinCopy.IsAttached && HasPictures(twinCopy)) {
+                        insertedSourceImages.Add(twin);
+                        continue;
+                    }
+                }
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
                 if (moves.Restores(deletedImage.ImageElement)) continue;
@@ -561,7 +597,8 @@ namespace OfficeIMO.Word {
                 }));
                 return true;
             }
-            if (TryInsertInOwnDeletedParagraph(targetDocument, sourceEntry, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) return true;
+            if (TryInsertInOwnDeletedParagraph(targetDocument, sourceEntry, deleted, targetForSourceParagraph, deletedParagraphCopies, options) ||
+                TryInsertInOwnTextParagraph(sourceEntry, targetPartImages, targetContainer, deleted, targetForSourceParagraph, insertedBeforeImageAnchors, options)) return true;
             return InsertAtGap();
 
             bool InsertAtGap() {
@@ -604,8 +641,64 @@ namespace OfficeIMO.Word {
         // A picture alone in its paragraph before a table: when the table was removed too, both go to the same place, which is
         // known once the tables are in.
         private static bool StandsBeforeATable(OfficeXmlNode source, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) =>
-            source.Exists && source.NextSibling.Is(W, "tbl") && IsBodySibling(source) && GetParagraphText(source).Length == 0 &&
+            source.Exists && (source.NextSibling.Is(W, "tbl") || source.PreviousSibling.Is(W, "tbl")) && IsBodySibling(source) && GetParagraphText(source).Length == 0 &&
             !(targetForSourceParagraph(source) is { Exists: true, IsAttached: true });
+
+        /// <summary>
+        /// Puts a removed picture back with the text it stood beside, when the redline has that paragraph. Another picture's
+        /// place says less: the same picture can come back elsewhere in the document.
+        /// </summary>
+        private static bool TryInsertInOwnTextParagraph(RedlineImageEntry sourceEntry, IReadOnlyList<RedlineImageEntry> targetImages,
+            RedlineImageContainer targetContainer, OfficeXmlNode deleted, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeImageAnchors, WordComparisonOptions options) {
+            OfficeXmlNode source = AncestorW(sourceEntry.Run, "p");
+            if (!IsBodySibling(source) || GetParagraphText(source).Length == 0) return false;
+            OfficeXmlNode paragraph = targetForSourceParagraph(source);
+            if (paragraph.IsNone || !paragraph.IsAttached || !IsBodySibling(paragraph) || !RedlineImageEntry.SurvivesRejection(paragraph) ||
+                paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists ||
+                targetImages.Any(image => image.Run.IsAttached && image.Run.IsInside(paragraph) && RedlineImageEntry.SurvivesRejection(image.Run))) return false;
+            // The last paragraph of both documents is one paragraph, with an order of its own for new and removed text.
+            if (!HasFollowingParagraph(source) && !HasFollowingParagraph(paragraph)) {
+                return TryInsertDeletedImageAtSourceParagraphGap(sourceEntry, targetContainer, deleted, insertedBeforeImageAnchors, options);
+            }
+            // Between the same original letters it stood between, or the closest place between two runs.
+            int before = 0;
+            foreach (OfficeXmlNode part in source.DescendantElements().ToList()) {
+                if (part == sourceEntry.ImageElement) break;
+                before += OwnTextLength(part, source);
+            }
+            OfficeXmlNode text = default;
+            int passed = 0;
+            foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
+                if (child.Is(W, "pPr") || !RedlineImageEntry.SurvivesRejection(child)) continue;
+                int length = child.DescendantElements().ToList().Where(RedlineImageEntry.SurvivesRejection).Sum(part => OwnTextLength(part, paragraph));
+                if (length == 0) continue;
+                if (child.Is(W, "del") && passed < before && passed + length > before) {
+                    // One removal can hold the text on both sides: the picture goes between its runs.
+                    foreach (OfficeXmlNode run in child.Children(W, "r").ToList()) {
+                        int runLength = run.Children().ToList().Sum(part => OwnTextLength(part, paragraph));
+                        if (passed + runLength / 2 >= before) {
+                            foreach (OfficeXmlNode picture in deleted.Children(W, "r").ToList()) child.Tree!.MoveWithLeadingMarkup(picture.Node, child.Node, run.Node);
+                            return true;
+                        }
+                        passed += runLength;
+                    }
+                    continue;
+                }
+                if (passed + length / 2 >= before) {
+                    text = child;
+                    break;
+                }
+                passed += length;
+            }
+            if (text.Exists) paragraph.InsertBefore(deleted, text);
+            else paragraph.Append(deleted);
+            return true;
+
+            static int OwnTextLength(OfficeXmlNode part, OfficeXmlNode paragraph) =>
+                (part.Is(W, "t") || part.Is(W, "delText")) && AncestorW(part, "p") == paragraph ? part.InnerText.Length
+                : part.Is(W, "tab") && part.Parent.Is(W, "r") && AncestorW(part, "p") == paragraph || part.Is(W, "br") && AncestorW(part, "p") == paragraph ? 1 : 0;
+        }
 
         // Whether the edited paragraph has text and none of its words were in the original paragraph. Both paragraphs are read
         // the same way: tabs and breaks separate words, and deleted text the edited paragraph may already hold is left out.
@@ -666,6 +759,10 @@ namespace OfficeIMO.Word {
             }
 
             if (!HasFollowingParagraph(source)) {
+                // Text in a content control or other wrapper can still follow.
+                for (OfficeXmlNode next = source.NextSibling; next.Exists; next = next.NextSibling) {
+                    if (HasDescendant(next, W, "p")) return false;
+                }
                 // The picture ends the original, so its paragraph takes the story's last mark.
                 OfficeXmlNode last = BodyOf(targetDocument.Main).LastChild;
                 if (last.Is(W, "sectPr")) last = last.PreviousSibling;
@@ -687,6 +784,7 @@ namespace OfficeIMO.Word {
             }
             if (!before.Exists && RedlineStories.Active?.Boxes.RemovedTables.TryGetValue(source.NextSibling, out OfficeXmlNode table) == true &&
                 table.IsAttached && IsBodySibling(table)) before = table;
+            if (!before.Exists) before = AfterPreviousBlock();
             if (!before.Exists) return false;
             // The edited document's last blank paragraph lost its mark to the removed text after it: the picture goes there.
             OfficeXmlNode blank = before.PreviousSibling;
@@ -703,6 +801,22 @@ namespace OfficeIMO.Word {
             copy.Append(deleted);
             deletedParagraphCopies[source] = copy;
             return true;
+
+            // Nothing the redline has follows the picture closely: it goes after what stood before it, below the new text there.
+            OfficeXmlNode AfterPreviousBlock() {
+                OfficeXmlNode after = default;
+                for (OfficeXmlNode previous = source.PreviousSibling; !after.Exists && (previous.Is(W, "p") || previous.Is(W, "tbl")); previous = previous.PreviousSibling) {
+                    OfficeXmlNode place = default;
+                    if (previous.Is(W, "p")) place = targetForSourceParagraph(previous);
+                    else RedlineStories.Active?.Boxes.RemovedTables.TryGetValue(previous, out place);
+                    if (place.Exists && place.IsAttached && IsBodySibling(place) && !place.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists) after = place;
+                    else if (previous.Is(W, "tbl")) return default;
+                }
+                if (after.IsNone) return default;
+                OfficeXmlNode next = after.NextSibling;
+                while (next.Is(W, "p") && next.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && !next.Child(W, "pPr").Child(W, "sectPr").Exists) next = next.NextSibling;
+                return next.Is(W, "p") ? next : default;
+            }
 
             static bool HasOriginalText(OfficeXmlNode paragraph) => paragraph.DescendantElements(W, "r").Any(run =>
                 RedlineImageEntry.SurvivesRejection(run) && run.Children().ToList().Any(child => child.Is(W, "t") || child.Is(W, "delText")));

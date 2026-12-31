@@ -184,6 +184,7 @@ internal static partial class OfficeTiffCodec {
         long pagePixels = (long)width * height;
         if (pagePixels <= 0L || pagePixels > options.MaxDecodedPixels - validatedPixels) return false;
         validatedPixels += pagePixels;
+        validationBudget.AddRaster(pagePixels);
         return TryValidateStripPage(encodedBytes, entries, littleEndian, width, height,
             options, validationBudget);
     }
@@ -235,7 +236,7 @@ internal static partial class OfficeTiffCodec {
     }
 
     private sealed class TiffValidationBudget {
-        private readonly long _maximumWorkBytes;
+        private long _maximumWorkBytes;
         private long _reservedWorkBytes;
 
         internal TiffValidationBudget(long maximumWorkBytes) {
@@ -244,6 +245,10 @@ internal static partial class OfficeTiffCodec {
             }
             _maximumWorkBytes = maximumWorkBytes;
         }
+
+        /// <summary>Raises the limit by the part of a very large picture that a file of the largest size would not leave room for.</summary>
+        internal void AddRaster(long pixels) =>
+            _maximumWorkBytes += Math.Max(0L, pixels * 4L - OfficeRasterGuards.MaxEncodedBytes);
 
         internal bool TryReserve(int compressedBytes, int decodedBytes) {
             if (compressedBytes < 0 || decodedBytes < 0) return false;

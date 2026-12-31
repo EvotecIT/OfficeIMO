@@ -38,7 +38,14 @@ public sealed class OfficeTiffEncodeOptions : OfficeImageEncodeOptions {
     public override OfficeImageExportFormat Format => OfficeImageExportFormat.Tiff;
 
     /// <summary>Strip compression. PackBits is dependency-free and broadly supported.</summary>
-    public OfficeTiffCompression Compression { get; set; } = OfficeTiffCompression.PackBits;
+    /// <remarks>Unless this is set, a single picture that PackBits would store in more than 128 MiB is written with Deflate.</remarks>
+    public OfficeTiffCompression Compression {
+        get => RequestedCompression ?? OfficeTiffCompression.PackBits;
+        set => RequestedCompression = value;
+    }
+
+    /// <summary>The compression that was set, or null when the encoder may choose it.</summary>
+    internal OfficeTiffCompression? RequestedCompression { get; set; }
 
     /// <summary>Predictor used with LZW or Deflate. Other compression modes always store original samples.</summary>
     public OfficeTiffPredictor Predictor { get; set; } = OfficeTiffPredictor.Horizontal;
@@ -66,50 +73,10 @@ internal static partial class OfficeTiffCodec {
 
     /// <summary>Encodes a single RGBA image as a little-endian baseline TIFF.</summary>
     public static byte[] Encode(OfficeRasterImage image, OfficeTiffEncodeOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(image);
-        OfficeTiffEncodeOptions effective = options ?? new OfficeTiffEncodeOptions();
-        ValidateOptions(effective);
-
-        byte[] pixels = image.PixelBuffer;
-        EnsureSinglePageCompressionWorkingSet(pixels.LongLength, effective);
-        using TiffLzwBitWriter? lzw = effective.Compression == OfficeTiffCompression.Lzw
-            ? EncodeTiffLzw(pixels, image.Width, image.Height, effective)
-            : null;
-        byte[]? strip = effective.Compression switch {
-            OfficeTiffCompression.Deflate => OfficeZlibCodec.Compress(
-                PrepareTiffCompressionInput(pixels, image.Width, image.Height, effective)),
-            OfficeTiffCompression.Lzw => lzw!.Buffer,
-            OfficeTiffCompression.CcittGroup4 => OfficeFaxEncoder.EncodeGroup4(image),
-            OfficeTiffCompression.None => pixels,
-            _ => null
-        };
-        int stripLength = effective.Compression == OfficeTiffCompression.PackBits
-            ? EncodePackBitsRows(pixels, image.Width * 4, image.Height, output: null, outputOffset: 0)
-            : lzw?.Length ?? strip!.Length;
-
-        byte[] header = CreateEncodingHeader(image, effective, stripLength);
-        int stripOffset = header.Length;
-        int fileLength = OfficeRasterGuards.EnsureOutputBytes(
-            checked((long)stripOffset + stripLength),
-            "The TIFF exceeds the encoded-size limit.");
-        long retainedStripBytes = effective.Compression is OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate or OfficeTiffCompression.CcittGroup4
-            ? stripLength
-            : 0L;
-        if (!IsMultiPageTiffWorkingSetWithinLimit(pixels.LongLength, retainedStripBytes, fileLength)) {
-            throw new ArgumentException("The TIFF encoding working set exceeds the managed limit.", nameof(image));
-        }
-        byte[] output = new byte[fileLength];
-
-        Buffer.BlockCopy(header, 0, output, 0, header.Length);
-        if (effective.Compression == OfficeTiffCompression.PackBits) {
-            int written = EncodePackBitsRows(pixels, image.Width * 4, image.Height, output, stripOffset);
-            if (written != stripLength) {
-                throw new InvalidOperationException("The TIFF PackBits length calculation is inconsistent.");
-            }
-        } else {
-            Buffer.BlockCopy(strip!, 0, output, stripOffset, stripLength);
-        }
-        return output;
+        using var output = new MemoryStream();
+        EncodeTo(image, output, options);
+        // The encoder sizes an empty stream to the file.
+        return output.Length == output.Capacity ? output.GetBuffer() : output.ToArray();
     }
 
     /// <summary>Reads the number of top-level images from a bounded TIFF or BigTIFF IFD chain.</summary>

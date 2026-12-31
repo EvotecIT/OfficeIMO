@@ -24,14 +24,13 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Tables, columns and page breaks
 
-- **Table heights and spanning rows**: Give percentage row groups, content in cells that span rows, and spanning cells taller than a page the height and alignment of browsers, without losing content or breaking authored keep rules.
-- **Repeated groups in transformed tables**: Repeat table headers and footers when the table or its container has opacity, a transform or clipping. Today they appear once and the conversion reports it.
+- **Repeated table groups in moved tables**: Repeat table headers and footers when a transform moves the table further than the page margin. Today this is reported.
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
 - **Column breaks and spanning blocks**: Honor page and column breaks in nested, floating and flex or grid column regions, and continue balanced columns that overflow without approximation.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
-- **Decorations across fragments**: Draw `box-decoration-break:clone` and ancestor `clip-path` on each page or column fragment of a block.
+- **Clip paths around spanning headings**: Apply the `clip-path` of a box in columns when a heading inside it spans all columns.
 - **Side-by-side blocks beyond simple rows**: Repeat table headers and follow page breaks in each block of wrapped, reversed, spanning and nested flex or grid rows, and carry over intrinsic block sizes and aspect ratios.
 
 ## Images, colors and math
@@ -94,6 +93,6 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Static rendering budgets**: Set time, allocation and peak-memory limits for static conversion on Windows, Linux and macOS from repeated comparable runs with recorded fonts and hardware. Keep failed measurements and don't raise limits to hide them.
 - **Page budgets**: Set time, allocation and peak-memory limits for each saved page on Windows and Linux as well as macOS.
-- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too.
+- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too. Boxes with equal styles should share one resolved style, which is now the largest part of what layout holds for thousands of repeated cards.
 - **Large MHTML files**: Reduce allocations and peak memory when writing large MHTML files, with unchanged, reproducible output that other readers open. Set limits for Windows, Linux and macOS.
 - **Confluence section updates**: Copy less when replacing a managed section of a Confluence page on .NET Framework and `netstandard2.0`, keep other content byte for byte, and measure it on Linux and macOS.

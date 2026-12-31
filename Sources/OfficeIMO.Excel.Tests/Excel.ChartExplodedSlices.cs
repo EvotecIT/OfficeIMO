@@ -149,7 +149,7 @@ public sealed class ExcelChartExplodedSlicesTests {
                 new OfficeSeries("Trend", new[] { 1d, 3d, 2d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Points(120), Height = OfficeLength.Points(80) });
 
-        string expanded = PdfTestText(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        string expanded = PdfTestText(document.ToPdf(new ExcelPdfExportOptions { ChartRendering = { ExpandToMinimumCanvas = true } }).ToBytes());
         string source = PdfTestText(document.ToPdf(new ExcelPdfExportOptions { ChartRendering = { ExpandToMinimumCanvas = false } }).ToBytes());
 
         Assert.NotEqual(expanded, source);

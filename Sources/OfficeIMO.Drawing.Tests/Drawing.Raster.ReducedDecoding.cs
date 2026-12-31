@@ -21,6 +21,67 @@ public sealed class DrawingRasterReducedDecodingTests {
         Assert.InRange(reduced.GetPixel(6, 3).R, 251, 255);
     }
 
+    // The averages of the converted colors differ from the converted averages wherever neighbouring pixels do.
+    [Theory]
+    [InlineData("png", "icc-dci-p3-matrix.icc")]
+    [InlineData("png", "icc-rgb-lut-v4.icc")]
+    [InlineData("jpeg", "icc-dci-p3-matrix.icc")]
+    [InlineData("rgb-jpeg", "icc-dci-p3-matrix.icc")]
+    [InlineData("cmyk", "littlecms-cmyk-lut.icc")]
+    [InlineData("ycck", "littlecms-cmyk-lut.icc")]
+    public void ReducedDecode_AveragesTheColorsOfTheProfile(string kind, string profileName) {
+        string assets = Path.Combine(AppContext.BaseDirectory, "TestAssets");
+        byte[] encoded;
+        if (kind is "cmyk" or "ycck") {
+            encoded = File.ReadAllBytes(Path.Combine(assets, "JpegArithmeticColor", kind == "cmyk" ? "b8-c0-p0-s0-a0-q90.jpg" : "b8-c1-p0-s0-a0-q90.jpg"));
+        } else {
+            var picture = new OfficeRasterImage(35, 19, OfficeColor.White);
+            for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++)
+                picture.SetPixel(x, y, (x + y) % 2 == 0 ? OfficeColor.FromRgb(250, (byte)(y * 10), 20) : OfficeColor.FromRgb((byte)(x * 5), 200, 240));
+            encoded = picture.ToBytes(kind == "png" ? OfficeImageExportFormat.Png : OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions {
+                Jpeg = new OfficeJpegEncodeOptions { Quality = 95, Subsampling = kind == "jpeg" ? OfficeJpegSubsampling.Y420 : OfficeJpegSubsampling.Y444 }
+            });
+            if (kind == "rgb-jpeg") encoded = AsPlainRgb(encoded);
+        }
+        byte[] tagged = OfficeImageMetadata.Apply(encoded, new OfficeImageMetadata {
+            IccProfile = File.ReadAllBytes(Path.Combine(assets, "IccColorCorpus", profileName))
+        });
+        Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, null, out OfficeRasterImage? full, out OfficeRasterDecodeInfo info));
+        Assert.Null(info.ColorNote);
+        Assert.True(OfficeRasterReducedDecoder.TryIdentify(tagged, out OfficeImageFormat format, out int width, out int height));
+
+        Assert.True(OfficeRasterReducedDecoder.TryDecodeToSrgb(tagged, format, width, height, 2, CancellationToken.None,
+            out OfficeRasterImage? reduced, out string? colorNote));
+
+        Assert.Null(colorNote);
+        Assert.Equal(((width + 1) / 2, (height + 1) / 2), (reduced!.Width, reduced.Height));
+        for (int y = 0; y < reduced.Height; y++) for (int x = 0; x < reduced.Width; x++) {
+            int red = 0, green = 0, blue = 0, count = 0;
+            for (int row = y * 2; row < Math.Min(height, y * 2 + 2); row++) for (int column = x * 2; column < Math.Min(width, x * 2 + 2); column++, count++) {
+                OfficeColor source = full!.GetPixel(column, row);
+                red += source.R; green += source.G; blue += source.B;
+            }
+            OfficeColor actual = reduced.GetPixel(x, y);
+            Assert.InRange(Math.Abs(actual.R - red / (double)count), 0D, 1D);
+            Assert.InRange(Math.Abs(actual.G - green / (double)count), 0D, 1D);
+            Assert.InRange(Math.Abs(actual.B - blue / (double)count), 0D, 1D);
+            Assert.Equal(255, actual.A);
+        }
+
+        // Marks the samples as RGB with an Adobe segment and numbers the components backwards, so only their order tells the channels.
+        static byte[] AsPlainRgb(byte[] jpeg) {
+            byte[] bytes = (byte[])jpeg.Clone();
+            for (int offset = 2; ; offset += 2 + (bytes[offset + 2] << 8 | bytes[offset + 3])) {
+                int first = bytes[offset + 1] == 0xC0 ? offset + 10 : bytes[offset + 1] == 0xDA ? offset + 5 : 0;
+                int step = bytes[offset + 1] == 0xC0 ? 3 : 2;
+                for (int index = 0; first > 0 && index < 3; index++) bytes[first + index * step] = (byte)(3 - index);
+                if (bytes[offset + 1] == 0xDA) break;
+            }
+            byte[] adobe = { 0xFF, 0xEE, 0, 14, (byte)'A', (byte)'d', (byte)'o', (byte)'b', (byte)'e', 0, 100, 0, 0, 0, 0, 0 };
+            return bytes.Take(2).Concat(adobe).Concat(bytes.Skip(2)).ToArray();
+        }
+    }
+
     [Theory]
     [InlineData(400_000_000, 1, 0L, 0)]
     [InlineData(400_000_000, 1, 1L, 400_000_000)]
@@ -92,6 +153,48 @@ public sealed class DrawingRasterReducedDecodingTests {
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
         Assert.Equal(OfficeColor.Red, raster.GetPixel(1100, 1100));
         Assert.Equal(OfficeColor.Red, raster.GetPixel(3300, 1100));
+    }
+
+    [Theory]
+    [InlineData(3600, 6, 1D)]
+    [InlineData(6000, 2, .5D)]
+    public void SeveralPhotosOnOnePage_AreAllDrawn(int side, int count, double opacity) {
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
+        var drawing = new OfficeDrawing(count * 100, 100);
+        for (int index = 0; index < count; index++) {
+            drawing.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(index * 100, 0, 100, 100)),
+                new OfficeDrawingImageOptions { Opacity = opacity });
+        }
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+            Background = OfficeColor.White, DiagnosticSink = diagnostics
+        });
+        for (int index = 0; index < count; index++) {
+            OfficeColor pixel = raster.GetPixel(index * 100 + 50, 50);
+            Assert.Equal(255, pixel.R);
+            Assert.InRange(pixel.G, opacity < 1D ? 126 : 0, opacity < 1D ? 129 : 0);
+        }
+        Assert.Empty(diagnostics);
+    }
+
+    // Neither needs a smoothed copy, so the whole picture fits.
+    [Theory]
+    [InlineData(5000, true)]
+    [InlineData(4998, false)]
+    public void PhotoDrawnWithoutSmoothing_KeepsItsDetail(int size, bool interpolate) {
+        const int side = 5000;
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
+        var drawing = new OfficeDrawing(size, size);
+        drawing.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, size, size)),
+            new OfficeDrawingImageOptions { Interpolate = interpolate });
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+            Background = OfficeColor.White, DiagnosticSink = diagnostics
+        });
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(size / 2, size / 2));
+        Assert.Empty(diagnostics);
     }
 
     [Fact]

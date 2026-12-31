@@ -142,8 +142,13 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
                 ReturnRegion(_written);
                 _written = null;
             }
-            while (_spare.Count > 0) ReturnRegion(_spare.Pop());
+            ReturnSpareRegions();
         }
+    }
+
+    // Apart from Finish: a loop in a finally block makes the JIT optimize the whole method on first use.
+    private void ReturnSpareRegions() {
+        while (_spare.Count > 0) ReturnRegion(_spare.Pop());
     }
 
     public void Dispose() {
@@ -160,7 +165,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             ReturnRegion(_current);
             _current = null;
         }
-        while (_spare.Count > 0) ReturnRegion(_spare.Pop());
+        ReturnSpareRegions();
     }
 
     private void Submit(Region region) {
@@ -801,6 +806,9 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
         private readonly uint[] _header = new uint[LiteralSymbols + DistanceSymbols + LengthCodeSymbols + 3];
         private readonly ulong[] _order = new ulong[LiteralSymbols];
         private readonly int[] _nodes = new int[LiteralSymbols * 2];
+        // Fields rather than stack buffers: with those the JIT would optimize the whole method on first use.
+        private readonly int[] _parents = new int[LiteralSymbols];
+        private readonly int[] _lengthCounts = new int[MaximumCodeBits + 1];
         private readonly CodeTable _table = new();
         private int _headerCount;
         private int _used;
@@ -935,7 +943,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             // each entry first holds a joined node's weight and then the parent's index.
             int[] nodes = _nodes;
             int leaf = 0, joined = used, root = 2 * used - 2;
-            Span<int> parents = stackalloc int[used];
+            int[] parents = _parents;
             for (int node = used; node <= root; node++) {
                 int weight = 0;
                 for (int side = 0; side < 2; side++) {
@@ -951,8 +959,8 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             }
 
             // Parents have higher indexes, so one pass down from the root turns parents into depths.
-            Span<int> lengths = stackalloc int[MaximumCodeBits + 1];
-            lengths.Clear();
+            int[] lengths = _lengthCounts;
+            Array.Clear(lengths, 0, lengths.Length);
             nodes[root] = 0;
             for (int node = root - 1; node >= used; node--) nodes[node] = nodes[nodes[node]] + 1;
             for (int symbol = 0; symbol < used; symbol++) lengths[Math.Min(nodes[parents[symbol]] + 1, limit)]++;

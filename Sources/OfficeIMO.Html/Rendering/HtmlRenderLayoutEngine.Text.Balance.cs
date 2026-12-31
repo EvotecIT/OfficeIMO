@@ -33,7 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     // The balanced line length for runs that LayoutInlineRuns would balance, when it is narrower than width.
     private bool TryResolveBalancedLineWidth(IReadOnlyList<HtmlInlineRun> runs, double width, HtmlRenderBoxStyle paragraphStyle,
-        AngleSharp.Dom.IElement? formattingContainer, IReadOnlyList<HtmlFloatExclusion>? inheritedFloats,
+        AngleSharp.Dom.IElement? formattingContainer, HtmlFloatExclusionHistory? inheritedFloats,
         InlineFloatContext? floatContext, out double balanced, out int lineCount) {
         balanced = width;
         lineCount = 0;

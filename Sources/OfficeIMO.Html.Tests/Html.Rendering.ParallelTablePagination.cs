@@ -24,16 +24,8 @@ public sealed partial class HtmlRenderingTests {
             foreach (int row in Enumerable.Range(0, name == "Left" ? 18 : 27))
                 Assert.Single(text, item => item == name + row.ToString("D2"));
         }
-        if (scope == "item") {
-            Assert.Single(text, item => item == "LeftHeader");
-            Assert.Single(text, item => item == "LeftFooter");
-            Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed
-                && diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true);
-            Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        } else {
-            Assert.True(text.Count(item => item == "LeftHeader") > 1);
-            Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true);
-        }
+        Assert.True(text.Count(item => item == "LeftHeader") > 1);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true);
         foreach (HtmlRenderPage page in rendered.Pages.Where(page => EnumerateRenderVisuals(page.Scene)
             .OfType<HtmlRenderText>().Any(item => item.Text == "LeftHeader"))) {
             Assert.Contains(EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderEffectGroup>(), effect => effect.Opacity == .5D

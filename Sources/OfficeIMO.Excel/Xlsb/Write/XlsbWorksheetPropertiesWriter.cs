@@ -135,7 +135,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 index = (byte)indexed;
             }
 
-            output.WriteByte((byte)((type << 1) | (type == 2 ? 0x01 : 0)));
+            if (type is 1 or 3) (red, green, blue, alpha) = XlsbStylesheetPartWriter.ResolveRgb(color, index);
+            output.WriteByte((byte)((type << 1) | (type == 0 ? 0 : 0x01)));
             output.WriteByte(index);
             XlsbPayloadWriter.WriteUInt16(output, unchecked((ushort)ToTint(color.Attribute("tint") is string tint ? System.Xml.XmlConvert.ToDouble(tint) : 0D, sheetName)));
             output.WriteByte(red);

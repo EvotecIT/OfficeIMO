@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5237,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving a workbook with shared formulas as XLS is faster and allocates less, most of all for groups of up to 255 cells. Saved files stay the same."
+}

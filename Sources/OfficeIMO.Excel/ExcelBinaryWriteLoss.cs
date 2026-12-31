@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+
 namespace OfficeIMO.Excel {
     /// <summary>
     /// The loss of one native binary save (.xls or .xlsb), active on the writing thread until disposed. Every site that meets
@@ -33,6 +36,34 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The save collecting loss on this thread, or null when the writer only probes what it can encode.</summary>
         internal static ExcelBinaryWriteLoss? Current => _current;
+
+        /// <summary>
+        /// The RGB value of a color in the workbook being saved, with its tint. Outside a save, theme colors are those of Office.
+        /// </summary>
+        internal static string? ResolveColor(OfficeXmlNode color) => _markupColorScheme is { } scheme
+            ? Utilities.ExcelThemeColorResolver.Resolve(color, () => scheme, default)
+            : _current is { } save ? Utilities.ExcelThemeColorResolver.Resolve(color, save.ColorScheme, save.Palette())
+            : Utilities.ExcelThemeColorResolver.Resolve(color, static () => default, default);
+
+        /// <summary>Runs <paramref name="write"/> for a generated stylesheet that belongs to no open workbook, with the colors of a theme or those of Office.</summary>
+        internal static T WithTheme<T>(string? themeXml, Func<T> write) {
+            OfficeXmlNode? outer = _markupColorScheme;
+            _markupColorScheme = default(OfficeXmlNode);
+            if (themeXml != null) {
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(themeXml);
+                OfficeXmlTree theme = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
+                _markupColorScheme = Utilities.ExcelThemeColorResolver.FindColorScheme(new OfficeXmlNode(theme, theme.Root));
+            }
+            try { return write(); } finally { _markupColorScheme = outer; }
+        }
+
+        [ThreadStatic] private static OfficeXmlNode? _markupColorScheme;
+        private OfficeXmlNode? _colorScheme, _palette;
+
+        private OfficeXmlNode ColorScheme() => _colorScheme ??= Utilities.ExcelThemeColorResolver.FindColorScheme(ExcelPartRef.Workbook(_document).Theme.Root);
+
+        private OfficeXmlNode Palette() => _palette ??= ExcelStylesheet.StyleCollection(
+            ExcelStylesheet.StyleCollection(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_document)), "colors"), "indexedColors");
 
         internal static ExcelBinaryWriteLoss BeginXls(ExcelDocument document, ExcelSaveOptions? options) =>
             new ExcelBinaryWriteLoss(document ?? throw new ArgumentNullException(nameof(document)), options, XlsFormat, ".xls");

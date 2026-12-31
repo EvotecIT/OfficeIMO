@@ -27,7 +27,7 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF; the 
 - Two series are drawn over each other, each with a running sum of its own.
 - Text and lines that the chart leaves out come from its chart style part.
 
-Not drawn as in the export: PowerPoint tilts long category names.
+Long category names follow the [rules measured for all Office 2016 charts](../Office2016/PROVENANCE.md#long-and-nested-names).
 
 The export used Polish regional settings, so its numbers have decimal commas. PowerPoint does not open such a chart without
 its workbook, style and colour parts. Excel stores the cells behind hidden names (`_xlchart.v1.N`) and no copy of the values;

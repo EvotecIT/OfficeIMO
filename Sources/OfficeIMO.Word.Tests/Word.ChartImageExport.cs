@@ -34,6 +34,8 @@ public sealed class WordChartImageExportTests {
                 Format = OfficeImageExportFormat.Svg, Width = 384, Height = 240
             });
             Assert.Equal((384, 240), (svg.Width, svg.Height));
+            // Laid out in points, so the text has the size it has on the page.
+            Assert.Contains("viewBox=\"0 0 288 180\"", Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
             Assert.Contains("#4472C4", Encoding.UTF8.GetString(svg.Bytes), StringComparison.OrdinalIgnoreCase);
         } finally {
             File.Delete(path);

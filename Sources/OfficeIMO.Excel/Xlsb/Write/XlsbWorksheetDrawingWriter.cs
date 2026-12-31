@@ -48,15 +48,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (context.Parts == null) {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add a drawing to worksheet '{context.Sheet.Name}'; save as .xlsx to keep its images and charts.");
             }
-            string drawingPartName = CreateCopier(context.Parts, $" on worksheet '{context.Sheet.Name}'").Copy(part);
+            string drawingPartName = CreateCopier(context.Parts, $" on worksheet '{context.Sheet.Name}'", context.FilterControls?.FilterDrawing(part)).Copy(part);
             // Keep the relationship id of the editable model so the adopted package and the model still agree.
             string relationshipId = context.Parts.AddRelationship(DrawingRelationshipType, drawingPartName, worksheet.GetIdOfPart(part));
             records.Drawings.Add(Create(relationshipId));
         }
 
         /// <summary>Copies a drawing with everything it shows into <paramref name="parts"/>.</summary>
-        internal static XlsbPartGraphCopier CreateCopier(XlsbWorksheetPackageParts parts, string location) =>
-            new XlsbPartGraphCopier(parts, InternalRelationshipTypes, ExternalRelationshipTypes, "drawing", location);
+        internal static XlsbPartGraphCopier CreateCopier(XlsbWorksheetPackageParts parts, string location, byte[]? content = null) =>
+            new XlsbPartGraphCopier(parts, InternalRelationshipTypes, ExternalRelationshipTypes, "drawing", location) { RootContent = content };
 
         /// <summary>Finds the worksheet drawing part and rejects a drawing reference whose target is unsupported.</summary>
         private static ExcelPartRef Resolve(ExcelSheet sheet, ExcelPartRef worksheet) {
@@ -78,11 +78,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Whether a loaded worksheet still links the drawing it came with and nothing in that drawing's graph changed.</summary>
-        internal static bool IsUnchanged(ExcelSheet sheet, Model.XlsbSheet source, Model.XlsbWorkbook workbook, XlsbProjectionPreservationGuard guard) {
+        internal static bool IsUnchanged(ExcelSheet sheet, Model.XlsbSheet source, Model.XlsbWorkbook workbook, XlsbProjectionPreservationGuard guard, XlsbFilterControlTable filterControls) {
             ExcelPartRef part = Resolve(sheet, ExcelPartRef.Worksheet(sheet));
             if (part.IsNone || source.DrawingPartName == null) return part.IsNone && source.DrawingPartName == null;
             return workbook.ProjectionPartUris.TryGetValue(source.DrawingPartName, out string? projected)
-                && string.Equals(projected, part.Name, StringComparison.Ordinal) && guard.MatchesCapturedGraph(part);
+                && string.Equals(projected, part.Name, StringComparison.Ordinal) && guard.MatchesCapturedGraph(part)
+                && (filterControls.KeepsSource || filterControls.FilterDrawing(part) == null);
         }
 
         internal static XlsbGeneratedRecord Create(string relationshipId) {

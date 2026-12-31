@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5240,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel no longer prints gridlines that are switched off in XLSB workbooks saved with print options, such as centering or headings. This also affected XLSB workbooks that were loaded and saved again."
+}

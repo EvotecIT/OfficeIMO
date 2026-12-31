@@ -6,15 +6,35 @@ namespace OfficeIMO;
 
 public sealed partial class OfficeTheme {
     /// <summary>Gets a clean sans-serif theme with a cobalt accent and airy, tinted-header tables (the default).</summary>
-    public static OfficeTheme Modern { get; } = CreateModern();
+    public static OfficeTheme Modern => ModernTheme.Instance;
     /// <summary>Gets a traditional serif document theme with navy headings and an ochre title rule.</summary>
-    public static OfficeTheme Classic { get; } = CreateClassic();
+    public static OfficeTheme Classic => ClassicTheme.Instance;
     /// <summary>Gets a restrained theme without fills whose fonts have metric-compatible open substitutes, so layout matches across office suites.</summary>
-    public static OfficeTheme Minimal { get; } = CreateMinimal();
+    public static OfficeTheme Minimal => MinimalTheme.Instance;
     /// <summary>Gets a formal theme with regular-weight serif headings, a gold rule and generous margins.</summary>
-    public static OfficeTheme Boardroom { get; } = CreateBoardroom();
+    public static OfficeTheme Boardroom => BoardroomTheme.Instance;
     /// <summary>Gets a screen theme with light text on a dark background; Word and Excel keep a light page.</summary>
-    public static OfficeTheme Dark { get; } = CreateDark();
+    public static OfficeTheme Dark => DarkTheme.Instance;
+
+    private static class ModernTheme {
+        internal static readonly OfficeTheme Instance = CreateModern();
+    }
+
+    private static class ClassicTheme {
+        internal static readonly OfficeTheme Instance = CreateClassic();
+    }
+
+    private static class MinimalTheme {
+        internal static readonly OfficeTheme Instance = CreateMinimal();
+    }
+
+    private static class BoardroomTheme {
+        internal static readonly OfficeTheme Instance = CreateBoardroom();
+    }
+
+    private static class DarkTheme {
+        internal static readonly OfficeTheme Instance = CreateDark();
+    }
 
     private static OfficeTheme CreateModern() {
         var palette = new OfficeThemePalette(C("FFFFFF"), C("1B2433"), C("5B6575"), C("3F64D7"), C("DC7536"), C("058E80"), C("A52758"), C("3F2F6B"), C("255319"), C("08684A"), C("865500"), C("BF3B2C"));

@@ -793,8 +793,20 @@ advances to raster outline rendering. SVG retains one searchable logical string 
 browser-native shaping with vertical writing attributes. PDF uses positioned embedded glyphs when
 the provider supplies complete vertical advances and logical coverage and the writer can align the
 glyph ink within its text box. Otherwise it retains searchable stacked text, reports a typed
-approximation, and strict conversion profiles reject that approximation. The dependency-free
-managed provider likewise reports when it cannot supply true vertical shaping.
+approximation, and strict conversion profiles reject that approximation.
+
+Without vertical glyph positions of a provider, raster output lays the column out as browsers do for
+the SVG: Latin letters and digits lie on their side and keep their own widths, and East Asian
+characters stand upright and take one em each. Punctuation, brackets and small kana need forms that
+only a provider selects, so text with them reports a shaping approximation.
+
+SVG and raster output take line breaks, line heights and baselines from one layout in document units,
+so text drawn with the same registered fonts stands in the same place in an SVG and in an image of
+any `Scale`. Text without wrapping, padding or vertical alignment starts one font size above its first
+baseline and breaks only at its own line breaks, also when it is rotated, mirrored or underlined.
+A single line that is wider than its frame is shortened with an ellipsis in both, and the SVG keeps
+the whole text in `aria-label`. Text with line breaks of its own stays whole, and so does text with
+`OfficeTextOverflowBehavior.Clip`: add it inside a clipped drawing to hide what lies outside the frame.
 
 EM QUAD (`U+2001`) and EM SPACE (`U+2003`) retain their font's mapped
 advances. When these scalars are missing, `OfficeFontFaceCollection` tries eligible
@@ -1031,6 +1043,8 @@ Effort applies when `OfficePngEncodeOptions.Compression` is `Optimal`. Explicit 
 The shared `OfficeRasterImage` model is eight-bit, so PNG output from it carries eight-bit samples; sixteen-bit PNG writing is not part of the public API. When the loaded file had more bits per channel, the report of `Save` has a `content-approximated` warning that names its depth, also after resizing or other edits. Black and white PBM output has no such warning. Drawing and image export convert an embedded matrix or gray color profile of a deep PNG or TIFF from its full samples and round once. Pictures whose full samples don't fit within the decoder's memory limit, and table-based (LUT) profiles, are converted from eight-bit samples.
 
 TIFF output supports uncompressed, LZW, PackBits, and Deflate RGBA strips; LZW and Deflate use horizontal prediction by default. `OfficeTiffCompression.CcittGroup4` writes one-bit T.6 strips from opaque exact black/white pixels and rejects other input. It applies to single images, streams, and multi-page files from `pages.ToBytes(OfficeImageExportFormat.Tiff, options)` or `pages.Save("pages.tif", options)` on an `OfficeRasterFrames`. Set `OfficeRasterEncodingOptions.Metadata` to attach ICC data through the shared metadata owner.
+
+A single TIFF picture can have up to 50 million pixels with any of these compressions except Group 4. LZW and Deflate split large pictures into strips. PackBits, the default, barely shrinks photos, so unless you set `Compression`, a picture that would need more than 128 MiB is written with Deflate. `MaxEncodedBytes` normally stops output at 128 MiB; unless you set it, a TIFF picture may use one and a half times the size of its pixels when that is more. Loading an image accepts files of up to 128 MiB, so use LZW or Deflate for large pictures that OfficeIMO reads again.
 
 JPEG defaults to quality 85, 4:4:4 chroma, sequential scans, and optimized Huffman tables. Huffman optimization changes entropy coding without changing decoded pixels, but retains coefficients while measuring symbol frequencies. Set `OptimizeHuffman = false` for standard tables and lower coefficient memory, `Progressive = true` for progressive scans, or `Subsampling = OfficeJpegSubsampling.Y420` for smaller output with reduced chroma resolution. JFIF carries `DpiX`/`DpiY`; ICC data from `OfficeRasterEncodingOptions.Metadata` is written as APP2 segments.
 
@@ -1291,7 +1305,7 @@ Format image operations share the same export options. Set `MaxOutputWidth` and 
 
 ### Managed multilingual shaping
 
-For raster complex text, set `TextShapingProvider` and optionally `TextShapingLanguage` on the shared image-export options. `OfficeManagedTextShapingProvider.Instance` uses the font programs in Core without another runtime dependency. Its horizontal static TrueType and OpenType/CFF profile covers font-selected Arabic joining forms, required lam-alef ligatures, contextual substitutions and mark attachment, together with Hebrew and Latin combining marks. The font's script and language features select the actual glyphs; family names alone do not establish shaping support.
+Raster output shapes complex text with `OfficeManagedTextShapingProvider.Instance`, which uses the font programs in Core without another runtime dependency. Set `TextShapingProvider` on the shared image-export options to use another shaper, and optionally `TextShapingLanguage`. Its horizontal static TrueType and OpenType/CFF profile covers font-selected Arabic joining forms, required lam-alef ligatures, contextual substitutions and mark attachment, together with Hebrew and Latin combining marks. The font's script and language features select the actual glyphs; family names alone do not establish shaping support.
 
 The shared owner applies every GSUB and GPOS lookup flag, including GDEF mark-attachment classes and mark filtering sets, and reads contextual and chained-contextual rules in all three formats. It positions mark-to-base, mark-to-ligature (per ligature component) and mark-to-mark attachments, cursive attachment with its right-to-left flag, and supported pair adjustments. Joining controls affect Arabic context; CGJ retains its mark-ordering boundary. Retained nonpainting controls have zero advance and use a verified blank glyph. Font-directed canonical composition and Arabic mark ordering preserve the complete original Unicode source. A base and its marks compose only as far as the font covers the composite, so a font without `Ǻ` shapes `A` + ring + acute as `Å` with an attached acute. Composition follows the native shaping profile and can cross a lower-class intervening mark, so this is not a claim of complete UAX #53 conformance.
 

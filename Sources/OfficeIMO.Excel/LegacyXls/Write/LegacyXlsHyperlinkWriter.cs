@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                     string target = relationship.OriginalString;
                     if (IsSupportedAbsoluteExternalUri(target)) {
-                        if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildExternalUrlPayload(firstRow, firstColumn, lastRow, lastColumn, target, displayName, location), tooltip, out reason)) {
+                        if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildPayload(firstRow, firstColumn, lastRow, lastColumn, UrlMonikerClsid, target, displayName, location), tooltip, out reason)) {
                             return false;
                         }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
 
                     if (IsSupportedRelativeFileTarget(target)) {
-                        if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildFileMonikerPayload(firstRow, firstColumn, lastRow, lastColumn, target, displayName, location), tooltip, out reason)) {
+                        if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildPayload(firstRow, firstColumn, lastRow, lastColumn, FileMonikerClsid, target, displayName, location), tooltip, out reason)) {
                             return false;
                         }
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 if (!string.IsNullOrWhiteSpace(location)) {
-                    if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildInternalLocationPayload(firstRow, firstColumn, lastRow, lastColumn, NormalizeInternalLocation(location!), displayName), tooltip, out reason)) {
+                    if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildPayload(firstRow, firstColumn, lastRow, lastColumn, null, null, displayName, location), tooltip, out reason)) {
                         return false;
                     }
 
@@ -222,108 +222,61 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static byte[] BuildExternalUrlPayload(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
-            string target,
-            string? displayName,
-            string? location) {
+        /// <summary>The hyperlink object of a drawing with this relationship target, or null when the format can't hold the target.</summary>
+        internal static byte[]? TryBuildDrawingLink(string target) {
+            int fragment = target.IndexOf('#');
+            string? location = fragment >= 0 && fragment < target.Length - 1 ? target.Substring(fragment + 1) : null;
+            if (fragment >= 0) target = target.Substring(0, fragment);
             using var stream = new MemoryStream();
-            WriteRange(stream, firstRow, firstColumn, lastRow, lastColumn);
-            WriteUInt32(stream, StreamVersion);
-            uint flags = HasMoniker | IsAbsolute;
-            if (!string.IsNullOrEmpty(displayName)) {
-                flags |= HasDisplayName;
+            if (target.Length == 0) {
+                if (string.IsNullOrWhiteSpace(location)) return null;
+                // Drawing relationships may hold spaces of sheet and file names as %20, and this object holds the plain text.
+                WriteHyperlinkObject(stream, null, null, 0U, null, Uri.UnescapeDataString(location!));
+            } else if (IsSupportedAbsoluteExternalUri(target)) {
+                WriteHyperlinkObject(stream, UrlMonikerClsid, target, IsAbsolute, null, location);
+            } else if (Uri.UnescapeDataString(target) is var path && IsSupportedRelativeFileTarget(path)) {
+                WriteHyperlinkObject(stream, FileMonikerClsid, path, 0U, null, location == null ? null : Uri.UnescapeDataString(location));
+            } else {
+                return null;
             }
-
-            if (!string.IsNullOrWhiteSpace(location)) {
-                flags |= HasLocation;
-            }
-
-            WriteUInt32(stream, flags);
-            if (!string.IsNullOrEmpty(displayName)) {
-                WriteHyperlinkString(stream, displayName!);
-            }
-
-            stream.Write(UrlMonikerClsid, 0, UrlMonikerClsid.Length);
-            byte[] targetBytes = Encoding.Unicode.GetBytes(target + '\0');
-            WriteUInt32(stream, checked((uint)targetBytes.Length));
-            stream.Write(targetBytes, 0, targetBytes.Length);
-
-            if (!string.IsNullOrWhiteSpace(location)) {
-                WriteHyperlinkString(stream, NormalizeInternalLocation(location!));
-            }
-
             return stream.ToArray();
         }
 
-        private static byte[] BuildInternalLocationPayload(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
-            string location,
-            string? displayName) {
+        private static byte[] BuildPayload(int firstRow, int firstColumn, int lastRow, int lastColumn, byte[]? moniker, string? target, string? displayName, string? location) {
             using var stream = new MemoryStream();
             WriteRange(stream, firstRow, firstColumn, lastRow, lastColumn);
-            WriteUInt32(stream, StreamVersion);
-            uint flags = HasLocation;
-            if (!string.IsNullOrEmpty(displayName)) {
-                flags |= HasDisplayName;
-            }
-
-            WriteUInt32(stream, flags);
-            if (!string.IsNullOrEmpty(displayName)) {
-                WriteHyperlinkString(stream, displayName!);
-            }
-
-            WriteHyperlinkString(stream, location);
+            WriteHyperlinkObject(stream, moniker, target, target == null ? 0U : IsAbsolute, displayName, location == null ? null : NormalizeInternalLocation(location));
             return stream.ToArray();
         }
 
-        private static byte[] BuildFileMonikerPayload(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
-            string target,
-            string? displayName,
-            string? location) {
-            using var stream = new MemoryStream();
-            WriteRange(stream, firstRow, firstColumn, lastRow, lastColumn);
+        /// <summary>Writes the object that cells and drawings share: an address or a file, and a place in it or in this workbook.</summary>
+        private static void WriteHyperlinkObject(Stream stream, byte[]? moniker, string? target, uint flags, string? displayName, string? location) {
+            stream.Write(HLinkClsid, 0, HLinkClsid.Length);
             WriteUInt32(stream, StreamVersion);
-            uint flags = HasMoniker | IsAbsolute;
-            if (!string.IsNullOrEmpty(displayName)) {
-                flags |= HasDisplayName;
-            }
-
-            if (!string.IsNullOrWhiteSpace(location)) {
-                flags |= HasLocation;
-            }
-
+            if (moniker != null) flags |= HasMoniker;
+            if (!string.IsNullOrEmpty(displayName)) flags |= HasDisplayName;
+            if (!string.IsNullOrWhiteSpace(location)) flags |= HasLocation;
             WriteUInt32(stream, flags);
-            if (!string.IsNullOrEmpty(displayName)) {
-                WriteHyperlinkString(stream, displayName!);
+            if (!string.IsNullOrEmpty(displayName)) WriteHyperlinkString(stream, displayName!);
+            if (moniker != null) {
+                stream.Write(moniker, 0, moniker.Length);
+                if (moniker == UrlMonikerClsid) {
+                    byte[] targetBytes = Encoding.Unicode.GetBytes(target + '\0');
+                    WriteUInt32(stream, checked((uint)targetBytes.Length));
+                    stream.Write(targetBytes, 0, targetBytes.Length);
+                } else {
+                    WriteUInt16(stream, 0);
+                    byte[] pathBytes = Encoding.ASCII.GetBytes(target + '\0');
+                    WriteUInt32(stream, checked((uint)pathBytes.Length));
+                    stream.Write(pathBytes, 0, pathBytes.Length);
+                    WriteUInt16(stream, 0xffff);
+                    WriteUInt16(stream, 0xdead);
+                    stream.Write(new byte[16], 0, 16);
+                    WriteUInt32(stream, 0);
+                    WriteUnicodeFileMonikerPath(stream, target!);
+                }
             }
-
-            stream.Write(FileMonikerClsid, 0, FileMonikerClsid.Length);
-            WriteUInt16(stream, 0);
-            byte[] pathBytes = Encoding.ASCII.GetBytes(target + '\0');
-            WriteUInt32(stream, checked((uint)pathBytes.Length));
-            stream.Write(pathBytes, 0, pathBytes.Length);
-            WriteUInt16(stream, 0xffff);
-            WriteUInt16(stream, 0xdead);
-            stream.Write(new byte[16], 0, 16);
-            WriteUInt32(stream, 0);
-            WriteUnicodeFileMonikerPath(stream, target);
-
-            if (!string.IsNullOrWhiteSpace(location)) {
-                WriteHyperlinkString(stream, NormalizeInternalLocation(location!));
-            }
-
-            return stream.ToArray();
+            if (!string.IsNullOrWhiteSpace(location)) WriteHyperlinkString(stream, location!);
         }
 
         private static byte[] BuildTooltipPayload(
@@ -371,7 +324,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, checked((ushort)(lastRow - 1)));
             WriteUInt16(stream, checked((ushort)(firstColumn - 1)));
             WriteUInt16(stream, checked((ushort)(lastColumn - 1)));
-            stream.Write(HLinkClsid, 0, HLinkClsid.Length);
         }
 
         private static bool TryParseBiff8Reference(string? reference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {

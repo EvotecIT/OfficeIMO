@@ -439,13 +439,13 @@ namespace OfficeIMO.Excel {
 
         internal string GetCellText(ExcelWorksheetScan.CellValueView cell, SharedStringCache? sharedStrings = null) {
             if (cell.Cell != null) return GetCellText(cell.Cell, sharedStrings);
-            string? value = cell.ValueText;
+            string? value = cell.Compact.Value;
             if (cell.ValueType == ExcelCellValueType.SharedString) {
                 return TryParseCellTextSharedStringIndex(value, out int index)
                     ? (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(index) ?? string.Empty
                     : string.Empty;
             }
-            return cell.ValueType == ExcelCellValueType.String
+            return cell.Compact.IsEscapedText
                 ? Utilities.ExcelSanitizer.DecodeXString(value ?? string.Empty) : value ?? string.Empty;
         }
 

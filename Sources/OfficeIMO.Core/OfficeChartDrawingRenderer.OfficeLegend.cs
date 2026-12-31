@@ -5,6 +5,7 @@ public static partial class OfficeChartDrawingRenderer {
     private const double SeriesKeySize = 0.549D;
     private const double LineKeyWidth = 1.92D;
     private const double LegendLineHeight = 1.21D;
+    private const double LegendEntryGap = 0.9D;
 
     private static OfficeChartLayout WithOfficeLegendSpacing(OfficeChartLayout layout, OfficeChartStyle style, double chartHeight) {
         if (layout.PlotDetails is not { OfficeAxisSteps: true } details) return layout;

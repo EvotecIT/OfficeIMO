@@ -30,6 +30,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Whether BrtLegacyDrawing names a drawing that belongs to no notes, such as one with form controls.</summary>
         internal bool HasOtherLegacyDrawing { get; set; }
 
+        /// <summary>The relationship of the drawing that belongs to no notes, or null when it can't be found.</summary>
+        internal string? OtherLegacyDrawingId { get; set; }
+
         /// <summary>The worksheet's legacy comments, or null when it has no Comments part.</summary>
         internal XlsbComments? Comments { get; set; }
 
@@ -91,6 +94,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal XlsbWorksheetProtection? Protection { get; set; }
 
+        /// <summary>The settings and the salted password hash of the record in front of the protection, when the sheet has one.</summary>
+        internal (byte[] Settings, Biff12.XlsbPasswordHash Password)? StrongProtection { get; set; }
+
+        /// <summary>Whether the protection has a salted password hash that could not be read or doesn't belong to it.</summary>
+        internal bool HasUnreadableProtection => StrongProtection is { } strong && (strong.Settings.Length == 0 || strong.Password != Protection?.Password);
+
         internal XlsbAutoFilter? AutoFilter { get; set; }
 
         internal XlsbPrintOptions? PrintOptions { get; set; }
@@ -123,6 +132,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>The pivot tables that could be decoded.</summary>
         internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
+
+        /// <summary>The relationships of the worksheet's slicers and timelines.</summary>
+        internal List<(Biff12.XlsbFilterControlKind Kind, string RelationshipId)> FilterControlIds { get; } = new();
+
+        /// <summary>The slicers and timelines of the worksheet, when those of the workbook could be decoded.</summary>
+        internal List<XlsbFilterControlPart> FilterControls { get; } = new();
 
         internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 

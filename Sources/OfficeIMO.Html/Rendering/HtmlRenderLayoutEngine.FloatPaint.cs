@@ -185,7 +185,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (ReferenceEquals(groupPaint, group.Visuals)) return group;
             changed = true;
             return new HtmlRenderTrailingGroup(group.StartsAt, group.ContentEndsAt,
-                group.SourceEndsAt, group.Height, groupPaint);
+                group.SourceEndsAt, group.Height, groupPaint, group.Tail);
         }).ToArray();
         return changed ? block.WithVisuals(ordered, continuationGroups: continuations, trailingGroups: trailing) : block;
     }

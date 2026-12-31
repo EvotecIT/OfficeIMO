@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Write;
 
@@ -8,6 +9,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal const string ElementName = "workbookPr";
         private const uint NoSavedLinkValues = 1U << 7;
         private const uint Date1904 = 1U;
+        private const int MaximumCodeNameLength = 31;
 
         // Attribute, its flag, whether the set flag means false, and the value an absent attribute has.
         private static readonly (string Name, uint Flag, bool Inverted, bool Default)[] Switches = {
@@ -38,7 +40,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (XlsbEditorMarkup.IsIgnorable(attribute)) continue;
                 string name = attribute.LocalName;
                 bool supported = attribute.NamespaceUri.Length == 0 && name switch {
-                    "date1904" or "codeName" or "defaultThemeVersion" or "showInkAnnotation" or "autoCompressPictures" => true,
+                    "codeName" => attribute.Value.Length <= MaximumCodeNameLength,
+                    "date1904" or "defaultThemeVersion" or "showInkAnnotation" or "autoCompressPictures" => true,
                     "updateLinks" => Array.IndexOf(LinkUpdates, attribute.Value) >= 0,
                     "showObjects" => Array.IndexOf(Objects, attribute.Value) >= 0,
                     // Only ISO strict workbooks turn 1900 date compatibility off; the record has no field for it.
@@ -66,6 +69,40 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbPayloadWriter.WriteUInt32(payload, XlsbWorkbookMarkup.ReadUInt32(properties, "defaultThemeVersion") ?? 0U);
             XlsbPayloadWriter.WriteWideString(payload, properties.Attribute("codeName") ?? string.Empty);
             return payload.ToArray();
+        }
+
+        /// <summary>
+        /// Changes the settings that differ from the loaded ones in a loaded record. The date system and the theme version are
+        /// always set: the cell serials already follow the former.
+        /// </summary>
+        /// <param name="original">The payload of the loaded record.</param>
+        /// <param name="properties">The workbook properties of the document being saved.</param>
+        /// <param name="source">The workbook as it was loaded.</param>
+        /// <param name="uses1904DateSystem">Whether dates count from 1904.</param>
+        /// <param name="codeName">The new code name, or null to keep the loaded one.</param>
+        internal static byte[] Rewrite(byte[] original, OfficeXmlNode properties, XlsbWorkbook source, bool uses1904DateSystem, string? codeName) {
+            uint loaded = XlsbFormulaTokenScanner.ReadUInt32(original, 0), flags = loaded & ~Date1904 | (uses1904DateSystem ? Date1904 : 0U);
+            foreach (var item in Switches) {
+                bool value = ReadSwitch(properties, item.Name) ?? item.Default;
+                if (value != ((loaded & item.Flag) != 0 != item.Inverted)) flags ^= item.Flag;
+            }
+            foreach (var item in WriteOnlySwitches) {
+                if (ReadSwitch(properties, item.Name) is bool value) flags = value ? flags | item.Flag : flags & ~item.Flag;
+            }
+            SetChoice(8, LinkUpdates, properties.Attribute("updateLinks"));
+            SetChoice(13, Objects, properties.Attribute("showObjects"));
+            using var payload = new MemoryStream(original.Length);
+            XlsbPayloadWriter.WriteUInt32(payload, flags);
+            XlsbPayloadWriter.WriteUInt32(payload, XlsbWorkbookMarkup.ReadUInt32(properties, "defaultThemeVersion") ?? 0U);
+            if (codeName != null) XlsbPayloadWriter.WriteWideString(payload, codeName);
+            else payload.Write(original, 8, original.Length - 8);
+            return payload.ToArray();
+
+            void SetChoice(int shift, string[] names, string? name) {
+                uint value = (uint)Math.Max(0, Array.IndexOf(names, name)), before = loaded >> shift & 3U;
+                // A number without a name isn't shown, so an absent setting leaves it alone.
+                if (value != (before < names.Length ? before : 0U)) flags = flags & ~(3U << shift) | value << shift;
+            }
         }
 
         /// <summary>Writes the settings the workbook states; a workbook with only default settings gets no element.</summary>

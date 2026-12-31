@@ -165,10 +165,10 @@ internal sealed partial class OfficeRasterCanvas {
         double rotationRadians = OfficeGeometry.DegreesToRadians(rotationDegrees);
         if (font != null) {
             double outlineTop = ResolveRasterTextLineOutlineTop(font, fontHeight, top);
-            double bottom = top + fontHeight;
+            double baseline = top + fontHeight * .84D;
             IReadOnlyList<List<OfficePoint>> contours = TransformTextContours(
                 GetResolvedTextContours(value, font, x, outlineTop, fontHeight, features),
-                bottom,
+                baseline,
                 simulateItalic,
                 rotationRadians,
                 rotationCenterX,
@@ -178,7 +178,7 @@ internal sealed partial class OfficeRasterCanvas {
             if (simulateBold) {
                 var shifted = TransformTextContours(
                     GetResolvedTextContours(value, font, x + fontHeight / 24D, outlineTop, fontHeight, features),
-                    bottom,
+                    baseline,
                     simulateItalic,
                     rotationRadians,
                     rotationCenterX,
@@ -259,13 +259,13 @@ internal sealed partial class OfficeRasterCanvas {
             double outlineTop = ResolveRasterTextLineOutlineTop(font, fontHeight, top);
             IReadOnlyList<List<OfficePoint>> contours = TransformTextContours(
                 GetResolvedTextContours(value, font, x, outlineTop, fontHeight),
-                top + fontHeight,
+                top + fontHeight * .84D,
                 simulateItalic,
                 transform);
             if (simulateBold) {
                 var shifted = TransformTextContours(
                     GetResolvedTextContours(value, font, x + fontHeight / 24D, outlineTop, fontHeight),
-                    top + fontHeight,
+                    top + fontHeight * .84D,
                     simulateItalic,
                     transform);
                 FillTextContourUnion(contours, shifted, color);

@@ -455,9 +455,13 @@ internal static partial class PdfWriter {
         public double Y { get; set; }
         public PdfOutlineState OutlineState { get; set; }
         public int? DocumentOrder { get; set; }
+        /// <summary>The page mark this entry belongs to, or null when the flow placed it.</summary>
+        public int? PageMark { get; set; }
     }
 
     private sealed class PageNamedDestination {
+        /// <summary>The page mark this target belongs to, or null when the flow placed it.</summary>
+        public int? PageMark { get; set; }
         public PageStructElement? StructureElement { get; set; }
         public bool AttachToNextStructure { get; set; }
         public double X { get; set; }

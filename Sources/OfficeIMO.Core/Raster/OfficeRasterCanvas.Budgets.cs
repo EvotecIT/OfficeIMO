@@ -22,11 +22,6 @@ internal sealed partial class OfficeRasterCanvas {
         _transformedTextBudget.Pixels = consumed + pixels;
     }
 
-    internal void ReleaseTransformedTextIntermediatePixels(long pixels) {
-        _transformedTextBudget.Pixels -= pixels;
-        _transformedTextBudget.ReleaseIntermediateSurfacePixels(pixels);
-    }
-
     internal OfficeRasterTransformedTextBudget TransformedTextBudget => _transformedTextBudget;
 
     /// <summary>Decoded and prefiltered images shared by the renders of one drawing, when the caller keeps them.</summary>

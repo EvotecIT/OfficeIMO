@@ -60,8 +60,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Optional displayed caption. The source field is used when omitted.</summary>
         public string? Caption { get; set; }
 
-        /// <summary>Built-in timeline style.</summary>
-        public string Style { get; set; } = "TimelineStyleLight2";
+        /// <summary>Built-in timeline style, from <c>TimeSlicerStyleLight1</c> to <c>TimeSlicerStyleDark6</c>.</summary>
+        public string Style { get; set; } = "TimeSlicerStyleLight2";
 
         /// <summary>One-based anchor row.</summary>
         public int Row { get; set; } = 1;

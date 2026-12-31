@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write;
 
 internal static partial class LegacyXlsWriter {
     /// <summary>Encodes only the cached result while retaining the original formula tokens and native group definitions.</summary>
-    internal static IReadOnlyList<BiffRecord> EncodePreservedFormulaCache(OfficeXmlNode cell, SharedStringLookup sharedStrings, IReadOnlyList<BiffRecord> original,
+    internal static IReadOnlyList<BiffRecord> EncodePreservedFormulaCache(ExcelSavedCell cell, SharedStringLookup sharedStrings, IReadOnlyList<BiffRecord> original,
         ExcelDateSystem dateSystem, IReadOnlyDictionary<uint, uint?>? names) {
         byte[] payload = original[0].Payload;
         if (original[0].Type != 0x0006 || payload.Length < 22) throw new InvalidDataException("A retained formula cache has no complete Formula record.");
@@ -17,9 +17,9 @@ internal static partial class LegacyXlsWriter {
         if (names?.Any(item => item.Key != item.Value) == true) BiffFormulaTokenScanner.RewriteNames(tokens, 0, tokens.Length, names);
         ushort row = BiffRecordReader.ReadUInt16(payload, 0), column = BiffRecordReader.ReadUInt16(payload, 2), style = BiffRecordReader.ReadUInt16(payload, 4);
         var converted = ConvertCachedFormulaCell(null, cell, sharedStrings, row, column, style, dateSystem, tokens, extra, null, null,
-            ReadCellReference(cell) ?? string.Empty);
+            cell.Reference ?? string.Empty);
         using var output = new MemoryStream();
-        WriteCellRecords(output, 0, new[] { converted }, new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0));
+        WriteCellRecords(output, 0, new[] { converted }, 0, 1, new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0));
         var result = BiffRecordReader.ReadRecords(output.ToArray(), new()).ToList();
         result[0].Payload[14] = payload[14]; result[0].Payload[15] = payload[15];
         // The retained Array, Table and ShrFmla records come before the String record of a text result.
@@ -39,7 +39,7 @@ internal static partial class LegacyXlsWriter {
         /// </summary>
         private static LegacyXlsCell ConvertCachedFormulaCell(
             ExcelSheet? sheet,
-            OfficeXmlNode cell,
+            ExcelSavedCell cell,
             SharedStringLookup sharedStrings,
             ushort row,
             ushort column,
@@ -50,11 +50,10 @@ internal static partial class LegacyXlsWriter {
             byte[]? arrayFormulaPayload,
             byte[]? sharedFormulaPayload,
             string address) {
-            OfficeXmlNode valueNode = cell.Child(ViewNamespace, "v");
             string? dataType = ReadCellType(cell);
-            string rawValue = ReadCellScalarText(valueNode);
+            string rawValue = ReadCellValueText(cell);
             // A value element without text or a type is no result either.
-            if (cell.Child(ViewNamespace, "is").IsNone && (valueNode.IsNone || dataType is null or "n" && string.IsNullOrWhiteSpace(rawValue)))
+            if (!cell.HasInlineString && (!cell.HasValue || dataType is null or "n" && string.IsNullOrWhiteSpace(rawValue)))
                 return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             if (dataType == "b") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {

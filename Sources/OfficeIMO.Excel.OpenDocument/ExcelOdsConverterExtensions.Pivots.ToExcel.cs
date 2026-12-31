@@ -236,6 +236,7 @@ public static partial class ExcelOdsConverterExtensions {
         var captions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var groups = new Dictionary<string, List<(ExcelPivotGroupBy Level, OdsDataPilotFieldGroups Groups)>>(StringComparer.Ordinal);
         var plainFields = new HashSet<string>(StringComparer.Ordinal);
+        var leftOut = new List<OdsDataPilotCondition>(pivot.ReadLeftOutRecords() ?? Array.Empty<OdsDataPilotCondition>());
         foreach (OdsDataPilotField item in pivot.Fields) {
             if (item.Orientation == "hidden") continue;
             if (item.ReadSettings() is not OdsDataPilotFieldSettings settings) return PivotSettingsReason;
@@ -308,10 +309,19 @@ public static partial class ExcelOdsConverterExtensions {
             // A hidden item that the data no longer has hides nothing.
             List<(bool IsClear, string? Item)> found = settings.HiddenMembers.Select(findItem).ToList();
             if (found.Any(item => !item.IsClear)) return PivotAmbiguousItemReason;
+            if (leftOut.Count > 0 && settings.Groups == null) {
+                // A record filter that only repeats hidden items says nothing new.
+                int column = headers[name];
+                var repeated = new HashSet<double?>(settings.HiddenMembers.SelectMany(member =>
+                    values.GetConditions(column, values.FindMember(member) ?? member, isEqual: false) ?? Array.Empty<OdsDataPilotCondition>())
+                    .Where(condition => condition.Text == null).Select(condition => condition.Number));
+                leftOut.RemoveAll(condition => condition.Column == column && repeated.Contains(condition.Number));
+            }
             List<string> hidden = found.Select(item => item.Item).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             result.FieldOptions.Add(new ExcelPivotFieldOptions(name, hiddenItems: hidden, selectedItem: selected,
                 multipleItemSelectionAllowed: axis == pages && hidden.Count > 0 ? true : null));
         }
+        if (leftOut.Count > 0) return PivotSettingsReason;
         if (rows.Count + columns.Count == 0 || rows.Count + columns.Count > 16 || data.Count == 0 || plainFields.Overlaps(groups.Keys)
             || rows.Concat(columns).Concat(pages).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Count + columns.Count + pages.Count)
             return data.Count == 0 ? PivotNoValuesReason : PivotFieldReason;

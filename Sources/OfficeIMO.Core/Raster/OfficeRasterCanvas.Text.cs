@@ -100,29 +100,6 @@ internal sealed partial class OfficeRasterCanvas {
         string? fontFamily = null) =>
         DrawTextCore(text, x, y, width, height, color, fontSize, alignment, style, fontFamily, OfficeTextOverflowBehavior.Ellipsis, null);
 
-    internal void DrawBaselineText(
-        string? text,
-        double x,
-        double y,
-        double width,
-        double height,
-        OfficeColor color,
-        double fontSize,
-        OfficeAlignment alignment,
-        OfficeFontStyle style,
-        string? fontFamily) {
-        if (string.IsNullOrEmpty(text) || color.A == 0 || width <= 0D || height <= 0D) return;
-        // Drawing text already supplies its content rectangle. The canvas's standalone
-        // DrawText inset must not shrink that rectangle a second time.
-        double size = ResolveRasterTextSize(fontSize, height, positioned: false);
-        string value = FitRasterText(text!, size, Math.Max(1D, width), fontFamily, style,
-            featureSettings: null, textDirection: OfficeTextDirection.Auto);
-        DrawTextCore(
-            value, x, y, width, height, color, fontSize, alignment, style, fontFamily,
-            OfficeTextOverflowBehavior.Clip, textAdvanceWidth: null,
-            baselineFontSize: fontSize);
-    }
-
     internal void DrawPositionedText(
         string? text,
         double x,
@@ -235,13 +212,13 @@ internal sealed partial class OfficeRasterCanvas {
             if (TryGetResolvedColorTextContours(value, font, textX, top, size, featureSettings, fontPalette, color, out List<OfficeColorGlyphContours> colorLayers, textDirection)) {
                 foreach (OfficeColorGlyphContours layer in colorLayers) {
                     if (Math.Abs(horizontalScale - 1D) > 0.0001D) ScaleContoursX(layer.Contours, textX, horizontalScale);
-                    if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, top, size);
+                    if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, top + ResolveRasterBaseline(font, size));
                     PaintColorGlyphLayer(layer, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
                 }
             } else {
                 List<List<OfficePoint>> contours = GetResolvedTextContours(value, font, textX, top, size, featureSettings, textDirection);
                 if (Math.Abs(horizontalScale - 1D) > 0.0001D) ScaleContoursX(contours, textX, horizontalScale);
-                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, top, size);
+                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, top + ResolveRasterBaseline(font, size));
                 PaintTextContours(contours, color, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
                 ReleasePaintedContours(contours, font);
             }
@@ -430,13 +407,12 @@ internal sealed partial class OfficeRasterCanvas {
         return left;
     }
 
-    private static void SlantContours(List<List<OfficePoint>> contours, double top, double fontSize) {
-        double baseY = top + fontSize;
+    private static void SlantContours(List<List<OfficePoint>> contours, double baseline) {
         for (int i = 0; i < contours.Count; i++) {
             List<OfficePoint> contour = contours[i];
             for (int j = 0; j < contour.Count; j++) {
                 OfficePoint point = contour[j];
-                contour[j] = new OfficePoint(point.X + OfficeSyntheticTextStyle.ItalicOffset(baseY, point.Y), point.Y);
+                contour[j] = new OfficePoint(point.X + OfficeSyntheticTextStyle.ItalicOffset(baseline, point.Y), point.Y);
             }
         }
     }

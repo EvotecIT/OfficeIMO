@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "pr": 5245,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ForceFullCalculationOnOpen`, `ConfigureFullCalculationOnOpen` and edits that need new results, such as inserting rows, now ask Excel to calculate the workbook once when it opens. Before, Excel also kept calculating every formula on each change, in all open workbooks."
+}

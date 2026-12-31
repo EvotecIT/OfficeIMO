@@ -28,7 +28,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     private readonly int _hmtx;
     private readonly OfficeOpenTypeKerning _kerning;
     private readonly OfficeOpenTypeTracking? _tracking;
-    private readonly OfficeOpenTypeColorGlyphs? _colorGlyphs;
+    // Few documents paint color glyphs, so their paint graphs are read when a glyph first asks for them.
+    private readonly Lazy<OfficeOpenTypeColorGlyphs?>? _colorGlyphs;
+    private OfficeOpenTypeColorGlyphs? ColorGlyphs => _colorGlyphs?.Value;
     private readonly int _loca;
     private readonly int _maxp;
     private readonly int _name;
@@ -115,12 +117,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _fixedGlyphTables = new FixedGlyphTables(tables, tableLengths);
         _mathGlyphData = !_variationModel.IsVariable && tables.TryGetValue("MATH", out int glyphMathOffset)
             ? OfficeOpenTypeMathGlyphs.TryRead(data, glyphMathOffset, tableLengths["MATH"], _numGlyphs) : null;
-        _colorGlyphs = reader == null ? null : OfficeOpenTypeColorGlyphs.TryParse(reader,
+        _colorGlyphs = reader == null || !tables.ContainsKey("COLR") ? null : OfficeOpenTypeColorGlyphs.ReadLater(reader,
             varies: _variationModel.NormalizedCoordinates.Any(static coordinate => coordinate != 0D));
         _bitmapGlyphs = reader == null ? null : OfficeOpenTypeBitmapGlyphs.TryCreate(reader, _unitsPerEm, GetOutlineOrigin);
         _svgGlyphs = reader == null ? null : OfficeOpenTypeSvgGlyphs.TryCreate(reader);
-        _hasUnreadColorTable = tables.ContainsKey("sbix") || tables.ContainsKey("CBDT") || tables.ContainsKey("SVG ")
-            || tables.ContainsKey("COLR") && _colorGlyphs?.HasPaintGraphs != false;
+        _hasUnreadColorTable = tables.ContainsKey("sbix") || tables.ContainsKey("CBDT") || tables.ContainsKey("SVG ");
+        _hasColorTable = tables.ContainsKey("COLR");
         _variations = variationModel != null && variationModel.IsVariable
             ? OfficeTrueTypeVariations.Parse(data, tables, variationModel, _numGlyphs)
             : null;
@@ -628,7 +630,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     // entry before treating the painted placeholder as missing.
     private bool HasPaintedNotdefMapping(int scalar) {
         if (!_paintedNotdefScalars.Contains(scalar) || _numGlyphs == 0 ||
-            GlyphOffset(0) == GlyphOffset(1) && _colorGlyphs?.HasColorGlyph(0) != true || _cmapLength < 4)
+            GlyphOffset(0) == GlyphOffset(1) && ColorGlyphs?.HasColorGlyph(0) != true || _cmapLength < 4)
             return false;
         int end = checked(_cmap + _cmapLength);
         int count = ReadUInt16(_data, _cmap + 2);

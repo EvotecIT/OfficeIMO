@@ -43,9 +43,9 @@ public sealed class DrawingPositionedTextTransformTests {
 
         var probeImage = new OfficeRasterImage(size, size, OfficeColor.White);
         var probeCanvas = new OfficeRasterCanvas(probeImage, font: null, fonts: source.Fonts, textShapingProvider: provider);
-        Assert.True(probeCanvas.TryDrawVerticalText(
+        probeCanvas.DrawVerticalText(
             "A", 30, 20, 40, 60, OfficeColor.Black, 28, OfficeFontStyle.Regular,
-            "Vertical Contract", featureSettings: null, fontPalette: "normal"));
+            "Vertical Contract", featureSettings: null, fontPalette: "normal");
         Assert.True(CountNonWhitePixels(probeImage) > 20);
 
         OfficeRasterImage original = OfficeDrawingRasterRenderer.Render(source,

@@ -21,7 +21,7 @@ internal static partial class OfficeDrawingTextLayout {
             original.Underline, original.FontFamily, original.Strikethrough, original.BackgroundColor, original.UnderlineStyle,
             original.StrikethroughStyle, original.Baseline, null) { AutomaticPairKerningThreshold = original.AutomaticPairKerningThreshold * scale, LanguageId = original.LanguageId, LinkUri = original.LinkUri, LinkDestinationName = original.LinkDestinationName };
         var layout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(new[] { run }, double.MaxValue, double.MaxValue,
-            paragraph.LineHeightFactor ?? 1.2, measure, false, measurePaint: measurePaint, cancellationToken: cancellationToken);
+            paragraph.LineHeightFactor ?? 1.2, measure, false, measurePaint: measurePaint, cancellationToken: cancellationToken, layoutScale: scale);
         OfficeRichTextLine line = layout.Lines.Count == 0 ? new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>()) : layout.Lines[0];
         double position = label.Position * scale, width = line.Width;
         double alignment = label.Alignment == OfficeAlignment.Right ? 1 : label.Alignment == OfficeAlignment.Center ? .5 : 0;

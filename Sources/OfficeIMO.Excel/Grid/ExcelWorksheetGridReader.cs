@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     internal static class ExcelWorksheetGridReader {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private static readonly byte[] MainNamespaceBytes = Encoding.ASCII.GetBytes(MainNamespace);
         private const string DyDescentNamespaceDeclaration = "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\"";
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
         private const string InlineStringType = "inlineStr";
@@ -407,6 +408,10 @@ namespace OfficeIMO.Excel {
                                     position += 2;
                                 }
                                 break;
+                            case 'i' when xml.Slice(position).StartsWith("nlineStr"u8):
+                                type = ExcelStoredCellType.InlineString;
+                                position += "nlineStr".Length;
+                                break;
                             default: return false;
                         }
                     } else {
@@ -416,7 +421,17 @@ namespace OfficeIMO.Excel {
                 }
 
                 ExcelStoredCell cell;
-                if (At(xml, position) == '/' && At(xml, position + 1) == '>') {
+                if (type == ExcelStoredCellType.InlineString) {
+                    if (At(xml, position++) != '>') return false;
+                    int cellStart = _position;
+                    _position = position;
+                    if (!Skip(_tags.InlineString) || !TryReadInlineText(out string? text, out bool preservesSpace) || !Skip(_tags.CellEnd)) {
+                        _position = cellStart;
+                        return false;
+                    }
+                    position = _position;
+                    cell = ExcelStoredCell.Inline(column, style, hasStyle, text!, preservesSpace);
+                } else if (At(xml, position) == '/' && At(xml, position + 1) == '>') {
                     position += 2;
                     cell = new ExcelStoredCell(column, style, hasStyle, type, null);
                 } else {
@@ -477,13 +492,26 @@ namespace OfficeIMO.Excel {
                 }
 
                 bool hasFormula = hasContent && Skip(_tags.Formula);
+                // Versions up to 4.1 saved a calculated formula under a prefix it declared itself.
+                bool selfPrefixed = hasContent && !hasFormula && ReferenceEquals(_tags, Tags.Unprefixed) && Skip(Tags.XPrefixed.Formula);
+                hasFormula |= selfPrefixed;
                 int column = 0;
                 uint styleIndex = 0;
                 bool isInline = ReferenceEquals(cellType, InlineStringType);
-                if (!hasFormula && !isInline
+                if (!hasFormula
+                    // An inline string cell without the element is kept as read.
+                    && (!isInline || hasContent && _xml.Slice(_position).StartsWith(_tags.InlineString))
                     && TryReadStoredColumn(referenceText, _rowNumber, out column)
                     && column > _lastStoredColumn
                     && (!style || TryReadCanonicalIndex(styleText, out styleIndex))) {
+                    if (_rowCellCount == _rowCells!.Length) Array.Resize(ref _rowCells, _rowCells.Length * 2);
+                    if (isInline) {
+                        Skip(_tags.InlineString);
+                        if (!TryReadInlineText(out string? inlineText, out bool preservesSpace) || !Skip(_tags.CellEnd)) return false;
+                        _rowCells[_rowCellCount++] = ExcelStoredCell.Inline(column, styleIndex, style, inlineText!, preservesSpace);
+                        _lastStoredColumn = column;
+                        return true;
+                    }
                     string? text = null;
                     bool hasValue = false;
                     if (hasContent) {
@@ -494,7 +522,6 @@ namespace OfficeIMO.Excel {
                         if (!Skip(_tags.CellEnd)) return false;
                     }
                     ExcelStoredCell.TryGetType(cellType, out ExcelStoredCellType storedType);
-                    if (_rowCellCount == _rowCells!.Length) Array.Resize(ref _rowCells, _rowCells.Length * 2);
                     _rowCells[_rowCellCount++] = new ExcelStoredCell(column, styleIndex, style, storedType, hasValue ? text : null);
                     _lastStoredColumn = column;
                     return true;
@@ -509,7 +536,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (type) cell.SetAttribute("t", cellType);
                 if (hasContent) {
-                    if (hasFormula && !TryReadFormula(cell)) return false;
+                    if (hasFormula && !TryReadFormula(cell, selfPrefixed)) return false;
                     if (Skip(_tags.Value)) {
                         if (!TryReadText(_tags.ValueEnd, out string? text)) return false;
                         cell.Append(cell.CreateElement(Spreadsheet, "v")).SetInnerText(text!);
@@ -578,30 +605,37 @@ namespace OfficeIMO.Excel {
 
             /// <summary>Reads the one <c>t</c> element of an inline string; rich text stays with the XML reader.</summary>
             private bool TryReadInlineText(OfficeXmlNode cell) {
+                if (!TryReadInlineText(out string? text, out bool preservesSpace)) return false;
                 OfficeXmlNode inline = cell.CreateElement(Spreadsheet, "is");
                 OfficeXmlNode textElement = inline.CreateElement(Spreadsheet, "t");
+                if (preservesSpace) textElement.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                if (text!.Length != 0) textElement.SetInnerText(text);
+                inline.Append(textElement);
+                cell.Append(inline);
+                return true;
+            }
+
+            /// <summary>Reads what follows the start tag of an inline string that holds one <c>t</c> element, to its end tag.</summary>
+            private bool TryReadInlineText(out string? text, out bool preservesSpace) {
+                text = null;
+                preservesSpace = false;
                 if (!Skip(_tags.Text)) return false;
-                bool hasContent, space = false;
+                bool hasContent;
                 while (true) {
                     if (!TryReadAttribute(out ReadOnlySpan<byte> name, out ReadOnlySpan<byte> value, out hasContent, out bool done)) return false;
                     if (done) break;
-                    if (space || !Is(name, "xml:space"u8) || !Is(value, "preserve"u8)) return false;
-                    space = true;
-                    textElement.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                    if (preservesSpace || !Is(name, "xml:space"u8) || !Is(value, "preserve"u8)) return false;
+                    preservesSpace = true;
                 }
-                if (hasContent && !Skip(_tags.TextEnd)) {
-                    if (!TryReadText(_tags.TextEnd, out string? text, keepsOuterSpace: true, keepsBlank: space)) return false;
-                    textElement.SetInnerText(text!);
-                }
-                inline.Append(textElement);
-                cell.Append(inline);
+                if (!hasContent || Skip(_tags.TextEnd)) text = string.Empty;
+                else if (!TryReadText(_tags.TextEnd, out text, keepsOuterSpace: true, keepsBlank: preservesSpace)) return false;
                 return Skip(_tags.InlineStringEnd);
             }
 
-            private bool TryReadFormula(OfficeXmlNode cell) {
+            private bool TryReadFormula(OfficeXmlNode cell, bool selfPrefixed) {
                 OfficeXmlNode formula = cell.CreateElement(Spreadsheet, "f");
                 bool hasContent;
-                bool type = false, reference = false, sharedIndex = false, calculate = false;
+                bool type = false, reference = false, sharedIndex = false, calculate = false, declared = false;
                 while (true) {
                     if (!TryReadAttribute(out ReadOnlySpan<byte> name, out ReadOnlySpan<byte> value, out hasContent, out bool done)) return false;
                     if (done) break;
@@ -620,14 +654,19 @@ namespace OfficeIMO.Excel {
                     } else if (Is(name, "ca"u8)) {
                         if (calculate) return false;
                         calculate = true;
-                        formula.SetAttribute("ca", Text(value));
+                        // Those versions wrote the default out for every calculated formula.
+                        if (!selfPrefixed || !Is(value, "0"u8)) formula.SetAttribute("ca", Text(value));
+                    } else if (selfPrefixed && Is(name, "xmlns:x"u8)) {
+                        if (declared || !Is(value, MainNamespaceBytes)) return false;
+                        declared = true;
                     } else {
                         return false;
                     }
                 }
 
+                if (selfPrefixed && !declared) return false;
                 if (hasContent) {
-                    if (!TryReadText(_tags.FormulaEnd, out string? text)) return false;
+                    if (!TryReadText(selfPrefixed ? Tags.XPrefixed.FormulaEnd : _tags.FormulaEnd, out string? text)) return false;
                     formula.SetInnerText(text!);
                 }
                 cell.Append(formula);
@@ -644,6 +683,8 @@ namespace OfficeIMO.Excel {
                 if (next == (byte)'/') { done = true; return Skip("/>"u8); }
                 if (next != (byte)' ') return false;
                 _position++;
+                // The writers here end an empty element with a space before its slash.
+                if (Skip("/>"u8)) { done = true; return true; }
 
                 int equals = _xml.Slice(_position).IndexOf((byte)'=');
                 if (equals <= 0 || _position + equals + 1 >= _xml.Length || _xml[_position + equals + 1] != (byte)'"') return false;

@@ -168,7 +168,7 @@ internal static partial class PdfWriter {
                 if (firstLogicalLine && headingStyle?.AnchoredCanvas is { } headingCanvas)
                     RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(headingCanvas, firstTextTop, appliedSpacingBefore, y));
                 pageDirty = true;
-                if (firstLogicalLine && currentOpts.CreateOutlineFromHeadings && !hb.IsTitle) {
+                if (firstLogicalLine && CreatesOutlineEntry(hb)) {
                     currentPage!.Bookmarks.Add(new PageBookmark { Level = hb.Level, Title = hb.Text, Y = firstTextTop });
                 }
                 double firstBaseline = FirstTextBaselineFromTop(headingFont, size, y);
@@ -192,7 +192,7 @@ internal static partial class PdfWriter {
                 } else {
                     markedContentId = RegisterTextStructureElement(structureType);
                 }
-                if (firstLogicalLine && currentOpts.CreateOutlineFromHeadings && currentPage!.Bookmarks.Count > 0)
+                if (firstLogicalLine && CreatesOutlineEntry(hb) && currentPage!.Bookmarks.Count > 0)
                     currentPage.Bookmarks[currentPage.Bookmarks.Count - 1].StructureElement = logicalHeading ?? ResolveMarkedStructure(markedContentId);
                 AddHeadingLinkAnnotations(hb, sliceLines, headingFont, size, leading, HeadingLeft(), HeadingWidth(), firstBaseline, linkStructElementIndex, sliceHeights);
                 int annotationStart = currentPage!.Annotations.Count;

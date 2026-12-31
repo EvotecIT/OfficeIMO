@@ -1,7 +1,9 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
@@ -66,21 +68,25 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         // Many pictures can show one stored image, which is copied out of the store once.
                         if (!imageBytes.TryGetValue(image, out byte[]? bytes)) imageBytes.Add(image, bytes = image.EmbeddedBlipPayloadBytes);
                         if (group.Exists) {
-                            ProjectGroupedImage(sheet, group, drawing.RecordOffset, source, image, bytes, imageParts);
-                        } else if (ProjectWorksheetImage(sheet, Geometry(), drawing.RecordOffset, source, source.Anchor!, image, bytes, imageParts, item?.ObjectFlags)) {
+                            ProjectGroupedImage(workbook, legacySheet, sheet, group, drawing.RecordOffset, source, image, bytes, imageParts);
+                        } else if (ProjectWorksheetImage(workbook, legacySheet, sheet, Geometry(), drawing.RecordOffset, source, source.Anchor!, image, bytes, imageParts, item?.ObjectFlags)) {
                             legacySheet.ProjectedDrawings.Add(drawing.RecordOffset);
                         }
                         continue;
                     }
 
                     // The chart itself follows once every worksheet is there.
-                    if (isPlaced && group.Exists && item?.ObjectTypeKind == LegacyXlsDrawingObjectType.Chart) {
-                        legacySheet.GroupedCharts[item.RecordOffset] = AddChartFrame(sheet.GetImportedDrawingPart(), source, group);
+                    if (isPlaced && item?.ObjectTypeKind == LegacyXlsDrawingObjectType.Chart) {
+                        if (group.IsNone) {
+                            legacySheet.ChartProperties[item.RecordOffset] = source.Properties.Select(static property => property.Property).ToArray();
+                            continue;
+                        }
+                        legacySheet.GroupedCharts[item.RecordOffset] = AddChartFrame(workbook, legacySheet, drawing.RecordOffset, sheet.GetImportedDrawingPart(), source, group);
                         continue;
                     }
 
                     if (isPlaced && IsShapeObject(item) && source.Shape!.ShapeType != HostControlShapeType) {
-                        node = ProjectShape(workbook, sheet, Geometry, source, group, item!.ObjectFlags, FindText(drawings, index + 2), imageStore);
+                        node = ProjectShape(workbook, legacySheet, drawing.RecordOffset, sheet, Geometry, source, group, item!.ObjectFlags, FindText(drawings, index + 2), imageStore);
                         if (node.IsNone) {
                             workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.DrawingObject, "xls-biff-feature-shape-unprojected",
                                 "This shape has a type, outline or place that can't be read and is left out.", legacySheet.Name, drawing.RecordOffset, (ushort)Biff.BiffRecordType.Drawing, "Drawing:Shape"));
@@ -118,20 +124,42 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         /// <summary>Adds the frame of a chart to a group.</summary>
-        private static OfficeXmlNode AddChartFrame(ExcelPartRef part, ShapeContainer source, OfficeXmlNode group) {
+        private static OfficeXmlNode AddChartFrame(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, int recordOffset, ExcelPartRef part, ShapeContainer source, OfficeXmlNode group) {
             OfficeXmlNode frame = group.AppendNew(Xdr, "graphicFrame").Attr("macro", string.Empty);
             uint id = ExcelSheet.NextImportedDrawingId(part);
             OfficeArtProperty[] properties = source.Properties.Select(static property => property.Property).ToArray();
-            OfficeXmlNode names = frame.New(Xdr, "cNvPr").Attr("id", id).Attr("name", ReadText(properties, 0x0380) is { Length: > 0 } name ? name
-                : "Chart " + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (ReadText(properties, 0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
-            if (OfficeArtProperty.GetBoolean(properties, 0x03BF, 0x00020000U, 0x00000002U) == true) names.SetBooleanAttribute("hidden", true);
+            OfficeXmlNode names = frame.New(Xdr, "cNvPr").Attr("id", id).Attr("name", "Chart " + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ApplyNames(workbook, legacySheet, recordOffset, part, names, properties);
             LegacyXlsDrawingChildAnchor bounds = source.ChildAnchor!;
             OfficeXmlNode transform = frame.New(Xdr, "xfrm");
             transform.With(transform.New(A, "off").Attr("x", Math.Min(bounds.Left, bounds.Right)).Attr("y", Math.Min(bounds.Top, bounds.Bottom)),
                 transform.New(A, "ext").Attr("cx", Math.Abs((long)bounds.Right - bounds.Left)).Attr("cy", Math.Abs((long)bounds.Bottom - bounds.Top)));
             OfficeXmlNode nonVisual = frame.New(Xdr, "nvGraphicFramePr");
             return frame.With(nonVisual.With(names, nonVisual.New(Xdr, "cNvGraphicFramePr")), transform);
+        }
+
+        /// <summary>Gives a drawing its stored name, alternative text and link, and hides it when it is hidden.</summary>
+        private static void ApplyNames(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, int recordOffset, ExcelPartRef part, OfficeXmlNode names, OfficeArtProperty[] properties) {
+            if (ReadText(properties, 0x0380) is { Length: > 0 } name) names.SetAttribute("name", name);
+            if (ReadText(properties, 0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
+            if (OfficeArtProperty.GetBoolean(properties, 0x03BF, 0x00020000U, 0x00000002U) == true) names.SetBooleanAttribute("hidden", true);
+            ApplyLink(workbook, legacySheet, recordOffset, part, names, properties);
+        }
+
+        private static void ApplyLink(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, int recordOffset, ExcelPartRef part, OfficeXmlNode names, OfficeArtProperty[] properties) {
+            if (properties.LastOrDefault(static property => property.PropertyId == LegacyXlsDrawingLinks.LinkProperty) is not { IsComplex: true } link) return;
+            // The object is the one a cell link holds behind its range of cells.
+            var record = new byte[8 + (link.AvailableComplexDataLength ?? 0)];
+            link.CopyComplexData()?.CopyTo(record, 8);
+            if (!BiffHyperlinkReader.TryRead(record, out LegacyXlsHyperlink? target)) {
+                workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.DrawingObject, "xls-biff-feature-drawing-link-unprojected",
+                    "This drawing has a link that can't be read and is left out.", legacySheet.Name, recordOffset, (ushort)BiffRecordType.Drawing, "Drawing:Link"));
+                return;
+            }
+            string id = part.AddHyperlink(ExcelPartRef.ToUri(target!.RelationshipTarget), target.IsExternal);
+            OfficeXmlNode node = names.AddOrdered(names.New(A, "hlinkClick"), ExcelDrawingXml.NonVisualDrawingPropertiesOrder);
+            node.SetAttribute(ExcelChartXml.R, "id", id);
+            if (ReadText(properties, LegacyXlsDrawingLinks.TooltipProperty) is { Length: > 0 } tooltip) node.SetAttribute("tooltip", tooltip);
         }
 
         private static string? ReadText(OfficeArtProperty[] properties, ushort property) =>
@@ -213,7 +241,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             or LegacyXlsDrawingObjectType.Polygon or LegacyXlsDrawingObjectType.OfficeArtObject;
 
         /// <summary>Adds a shape or group to the worksheet, or to the group it is in, and returns it, or none when it can't be shown.</summary>
-        private static OfficeXmlNode ProjectShape(LegacyXlsWorkbook workbook, ExcelSheet sheet, Func<ExcelWorksheetGeometryIndex> geometry, ShapeContainer source, OfficeXmlNode group,
+        private static OfficeXmlNode ProjectShape(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, int recordOffset, ExcelSheet sheet, Func<ExcelWorksheetGeometryIndex> geometry, ShapeContainer source, OfficeXmlNode group,
             ushort? objectFlags, LegacyXlsDrawingTextObject? text, IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore) {
             LegacyXlsDrawingShape shape = source.Shape!;
             OfficeArtProperty[] properties = source.Properties.Select(static property => property.Property).ToArray();
@@ -249,10 +277,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             uint id = ExcelSheet.NextImportedDrawingId(part);
             OfficeXmlNode nonVisual = node.New(Xdr, isGroup ? "nvGrpSpPr" : isConnector ? "nvCxnSpPr" : "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr");
-            names.Attr("id", id).Attr("name", ReadText(properties, 0x0380) is { Length: > 0 } name ? name : (isGroup ? "Group " : isConnector ? "Connector " : shape.ShapeType == OfficeArtPresetShapes.TextBox ? "TextBox " : "Shape ")
+            names.Attr("id", id).Attr("name", (isGroup ? "Group " : isConnector ? "Connector " : shape.ShapeType == OfficeArtPresetShapes.TextBox ? "TextBox " : "Shape ")
                 + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (ReadText(properties, 0x0381) is { Length: > 0 } description) names.SetAttribute("descr", description);
-            if (OfficeArtProperty.GetBoolean(properties, 0x03BF, 0x00020000U, 0x00000002U) == true) names.SetBooleanAttribute("hidden", true);
+            ApplyNames(workbook, legacySheet, recordOffset, part, names, properties);
             OfficeXmlNode kind = nonVisual.New(Xdr, isGroup ? "cNvGrpSpPr" : isConnector ? "cNvCxnSpPr" : "cNvSpPr");
             if (shape.ShapeType == OfficeArtPresetShapes.TextBox) kind.SetAttribute("txBox", "1");
             if (OfficeArtProperty.GetBoolean(properties, 0x007F, 0x00800000U, 0x00000080U) == true) {

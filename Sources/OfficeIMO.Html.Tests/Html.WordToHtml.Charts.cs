@@ -611,7 +611,7 @@ public sealed class HtmlWordChartTests {
             PointStyles = new OfficeChartPointStyle?[] {
             new(fillColor: OfficeColor.Parse("#224466")),
             new(noFill: true, outlineColor: OfficeColor.Parse("#778899"), outlineWidth: global::OfficeIMO.OfficeLength.Points(2), showOutline: true),
-            new(hatch: OfficeChartHatchPattern.DiagonalCross, hatchColor: OfficeColor.Parse("#ABCDEF"))
+            new(hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Parse("#ABCDEF"))
         }
         };
         document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
@@ -621,7 +621,10 @@ public sealed class HtmlWordChartTests {
         string svg = Encoding.UTF8.GetString(Convert.FromBase64String(image.GetAttribute("src")!.Substring("data:image/svg+xml;base64,".Length)));
         Assert.Contains("#224466", svg, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("#778899", svg, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("#ABCDEF", svg, StringComparison.OrdinalIgnoreCase);
+        // A hatch is a repeated image, whose lines have the hatch color.
+        string tile = svg.Substring(svg.IndexOf("data:image/png;base64,", StringComparison.Ordinal) + "data:image/png;base64,".Length);
+        Assert.True(OfficePngReader.TryDecode(Convert.FromBase64String(tile.Substring(0, tile.IndexOf('"'))), out OfficeRasterImage? hatch));
+        Assert.Contains(OfficeColor.Parse("#ABCDEF"), Enumerable.Range(0, hatch!.Width * hatch.Height).Select(pixel => hatch.GetPixel(pixel % hatch.Width, pixel / hatch.Width)));
         Assert.Equal(native, ChartSpaceXml(document));
     }
 

@@ -185,11 +185,12 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
+            string? reason = null;
             if (image.Bytes.Length > 0 &&
                 image.Width.ToPoints() > 0D &&
                 image.Height.ToPoints() > 0D &&
                 IsPdfSupportedImageContentType(image.ContentType) &&
-                TryPreparePdfImageBytes(image.Bytes, image.ContentType, out byte[] preparedBytes, out _)) {
+                TryPreparePdfImageBytes(image.Bytes, image.ContentType, out byte[] preparedBytes, out reason)) {
                 return new PreparedHeaderFooterImage(preparedBytes, image.Width.ToPoints(), image.Height.ToPoints());
             }
 
@@ -197,7 +198,7 @@ namespace OfficeIMO.Excel.Pdf {
                 options,
                 sheetName,
                 "worksheet-header-footer-image",
-                $"The {location} image was not exported because it is not a supported PDF image payload. ContentType='{image.ContentType}', WidthPoints={image.Width.ToPoints().ToString(CultureInfo.InvariantCulture)}, HeightPoints={image.Height.ToPoints().ToString(CultureInfo.InvariantCulture)}, Bytes={image.Bytes.Length.ToString(CultureInfo.InvariantCulture)}.");
+                $"The {location} image was not exported because it is not a supported PDF image payload. ContentType='{image.ContentType}', WidthPoints={image.Width.ToPoints().ToString(CultureInfo.InvariantCulture)}, HeightPoints={image.Height.ToPoints().ToString(CultureInfo.InvariantCulture)}, Bytes={image.Bytes.Length.ToString(CultureInfo.InvariantCulture)}. {reason}".TrimEnd());
             return null;
         }
 

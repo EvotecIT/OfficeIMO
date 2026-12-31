@@ -6,7 +6,9 @@ namespace OfficeIMO.Excel {
         String,
         Number,
         Boolean,
-        Error
+        Error,
+        /// <summary>Plain text kept in the cell's own <c>is</c> element, with nothing beside its one <c>t</c> element.</summary>
+        InlineString
     }
 
     /// <summary>
@@ -23,6 +25,7 @@ namespace OfficeIMO.Excel {
         private const byte HasValueFlag = 0x10;
         private const byte HasFormulaFlag = 0x20;
         private const byte HasNumberFlag = 0x40;
+        private const byte PreservesSpaceFlag = 0x80;
 
         internal ExcelStoredCell(int column, uint style, bool hasStyle, ExcelStoredCellType type, string? value) {
             _column = checked((ushort)column);
@@ -54,6 +57,11 @@ namespace OfficeIMO.Excel {
         internal static ExcelStoredCell Formula(int column, uint style, bool hasStyle, string text) =>
             new ExcelStoredCell(column, style, (byte)(HasFormulaFlag | (hasStyle ? HasStyleFlag : 0)), text, 0D);
 
+        /// <summary>A cell holding only <c>&lt;is&gt;&lt;t&gt;text&lt;/t&gt;&lt;/is&gt;</c>; <paramref name="preservesSpace"/> keeps the <c>xml:space</c> attribute of <c>t</c>.</summary>
+        internal static ExcelStoredCell Inline(int column, uint style, bool hasStyle, string text, bool preservesSpace) =>
+            new ExcelStoredCell(column, style, (byte)((byte)ExcelStoredCellType.InlineString | HasValueFlag
+                | (hasStyle ? HasStyleFlag : 0) | (preservesSpace ? PreservesSpaceFlag : 0)), text, 0D);
+
         private readonly string? _text;
         private readonly double _number;
         internal uint Style;
@@ -65,7 +73,7 @@ namespace OfficeIMO.Excel {
             set => _column = checked((ushort)value);
         }
 
-        /// <summary>The value text; a formula cell has none.</summary>
+        /// <summary>The value text, or the text of an inline string, as the XML spells it; a formula cell has none.</summary>
         internal readonly string? Value => (Kind & (HasFormulaFlag | HasNumberFlag)) == 0 ? _text
             : HasFormula ? null : InvariantNumberText.Get(_number);
 
@@ -78,6 +86,11 @@ namespace OfficeIMO.Excel {
         internal readonly string? FormulaText => HasFormula ? _text : null;
 
         internal readonly ExcelStoredCellType Type => (ExcelStoredCellType)(Kind & TypeMask);
+
+        /// <summary>Whether <see cref="Value"/> is cell text, whose <c>_xHHHH_</c> escapes a reader decodes.</summary>
+        internal readonly bool IsEscapedText => Type is ExcelStoredCellType.String or ExcelStoredCellType.InlineString;
+
+        internal readonly bool PreservesSpace => (Kind & PreservesSpaceFlag) != 0;
 
         internal readonly bool HasStyle => (Kind & HasStyleFlag) != 0;
 
@@ -99,7 +112,7 @@ namespace OfficeIMO.Excel {
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "The cell type needs markup.")
         };
 
-        private static readonly string[] TypeNames = { string.Empty, "s", "str", "n", "b", "e" };
+        private static readonly string[] TypeNames = { string.Empty, "s", "str", "n", "b", "e", "inlineStr" };
 
         internal readonly ExcelCellValueType? ValueType => Type switch {
             ExcelStoredCellType.SharedString => ExcelCellValueType.SharedString,
@@ -107,6 +120,7 @@ namespace OfficeIMO.Excel {
             ExcelStoredCellType.Number => ExcelCellValueType.Number,
             ExcelStoredCellType.Boolean => ExcelCellValueType.Boolean,
             ExcelStoredCellType.Error => ExcelCellValueType.Error,
+            ExcelStoredCellType.InlineString => ExcelCellValueType.InlineString,
             _ => null
         };
 

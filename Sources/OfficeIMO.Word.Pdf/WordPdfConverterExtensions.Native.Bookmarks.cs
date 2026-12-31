@@ -70,7 +70,7 @@ public static partial class WordPdfConverterExtensions {
             AddNativeExportWarning(options,
                 exists ? "native-bookmark-target-unprojected" : "native-bookmark-target-missing", "hyperlink",
                 exists
-                    ? "Internal link target '" + link.Anchor + "' exists in the Word document but its source story or bookmark position is not projected as a PDF destination. The visible link text is retained without navigation."
+                    ? GetNativeUnprojectedTargetMessage(link.Anchor!)
                     : "Internal link target '" + link.Anchor + "' was not found in the source stories inspected for conversion. The visible link text is retained without navigation.");
         }
     }
@@ -78,16 +78,12 @@ public static partial class WordPdfConverterExtensions {
     private static NativeBookmarkTargets? CreateNativeBookmarkTargets(WordDocument document,
         WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fonts,
         NativeNoteNumbering notes) {
-        var roots = new List<OfficeXmlNode>();
-        if (document.DocumentNode().Exists) roots.Add(document.DocumentNode());
-        roots.AddRange(document.HeaderFooterRootNodes());
-        if (document.FootnotesNode().Exists) roots.Add(document.FootnotesNode());
-        if (document.EndnotesNode().Exists) roots.Add(document.EndnotesNode());
+        List<OfficeXmlNode> roots = GetNativeLinkRoots(document);
         if (!roots.Any(root => root.ModelDescendants("hyperlink").Any(link => !string.IsNullOrWhiteSpace(link.WAttr("anchor")))))
             return null;
         var known = new HashSet<string>(roots.SelectMany(root => root.Descendants(WordXml.W, "bookmarkStart"))
             .Select(bookmark => bookmark.WAttr("name")).OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)), StringComparer.Ordinal);
-        var projected = new HashSet<string>(StringComparer.Ordinal);
+        var projected = new HashSet<string>(CurrentNativeStyleReferences?.GetLinkTargets(options) ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
         var paragraphs = new List<WordParagraph>();
         var standaloneLinks = new List<WordHyperlink>();
         var referencedNotes = new HashSet<(OfficeXmlNode Source, WordSection Section)>();

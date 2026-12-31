@@ -10,13 +10,33 @@ internal sealed partial class HtmlRenderLayoutEngine {
         Math.Max(inline.Height + style.VerticalInsets,
             (style.ExplicitHeight ?? 0D) + (style.BorderBox ? 0D : style.VerticalInsets));
 
-    private void ApplyTableMinimumHeight(IReadOnlyList<TableRowLayout> rows, HtmlRenderBoxStyle style,
-        double spacing) {
-        if (rows.Count == 0 || !style.ExplicitHeight.HasValue && !style.MinHeight.HasValue) return;
-        if (style.ExplicitHeight.HasValue && ApplyTablePercentageHeights(rows, style, spacing)) return;
-        double naturalHeight = style.VerticalInsets + rows.Sum(row => row.Height) + spacing * (rows.Count + 1);
-        double extra = Math.Max(0D, ResolveTableMinimumHeight(style) - naturalHeight) / rows.Count;
-        foreach (TableRowLayout row in rows) row.Height += extra;
+    /// <summary>Makes the rows of spanning cells high enough for the cell, the cells of fewer rows first.</summary>
+    private static void ResolveSpanningRowHeights(IReadOnlyList<TableRowLayout> rows, double verticalSpacing) {
+        var spans = new List<(int Row, TableCellLayout Cell)>();
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+            foreach (TableCellLayout cell in rows[rowIndex].Cells) if (cell.RowSpan > 1) spans.Add((rowIndex, cell));
+        }
+        if (spans.Count == 0) return;
+        var startsSpan = new HashSet<int>(spans.Select(span => span.Row));
+        foreach ((int first, TableCellLayout cell) in spans.OrderBy(span => span.Cell.RowSpan)) {
+            double deficit = cell.MinimumHeight - GetSpanningHeight(rows, first, cell.RowSpan, verticalSpacing);
+            if (deficit <= 0.0001D) continue;
+            var heights = new double[Math.Min(cell.RowSpan, rows.Count - first)];
+            for (int index = 0; index < heights.Length; index++) heights[index] = rows[first + index].Height;
+            if (Any(StartsSpan)) {
+                // Rows in which another spanning cell begins take the height in equal parts.
+                int count = heights.Where((_, index) => StartsSpan(index)).Count();
+                for (int index = 0; index < heights.Length; index++) if (StartsSpan(index)) heights[index] += deficit / count;
+            } else if (Any(IsAutomaticWithContent)) GrowTableTracks(heights, deficit, IsAutomaticWithContent);
+            else if (Any(HasContent)) GrowTableTracks(heights, deficit, HasContent);
+            else heights[heights.Length - 1] += deficit;
+            for (int index = 0; index < heights.Length; index++) rows[first + index].Height = heights[index];
+
+            bool Any(Func<int, bool> condition) => Enumerable.Range(0, heights.Length).Any(condition);
+            bool StartsSpan(int index) => index > 0 && startsSpan.Contains(first + index);
+            bool HasContent(int index) => heights[index] > 0D;
+            bool IsAutomaticWithContent(int index) => HasContent(index) && !HasAuthoredRowHeight(rows[first + index]);
+        }
     }
 
     private static void ResolveTableBaselines(IReadOnlyList<TableRowLayout> rows) {
@@ -32,11 +52,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private static void ResolveTableCellContentOffsets(IReadOnlyList<TableRowLayout> rows, double spacing) {
+    private static void ResolveTableCellContentOffsets(IReadOnlyList<TableRowLayout> rows, double spacing, double pageCapacity) {
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             foreach (TableCellLayout cell in rows[rowIndex].Cells) {
                 double height = GetSpanningHeight(rows, rowIndex, cell.RowSpan, spacing);
                 double slack = Math.Max(0D, height - cell.Style.VerticalInsets - cell.Inline.Height);
+                // Browsers start the content of a cell that pages divide at its top, so a centered label is on the first page.
+                if (height > pageCapacity + 0.0001D && !cell.Inline.VerticalContentWidth.HasValue && !IsBaselineTableCell(cell)) slack = 0D;
                 double offset = cell.Inline.VerticalContentWidth.HasValue ? ResolveVerticalCellLineOffset(cell.Style, slack)
                     : cell.Style.TableVerticalAlignment == "bottom" ? slack
                     : cell.Style.TableVerticalAlignment == "middle" ? slack / 2D

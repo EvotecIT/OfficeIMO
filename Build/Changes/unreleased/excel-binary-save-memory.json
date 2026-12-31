@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5228,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving an opened workbook as XLS or XLSB needs a third to two thirds less memory at its peak for sheets of numbers and text, and about half the time. The opened workbook stays as small as it was before the save, and saved files stay the same."
+}

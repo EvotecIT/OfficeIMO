@@ -69,7 +69,8 @@ namespace OfficeIMO.Excel {
                 rotationDegrees,
                 stacked,
                 OfficeTextOverflowBehavior.Clip,
-                (text, size) => canvas.MeasureText(text, size, fontFamily));
+                (text, size) => canvas.MeasureText(text, size, fontFamily),
+                scale);
             OfficeTextBlockLayout layout = plan.Layout;
             if (layout.Lines.Count == 0) {
                 return string.Empty;
@@ -222,7 +223,8 @@ namespace OfficeIMO.Excel {
                 rotationDegrees,
                 stacked,
                 OfficeTextOverflowBehavior.Ellipsis,
-                (text, size) => MeasureSvgText(textMeasurer, text, size, fontFamily));
+                (text, size) => MeasureSvgText(textMeasurer, text, size, fontFamily),
+                scale);
             OfficeTextBlockLayout layout = plan.Layout;
             if (layout.Lines.Count == 0) {
                 return;
@@ -359,7 +361,14 @@ namespace OfficeIMO.Excel {
             double rotationDegrees,
             bool stacked,
             OfficeTextOverflowBehavior overflowBehavior,
-            Func<string?, double, double> measure) {
+            Func<string?, double, double> measure,
+            double scale) {
+            if (scale != 1D) {
+                return CreateCellTextRenderPlan(cell, left / scale, top / scale, availableWidth / scale, availableHeight / scale,
+                    fontSize / scale, minimumFontSize / scale, rotationDegrees, stacked, overflowBehavior,
+                    (text, size) => measure(text, size * scale) / scale, scale: 1D).Scale(scale);
+            }
+
             bool rotated = Math.Abs(rotationDegrees) > 0.0001D;
             OfficeTextVerticalAlignment verticalAlignment = rotated
                 ? OfficeTextVerticalAlignment.Top
@@ -606,25 +615,27 @@ namespace OfficeIMO.Excel {
                     CellTextLineHeightFactor,
                     (text, size, family) => measure(text, size, family, OfficeFontStyle.Regular),
                     shrinkToFit: cell.Style.ShrinkToFit,
-                    minimumFontSize: Math.Max(1D, scale));
+                    minimumFontSize: Math.Max(1D, scale),
+                    scale: scale);
                 return layout.Lines.Count > 0;
             }
 
-            double estimatedLineHeight = Math.Ceiling(ResolveMaxRichTextRunFontSize(runs) * CellTextLineHeightFactor);
+            double estimatedLineHeight = Math.Ceiling(ResolveMaxRichTextRunFontSize(runs) / scale * CellTextLineHeightFactor) * scale;
             double layoutWidth = rotated
                 ? OfficeTextLayoutEngine.ResolveRotatedTextWidthLimit(availableWidth, availableHeight, estimatedLineHeight, rotationDegrees)
                 : availableWidth;
             double layoutHeight = rotated ? Math.Max(availableWidth, availableHeight) : availableHeight;
-            layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(
+            layout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(
                 runs,
                 layoutWidth,
                 layoutHeight,
                 CellTextLineHeightFactor,
-                measure,
+                new OfficeRichTextMeasurement(measure),
                 wrap: cell.Style.WrapText && !rotated,
                 shrinkToFit: cell.Style.ShrinkToFit || rotated,
                 minimumFontSize: Math.Max(1D, scale),
-                overflowBehavior: overflowBehavior);
+                overflowBehavior: overflowBehavior,
+                layoutScale: scale);
             return layout.Lines.Count > 0;
         }
 

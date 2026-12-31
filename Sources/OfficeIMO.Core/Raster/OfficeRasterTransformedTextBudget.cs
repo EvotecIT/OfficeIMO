@@ -88,5 +88,16 @@ internal sealed class OfficeRasterTransformedTextBudget {
         return true;
     }
 
+    private long _remainingReleasedImagePixels = 4L * OfficeRasterReducedDecoder.MaximumSourcePixels;
+
+    /// <summary>
+    /// Images return their pixels once they are drawn, so this bounds the work of all of them. Beyond it they add up.
+    /// </summary>
+    internal bool TryChargeReleasedImage(long pixels) {
+        if (pixels > _remainingReleasedImagePixels) return false;
+        _remainingReleasedImagePixels -= pixels;
+        return true;
+    }
+
     internal void ReleaseIntermediateSurfacePixels(long pixels) => IntermediatePixels -= pixels;
 }

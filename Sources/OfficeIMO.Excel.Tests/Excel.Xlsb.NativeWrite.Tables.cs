@@ -62,10 +62,10 @@ public sealed class ExcelXlsbTableTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
         ExcelSheet data = reloaded["Data"];
         TableColumn doubled = data.SdkWorksheetPart().TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
-        Assert.Equal("Sales[@Amount]*2", doubled.CalculatedColumnFormula?.Text);
+        Assert.Equal("Sales[[#This Row],[Amount]]*2", doubled.CalculatedColumnFormula?.Text);
         Assert.Equal(TotalsRowFunctionValues.Custom, doubled.TotalsRowFunction?.Value);
         Assert.Equal("SUM(Sales[Double])/2", doubled.TotalsRowFormula?.Text);
-        Assert.Equal("Sales[@Amount]*2", data.Cell(3, 3).GetValue().Formula);
+        Assert.Equal("Sales[[#This Row],[Amount]]*2", data.Cell(3, 3).GetValue().Formula);
         Assert.Equal("SUM(Sales[Double])/2", data.Cell(5, 3).GetValue().Formula);
         Assert.Equal("Total", data.Cell(5, 1).GetValue<string>());
     }
@@ -93,7 +93,7 @@ public sealed class ExcelXlsbTableTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
 
         TableColumn doubled = reloaded["Data"].SdkWorksheetPart().TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last();
-        Assert.Equal("Sales[@Amount]*2", doubled.CalculatedColumnFormula?.Text);
+        Assert.Equal("Sales[[#This Row],[Amount]]*2", doubled.CalculatedColumnFormula?.Text);
         Assert.Equal("SUM({1,2})", doubled.TotalsRowFormula?.Text);
     }
 

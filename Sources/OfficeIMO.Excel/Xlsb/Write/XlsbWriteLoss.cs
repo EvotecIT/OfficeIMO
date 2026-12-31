@@ -76,6 +76,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal const string Table = "xlsb-write-table";
             internal const string PivotTable = "xlsb-write-pivot-table";
             internal const string Sparkline = "xlsb-write-sparkline";
+            internal const string Slicer = "xlsb-write-slicer";
         }
     }
 }

@@ -60,7 +60,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     }
 
     [Fact]
-    public void SvgHeaderAndFooterShareIntermediatePixelLimit() {
+    public void SvgHeaderAndFooterImagesDoNotAddUpAgainstThePixelLimit() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Report");
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='red'/></svg>");
@@ -71,10 +71,10 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
             Scope = ExcelImageExportScope.Range, Range = "A1:A1", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual, MaxRasterPixels = 10_000,
             TextShapingProvider = new RecordingShaper(), TextShapingLanguage = "ar-SA"
         };
-        sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         sheet.PageSetup.Footer.Center.Image(svg, width: OfficeLength.Points(36), height: OfficeLength.Points(36));
 
-        Assert.Throws<OfficeLimitExceededException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
+        Assert.DoesNotContain(sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0].Diagnostics,
+            diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 
     [Fact]

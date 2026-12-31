@@ -112,31 +112,38 @@ public static partial class OfficeChartDrawingRenderer {
                 // One shadow follows the whole line.
                 if (currentSeries.SeriesStyle?.Effects?.Shadow != null) lineJoin ??= OfficeStrokeLineJoin.Round;
                 int lineStart = geometry.Elements.Count;
-                if (lineJoin is OfficeStrokeLineJoin join) {
-                    AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle?.OutlineColor ?? color,
-                        strokeWidth, dashStyle, join, outlinePlotted, plotBounds: clipPlot ? plotBounds : null,
-                        valueRange: clipPlot ? range : null, cap: currentSeries.SeriesStyle?.OutlineCap);
-                } else {
-                    for (int i = 1; i < outlinePoints.Length; i++) {
-                        if (!outlinePlotted[i - 1] || !outlinePlotted[i]) {
-                            continue;
-                        }
+                if (currentSeries.LineDetails?.VariesByPoint == true) {
+                    int[] order = (layout.PlotDetails?.DateSlots?.Order ?? Enumerable.Range(0, points.Length)).Where(index => plotted[index]).ToArray();
+                    AddVaryingLine(currentSeries, color, outlinePoints, outlinePlotted, points, order, AddLine);
+                } else AddLine(outlinePoints, outlinePlotted, currentSeries.SeriesStyle?.OutlineColor ?? color);
+                AddSeriesShadow(geometry, lineStart, currentSeries.SeriesStyle);
 
-                        OfficePoint start = outlinePoints[i - 1], end = outlinePoints[i];
-                        if (clipPlot && !TryClipValueSegment(start, end, range, plotBounds, out start, out end)) continue;
-                        double x1 = start.X;
-                        double y1 = start.Y;
-                        double x2 = end.X;
-                        double y2 = end.Y;
-                        if (x1 == x2 && y1 == y2) continue;
-                        double minX = Math.Min(x1, x2);
-                        double minY = Math.Min(y1, y2);
-                        OfficeShape segment = OfficeShape.Line(x1 - minX, y1 - minY, x2 - minX, y2 - minY);
-                        segment.StrokeLineCap = currentSeries.SeriesStyle?.OutlineCap;
-                        AddShape(geometry, segment, minX, minY, null, currentSeries.SeriesStyle?.OutlineColor ?? color, currentSeries.SeriesStyle?.OutlineWidth?.ToPoints() ?? strokeWidth, dashStyle);
+                void AddLine(OfficePoint[] linePoints, bool[] linePlotted, OfficeColor lineColor) {
+                    if (lineJoin is OfficeStrokeLineJoin join) {
+                        AddJoinedSeriesOutline(geometry, linePoints, lineColor,
+                            strokeWidth, dashStyle, join, linePlotted, plotBounds: clipPlot ? plotBounds : null,
+                            valueRange: clipPlot ? range : null, cap: currentSeries.SeriesStyle?.OutlineCap);
+                    } else {
+                        for (int i = 1; i < linePoints.Length; i++) {
+                            if (!linePlotted[i - 1] || !linePlotted[i]) {
+                                continue;
+                            }
+
+                            OfficePoint start = linePoints[i - 1], end = linePoints[i];
+                            if (clipPlot && !TryClipValueSegment(start, end, range, plotBounds, out start, out end)) continue;
+                            double x1 = start.X;
+                            double y1 = start.Y;
+                            double x2 = end.X;
+                            double y2 = end.Y;
+                            if (x1 == x2 && y1 == y2) continue;
+                            double minX = Math.Min(x1, x2);
+                            double minY = Math.Min(y1, y2);
+                            OfficeShape segment = OfficeShape.Line(x1 - minX, y1 - minY, x2 - minX, y2 - minY);
+                            segment.StrokeLineCap = currentSeries.SeriesStyle?.OutlineCap;
+                            AddShape(geometry, segment, minX, minY, null, lineColor, currentSeries.SeriesStyle?.OutlineWidth?.ToPoints() ?? strokeWidth, dashStyle);
+                        }
                     }
                 }
-                AddSeriesShadow(geometry, lineStart, currentSeries.SeriesStyle);
             }
 
             for (int i = 0; i < categories.Count; i++) {
@@ -151,7 +158,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                 if (showMarkers) {
                     OfficeColor pointColor = GetPointColor(currentSeries.PointColors, i, color);
-                    AddMarker(geometry, currentSeries, renderPoint, 4D, pointColor, 1D, GetPointStyle(currentSeries.PointStyles, i));
+                    AddMarker(geometry, WithPointMarker(currentSeries, i), renderPoint, 4D, pointColor, 1D, GetPointStyle(currentSeries.PointStyles, i));
                 }
 
                 double value = GetSeriesValue(currentSeries, i);

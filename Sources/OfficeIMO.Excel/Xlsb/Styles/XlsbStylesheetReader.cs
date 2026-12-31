@@ -67,6 +67,22 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             bool inStyles = false;
             var differentialFormats = new DifferentialFormatCollectionReader(stylesheet, workbook, partName, options);
             List<XlsbRecord>? block = null;
+            List<List<XlsbRecord>> filterBlocks = FindFilterStyles(records);
+            var filterRecords = new HashSet<XlsbRecord>(filterBlocks.SelectMany(static item => item));
+            if (filterBlocks.Count != 0) {
+                bool complete = true;
+                try {
+                    stylesheet.FilterStyles = XlsbFilterStyleCodec.Read(filterBlocks, record => {
+                        OfficeXmlNode format = differentialFormats.DecodeExtension(record, out bool partial);
+                        complete &= !partial;
+                        return format;
+                    }, options);
+                } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or InvalidOperationException) {
+                    stylesheet.FilterStyles = default;
+                }
+                // Styles that can't be read stay native records.
+                if (stylesheet.FilterStyles.IsNone || !complete) filterRecords.Clear();
+            }
             foreach (XlsbRecord record in records) {
                 if (block != null) {
                     block.Add(record);
@@ -164,15 +180,15 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     case Write.XlsbExtensionFormats.BrtBeginDXF14s when active == CollectionKind.None:
                     case Write.XlsbExtensionFormats.BrtEndDXF14s when active == CollectionKind.None:
                         break;
+                    case BrtStyle when inStyles:
+                        styleRecords.Add(record);
+                        break;
                     case Write.XlsbExtensionFormats.BrtDXF14 when active == CollectionKind.None && record.Data.Length >= 4:
                         stylesheet.ExtensionFormats.Add(differentialFormats.DecodeExtension(record, out bool partial));
                         if (partial) stylesheet.PartialExtensionFormats.Add(stylesheet.ExtensionFormats.Count - 1);
                         break;
-                    case BrtStyle when inStyles:
-                        styleRecords.Add(record);
-                        break;
                     default:
-                        PreserveRecord(options, workbook, partName, record);
+                        if (!filterRecords.Contains(record)) PreserveRecord(options, workbook, partName, record);
                         break;
                 }
             }
@@ -188,6 +204,22 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 foreach (XlsbRecord record in styleRecords) PreserveRecord(options, workbook, partName, record);
             }
             return stylesheet;
+        }
+
+        private static List<List<XlsbRecord>> FindFilterStyles(IReadOnlyList<XlsbRecord> records) {
+            const int BrtFRTBegin = 35, BrtFRTEnd = 36;
+            var blocks = new List<List<XlsbRecord>>();
+            for (int index = 0; index < records.Count - 1; index++) {
+                if (records[index].Type != BrtFRTBegin || !XlsbFilterStyleCodec.IsBlock(records[index + 1].Type)) continue;
+                var block = new List<XlsbRecord>();
+                while (index < records.Count) {
+                    block.Add(records[index]);
+                    if (records[index].Type == BrtFRTEnd) break;
+                    index++;
+                }
+                blocks.Add(block);
+            }
+            return blocks;
         }
 
         // Table styles and palettes that hold anything unexpected stay native records instead of failing the load.
@@ -555,6 +587,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
             /// <summary>Decodes a BrtDXF14, which has the layout of a BrtDXF behind its header.</summary>
             internal OfficeXmlNode DecodeExtension(XlsbRecord record, out bool partial) {
+                if (record.Data.Length < 4) throw new InvalidDataException("A differential format of a slicer or timeline style is too short.");
                 var payload = new byte[record.Data.Length - 4];
                 Buffer.BlockCopy(record.Data, 4, payload, 0, payload.Length);
                 return Decode(new XlsbRecord(record.Offset, record.HeaderSize, record.Type, payload), out partial);

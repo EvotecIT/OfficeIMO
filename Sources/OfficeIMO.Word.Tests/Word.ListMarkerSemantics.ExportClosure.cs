@@ -168,6 +168,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(firstHeader.AddParagraph("First picture marker"), list.NumberId);
         AttachToList(evenHeader.AddParagraph("Even picture marker"), list.NumberId);
         document.AddParagraph("Body");
+        RemoveBulletPictures(document);
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Equal(expectWarning, result.Warnings.Any(warning => warning.Code == "native-picture-bullet-text-fallback"));
@@ -469,11 +470,12 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Fact]
-    public void PictureBulletFallbackIsReportedByHtmlAndImageExports() {
+    public void APictureBulletWithoutItsPictureIsReportedByHtmlAndImageExports() {
         using WordDocument document = WordDocument.Create();
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
         WordList list = document.AddPictureBulletList(image);
         list.AddItem("Picture item");
+        RemoveBulletPictures(document);
 
         var html = document.ConvertToHtmlWithEvidence();
         Assert.Contains(html.Report.Diagnostics, diagnostic =>

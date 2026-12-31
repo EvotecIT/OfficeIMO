@@ -462,7 +462,7 @@ namespace OfficeIMO.Tests {
             AssertValidation(validationSheet, LegacyXlsDataValidationType.WholeNumber, "A2:A6", "1", "10");
             AssertValidation(validationSheet, LegacyXlsDataValidationType.Decimal, "B2:B6", "1.5", null);
             AssertValidation(validationSheet, LegacyXlsDataValidationType.Date, "C2:C6", "46023", "46387");
-            AssertValidation(validationSheet, LegacyXlsDataValidationType.Time, "D2:D6", "0.375", "0.708333333333333");
+            AssertValidation(validationSheet, LegacyXlsDataValidationType.Time, "D2:D6", "0.375", "0.7083333333333334");
             AssertValidation(validationSheet, LegacyXlsDataValidationType.TextLength, "E2:E6", "8", null);
 
             LegacyXlsDataValidation inlineList = AssertValidation(validationSheet, LegacyXlsDataValidationType.List, "F2:F6", "\"Open,Closed,Pending\"", null);

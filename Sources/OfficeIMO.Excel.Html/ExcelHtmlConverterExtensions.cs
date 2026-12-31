@@ -797,6 +797,10 @@ public static partial class ExcelHtmlConverterExtensions {
                     "excel:image:" + image.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Omission));
             }
+            if (OfficeImageReader.CreateBrowserPictureDiagnostic(imageBytes,
+                    "excel:image:" + image.DrawingOrder.ToString(CultureInfo.InvariantCulture), default) is { } finding) {
+                diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Excel.Html", finding.Code, finding.Message, finding.Severity, finding.Location, lossKind: finding.LossKind));
+            }
             AppendImagePreview(body, imageBytes, image.ContentType, label);
             body.Append("</li>");
         }

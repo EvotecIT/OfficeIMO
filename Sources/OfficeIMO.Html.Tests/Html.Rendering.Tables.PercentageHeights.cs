@@ -104,10 +104,10 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("border-box", "border-box", 240D, 52D, 156D)]
-    [InlineData("border-box", "content-box", 240D, 52D, 156D)]
-    [InlineData("content-box", "border-box", 260D, 57D, 171D)]
-    [InlineData("content-box", "content-box", 260D, 57D, 171D)]
+    [InlineData("border-box", "border-box", 240D, 52.395D, 155.605D)]
+    [InlineData("border-box", "content-box", 240D, 52.395D, 155.605D)]
+    [InlineData("content-box", "border-box", 260D, 57.349D, 170.651D)]
+    [InlineData("content-box", "content-box", 260D, 57.349D, 170.651D)]
     public void HtmlTablePercentageHeights_TableBoxSizingDeductsInsetsAndSpacingFromTheRowGrid(string tableSizing, string cellSizing, double tableHeight, double summaryHeight, double detailHeight) {
         string cellStyle = "padding:4px;border:1px solid navy;background:lime;box-sizing:" + cellSizing + ";";
         string html = TableGeometrySource("<table id='report' style='height:240px;width:240px;margin:0;background:white;border:5px solid black;padding:5px;border-spacing:4px;box-sizing:"
@@ -389,35 +389,30 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
-    [Fact]
-    public void HtmlTablePercentageHeights_PercentageRowspanFallbackIdentifiesTheEffectivePropertyAndRejectsStrictLoss() {
-        string html = TableGeometrySource("<table style='height:200px;width:240px;margin:0;border-spacing:0'>"
-            + "<tr><td id='span' rowspan='2' style='height:50%;padding:0;background:lime'>Span</td><td style='padding:0'>First</td></tr>"
-            + "<tr><td style='padding:0'>Second</td></tr><tr><td colspan='2' style='padding:0'>Third</td></tr></table>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.TableValueUnsupported);
+    [Theory]
+    // Expected offsets and heights were measured in a browser with the same markup.
+    [InlineData("<table><tbody style='height:25%'><tr><td id=a>A<tr><td id=b>B<tbody><tr><td id=c>C</table>", "a 0 25;b 25 25;c 50 150")]
+    [InlineData("<table><tbody style='height:50%'><tr><td id=a>A<br>A<tr><td id=b>B<tbody><tr><td id=c>C<tr><td id=d>D</table>", "a 0 66.667;b 66.667 33.333;c 100 50;d 150 50")]
+    [InlineData("<table><tbody style='height:80%'><tr><td id=a>A<tbody style='height:60%'><tr><td id=b>B<tr><td id=c>C</table>", "a 0 109.091;b 109.091 45.4545;c 154.5455 45.4545")]
+    [InlineData("<table><tbody style='height:80%'><tr style='height:50px'><td id=a>A<tbody><tr><td id=c>C</table>", "a 0 160;c 160 40")]
+    [InlineData("<table style='height:auto'><tbody style='height:120px'><tr><td id=a>A<br>A<tr><td id=b>B<tbody><tr><td id=c>C</table>", "a 0 80;b 80 40;c 120 20")]
+    [InlineData("<table><thead style='height:50px'><tr><td id=h>H<tbody><tr><td id=a>A<tfoot><tr><td id=f>F</table>", "h 0 50;a 50 130;f 180 20")]
+    [InlineData("<table><tr><td id=a>A<br>A<br>A<tr><td id=b>B</table>", "a 0 150;b 150 50")]
+    [InlineData("<table><tr style='height:40px'><td id=a>A<tr><td id=b>B<tr><td id=c>C</table>", "a 0 40;b 40 80;c 120 80")]
+    [InlineData("<table><tr><td id=a style='height:75%'>A<tr><td id=b style='height:75%'>B</table>", "a 0 150;b 150 50")]
+    [InlineData("<table><tr><td id=s rowspan=2 style='height:50%'>S<td id=a>A<tr><td id=b>B<tr><td id=c colspan=2>C</table>", "s 0 133.333;a 0 66.667;b 66.667 66.667;c 133.333 66.667")]
+    [InlineData("<table style='height:auto'><tr><td id=s rowspan=2>S<br>S<br>S<br>S<br>S<br>S<br>S<td id=a>A<tr><td id=b>B<br>B<br>B</table>", "s 0 140;a 0 35;b 35 105")]
+    [InlineData("<table style='height:auto'><tr><td id=s rowspan=3>S<br>S<br>S<br>S<br>S<br>S<br>S<td id=a>A<tr style='height:30px'><td id=b>B<tr><td id=c>C</table>", "s 0 140;a 0 55;b 55 30;c 85 55")]
+    public void HtmlTableHeights_GroupsRowsAndSpanningCellsShareHeightAsInBrowsers(string table, string expected) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(TableGeometrySource(
+            "<style>table{height:200px;width:240px;margin:0;border-spacing:0}td{padding:0}</style>" + table), TableGeometryOptions());
+        HtmlRenderSemanticGroup[] cells = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderSemanticGroup>().ToArray();
 
-        Assert.Equal("td#span", diagnostic.Source);
-        Assert.Contains("height=50%", diagnostic.Detail);
-        Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        Assert.Equal(new[] { "Span", "First", "Second", "Third" }, rendered.Pages[0].Visuals.OfType<HtmlRenderText>().Select(item => item.Text));
-    }
-
-    [Fact]
-    public void HtmlTablePercentageHeights_SharesExceedingTheGridKeepContentAndIdentifyTheApproximation() {
-        string html = TableGeometrySource("<table style='height:200px;width:240px;margin:0;border-spacing:0'>"
-            + "<tr><td id='summary' style='height:75%;padding:0;background:lime'>Summary</td></tr>"
-            + "<tr><td id='detail' style='height:75%;padding:0;background:lime'>Detail</td></tr></table>"
-            + "<div id='next' style='height:20px;background:red'>Next</div>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-        HtmlDiagnostic[] diagnostics = rendered.NativeDiagnostics.Where(item => item.Code == HtmlRenderDiagnosticCodes.TableValueUnsupported).ToArray();
-
-        Assert.Equal(new[] { "td#summary", "td#detail" }, diagnostics.Select(item => item.Source));
-        Assert.All(diagnostics, item => Assert.Equal(OfficeConversionLossKind.Approximation, item.LossKind));
-        Assert.All(diagnostics, item => Assert.Contains("height=75%", item.Detail));
-        Assert.Equal(200D, TableGeometryShape(rendered, "div#next").Y, 3);
-        Assert.Equal(new[] { "Summary", "Detail", "Next" }, rendered.Pages[0].Visuals.OfType<HtmlRenderText>().Select(item => item.Text));
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
+        foreach (string[] item in expected.Split(';').Select(item => item.Split(' '))) {
+            HtmlRenderSemanticGroup cell = Assert.Single(cells, group => group.Source == "td#" + item[0]);
+            Assert.Equal(double.Parse(item[1], System.Globalization.CultureInfo.InvariantCulture), cell.Y, 2);
+            Assert.Equal(double.Parse(item[2], System.Globalization.CultureInfo.InvariantCulture), cell.Height, 2);
+        }
+        HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 }

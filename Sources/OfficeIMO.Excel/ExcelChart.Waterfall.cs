@@ -34,8 +34,6 @@ public sealed partial class ExcelChart {
     private string? ResolveCells(string formula, bool inRows) {
         if (!TryResolveRange(formula, out string sheet, out ExcelReferencePoint start, out ExcelReferencePoint end)) return null;
         int row = inRows ? end.Row : start.Row, column = inRows ? start.Column : end.Column;
-        if (row != start.Row || column != start.Column)
-            OfficeOpenXmlChartFidelityScope.Record("Only the inner names of the nested categories are drawn.");
         return ExcelChartUtils.BuildSheetQualifiedRange(sheet, ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(end.Row, end.Column));
     }
 
@@ -48,6 +46,12 @@ public sealed partial class ExcelChart {
         if ((long)levels * count > OfficeOpenXmlChartExReader.MaximumPoints) throw new NotSupportedException("The chart has too many values.");
         ExcelSheet? sheet = _document.Sheets.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         if (sheet == null) return null;
+        // Hidden cells are left out, as in the values.
+        OfficeOpenXmlChartHiddenCells hidden = ExcelChartUtils.ReadHiddenCells(sheet);
+        int[] shownLevels = Enumerable.Range(0, levels).Where(level => inRows ? !hidden.IsRowHidden((uint)(end.Row - level)) : !hidden.IsColumnHidden((uint)(end.Column - level))).ToArray();
+        int[] shownPoints = Enumerable.Range(0, count).Where(index => inRows ? !hidden.IsColumnHidden((uint)(start.Column + index)) : !hidden.IsRowHidden((uint)(start.Row + index))).ToArray();
+        (levels, count) = (shownLevels.Length, shownPoints.Length);
+        if (levels < 2) return null;
         var texts = new string[levels][];
         int points = 0;
         for (int level = 0; level < levels; level++) {
@@ -58,7 +62,7 @@ public sealed partial class ExcelChart {
             var stored = new Dictionary<string, string>(StringComparer.Ordinal);
             texts[level] = new string[count];
             for (int index = 0; index < count; index++) {
-                if (!sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) || string.IsNullOrWhiteSpace(text)) {
+                if (!sheet.TryGetCellText(inRows ? end.Row - shownLevels[level] : start.Row + shownPoints[index], inRows ? start.Column + shownPoints[index] : end.Column - shownLevels[level], out string? text) || string.IsNullOrWhiteSpace(text)) {
                     texts[level][index] = string.Empty;
                     continue;
                 }

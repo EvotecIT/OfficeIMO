@@ -115,6 +115,16 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
         _diagnostics.Clear();
     }
 
+    /// <summary>Notes the diagnostics from an index onwards and removes those that were noted before.</summary>
+    internal void RemoveRepeats(int first, ISet<string> noted) {
+        for (int index = first; index < _diagnostics.Count; index++) {
+            HtmlDiagnostic diagnostic = _diagnostics[index];
+            if (noted.Add(diagnostic.Code + "\n" + diagnostic.Message)) continue;
+            EnsureMutable();
+            _diagnostics.RemoveAt(index--);
+        }
+    }
+
     /// <summary>
     /// Creates an independent copy of the current diagnostic report.
     /// </summary>

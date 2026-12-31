@@ -92,7 +92,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlColumns_DescendantCloneRetainsSourceAndFullWidthWhileReportingUnqualifiedDecoration() {
+    public void HtmlColumns_DescendantCloneRetainsSourceAndFullWidth() {
         HtmlRenderDocument Render(string decoration) => RenderDescendantSpanners(
             "<div id='wrapper'>" + DescendantSpannerParagraphs("P", 4)
             + "<h2 id='spanner' class='spanner'>SPAN</h2>" + DescendantSpannerParagraphs("T", 6) + "</div>",
@@ -106,10 +106,7 @@ public sealed partial class HtmlRenderingTests {
         AssertDescendantSpannerSourceOnce(cloned, labels);
         Assert.Equal(300D, DescendantSpannerBackground(cloned, "h2#spanner").Width, 3);
         AssertColumnBreaksQualified(sliced);
-        Assert.Contains(cloned.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported
-            && diagnostic.Source == "div#wrapper" && diagnostic.Detail?.Contains("box-decoration-break=clone", StringComparison.Ordinal) == true);
-        Assert.True(cloned.HasLoss);
-        Assert.Throws<HtmlConversionException>(() => cloned.ThrowIfLoss());
+        AssertColumnBreaksQualified(cloned);
     }
 
     [Fact]

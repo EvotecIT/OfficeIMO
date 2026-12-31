@@ -146,17 +146,23 @@ internal static partial class OfficeJpegWriter {
 
         var quality = options.Quality;
         if (quality is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(options.Quality));
+        if (options.FourInks && options.Progressive) throw new NotSupportedException("CMYK JPEG files are written as baseline.");
 
         var qY = ScaleQuantTable(StdLumaQuant, quality);
         var qC = ScaleQuantTable(StdChromaQuant, quality);
 
-        var grayscale = !options.KeepColorComponents && IsGrayscale(rgba, width, height, stride, rowOffset, rowStride, cancellationToken);
+        var grayscale = !options.KeepColorComponents && !options.FourInks && IsGrayscale(rgba, width, height, stride, rowOffset, rowStride, cancellationToken);
         var sampling = grayscale ? OfficeJpegSubsampling.Y444 : options.Subsampling;
 
         BuildComponents(sampling, grayscale, out var components, out var maxH, out var maxV);
+        if (options.FourInks) {
+            // Black carries the letters and edges, so it is stored like luma.
+            components = new[] { components[0], components[1], components[2],
+                new ComponentSpec { Id = 4, H = components[0].H, V = components[0].V, QuantId = 0, DcTable = 0, AcTable = 0 } };
+        }
         // Optimized tables need the symbol counts of the whole picture. Coefficients of the largest pictures do not fit next to
         // their pixels and the output, so those are transformed twice instead: once to count and once to write the same file.
-        bool retainCoefficients = options.Progressive || options.OptimizeHuffman && IsEncodingWorkingSetWithinLimit(
+        bool retainCoefficients = options.Progressive || !options.FourInks && options.OptimizeHuffman && IsEncodingWorkingSetWithinLimit(
             GetFixedEncodingManagedBytes(rgba.LongLength, GetCoefficientStorageBytes(width, height, components, maxH, maxV),
                 GetMetadataManagedBytes(options.Metadata), options.RetainedManagedBytes),
             GetMemoryStreamBackingBytes(stream), additionalOutputBytes: rgba.LongLength / 4L);
@@ -202,7 +208,10 @@ internal static partial class OfficeJpegWriter {
             : stream;
 
         WriteMarker(output, 0xFFD8);
-        if (options.WriteJfifHeader) {
+        if (options.FourInks) {
+            // The Adobe marker names the colour transform. JFIF has no four-component files.
+            WriteAppSegment(output, 0xFFEE, new byte[] { (byte)'A', (byte)'d', (byte)'o', (byte)'b', (byte)'e', 0, 100, 0, 0, 0, 0, 2 });
+        } else if (options.WriteJfifHeader) {
             WriteApp0(output, options.DpiX, options.DpiY);
         }
         WriteMetadata(output, options.Metadata);

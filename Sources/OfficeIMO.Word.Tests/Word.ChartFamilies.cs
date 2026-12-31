@@ -461,7 +461,7 @@ public sealed class WordChartFamilyTests {
     // The stored picture is closer to Word than a chart that leaves out or changes one of its settings.
     [Theory]
     [InlineData("unchanged", true)]
-    [InlineData("nested categories", false)]
+    [InlineData("nested categories", true)] // Office only shows the innermost names
     [InlineData("different connector lines", false)]
     [InlineData("a setting without a place", false)]
     [InlineData("raised title", false)]

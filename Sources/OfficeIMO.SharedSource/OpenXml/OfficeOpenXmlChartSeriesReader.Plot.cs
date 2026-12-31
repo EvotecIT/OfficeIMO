@@ -123,9 +123,9 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             if (!approximate && (OfficeOpenXmlChartPlotDetails.HasUnsupportedUpDownBars(layer, scheme) ||
                 OfficeOpenXmlChartPlotDetails.HasUnsupportedLines(layer, scheme))) return true;
-            // Inverted patterns and gradients keep the series fill, which the series reader reports.
+            // Bars whose inverted fill cannot be drawn keep the series fill, which the series reader reports.
             if (!approximate && layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
-                .Any(series => OfficeOpenXmlChartPlotDetails.HasUnsupportedInversion(series) &&
+                .Any(series => OfficeOpenXmlChartPlotDetails.HasUnsupportedInversion(series, scheme) &&
                     series.Child(NsC, "val").ContentDescendants(NsC, "v").Any(value =>
                         OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.InnerText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number) && number < 0D))) return true;
             bool radial = layer.IsChart("pieChart") || layer.IsChart("pie3DChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart");

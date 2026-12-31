@@ -554,6 +554,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         CaptureIntrinsicWidths(element, physicalComputed, style, parent, pseudoElement, containingWidth, fontSize);
         ResolveTextDecorationGeometry(element, computed, style, parent, ownsUnderline);
         ReportUnsupportedIntrinsicDimensions(element, physicalComputed, style, parent, pseudoElement);
+        ShareValuesOfSameDeclarations(computed, style);
         return style;
     }
 

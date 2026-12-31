@@ -116,7 +116,12 @@ public sealed class OfficeImageOptimizationRequest {
     public OfficeColor JpegBackground { get; set; } = OfficeColor.White;
 
     /// <summary>TIFF strip compression used when optimized output is TIFF.</summary>
-    public OfficeTiffCompression TiffCompression { get; set; } = OfficeTiffCompression.PackBits;
+    public OfficeTiffCompression TiffCompression {
+        get => RequestedTiffCompression ?? OfficeTiffCompression.PackBits;
+        set => RequestedTiffCompression = value;
+    }
+
+    internal OfficeTiffCompression? RequestedTiffCompression { get; set; }
 
     /// <summary>TIFF predictor applied when the selected compression supports it.</summary>
     public OfficeTiffPredictor TiffPredictor { get; set; } = OfficeTiffPredictor.Horizontal;
@@ -526,7 +531,7 @@ public static class OfficeImageOptimizer {
                 RetainedManagedBytes = retainedManagedBytes
             },
             Tiff = new OfficeTiffEncodeOptions {
-                Compression = request.TiffCompression,
+                RequestedCompression = request.RequestedTiffCompression,
                 Predictor = request.TiffPredictor
             }
         };

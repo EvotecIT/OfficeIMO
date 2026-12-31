@@ -37,7 +37,7 @@ namespace OfficeIMO.Drawing {
             }
 
             if (!OfficeImageReader.TryIdentify(bytes, null, out OfficeImageInfo detected)) {
-                unsupportedReason = "Image bytes do not contain a supported image header.";
+                unsupportedReason = DescribeUnidentified(bytes);
                 return false;
             }
 
@@ -57,8 +57,9 @@ namespace OfficeIMO.Drawing {
 
                     var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = System.Math.Min(maximumTranscodePixels,
                         detected.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf ? MaxVectorRasterPixels : OfficeRasterGuards.MaxPixels) };
-                    if (!OfficeImagePngConverter.TryConvertToPng(bytes, options, out byte[] normalizedPng, out _) ||
+                    if (!OfficeImagePngConverter.TryConvertToPng(bytes, options, out byte[] normalizedPng, out OfficeRasterDecodeInfo decodeInfo) ||
                         !TryValidatePngContainer(normalizedPng, out unsupportedReason)) {
+                        if (detected.Format is OfficeImageFormat.Avif or OfficeImageFormat.Heic) unsupportedReason ??= decodeInfo.Diagnostic;
                         unsupportedReason ??= $"Detected {detected.Format} ({detected.ContentType}), but the payload could not be normalized by OfficeIMO.Drawing.";
                         return false;
                     }
@@ -130,7 +131,7 @@ namespace OfficeIMO.Drawing {
             }
 
             if (!OfficeImageReader.TryIdentify(bytes, null, out OfficeImageInfo detected)) {
-                unsupportedReason = "Image bytes do not contain a supported image header.";
+                unsupportedReason = DescribeUnidentified(bytes);
                 return false;
             }
 
@@ -153,8 +154,13 @@ namespace OfficeIMO.Drawing {
             format == OfficeImageFormat.Bmp ||
             format == OfficeImageFormat.Tiff ||
             format == OfficeImageFormat.Webp ||
+            format == OfficeImageFormat.Avif ||
+            format == OfficeImageFormat.Heic ||
             format == OfficeImageFormat.Emf ||
             format == OfficeImageFormat.Wmf;
+
+        private static string DescribeUnidentified(byte[] bytes) =>
+            OfficeImageReader.DescribeHeifFailure(bytes, default) ?? "Image bytes do not contain a supported image header.";
 
         private static string GetPdfImageFormatDisplayName(OfficeImageFormat format) =>
             format == OfficeImageFormat.Jpeg ? "JPEG" : format.ToString().ToUpperInvariant();

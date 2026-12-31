@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(GetOrCreateSheetData())) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (cell.RowIndex <= lastRow && cell.Column <= lastColumn || cell.RowIndex > usedLastRow || cell.Column > usedLastColumn) continue;
-                    if (string.IsNullOrEmpty(cell.ValueText) && cell.FormulaText == null && cell.InlineString.IsNone) {
+                    if (string.IsNullOrEmpty(cell.ValueText) && cell.FormulaText == null && !cell.HasInlineString) {
                         if (cell.RowIndex > paintedEnd.Row || cell.Column > paintedEnd.Column) continue;
                         uint index = cell.StyleIndex ?? 0U;
                         if (!visibleStyles.TryGetValue(index, out bool visible)) {

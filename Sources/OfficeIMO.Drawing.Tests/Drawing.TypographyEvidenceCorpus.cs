@@ -67,9 +67,8 @@ public sealed class DrawingTypographyEvidenceCorpusTests {
                     diagnostic.Code == OfficeImageExportDiagnosticCodes.TextShapingFallback);
             }
             if (evidence.Direction == OfficeTextDirection.TopToBottom) {
-                Assert.Contains(renderDiagnostics, diagnostic =>
-                    diagnostic.Code == OfficeImageExportDiagnosticCodes.TextShapingFallback &&
-                    diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+                // These characters stand upright and have no other form for vertical text.
+                Assert.DoesNotContain(renderDiagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.TextShapingFallback);
                 XElement verticalText = Assert.Single(XDocument.Parse(svg).Descendants(), element => element.Name.LocalName == "text");
                 Assert.Equal("browser-native", verticalText.Attribute("data-officeimo-shaping-backend")?.Value);
             }

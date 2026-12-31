@@ -21,9 +21,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void Stage(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook sourceWorkbook,
             XlsbRichTextFontTable? fonts, IDictionary<string, byte[]> replacements) {
-            XlsbWorksheetCommentModel? model = XlsbWorksheetCommentModel.Read(sheet, "Native XLSB rewriting");
             XlsbComments? native = source.Comments;
-            if (model == null || native == null) return;
+            if (native == null || !ExcelPartRef.Worksheet(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists
+                || XlsbWorksheetCommentModel.Read(sheet, "Native XLSB rewriting") is not { } model) return;
 
             XlsbProjectionPreservationGuard guard = document.NativeXlsbPreservation;
             bool commentsChanged = !guard.MatchesCaptured(model.CommentsPart);
@@ -41,7 +41,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 replacements[native.PartName] = part;
             }
             if (vmlChanged) {
-                if (ExcelDocument.HasPartRelationships(model.VmlPart, includeHyperlinks: true)) {
+                // The part keeps its relationships, such as the picture of a control beside the notes, while nothing behind them changed.
+                IReadOnlyDictionary<string, Package.XlsbPackageRelationship> loaded = sourceWorkbook.RelatedParts[native.VmlPartName].Relationships;
+                if (model.VmlPart.Package!.Relationships(model.VmlPart.Name).Any(relationship => !loaded.ContainsKey(relationship.Id))
+                    || model.VmlPart.Parts.Any(pair => !guard.MatchesCapturedGraph(pair.Part))) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change a comment drawing with related parts on worksheet '{sheet.Name}'.");
                 }
                 replacements[native.VmlPartName] = model.ReadVml();
