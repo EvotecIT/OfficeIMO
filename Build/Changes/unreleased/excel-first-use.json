@@ -1,5 +1,5 @@
 {
-  "kind": "changed",
+  "kind": "performance",
   "packages": [
     "OfficeIMO.Excel"
   ],
