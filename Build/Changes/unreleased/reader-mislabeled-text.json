@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core"
+  ],
+  "description": "A binary document with a text extension, such as a DOCX file named `.txt`, is read as what it is and reported as `input-kind-mismatch` instead of returning its raw bytes as text."
+}

@@ -22,6 +22,7 @@ internal static partial class DocumentReaderEngine {
         var header = new byte[ZipCentralDirectoryHeaderLength];
         int entriesToInspect = Math.Min(entryCount, maxEntries);
         bool hasIWorkIndex = false;
+        (uint Offset, ushort Compression, uint CompressedSize)? legacyIndex = null;
         (long Offset, ushort Compression, uint CompressedSize, uint UncompressedSize)? nestedIndex = null;
         for (int entryIndex = 0; entryIndex < entriesToInspect; entryIndex++) {
             if (!ReadExact(stream, header, 0, header.Length) ||
@@ -45,6 +46,7 @@ internal static partial class DocumentReaderEngine {
 
             uint uncompressedSize = ReadUInt32(header, 24);
             hasIWorkIndex |= IsDirectIWorkIndexEntry(name, uncompressedSize);
+            if (name is "index.xml" or "index.apxl") legacyIndex ??= (localHeaderOffset, compression, compressedSize);
             if (name == "index.zip" && !nestedIndex.HasValue &&
                 TryResolveNestedIndexEntry(stream, header, extraLength, out long resolvedOffset,
                     out uint resolvedCompressedSize, out uint resolvedUncompressedSize)) {
@@ -76,6 +78,8 @@ internal static partial class DocumentReaderEngine {
                 nestedIndex.Value.Offset, nestedIndex.Value.Compression,
                 nestedIndex.Value.CompressedSize, nestedIndex.Value.UncompressedSize,
                 maxEntries)) return IWorkCandidate();
+        if (legacyIndex.HasValue && IsLegacyIWorkIndex(stream, start, legacyIndex.Value.Offset, legacyIndex.Value.Compression,
+                legacyIndex.Value.CompressedSize, asynchronous: false, CancellationToken.None).GetAwaiter().GetResult()) return IWorkCandidate();
         return GenericZipCandidate();
     }
 
@@ -94,6 +98,7 @@ internal static partial class DocumentReaderEngine {
         var header = new byte[ZipCentralDirectoryHeaderLength];
         int entriesToInspect = Math.Min(entryCount, maxEntries);
         bool hasIWorkIndex = false;
+        (uint Offset, ushort Compression, uint CompressedSize)? legacyIndex = null;
         (long Offset, ushort Compression, uint CompressedSize, uint UncompressedSize)? nestedIndex = null;
         for (int entryIndex = 0; entryIndex < entriesToInspect; entryIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -118,6 +123,7 @@ internal static partial class DocumentReaderEngine {
 
             uint uncompressedSize = ReadUInt32(header, 24);
             hasIWorkIndex |= IsDirectIWorkIndexEntry(name, uncompressedSize);
+            if (name is "index.xml" or "index.apxl") legacyIndex ??= (localHeaderOffset, compression, compressedSize);
             if (name == "index.zip" && !nestedIndex.HasValue &&
                 await TryResolveNestedIndexEntryAsync(stream, header, extraLength,
                     cancellationToken).ConfigureAwait(false) is { } resolved) {
@@ -151,6 +157,8 @@ internal static partial class DocumentReaderEngine {
                 nestedIndex.Value.Offset, nestedIndex.Value.Compression,
                 nestedIndex.Value.CompressedSize, nestedIndex.Value.UncompressedSize,
                 maxEntries, cancellationToken).ConfigureAwait(false)) return IWorkCandidate();
+        if (legacyIndex.HasValue && await IsLegacyIWorkIndex(stream, start, legacyIndex.Value.Offset, legacyIndex.Value.Compression,
+                legacyIndex.Value.CompressedSize, asynchronous: true, cancellationToken).ConfigureAwait(false)) return IWorkCandidate();
         return GenericZipCandidate();
     }
 

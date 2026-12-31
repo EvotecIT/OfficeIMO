@@ -7,7 +7,10 @@ public enum ReaderDetectionMode {
     /// <summary>Use only the source name or path extension.</summary>
     ExtensionOnly = 0,
 
-    /// <summary>Inspect content only when the extension does not identify a supported kind.</summary>
+    /// <summary>
+    /// Inspect content only when the extension does not identify a supported kind. Reading a file with a text extension, such as .txt
+    /// or .csv, also checks its first bytes, and a binary document is read as what it is.
+    /// </summary>
     ContentWhenUnknown = 1,
 
     /// <summary>Inspect content and prefer medium- or high-confidence content evidence.</summary>

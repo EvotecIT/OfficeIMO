@@ -137,6 +137,53 @@ internal static partial class DocumentReaderEngine {
         return false;
     }
 
+    /// <summary>Whether the XML index of an iWork '09 package starts with the root element of one of its three applications.</summary>
+    private static async Task<bool> IsLegacyIWorkIndex(Stream stream, long start, uint offset, ushort compression, uint compressedSize,
+        bool asynchronous, CancellationToken token) {
+        if (compression is not 0 and not 8 || compressedSize == 0) return false;
+        var header = new byte[30];
+        long position = start + offset;
+        if (position < start || position > stream.Length - header.Length) return false;
+        stream.Position = position;
+        bool read = asynchronous ? await ReadExactAsync(stream, header, 0, header.Length, token).ConfigureAwait(false)
+            : ReadExact(stream, header, 0, header.Length);
+        // Bit 0 marks an encrypted entry.
+        if (!read || ReadUInt32(header, 0) != ZipLocalHeaderSignature || (ReadUInt16(header, 6) & 1) != 0) return false;
+        long content = stream.Position + ReadUInt16(header, 26) + ReadUInt16(header, 28);
+        if (content > stream.Length - compressedSize) return false;
+        stream.Position = content;
+        var payload = new byte[Math.Min(compressedSize, LegacyIWorkIndexProbeBytes)];
+        read = asynchronous ? await ReadExactAsync(stream, payload, 0, payload.Length, token).ConfigureAwait(false)
+            : ReadExact(stream, payload, 0, payload.Length);
+        if (!read) return false;
+
+        byte[] xml = payload;
+        if (compression == 8) {
+            xml = new byte[LegacyIWorkIndexProbeBytes];
+            int length = 0;
+            try {
+                using var source = new MemoryStream(payload, writable: false);
+                using var inflater = new DeflateStream(source, CompressionMode.Decompress);
+                while (length < xml.Length) {
+                    int count = inflater.Read(xml, length, xml.Length - length);
+                    if (count == 0) break;
+                    length += count;
+                }
+            } catch (InvalidDataException) {
+                // What was read before the damage can still name the root element.
+            }
+            Array.Resize(ref xml, length);
+        }
+        if (DecodeTextPrefix(xml) is not { } text ||
+            !TryGetXmlRoot(text.TrimStart('\uFEFF'), out string name, out string rootTag, out string documentType) ||
+            !TryResolveXmlRootNamespace(name, rootTag, documentType, out string rootNamespace)) return false;
+        return (name.Substring(name.IndexOf(':') + 1), rootNamespace) is
+            ("document", "http://developer.apple.com/namespaces/sl") or ("document", "http://developer.apple.com/namespaces/ls") or
+            ("presentation", "http://developer.apple.com/namespaces/keynote2");
+    }
+
+    private const int LegacyIWorkIndexProbeBytes = 8192;
+
     private static byte[]? InflateBoundedContainerEntry(byte[] payload, ushort compression,
         uint expectedLength, CancellationToken cancellationToken) {
         if (compression == 0) return payload.Length == expectedLength ? payload : null;

@@ -42,7 +42,8 @@ internal static partial class DocumentReaderEngine {
         // Content-first routing retains the snapshot-based rich read contract.
         if (options.DetectionMode == ReaderDetectionMode.PreferContent ||
             !GetActiveHandlerRegistry().TryResolve(GetRoutingExtension(sourceName), out var handler) ||
-            !handler.SupportsIncrementalStream || (!stream.CanSeek && options.ComputeHashes)) {
+            !handler.SupportsIncrementalStream || (!stream.CanSeek && options.ComputeHashes) ||
+            CreateReadDetectionOptions(stream, sourceName, options).Mode == ReaderDetectionMode.PreferContent) {
             foreach (var chunk in Read(stream, sourceName, options, token)) {
                 token.ThrowIfCancellationRequested();
                 yield return chunk;
