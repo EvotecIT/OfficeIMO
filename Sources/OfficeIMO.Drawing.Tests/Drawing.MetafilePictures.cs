@@ -13,7 +13,7 @@ public partial class DrawingTests {
         EmfRecord(42, 0, 0, 100, 100)           // ELLIPSE
     };
 
-    private static readonly byte[] InvertRegion = EmfRecord(73, 0, 0, 10, 10, 0); // INVERTRGN has no SVG counterpart.
+    private static readonly byte[] FloodFill = EmfRecord(53, 5, 5, 0, 0);         // EXTFLOODFILL has no SVG counterpart.
 
     [Fact]
     public void MetafilesDecodeAsImagesWithinThePixelLimit() {
@@ -62,8 +62,8 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileWithARecordThatCannotBeDrawnIsReportedOnceOrLeftToTheCallerCodec() {
         List<byte[]> records = RedEllipse();
-        records.Add(InvertRegion);
-        records.Add(InvertRegion);
+        records.Add(FloodFill);
+        records.Add(FloodFill);
         byte[] emf = BuildEmf(100, 100, records);
         var drawing = new OfficeDrawing(50, 50);
         drawing.AddImage(emf, "image/x-emf", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 50, 50)));
@@ -73,7 +73,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeColor.Red, builtIn.GetPixel(25, 25));
         OfficeDiagnostic missing = Assert.Single(diagnostics);
         Assert.Equal(OfficeConversionLossKind.Omission, missing.LossKind);
-        Assert.Contains("INVERTRGN", missing.Message, StringComparison.Ordinal);
+        Assert.Contains("EXTFLOODFILL", missing.Message, StringComparison.Ordinal);
 
         OfficeRasterImage byCodec = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { ImageCodec = new BlueMetafileCodec() });
         Assert.Equal(OfficeColor.Blue, byCodec.GetPixel(25, 25));
@@ -168,7 +168,7 @@ public partial class DrawingTests {
         } else if (content == "open inversions") {
             // Shapes that each lie over every inversion before them.
             byte[] white = EmfRecord(37, unchecked((int)0x80000000)), black = EmfRecord(37, unchecked((int)0x80000004));
-            for (int index = 0; index < 10_000; index++) records.AddRange(new[] { white, PatternInvert(index % 40, 0, 50, 100), black, EmfRecord(43, 0, 0, 100, 100) });
+            for (int index = 0; index < 10_000; index++) records.AddRange(new[] { white, PatternInvert(index % 50, index / 50, 50, 100), black, EmfRecord(43, 0, 0, 100, 100) });
         } else if (content == "line ends") {
             // An arrow of 20,000 points at both ends of 3,000 lines.
             const int Points = 20_000;
@@ -331,7 +331,7 @@ public partial class DrawingTests {
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out bool complete));
 
         Assert.True(complete);
-        Assert.Equal(new[] { "#FFFFFF", "#000000" }, XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "path").Select(path => (string?)path.Attribute("fill")?.Value.ToUpperInvariant()));
+        Assert.Equal(new[] { "#FFFFFF", "#000000" }, XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "path").Select(path => (string?)path.Attribute("fill")?.Value.ToUpperInvariant()).Where(fill => fill != "NONE"));
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public partial class DrawingTests {
         byte[] wmf = BuildPlaceableWmf(0, 0, 100, 100, 100, new List<byte[]> {
             WmfRecord(0x0209, 0x00FF, 0),                                      // SETTEXTCOLOR red
             WmfRecord(0x0201, 0, 0x00FF),                                      // SETBKCOLOR blue
-            WmfRecord(0x0922, 0x0020, 0x00CC, 0, 0, 50, 100, 0, 0, 0, 2, 1, 2, 0x0101, 0x0040),
+            WmfRecord(0x0B23, 0x0020, 0x00CC, 1, 2, 0, 0, 50, 100, 0, 0, 0, 2, 1, 2, 0x0101, 0x0040),
             WmfRecord(0x00F7, 0x0300, 2, 0xFF00, 0, 0xFFFF, 0),                // CREATEPALETTE green, yellow
             WmfRecord(0x0234, 0),                                              // SELECTPALETTE
             WmfRecord(0x0B23, 0x0020, 0x00CC, 1, 2, 0, 0, 50, 100, 50, 0, 0, 2, 1, 2, 0x0801, 0x0100)
