@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 0,
+  "pr": 5247,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "PDF files and page images of Word documents draw floating text boxes in the table cells of headers and footers at their place, with their paragraphs, fill, outline and current page number. Before, their words ran into the text of the cell."
 }
