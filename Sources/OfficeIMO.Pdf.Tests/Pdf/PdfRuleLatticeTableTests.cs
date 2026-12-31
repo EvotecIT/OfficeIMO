@@ -698,6 +698,12 @@ public sealed partial class PdfRuleLatticeTableTests {
     // Structure, when given, replaces it from object 6 (the StructTreeRoot) on; untagged, it is extra objects from 6 on.
     private static PdfLogicalPage Read(StringBuilder content, string font, bool tagged, out PdfDocumentReadResult read,
         string resources = "", IReadOnlyList<string>? structure = null) {
+        using PdfDocument document = PdfDocument.Load(Document(content, font, tagged, resources, structure));
+        read = document.Read();
+        return Assert.Single(read.Pages);
+    }
+
+    private static byte[] Document(StringBuilder content, string font, bool tagged = false, string resources = "", IReadOnlyList<string>? structure = null) {
         string stream = content.ToString();
         var objects = new List<string> {
             tagged ? "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>" : "<< /Type /Catalog /Pages 2 0 R >>",
@@ -727,8 +733,6 @@ public sealed partial class PdfRuleLatticeTableTests {
         builder.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
         foreach (int offset in offsets) builder.Append(offset.ToString("D10", CultureInfo.InvariantCulture)).Append(" 00000 n \n");
         builder.Append("trailer\n<< /Root 1 0 R /Size ").Append(objects.Count + 1).Append(" >>\nstartxref\n").Append(xref.ToString(CultureInfo.InvariantCulture)).Append("\n%%EOF\n");
-        using PdfDocument document = PdfDocument.Load(Encoding.ASCII.GetBytes(builder.ToString()));
-        read = document.Read();
-        return Assert.Single(read.Pages);
+        return Encoding.ASCII.GetBytes(builder.ToString());
     }
 }

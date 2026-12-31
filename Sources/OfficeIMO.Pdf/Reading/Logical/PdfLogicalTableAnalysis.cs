@@ -38,7 +38,7 @@ public static class PdfLogicalTableAnalysis {
             bool taggedContinuation = taggedNames is not null && tagged!.HeaderRowCount == 0;
             string[]? headerColumns = taggedContinuation ? null : DetectHeaderColumns(table, cancellationToken);
             hasHeader = headerColumns != null && headerColumns.Length == columnCount;
-            bodyStartRowIndex = hasHeader ? 1 : 0;
+            bodyStartRowIndex = hasHeader ? CountHeaderRows(table, columnCount) : 0;
             // A tagged table continued from an earlier page names its columns from the tagged header rows.
             columns = hasHeader
                 ? headerColumns!
@@ -380,16 +380,60 @@ public static class PdfLogicalTableAnalysis {
             return null;
         }
 
-        IReadOnlyList<string> firstRow = table.Rows[0];
-        var headers = new string[columnCount];
-        for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            headers[columnIndex] = columnIndex < firstRow.Count
-                ? firstRow[columnIndex].Trim()
-                : string.Empty;
-        }
+        return NameColumns(table, CountHeaderRows(table, columnCount), columnCount);
+    }
 
+    /// <summary>Joins the texts of the header rows above each column, with a heading over several columns repeated for each.</summary>
+    private static string[] NameColumns(PdfLogicalTable table, int headerRows, int columnCount) {
+        var headers = new string[columnCount];
+        for (int column = 0; column < columnCount; column++) headers[column] = string.Empty;
+        for (int row = 0; row < headerRows; row++) {
+            var texts = new string[columnCount];
+            for (int column = 0; column < columnCount; column++) texts[column] = column < table.Rows[row].Count ? table.Rows[row][column].Trim() : string.Empty;
+            if (headerRows > 1 && table.Layout is { } layout) {
+                foreach (PdfLogicalTableMergedCell cell in layout.MergedCells) {
+                    // A heading over the whole table tells no column from another.
+                    if (cell.TextRow != row || cell.ColumnSpan < 2 || cell.ColumnSpan == columnCount) continue;
+                    string text = texts[cell.TextColumn];
+                    for (int column = cell.Column; column < cell.Column + cell.ColumnSpan; column++) texts[column] = text;
+                }
+            }
+            for (int column = 0; column < columnCount; column++) {
+                if (texts[column].Length > 0) headers[column] = headers[column].Length == 0 ? texts[column] : headers[column] + " " + texts[column];
+            }
+        }
         return headers;
+    }
+
+    /// <summary>The rows of a table with a header that belong to it: those above the first figures, or that look like the first one.</summary>
+    private static int CountHeaderRows(PdfLogicalTable table, int columnCount) {
+        int typed = CountTypedColumnHeaderRows(table.Rows, columnCount);
+        if (typed > 1) {
+            // Where the first row alone is set apart, the rows below it are data.
+            return HasStyledHeaderRow(table) && !LooksLikeFirstRow(table, 1) && !IsGroupedRow(table, 0) ? 1 : typed;
+        }
+        if (typed == 1 || !IsGroupedRow(table, 0)) return 1;
+        int rows = 1;
+        while (rows < PdfLogicalTableLayout.MaximumHeaderRows && rows + 1 < table.Rows.Count && IsGroupedRow(table, rows - 1) && LooksLikeFirstRow(table, rows) &&
+            !LooksLikeFirstRow(table, table.Rows.Count - 1)) rows++;
+        return rows;
+    }
+
+    private static bool IsGroupedRow(PdfLogicalTable table, int row) =>
+        table.Layout?.MergedCells.Any(cell => cell.Row == row && cell.ColumnSpan > 1 && cell.ColumnSpan < table.Columns.Count) == true;
+
+    // Whether the texts of a row are filled or set in bold as those of the first row are.
+    private static bool LooksLikeFirstRow(PdfLogicalTable table, int row) {
+        if (table.CellStyles is not { } styles || row >= styles.Count) return false;
+        PdfLogicalTableCellStyle? first = styles[0].FirstOrDefault(static style => style?.TextColor is not null || style?.FontSize is not null);
+        if (first is null || !first.HasVisibleStyle) return false;
+        bool any = false;
+        foreach (PdfLogicalTableCellStyle? style in styles[row]) {
+            if (style?.FontSize is null) continue;
+            any = true;
+            if (style.IsBold != first.IsBold || !Nullable.Equals(style.FillColor, first.FillColor)) return false;
+        }
+        return any;
     }
 
     internal static bool HasExplicitHeaderEvidence(PdfLogicalTable table) => table.Evidence.Any(static evidence =>
@@ -1006,7 +1050,7 @@ public static class PdfLogicalTableAnalysis {
 
     internal static PdfInferenceEvidence TypedColumnHeaderEvidence() => new(
         TypedColumnHeaderEvidenceCode,
-        "Every first-row cell is text, and a column below it consistently holds numbers or dates.",
+        "The first rows hold text only, and a column below them consistently holds numbers or dates.",
         TypedColumnHeaderSchemaConfidence);
 
     private static bool HasTypedColumnHeaderEvidence(PdfLogicalTable table) =>
@@ -1044,6 +1088,80 @@ public static class PdfLogicalTableAnalysis {
             if (numbers >= required || dates >= required) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The number of rows above the first figures of a table that are its header, or zero. Besides a first row of text
+    /// (<see cref="HasTypedColumnHeaderRow"/>) this finds headers in several rows and those with an empty corner: every column
+    /// of figures needs a heading, and a further header row leaves the corner empty or fills one the rows above left open.
+    /// Years and units such as "£000" are headings.
+    /// </summary>
+    internal static int CountTypedColumnHeaderRows(IReadOnlyList<IReadOnlyList<string>> rows, int columnCount) {
+        if (HasTypedColumnHeaderRow(rows, columnCount) && !HasHeadingsBelow()) return 1;
+        if (columnCount < 2 || rows.Count < 3) return 0;
+        int body = 0;
+        while (body < rows.Count && !HasFigure(rows[body])) body++;
+        if (body == 0 || body > PdfLogicalTableLayout.MaximumHeaderRows || rows.Count - body < 2) return 0;
+        bool corner = Cell(0, 0).Length == 0;
+        for (int row = 1; row < body; row++) {
+            bool label = Cell(row, 0).Length > 0;
+            bool others = false;
+            for (int column = 1; column < columnCount && !others; column++) others = Cell(row, column).Length > 0;
+            // A label alone names the rows below it, and a second label is a row of its own.
+            if (!others && label || label && !corner) {
+                body = row;
+                break;
+            }
+            corner &= !label;
+        }
+        if (body == 1 && Cell(0, 0).Length > 0 && rows[0].Count(static cell => !string.IsNullOrWhiteSpace(cell)) < columnCount) return 0;
+        int required = Math.Max(2, (int)Math.Ceiling((rows.Count - body) * 0.6D));
+        int typedColumns = 0;
+        for (int column = 1; column < columnCount; column++) {
+            int figures = 0, texts = 0;
+            for (int row = body; row < rows.Count; row++) {
+                string value = Cell(row, column);
+                if (value.Length == 0) continue;
+                if (IsFigure(value)) figures++;
+                else if (value.Any(char.IsLetter)) texts++;
+            }
+            if (figures < required || texts > figures / 4) continue;
+            bool headed = false;
+            for (int row = 0; row < body && !headed; row++) headed = Cell(row, column).Length > 0;
+            if (!headed) return 0;
+            typedColumns++;
+        }
+        return typedColumns > 0 ? body : 0;
+
+        string Cell(int row, int column) => column < rows[row].Count ? rows[row][column]?.Trim() ?? string.Empty : string.Empty;
+
+        // Units or years below headings of one row belong to them.
+        bool HasHeadingsBelow() {
+            if (Cell(1, 0).Length > 0) return false;
+            bool any = false;
+            for (int column = 1; column < columnCount; column++) {
+                string value = Cell(1, column);
+                if (value.Length == 0) continue;
+                if (IsFigure(value)) return false;
+                any = true;
+            }
+            return any;
+        }
+
+        static bool HasFigure(IReadOnlyList<string> row) {
+            for (int column = 1; column < row.Count; column++) {
+                string value = row[column]?.Trim() ?? string.Empty;
+                if (value.Length > 0 && IsFigure(value)) return true;
+            }
+            return false;
+        }
+
+        static bool IsFigure(string value) => value.Any(char.IsDigit) && TypedCellKind(value) != TypedCell.None && !IsYear(value) && !IsUnit(value);
+
+        static bool IsYear(string value) => value.Length == 4 && value.All(char.IsDigit) && value[0] is '1' or '2' && value[1] is '9' or '0' or '1';
+
+        // "£000" and "$'000" count in thousands.
+        static bool IsUnit(string value) => value.EndsWith("000", StringComparison.Ordinal) && !value.Any(static c => c is >= '1' and <= '9');
     }
 
     private enum TypedCell { None, Number, Date }

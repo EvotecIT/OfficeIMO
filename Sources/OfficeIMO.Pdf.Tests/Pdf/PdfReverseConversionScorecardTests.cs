@@ -263,7 +263,9 @@ public sealed class PdfReverseConversionScorecardTests {
                     using SpreadsheetDocument package = SpreadsheetDocument.Open(new MemoryStream(workbook), false);
                     Assert.NotNull(package.WorkbookPart?.Workbook);
                     if (report.Entries.Count > 0) {
-                        Assert.NotEmpty(package.WorkbookPart!.WorksheetParts.SelectMany(static worksheet => worksheet.TableDefinitionParts));
+                        // Tables with merged cells or several header rows are plain cells.
+                        Assert.Equal(report.Entries.Count(static entry => entry.TableName.Length > 0),
+                            package.WorkbookPart!.WorksheetParts.Sum(static worksheet => worksheet.TableDefinitionParts.Count()));
                         AssertTokenRecall(tableTokens!, GetSpreadsheetText(package), routeConfiguration.GetProperty("minimumTableTokenRecall").GetDouble(), route);
                     }
                 }
