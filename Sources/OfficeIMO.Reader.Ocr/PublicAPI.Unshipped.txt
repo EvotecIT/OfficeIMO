@@ -87,6 +87,8 @@ OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.ProviderOptions.get -> System
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.ProviderOptions.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.RequirePayloadHashMatch.get -> bool
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.RequirePayloadHashMatch.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.StraightenScans.get -> bool
+OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.StraightenScans.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.TotalTimeout.get -> System.TimeSpan
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.TotalTimeout.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent
@@ -180,4 +182,5 @@ static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.MaxTotalSpanChar
 static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.MaxTotalSpans(this OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! officeDocumentOcrExecutionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
 static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.ProviderOptions(this OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! officeDocumentOcrExecutionOptions, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
 static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.RequirePayloadHashMatch(this OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! officeDocumentOcrExecutionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
+static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.StraightenScans(this OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! officeDocumentOcrExecutionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
 static OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent.TotalTimeout(this OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! officeDocumentOcrExecutionOptions, System.TimeSpan value) -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
