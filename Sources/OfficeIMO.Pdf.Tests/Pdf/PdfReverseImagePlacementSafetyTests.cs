@@ -1,3 +1,4 @@
+using OfficeIMO.Rtf.Pdf;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Pdf.PowerPoint;
@@ -5,6 +6,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 
@@ -315,10 +317,54 @@ public sealed class PdfReverseImagePlacementSafetyTests {
     }
 
     [Theory]
-    [InlineData("q 0 40 -80 0 120 30 cm /Im1 Do Q\n")]
-    [InlineData("q 80 20 10 40 20 30 cm /Im1 Do Q\n")]
-    public void RotatedOrShearedImagePlacementsAreReportedInsteadOfEmbedded(string content) {
-        byte[] source = CreateRawImagePdf(content);
+    [InlineData("0 40 -80 0 120 30", 40D, 80D, 270D, false)]
+    [InlineData("0 40 80 0 40 30", 40D, 80D, 270D, true)]
+    [InlineData("30 30 -20 20 60 30", 42.43D, 28.28D, 315D, false)]
+    public void RotatedImagesKeepTheirSizeAngleAndMirroringInWord(string matrix, double width, double height, double rotation, bool mirrored) {
+        PdfWordConversionResult result = PdfDocumentReadResult.Load(CreateRawImagePdf("q " + matrix + " cm /Im1 Do Q\n")).ConvertToWordWithEvidence();
+
+        using (result.Value) {
+            WordImage image = Assert.Single(result.Value.Images);
+            Assert.Equal(width, image.Width!.Value.ToPoints(), 1);
+            Assert.Equal(height, image.Height!.Value.ToPoints(), 1);
+            Assert.Equal(rotation, image.Rotation);
+            Assert.Equal(mirrored, image.VerticalFlip);
+        }
+    }
+
+    [Theory]
+    [InlineData("0 40 -80 0 120 30", "40 30 40 40", 0, 1)] // the first row of the image is on the left
+    [InlineData("0 40 80 0 40 30", "40 30 40 40", 1, 0)]
+    public void ClippedRotatedImageOnlyKeepsItsVisiblePixels(string matrix, string clip, int hiddenTop, int hiddenBottom) {
+        // The clip shows one of the two rows.
+        byte[] source = CreateRawImagePdf("q " + clip + " re W n " + matrix + " cm /Im1 Do Q\n", imageBytes: new byte[] { 255, 0, 0, 0, 0, 255 }, imageHeight: 2);
+        PdfLogicalPage page = Assert.Single(PdfDocumentReadResult.Load(source).Pages);
+        PdfLogicalImage image = Assert.Single(page.Images);
+
+        PdfImagePlacementImportAssessment assessment = PdfImagePlacementImportPolicy.Analyze(page, image, Assert.Single(image.Placements), PdfImageRotationSupport.QuarterTurns);
+
+        Assert.True(assessment.CanImport);
+        Assert.Equal((0, hiddenTop, 0, hiddenBottom), PdfImagePlacementImportPolicy.GetVisibleCropPixels(1, 2, assessment));
+    }
+
+    [Fact]
+    public void ImageOnItsSideIsWrittenUprightToRtf() {
+        // The first row, red, is on the left of the page.
+        byte[] source = CreateRawImagePdf("q 0 40 -80 0 120 30 cm /Im1 Do Q\n", imageBytes: new byte[] { 255, 0, 0, 0, 0, 255 }, imageHeight: 2);
+
+        OfficeIMO.Rtf.RtfDocument rtf = PdfDocument.Load(new MemoryStream(source)).Read().ToRtf(new PdfRtfExportOptions());
+
+        OfficeIMO.Rtf.RtfImage image = Assert.Single(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines).OfType<OfficeIMO.Rtf.RtfImage>());
+        Assert.Equal(80D, image.DesiredWidth!.Value.ToPoints());
+        Assert.Equal(40D, image.DesiredHeight!.Value.ToPoints());
+        OfficeIMO.Drawing.OfficeRasterImage pixels = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(image.ToBytes());
+        Assert.Equal((2, 1), (pixels.Width, pixels.Height));
+        Assert.Equal((255, 255), ((int)pixels.PixelBuffer[0], (int)pixels.PixelBuffer[6]));
+    }
+
+    [Fact]
+    public void ShearedImagePlacementsAreReportedInsteadOfEmbedded() {
+        byte[] source = CreateRawImagePdf("q 80 20 10 40 20 30 cm /Im1 Do Q\n");
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
         PdfLogicalPage page = Assert.Single(logical.Pages);
         PdfImagePlacement placement = Assert.Single(Assert.Single(page.Images).Placements);
@@ -1558,7 +1604,8 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         string? secondGraphicsStateEntries = null,
         byte[]? imageBytes = null,
         string? imageDefinition = null,
-        string mediaBox = "[0 0 160 160]") {
+        string mediaBox = "[0 0 160 160]",
+        int imageHeight = 1) {
         byte[] contentBytes = System.Text.Encoding.ASCII.GetBytes(content);
         byte[] resolvedImageBytes = imageBytes ?? (imageMask ? new byte[] { 0x80 } : new byte[] { 255, 0, 0 });
         using var output = new MemoryStream();
@@ -1577,7 +1624,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         string resolvedImageDefinition = imageDefinition ?? (imageMask
             ? "/ImageMask true /BitsPerComponent 1"
             : "/ColorSpace /DeviceRGB /BitsPerComponent 8");
-        WriteAscii(output, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 " + resolvedImageDefinition + " /Length " + resolvedImageBytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + " >>\nstream\n");
+        WriteAscii(output, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height " + imageHeight + " " + resolvedImageDefinition + " /Length " + resolvedImageBytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + " >>\nstream\n");
         output.Write(resolvedImageBytes, 0, resolvedImageBytes.Length);
         WriteAscii(output, "\nendstream\nendobj\n");
         if (graphicsStateEntries != null) {

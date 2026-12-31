@@ -35,12 +35,7 @@ internal static class PdfLogicalInlineText {
         Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null) {
         List<PdfLogicalInlineSegment> segments;
         if (bodyRuns is null) {
-            int firstLineStart = 0;
-            if (!string.IsNullOrEmpty(listMarker) && lines.Count > 0 && !text.StartsWith(lines[0].Text, StringComparison.Ordinal) &&
-                ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _) &&
-                marker == listMarker) {
-                firstLineStart = Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal));
-            }
+            int firstLineStart = FindListBodyStart(text, lines, listMarker);
             segments = Segment(lines, links ?? Array.Empty<PdfLogicalLinkAnnotation>(), exactLinkBoundaries: true,
                 firstLineStart: firstLineStart, onQuadMapped: onQuadMapped);
         } else {
@@ -60,6 +55,14 @@ internal static class PdfLogicalInlineText {
         return offset == text.Length ? segments : null;
     }
 
+    /// <summary>Where the text of a list item begins on its first line, after the marker.</summary>
+    internal static int FindListBodyStart(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string? listMarker) =>
+        !string.IsNullOrEmpty(listMarker) && lines.Count > 0 && !text.StartsWith(lines[0].Text, StringComparison.Ordinal) &&
+        ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _) &&
+        (marker == listMarker || marker == listMarker!.TrimEnd('.', ')'))
+            ? Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal))
+            : 0;
+
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
         return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
@@ -69,15 +72,16 @@ internal static class PdfLogicalInlineText {
         Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart);
 
     /// <summary>
-    /// Returns the segments of <paramref name="lines"/> joined by single spaces. Adjacent segments with the same
-    /// link and the same visible style are merged.
+    /// Returns the segments of <paramref name="lines"/> joined by single spaces, or as <paramref name="joiner"/>
+    /// decides. Adjacent segments with the same link and the same visible style are merged.
     /// </summary>
     internal static List<PdfLogicalInlineSegment> Segment(
         IReadOnlyList<PdfLogicalTextBlock> lines,
         IReadOnlyList<PdfLogicalLinkAnnotation> links,
         bool exactLinkBoundaries = false, int firstLineStart = 0,
-        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null) {
+        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null, PdfLogicalLineJoiner? joiner = null) {
         var segments = new List<PdfLogicalInlineSegment>();
+        bool space = true;
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             PdfLogicalTextBlock line = lines[lineIndex];
             if (line.Text.Length == 0) continue;
@@ -88,16 +92,22 @@ internal static class PdfLogicalInlineText {
             int emittedEnd = onQuadMapped is null ? 0 : Math.Min(line.Text.Length, runs.Sum(static run => run.Text.Length));
             PdfLogicalLinkAnnotation?[] owners = MapLinks(line, links, exactLinkBoundaries,
                 firstCharacter, emittedEnd, onQuadMapped, out PdfSelectionQuad?[]? ownerQuads);
-            if (segments.Count > 0) {
+            if (segments.Count > 0 && space) {
                 // A link that wraps onto the next line keeps the joining space.
                 PdfLogicalLinkAnnotation? previous = segments[segments.Count - 1].Link;
                 Add(segments, new PdfLogicalInlineSegment(" ", null, previous != null && ReferenceEquals(previous, FirstOwner(owners)) ? previous : null));
             }
 
+            int length = line.Text.Length;
+            space = true;
+            if (joiner != null && NextText(lines, lineIndex) is string next) {
+                (int dropped, space) = joiner.Join(line.Text, next);
+                length -= dropped;
+            }
             int position = 0;
             foreach (PdfLogicalTextRun run in runs) {
-                int runStart = Math.Min(position, line.Text.Length);
-                int runEnd = Math.Min(runStart + run.Text.Length, line.Text.Length);
+                int runStart = Math.Min(position, length);
+                int runEnd = Math.Min(runStart + run.Text.Length, length);
                 position = runEnd;
                 int pieceStart = Math.Max(runStart, firstCharacter);
                 for (int index = pieceStart + 1; index <= runEnd; index++) {
@@ -111,6 +121,13 @@ internal static class PdfLogicalInlineText {
         }
 
         return segments;
+    }
+
+    private static string? NextText(IReadOnlyList<PdfLogicalTextBlock> lines, int index) {
+        for (int next = index + 1; next < lines.Count; next++) {
+            if (lines[next].Text.Length > 0) return lines[next].Text;
+        }
+        return null;
     }
 
     /// <summary>Finds, for each character of the line, the link annotation drawn over it.</summary>

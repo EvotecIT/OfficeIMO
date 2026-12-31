@@ -50,7 +50,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfCore.PdfImagePlacement? placement,
             PdfWordExportOptions options) {
             PdfCore.PdfImagePlacementImportAssessment assessment =
-                PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement);
+                PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement, PdfCore.PdfImageRotationSupport.AnyAngle);
             if (assessment.IsSuppressed) {
                 if (assessment.Disposition == PdfCore.PdfImagePlacementImportDisposition.SuppressUnplaced &&
                     options.WritesImagePlaceholders) {
@@ -78,7 +78,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfWordExportOptions options,
             ImageImportContext imageContext) {
             PdfCore.PdfImagePlacementImportAssessment assessment =
-                PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement);
+                PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement, PdfCore.PdfImageRotationSupport.AnyAngle);
             if (assessment.IsSuppressed) {
                 ReportSuppressedImagePlacement(image, assessment, options);
                 if (assessment.Disposition == PdfCore.PdfImagePlacementImportDisposition.SuppressUnplaced &&
@@ -162,20 +162,10 @@ namespace OfficeIMO.Pdf.Word {
             (double visibleX, double visibleY, double visibleWidth, double visibleHeight) = placement == null
                 ? (0D, 0D, 0D, 0D)
                 : assessment.GetVisibleBounds(placement);
+            PdfCore.PdfImagePlacementFrame frame = placement == null ? default : PdfCore.PdfImagePlacementImportPolicy.GetFrame(page, placement, assessment);
             if (options.KeepsImageSourceSize && placement != null && visibleWidth > 0 && visibleHeight > 0) {
-                if (page.RotationDegrees != 0) {
-                    double userUnit = page.UserUnit.GetValueOrDefault(1D);
-                    width = PdfPointsToWordPixels(visibleWidth * userUnit);
-                    height = PdfPointsToWordPixels(visibleHeight * userUnit);
-                } else {
-                    PdfCore.PdfSelectionQuad visualBounds = page.MapUserSpaceRectangleToVisual(
-                        visibleX,
-                        visibleY,
-                        visibleX + visibleWidth,
-                        visibleY + visibleHeight);
-                    width = PdfPointsToWordPixels(visualBounds.Right - visualBounds.Left);
-                    height = PdfPointsToWordPixels(visualBounds.Bottom - visualBounds.Top);
-                }
+                width = PdfPointsToWordPixels(frame.Width);
+                height = PdfPointsToWordPixels(frame.Height);
             }
 
             WordParagraph? imageParagraph = null;
@@ -185,7 +175,7 @@ namespace OfficeIMO.Pdf.Word {
                 ApplyCompactSpacing(imageParagraph);
                 string description = GetImageAlternativeText(image, placement);
                 WordImage embeddedImage;
-                bool canFloat = sourcePageSizeApplied && placement != null && placement.IsAxisAligned && page.RotationDegrees == 0;
+                bool canFloat = sourcePageSizeApplied && placement != null && page.RotationDegrees == 0;
                 bool hasOverlappingTextBefore = false;
                 bool hasOverlappingTextAfter = false;
                 if (canFloat) {
@@ -225,18 +215,16 @@ namespace OfficeIMO.Pdf.Word {
                     embeddedImage = imageParagraph.AddImage(stream, (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = fileName, Wrapping = wrapping, AltText = description });
                     embeddedImage.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                     embeddedImage.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
-                    embeddedImage.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu(visual.Left));
-                    embeddedImage.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu(visual.Top));
+                    embeddedImage.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu((visual.Left + visual.Right - (frame.IsOnItsSide ? frame.Height : frame.Width)) / 2D));
+                    embeddedImage.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu((visual.Top + visual.Bottom - (frame.IsOnItsSide ? frame.Width : frame.Height)) / 2D));
                     embeddedImage.ZOrder = imageContext.GetZOrder(placement!);
                 } else {
                     embeddedImage = imageParagraph.AddImage(stream, (width is { } imageLength3 ? OfficeIMO.OfficeLength.Pixels(imageLength3) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength4 ? OfficeIMO.OfficeLength.Pixels(imageLength4) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = fileName, AltText = description });
-                    if (placement != null && page.RotationDegrees != 0) {
-                        embeddedImage.Rotation = page.RotationDegrees;
-                    }
                 }
-                if (placement?.IsAxisAligned == true) {
-                    embeddedImage.HorizontalFlip = placement.A < 0D;
-                    embeddedImage.VerticalFlip = placement.D < 0D;
+                if (placement != null) {
+                    if (frame.Rotation != 0D) embeddedImage.Rotation = frame.Rotation;
+                    embeddedImage.HorizontalFlip = frame.FlipHorizontal;
+                    embeddedImage.VerticalFlip = frame.FlipVertical;
                 }
                 ApplyImagePlacementEffects(embeddedImage, image, assessment, options);
                 AddWarning(
@@ -455,7 +443,7 @@ namespace OfficeIMO.Pdf.Word {
                     "The raw PDF image was not embedded because its PDF paint effect cannot be reproduced safely as an editable Word picture."),
                 PdfCore.PdfImagePlacementImportDisposition.OmitUnsupportedTransform => (
                     "pdf-image-transform-not-safely-editable",
-                    "The raw PDF image was not embedded because its rotation or shear cannot be reproduced safely as an editable Word picture."),
+                    "The raw PDF image was not embedded because its shear, or a clip across its rotated sides, cannot be reproduced safely as an editable Word picture."),
                 PdfCore.PdfImagePlacementImportDisposition.OmitUnappliedDecode => (
                     "pdf-image-decode-not-safely-editable",
                     "The raw PDF image was not embedded because its PDF decode mapping is not represented by the extracted JPEG 2000 payload."),

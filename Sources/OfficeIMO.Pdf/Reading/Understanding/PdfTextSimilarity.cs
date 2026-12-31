@@ -18,7 +18,10 @@ internal static class PdfTextSimilarity {
 
     internal static bool IsPageNumberText(string? text) {
         string value = text?.Trim() ?? string.Empty;
-        return value.Length > 0 && value.Length <= 24 && PageNumberPattern.IsMatch(value);
+        if (value.Length == 0 || value.Length > 24 || !PageNumberPattern.IsMatch(value)) return false;
+        // The end of "[Page 1]" is no page number of its own.
+        char last = value[value.Length - 1];
+        return last != ']' && last != ')' || value[0] is '[' or '(';
     }
 
     internal static string NormalizeSignature(string? text) => NormalizeSignature(text, collapseDigitRuns: true);

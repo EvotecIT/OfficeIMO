@@ -320,6 +320,8 @@ public sealed class PdfUnderstandingSemanticElement {
     public IReadOnlyList<PdfInferenceEvidence> Evidence { get; }
     /// <summary>Best-evidence hierarchy level for headings or list items, when known.</summary>
     public int? Level { get; }
+    /// <summary>The tagged paragraph that owns the region; regions of one paragraph share the number.</summary>
+    internal int? TaggedParagraph { get; set; }
 }
 
 /// <summary>One positioned image region with an optional associated caption.</summary>

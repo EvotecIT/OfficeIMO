@@ -25,8 +25,12 @@ public sealed partial class PdfLogicalPage {
         PdfPageBox? box = Geometry.EffectiveBox;
         double bottom = box?.Bottom ?? 0D;
         double height = box?.Height ?? Height;
+        double left = box?.Left ?? 0D;
+        double width = box?.Width ?? Width;
         int artifactSpans = 0;
-        PdfTextSpan[] level = OmittedArtifactTextSpans.Where(static span => Math.Abs(span.RotationDegrees) <= 0.5D).ToArray();
+        // Printer's notes outside the crop box are not part of the page.
+        PdfTextSpan[] level = OmittedArtifactTextSpans.Select(static span => span.WithPageFontSize()).Where(span => Math.Abs(span.RotationDegrees) <= 0.5D &&
+            span.Y >= bottom && span.Y <= bottom + height && span.X >= left - span.FontSize && span.X <= left + width).ToArray();
         foreach (TextLayoutEngine.TextLine line in TextLayoutEngine.BuildLines(level)) {
             string text = line.Text.Trim();
             if (text.Length == 0) continue;

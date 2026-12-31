@@ -132,7 +132,8 @@ internal static partial class PdfImagePlacementImportPolicy {
     internal static PdfImagePlacementImportAssessment Analyze(
         PdfLogicalPage page,
         PdfLogicalImage image,
-        PdfImagePlacement? placement) {
+        PdfImagePlacement? placement,
+        PdfImageRotationSupport rotation = PdfImageRotationSupport.None) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(image, nameof(image));
 
@@ -188,7 +189,7 @@ internal static partial class PdfImagePlacementImportPolicy {
                 opacity,
                 blendMode);
         }
-        if (!placement.IsAxisAligned || !IsFinite(placement.B) || !IsFinite(placement.C)) {
+        if (!placement.IsAxisAligned && !CanPlaceTurned(page, placement, rotation) || !IsFinite(placement.B) || !IsFinite(placement.C)) {
             return new PdfImagePlacementImportAssessment(
                 PdfImagePlacementImportDisposition.OmitUnsupportedTransform,
                 opacity,
@@ -332,7 +333,7 @@ internal static partial class PdfImagePlacementImportPolicy {
         string.Equals(mimeType, "image/j2c", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Resolves the part of an axis-aligned placement that the page shows. A rectangular clip that contains the
+    /// Resolves the part of a placement that the page shows. A rectangular clip that contains the
     /// image, or trims it by less than half a source pixel (office suites commonly clip every image to its own
     /// rounded frame), leaves the image whole. A rectangular clip that cuts deeper becomes a crop. Clips that
     /// are not exact rectangles, text clips, and images still partly off the page after clipping are refused.
@@ -366,8 +367,11 @@ internal static partial class PdfImagePlacementImportPolicy {
             double clipTop = page.Height - clip.Y;
 
             // A trim smaller than half a source pixel does not remove a visible pixel.
-            double pixelWidth = image.Width > 0 ? placement.Width / image.Width : 0D;
-            double pixelHeight = image.Height > 0 ? placement.Height / image.Height : 0D;
+            bool quarterTurn = !placement.IsAxisAligned;
+            int columns = quarterTurn ? image.Height : image.Width;
+            int rows = quarterTurn ? image.Width : image.Height;
+            double pixelWidth = columns > 0 ? placement.Width / columns : 0D;
+            double pixelHeight = rows > 0 ? placement.Height / rows : 0D;
             double toleranceX = Math.Max(GeometryTolerance, pixelWidth / 2D);
             double toleranceY = Math.Max(GeometryTolerance, pixelHeight / 2D);
             double trimLeft = Trim(clipLeft - left, toleranceX);
@@ -376,6 +380,8 @@ internal static partial class PdfImagePlacementImportPolicy {
             double trimTop = Trim(top - clipTop, toleranceY);
 
             if (trimLeft > 0D || trimRight > 0D || trimBottom > 0D || trimTop > 0D) {
+                // Only a rectangle parallel to the sides of the image is a crop.
+                if (quarterTurn && !IsQuarterTurn(placement)) return false;
                 if (trimLeft + trimRight >= placement.Width - toleranceX ||
                     trimBottom + trimTop >= placement.Height - toleranceY) return false;
 
@@ -390,7 +396,16 @@ internal static partial class PdfImagePlacementImportPolicy {
                 double fractionRight = trimRight / placement.Width;
                 double fractionTop = trimTop / placement.Height;
                 double fractionBottom = trimBottom / placement.Height;
-                crop = new PdfImagePlacementCrop(
+                // The columns of an image on its side run up or down the page, and its rows across it.
+                crop = quarterTurn ? new PdfImagePlacementCrop(
+                    left,
+                    bottom,
+                    right - left,
+                    top - bottom,
+                    placement.B < 0D ? fractionTop : fractionBottom,
+                    placement.C < 0D ? fractionLeft : fractionRight,
+                    placement.B < 0D ? fractionBottom : fractionTop,
+                    placement.C < 0D ? fractionRight : fractionLeft) : new PdfImagePlacementCrop(
                     left,
                     bottom,
                     right - left,
@@ -404,8 +419,8 @@ internal static partial class PdfImagePlacementImportPolicy {
                 // checked first, because rounding both trimmed edges can still leave one pixel. The small margin keeps
                 // an exactly one-pixel crop that floating-point arithmetic lands just below 1.
                 const double WholePixel = 1D - 1e-9D;
-                if ((image.Width > 0 && (1D - fractionLeft - fractionRight) * image.Width < WholePixel) ||
-                    (image.Height > 0 && (1D - fractionTop - fractionBottom) * image.Height < WholePixel) ||
+                if ((columns > 0 && (1D - fractionLeft - fractionRight) * columns < WholePixel) ||
+                    (rows > 0 && (1D - fractionTop - fractionBottom) * rows < WholePixel) ||
                     (image.Width > 0 && image.Width - ToPixels(crop.SourceLeft, image.Width) - ToPixels(crop.SourceRight, image.Width) < 1) ||
                     (image.Height > 0 && image.Height - ToPixels(crop.SourceTop, image.Height) - ToPixels(crop.SourceBottom, image.Height) < 1)) {
                     crop = null;

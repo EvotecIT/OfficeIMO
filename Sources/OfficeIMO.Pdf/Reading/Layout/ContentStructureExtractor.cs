@@ -419,9 +419,14 @@ internal static class ContentStructureExtractor {
         }
         if (index < text.Length && TryGetDecimalDigit(text, index, out _, out _)) return false;
         marker = text.Substring(markerStart, markerEnd - markerStart);
+        if (IsYear(marker)) return false;
         body = text.Substring(SkipWhitespace(text, index)).Trim();
         return body.Length > 0;
     }
+
+    /// <summary>A line that starts with a year, as in "(Smith, 2018)", goes on with the sentence above it.</summary>
+    private static bool IsYear(string marker) =>
+        int.TryParse(marker.Trim('(', ')'), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int year) && year is >= 1900 and < 2100;
 
     private static bool TryParseParenthesizedListItem(
         string text,
@@ -482,6 +487,7 @@ internal static class ContentStructureExtractor {
         int markerEnd = index;
         if (index >= text.Length || text[index++] != '\u3001') return false;
         marker = text.Substring(markerStart, markerEnd - markerStart);
+        if (IsYear(marker)) return false;
         body = text.Substring(SkipWhitespace(text, index)).Trim();
         return body.Length > 0;
     }

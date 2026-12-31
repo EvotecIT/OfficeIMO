@@ -121,7 +121,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int size = lines.Count; size > 0; size /= 2) budget.Consume(lines.Count);
             PdfUnderstandingLine[] ordered = lines.OrderBy(static line => line.SourceSequence).ToArray();
             var region = new PdfUnderstandingRegion(Array.AsReadOnly(ordered), 0.98D, evidence);
-            result.Add(new PdfUnderstandingSemanticElement(region, PdfUnderstandingSemanticKind.Paragraph, 0.98D, evidence));
+            result.Add(new PdfUnderstandingSemanticElement(region, PdfUnderstandingSemanticKind.Paragraph, 0.98D, evidence) {
+                TaggedParagraph = result.Count
+            });
         }
         return result;
     }

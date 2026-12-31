@@ -17,7 +17,7 @@ namespace OfficeIMO.Pdf.Word {
         /// Turns tagged footnotes into Word footnotes: the body leaves the page text and the printed mark becomes the
         /// note reference. A note without a mark in paragraph text, or with a table or list in its body, stays in the page text.
         /// </summary>
-        private static void PlaceFootnotes(PdfCore.PdfDocumentReadResult source, List<ImportItem>[] pageItems, PdfWordExportOptions options) {
+        private static void PlaceFootnotes(PdfCore.PdfDocumentReadResult source, List<ImportItem>[] pageItems, PdfCore.PdfLogicalLineJoiner joiner, PdfWordExportOptions options) {
             var notes = new Dictionary<int, SourceFootnote>();
             for (int pageIndex = 0; pageIndex < pageItems.Length; pageIndex++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -31,7 +31,7 @@ namespace OfficeIMO.Pdf.Word {
                     string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
                     if (mark.Length > 0) note.Mark = mark;
                 }
-                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners);
+                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners, joiner);
             }
 
             var removed = new HashSet<ImportItem>();
@@ -50,7 +50,8 @@ namespace OfficeIMO.Pdf.Word {
             PdfCore.PdfLogicalPage page,
             int pageIndex,
             List<ImportItem> items,
-            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners) {
+            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners,
+            PdfCore.PdfLogicalLineJoiner joiner) {
             foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks) {
                 if (!block.IsTableContent && block.Kind != PdfCore.PdfLogicalElementKind.ListItem) continue;
                 foreach (PdfCore.PdfTextSpan span in block.Spans) {
@@ -64,7 +65,8 @@ namespace OfficeIMO.Pdf.Word {
                 bool allBody = true, allMark = true, any = false;
                 var marks = new List<(SourceFootnote Note, PdfCore.PdfLogicalTextBlock Line, PdfCore.PdfTextSpan Span, int LineStart)>();
                 int lineStart = 0;
-                foreach (PdfCore.PdfLogicalTextBlock line in item.Lines) {
+                for (int lineIndex = 0; lineIndex < item.Lines.Count; lineIndex++) {
+                    PdfCore.PdfLogicalTextBlock line = item.Lines[lineIndex];
                     foreach (PdfCore.PdfTextSpan span in line.Spans) {
                         if (string.IsNullOrWhiteSpace(span.Text)) continue;
                         any = true;
@@ -80,7 +82,7 @@ namespace OfficeIMO.Pdf.Word {
                             marks.Add((owner.Note, line, span, lineStart));
                         }
                     }
-                    lineStart += line.Text.Length + 1;
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += joiner.GetJoinedLength(line.Text, item.Lines[lineIndex + 1].Text);
                 }
                 if (!any) continue;
                 if (allBody) {
@@ -96,12 +98,13 @@ namespace OfficeIMO.Pdf.Word {
                 }
 
                 lineStart = 0;
-                foreach (PdfCore.PdfLogicalTextBlock line in item.Lines) {
+                for (int lineIndex = 0; lineIndex < item.Lines.Count; lineIndex++) {
+                    PdfCore.PdfLogicalTextBlock line = item.Lines[lineIndex];
                     foreach (PdfCore.PdfTextSpan span in line.Spans) {
                         if (owners.TryGetValue(span, out (SourceFootnote Note, bool IsBody) owner) && owner.IsBody) owner.Note.Unsupported = true;
                     }
                     text.Add((item, line, lineStart));
-                    lineStart += line.Text.Length + 1;
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += joiner.GetJoinedLength(line.Text, item.Lines[lineIndex + 1].Text);
                 }
                 foreach (var group in marks.GroupBy(static mark => mark.Note)) {
                     var first = group.First();
@@ -164,8 +167,7 @@ namespace OfficeIMO.Pdf.Word {
 
         /// <summary>Cuts the item's text at its footnote marks; each note follows the segment it is listed under.</summary>
         private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> SplitAtFootnotes(ImportItem item, out Dictionary<int, List<SourceFootnote>> notes) {
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
-                PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
+            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.Segments;
             string text = string.Concat(segments.Select(static segment => segment.Text));
             var result = new List<PdfCore.PdfLogicalInlineSegment>();
             notes = new Dictionary<int, List<SourceFootnote>>();
@@ -210,8 +212,7 @@ namespace OfficeIMO.Pdf.Word {
                     bool continues = started && page != previousPage && ContinuesSentence(previousText, item.Lines[0].Text);
                     previousPage = page;
                     previousText = item.Lines[item.Lines.Count - 1].Text;
-                    IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
-                        PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
+                    IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.Segments;
                     // Word prints the number itself.
                     if (!started) segments = TrimMark(segments, note.Mark, item.Lines);
                     if (segments.Count == 0) continue;

@@ -509,6 +509,9 @@ public sealed class PdfLogicalParagraph {
     /// <summary>Bottom baseline Y coordinate in page user-space units.</summary>
     public double YBottom { get; }
 
+    /// <summary>The tagged paragraph of the PDF that the lines belong to, when the tags name one.</summary>
+    internal int? TaggedParagraph { get; set; }
+
     internal static PdfLogicalParagraph From(int pageNumber, PdfStructuredParagraph paragraph, IReadOnlyList<PdfLogicalTextBlock> lines) {
         return new PdfLogicalParagraph(
             pageNumber,

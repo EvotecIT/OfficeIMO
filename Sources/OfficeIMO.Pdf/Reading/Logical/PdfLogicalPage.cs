@@ -691,7 +691,9 @@ public sealed partial class PdfLogicalPage {
 
         void FlushCurrent() {
             if (current.Count == 0) return;
-            result.Add(PdfLogicalParagraph.From(pageNumber, current));
+            PdfLogicalParagraph paragraph = PdfLogicalParagraph.From(pageNumber, current);
+            paragraph.TaggedParagraph = currentSemantic?.TaggedParagraph;
+            result.Add(paragraph);
             current = new List<PdfLogicalTextBlock>();
             currentSemantic = null;
         }

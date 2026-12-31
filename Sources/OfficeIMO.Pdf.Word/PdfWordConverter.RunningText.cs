@@ -8,6 +8,7 @@ namespace OfficeIMO.Pdf.Word {
     internal static partial class PdfWordConverter {
         private const double RunningTextRowTolerancePoints = 3D;
         private static readonly Regex NumberPattern = new(@"(?<!\d)\d{1,6}(?!\d)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        private static readonly Regex RomanPattern = new(@"(?<![\p{L}\p{N}])(?=[ivxlc])(?:c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?=[IVXLC])(?:C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex PageTotalPattern = new(@"\A(?<separator>\s*(?:/|\p{L}{1,4})\s*)(?<total>\d{1,6})(?!\d)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         private static readonly Regex SinglePageNumberPattern = new(@"\A(?:page\s+)?\d+(?:\s*(?:/|of)\s*\d+)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -15,22 +16,27 @@ namespace OfficeIMO.Pdf.Word {
         private sealed class RunningStories {
             private readonly RunningStory?[] _pages;
             private readonly bool _sectionPerPage;
-            private string? _writtenSignature;
+            // One entry for all pages, or one for odd and one for even pages.
+            private readonly string?[] _writtenSignatures = new string?[2];
+            private readonly bool _differentEvenPages;
+            private int _nextPageNumber = 1;
+            private WordNumberFormat _numberFormat = WordNumberFormat.Decimal;
 
             internal RunningStories(PdfCore.PdfDocumentReadResult source, PdfWordExportOptions options, ImportNavigationMap navigation) {
                 _pages = new RunningStory?[source.Pages.Count];
                 _sectionPerPage = options.PreservePageBreaks && options.PreserveSourcePageSize;
                 if (!options.ImportHeadersAndFooters || !options.ImportParagraphs) return;
 
-                var templates = new Dictionary<string, int>(StringComparer.Ordinal);
+                // The text with the page number left out, how far the number is from the place of the page, and its format.
+                var templates = new Dictionary<(string Template, int Offset, WordNumberFormat Format), int>();
                 for (int index = 0; index < _pages.Length; index++) {
                     options.CancellationToken.ThrowIfCancellationRequested();
                     PdfCore.PdfLogicalRunningText text = source.Pages[index].GetRunningText();
                     if (text.IsEmpty) continue;
-                    var story = new RunningStory(source.Pages[index], text, index + 1, _pages.Length);
+                    var story = new RunningStory(source.Pages[index], text, index + 1, _pages.Length, _sectionPerPage);
                     story.FindLinks(options, navigation);
                     _pages[index] = story;
-                    foreach (string template in story.PageNumberTemplates()) {
+                    foreach ((string Template, int Offset, WordNumberFormat Format) template in story.PageNumberTemplates()) {
                         templates[template] = templates.TryGetValue(template, out int count) ? count + 1 : 1;
                     }
                 }
@@ -40,28 +46,71 @@ namespace OfficeIMO.Pdf.Word {
                 if (!_sectionPerPage && _pages.Select(static story => story?.Signature ?? string.Empty).Distinct(StringComparer.Ordinal).Count() > 1) {
                     Array.Clear(_pages, 0, _pages.Length);
                 }
+                _differentEvenPages = _sectionPerPage && HasDifferentEvenPages();
+            }
+
+            /// <summary>Whether the left and right pages of a book print texts of their own.</summary>
+            private bool HasDifferentEvenPages() {
+                if (_pages.Length < 4) return false;
+                int changes = 0, changesPerSide = 0, number = 0;
+                var last = new string?[2];
+                string? previous = null;
+                foreach (RunningStory? story in _pages) {
+                    number = story?.PageNumber?.Value ?? number + 1;
+                    string signature = story?.Signature ?? string.Empty;
+                    if (signature != previous) changes++;
+                    if (signature != last[number & 1]) changesPerSide++;
+                    previous = last[number & 1] = signature;
+                }
+                return changesPerSide * 2 <= changes;
             }
 
             internal RunningStory? this[int pageIndex] => _pages[pageIndex];
 
             /// <summary>Writes the page's header and footer unless the section already inherits the same ones.</summary>
-            internal void Write(WordSection section, int pageIndex, bool sourcePageSizeApplied, PdfWordExportOptions options,
+            internal void Write(IReadOnlyList<WordSection> sections, int pageIndex, bool sourcePageSizeApplied, PdfWordExportOptions options,
                 ImportNavigationMap navigation, double typographyScale) {
                 RunningStory? story = _pages[pageIndex];
-                if (_sectionPerPage ? story == null && _writtenSignature == null : story == null || _writtenSignature != null) return;
-                if (story != null && sourcePageSizeApplied) story.ApplyDistances(section);
-                string signature = story == null ? string.Empty
-                    : story.Signature + "\u0001" + typographyScale.ToString("R", CultureInfo.InvariantCulture);
-                if (string.Equals(signature, _writtenSignature, StringComparison.Ordinal)) return;
-                _writtenSignature = signature;
-                // Reading the stories creates them, so a page without running text stops the inheritance.
-                WordHeader header = section.PageSetup.Header;
-                WordFooter footer = section.PageSetup.Footer;
-                story?.Write(section, header, footer, options, navigation, typographyScale);
+                if (_sectionPerPage) NumberPage(sections[0], story?.PageNumber);
+                WordSection section = sections[0];
+                if (story != null && sourcePageSizeApplied) {
+                    foreach (WordSection part in sections) story.ApplyDistances(part);
+                }
+                if (!_differentEvenPages) {
+                    if (_sectionPerPage ? story != null || _writtenSignatures[0] != null : story != null && _writtenSignatures[0] == null) WriteSide(story, evenPages: false);
+                    return;
+                }
+
+                bool even = _nextPageNumber % 2 == 1;
+                WriteSide(story, even);
+                // Text that needs more pages than in the source also has a page on the other side.
+                if (pageIndex == 0) WriteSide(_pages[1], !even);
+
+                void WriteSide(RunningStory? running, bool evenPages) {
+                    string signature = running == null ? string.Empty
+                        : running.Signature + "\u0001" + typographyScale.ToString("R", CultureInfo.InvariantCulture);
+                    int side = evenPages ? 1 : 0;
+                    if (string.Equals(signature, _writtenSignatures[side], StringComparison.Ordinal)) return;
+                    _writtenSignatures[side] = signature;
+                    // Reading the stories creates them, so a page without running text stops the inheritance.
+                    WordHeader header = evenPages ? section.PageSetup.EvenPageHeader : section.PageSetup.Header;
+                    WordFooter footer = evenPages ? section.PageSetup.EvenPageFooter : section.PageSetup.Footer;
+                    running?.Write(section, header, footer, options, navigation, typographyScale);
+                }
+            }
+
+            /// <summary>Restarts the numbering of the section when the printed number is not the one Word counts to.</summary>
+            private void NumberPage(WordSection section, (int Value, WordNumberFormat Format)? printed) {
+                if (printed is { } number && (number.Value != _nextPageNumber || number.Format != _numberFormat)) {
+                    section.AddPageNumbering(number.Value == _nextPageNumber ? null : number.Value, number.Format);
+                    _nextPageNumber = number.Value;
+                    _numberFormat = number.Format;
+                }
+                _nextPageNumber++;
             }
         }
 
-        private readonly record struct PageNumberText(int Start, int Length, string Template, string? Separator);
+        private readonly record struct PageNumberText(int Start, int Length, string Template, string? Separator, string Text, int Offset, WordNumberFormat Format);
 
         private sealed class RunningStory {
             private readonly PdfCore.PdfLogicalPage _page;
@@ -75,24 +124,27 @@ namespace OfficeIMO.Pdf.Word {
             private readonly int _ordinal;
             private readonly int _pageCount;
 
-            internal RunningStory(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalRunningText text, int ordinal, int pageCount) {
+            internal RunningStory(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalRunningText text, int ordinal, int pageCount, bool canRestartNumbering) {
                 _page = page;
                 _ordinal = ordinal;
                 _pageCount = pageCount;
                 _header = GroupRows(text.Header);
                 _footer = GroupRows(text.Footer);
                 ArtifactSpanCount = text.ArtifactSpanCount;
-                foreach (PdfCore.PdfLogicalTextBlock block in Blocks()) _candidates[block] = FindPageNumbers(block.Text, ordinal, pageCount);
+                foreach (PdfCore.PdfLogicalTextBlock block in Blocks()) _candidates[block] = FindPageNumbers(block.Text, ordinal, pageCount, canRestartNumbering);
             }
 
             internal int ArtifactSpanCount { get; }
             /// <summary>The links drawn over the header and footer text.</summary>
             internal IReadOnlyCollection<PdfCore.PdfLogicalLinkAnnotation> Links => _links;
             internal string Signature { get; private set; } = string.Empty;
+            /// <summary>The number that the page prints as its own; null when it prints none.</summary>
+            internal (int Value, WordNumberFormat Format)? PageNumber { get; private set; }
 
             internal void FindLinks(PdfWordExportOptions options, ImportNavigationMap navigation) {
                 foreach (PdfCore.PdfLogicalTextBlock block in Blocks()) {
-                    if (SegmentImportableLinks(_page, new[] { block }, options, navigation, _links) is not { } segments) continue;
+                    List<PdfCore.PdfLogicalInlineSegment> segments = SegmentImportableLinks(_page, new[] { block }, options, navigation, _links);
+                    if (segments.TrueForAll(static segment => segment.Link == null)) continue;
                     _linkedText[block] = segments;
                     _linkTargets[block] = segments.Select(segment => (segment.Text,
                         segment.Link != null && TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget resolved)
@@ -101,15 +153,21 @@ namespace OfficeIMO.Pdf.Word {
                 }
             }
 
-            internal IEnumerable<string> PageNumberTemplates() =>
-                _candidates.Values.SelectMany(static list => list).Select(static candidate => candidate.Template).Distinct(StringComparer.Ordinal);
+            internal IEnumerable<(string Template, int Offset, WordNumberFormat Format)> PageNumberTemplates() =>
+                _candidates.Values.SelectMany(static list => list).Select(static candidate => (candidate.Template, candidate.Offset, candidate.Format)).Distinct();
 
             /// <summary>A number becomes a page field when it follows the page count on more than one page, or is all a single page prints.</summary>
-            internal void ChoosePageNumbers(Dictionary<string, int> templates) {
-                foreach (KeyValuePair<PdfCore.PdfLogicalTextBlock, List<PageNumberText>> pair in _candidates) {
-                    foreach (PageNumberText candidate in pair.Value) {
-                        if (templates[candidate.Template] < 2 &&
-                            !(_pageCount == 1 && SinglePageNumberPattern.IsMatch(pair.Key.Text.Trim()))) continue;
+            internal void ChoosePageNumbers(Dictionary<(string Template, int Offset, WordNumberFormat Format), int> templates) {
+                // The numbering that most pages follow comes first; a stray number can follow another page by chance.
+                int Pages(PageNumberText candidate) => templates[(candidate.Template, candidate.Offset, candidate.Format)];
+                foreach (KeyValuePair<PdfCore.PdfLogicalTextBlock, List<PageNumberText>> pair in _candidates.OrderByDescending(pair => pair.Value.Select(Pages).DefaultIfEmpty().Max())) {
+                    foreach (PageNumberText candidate in pair.Value.OrderByDescending(Pages)) {
+                        if (Pages(candidate) < 2 &&
+                            !(_pageCount == 1 && candidate.Offset == 0 && SinglePageNumberPattern.IsMatch(pair.Key.Text.Trim()))) continue;
+                        (int Value, WordNumberFormat Format) number = (_ordinal + candidate.Offset, candidate.Format);
+                        // A page has one number; another one that also counts on stays text.
+                        if (PageNumber is { } chosen && chosen != number) continue;
+                        PageNumber = number;
                         _pageNumbers[pair.Key] = candidate;
                         break;
                     }
@@ -142,9 +200,9 @@ namespace OfficeIMO.Pdf.Word {
                 foreach (List<PdfCore.PdfLogicalTextBlock> row in _footer) WriteRow(footer.AddParagraph(), row);
 
                 // Readers that do not lay out pages show the stored field result.
-                void StoreFieldResults() {
+                void StoreFieldResults(string printedNumber) {
                     foreach (WordField field in header.Fields.Concat(footer.Fields)) {
-                        if (field.FieldType == WordFieldType.Page) field.Text = _ordinal.ToString(CultureInfo.InvariantCulture);
+                        if (field.FieldType == WordFieldType.Page) field.Text = printedNumber;
                         else if (field.FieldType == WordFieldType.NumPages) field.Text = _pageCount.ToString(CultureInfo.InvariantCulture);
                     }
                 }
@@ -218,7 +276,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             private void WriteBlock(WordParagraph paragraph, PdfCore.PdfLogicalTextBlock block, PdfWordExportOptions options,
-                ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported, Action storeFieldResults) {
+                ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported, Action<string> storeFieldResults) {
                 bool linked = _linkedText.TryGetValue(block, out IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? segments);
                 if (!_pageNumbers.TryGetValue(block, out PageNumberText number)) {
                     if (!linked) {
@@ -247,7 +305,7 @@ namespace OfficeIMO.Pdf.Word {
                             Separator = number.Separator ?? string.Empty
                         });
                         // Before the field moves into a hyperlink, where the header's field list does not reach it.
-                        storeFieldResults();
+                        storeFieldResults(number.Text);
                         if (segment.Link != null && TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
                             LinkContentAfter(last, segment.Link, target);
                         }
@@ -271,11 +329,11 @@ namespace OfficeIMO.Pdf.Word {
                     AddInlineSegment(paragraph, segment, block.FontSize, options, navigation, typographyScale, reported);
             }
 
-            private static List<PageNumberText> FindPageNumbers(string text, int ordinal, int pageCount) {
+            private static List<PageNumberText> FindPageNumbers(string text, int ordinal, int pageCount, bool canRestartNumbering) {
                 var result = new List<PageNumberText>();
                 foreach (Match match in NumberPattern.Matches(text)) {
-                    if (!int.TryParse(match.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value != ordinal ||
-                        match.Value.Length != ordinal.ToString(CultureInfo.InvariantCulture).Length) continue;
+                    if (!int.TryParse(match.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int value) || match.Value[0] == '0' ||
+                        value != ordinal && (!canRestartNumbering || value > short.MaxValue)) continue;
                     int end = match.Index + match.Length;
                     string? separator = null;
                     Match total = PageTotalPattern.Match(text.Substring(end));
@@ -284,9 +342,26 @@ namespace OfficeIMO.Pdf.Word {
                         end += total.Length;
                     }
                     result.Add(new PageNumberText(match.Index, end - match.Index,
-                        text.Substring(0, match.Index) + "\u0002" + (separator == null ? string.Empty : separator + "\u0003") + text.Substring(end), separator));
+                        text.Substring(0, match.Index) + "\u0002" + (separator == null ? string.Empty : separator + "\u0003") + text.Substring(end), separator,
+                        match.Value, value - ordinal, WordNumberFormat.Decimal));
+                }
+                if (!canRestartNumbering) return result;
+                foreach (Match match in RomanPattern.Matches(text)) {
+                    if (match.Length == 0) continue;
+                    result.Add(new PageNumberText(match.Index, match.Length, text.Substring(0, match.Index) + "\u0002" + text.Substring(match.Index + match.Length), null,
+                        match.Value, ReadRoman(match.Value) - ordinal, char.IsLower(match.Value[0]) ? WordNumberFormat.LowerRoman : WordNumberFormat.UpperRoman));
                 }
                 return result;
+            }
+
+            private static int ReadRoman(string text) {
+                int total = 0, previous = 0;
+                for (int index = text.Length - 1; index >= 0; index--) {
+                    int value = char.ToLowerInvariant(text[index]) switch { 'i' => 1, 'v' => 5, 'x' => 10, 'l' => 50, _ => 100 };
+                    total += value < previous ? -value : value;
+                    previous = Math.Max(previous, value);
+                }
+                return total;
             }
 
             private static List<List<PdfCore.PdfLogicalTextBlock>> GroupRows(List<PdfCore.PdfLogicalTextBlock> blocks) {
