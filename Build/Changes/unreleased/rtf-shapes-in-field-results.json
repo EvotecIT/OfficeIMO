@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Rtf"
   ],
-  "description": "Text boxes and notes inside a field result, and shapes that follow other content in their group, keep their text when RTF is read."
+  "description": "Text boxes and notes inside a field result, and shapes that follow other content in their group, keep their text when RTF is read.",
+  "pr": 5270
 }

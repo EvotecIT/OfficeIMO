@@ -4,5 +4,6 @@
     "OfficeIMO.OpenDocument",
     "OfficeIMO.Reader.OpenDocument"
   ],
-  "description": "The titles of a linked chart are read when its object also holds other content, such as the empty paragraph LibreOffice writes."
+  "description": "The titles of a linked chart are read when its object also holds other content, such as the empty paragraph LibreOffice writes.",
+  "pr": 5270
 }

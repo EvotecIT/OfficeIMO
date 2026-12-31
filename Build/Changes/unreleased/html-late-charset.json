@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Html"
   ],
-  "description": "HTML that is not UTF-8 uses a `charset` declared after the first kilobyte, up to 64 KB, instead of being read as windows-1252."
+  "description": "HTML that is not UTF-8 uses a `charset` declared after the first kilobyte, up to 64 KB, instead of being read as windows-1252.",
+  "pr": 5270
 }

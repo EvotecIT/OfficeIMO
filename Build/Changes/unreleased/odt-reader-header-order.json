@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Reader.OpenDocument"
   ],
-  "description": "`GetText()` puts the headers and footers of ODT documents after the body instead of between its first paragraphs."
+  "description": "`GetText()` puts the headers and footers of ODT documents after the body instead of between its first paragraphs.",
+  "pr": 5270
 }
