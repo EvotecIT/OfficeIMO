@@ -18,6 +18,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _floatPlacements.Clear();
         _pagedColumnHolders.Clear();
         _pagedColumnRegions.Clear();
+        _movingRowColumns.Clear();
+        _pagedColumnsInside.Clear();
         _balancedColumnHeights.Clear();
         _pendingColumnRegions.Clear();
         _pagedColumnContexts.Clear();
@@ -91,12 +93,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void RegisterPagedColumnRegion(IElement element, HtmlRenderFlowBlock block, double containingWidth, HtmlRenderBoxStyle style, int depth) {
         if (!_pagedColumnRegions.ContainsKey(element)) {
-            IElement holder = ColumnRegionHolder(element);
-            if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? regions)) _pendingColumnRegions.Add(holder, regions = new());
-            regions.Add(element);
+            AddPendingColumnRegion(element);
+            RegisterPagedColumnsInside(element);
         }
         _pagedColumnRegions[element] = block;
         _columnRegionInputs[element] = (containingWidth, style.Clone(), depth);
+    }
+
+    private void AddPendingColumnRegion(IElement element) {
+        IElement holder = ColumnRegionHolder(element);
+        if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? pending)) _pendingColumnRegions.Add(holder, pending = new());
+        if (!pending.Contains(element)) pending.Add(element);
     }
 
     private IElement ColumnRegionHolder(IElement element) {
@@ -142,7 +149,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column page-boundary discovery");
             var entry = new KeyValuePair<IElement, HtmlRenderFlowBlock>(region, _pagedColumnRegions[region]);
-            if (!_layoutStyles.TryGetValue(entry.Key, out HtmlRenderBoxStyle? entryStyle)) continue;
+            if (_movingRowColumns.Contains(region) && !TakesPagesFromRow(region)) {
+                if (_layoutStyles[region].ColumnFill == "auto" && _retainedSourceColumnRegions.Add(region)) ReportMovingColumns(region);
+                continue;
+            }
+            if (!_layoutStyles.TryGetValue(entry.Key, out HtmlRenderBoxStyle? entryStyle) || TakesPagesFromRow(region)) continue;
             if (!TryLocateColumnRegion(block, owner, region, out double start, out double contentStart)) continue;
             if (start < offset - 0.0001D || start >= offset + available - 0.0001D
                 || !ReferenceEquals(region, misplaced) && (entryStyle.ColumnFill != "auto" || ResolveDeclaredColumnContentHeight(entryStyle).HasValue)
@@ -165,13 +176,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Earlier column plans retain the page geometry that established their
         // source-to-destination mapping when their ancestor is rebuilt.
         if (_pagedColumnContexts.Any(entry => ContainsElementOrSelf(owner, entry.Key)
-            && !SamePageGeometry(entry.Value.Geometry, geometry))) return false;
-        IElement root = absoluteRoot ? owner : _document.Body ?? _document.DocumentElement ?? owner;
-        bool isRoot = ReferenceEquals(owner, root);
-        if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
-        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = isRoot ? rootStyle : ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle);
-        double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
+            && !ContinuesColumnsOnPage(entry.Value, geometry))) return false;
+        if (!IsLaidOutAlone(owner) || FindLayoutGeometry(block, pageNumber, geometry) is not { } layoutGeometry) return false;
+        double leading = absoluteRoot || ReferenceEquals(owner, PaginationLayoutRoot(owner)) ? 0D : block.LeadingFlowAdjustment;
         var boundary = new PagedFloatBoundary(offset + available + leading, pageHeight, offset + leading);
         PagedFloatBoundary columnBoundary = boundary.Shift(targetContentStart);
         int columnPageNumber = pageNumber;
@@ -189,12 +196,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (columnPageNumber == pageNumber)
                 PlanFollowingColumnRegions(block, owner, attempt, targetStart, targetContentStart, pending);
             attempt.Context = null;
-            HtmlRenderFlowBlock candidate = absoluteRoot
-                ? LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth)
-                : isRoot
-                ? LayoutRootElement(root, geometry.ContentWidth, rootStyle, pageBoundary: boundary)
-                : LayoutElement(owner, geometry.ContentWidth, style, rootStyle, 1, pageBoundary: boundary)
-                    .AdjustLeadingFlowSpace(leading);
+            SetActivePageGeometry(layoutGeometry);
+            HtmlRenderFlowBlock candidate = LayoutPagedBlockAgain(block, owner, layoutGeometry, offset, available, pageHeight);
             // A short fixed box or an unsupported geometry retains source
             // layout. Keep the rebuilt owner and continue discovery so that
             // this fallback cannot hide an eligible parallel sibling. Each
@@ -207,6 +210,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             reflowed = candidate;
             return true;
         } finally {
+            SetActivePageGeometry(geometry);
             _columnPaginationAttempt = null;
             _changedColumnHolders.Clear();
         }
@@ -240,14 +244,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || FindFragmentEnd(source, 0D, boundary.RemainingHeight, fullPageHeight: boundary.PageHeight) > 0.0001D
             || FindFragmentEnd(source, 0D, freshContentHeight, fullPageHeight: boundary.PageHeight) <= 0.0001D) return false;
         HtmlCssPageGeometry next = _pageRules.ResolveGeometry(pageNumber + 1, pageName, _options);
-        if (!SamePageGeometry(geometry, next)
+        if (!SameParallelPages(geometry, next)
             || Math.Abs(ResolvePageBodyContentHeight(pageNumber + 1, next) - boundary.PageHeight) > 0.0001D) return false;
         _deferredColumnWrappers.Add(placement.Parent);
         return true;
     }
 
     private sealed record ColumnPaginationContext(PagedFloatBoundary Boundary, int PageNumber,
-        HtmlCssPageGeometry Geometry, double PageHeight, double Width, string? PageName, double UnfragmentedHeight);
+        HtmlCssPageGeometry Geometry, double PageHeight, double Width, string? PageName, double UnfragmentedHeight) {
+        /// <summary>Whether the columns stand in a flex or grid row, whose items keep their width on every page.</summary>
+        internal bool KeepsWidth { get; init; }
+    }
+
+    private bool ContinuesColumnsOnPage(ColumnPaginationContext context, HtmlCssPageGeometry geometry) =>
+        context.KeepsWidth || SameParallelPages(context.Geometry, geometry);
 
     private sealed class ColumnPaginationAttempt {
         internal ColumnPaginationAttempt(IElement element, int pageNumber, HtmlCssPageGeometry geometry,
@@ -267,6 +277,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal string? PageName { get; }
         internal PagedFloatBoundary Boundary { get; }
         internal double UnfragmentedHeight { get; }
+        internal bool KeepsWidth { get; init; }
         internal ColumnPaginationContext? Context { get; set; }
     }
 }

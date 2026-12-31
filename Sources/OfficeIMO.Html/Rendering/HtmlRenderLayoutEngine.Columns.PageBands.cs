@@ -63,6 +63,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         fragment.Start <= 0.0001D && fragment.End >= fragment.Block.Height - 0.0001D
             ? ResolveColumnInFlowExtent(fragment.Block) : fragment.Height + fragment.Below;
 
+    private void ReportMovingColumns(IElement columns) => _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
+        "Multi-column pagination retains its source layout inside a container whose vertical alignment can move when column height changes.",
+        OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(columns));
+
     /// <summary>Checks the shared source and ancestor assumptions for outer page flow.</summary>
     private bool CanUseOuterColumnPageFlow(IElement element, HtmlRenderBoxStyle style, bool reportsMovingAlignment = true) {
         if (_options.Mode != HtmlRenderMode.Paged || _activeColumnOwner != null
@@ -70,6 +74,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || style.OverflowX != "visible" || style.OverflowY != "visible"
             || EstablishesTransformedContainingBlock(style)) return false;
         HtmlRenderBoxStyle childStyle = style;
+        bool moves = false;
         for (IElement? parent = element.ParentElement; parent != null; parent = parent.ParentElement) {
             if (!_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor)) continue;
             if (ancestor.WritingMode != "horizontal-tb" || ancestor.OverflowY != "visible"
@@ -85,13 +90,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (flexOrGrid && (childStyle.MarginTopAuto || childStyle.MarginBottomAuto
                 || columnFlex && (ancestor.FlexDirection != "column" || ancestor.FlexWrap != "nowrap")
                 || !startsAtStableEdge)) {
-                if (reportsMovingAlignment) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
-                    "Multi-column pagination retains its source layout inside a container whose vertical alignment can move when column height changes.",
-                    OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
+                // Rows that divide their items keep the places of these. The columns can follow their pages there.
+                if (!columnFlex && parent.Children.Length > 1) {
+                    moves = true;
+                    childStyle = ancestor;
+                    continue;
+                }
+                if (reportsMovingAlignment) ReportMovingColumns(element);
                 return false;
             }
             childStyle = ancestor;
         }
+        if (moves) _movingRowColumns.Add(element); else _movingRowColumns.Remove(element);
         return true;
     }
 
@@ -102,7 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (attempt == null || !ReferenceEquals(attempt.Element, element)
                 || attempt.Boundary.RemainingHeight <= 0.0001D || attempt.Boundary.FragmentStart > 0.0001D) return null;
             context = new ColumnPaginationContext(attempt.Boundary, attempt.PageNumber, attempt.Geometry,
-                attempt.PageHeight, width, attempt.PageName, attempt.UnfragmentedHeight);
+                attempt.PageHeight, width, attempt.PageName, attempt.UnfragmentedHeight) { KeepsWidth = attempt.KeepsWidth };
         }
         // Short fixed-height sets retain their established overflow contract.
         // Their inline overflow is independent of the physical page fragment.
@@ -279,7 +289,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (pageNumber > _engine._options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _engine._options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
             HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(pageNumber, Context.PageName, _engine._options);
-            if (Supported && (!SamePageGeometry(Context.Geometry, geometry)
+            if (Supported && (!_engine.ContinuesColumnsOnPage(Context, geometry)
                 || Math.Abs(FreshHeight - _engine.ResolvePageBodyContentHeight(pageNumber, geometry)) > 0.0001D)) {
                 Supported = false;
                 _engine._diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
