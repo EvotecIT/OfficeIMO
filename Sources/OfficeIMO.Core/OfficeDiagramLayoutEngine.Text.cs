@@ -254,8 +254,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         return used;
     }
 
-    // Bullets stand on a grid of a sixteenth of an inch.
-    internal static double Indent(double size) => Math.Max(4.5D, Math.Floor(size * 0.75D / 4.5D + 0.49D) * 4.5D);
+    // Bullets stand on a grid of a sixteenth of an inch, five of them at most.
+    internal static double Indent(double size) => 4.5D * (size < 12D ? 1D : size < 16D ? 2D : size < 20D ? 3D : size < 28D ? 4D : 5D);
 
     internal double Margin(OfficeDiagramLayoutNode node, string type) => Margin(_states[node], type);
 

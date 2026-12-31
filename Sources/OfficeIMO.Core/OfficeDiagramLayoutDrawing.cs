@@ -116,7 +116,7 @@ internal sealed class OfficeDiagramLayoutDrawing {
         XElement? fill = Pick(colors?.Element(Dgm + "fillClrLst"), index, count), outline = Pick(colors?.Element(Dgm + "linClrLst"), index, count), text = Pick(colors?.Element(Dgm + "txFillClrLst"), index, count);
         XElement lineReference = Reference(style, "lnRef", line ? "1" : "2", outline ?? Scheme(line ? "accent1" : "lt1")), fillReference = Reference(style, "fillRef", "1", fill ?? Scheme("accent1"));
         XElement effectReference = Reference(style, "effectRef", "0", fill ?? Scheme("accent1")), fontReference = Reference(style, "fontRef", "minor", text);
-        if (fontReference.IsEmpty) fontReference.Add(Scheme(line ? "tx1" : "lt1"));
+        if (fontReference.IsEmpty && colors == null) fontReference.Add(Scheme(line ? "tx1" : "lt1"));
         string preset = shape.Preset ?? (string?)node.Shape?.Attribute("type") ?? "rect";
         var transform = new XElement(A + "xfrm", Point("off", "x", shape.X, "y", shape.Y), Point("ext", "cx", shape.Width, "cy", shape.Height));
         if (Angle(shape.Rotation) is var turn && turn != 0L) transform.SetAttributeValue("rot", turn);
@@ -130,7 +130,8 @@ internal sealed class OfficeDiagramLayoutDrawing {
         if (hidden || lineReference.Attribute("idx")?.Value == "0" && Changed("ln") == null) properties.Add(new XElement(A + "ln", new XElement(A + "noFill")));
         else if (Changed("ln") is { } ownLine) properties.Add(ownLine);
         else if (line) properties.Add(new XElement(A + "ln", new XElement(A + "solidFill", lineReference.Elements()), Ends(node)));
-        if (!hidden && Changed("effectLst", "effectDag") is { } effect) properties.Add(effect);
+        // Office leaves the effects of the quick style out of the drawing.
+        properties.Add((hidden ? null : Changed("effectLst", "effectDag")) ?? new XElement(A + "effectLst"));
         if (!hidden && (Changed("sp3d") ?? (given?.Element(Dgm + "sp3d") is { } depth && (depth.HasElements || depth.HasAttributes) ? new XElement(A + "sp3d", depth.Attributes(), depth.Elements()) : null)) is { } solid) properties.Add(solid);
         var result = new XElement(Dsp + "sp", new XAttribute("modelId", (string?)node.Presentation?.Parent?.Attribute("modelId") ?? node.Point.Id),
             new XElement(Dsp + "nvSpPr", new XElement(Dsp + "cNvPr", new XAttribute("id", 0), new XAttribute("name", string.Empty)), new XElement(Dsp + "cNvSpPr")),
