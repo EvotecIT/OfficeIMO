@@ -318,6 +318,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append("pt; Type: ")
                 .Append(OfficeHtmlText.Escape(picture.ContentType ?? string.Empty))
                 .Append("</div>");
+            ReportPictureInBrowsers(picture, diagnostics);
             if (!AppendPicturePreview(body, picture, label)) {
                 diagnostics.Add(new HtmlDiagnostic(
                     "OfficeIMO.PowerPoint.Html",
@@ -424,6 +425,13 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append(OfficeHtmlText.EscapeAttribute(dataUri))
             .Append("\">");
         return true;
+    }
+
+    private static void ReportPictureInBrowsers(PptCore.PowerPointImage picture, IList<HtmlDiagnostic> diagnostics) {
+        if (OfficeImageInfo.FromContentType(picture.ContentType) is not (OfficeImageFormat.Avif or OfficeImageFormat.Heic) ||
+            OfficeImageReader.CreateBrowserPictureDiagnostic(picture.ToBytes(),
+                "powerpoint:picture:" + picture.DrawingOrder.ToString(CultureInfo.InvariantCulture), default) is not { } finding) return;
+        diagnostics.Add(new HtmlDiagnostic("OfficeIMO.PowerPoint.Html", finding.Code, finding.Message, finding.Severity, finding.Location, lossKind: finding.LossKind));
     }
 
     private static string? TryCreatePictureDataUri(PptCore.PowerPointImage picture) {

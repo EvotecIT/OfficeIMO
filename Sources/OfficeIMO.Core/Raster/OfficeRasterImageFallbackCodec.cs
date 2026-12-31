@@ -84,6 +84,9 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
 
     internal void AddMetafileOmissionDiagnostic(string omitted) => _diagnostics?.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, _source));
 
+    internal void AddDecodeOmissionDiagnostic(string message) => _diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+        OfficeDiagnosticSeverity.Warning, OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted, message, _source, OfficeConversionLossKind.Omission));
+
     internal void AddColorNoteDiagnostic(string note) => _diagnostics?.Add(OfficeImageExportDiagnostics.CreateColorNote(note, _source));
 
     private void AddDiagnostic(string? contentType, string? detail) {

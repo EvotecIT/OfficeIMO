@@ -123,6 +123,10 @@ Crop (`clap`), rotation (`irot`) and mirroring (`imir`) are applied in the order
 
 Image sequences and layered pictures are outside this contract. Encoded input, reconstruction planes and output share retained-memory and work limits. Malformed or over-budget AVIF cannot bypass rejection through SVG or raster caller-codec fallback. Independent libavif/libaom fixtures and public byte, stream and Drawing export tests cover the accepted subset.
 
+### AVIF and HEIC pictures that cannot be shown
+
+Word, PowerPoint and Excel files with such a picture still convert to PDF, images and HTML. A warning for the picture names the reason: the file is cut short, the picture has a coding such as H.266 that is not supported, the picture is damaged, or no HEIC codec is registered. PDF and image output leave the picture out or draw a placeholder. HTML keeps the original bytes; it checks the structure of the file but does not decode the pixels, so damage in the pixels alone is not reported there. A HEIC picture that is in order gets an informational message in HTML, because only Safari shows it. A system codec may also return a picture for damaged HEIC pixels without reporting an error.
+
 ## Advanced Source Codec Boundaries
 
 Still and animated WebP, lossless VP8L or lossy VP8 with optional raw or lossless-compressed alpha, is decoded by the shared managed raster path. The formats below still need a caller-supplied `ImageCodec` for pixel decoding or composition.

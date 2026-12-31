@@ -203,7 +203,8 @@ internal static partial class OfficeRasterImageDecoder {
                 out OfficeImageFormat detectedFormat, out OfficeRasterImage? inspectedImage,
                 out OfficePngContainerValidation pngValidation, out bool exceedsPixelLimit) || container == null) {
             info = new OfficeRasterDecodeInfo(detectedFormat, 0, effective.FrameIndex, succeeded: false,
-                diagnostic: "The raster container is malformed, unsupported, or outside the configured limits.") {
+                diagnostic: (exceedsPixelLimit ? null : OfficeImageReader.DescribeHeifFailure(bytes, effective.CancellationToken)) ??
+                    "The raster container is malformed, unsupported, or outside the configured limits.") {
                 Failure = exceedsPixelLimit ? OfficeRasterDecodeFailure.DecodedLimit : OfficeRasterDecodeFailure.Unclassified
             };
             return false;
@@ -283,7 +284,7 @@ internal static partial class OfficeRasterImageDecoder {
             bool decoded = OfficeHeifImageComposer.TryDecode(bytes, effective, out image, out var availability, out string? diagnostic,
                 out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out string? heicColorNote, out byte[]? heicProfile);
             info = new OfficeRasterDecodeInfo(format, 1, 0, decoded,
-                diagnostic, container) {
+                diagnostic ?? (decoded ? null : OfficeImageReader.DescribeHeifFailure(bytes, effective.CancellationToken)), container) {
                 CodecUnavailableReason = availability.Reason,
                 SourceOrientation = sourceOrientation,
                 OrientationNormalized = orientationNormalized,
@@ -332,7 +333,8 @@ internal static partial class OfficeRasterImageDecoder {
             success = usedCallerCodec = TryDecodeWithOptionalCodec(bytes, effective, container, out image);
         if (!success) image = null;
         info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, success,
-            success ? null : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, ColorNote = success && !usedCallerCodec ? avifColorNote : null, KeptColorProfile = success && !usedCallerCodec ? avifProfile : null };
+            success ? null : (format == OfficeImageFormat.Avif ? OfficeImageReader.DescribeHeifFailure(bytes, effective.CancellationToken) : null) ??
+                "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, ColorNote = success && !usedCallerCodec ? avifColorNote : null, KeptColorProfile = success && !usedCallerCodec ? avifProfile : null };
         SetOrientationEvidence(bytes, effective, info);
         return success;
     }
