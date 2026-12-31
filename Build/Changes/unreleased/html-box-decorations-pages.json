@@ -1,8 +1,9 @@
 {
   "kind": "fixed",
+  "pr": 5226,
   "packages": [
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "`box-decoration-break:clone` gives each page and column part of an HTML block its own borders, padding, background, rounded corners, shadow and `clip-path`. The borders and background of a box continue beside the repeated headers and footers of a table inside it, and an outline surrounds every part of a divided box."
+  "description": "`box-decoration-break:clone` gives each page and column part of an HTML block its own borders, padding, background, rounded corners, shadow and `clip-path`. The borders and background of a box continue beside the repeated headers and footers of a table inside it, an outline surrounds every part of a divided box, and tables with a footer in a padded box fit more rows on a page."
 }
