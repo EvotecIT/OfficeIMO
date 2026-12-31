@@ -5,5 +5,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "HTML documents with thousands of cards in a grid or in floats render with the default limits, in time and memory that grow with the number of cards. Grids stopped from about 256 rows and floats from about 300 cards. HtmlRenderOptions.MaxGridTracks no longer counts the rows that automatic placement adds for further items. It still counts the tracks of templates and repeat(), and the empty rows and columns that line numbers and spans create."
+  "description": "HTML documents with thousands of cards in a grid or in floats render with the default limits, in time and memory that grow with the number of cards. HtmlRenderOptions.MaxGridTracks no longer counts the rows that automatic placement adds for further items, but still counts the tracks of templates and repeat() and the empty rows and columns that line numbers and spans create."
 }

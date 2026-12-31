@@ -86,6 +86,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<(HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)> ItemsBetween(int firstRow, int endRow) {
             for (int row = firstRow; row < endRow; row++) {
                 foreach (int index in rowItems[row]) {
+                    // An item that spans several of the rows is listed in each of them.
+                    if (row > firstRow && items[index].FirstRow < row) continue;
                     ChargeLayoutOperation("parallel forced break propagation");
                     yield return items[index];
                 }
