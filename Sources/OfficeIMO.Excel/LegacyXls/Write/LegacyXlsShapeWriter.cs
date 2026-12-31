@@ -13,7 +13,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const ushort GroupObject = 0x0000, RectangleObject = 0x0002, OvalObject = 0x0003, TextObject = 0x0006, OfficeArtObject = 0x001e;
         private const uint HasAnchor = 0x200U, HasShapeType = 0x800U, IsConnector = 0x100U, IsChild = 0x2U, IsGroup = 0x1U;
         private const double EmusPerPoint = 12700D;
-        private const uint FillTurnsWithShape = 0x00200020U;
         private const int PatternPixels = 8, LongestPaintedSide = 1024;
 
         private readonly ExcelSheet _sheet;
@@ -23,17 +22,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly uint _shapeIdBase;
         private readonly List<ShapeRecordSet> _records;
         private readonly ChartFrameWriter _writeChart;
+        private readonly LegacyXlsDrawingLinks _links;
 
         /// <summary>Writes the chart of a frame inside a group, or returns false for a frame without one.</summary>
         internal delegate bool ChartFrameWriter(OfficeXmlNode frame, byte[] anchorRecord, double width, double height, OfficeXmlNode clientData);
 
-        internal LegacyXlsShapeWriter(ExcelSheet sheet, LegacyXlsImageStore images, LegacyXlsFontTable fonts, uint shapeIdBase, List<ShapeRecordSet> records, ChartFrameWriter writeChart) {
+        internal LegacyXlsShapeWriter(ExcelSheet sheet, LegacyXlsImageStore images, LegacyXlsFontTable fonts, uint shapeIdBase, List<ShapeRecordSet> records, LegacyXlsDrawingLinks links, ChartFrameWriter writeChart) {
             _sheet = sheet;
             _workbookPart = ExcelPartRef.WorksheetForMetadata(sheet).ParentParts().FirstOrDefault(static parent => parent.Kind == ExcelPartKind.Workbook);
             _images = images;
             _fonts = fonts;
             _shapeIdBase = shapeIdBase;
             _records = records;
+            _links = links;
             _writeChart = writeChart;
         }
 
@@ -107,7 +108,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var table = new OfficeArtPropertyTableWriter();
             AddRotation(table, transform);
             AddLocks(table, group.Child(Xdr, "nvGrpSpPr").Child(Xdr, "cNvGrpSpPr").Child(A, "grpSpLocks"));
-            AddNames(table, names);
+            AddNames(table, names, part);
             byte[] own = BuildContainer(placement, shapeType: 0, HasAnchor | IsGroup | Flips(transform), objectId, table, hasText: false,
                 BuildOfficeArtRecord(0xf009, instance: 0, version: 0x01, Rectangle(left, top, width, height)));
             // The group's container also counts its drawings, which follow in records of their own.
@@ -118,7 +119,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void WritePicture(OfficeXmlNode element, ExcelPartRef part, Placement placement) {
             var picture = new ExcelImage(element, ExcelDrawingAnchorGeometry.FindAnchor(element), part, _sheet);
             ushort objectId = NextObjectId();
-            if (LegacyXlsPictureWriter.TryBuildPicture(_sheet, picture, _images, placement.Record, placement.IsChild ? IsChild : 0U, _shapeIdBase + objectId, out byte[] drawing)) {
+            if (LegacyXlsPictureWriter.TryBuildPicture(_sheet, picture, part, _images, _links, placement.Record, placement.IsChild ? IsChild : 0U, _shapeIdBase + objectId, out byte[] drawing)) {
                 _records.Add(new ShapeRecordSet(drawing, LegacyXlsPictureWriter.BuildObjectPayload(placement.ClientData, objectId, isChart: false)));
             }
         }
@@ -149,7 +150,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             AddLine(table, properties);
             AddEffects(table, element, properties, transform);
             if (text != null) AddTextFrame(table, body.Child(A, "bodyPr"), body);
-            AddNames(table, names);
+            AddNames(table, names, part);
 
             ushort objectId = NextObjectId();
             if (text != null) table.Add(0x0080, _shapeIdBase + objectId);
@@ -222,16 +223,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     .Any(name => locks.BooleanAttribute(name) == true)) Approximate("locks of single shapes other than the one for the aspect ratio");
         }
 
-        private static void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names) {
+        private void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names, ExcelPartRef part) {
             table.AddText(0x0380, names.Attribute("name"));
             table.AddText(0x0381, names.Attribute("descr") is { Length: > 0 } text ? text : names.Attribute("title"));
-            table.Add(0x03bf, names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U);
+            table.Add(LegacyXlsDrawingLinks.DisplayFlags, (names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U) | _links.Add(table, names, part));
         }
 
         private void ReportLostDetails(OfficeXmlNode names) {
             if (!string.IsNullOrEmpty(names.Attribute("title"))) Approximate("titles of shapes, which only stand in for a missing alternative text");
             if (ExcelDrawingAccessibility.IsDecorative(names)) Approximate("the mark that a shape is decorative");
-            if (names.Children().ToList().Any(static child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) LegacyXlsPictureWriter.Omit(_sheet, "hyperlinks on shapes");
         }
 
         private void ReportLostShapeDetails(OfficeXmlNode element, OfficeXmlNode nonVisual, bool isConnector) {
@@ -242,17 +242,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private byte[] BuildContainer(Placement placement, ushort shapeType, uint flags, ushort objectId, OfficeArtPropertyTableWriter table, bool hasText, byte[]? groupRectangle = null) {
-            // Excel stores that a fill turns with its shape in a table of its own.
-            OfficeArtPropertyTableWriter main = new(), other = new();
-            foreach ((ushort id, uint value, byte[]? data) in table.Properties) {
-                main.Add(id, id == 0x01bf ? value & ~FillTurnsWithShape : value, data);
-                if (id == 0x01bf && (value & FillTurnsWithShape) == FillTurnsWithShape) other.Add(id, FillTurnsWithShape);
-            }
             byte[] content = Combine(
                 groupRectangle ?? Array.Empty<byte>(),
                 BuildOfficeArtRecord(0xf00a, shapeType, version: 0x02, BuildShapePayload(_shapeIdBase + objectId, flags | (placement.IsChild ? IsChild : 0U))),
-                BuildOfficeArtRecord(0xf00b, checked((ushort)main.Count), version: 0x03, main.ToPayload()),
-                other.Count == 0 ? Array.Empty<byte>() : BuildOfficeArtRecord(0xf122, checked((ushort)other.Count), version: 0x03, other.ToPayload()),
+                LegacyXlsDrawingLinks.BuildTables(table),
                 placement.Record,
                 BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>()));
             // The container counts the text box record, which follows the object in a record of its own.

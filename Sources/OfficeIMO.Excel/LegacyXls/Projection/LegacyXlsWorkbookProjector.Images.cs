@@ -124,6 +124,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             number > 0U && number <= (uint)imageStore.Count ? imageStore[(int)number - 1] : imageStore.Count == 1 ? imageStore[0] : null;
 
         private static bool ProjectWorksheetImage(
+            LegacyXlsWorkbook workbook,
+            LegacyXlsWorksheet legacySheet,
             ExcelSheet sheet,
             ExcelWorksheetGeometryIndex geometry,
             int recordOffset,
@@ -166,11 +168,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             for (int column = startColumn; column < endColumn; column++) width += geometry.GetColumnLength(column).ToEmus();
             for (int row = startRow; row < endRow; row++) height += geometry.GetRowLength(row).ToEmus();
             ApplyPictureFormat(picture, source, name, null, width, height);
+            ApplyPictureLink(workbook, legacySheet, sheet, recordOffset, picture, source);
             return true;
         }
 
         /// <summary>Adds a picture to an imported group.</summary>
-        private static void ProjectGroupedImage(ExcelSheet sheet, OfficeXmlNode group, int recordOffset, ShapeContainer source, LegacyXlsDrawingBlipStoreEntry image,
+        private static void ProjectGroupedImage(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, OfficeXmlNode group, int recordOffset, ShapeContainer source, LegacyXlsDrawingBlipStoreEntry image,
             byte[] imageBytes, Dictionary<byte[], OpenXml.ExcelPartRef> imageParts) {
             LegacyXlsDrawingChildAnchor bounds = source.ChildAnchor!;
             long left = Math.Min(bounds.Left, bounds.Right), top = Math.Min(bounds.Top, bounds.Bottom);
@@ -179,7 +182,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             ExcelImage picture = sheet.AppendImportedPicture(sheet.GetImportedDrawingPart(), group, imageBytes, image.EmbeddedBlipContentType!, name,
                 PictureText(source, 0x0381), LocksAspectRatio(source), Math.Max(1L, width), Math.Max(1L, height), 0D, imageParts);
             ApplyPictureFormat(picture, source, name, (left, top), width, height);
+            ApplyPictureLink(workbook, legacySheet, sheet, recordOffset, picture, source);
         }
+
+        private static void ApplyPictureLink(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, int recordOffset, ExcelImage picture, ShapeContainer source) =>
+            ApplyLink(workbook, legacySheet, recordOffset, sheet.GetImportedDrawingPart(),
+                picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr"),
+                source.Properties.Select(static property => property.Property).ToArray());
 
         private static string PictureName(ShapeContainer source, int recordOffset) =>
             PictureText(source, 0x0380) is { Length: > 0 } name ? name : $"Legacy XLS Picture {recordOffset}";

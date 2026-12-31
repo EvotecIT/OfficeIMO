@@ -547,7 +547,7 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
-        internal void AddHyperlink(Uri target, bool isExternal, string id) =>
+        internal string AddHyperlink(Uri target, bool isExternal, string? id = null) =>
             Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, TargetText(target), isExternal, id);
 
         internal IEnumerable<string> RelationshipIds() {
