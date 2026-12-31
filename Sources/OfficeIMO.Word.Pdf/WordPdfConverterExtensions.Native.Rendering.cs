@@ -419,7 +419,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfParagraphStyle style,
             NativeDocumentDefaults nativeDefaults,
             NativeFontMap nativeFontMap,
-            bool drawsPanel = true) {
+            bool drawsPanel = true,
+            bool hangsBelowPage = false) {
             if (!ShouldRenderNativeEmptyParagraphLineBox(paragraph)) {
                 // A hidden mark contributes neither a line nor its paragraph spacing.
                 return;
@@ -452,8 +453,8 @@ namespace OfficeIMO.Word.Pdf {
             if (height > 0D) {
                 NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
                 // Only the extra distance of multiple spacing may pass the page's end; an exact or minimum line fits whole.
-                double fitHeight = height;
-                if (ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto") {
+                double fitHeight = hangsBelowPage ? 0D : height;
+                if (!hangsBelowPage && ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto") {
                     (double fontSize, double naturalLineHeight) = ResolveNativeEmptyLineTypography(paragraph, nativeDefaults, styleDefaults, nativeFontMap);
                     fitHeight = fontSize * naturalLineHeight;
                 }
