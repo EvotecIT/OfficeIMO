@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -29,6 +30,23 @@ namespace OfficeIMO.Tests {
             Assert.Equal(38100, properties.BottomBorderLineProperties.Width!.Value);
             Assert.Equal("123456", properties.TopBorderLineProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
             Assert.Equal(12700, properties.TopBorderLineProperties.Width!.Value);
+        }
+
+        [Fact]
+        public void ACellWithoutTextIsAsHighAsALineOfItsFontSize() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointTable table = presentation.AddSlide().AddTable(1, 2, new PowerPointTableOptions { Width = OfficeLength.Points(200), Height = OfficeLength.Points(10) });
+            foreach (PowerPointTableCell cell in table.Rows[0].Cells) {
+                cell.PaddingTop = cell.PaddingBottom = OfficeLength.Zero;
+                cell.FontSize = OfficeLength.Points(10);
+            }
+            table.GetCell(0, 0).Text = "Text";
+
+            // PowerPoint drops the empty run and takes the size of the paragraph mark, or 18 points without one.
+            Assert.Equal("1000", table.GetCell(0, 1).Element.Descendants(OfficeXmlNamespaces.DrawingML, "endParaRPr").Single().Attribute("sz"));
+            Assert.InRange(PowerPointSlideImageRenderer.MeasureShownTableHeight(table), 11D, 13D);
+            table.GetCell(0, 1).FontSize = null;
+            Assert.InRange(PowerPointSlideImageRenderer.MeasureShownTableHeight(table), 20D, 23D);
         }
 
         [Fact]

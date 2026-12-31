@@ -779,10 +779,11 @@ public sealed partial class PdfTextSpan {
     internal bool CanProjectCompleteText(double? pageHeight) {
         if (CompleteTextProjectionSuppressed || !IsVisible && !IsScannedPageText || Color?.A <= 3 || string.IsNullOrEmpty(Text)) return false;
         if (!ClipPath.HasValue) return true;
-        if (!pageHeight.HasValue || Math.Abs(RotationDegrees) > 0.01D) return false;
+        if (!pageHeight.HasValue) return false;
 
         PdfPageClipPath clip = ClipPath.Value;
         if (!clip.IsRectangle || !clip.IsExact || clip.ContainsTextClipping) return false;
+        if (Math.Abs(RotationDegrees) > 0.01D) return IsRotatedTextInside(clip, pageHeight.Value, FontSize * 0.8D, 0.05D);
         // Extracted spans expose a baseline rather than font ascent/descent metrics. Use the painted
         // glyph box approximation here so tight producer cell clips do not look like partial text.
         const double approximateAscentFactor = 0.8D;
@@ -797,8 +798,35 @@ public sealed partial class PdfTextSpan {
                top + height <= clip.Y + clip.Height + tolerance;
     }
 
+    // The same glyph box as for level text, turned around the start of the baseline.
+    private bool IsRotatedTextInside(PdfPageClipPath clip, double pageHeight, double height, double tolerance) {
+        double width = Advance > 0D ? Advance : PdfUnicodeScalarAnalysis.CountScalars(Text) * FontSize * 0.55D;
+        double angle = RotationDegrees * Math.PI / 180D, cos = Math.Cos(angle), sin = Math.Sin(angle);
+        double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
+        for (int corner = 0; corner < 4; corner++) {
+            double along = (corner & 1) == 0 ? 0D : width, up = (corner & 2) == 0 ? 0D : height;
+            double x = X + along * cos - up * sin, y = pageHeight - (Y + along * sin + up * cos);
+            left = Math.Min(left, x); right = Math.Max(right, x);
+            top = Math.Min(top, y); bottom = Math.Max(bottom, y);
+            if (x + tolerance < clip.X || x - tolerance > clip.X + clip.Width || y + tolerance < clip.Y || y - tolerance > clip.Y + clip.Height) return false;
+        }
+        // The tolerance is for the outer strokes, not for a small letter right beside the clip.
+        return tolerance < 0.1D || right > clip.X && left < clip.X + clip.Width && bottom > clip.Y && top < clip.Y + clip.Height;
+    }
+
     internal bool CanProjectCompleteText(PdfLogicalPage page) {
         return IsVisible && CanProjectCompleteText(page.Height) && IntersectsPageBoundary(page);
+    }
+
+    /// <summary>
+    /// Whether the page shows the text well enough to read all of it: a clip or the edge of the page may touch the outer
+    /// strokes, but the letters show from the baseline to half their size. For output that leaves out what doesn't pass.
+    /// </summary>
+    internal bool CanProjectReadableText(PdfLogicalPage page) {
+        if (CanProjectCompleteText(page)) return true;
+        if (CompleteTextProjectionSuppressed || !IsVisible || Color?.A <= 3 || string.IsNullOrEmpty(Text) || !IntersectsPageBoundary(page) ||
+            ClipPath is not { IsRectangle: true, IsExact: true, ContainsTextClipping: false } clip) return false;
+        return IsRotatedTextInside(clip, page.Height, FontSize * 0.5D, FontSize * 0.15D);
     }
 
     internal bool CanProjectPositionedHtmlText(PdfLogicalPage page) {

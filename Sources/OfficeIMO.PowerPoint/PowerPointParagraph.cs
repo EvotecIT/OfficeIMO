@@ -475,6 +475,7 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetFontSize(global::OfficeIMO.OfficeLength size) {
             FormatRuns(run => run.FontSize = size);
+            PowerPointTextContent.SetMarkSize(Element, PowerPointTextDefaults.ToDrawingFontSize(size.ToPoints(), nameof(size)));
             return this;
         }
 

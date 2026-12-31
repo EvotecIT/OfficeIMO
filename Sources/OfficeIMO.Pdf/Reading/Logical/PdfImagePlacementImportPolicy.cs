@@ -335,8 +335,9 @@ internal static partial class PdfImagePlacementImportPolicy {
     /// <summary>
     /// Resolves the part of a placement that the page shows. A rectangular clip that contains the
     /// image, or trims it by less than half a source pixel (office suites commonly clip every image to its own
-    /// rounded frame), leaves the image whole. A rectangular clip that cuts deeper becomes a crop. Clips that
-    /// are not exact rectangles, text clips, and images still partly off the page after clipping are refused.
+    /// rounded frame), leaves the image whole. A rectangular clip that cuts deeper becomes a crop, and so does the
+    /// edge of the page. Clips that are not exact rectangles, text clips, and images that the page or a clip cuts at
+    /// an angle are refused.
     /// </summary>
     private static bool TryResolveVisibleRectangle(
         PdfLogicalPage page,
@@ -351,6 +352,11 @@ internal static partial class PdfImagePlacementImportPolicy {
         double right = placement.X + placement.Width;
         double top = placement.Y + placement.Height;
 
+        (double pageWidth, double pageHeight) = page.GetVisualPageSize();
+        PdfPagePoint corner = page.MapVisualPointToUserSpace(0D, 0D), opposite = page.MapVisualPointToUserSpace(pageWidth, pageHeight);
+        double windowLeft = Math.Min(corner.X, opposite.X), windowRight = Math.Max(corner.X, opposite.X);
+        double windowBottom = Math.Min(corner.Y, opposite.Y), windowTop = Math.Max(corner.Y, opposite.Y);
+
         PdfImageClipInfo? clip = placement.Clip;
         if (clip != null) {
             if (!clip.IsExact ||
@@ -361,11 +367,13 @@ internal static partial class PdfImagePlacementImportPolicy {
                 clip.Width <= 0D ||
                 clip.Height <= 0D) return false;
 
-            double clipLeft = clip.X;
-            double clipRight = clip.X + clip.Width;
-            double clipBottom = page.Height - (clip.Y + clip.Height);
-            double clipTop = page.Height - clip.Y;
+            windowLeft = Math.Max(windowLeft, clip.X);
+            windowRight = Math.Min(windowRight, clip.X + clip.Width);
+            windowBottom = Math.Max(windowBottom, page.Height - (clip.Y + clip.Height));
+            windowTop = Math.Min(windowTop, page.Height - clip.Y);
+        }
 
+        if (left < windowLeft || right > windowRight || bottom < windowBottom || top > windowTop) {
             // A trim smaller than half a source pixel does not remove a visible pixel.
             bool quarterTurn = IsQuarterTurn(placement), turned = !quarterTurn && !placement.IsAxisAligned;
             int columns = quarterTurn ? image.Height : image.Width;
@@ -376,10 +384,10 @@ internal static partial class PdfImagePlacementImportPolicy {
             if (turned) pixelWidth = pixelHeight = image.Width > 0 && image.Height > 0 ? Math.Min(Length(placement.A, placement.B) / image.Width, Length(placement.C, placement.D) / image.Height) : 0D;
             double toleranceX = Math.Max(GeometryTolerance, pixelWidth / 2D);
             double toleranceY = Math.Max(GeometryTolerance, pixelHeight / 2D);
-            double trimLeft = Trim(clipLeft - left, toleranceX);
-            double trimRight = Trim(right - clipRight, toleranceX);
-            double trimBottom = Trim(clipBottom - bottom, toleranceY);
-            double trimTop = Trim(top - clipTop, toleranceY);
+            double trimLeft = Trim(windowLeft - left, toleranceX);
+            double trimRight = Trim(right - windowRight, toleranceX);
+            double trimBottom = Trim(windowBottom - bottom, toleranceY);
+            double trimTop = Trim(top - windowTop, toleranceY);
 
             if (trimLeft > 0D || trimRight > 0D || trimBottom > 0D || trimTop > 0D) {
                 // Only a rectangle parallel to the sides of the image is a crop.
@@ -431,12 +439,7 @@ internal static partial class PdfImagePlacementImportPolicy {
             }
         }
 
-        PdfSelectionQuad visual = page.MapUserSpaceRectangleToVisual(left, bottom, right, top);
-        (double pageWidth, double pageHeight) = page.GetVisualPageSize();
-        return visual.Left >= -GeometryTolerance &&
-            visual.Top >= -GeometryTolerance &&
-            visual.Right <= pageWidth + GeometryTolerance &&
-            visual.Bottom <= pageHeight + GeometryTolerance;
+        return true;
     }
 
     private static double Trim(double value, double tolerance) => value > tolerance ? value : 0D;
