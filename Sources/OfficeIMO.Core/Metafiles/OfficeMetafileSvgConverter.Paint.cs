@@ -252,6 +252,8 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     private static string TiledPaint(SvgCanvas canvas, MetafileBrush brush, int mode) {
+        // Under AND and OR the lines of a hatch must not lie over its background.
+        if (brush.Pattern == null && mode is 9 or 15 && canvas.State.BackgroundMode == 2) brush = HatchPattern(brush, canvas.State.BackgroundColor);
         MetafilePattern? pattern = brush.Pattern;
         int columns = pattern?.Width ?? 8, rows = pattern?.Height ?? 8;
         MetafilePattern? resolved = pattern == null ? null : ResolveBrush(canvas, brush).Pattern;
@@ -265,7 +267,7 @@ internal static partial class OfficeMetafileSvgConverter {
             int[] pixels = resolved!.Pixels;
             int background = pixels.GroupBy(value => value).OrderByDescending(group => group.Count()).First().Key;
             // Under AND and OR the colours of the tile let the page through, so none may lie over another.
-            bool layered = Shade(background) is null or { Opacity: >= 1D };
+            bool layered = pixels.Distinct().All(value => Shade(value) is { Opacity: >= 1D });
             if (layered) tile.Append(Cell(0, 0, width, height, background));
             foreach (IGrouping<int, int> color in Enumerable.Range(0, pixels.Length).Where(index => !layered || pixels[index] != background).GroupBy(index => pixels[index])) {
                 if (Shade(color.Key) is not { } shade) continue;
@@ -289,6 +291,17 @@ internal static partial class OfficeMetafileSvgConverter {
             OpacityAttribute("fill-opacity", shade.Opacity) + "/>";
 
         string AddTile(double tileWidth, double tileHeight, string content) => "url(#" + AddPattern(canvas, tileWidth, tileHeight, content) + ")";
+    }
+
+    /// <summary>The six standard hatch styles as pixels.</summary>
+    private static MetafileBrush HatchPattern(MetafileBrush brush, int background) {
+        var pixels = new int[64];
+        for (int index = 0; index < pixels.Length; index++) {
+            int x = index % 8, y = index / 8;
+            bool line = brush.Hatch switch { 0 => y == 4, 1 => x == 4, 2 => x == y, 3 => x + y == 7, 4 => x == 4 || y == 4, _ => x == y || x + y == 7 };
+            pixels[index] = line ? brush.Color : background;
+        }
+        return new MetafileBrush { Color = brush.Color, Pattern = new MetafilePattern(8, 8, pixels, deviceColors: false) };
     }
 
     private static string AddPattern(SvgCanvas canvas, double width, double height, string tile) =>

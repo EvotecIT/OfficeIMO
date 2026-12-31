@@ -283,6 +283,8 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <returns><c>false</c> when no inversion reaches the shape, so that it is filled like any other.</returns>
         internal bool TryFillInverted(string path, bool evenOdd, MetafileBrush brush, int mode) {
             if (Muted) return false;
+            // The colour found for the last line says nothing about this shape.
+            InvertBrush = null;
             FlushLoneInversion();
             if (_layers.Count == 0) return false;
             (double Left, double Top, double Right, double Bottom) bounds = Clipped(Bounds(path));

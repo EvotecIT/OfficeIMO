@@ -414,6 +414,40 @@ public partial class DrawingTests {
         Assert.Equal(OfficeColor.FromRgb(255, 255, 0), At(image!, 80, 75));
     }
 
+    [Fact]
+    public void FillAfterAnOutlineInAnInvertedAreaKeepsItsColour() {
+        byte[] white = EmfRecord(37, unchecked((int)0x80000000)), black = EmfRecord(37, unchecked((int)0x80000004)), noPen = EmfRecord(37, unchecked((int)0x80000008));
+        var records = new List<byte[]> {
+            white, PatternInvert(0, 0, 50, 100), EmfRecord(37, unchecked((int)0x80000005)), EmfRecord(43, 10, 10, 40, 90),
+            noPen, black, EmfRecord(43, 60, 10, 90, 40),                       // Beside the open inversion,
+            white, PatternInvert(0, 0, 50, 100), black, EmfRecord(43, 60, 60, 90, 90) // and after it is taken back.
+        };
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, records), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Black, At(image!, 75, 25));
+        Assert.Equal(OfficeColor.Black, At(image!, 75, 75));
+    }
+
+    [Theory]
+    [InlineData(9, 0x000000, 0xFFFFFF)]                                        // AND: white lines on black
+    [InlineData(15, 0xFFFFFF, 0x000000)]                                       // OR: black lines on white
+    public void PatternCombinedWithThePageLeavesItWhereThePatternIsNeutral(int mode, int background, int line) {
+        // A cross hatch over a red rectangle.
+        var records = new List<byte[]> {
+            EmfRecord(37, unchecked((int)0x80000008)), EmfRecord(39, 1, 0, 0x0000FF, 0), EmfRecord(37, 1), EmfRecord(43, 0, 0, 100, 100),
+            EmfRecord(25, background), EmfRecord(39, 2, 2, line, 4), EmfRecord(37, 2), EmfRecord(20, mode), EmfRecord(43, 0, 0, 100, 100)
+        };
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, records), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.Diagnostic);
+        List<OfficeColor> row = Enumerable.Range(20, 200).Select(x => image!.GetPixel(x, image.Height / 2 + 5)).ToList();
+        Assert.Contains(OfficeColor.Red, row);
+        Assert.Contains(mode == 9 ? OfficeColor.Black : OfficeColor.White, row);
+    }
+
     // The pixel at a place given in hundredths of the picture.
     private static OfficeColor At(OfficeRasterImage image, int x, int y) => image.GetPixel(image.Width * x / 100, image.Height * y / 100);
 
