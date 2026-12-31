@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "The first small XLSX file read or streamed in a process takes less time, most of all files whose sheets use an element prefix, as those from ClosedXML and the Open XML SDK do. Later small files with such a prefix are read about twice as fast.",
+  "pr": 5256
+}

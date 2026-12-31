@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
                 AutoFitWidthKind[] widthKinds = CreateAutoFitWidthKinds();
                 Dictionary<string, double>?[]? stringWidthCaches = null;
                 int rowCount = RowCount;
-                DataRowCollection? sourceRows = _sourceTable?.Rows;
+                DataRowCollection? sourceRows = _source?.Table.Rows;
                 bool canCancel = ct.CanBeCanceled;
                 if (sourceRows != null) {
                     for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
