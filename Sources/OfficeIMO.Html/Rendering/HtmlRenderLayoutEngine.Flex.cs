@@ -364,6 +364,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 (item, item.Block!, contentY + line.CrossOffset + item.CrossOffset))), style)
         };
         if (divided != null) KeepProjectedParallelRegion(element, containingWidth, style, block);
+        else KeepColumnRows(element, containingWidth, style, block);
         return true;
     }
 

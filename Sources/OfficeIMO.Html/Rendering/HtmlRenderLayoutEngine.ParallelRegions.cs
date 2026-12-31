@@ -87,6 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>A region that is already divided comes out the same each time the box around it is laid out again.</summary>
     private bool TryGetProjectedParallelRegion(IElement element, double containingWidth, HtmlRenderBoxStyle style, out HtmlRenderFlowBlock block) {
         block = null!;
+        if (TryGetKeptColumnRows(element, containingWidth, style, out block)) return true;
         if (!_projectedParallelRegions.TryGetValue(element, out List<ProjectedParallelRegion>? layouts)
             || layouts.LastOrDefault(layout => layout.Width.Equals(containingWidth) && layout.Style.HasSameValues(style)) is not { } known) return false;
         CheckCancellation();

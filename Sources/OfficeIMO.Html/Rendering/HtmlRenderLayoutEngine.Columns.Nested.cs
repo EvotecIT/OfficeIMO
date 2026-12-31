@@ -161,7 +161,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int lastBand = pageBands?.BandForColumn(plan.ColumnCount - 1) ?? 0;
         int balancing = balanced && pageBands != null ? 1 : 0;
         int passes = (_columnContentDepth == 0 ? MaximumNestedColumnPasses : MaximumNestedColumnPasses / 4)
-            + 2 * _nestedColumnRegions[owner].Count(_columnRows.ContainsKey);
+            + 2 * _nestedColumnRegions[owner].Count(region => _columnRows.ContainsKey(region) || _columnFloatParts.ContainsKey(region));
         long passStart = _operationBudget.LayoutOperations, passCost = 0L;
         for (int pass = 0; pass < passes; pass++) {
             passCost = Math.Max(passCost, _operationBudget.LayoutOperations - passStart);
@@ -194,7 +194,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
             "Some columns inside other columns did not find a stable place and keep an approximate one.",
             OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner), "nested columns");
-        // Rows that were divided for other columns would repeat their headers in the wrong place.
+        // Rows divided for other columns than their own would repeat their headers in the wrong place.
         if (ReleaseUnplacedColumnFloats(owner) | ReleaseColumnRows(owner)) plan = build(layout(), targetHeight);
         return plan;
     }

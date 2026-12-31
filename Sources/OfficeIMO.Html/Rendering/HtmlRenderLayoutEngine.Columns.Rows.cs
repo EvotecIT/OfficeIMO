@@ -10,6 +10,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // The rows that are not divided there, and the columns before their own in which rows were tried.
     private readonly HashSet<IElement> _undividedColumnRows = new();
     private readonly HashSet<(IElement Element, int Column)> _triedColumnRows = new();
+    // Rows come out the same while the columns around them only look for the places of others.
+    private readonly Dictionary<IElement, ProjectedParallelRegion> _keptColumnRows = new();
+    // The rows that were laid out again last. The ones above them have their final columns.
+    private IElement? _changedColumnRows;
     // The rows that columns around them can divide, with the columns they are divided for.
     private readonly Dictionary<IElement, ColumnRowBands?> _columnRows = new();
 
@@ -33,11 +37,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _columnRows.Clear();
         _undividedColumnRows.Clear();
         _triedColumnRows.Clear();
+        _keptColumnRows.Clear();
+        _changedColumnRows = null;
     }
 
+    private bool TryGetKeptColumnRows(IElement element, double containingWidth, HtmlRenderBoxStyle style, out HtmlRenderFlowBlock block) {
+        block = null!;
+        if (!_keptColumnRows.TryGetValue(element, out ProjectedParallelRegion? known) || !known.Width.Equals(containingWidth) || !known.Style.HasSameValues(style)) return false;
+        CheckCancellation();
+        ChargeLayoutOperation("kept rows in columns");
+        block = known.Block;
+        return true;
+    }
+
+    private void KeepColumnRows(IElement element, double containingWidth, HtmlRenderBoxStyle style, HtmlRenderFlowBlock block) {
+        if (_columnRows.ContainsKey(element)) _keptColumnRows[element] = new ProjectedParallelRegion(containingWidth, style.Clone(), block);
+    }
+
+    /// <summary>Keeps the rows whole that have not found their columns.</summary>
     private bool ReleaseColumnRows(IElement owner) {
         if (!_nestedColumnRegions.TryGetValue(owner, out List<IElement>? regions)) return false;
-        IElement[] rows = regions.Where(_columnRows.ContainsKey).ToArray();
+        IElement[] rows = regions.SkipWhile(region => !ReferenceEquals(region, _changedColumnRows)).Where(_columnRows.ContainsKey).ToArray();
         foreach (IElement element in rows) {
             ForgetColumnRows(element);
             _columnRows.Remove(element);
@@ -49,6 +69,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ForgetColumnRows(IElement element) {
+        _keptColumnRows.Remove(element);
         if (!_columnRows.TryGetValue(element, out ColumnRowBands? bands) || bands == null) return;
         _columnRows[element] = null;
         _parallelRegionContexts.Remove(element);
@@ -71,6 +92,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!_parallelRegions.TryGetValue(element, out ParallelRegion? region) || available <= 0.0001D
             || region.Extent <= available + 0.0001D && !region.HasPageBreaks) {
             ForgetColumnRows(element);
+            if (known != null) _changedColumnRows = element;
             return known != null;
         }
         double[] heights = Enumerable.Range(column, Math.Max(1, columnCount - column) + 1).Select(columnHeight).ToArray();
@@ -80,6 +102,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ForgetColumnRows(element);
         var bands = new ColumnRowBands(column, available, heights);
         _columnRows[element] = bands;
+        _changedColumnRows = element;
         _parallelRelayoutOwner ??= owner;
         _parallelRegionContexts[element] = new ParallelRegionContext(available, 1, _activePageGeometry, null, CanMove: available < heights[0] - 0.0001D) {
             PageNames = _ => null, ColumnHeights = bands.Height
