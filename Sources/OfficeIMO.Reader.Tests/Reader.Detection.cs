@@ -117,6 +117,17 @@ public sealed class ReaderDetectionTests {
         Assert.False(detection.IsMismatch);
     }
 
+    [Theory]
+    [InlineData("<htmlReport id='ABC'><item>1</item></htmlReport>", ReaderInputKind.Xml)]
+    [InlineData("<html:root xmlns:html='urn:example'><html:item>1</html:item></html:root>", ReaderInputKind.Xml)]
+    [InlineData("<!DOCTYPE htmlReport><htmlReport><item>1</item></htmlReport>", ReaderInputKind.Xml)]
+    [InlineData("<html><p>Text</p></html>", ReaderInputKind.Html)]
+    [InlineData("<HTML\nlang='en'><p>Text</p></HTML>", ReaderInputKind.Html)]
+    [InlineData("<!DOCTYPE html><p>Text</p>", ReaderInputKind.Html)]
+    [InlineData("<!DOCTYPE\n html PUBLIC '-//W3C//DTD HTML 4.01//EN'><p>Text</p>", ReaderInputKind.Html)]
+    public void OnlyAWholeHtmlNameMarksAnHtmlDocument(string source, ReaderInputKind expected) =>
+        Assert.Equal(expected, OfficeIMO.Reader.Tests.ReaderTestReaders.All.Detect(Encoding.UTF8.GetBytes(source), "upload").Kind);
+
     [Fact]
     public void DocumentReader_Detect_IdentifiesWordContainerWithoutWordExtension() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".blob");

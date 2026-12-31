@@ -14,14 +14,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const int MaximumShapesPerDrawing = 1023;
 
         internal static void ReportSheetBeyondDrawingLimit(ExcelSheet sheet) {
-            if (ExcelPartRef.WorksheetForMetadata(sheet).Drawings.Exists) Omit(sheet, "drawings beyond the BIFF8 drawing identifier limit");
+            if (ExcelPartRef.WorksheetForMetadata(sheet).Drawings.Exists || LegacyXlsFormControlSource.Read(sheet) is { Items.Count: > 0 } or { HasLostControls: true }) Omit(sheet, "drawings beyond the BIFF8 drawing identifier limit");
         }
 
         internal static IReadOnlyList<ShapeRecordSet> CreateShapeRecordSets(ExcelSheet sheet, int sheetIndex, LegacyXlsImageStore images,
             LegacyXlsChartWriter.Resources resources, uint shapeIdBase) {
             var records = new List<ShapeRecordSet>();
             ExcelPartRef drawings = ExcelPartRef.WorksheetForMetadata(sheet).Drawings;
-            if (drawings.IsNone) return records;
+            if (drawings.IsNone && !ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists) return records;
 
             ExcelChart[] charts = sheet.ClassicCharts.ToArray();
             var links = new LegacyXlsDrawingLinks(sheet);
@@ -42,6 +42,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ushort objectId = checked((ushort)(records.Count + 1));
                 records.Add(new ShapeRecordSet(BuildChartShape(chart, drawings, links, anchorRecord, isChild, shapeIdBase + objectId), BuildObjectPayload(clientData, objectId, isChart: true), chartRecords));
                 return true;
+            }
+
+            bool HasRoom(int count) {
+                if (records.Count + commentCount + count <= MaximumShapesPerDrawing) return true;
+                Omit(sheet, "more than 1,023 drawings and comments on a worksheet");
+                return false;
             }
 
             foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(drawings.Root).Where(ExcelDrawingAnchorGeometry.IsAnchor)
@@ -70,10 +76,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         continue;
                     }
                 }
-                if (records.Count + commentCount + (shape.Exists ? LegacyXlsShapeWriter.CountObjects(shape) : 1) > MaximumShapesPerDrawing) {
-                    Omit(sheet, "more than 1,023 drawings and comments on a worksheet");
-                    break;
-                }
+                if (!HasRoom(shape.Exists ? LegacyXlsShapeWriter.CountObjects(shape) : 1)) break;
                 if (shape.Exists) {
                     if (anchor.IsCut) ReportCut(sheet);
                     shapes.Write(shape, shapePart, anchor, bounds.Width, bounds.Height, clientData);
@@ -91,6 +94,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     records.Add(new ShapeRecordSet(drawing, BuildObjectPayload(clientData, objectId, isChart: false)));
                 }
             }
+            shapes.WriteRemainingControls(geometry ?? ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry(), drawings, () => HasRoom(1));
+            shapes.CompleteControls(resources.Names, sheetIndex);
             return records;
         }
 
@@ -196,7 +201,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (ExcelDrawingAccessibility.IsDecorative(properties)) Approximate(sheet, "the mark that a picture or chart is decorative");
         }
 
-        private static void ReportCut(ExcelSheet sheet) => Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so drawings that reach further end there");
+        internal static void ReportCut(ExcelSheet sheet) => Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so drawings that reach further end there");
 
         private static void Approximate(ExcelSheet sheet, string content) => LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Picture, sheet,
             $"The .xls format doesn't hold {content}.");

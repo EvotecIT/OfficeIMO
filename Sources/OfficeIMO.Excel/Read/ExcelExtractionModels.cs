@@ -90,6 +90,11 @@ internal sealed class ExcelExtractTable {
     public int HeaderRow { get; set; }
 
     /// <summary>
+    /// Whether the header row has a value for each of <see cref="Columns"/>. The others have generated names.
+    /// </summary>
+    public IReadOnlyList<bool> HasHeaderValue { get; set; } = Array.Empty<bool>();
+
+    /// <summary>
     /// One-based worksheet column of the first of <see cref="Columns"/>.
     /// </summary>
     public int FirstColumn { get; set; }

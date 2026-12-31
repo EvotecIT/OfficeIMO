@@ -57,6 +57,7 @@ internal static partial class EpubReaderAdapter {
                     ChapterTitle(chapter)),
                 Text = htmlChunk.Text,
                 Markdown = markdown,
+                ContinuesPreviousChunk = htmlChunk.ContinuesPreviousChunk && chunkPart > 0,
                 Tables = htmlChunk.Tables,
                 Visuals = htmlChunk.Visuals,
                 FormFields = htmlChunk.FormFields,

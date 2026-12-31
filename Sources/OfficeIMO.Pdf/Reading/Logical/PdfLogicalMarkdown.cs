@@ -101,7 +101,8 @@ public static partial class PdfLogicalMarkdownExtensions {
         return RenderPages(document.Pages, options);
     }
 
-    internal static string RenderPages(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions? options) {
+    /// <summary>Renders pages together and adds the position at which the content of each one ends to <paramref name="pageEnds"/>.</summary>
+    internal static string RenderPages(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions? options, ICollection<int>? pageEnds = null) {
         options ??= new PdfLogicalMarkdownOptions();
 
         var output = new MarkdownOutput();
@@ -112,6 +113,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             }
 
             AppendPage(output, pages[i], i, options, footnotes);
+            pageEnds?.Add((int)Math.Min(int.MaxValue, output.Length));
         }
 
         return output.ToString();

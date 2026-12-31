@@ -60,3 +60,8 @@ data, so most of them are in `Continue` records.
 three formats. Its 11 links to addresses, a file, a cell and a name lie on
 rectangles, a picture, a chart, a connector, a group and a shape in a group.
 Excel shows the same links in all three files.
+
+`excel-form-controls.xlsx`, `.xls` and `.xlsb` are one workbook saved by Excel
+in three formats, with 17 form controls of every kind: buttons, labels, check
+boxes, option buttons in two groups, lists, a scroll bar, a spinner and a hidden
+label. Excel keeps the same state, linked cells and places in all three files.

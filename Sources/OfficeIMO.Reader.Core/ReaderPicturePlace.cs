@@ -8,6 +8,11 @@ internal sealed class ReaderPicturePlace {
     /// <summary>The content that shows the picture, when the location of the picture is a file of its own.</summary>
     internal ReaderLocation? Owner { get; set; }
 
+    /// <summary>
+    /// The content without a page of its own that text of a page was put into or behind, which orders the text in the document.
+    /// </summary>
+    internal ReaderLocation? Host { get; private set; }
+
     /// <summary>The offset in the text of the source block, or -1 when only the block is known.</summary>
     internal int BlockOffset { get; private set; } = -1;
     internal int BlockLength { get; private set; }
@@ -19,6 +24,12 @@ internal sealed class ReaderPicturePlace {
     /// <summary>The offset in the Markdown of the chunk.</summary>
     internal int MarkdownOffset { get; private set; }
     internal int MarkdownLength { get; private set; }
+
+    /// <summary>
+    /// The offsets are the end of the page in a chunk that holds several pages, so they never lie inside a paragraph, and the
+    /// location keeps the page although the chunk has none.
+    /// </summary>
+    internal bool IsPageEnd { get; private set; }
 
     /// <summary>The chunk and the block, when others from the same source block can have the same length.</summary>
     internal string? ChunkId { get; private set; }
@@ -51,6 +62,21 @@ internal sealed class ReaderPicturePlace {
         place.TextLength = chunk.Text.Length;
         place.MarkdownOffset = markdownOffset;
         place.MarkdownLength = chunk.Markdown?.Length ?? 0;
+    }
+
+    /// <summary>States where the page of the picture ends in a chunk that holds several pages.</summary>
+    internal static void SetPageEnd(ReaderLocation picture, ReaderChunk chunk, int textOffset, int markdownOffset) {
+        ReaderPicturePlace place = picture.PicturePlace ??= new ReaderPicturePlace();
+        place.IsPageEnd = true;
+        place.MoveTo(chunk, textOffset, markdownOffset);
+    }
+
+    /// <summary>States that text of a page stands in or behind content without a page of its own.</summary>
+    internal static void SetHost(ReaderLocation text, ReaderLocation host) {
+        // The place is shared with the picture.
+        ReaderPicturePlace place = text.PicturePlace?.Copy() ?? new ReaderPicturePlace();
+        place.Host = host;
+        text.PicturePlace = place;
     }
 
     /// <summary>States that the picture stands in the text of its source block.</summary>

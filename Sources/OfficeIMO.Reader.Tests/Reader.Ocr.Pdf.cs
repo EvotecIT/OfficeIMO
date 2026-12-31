@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
@@ -34,6 +35,36 @@ public sealed class ReaderOcrPdfTests {
         byte[] searchable = review.ApplyAll().Document.ToBytes();
         Assert.Equal(PdfPageImageRenderer.RenderPageAsPng(source), PdfPageImageRenderer.RenderPageAsPng(searchable));
         Assert.Contains("Total70", PdfReadDocument.Open(searchable).ExtractText());
+    }
+
+    /// <summary>A scanner often stores a sheet as it lay on the glass and lets the page turn it.</summary>
+    [Theory]
+    [InlineData(0, 8, 4)]
+    [InlineData(90, 28, 8)]
+    [InlineData(180, 56, 28)]
+    [InlineData(270, 4, 56)]
+    public async Task AScanOnATurnedPageIsRecognizedAsShownAndPlacedInItsOwnPixels(int rotation, int left, int top) {
+        var scan = new OfficeRasterImage(80, 40, OfficeColor.White);
+        scan.FillRectangle(8, 4, 16, 8, OfficeColor.Black);
+        using PdfDocument pdf = PdfDocument.CreateFromImages(new[] { new PdfImageDocumentSource(scan.ToBytes(OfficeImageExportFormat.Png), "scan.png") });
+        if (rotation != 0) pdf.Pages.Rotate(rotation);
+        (int, int) sentAt = default;
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            OfficeRasterImage sent = OfficeRasterImageDecoder.Decode(request.Payload);
+            var dark = Enumerable.Range(0, sent.Width * sent.Height).Select(index => (X: index % sent.Width, Y: index / sent.Width))
+                .Where(pixel => sent.GetPixel(pixel.X, pixel.Y).R < 128).ToArray();
+            sentAt = (dark.Min(static pixel => pixel.X), dark.Min(static pixel => pixel.Y));
+            return Task.FromResult(new OcrResult { Text = "Block", Spans = new[] { new OcrTextSpan {
+                Text = "Block", Level = OcrTextSpanLevel.Word,
+                Region = new OcrRegion { X = sentAt.Item1, Y = sentAt.Item2, Width = rotation % 180 == 0 ? 16 : 8, Height = rotation % 180 == 0 ? 8 : 16 }
+            } } });
+        });
+
+        OfficeDocumentOcrExecutionResult result = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(pdf.ToBytes(), "scan.pdf").ApplyOcrAsync(engine);
+
+        Assert.Equal((left, top), sentAt);
+        OcrRegion region = Assert.Single(Assert.Single(result.Recognitions).Result.Spans).Region!;
+        Assert.Equal((8D, 4D, 16D, 8D), (region.X, region.Y, region.Width, region.Height));
     }
 
     [Fact]

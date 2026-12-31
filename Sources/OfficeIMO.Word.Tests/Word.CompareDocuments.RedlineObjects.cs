@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using System.IO;
 using System.Linq;
@@ -300,6 +301,115 @@ namespace OfficeIMO.Tests {
                 : line.Length == 0 ? "<w:p/>" : $"<w:p><w:r><w:t>{line}</w:t></w:r></w:p>"));
         }
 
+        // Each story lists its paragraphs: [x] is a text box alone in its paragraph, [x*] one with a picture in its fallback only,
+        // {} a shape without text and # a table.
+        [Theory]
+        // Blank lines on both sides of a table that stays.
+        [InlineData("Quartz timber river||#|Jungle basket candle", "Candle harbor zebra quartz|#|Lantern quartz ember amber||")]
+        // A caption compared with unrelated new text.
+        [InlineData("|[River zebra amber dragon]|Zebra harbor river|Dragon window lantern|Umbrella meadow", "Window saddle meadow|Zebra harbor river")]
+        // Boxes of one size that differ in their text only.
+        [InlineData("[Lantern window]|Yellow basket|#|Island zebra needle||Jungle quartz kettle", "#|=|Pepper zebra falcon|Island zebra needle|")]
+        [InlineData("[Meadow quartz pepper timber]|[Saddle dragon velvet]|=", "Island timber falcon|Kettle falcon|Candle falcon needle|Zebra meadow saddle")]
+        // A shape right before a table that stays.
+        [InlineData("{}|#|Dragon quartz umbrella", "Needle timber|#|Garden island dragon")]
+        // A picture for old versions only, and a blank caption that matches a blank line.
+        [InlineData("Old text|[Results*]|Closing words", "New opening|Entirely other words")]
+        [InlineData("Old text|[ ]|Closing words", "New opening| |Entirely other words")]
+        public void CompareReturnsRemovedShapesToTheirParagraphs(string source, string target) {
+            string output = CompareObjectBodies(Body(source), Body(target), "shapes", out string sourcePath, out string targetPath);
+
+            Assert.Equal(target, Lines(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(source, Lines(ResolveRedline(output, output, accept: false)));
+
+            static string Body(string lines) => string.Concat(lines.Split('|').Select(line => line == "#"
+                ? "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+                : "<w:p>" + string.Concat(System.Text.RegularExpressions.Regex.Split(line, @"(\{\}|\[[^\]]*\])").Where(part => part.Length != 0).Select(part =>
+                    part == "=" ? "<w:r><w:br/></w:r>" : part == "{}" ? Shape(null) : part[0] == '[' ? Shape(part.Trim('[', ']')) : $"<w:r><w:t xml:space=\"preserve\">{part}</w:t></w:r>")) + "</w:p>"));
+
+            static string Shape(string? caption) {
+                string text = caption == null ? string.Empty
+                    : $"<wps:txbx><w:txbxContent><w:p><w:r><w:t xml:space=\"preserve\">{caption.TrimEnd('*')}</w:t></w:r></w:p></w:txbxContent></wps:txbx>";
+                string fallback = caption?.EndsWith("*", StringComparison.Ordinal) == true
+                    ? "<mc:Fallback>" + Drawing("http://schemas.openxmlformats.org/drawingml/2006/picture", "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:blipFill><a:blip/></pic:blipFill></pic:pic>") + "</mc:Fallback>" : string.Empty;
+                return "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" Requires=\"wps\">" +
+                    Drawing("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", $"<wps:wsp><wps:cNvSpPr/><wps:spPr><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>{text}<wps:bodyPr/></wps:wsp>") +
+                    $"</mc:Choice>{fallback}</mc:AlternateContent></w:r>";
+            }
+
+            static string Drawing(string uri, string content) =>
+                "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"914400\" cy=\"457200\"/><wp:docPr id=\"1\" name=\"Shape\"/>" +
+                $"<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic></wp:inline></w:drawing>";
+
+            static string Lines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return string.Join("|", package.MainDocumentPart!.Document.Body!.ChildElements.Where(block => block is Paragraph or Table).Select(block => block is Table ? "#"
+                    : string.Concat(block.Descendants().Where(node => !node.Ancestors<TextBoxContent>().Any()).Select(node => node switch {
+                        Text plain => plain.Text,
+                        Break => "=",
+                        AlternateContent shape => !shape.Descendants<TextBoxContent>().Any() ? "{}"
+                            : "[" + shape.Descendants<TextBoxContent>().First().InnerText + (shape.Descendants().Any(part => part.LocalName == "blip") ? "*]" : "]"),
+                        _ => string.Empty
+                    }))));
+            }
+        }
+
+        // @ is a logo, % another picture, ~ a logo only in the fallback of a drawing this version can't read and # a table.
+        [Theory]
+        [InlineData("Intro line|Zebra words gone|@Report for the harbor|#|End", "Intro line|#|@Report for the airport|%|End")]
+        [InlineData("Intro line|Zebra words gone|@Report for the harbor|#|%|End", "Intro line|#|@Report for the airport|End")]
+        [InlineData("Start|~|End", "Start|End")]
+        [InlineData("Start|~Caption|End", "Start|Caption|End")]
+        public void CompareReturnsARemovedPictureOnce(string source, string target) {
+            string output = CompareObjectBodies(Body(source), Body(target), "pictures", out _, out _);
+
+            Assert.Equal(target, Lines(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(source.Replace('~', '@'), Lines(ResolveRedline(output, output, accept: false)));
+
+            static string Body(string lines) => string.Concat(lines.Split('|').Select(line => line == "#"
+                ? "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+                : "<w:p>" + (line[0] == '@' ? Picture("rIdLogo") : line[0] == '%' ? Picture("rIdMap") : line[0] == '~' ? Fallback() : string.Empty) +
+                  (line.TrimStart('@', '%', '~') is { Length: > 0 } text ? $"<w:r><w:t xml:space=\"preserve\">{text}</w:t></w:r>" : string.Empty) + "</w:p>"));
+
+            static string Picture(string id) => "<w:r>" + Drawing("http://schemas.openxmlformats.org/drawingml/2006/picture",
+                "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"P\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill>" +
+                $"<a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"{id}\"/></pic:blipFill><pic:spPr/></pic:pic>") + "</w:r>";
+
+            static string Fallback() => "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:x=\"urn:example:unknown\" Requires=\"x\">" +
+                Drawing("urn:example:unknown", "<x:thing/>") + "</mc:Choice><mc:Fallback><w:pict><v:shape style=\"width:72pt;height:36pt\">" +
+                "<v:imagedata xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rIdLogo\"/></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r>";
+
+            static string Drawing(string uri, string content) =>
+                "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"914400\" cy=\"457200\"/><wp:docPr id=\"1\" name=\"Picture\"/>" +
+                $"<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic></wp:inline></w:drawing>";
+
+            static string Lines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                MainDocumentPart main = package.MainDocumentPart!;
+                return string.Join("|", main.Document.Body!.ChildElements.Where(block => block is Paragraph or Table).Select(block => block is Table ? "#"
+                    : string.Concat(block.Descendants().Where(node => node.LocalName is "blip" or "imagedata").Select(node =>
+                        Data(main.GetPartById(node.GetAttributes().Single(attribute => attribute.LocalName is "embed" or "id").Value!)).Contains("rIdMap") ? "%" : "@")) + block.InnerText));
+            }
+
+            static string Data(OpenXmlPart part) {
+                using var reader = new StreamReader(part.GetStream(), Encoding.ASCII);
+                return reader.ReadToEnd();
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsTheCommentOfTextOnTheOtherSideOfATableWithoutTextTracking() {
+            const string commented = "<w:p><w:commentRangeStart w:id=\"4\"/><w:r><w:t>Commented text</w:t></w:r><w:commentRangeEnd w:id=\"4\"/><w:r><w:commentReference w:id=\"4\"/></w:r></w:p>";
+            const string table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+            const string end = "<w:p><w:r><w:t>End</w:t></w:r></w:p>";
+            string output = CompareObjectBodies(commented + table + end, table + "<w:p><w:r><w:t>Commented text</w:t></w:r></w:p>" + end, "comment_apart", out _, out _,
+                new WordComparisonOptions { TrackTextFindings = false });
+
+            using WordprocessingDocument package = WordprocessingDocument.Open(output, false);
+            CommentReference reference = Assert.Single(package.MainDocumentPart!.Document.Descendants<CommentReference>());
+            Assert.Equal("Commented text", reference.Ancestors<Paragraph>().Single().InnerText);
+        }
+
         [Fact]
         public void CompareKeepsAPageNumberBesideChangedBlanks() {
             static string Line(string before, string number, string after) => "<w:p><w:r><w:t xml:space=\"preserve\">" + before + "</w:t></w:r><w:fldSimple w:instr=\"PAGE\"><w:r><w:t xml:space=\"preserve\">" + number +
@@ -324,18 +434,22 @@ namespace OfficeIMO.Tests {
             Assert.Empty(package.MainDocumentPart!.Document.Descendants<Table>());
         }
 
-        private string CompareObjectBodies(string source, string target, string name, out string sourcePath, out string targetPath) {
+        private string CompareObjectBodies(string source, string target, string name, out string sourcePath, out string targetPath, WordComparisonOptions? options = null) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_redline_object_{name}_");
             Write(sourcePath = prefix + "source.docx", source);
             Write(targetPath = prefix + "target.docx", target);
             string output = prefix + "output.docx";
-            WordDocumentComparer.Compare(sourcePath, targetPath, output);
+            WordDocumentComparer.Compare(sourcePath, targetPath, output, options);
             return output;
 
             static void Write(string path, string body) {
                 using WordprocessingDocument package = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
                 MainDocumentPart main = package.AddMainDocumentPart();
                 main.Document = new Document($"<w:document {LinkMarkupNamespaces} xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:body>{body}<w:sectPr/></w:body></w:document>");
+                foreach (string id in new[] { "rIdLogo", "rIdMap" }.Where(id => body.Contains(id))) {
+                    ImagePart picture = main.AddImagePart(ImagePartType.Png, id);
+                    picture.FeedData(new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==").Concat(Encoding.ASCII.GetBytes(id)).ToArray()));
+                }
                 if (body.Contains("w:commentReference")) {
                     main.AddNewPart<WordprocessingCommentsPart>().Comments =
                         new Comments(new Comment(new Paragraph(new Run(new Text("Why?")))) { Id = "4", Author = "Reviewer" });

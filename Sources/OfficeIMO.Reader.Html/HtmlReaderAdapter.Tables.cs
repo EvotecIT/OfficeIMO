@@ -43,6 +43,8 @@ internal static partial class HtmlReaderAdapter {
             Kind = "html-table",
             Location = BuildHtmlLocation(path, blockIndex, "table", anchor, tableIndex),
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => hasHeaderRow
+                && rows[0].Cells.Any(cell => cell.Column == column && !string.IsNullOrWhiteSpace(GetHtmlCellText(cell.Cell)))),
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, values),
             Rows = values,
             MergedCells = ReaderTableMergedCells.Create(rows.Take(dataStart + emittedRows).SelectMany(static (row, index) =>
@@ -57,12 +59,32 @@ internal static partial class HtmlReaderAdapter {
     /// Markdown markup and would count as different tables.
     /// </summary>
     internal static void ShareHtmlTables(IEnumerable<ReaderChunk> chunks, IReadOnlyList<ReaderTable> tables) {
-        foreach (ReaderChunk chunk in chunks) {
-            if (chunk.Tables == null) continue;
-            chunk.Tables = tables.Count > 0 ? tables : null;
-            tables = Array.Empty<ReaderTable>();
+        ReaderChunk[] holders = chunks.Where(static chunk => chunk.Tables != null).ToArray();
+        if (holders.Length == 0) return;
+        // Both list the tables in document order. Markdown can lack some, such as a table inside a table, so tables of the
+        // same size are paired then, and a table without a pair stays with the pair before it.
+        bool sameTables = holders.Sum(static chunk => chunk.Tables!.Count) == tables.Count;
+        var shared = holders.Select(static _ => new List<ReaderTable>()).ToArray();
+        int next = 0, last = 0;
+        for (int index = 0; index < holders.Length; index++) {
+            foreach (ReaderTable parsed in holders[index].Tables!) {
+                int match = next;
+                while (!sameTables && match < tables.Count && !HasSameSize(tables[match], parsed)) match++;
+                if (match >= tables.Count) continue;
+                while (next < match) shared[last].Add(tables[next++]);
+                shared[index].Add(tables[next++]);
+                last = index;
+            }
+        }
+        while (next < tables.Count) shared[last].Add(tables[next++]);
+        for (int index = 0; index < holders.Length; index++) {
+            holders[index].Tables = shared[index].Count > 0 ? shared[index].ToArray() : null;
         }
     }
+
+    // Markdown writes an empty header above a table without one.
+    private static bool HasSameSize(ReaderTable table, ReaderTable parsed) =>
+        table.Columns.Count == parsed.Columns.Count && table.TotalRowCount == parsed.TotalRowCount;
 
     // Positions covered by a merged cell stay empty, as in tables read from Word and Excel.
     private static IReadOnlyList<string> BuildHtmlTableRow(HtmlTableRow row, int columnCount, bool fallbacks) {

@@ -166,6 +166,7 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
         },
         Text = chunk.Text,
         Markdown = chunk.Markdown,
+        ContinuesPreviousChunk = chunk.ContinuesPreviousChunk,
         Warnings = Combine(chunk.Warnings, additionalWarnings)
     };
 

@@ -10,7 +10,7 @@ internal sealed partial class LegacyXlsEditableChart {
     internal ExcelChart Write(ExcelSheet sheet, LegacyXlsWorkbook workbook) {
         ExcelChart chart = sheet.AddChart(_type, ExcelChartDataRange.From(_ranges), _options);
         if (_sources != null) for (int index = 0; index < _series.Length; index++) chart.SetLegacySources(index, _sources[index]);
-        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _properties, _anchor, _legend.HasValue,
+        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _properties, _legend.HasValue,
             _series.Select(series => series.CountsCategories).ToArray());
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 
@@ -31,6 +31,8 @@ internal sealed partial class LegacyXlsEditableChart {
             foreach (var bars in extra.Where(item => item.ErrorBars != null).GroupBy(item => item.ErrorBars!.Direction is 1 or 2)) WriteErrorBars(chart, index, bars.Key, bars.ToArray());
         }
 
+        // Only a chart with one series is titled by itself, with the name of the series.
+        if (_hasAutomaticTitle && _series.Length == 1) chart.SetLegacyAutomaticTitle();
         foreach (var entry in _axisTitles) {
             if (entry.Key.Item2 == 0) chart.SetCategoryAxisTitle(entry.Value, entry.Key.Item1);
             else if (entry.Key.Item2 == 1) chart.SetValueAxisTitle(entry.Value, entry.Key.Item1);

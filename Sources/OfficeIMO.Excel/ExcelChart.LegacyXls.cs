@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
     internal void ApplyLegacyChartMetadata(IReadOnlyList<string?> nameFormulas,
-        LegacyXlsChartSheetProperties? properties, LegacyXlsDrawingAnchor? anchor, bool hasLegend,
+        LegacyXlsChartSheetProperties? properties, bool hasLegend,
         IReadOnlyList<bool> countsCategories) {
         OfficeXmlNode chart = ChartNode();
         OfficeXmlNode plot = chart.Child(C, "plotArea");
@@ -48,7 +48,6 @@ public sealed partial class ExcelChart {
             chart.Child(C, "dispBlanksAs").SetVal(blanks);
         }
         if (!hasLegend) chart.RemoveChildren(C, "legend");
-        if (anchor != null) ApplyLegacyChartAnchor(anchor);
         Save();
     }
 
@@ -151,6 +150,14 @@ public sealed partial class ExcelChart {
         }
     }
 
+    /// <summary>Shows the title that Excel makes from the name of the only series.</summary>
+    internal void SetLegacyAutomaticTitle() {
+        OfficeXmlNode chart = ChartNode(), title = chart.New(C, "title");
+        chart.SetOrdered(chart.NewVal(C, "autoTitleDeleted", false), CChartView.Order);
+        chart.InsertBefore(title.With(title.NewVal(C, "overlay", false)), chart.FirstChild);
+        Save();
+    }
+
     /// <summary>Gives the texts of the chart the fonts and colors of the workbook's records.</summary>
     internal void ApplyLegacyTextLooks(LegacyXlsWorkbook workbook, LegacyXls.Projection.LegacyXlsEditableChart.TextLook? all,
         LegacyXls.Projection.LegacyXlsEditableChart.TextLook? title, LegacyXls.Projection.LegacyXlsEditableChart.TextLook? legend,
@@ -158,7 +165,11 @@ public sealed partial class ExcelChart {
         if (all != null) {
             foreach (OfficeXmlNode properties in ChartNode().Parent.Descendants(A, "defRPr").ToList()) Apply(properties, all);
         }
-        if (Font(title) is { } titleFont) SetTitleTextStyle(Size(titleFont), titleFont.Bold, titleFont.Italic, Color(title!), titleFont.Name);
+        if (Font(title) is { } titleFont) {
+            OfficeXmlNode shown = ChartNode().Child(C, "title");
+            if (shown.Exists && shown.Child(C, "tx").IsNone) ApplyTextStyle(EnsureTextPropertiesRunProperties(shown), Size(titleFont), titleFont.Bold, titleFont.Italic, Color(title!), titleFont.Name);
+            else SetTitleTextStyle(Size(titleFont), titleFont.Bold, titleFont.Italic, Color(title!), titleFont.Name);
+        }
         legend = Font(legend) == null ? all : legend; // A legend without a font of its own has the one of the chart.
         if (Font(legend) is { } legendFont) SetLegendTextStyle(Size(legendFont), legendFont.Bold, legendFont.Italic, Color(legend!), legendFont.Name);
         foreach (var entry in axes) {
@@ -189,19 +200,5 @@ public sealed partial class ExcelChart {
         void Apply(OfficeXmlNode properties, LegacyXls.Projection.LegacyXlsEditableChart.TextLook look) {
             if (Font(look) is { } font) ApplyTextStyle(properties, Size(font), font.Bold, font.Italic, Color(look), font.Name);
         }
-    }
-
-    private void ApplyLegacyChartAnchor(LegacyXlsDrawingAnchor anchor) {
-        if (anchor.StartDx == 0 && anchor.StartDy == 0) return;
-        ExcelPartRef worksheet = DrawingsPartRef.ParentWorksheet;
-        OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(worksheet.PackageWorkbook);
-        double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(styles, out _);
-        var geometry = ExcelPartRef.CreateGeometryIndex(worksheet, digitWidth);
-        OfficeXmlNode marker = GetFromMarker();
-        double x = geometry.GetSimpleColumnWidthPixels(anchor.StartColumn + 1) * (anchor.StartDx / 1024d);
-        double y = geometry.GetRowHeightPixels(anchor.StartRow + 1) * (anchor.StartDy / 256d);
-        marker.Child(Xdr, "colOff").SetInnerText(OfficeLength.Pixels(Math.Round(x)).ToEmus().ToString(CultureInfo.InvariantCulture));
-        marker.Child(Xdr, "rowOff").SetInnerText(OfficeLength.Pixels(Math.Round(y)).ToEmus().ToString(CultureInfo.InvariantCulture));
-        DrawingsPartRef.SaveRoot();
     }
 }

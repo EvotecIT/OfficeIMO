@@ -181,6 +181,7 @@ internal static class WordReaderAdapter {
                             },
                             Text = representation.Text,
                             Markdown = lean ? null : representation.Markdown,
+                            ContinuesPreviousChunk = representationIndex > 0,
                             Warnings = representationIndex == 0
                                 ? Combine(blockIndex == 0 ? legacyWarnings : null, projectionWarnings)
                                 : null

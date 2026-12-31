@@ -51,7 +51,7 @@ internal static partial class PdfOcr {
             image = corrected.Image;
             prepared.Diagnostics.Add("ocr-perspective: Corrected the explicitly selected page corners for recognition; original page samples remain unchanged.");
         }
-        SetPreparedPngPayload(request, OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options: null, maxEncodedBytes: options.MaxRenderedBytesPerPage, cancellationToken: token));
+        SetPreparedPngPayload(request, EncodePreparedPng(image, image.Width * pointPerPixelX, image.Height * pointPerPixelY, options, token));
         request.PixelWidth = image.Width; request.PixelHeight = image.Height;
         request.Region = new OcrRegion { Width = image.Width * pointPerPixelX, Height = image.Height * pointPerPixelY };
     }

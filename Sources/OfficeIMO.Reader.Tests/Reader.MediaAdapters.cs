@@ -76,7 +76,6 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Equal(png, asset.PayloadBytes);
         Assert.True(asset.PayloadHashMatches(out _));
         Assert.Equal(asset.Id, Assert.Single(result.OcrCandidates).AssetId);
-        Assert.Contains("OCR has not been run", result.Markdown, StringComparison.Ordinal);
         Assert.Contains(OfficeDocumentReaderBuilderImageExtensions.HandlerId, result.CapabilitiesUsed);
         Assert.Equal(0, stream.Position);
     }

@@ -16,6 +16,8 @@ if ($env:OFFICEIMO_CI_PACKAGING -eq 'true') {
 $separator = [IO.Path]::PathSeparator
 $env:PSModulePath = $moduleRoot + $separator + $env:PSModulePath
 "PSModulePath=$env:PSModulePath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-"PESTER_VERSION=6.1.0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-Import-Module Pester -RequiredVersion 6.1.0 -Force
-if ((Get-Module Pester).Version -ne [version]'6.1.0') { throw 'Incorrect Pester loaded.' }
+$pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../../Build/Ci/powershell-tools.json') -Raw | ConvertFrom-Json
+$pesterVersion = $pins.Pester.version
+"PESTER_VERSION=$pesterVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+Import-Module Pester -RequiredVersion $pesterVersion -Force
+if ((Get-Module Pester).Version -ne [version]$pesterVersion) { throw 'Incorrect Pester loaded.' }

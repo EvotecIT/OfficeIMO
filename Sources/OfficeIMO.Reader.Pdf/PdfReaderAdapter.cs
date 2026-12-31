@@ -102,9 +102,9 @@ internal static partial class PdfReaderAdapter {
             IReadOnlyList<PdfLogicalTableExtraction> documentTableExtractions = PdfLogicalTableAnalysis.ExtractTables(pages, GetMaxTableRows(readerOptions));
             var documentTables = BuildTables(documentTableExtractions, source: source);
             var documentVisuals = BuildVisuals(pages, source: source);
-            var documentFormFields = BuildFormFields(document, pages, page: null);
+            var documentFormFields = BuildFormFields(document, pages);
             var documentActions = BuildActions(document, pages, page: null, includeDocumentActions: true);
-            ReaderChunkDiagnostics documentDiagnostics = BuildChunkDiagnostics(document, pages, page: null, documentTableExtractions, documentActions);
+            ReaderChunkDiagnostics documentDiagnostics = BuildChunkDiagnostics(document, pages, page: null, documentTableExtractions, documentActions, new DocumentCounts(document, cancellationToken));
             foreach (var chunk in BuildChunksFromText(
                 markdown,
                 BuildPlainText(pages),
@@ -119,7 +119,7 @@ internal static partial class PdfReaderAdapter {
                 formFields: documentFormFields,
                 actions: documentActions,
                 diagnostics: documentDiagnostics,
-                idPrefix: "pdf-document",
+                idPrefix: DocumentChunkId,
                 maxChars: maxChars,
                 cancellationToken: cancellationToken)) {
                 yield return chunk;
@@ -129,6 +129,8 @@ internal static partial class PdfReaderAdapter {
         }
 
         int emittedIndex = 0;
+        var documentCounts = new DocumentCounts(document, cancellationToken);
+        Dictionary<int, List<ReaderFormField>> formFieldsByPage = BuildFormFieldsByPage(document, cancellationToken);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -141,9 +143,9 @@ internal static partial class PdfReaderAdapter {
             IReadOnlyList<PdfLogicalTableExtraction> pageTableExtractions = PdfLogicalTableAnalysis.ExtractTables(page, GetMaxTableRows(readerOptions));
             var pageTables = BuildTables(pageTableExtractions, selectionIndex);
             var pageVisuals = BuildVisuals(new[] { page }, selectionIndex);
-            var pageFormFields = BuildFormFields(document, pages, page);
+            formFieldsByPage.TryGetValue(page.PageNumber, out List<ReaderFormField>? pageFormFields);
             var pageActions = BuildActions(document, pages, page, includeDocumentActions: pageIndex == 0);
-            ReaderChunkDiagnostics pageDiagnostics = BuildChunkDiagnostics(document, pages, page, pageTableExtractions, pageActions);
+            ReaderChunkDiagnostics pageDiagnostics = BuildChunkDiagnostics(document, pages, page, pageTableExtractions, pageActions, documentCounts);
             foreach (var chunk in BuildChunksFromText(
                 markdown,
                 PdfDocumentReadResult.GetCanonicalPageText(page),
@@ -178,7 +180,7 @@ internal static partial class PdfReaderAdapter {
                     SourceBlockKind = "warning"
                 },
                 Text = warning,
-                Diagnostics = BuildChunkDiagnostics(document, pages, page: null, Array.Empty<PdfLogicalTableExtraction>(), actions: null),
+                Diagnostics = BuildChunkDiagnostics(document, pages, page: null, Array.Empty<PdfLogicalTableExtraction>(), actions: null, documentCounts),
                 Warnings = new[] { warning }
             }, readerOptions.ComputeHashes);
         }
@@ -190,16 +192,16 @@ internal static partial class PdfReaderAdapter {
             nameof(ReaderPdfOptions.LoadOptions)).Pages;
     }
 
-    private static string BuildMarkdown(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions markdownOptions) {
+    private static string BuildMarkdown(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions markdownOptions, ICollection<int>? pageEnds = null) {
         if (pages.Count == 0) {
             return string.Empty;
         }
 
         // Rendered together, so a note that goes on over several pages is one footnote.
-        return PdfLogicalMarkdownExtensions.RenderPages(pages, markdownOptions);
+        return PdfLogicalMarkdownExtensions.RenderPages(pages, markdownOptions, pageEnds);
     }
 
-    private static ReaderChunkDiagnostics BuildChunkDiagnostics(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page, IReadOnlyList<PdfLogicalTableExtraction> tableExtractions, IReadOnlyList<ReaderActionSummary>? actions) {
+    private static ReaderChunkDiagnostics BuildChunkDiagnostics(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page, IReadOnlyList<PdfLogicalTableExtraction> tableExtractions, IReadOnlyList<ReaderActionSummary>? actions, DocumentCounts documentCounts) {
         IReadOnlyList<PdfLogicalPage> scope = page is null ? selectedPages : new[] { page };
         PdfDocumentSecurityInfo security = document.Catalog.Security;
         bool hasScopedOpenAction = GetScopedOpenAction(document.Catalog.OpenAction, scope) is not null;
@@ -242,8 +244,8 @@ internal static partial class PdfReaderAdapter {
             TaggedStructureElementCount = taggedContent?.StructureElementCount ?? 0,
             TaggedMarkedContentReferenceCount = taggedContent?.MarkedContentReferenceCount ?? 0,
             OptionalContentGroupCount = optionalContent?.GroupCount ?? 0,
-            OptionalContentInitiallyHiddenCount = CountInitiallyHiddenOptionalContentGroups(optionalContent),
-            OptionalContentLockedCount = CountLockedOptionalContentGroups(optionalContent),
+            OptionalContentInitiallyHiddenCount = documentCounts.HiddenOptionalContentGroups,
+            OptionalContentLockedCount = documentCounts.LockedOptionalContentGroups,
             HasOpenAction = hasScopedOpenAction,
             HasCatalogActions = selectedCatalogActionCount > 0,
             HasPageActions = selectedPageActionCount > 0,
@@ -255,9 +257,9 @@ internal static partial class PdfReaderAdapter {
             SubmitFormActionCount = actionSummary.SubmitFormCount,
             ImportDataActionCount = actionSummary.ImportDataCount,
             CatalogActionCount = selectedCatalogActionCount,
-            PageActionCount = document.PageActionCount,
+            PageActionCount = documentCounts.PageActions,
             SelectedPageActionCount = selectedPageActionCount,
-            AnnotationActionCount = CountAnnotationActions(document.Pages),
+            AnnotationActionCount = documentCounts.AnnotationActions,
             SelectedAnnotationActionCount = selectedAnnotationActionCount,
             FormFieldCount = document.Catalog.FormFields.Count,
             FormWidgetCount = document.FormWidgets.Count,
@@ -272,6 +274,24 @@ internal static partial class PdfReaderAdapter {
             RevisionCount = security.RevisionCount,
             RequiresAppendOnlyMutation = security.RequiresAppendOnlyMutation
         };
+    }
+
+    /// <summary>What the diagnostics of every page say about the whole document, counted once.</summary>
+    private sealed class DocumentCounts {
+        internal DocumentCounts(PdfDocumentReadResult document, CancellationToken cancellationToken) {
+            PageActions = document.PageActionCount;
+            foreach (PdfLogicalPage page in document.Pages) {
+                cancellationToken.ThrowIfCancellationRequested();
+                AnnotationActions += CountAnnotationActions(new[] { page });
+            }
+            HiddenOptionalContentGroups = CountInitiallyHiddenOptionalContentGroups(document.Catalog.OptionalContent);
+            LockedOptionalContentGroups = CountLockedOptionalContentGroups(document.Catalog.OptionalContent);
+        }
+
+        internal int PageActions { get; }
+        internal int AnnotationActions { get; }
+        internal int HiddenOptionalContentGroups { get; }
+        internal int LockedOptionalContentGroups { get; }
     }
 
     private static int CountInitiallyHiddenOptionalContentGroups(PdfOptionalContentProperties? optionalContent) {
@@ -563,63 +583,29 @@ internal static partial class PdfReaderAdapter {
         return count;
     }
 
-    private static IReadOnlyList<ReaderFormField>? BuildFormFields(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page) {
+    private static IReadOnlyList<ReaderFormField>? BuildFormFields(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages) {
         if (document.Catalog.FormFields.Count == 0) return null;
 
-        int[] pageNumbers = GetSelectedPageNumbers(selectedPages, page);
-        if (pageNumbers.Length == 0) return null;
-
+        var pageNumbers = new HashSet<int>(selectedPages.Select(static page => page.PageNumber));
         var result = new List<ReaderFormField>();
-        for (int i = 0; i < document.Catalog.FormFields.Count; i++) {
-            PdfFormField field = document.Catalog.FormFields[i];
-            IReadOnlyList<PdfFormWidget> widgets = GetWidgetsForPages(field, pageNumbers);
-            if (widgets.Count == 0) {
-                continue;
-            }
-
-            result.Add(BuildFormField(field, widgets));
+        foreach (PdfFormField field in document.Catalog.FormFields) {
+            PdfFormWidget[] widgets = field.Widgets.Where(widget => widget.PageNumber is int number && pageNumbers.Contains(number)).ToArray();
+            if (widgets.Length > 0) result.Add(BuildFormField(field, widgets));
         }
-
         return result.Count == 0 ? null : result.AsReadOnly();
     }
 
-    private static int[] GetSelectedPageNumbers(IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page) {
-        if (page is not null) {
-            return new[] { page.PageNumber };
-        }
-
-        var pageNumbers = new List<int>();
-        for (int i = 0; i < selectedPages.Count; i++) {
-            int pageNumber = selectedPages[i].PageNumber;
-            if (!pageNumbers.Contains(pageNumber)) {
-                pageNumbers.Add(pageNumber);
+    /// <summary>Groups the fields by the pages that show them. A field lists only its widgets on the page.</summary>
+    private static Dictionary<int, List<ReaderFormField>> BuildFormFieldsByPage(PdfDocumentReadResult document, CancellationToken cancellationToken) {
+        var result = new Dictionary<int, List<ReaderFormField>>();
+        foreach (PdfFormField field in document.Catalog.FormFields) {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (IGrouping<int, PdfFormWidget> widgets in field.Widgets.Where(static widget => widget.PageNumber.HasValue).GroupBy(static widget => widget.PageNumber!.Value)) {
+                if (!result.TryGetValue(widgets.Key, out List<ReaderFormField>? fields)) result.Add(widgets.Key, fields = new());
+                fields.Add(BuildFormField(field, widgets.ToArray()));
             }
         }
-
-        return pageNumbers.ToArray();
-    }
-
-    private static IReadOnlyList<PdfFormWidget> GetWidgetsForPages(PdfFormField field, int[] pageNumbers) {
-        if (field.Widgets.Count == 0 || pageNumbers.Length == 0) {
-            return Array.Empty<PdfFormWidget>();
-        }
-
-        var widgets = new List<PdfFormWidget>();
-        for (int i = 0; i < field.Widgets.Count; i++) {
-            PdfFormWidget widget = field.Widgets[i];
-            if (!widget.PageNumber.HasValue) {
-                continue;
-            }
-
-            for (int j = 0; j < pageNumbers.Length; j++) {
-                if (widget.PageNumber.Value == pageNumbers[j]) {
-                    widgets.Add(widget);
-                    break;
-                }
-            }
-        }
-
-        return widgets.Count == 0 ? Array.Empty<PdfFormWidget>() : widgets.AsReadOnly();
+        return result;
     }
 
     private static ReaderFormField BuildFormField(PdfFormField field, IReadOnlyList<PdfFormWidget> widgets) {
@@ -649,17 +635,8 @@ internal static partial class PdfReaderAdapter {
         };
     }
 
-    private static IReadOnlyList<int> GetWidgetPageNumbers(IReadOnlyList<PdfFormWidget> widgets) {
-        var pageNumbers = new List<int>();
-        for (int i = 0; i < widgets.Count; i++) {
-            int? pageNumber = widgets[i].PageNumber;
-            if (pageNumber.HasValue && !pageNumbers.Contains(pageNumber.Value)) {
-                pageNumbers.Add(pageNumber.Value);
-            }
-        }
-
-        return pageNumbers.Count == 0 ? Array.Empty<int>() : pageNumbers.AsReadOnly();
-    }
+    private static IReadOnlyList<int> GetWidgetPageNumbers(IReadOnlyList<PdfFormWidget> widgets) =>
+        Array.AsReadOnly(widgets.Where(static widget => widget.PageNumber.HasValue).Select(static widget => widget.PageNumber!.Value).Distinct().ToArray());
 
     private static IReadOnlyList<ReaderFormWidget> BuildFormWidgets(IReadOnlyList<PdfFormWidget> widgets) {
         if (widgets.Count == 0) return Array.Empty<ReaderFormWidget>();
@@ -710,13 +687,10 @@ internal static partial class PdfReaderAdapter {
         var parts = new List<TextPart>();
         int index = 0;
         while (index < text.Length) {
-            int remaining = text.Length - index;
-            int take = Math.Min(maxChars, remaining);
-            if (take < remaining) {
+            int take = DocumentReaderEngine.GetAdapterCutLength(text, index, maxChars);
+            if (take < text.Length - index) {
                 int splitAt = FindSplit(text, index, take);
-                if (splitAt > index) {
-                    take = splitAt - index;
-                }
+                if (splitAt > index) take = splitAt - index;
             }
 
             string segment = text.Substring(index, take).Trim();
@@ -734,15 +708,14 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static int FindSplit(string text, int index, int take) {
-        int end = Math.Min(text.Length, index + take);
-        for (int i = end - 1; i > index; i--) {
+        for (int i = Math.Min(text.Length, index + take) - 1; i > index; i--) {
             char ch = text[i];
             if (ch == '\n' || ch == '\r' || char.IsWhiteSpace(ch)) {
                 return i;
             }
         }
 
-        return end;
+        return -1;
     }
 
     private static int GetMaxTableRows(ReaderOptions readerOptions) {
@@ -770,6 +743,7 @@ internal static partial class PdfReaderAdapter {
                         + "-table-" + table.TableIndex.ToString(CultureInfo.InvariantCulture)
                 },
                 Columns = data.Columns,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(data.Columns, column => !string.IsNullOrWhiteSpace(data.Columns[column])),
                 ColumnProfiles = BuildColumnProfiles(data),
                 Diagnostics = BuildTableDiagnostics(data.Diagnostics),
                 Rows = data.Rows,
@@ -871,7 +845,7 @@ internal static partial class PdfReaderAdapter {
     }
 
     /// <summary>The source, with what the page selection and the scan review found.</summary>
-    private sealed class SourceMetadata : ReaderSource {
+    internal sealed class SourceMetadata : ReaderSource {
         internal SourceMetadata() { }
         internal SourceMetadata(ReaderSource source) : base(source) { }
 

@@ -2,7 +2,10 @@ namespace OfficeIMO.Pdf;
 
 internal sealed class ToUnicodeCMap {
     private const int MaxMappings = 65536;
+    // A longer range is only kept when its codes fit the table of two-byte codes, which bounds its size, and the codes of
+    // all such ranges are counted, which bounds the work.
     private const int MaxRangeMappings = 4096;
+    private const int MaxLongRangeCodes = 4 * 65536;
     private const int MaxSourceCodeBytes = 4;
     private const int MaxDestinationTextCharacters = 4096;
     private const int MaxReverseMappingTextCharacters = 64;
@@ -25,6 +28,7 @@ internal sealed class ToUnicodeCMap {
     private int _oneByteCount;
     private int _maxKeyBytes = 1;
     private int _processedMappings;
+    private int _longRangeCodes;
     private long _retainedMappingTextCharacters;
 
     // Only editing needs codes for text, so reading a document just notes the mappings that can answer it, in file
@@ -38,6 +42,9 @@ internal sealed class ToUnicodeCMap {
     private int _reversePageCount;
     private int _reverseMapNodeCount = 1;
     private bool _reverseMapBudgetExhausted;
+
+    /// <summary>True when mappings were left out because they exceed what one map may hold or take to read.</summary>
+    internal bool IsIncomplete { get; private set; }
 
     internal int MappingCount => _oneByteCount + TextMappingCount + (_twoByteUnits?.Count ?? 0);
 
@@ -89,7 +96,7 @@ internal sealed class ToUnicodeCMap {
 
     public static bool TryParse(byte[] data, out ToUnicodeCMap? cmap) {
         try {
-            string s = PdfEncoding.Latin1GetString(data);
+            string s = PdfCMapSyntax.RemoveCommentsAndStrings(PdfEncoding.Latin1GetString(data));
             var inst = new ToUnicodeCMap();
             inst.Parse(s);
             cmap = inst; return true;
@@ -102,18 +109,18 @@ internal sealed class ToUnicodeCMap {
         while (TryFindSection(s, "beginbfchar", "endbfchar", ref position, out int bodyStart, out int bodyEnd)) {
             int entry = bodyStart;
             ReserveMappings(bodyEnd - bodyStart);
-            while (!HasReachedMappingLimit() && TryMatchHexEntry(s, ref entry, bodyEnd, 2, out HexGroups groups)) {
+            while (TryMatchHexEntry(s, ref entry, bodyEnd, 2, out HexGroups groups) && CanAddMapping()) {
                 AddMapSlice(s, groups.Start0, groups.End0, s, groups.Start1, groups.End1);
             }
 
-            if (HasReachedMappingLimit()) {
+            if (IsIncomplete && HasReachedMappingLimit()) {
                 break;
             }
         }
         // Handle beginbfrange / endbfrange, sequential mapping
         position = 0;
         while (TryFindSection(s, "beginbfrange", "endbfrange", ref position, out int bodyStart, out int bodyEnd)) {
-            if (HasReachedMappingLimit()) {
+            if (IsIncomplete && HasReachedMappingLimit()) {
                 break;
             }
 
@@ -127,7 +134,7 @@ internal sealed class ToUnicodeCMap {
             string sequentialBody = RemoveRangeArrayEntries(body);
             AddSequentialRanges(sequentialBody, 0, sequentialBody.Length);
             int entry = 0;
-            while (!HasReachedMappingLimit() && TryMatchRangeArrayEntry(body, ref entry, out HexGroups groups, out int destinationsStart, out int destinationsEnd)) {
+            while (TryMatchRangeArrayEntry(body, ref entry, out HexGroups groups, out int destinationsStart, out int destinationsEnd) && CanAddMapping()) {
                 string fromHex = RemoveHexWhitespace(groups.Value(body, 0));
                 uint from = Convert.ToUInt32(fromHex, 16);
                 uint to = Convert.ToUInt32(RemoveHexWhitespace(groups.Value(body, 1)), 16);
@@ -135,11 +142,11 @@ internal sealed class ToUnicodeCMap {
                     continue;
                 }
 
-                int rangeLength = (int)Math.Min((ulong)MaxRangeMappings, (ulong)to - from + 1);
+                int rangeLength = (int)Math.Min((ulong)MaxMappings, (ulong)to - from + 1);
                 int keyBytes = fromHex.Length / 2;
                 int index = 0;
                 foreach (string destination in ReadHexArrayEntries(body.Substring(destinationsStart, destinationsEnd - destinationsStart))) {
-                    if (index >= rangeLength || HasReachedMappingLimit()) {
+                    if (index >= rangeLength || !CanAddMapping()) {
                         break;
                     }
 
@@ -153,17 +160,24 @@ internal sealed class ToUnicodeCMap {
     }
 
     private void AddSequentialRanges(string text, int entry, int end) {
-        while (!HasReachedMappingLimit() && TryMatchHexEntry(text, ref entry, end, 3, out HexGroups groups)) {
+        while (TryMatchHexEntry(text, ref entry, end, 3, out HexGroups groups) && CanAddMapping()) {
             uint from = ReadCode(text, groups.Start0, groups.End0, out int fromDigits);
             uint to = ReadCode(text, groups.Start1, groups.End1, out _);
             ulong rangeLength = to >= from ? (ulong)to - from + 1 : 0;
-            if (rangeLength == 0 || rangeLength > MaxRangeMappings || rangeLength > (ulong)(MaxMappings - _processedMappings)) {
+            if (rangeLength == 0) continue;
+            bool isLong = rangeLength > MaxRangeMappings;
+            if (isLong ? rangeLength > (ulong)(MaxLongRangeCodes - _longRangeCodes) : rangeLength > (ulong)(MaxMappings - _processedMappings)) {
+                IsIncomplete = true;
                 continue;
             }
 
-            _processedMappings += (int)rangeLength;
+            if (isLong) _longRangeCodes += (int)rangeLength;
+            else _processedMappings += (int)rangeLength;
             int destinationDigits = CountHexDigits(text, groups.Start2, groups.End2);
-            if (destinationDigits > MaxDestinationTextCharacters * 4) continue;
+            if (destinationDigits > MaxDestinationTextCharacters * 4) {
+                IsIncomplete = true;
+                continue;
+            }
 
             // ISO 32000-1, 9.10.3: a bfrange destination advances by incrementing its last byte. A multi-character
             // destination such as <005b00310035005d> ("[15]") is wider than 32 bits, so only its final UTF-16 unit advances.
@@ -178,7 +192,12 @@ internal sealed class ToUnicodeCMap {
 
             if (destination == null && rangeLength >= MinTabledRangeMappings && fromDigits / 2 == 2 && to <= 0xFFFFU &&
                 first + rangeLength - 1 <= 0xFFFFU) {
-                SetUnitRange((int)from, (char)first, (int)rangeLength);
+                if (isLong) SetUnmappedUnitRange((int)from, (char)first, (int)rangeLength);
+                else SetUnitRange((int)from, (char)first, (int)rangeLength);
+                continue;
+            }
+            if (isLong) {
+                IsIncomplete = true;
                 continue;
             }
 
@@ -417,6 +436,7 @@ internal sealed class ToUnicodeCMap {
         _processedMappings++;
 
         if (destinationEnd - destinationStart > MaxDestinationHexCharactersWithWhitespace) {
+            IsIncomplete = true;
             return;
         }
 
@@ -461,6 +481,16 @@ internal sealed class ToUnicodeCMap {
             _reversibleMappings.Add(new ReversibleMapping(CreateKey(keyBytes, code), text, '\0', 1));
             _retainedReverseTextCharacters += text.Length;
             _retainedReverseCodeCharacters += keyBytes * 2;
+        }
+    }
+
+    /// <summary>Maps the codes of a range that have no mapping yet. A range over a whole block of codes does not know better than their own entries.</summary>
+    private void SetUnmappedUnitRange(int from, char first, int count) {
+        int start = 0;
+        for (int index = 0; index <= count; index++) {
+            if (index < count && _twoByteUnits?.TryGet(from + index, out _) != true && _twoByteMap?.ContainsKey(from + index) != true) continue;
+            if (index > start) SetUnitRange(from + start, (char)(first + start), index - start);
+            start = index + 1;
         }
     }
 
@@ -513,6 +543,13 @@ internal sealed class ToUnicodeCMap {
             Volatile.Write(ref _reverseMapRoot, root);
             return root;
         }
+    }
+
+    /// <summary>Tells whether an entry that was found can still be added, and notes when it cannot.</summary>
+    private bool CanAddMapping() {
+        if (!HasReachedMappingLimit()) return true;
+        IsIncomplete = true;
+        return false;
     }
 
     private bool HasReachedMappingLimit() => _processedMappings >= MaxMappings;

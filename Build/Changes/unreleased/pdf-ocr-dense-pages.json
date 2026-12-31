@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Pdf.Ocr"],
+  "description": "A page that reaches the limit of the overlap check or of the layout analysis after recognition keeps its words and reports `ocr-overlap-limit` or `ocr-layout-limit`, instead of failing. `MaxNativeTextOverlapComparisonsPerPage` no longer throws `OfficeLimitExceededException`, and only nearby text counts towards it. Words left out for low confidence are counted in the page diagnostics.",
+  "pr": 5269
+}

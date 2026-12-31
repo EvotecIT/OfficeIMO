@@ -29,6 +29,9 @@ public sealed class PowerPointExtractChunk {
     /// Optional warnings about truncation or unsupported content.
     /// </summary>
     public IReadOnlyList<string>? Warnings { get; set; }
+
+    /// <summary>Whether the previous chunk was cut inside a line and this one goes on with it.</summary>
+    internal bool ContinuesPreviousChunk { get; set; }
 }
 
 /// <summary>

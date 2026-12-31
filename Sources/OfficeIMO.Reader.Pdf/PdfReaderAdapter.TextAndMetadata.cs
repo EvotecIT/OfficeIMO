@@ -87,7 +87,7 @@ internal static partial class PdfReaderAdapter {
             CapabilitiesUsed = new[] { "officeimo.reader.pdf", "officeimo.pdf.logical-document", "officeimo.reader.pdf.pages.native", "officeimo.reader.pdf.text-and-metadata" },
             Chunks = chunks, Metadata = metadata.AsReadOnly(),
             Pages = BuildDocumentPages(pages, source, Array.Empty<OfficeDocumentBlock>(), Array.Empty<ReaderTable>(),
-                Array.Empty<OfficeDocumentAsset>(), Array.Empty<OfficeDocumentLink>(), Array.Empty<OfficeDocumentFormField>(), Array.Empty<OfficeDocumentOcrCandidate>()),
+                Array.Empty<OfficeDocumentAsset>(), Array.Empty<OfficeDocumentLink>(), Array.Empty<OfficeDocumentFormField>(), Array.Empty<OfficeDocumentOcrCandidate>(), token),
             Diagnostics = diagnostics
         };
         return AddInspectionEvidence(result, pages, inspection, options, source, token);

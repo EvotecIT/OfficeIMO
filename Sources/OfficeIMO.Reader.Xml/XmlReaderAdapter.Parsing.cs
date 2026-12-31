@@ -46,6 +46,7 @@ internal static partial class XmlReaderAdapter {
                 }
                 NamespaceScope? namespaces = declarations == null ? parent?.Namespaces
                     : new NamespaceScope(parent?.Namespaces, declarations);
+                if (parent != null) parent.FollowsElement = true;
                 string path = (parent == null ? string.Empty : parent.Path + "/") + QualifiedName(reader, name, namespaces)
                     + "[" + sibling.ToString(CultureInfo.InvariantCulture) + "]";
                 var frame = new ElementFrame(path, rows.Count, namespaces);
@@ -60,13 +61,11 @@ internal static partial class XmlReaderAdapter {
             } else if (stack.Count > 0 && (reader.NodeType == XmlNodeType.Text || reader.NodeType == XmlNodeType.CDATA
                        || reader.NodeType == XmlNodeType.Whitespace || reader.NodeType == XmlNodeType.SignificantWhitespace)) {
                 ElementFrame frame = stack.Peek();
-                int remaining = options.MaxScalarLength - frame.Text.Length;
-                string value = ReadScalar(reader, buffer, remaining, options.MaxScalarLength, token);
-                if (frame.Text.Length > 0 && value.Length > 0) {
-                    if (value.Length >= remaining)
-                        throw ReaderLimit.Exceeded(nameof(ReaderXmlOptions.MaxScalarLength), options.MaxScalarLength);
-                    frame.Text.Append(' ');
-                }
+                string value = ReadScalar(reader, buffer, options.MaxScalarLength - frame.Characters, options.MaxScalarLength, token);
+                // Text, CDATA and text around a comment are one value. Only the text of two sides of an element is kept apart.
+                if (frame.FollowsElement && frame.Characters > 0 && value.Length > 0) frame.Text.Append(' ');
+                if (value.Length > 0) frame.FollowsElement = false;
+                frame.Characters += value.Length;
                 frame.Text.Append(value);
             }
         }
@@ -111,6 +110,10 @@ internal static partial class XmlReaderAdapter {
         internal readonly string Path;
         internal readonly int RowIndex;
         internal readonly StringBuilder Text = new StringBuilder();
+        /// <summary>Characters of <see cref="Text"/> that are from the source.</summary>
+        internal int Characters;
+        /// <summary>Whether a child element has ended since the last text.</summary>
+        internal bool FollowsElement;
         internal readonly NamespaceScope? Namespaces;
         internal SiblingNameCounter Siblings;
         internal ElementFrame(string path, int rowIndex, NamespaceScope? namespaces) {

@@ -48,9 +48,7 @@ internal static partial class VisioReaderAdapter {
                 Keywords = model.Source.Keywords
             },
             CapabilitiesUsed = BuildReaderCapabilities(model.CapabilitiesUsed),
-            Markdown = chunks.Count == 0
-                ? null
-                : string.Join(Environment.NewLine + Environment.NewLine, chunks.Select(static chunk => chunk.Markdown ?? chunk.Text)),
+            Markdown = DocumentReaderEngine.BuildChunkDocumentMarkdown(chunks),
             Chunks = chunks,
             Metadata = model.Metadata.Select(MapMetadata).ToArray(),
             Pages = model.Pages.Select(page => MapPage(page, blocks, tables, assets, links, forms)).ToArray(),

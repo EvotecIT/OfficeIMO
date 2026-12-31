@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader;
 
 /// <summary>
 /// The picture that text recognition gets when it is not the stored image itself: the part that a document shows, or a
-/// photo turned upright.
+/// photo turned upright, or a picture in a format that the engine accepts.
 /// </summary>
 internal sealed class ReaderRecognitionImage {
     private readonly int _left;
@@ -76,16 +76,35 @@ internal sealed class ReaderRecognitionImage {
         }
     }
 
-    /// <summary>Turns a photo as its camera recorded, or returns null when it is upright already or cannot be decoded.</summary>
-    internal static ReaderRecognitionImage? TryTurnUpright(byte[] payload, CancellationToken cancellationToken) {
-        if (payload.Length < 2 || payload[0] != 0xFF || payload[1] != 0xD8 ||
-            !OfficeRasterImage.TryInspect(payload, out OfficeRasterContainerInfo? info, cancellationToken: cancellationToken) ||
-            info!.Frames.Count == 0 || info.Frames[0].Orientation is OfficeImageOrientation.Normal ||
-            Decode(payload, cancellationToken) is not OfficeRasterImage image) return null;
-        OfficeImageOrientation orientation = info.Frames[0].Orientation;
+    /// <summary>Reads how the camera that made a JPEG or PNG picture recorded that it is seen.</summary>
+    internal static OfficeImageOrientation ReadRecordedOrientation(byte[] payload, CancellationToken cancellationToken) {
+        if (IsJpeg(payload)) {
+            return OfficeRasterImage.TryInspect(payload, out OfficeRasterContainerInfo? info, cancellationToken: cancellationToken) && info!.Frames.Count > 0
+                ? info.Frames[0].Orientation : OfficeImageOrientation.Normal;
+        }
+        if (!IsPng(payload)) return OfficeImageOrientation.Normal;
         try {
-            return new ReaderRecognitionImage(image.Orient(orientation, cancellationToken), OfficeImageExportFormat.Jpeg, 0, 0,
-                image.Width, image.Height, orientation, cancellationToken);
+            return OfficeImageMetadata.Read(payload, cancellationToken).GetExifValue(OfficeExifTag.Orientation)?.Value is ushort value and >= 1 and <= 8
+                ? (OfficeImageOrientation)value : OfficeImageOrientation.Normal;
+        } catch (FormatException) {
+            return OfficeImageOrientation.Normal;
+        }
+    }
+
+    private static bool IsJpeg(byte[] payload) => payload.Length > 2 && payload[0] == 0xFF && payload[1] == 0xD8;
+
+    private static bool IsPng(byte[] payload) => payload.Length > 8 && payload[0] == 0x89 && payload[1] == (byte)'P' && payload[2] == (byte)'N' && payload[3] == (byte)'G';
+
+    /// <summary>
+    /// Turns a picture as it is seen, in the format given or else in JPEG for a JPEG and in PNG for the others. Returns null
+    /// when that changes nothing or the picture cannot be decoded.
+    /// </summary>
+    internal static ReaderRecognitionImage? TryPrepare(byte[] payload, OfficeImageOrientation orientation, OfficeImageExportFormat? format, CancellationToken cancellationToken) {
+        if (orientation == OfficeImageOrientation.Normal && format is null || Decode(payload, cancellationToken) is not OfficeRasterImage image) return null;
+        try {
+            return new ReaderRecognitionImage(orientation == OfficeImageOrientation.Normal ? image : image.Orient(orientation, cancellationToken),
+                format ?? (IsJpeg(payload) ? OfficeImageExportFormat.Jpeg : OfficeImageExportFormat.Png),
+                0, 0, image.Width, image.Height, orientation, cancellationToken);
         } catch (ArgumentException) {
             return null;
         }
