@@ -341,7 +341,7 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         Assert.Equal(turned ? UglyToad.PdfPig.Content.TextOrientation.Rotate180 : UglyToad.PdfPig.Content.TextOrientation.Horizontal,
-            Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text != "Before").TextOrientation);
+            Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "N").TextOrientation);
     }
 
     // Office lays a diagram out again when its frame changes. Until then the stored drawing is made to fit the frame, text included.
