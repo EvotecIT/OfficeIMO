@@ -66,8 +66,8 @@ namespace OfficeIMO.Excel {
                     series[index] = series[index].Take(count).ToArray();
                 }
             }
-            // The groups of nested categories cannot leave out single cells.
-            if (seriesList.Any(element => HasNestedCategories(element) && (changed || HasHiddenCells(element.Child(C, "cat"))))) return null;
+            // The groups of nested categories cannot leave out single cells. Names without a reference are read without the hidden cells.
+            if (seriesList.Any(element => HasNestedCategories(element) && ReferenceFormula(element.Child(C, "cat"), "multiLvlStrRef") != null && (changed || HasHiddenCells(element.Child(C, "cat"))))) return null;
             bool HasHiddenCells(OfficeXmlNode source) => TryGetHiddenCells(source, null, contextSheet, hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hiddenCells,
                 out var range) && hiddenCells.Intersects(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn);
             static OfficeXmlNode CategorySource(OfficeXmlNode element) => IsXySeries(element)
@@ -99,8 +99,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> categories = Select(sourceCategories, categoryOffsets);
             int length = Enumerable.Range(0, series.Length)
                 .Where(index => xValues[index] == null && !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(categories.Count).Max();
-            // Points without categories are counted after hidden cells are left out.
-            if (categorySource.IsNone && !IsXySeries(seriesList[labelSeries]) && changed) {
+            // Points without categories, or with hidden ones only, are counted after hidden cells are left out.
+            if ((categorySource.IsNone && changed || categoryOffsets?.Length == 0) && !IsXySeries(seriesList[labelSeries])) {
                 length = Enumerable.Range(0, series.Length).Where(index => !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(0).Max();
                 categories = CountCategories(length);
             }
@@ -169,12 +169,17 @@ namespace OfficeIMO.Excel {
             if (hiddenCellsBySheet.TryGetValue(sheet, out OfficeOpenXmlChartHiddenCells? known)) {
                 hidden = known;
             } else {
-                var grid = sheet.GetOrCreateSheetData();
-                hidden = new OfficeOpenXmlChartHiddenCells(grid.Metadata, grid.Root);
+                hidden = ReadHiddenCells(sheet);
                 hiddenCellsBySheet.Add(sheet, hidden);
             }
             bounds = ((uint)firstRow, (uint)lastRow, (uint)firstColumn, (uint)lastColumn);
             return true;
+        }
+
+        /// <summary>The hidden rows and columns of a worksheet, whose cells a chart leaves out.</summary>
+        internal static OfficeOpenXmlChartHiddenCells ReadHiddenCells(ExcelSheet sheet) {
+            var grid = sheet.GetOrCreateSheetData();
+            return new OfficeOpenXmlChartHiddenCells(grid.Metadata, grid.Root);
         }
 
         private static IReadOnlyList<T> Select<T>(IReadOnlyList<T> values, int[]? offsets) =>

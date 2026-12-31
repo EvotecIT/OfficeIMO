@@ -32,6 +32,7 @@ public sealed class OfficeChartRenderOptions {
     /// <summary>
     /// Whether a chart smaller than 240 by 150 points is drawn on a canvas of at least that size so its labels stay
     /// legible. The default is <see langword="true"/>; exports that must keep the source frame size turn it off.
+    /// A chart read from an Office file keeps its own size either way, as Office draws it.
     /// </summary>
     public bool ExpandToMinimumCanvas { get; set; } = true;
 

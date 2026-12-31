@@ -9,5 +9,7 @@ internal static partial class ExcelRangeImageRenderer {
             callerPalette && series.HasAutomaticColor ? null : ResolveArgb(series.SeriesColorArgb),
             ResolvePointColors(series.PointColorArgb),
             markerOutlineColor: ResolveArgb(series.MarkerOutlineColorArgb),
-            markerOutlineWidth: series.MarkerOutlineWidth ?? series.SeriesLineWidth) with { SeriesStyle = series.SeriesStyle }) with { PointStyles = series.PointStyles };
+            markerOutlineWidth: series.MarkerOutlineWidth ?? series.SeriesLineWidth,
+            // Excel draws no outline unless one is stored.
+            showMarkerOutline: series.MarkerOutlineColorArgb != null || (series.MarkerOutlineWidth ?? series.SeriesLineWidth) != null) with { SeriesStyle = series.SeriesStyle }) with { PointStyles = series.PointStyles };
 }

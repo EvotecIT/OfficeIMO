@@ -29,8 +29,8 @@ picture of its own.
 - An inverted pattern swaps its colours and an inverted gradient runs the other way. A picture stays as it is.
 
 Not drawn as in the export: Word leaves the slice of more than half a circle on page 34 without a fill, and turns the
-rectangles of a chart area whose focus is in a corner (pages 30 and 33) into bands. The first is drawn like the other slices,
-the second is reported.
+rectangles of a chart area whose focus is in a corner (pages 30 and 33) into bands. The slice is drawn like
+the others, and the rectangles as PowerPoint draws them, from the corner across the whole chart area.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/Fills/generate.py` from the repository root to recreate the
 document. To compare, open it in Word and save it as PDF.

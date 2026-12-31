@@ -36,9 +36,7 @@ internal static class OfficeOpenXmlChartFills {
 
     /// <summary>The gradient, pattern or picture of the chart or plot area, or null when it cannot be drawn.</summary>
     internal static OfficeChartPointStyle? ReadSurface(OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap = default) {
-        // Office draws rectangles around a focus in a corner differently on these areas.
-        if (Read(properties, scheme, colorMap) is { } fill)
-            return fill is OfficeChartPathFill { Path: not OfficeChartGradientPath.Circle } path && (path.Focus.Left != path.Focus.Right || path.Focus.Top != path.Focus.Bottom) ? null : OfficeChartPointStyle.CreateFilled(fill);
+        if (Read(properties, scheme, colorMap) is { } fill) return OfficeChartPointStyle.CreateFilled(fill);
         return properties.Child(NsA, "gradFill") is { IsNone: false } gradient && !gradient.Child(NsA, "path").Exists &&
             OfficeOpenXmlChartPointStyles.IsSupportedGradient(gradient, scheme) && OfficeOpenXmlChartPointStyles.ReadGradient(gradient, scheme, colorMap) is { } linear
             ? OfficeChartPointStyle.CreateGradient(linear.Stops, linear.Degrees, null, null, null, null, OfficeOpenXmlChartPointStyles.IsScaled(gradient)) : null;
