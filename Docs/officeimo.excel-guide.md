@@ -2294,8 +2294,12 @@ document.Calculate(); // header rows, one row per region sorted by total, then T
 Keys group without ASCII case and sort like `SORT`; keys with punctuation or
 non-ASCII letters, value sorting with a `VSTACK` function vector, and `PIVOTBY`
 with several value columns, one function and column totals keep their cached
-results. `FORECAST.ETS`, `FORECAST.ETS.CONFINT`, `FORECAST.ETS.SEASONALITY` and
-`FORECAST.ETS.STAT` are not evaluated and keep their cached results.
+results. The `FORECAST.ETS` functions are calculated when the seasonality argument
+gives the season, or 0 for none. Without it the season has to be found, which Excel
+does by a rule it does not document. A season that clearly repeats, or a series that
+clearly has none, is calculated and other formulas keep their cached results. The same
+applies to a season longer than 60% of the series, some series of 7 to 13 points, dates
+without one common step, and ranges calculated inside the function.
 `SetArrayFormula` writes the Excel compatibility prefixes for `SEQUENCE`,
 `FILTER`, `SORT` and `UNIQUE`, including nested calls, while preserving literals
 and reference text.
