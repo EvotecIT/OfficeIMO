@@ -663,6 +663,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _reportedPositionStaticAnchorFallbacks.Clear();
         _reportedParallelTableRepeats.Clear();
         _suppressedParallelTableRepeats.Clear();
+        _tablesRepeatedInsideEffects.Clear();
         _activeSubgridOwner = null;
         _activeSubgridColumnSizes = null;
         _activeSubgridColumnLineNames = null;
