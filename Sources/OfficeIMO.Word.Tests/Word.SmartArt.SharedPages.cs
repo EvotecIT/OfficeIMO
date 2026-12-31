@@ -477,6 +477,29 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.DoesNotContain(page.Operations, operation => operation is UglyToad.PdfPig.Graphics.Operations.PathConstruction.AppendRectangle { Height: > 9.9 and < 10.1 });
     }
 
+    // Text of a diagram that is one drawing keeps lines that are far apart. Lines beyond the room of a drawing are reported.
+    [Theory]
+    [InlineData(300, 1, false)]
+    [InlineData(300, 8, false)]
+    [InlineData(1500, 8, true)]
+    public void StoredDiagramDrawnAsOneObjectKeepsDistantLines(int spacing, int lines, bool cut) {
+        using WordDocument document = WordDocument.Create();
+        document.Sections[0].ColumnCount = 2;
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        string distance = $"<a:pPr><a:lnSpc><a:spcPts val=\"{spacing * 100}\"/></a:lnSpc></a:pPr>";
+        string[] labels = Enumerable.Range(0, lines).Select(index => "L" + index).ToArray();
+        smartArt.SetNodeText(0, string.Join(" ", labels));
+        Assert.True(ReplaceInDiagram(document, "<a:p><a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p>",
+            string.Concat(labels.Select(label => $"<a:p>{distance}<a:r><a:rPr sz=\"1200\"/><a:t>{label}</a:t></a:r></a:p>"))));
+
+        var conversion = document.ConvertToPdfWithEvidence();
+
+        Assert.Equal(cut, conversion.Warnings.Any(warning => warning.Code == "native-smart-art-persisted-layout"));
+        string content = string.Concat(PdfReadDocument.Open(conversion.ToBytes()).Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
+        Assert.Contains("L0", content, StringComparison.Ordinal);
+        Assert.Equal(!cut, content.Contains("L" + (lines - 1), StringComparison.Ordinal));
+    }
+
     // A scaled or skewed shadow is reported for a diagram that is drawn from its stored drawing, also when a label was edited since.
     [Theory]
     [InlineData("", false, false)]
