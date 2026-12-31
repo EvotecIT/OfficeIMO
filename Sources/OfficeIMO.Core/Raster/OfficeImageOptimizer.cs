@@ -301,8 +301,11 @@ public static class OfficeImageOptimizer {
         }
         // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
         // The gamma of a PNG and the profile of a BMP are not listed as metadata, and no new file keeps them.
-        if (((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 || original.Format is OfficeImageFormat.Png or OfficeImageFormat.Bmp) &&
-            OfficeIccPixelConverter.Apply(decoded, null, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken),
+        bool dropsProfile = (metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0;
+        byte[]? droppedProfile = dropsProfile || original.Format is OfficeImageFormat.Png or OfficeImageFormat.Bmp
+            ? metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken) : null;
+        if ((dropsProfile || droppedProfile != null) &&
+            OfficeIccPixelConverter.Apply(decoded, null, droppedProfile,
                 encodedBytes.LongLength, cancellationToken) != null) {
             notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
                 "The color profile was removed, but the colors could not be converted to sRGB and can look different.",

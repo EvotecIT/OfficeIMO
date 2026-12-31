@@ -105,8 +105,10 @@ public sealed class DrawingEmbeddedProfileTests {
         var picture = new OfficeRasterImage(16, 16, OfficeColor.FromRgb(60, 128, 195));
         byte[] png = WithCalibration(picture.ToBytes(OfficeImageExportFormat.Png), 100000, null);
         byte[] bmp = picture.ToBytes(OfficeImageExportFormat.Bmp, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = Profile("icc-dci-p3-matrix.icc") } });
-        foreach (byte[] original in new[] { png, bmp }) {
-            byte[] resized = OfficeImageOptimizer.Optimize(original, new OfficeImageOptimizationRequest(8, 8)).Bytes;
+        foreach (byte[] original in new[] { png, bmp, picture.ToBytes(OfficeImageExportFormat.Png) }) {
+            OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(original, new OfficeImageOptimizationRequest(8, 8));
+            byte[] resized = result.Bytes;
+            Assert.Empty(result.Metadata.Diagnostics);
 
             Assert.True(OfficeRasterImageDecoder.TryDecode(original, out OfficeRasterImage? before));
             Assert.True(OfficeRasterImageDecoder.TryDecode(resized, out OfficeRasterImage? after));
