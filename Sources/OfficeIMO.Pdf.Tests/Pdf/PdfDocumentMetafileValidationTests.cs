@@ -27,7 +27,7 @@ public class PdfDocumentMetafileValidationTests {
 
     [Fact]
     public void MetafileDrawnInPartIsReportedByTheDocumentThatPlacesIt() {
-        byte[] emf = BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(73, 10, 10, 90, 90, 0));  // RECTANGLE, INVERTRGN
+        byte[] emf = BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(53, 5, 5, 0, 0));  // RECTANGLE, EXTFLOODFILL
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions();
         options.ReportDiagnosticsTo(report, "Test");
@@ -35,7 +35,7 @@ public class PdfDocumentMetafileValidationTests {
         Assert.NotEmpty(PdfDocument.Create(options).Image(emf, 50, 50).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
         PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Code == OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss);
-        Assert.Contains("INVERTRGN", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("EXTFLOODFILL", warning.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
     }
 

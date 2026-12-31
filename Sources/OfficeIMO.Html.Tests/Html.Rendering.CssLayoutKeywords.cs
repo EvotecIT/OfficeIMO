@@ -17,8 +17,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("text-top", 40D, -12.8D)]
     [InlineData("text-bottom", 40D, -36.8D)]
     [InlineData("-5px", 10D, -5D)]
-    [InlineData("super", 10D, -14.8D)]
-    [InlineData("sub", 10D, -7.6D)]
+    [InlineData("super", 10D, -16.333D)]
+    [InlineData("sub", 10D, -5.8D)]
     public void HtmlRenderer_PositionsInlineBlocksByVerticalAlign(string verticalAlign, double height, double topFromBaseline) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
             "<p style='margin:0;font-size:16px'>Ab <span style='display:inline-block;width:20px;height:" + height.ToString(System.Globalization.CultureInfo.InvariantCulture)

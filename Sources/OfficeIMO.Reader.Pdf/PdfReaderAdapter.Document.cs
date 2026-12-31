@@ -143,7 +143,7 @@ internal static partial class PdfReaderAdapter {
         ReaderTable[] tables = DocumentReaderEngine.ExtractTables(ownChunks, cancellationToken).ToArray();
         OfficeDocumentBlock[] blocks = BuildDocumentBlocks(pages, source).ToArray();
         List<OfficeDocumentAsset> assets = BuildDocumentAssets(pages, source).ToList();
-        OfficeDocumentLink[] links = BuildDocumentLinks(pages, source).ToArray();
+        OfficeDocumentLink[] links = BuildDocumentLinks(pages, source, cancellationToken).ToArray();
         OfficeDocumentFormField[] forms = BuildDocumentForms(pages, source).ToArray();
         OfficeDocumentOcrCandidate[] ocrCandidates = BuildDocumentOcrCandidates(pages, source, assets, pdfOptions, cancellationToken).ToArray();
         if (!pdfOptions.ChunkByPage && ocrCandidates.Length > 0) SetPageEnds(ocrCandidates, ownChunks, pages, source, markdown, pageEnds);
@@ -371,6 +371,7 @@ internal static partial class PdfReaderAdapter {
                     Kind = "image",
                     MediaType = image.ContentType,
                     Extension = image.SourceImage.FileExtension,
+                    AltText = image.PrimaryRegion?.AltText,
                     FileName = OfficeDocumentAssetNaming.BuildFileName(assetId, image.SourceImage.FileExtension),
                     Width = image.Width,
                     Height = image.Height,
@@ -399,10 +400,11 @@ internal static partial class PdfReaderAdapter {
         };
     }
 
-    private static IEnumerable<OfficeDocumentLink> BuildDocumentLinks(IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source) {
+    private static IEnumerable<OfficeDocumentLink> BuildDocumentLinks(IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source, CancellationToken cancellationToken) {
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             PdfLogicalPage page = pages[pageIndex];
             int selectionIndex = GetPageSelectionIndex(source, pageIndex);
+            string?[] texts = PdfLogicalInlineText.GetLinkTexts(page, cancellationToken);
             for (int linkIndex = 0; linkIndex < page.Links.Count; linkIndex++) {
                 PdfLogicalLinkAnnotation link = page.Links[linkIndex];
                 yield return new OfficeDocumentLink {
@@ -425,7 +427,7 @@ internal static partial class PdfReaderAdapter {
                     RemoteDestinationLeft = NormalizeFiniteCoordinate(link.RemoteDestinationLeft),
                     RemoteDestinationBottom = NormalizeFiniteCoordinate(link.RemoteDestinationBottom),
                     RemoteDestinationRight = NormalizeFiniteCoordinate(link.RemoteDestinationRight),
-                    Text = link.Contents,
+                    Text = texts[linkIndex] ?? link.Contents,
                     Location = BuildLocation(source, page.PageNumber, selectionIndex, "link", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-link-" + linkIndex.ToString(CultureInfo.InvariantCulture)),
                     Region = new OfficeDocumentRegion {
                         X = link.X1,

@@ -105,6 +105,7 @@ public sealed class PdfUnderstandingPageContext {
     internal bool SkipPaintedBorders { get; set; }
     /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
     internal bool SkippedTableBorders { get; set; }
+    internal int SkippedBodyLetters { get; set; }
     internal void RewindWork(long consumed) => _workBudget.Rewind(consumed);
     internal PdfUnderstandingReadingFrame? ReadingFrame { get; private set; }
     internal void SetReadingFrame(PdfUnderstandingReadingFrame frame) {
@@ -386,6 +387,8 @@ public sealed class PdfUnderstandingStageTrace {
     public int OutputCount { get; }
     /// <summary>On the table-detection stage: the page draws too many lines to look for table borders.</summary>
     internal bool SkippedTableBorders { get; init; }
+    /// <summary>On the glyph-decoding stage: letters left out as artifacts although they stand among the text of the page.</summary>
+    internal int SkippedBodyLetters { get; init; }
 }
 
 /// <summary>All intermediate and final artifacts for one page.</summary>
@@ -462,6 +465,8 @@ public sealed class PdfUnderstandingPageResult {
     public IReadOnlyList<PdfUnderstandingStageTrace> Trace { get; }
     /// <summary>Tagged tables on this page whose structure was not used; geometric detection reads the page instead.</summary>
     public IReadOnlyList<PdfTaggedTableDiagnostic> TaggedTableDiagnostics { get; internal set; } = Array.Empty<PdfTaggedTableDiagnostic>();
+    /// <summary>Words of the whole document that tell what a hyphen at a line end means; null when no line ends with one.</summary>
+    internal PdfLineBreakWords? LineBreakWords { get; set; }
     internal Action<long>? ConsumeWork { get; }
     internal Action? CancellationCheck { get; }
     internal IReadOnlyList<PdfFontInspectionDiagnostic> TextDecodingDiagnostics { get; }
@@ -512,7 +517,7 @@ public sealed class PdfUnderstandingPageResult {
             ImagePlacements,
             ImageRegions,
             MaxWorkUnitsPerPage,
-            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics, TaggedNotes = TaggedNotes };
+            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics, TaggedNotes = TaggedNotes, LineBreakWords = LineBreakWords };
     }
 
     private static IReadOnlyList<PdfUnderstandingLine> CollectLogicalProjectionLines(

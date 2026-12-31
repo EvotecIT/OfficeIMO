@@ -20,6 +20,20 @@ internal static class PdfTextString {
         return bytes.Length;
     }
 
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>Whether the bytes are valid UTF-8 with characters beyond ASCII and no byte order mark that says so.</summary>
+    internal static bool IsUnmarkedUtf8(byte[] bytes) {
+        if (Array.FindIndex(bytes, static value => value >= 0x80) < 0 ||
+            bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) return false;
+        try {
+            StrictUtf8.GetCharCount(bytes);
+            return true;
+        } catch (DecoderFallbackException) {
+            return false;
+        }
+    }
+
     public static string Decode(byte[] bytes, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes == null || bytes.Length == 0) {

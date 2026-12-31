@@ -19,6 +19,11 @@ internal sealed partial class PdfReadDocument {
             : null;
     }
 
+    private string? TryReadUri(PdfDictionary action) =>
+        action.Items.TryGetValue("URI", out var value) && ResolveObject(value) is PdfStringObj text && text.UriValue.Length > 0
+            ? text.UriValue
+            : null;
+
     private string? TryReadName(PdfDictionary dictionary, string key) {
         return dictionary.Items.TryGetValue(key, out var value) && ResolveObject(value) is PdfName name && !string.IsNullOrEmpty(name.Name)
             ? name.Name

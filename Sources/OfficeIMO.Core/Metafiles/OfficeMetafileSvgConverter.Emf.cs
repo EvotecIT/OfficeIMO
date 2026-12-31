@@ -58,11 +58,11 @@ internal static partial class OfficeMetafileSvgConverter {
         size = new PictureSize(drawn.OutputScale, drawn.Nesting);
         return drawn.ToSvg(widthPoints, heightPoints);
 
-        SvgCanvas Play(bool plus) {
+        SvgCanvas Play(bool plus, HashSet<int>? unmatched = null) {
             // A device with a fine grid, such as a printer, still shows a line of its thinnest pen.
             double hairline = Math.Max(1D, pixelsPerMillimeterX * 25.4D / 144D);
             var canvas = new SvgCanvas(pixelsPerMillimeterX, pixelsPerMillimeterY, viewLeft, viewTop, viewWidth, viewHeight, hairline) {
-                Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget()
+                Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget(), UnmatchedInversions = unmatched
             };
             EmfPlusPlayer? player = plus ? new EmfPlusPlayer(canvas) : null;
             int offset = 0;
@@ -78,8 +78,8 @@ internal static partial class OfficeMetafileSvgConverter {
                 if (player == null || !player.TryPlay(data, offset, type, size)) PlayEmfRecord(canvas, data, offset, type, size);
                 offset += size;
             }
-            canvas.Finish();
-            return canvas;
+            HashSet<int>? open = canvas.Finish();
+            return open == null || unmatched != null ? canvas : Play(plus, open);
         }
     }
 
@@ -131,8 +131,8 @@ internal static partial class OfficeMetafileSvgConverter {
             case 20: state.ForegroundMix = ReadInt32(data, offset + 8); break;
             case 19: state.PolyFillMode = ReadInt32(data, offset + 8); break;
             case 22: state.TextAlign = ReadInt32(data, offset + 8); break;
-            case 24: state.TextColor = ReadInt32(data, offset + 8) & 0xFFFFFF; break;
-            case 25: state.BackgroundColor = ReadInt32(data, offset + 8) & 0xFFFFFF; break;
+            case 24: state.TextColor = ReadColor(canvas, data, offset + 8); break;
+            case 25: state.BackgroundColor = ReadColor(canvas, data, offset + 8); break;
             case 27: { // MOVETOEX
                 double x = ReadInt32(data, offset + 8), y = ReadInt32(data, offset + 12);
                 state.Position = (x, y);
@@ -181,7 +181,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 int width = ReadInt32(data, offset + 16);
                 canvas.Objects[index] = new MetafilePen {
                     Style = style, Width = width, Cosmetic = width == 0,
-                    Color = ReadInt32(data, offset + 24) & 0xFFFFFF
+                    Color = ReadColor(canvas, data, offset + 24)
                 };
                 break;
             }
@@ -198,7 +198,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 }
                 canvas.Objects[index] = new MetafilePen {
                     Style = brushStyle == 1 ? 5 : style, Width = width, Cosmetic = (style & 0x10000) == 0,
-                    Color = ReadInt32(data, offset + 40) & 0xFFFFFF, Dashes = dashes
+                    Color = ReadColor(canvas, data, offset + 40), Dashes = dashes
                 };
                 break;
             }
@@ -206,14 +206,29 @@ internal static partial class OfficeMetafileSvgConverter {
                 int index = ReadInt32(data, offset + 8);
                 int style = ReadInt32(data, offset + 12);
                 canvas.Objects[index] = new MetafileBrush {
-                    Color = ReadInt32(data, offset + 16) & 0xFFFFFF, IsNull = style == 1, Hatch = style == 2 ? ReadInt32(data, offset + 20) : -1
+                    Color = ReadColor(canvas, data, offset + 16), IsNull = style == 1, Hatch = style == 2 ? ReadInt32(data, offset + 20) : -1
                 };
                 break;
             }
             case 93: // CREATEMONOBRUSH
             case 94: // CREATEDIBPATTERNBRUSHPT
                 canvas.Objects[ReadInt32(data, offset + 8)] = ReadPatternBrush(canvas, data, offset + ReadInt32(data, offset + 16), ReadInt32(data, offset + 20),
-                    offset + ReadInt32(data, offset + 24), ReadInt32(data, offset + 28), end, deviceColors: type == 93 || ReadInt32(data, offset + 12) != 0);
+                    offset + ReadInt32(data, offset + 24), ReadInt32(data, offset + 28), end, deviceColors: type == 93 || ReadInt32(data, offset + 12) != 0, usage: type == 93 ? 0 : ReadInt32(data, offset + 12));
+                break;
+            case 48: { // SELECTPALETTE
+                uint index = ReadUInt32(data, offset + 8);
+                if (index == 0x8000000F) state.Palette = null;
+                else if (canvas.Objects.TryGetValue(unchecked((int)index), out object? selected) && selected is MetafilePalette palette) state.Palette = palette;
+                break;
+            }
+            case 49: // CREATEPALETTE
+                canvas.Objects[ReadInt32(data, offset + 8)] = ReadPalette(canvas, data, offset + 16, ReadUInt16(data, offset + 14), end);
+                break;
+            case 50: // SETPALETTEENTRIES
+            case 51: // RESIZEPALETTE
+                if (!canvas.Objects.TryGetValue(ReadInt32(data, offset + 8), out object? changed) || changed is not MetafilePalette target) break;
+                if (type == 51) ResizePalette(canvas, target, ReadUInt32(data, offset + 12));
+                else if (size >= 20) WritePaletteEntries(canvas, target, data, offset + 20, ReadUInt32(data, offset + 12), ReadUInt32(data, offset + 16), end);
                 break;
             case 40: canvas.Objects.Remove(ReadInt32(data, offset + 8)); break;
             case 42: { // ELLIPSE
@@ -286,7 +301,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 break;
             case 15: { // SETPIXELV
                 double x = ReadInt32(data, offset + 8), y = ReadInt32(data, offset + 12);
-                FillRectangle(canvas, MappedRectanglePath(canvas, x, y, x + 1, y + 1), ReadInt32(data, offset + 16) & 0xFFFFFF);
+                FillRectangle(canvas, MappedRectanglePath(canvas, x, y, x + 1, y + 1), ReadColor(canvas, data, offset + 16));
                 break;
             }
             case 41: { // ANGLEARC
@@ -326,7 +341,11 @@ internal static partial class OfficeMetafileSvgConverter {
             case 118: PlayEmfGradientFill(canvas, data, offset, end); break;
             case 53: canvas.Omit("EXTFLOODFILL"); break;
             case 72: canvas.Omit("FRAMERGN"); break;
-            case 73: canvas.Omit("INVERTRGN"); break;
+            case 73: { // INVERTRGN
+                string? path = ReadEmfRegionPath(canvas, data, offset + 28, ReadInt32(data, offset + 24), end, logical: true);
+                if (path != null) canvas.Invert("INVERTRGN", path, new MetafileBrush { Color = 0xFFFFFF });
+                break;
+            }
             case 78: canvas.Omit("MASKBLT"); break;
             case 79: canvas.Omit("PLGBLT"); break;
             case 96: // POLYTEXTOUTA
@@ -336,10 +355,10 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>The fixed bytes a supported record reads before any variable-length payload.</summary>
     private static int EmfMinimumSize(int type) => type switch {
-        18 or 19 or 20 or 22 or 24 or 25 or 17 or 34 or 37 or 40 or 57 or 67 => 12,
-        9 or 10 or 11 or 12 or 26 or 27 or 54 => 16,
+        18 or 19 or 20 or 22 or 24 or 25 or 17 or 34 or 37 or 40 or 57 or 67 or 48 => 12,
+        9 or 10 or 11 or 12 or 26 or 27 or 54 or 49 or 50 or 51 => 16,
         15 => 20,
-        2 or 3 or 4 or 5 or 6 or 85 or 86 or 87 or 88 or 89 or 56 or 92 or 41 => 28,
+        2 or 3 or 4 or 5 or 6 or 85 or 86 or 87 or 88 or 89 or 56 or 92 or 41 or 73 => 28,
         29 or 30 or 31 or 32 or 38 or 39 or 42 or 43 => 24,
         44 or 35 or 7 or 8 or 90 or 91 or 71 or 74 or 93 or 94 => 32,
         36 => 36,
@@ -538,7 +557,7 @@ internal static partial class OfficeMetafileSvgConverter {
         DrawBitmap(canvas, source, new BitmapPlacement(x, y, width, height) {
             SourceX = ReadInt32(data, offset + 44), SourceY = ReadInt32(data, offset + 48),
             SourceWidth = sized ? ReadInt32(data, offset + 100) : (int)width, SourceHeight = sized ? ReadInt32(data, offset + 104) : (int)height,
-            Operation = operation, PaletteIndexes = ReadInt32(data, offset + 80) != 0
+            Operation = operation, Usage = ReadInt32(data, offset + 80)
         });
     }
 
@@ -547,7 +566,7 @@ internal static partial class OfficeMetafileSvgConverter {
             ReadInt32(data, offset + 72), ReadInt32(data, offset + 76)) {
             SourceX = ReadInt32(data, offset + 32), SourceY = ReadInt32(data, offset + 36),
             SourceWidth = ReadInt32(data, offset + 40), SourceHeight = ReadInt32(data, offset + 44),
-            PaletteIndexes = ReadInt32(data, offset + 64) != 0, Operation = ReadUInt32(data, offset + 68), FromBottom = true
+            Usage = ReadInt32(data, offset + 64), Operation = ReadUInt32(data, offset + 68), FromBottom = true
         });
 
     private static void PlayEmfSetDibits(SvgCanvas canvas, byte[] data, int offset, int end) {
@@ -562,7 +581,7 @@ internal static partial class OfficeMetafileSvgConverter {
         double pixel = canvas.OutputScale;
         DrawBitmap(canvas, ReadEmfBitmap(data, offset, end, 48), new BitmapPlacement(0, 0, width, height) {
             SourceX = ReadInt32(data, offset + 32), SourceY = ReadInt32(data, offset + 36), SourceWidth = width, SourceHeight = height,
-            PaletteIndexes = ReadInt32(data, offset + 64) != 0, FromBottom = true,
+            Usage = ReadInt32(data, offset + 64), FromBottom = true,
             Target = ((x0, y0), (x0 + width * pixel, y0), (x0, y0 + height * pixel))
         });
     }
@@ -582,17 +601,18 @@ internal static partial class OfficeMetafileSvgConverter {
             ReadInt32(data, offset + 32), ReadInt32(data, offset + 36)) {
             SourceX = ReadInt32(data, offset + 44), SourceY = ReadInt32(data, offset + 48),
             SourceWidth = ReadInt32(data, offset + 100), SourceHeight = ReadInt32(data, offset + 104),
-            TransparentColor = ReadInt32(data, offset + 40) & 0xFFFFFF
+            TransparentColor = ReadColor(canvas, data, offset + 40)
         });
 
     private static void PlayEmfGradientFill(SvgCanvas canvas, byte[] data, int offset, int end) {
         int vertices = ReadInt32(data, offset + 24), count = ReadInt32(data, offset + 28), mode = ReadInt32(data, offset + 32);
-        if (mode is < 0 or > 1) {
-            canvas.Omit("GRADIENTFILL triangles");
+        if (mode is < 0 or > 2 || canvas.Muted) return;
+        int table = offset + 36;
+        if (vertices < 0 || count < 0 || (long)vertices * 16 + (long)count * (mode == 2 ? 12 : 8) > end - table) return;
+        if (mode == 2) {
+            DrawTriangles();
             return;
         }
-        int table = offset + 36;
-        if (vertices < 0 || count < 0 || (long)vertices * 16 + (long)count * 8 > end - table) return;
         for (int index = 0; index < count; index++) {
             int pair = table + vertices * 16 + index * 8;
             uint first = ReadUInt32(data, pair), second = ReadUInt32(data, pair + 4);
@@ -605,6 +625,26 @@ internal static partial class OfficeMetafileSvgConverter {
                 new[] { new GradientStop(0, VertexColor(start), 1), new GradientStop(1, VertexColor(stop), 1) }));
             canvas.AddElement("<path d=\"" + MappedRectanglePath(canvas, left, top, right, bottom) + "\" fill=\"url(#" + id + ")\" stroke=\"none\"/>");
         }
+
+        // A mesh of triangles with a colour in every corner.
+        void DrawTriangles() {
+            GradientFan? fan = null;
+            for (int index = 0; index < count; index++) {
+                int corners = table + vertices * 16 + index * 12;
+                uint a = ReadUInt32(data, corners), b = ReadUInt32(data, corners + 4), c = ReadUInt32(data, corners + 8);
+                if (a >= vertices || b >= vertices || c >= vertices) continue;
+                fan ??= new GradientFan(canvas, _ => Array.Empty<(double, uint)>(), opaque: true);
+                fan.Add(Corner(a), CornerColor(a), Corner(b), CornerColor(b), Corner(c), CornerColor(c));
+                if (fan.Parts < MaximumGradientParts) continue;
+                canvas.AddElement("<g>" + fan + "</g>", ElementNestingDepth + 1);
+                fan = null;
+            }
+            if (fan != null) canvas.AddElement("<g>" + fan + "</g>", ElementNestingDepth + 1);
+        }
+
+        (double X, double Y) Corner(uint vertex) => canvas.Map(ReadInt32(data, table + (int)vertex * 16), ReadInt32(data, table + (int)vertex * 16 + 4));
+
+        uint CornerColor(uint vertex) => 0xFF000000 | (uint)ColorRef((uint)VertexColor(table + (int)vertex * 16));
 
         int VertexColor(int vertex) => data[vertex + 9] | data[vertex + 11] << 8 | data[vertex + 13] << 16;
     }

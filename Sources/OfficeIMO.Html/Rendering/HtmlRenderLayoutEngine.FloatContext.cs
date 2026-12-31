@@ -134,6 +134,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _originatingPageExclusions.RemoveRange(state.Exclusions, _originatingPageExclusions.Count - state.Exclusions);
         }
 
+        /// <summary>Lets a float take its room while lines are only tried out; the captured state is restored afterwards.</summary>
+        internal void Reserve(InlineFloatPlacement placement) => Register(placement);
+
         private void Register(InlineFloatPlacement placement) => _placements.Add(
             new InlineFloatPlacement(placement.Run, placement.X + _originX, placement.Y + _originY, placement.Width, placement.Height));
 

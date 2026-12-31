@@ -59,7 +59,7 @@ public sealed partial class PdfReadPage {
                 if (string.Equals(actionType, "URI", StringComparison.Ordinal) &&
                     dictionary.Items.TryGetValue("URI", out PdfObject? uriObject) &&
                     ResolveObject(uriObject) is PdfStringObj uriText) {
-                    uri = uriText.Value;
+                    uri = uriText.UriValue;
                 }
                 result.Add(new PdfPageAction(null, triggerName, actionType!, actionPath, uri, PdfActionPayloadFingerprint.Create(dictionary, _objects, _limits, cancellationToken)));
             }

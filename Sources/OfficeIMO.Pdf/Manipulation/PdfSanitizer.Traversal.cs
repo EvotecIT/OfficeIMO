@@ -553,7 +553,8 @@ internal static partial class PdfSanitizer {
         string actionType = actionName.Name;
         actionKind = PdfSanitizationOptions.GetActionKind(actionType);
         if (actionType == "URI") {
-            bool hasUri = TryGetString(objects, dictionary, "URI", out string? uri);
+            string? uri = dictionary.Items.TryGetValue("URI", out PdfObject? target) ? (Resolve(objects, target) as PdfStringObj)?.UriValue : null;
+            bool hasUri = uri is not null;
             if (policy.ShouldRemoveAction(actionType, hasUri ? uri : null)) {
                 kind = policy.ActionKindsToRemove.HasValue
                     ? PdfSanitizationFindingKind.ActiveAction

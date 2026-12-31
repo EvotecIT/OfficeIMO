@@ -586,42 +586,6 @@ internal sealed partial class OfficeRasterCanvas {
         }
     }
 
-    private static bool ContainsPoint(IReadOnlyList<OfficePoint> points, double x, double y) {
-        bool inside = false;
-        int j = points.Count - 1;
-        for (int i = 0; i < points.Count; i++) {
-            double xi = points[i].X;
-            double yi = points[i].Y;
-            double xj = points[j].X;
-            double yj = points[j].Y;
-            bool intersect = ((yi > y) != (yj > y)) && x < ((xj - xi) * (y - yi) / ((yj - yi) == 0D ? double.Epsilon : (yj - yi)) + xi);
-            if (intersect) {
-                inside = !inside;
-            }
-
-            j = i;
-        }
-
-        return inside;
-    }
-
-    private static int GetWindingNumber(IReadOnlyList<OfficePoint> points, double x, double y) {
-        int winding = 0;
-        for (int i = 0, j = points.Count - 1; i < points.Count; j = i++) {
-            OfficePoint start = points[j];
-            OfficePoint end = points[i];
-            if (start.Y <= y) {
-                if (end.Y > y && IsLeft(start, end, x, y) > 0D) {
-                    winding++;
-                }
-            } else if (end.Y <= y && IsLeft(start, end, x, y) < 0D) {
-                winding--;
-            }
-        }
-
-        return winding;
-    }
-
     private static double IsLeft(OfficePoint start, OfficePoint end, double x, double y) =>
         ((end.X - start.X) * (y - start.Y)) - ((x - start.X) * (end.Y - start.Y));
 
