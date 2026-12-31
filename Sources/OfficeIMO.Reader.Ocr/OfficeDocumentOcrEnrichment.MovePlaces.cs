@@ -84,7 +84,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             : candidates.Select(static (candidate, index) => CopyCandidate(candidate, index, candidate.Location)).ToArray();
 
     private static OfficeDocumentOcrCandidate CopyCandidate(OfficeDocumentOcrCandidate candidate, int? order, ReaderLocation location) => new() {
-        Id = candidate.Id, Kind = candidate.Kind, Order = order, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId,
+        Id = candidate.Id, Kind = candidate.Kind, Order = order, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId, ShownOrientation = candidate.ShownOrientation,
         ImageCount = candidate.ImageCount, TextBlockCount = candidate.TextBlockCount, Region = candidate.Region, Location = location
     };
 

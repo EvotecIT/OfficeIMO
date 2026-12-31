@@ -92,9 +92,14 @@ internal static partial class PdfOcr {
             if (!OfficeRasterImageDecoder.TryDecode(request.Payload, decodeOptions, out OfficeRasterImage? original, out _) || original == null)
                 throw new NotSupportedException("The rendered PNG could not be decoded for scan processing.");
             OfficeScanProcessingResult processed = OfficeScanProcessor.Process(original, scanOptions, token);
-            byte[] payload = OfficeRasterImageEncoder.Encode(processed.Image, OfficeImageExportFormat.Png,
-                options: null, maxEncodedBytes: options.MaxRenderedBytesPerPage, cancellationToken: token);
+            byte[] payload = EncodePreparedPng(processed.Image, processed.Image.Width * originalPointWidth / originalWidth,
+                processed.Image.Height * originalPointHeight / originalHeight, options, token);
             prepared.Report = processed.Report;
+            if (scanOptions.Deskew && processed.Report.AppliedDeskewDegrees == 0D && Math.Abs(processed.Report.DetectedSkewDegrees) >= 0.5D) {
+                prepared.Diagnostics.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "ocr-skew-uncorrected: The page seems to lean by {0:0.#} degrees, which was not corrected because the confidence of {1:0.##} is too low or the angle is not below MaximumDeskewAngleDegrees.",
+                    processed.Report.DetectedSkewDegrees, processed.Report.DeskewConfidence));
+            }
             prepared.PointsToSource = OfficeTransform.Scale(originalWidth / originalPointWidth, originalHeight / originalPointHeight)
                 .Then(processed.Report.ProcessedToSource)
                 .Then(OfficeTransform.Scale(originalPointWidth / originalWidth, originalPointHeight / originalHeight));

@@ -21,7 +21,7 @@ Console.WriteLine(result.Markdown);
 Console.WriteLine(result.Assets[0].MediaType);
 ```
 
-PNG, JPEG, GIF, BMP, TIFF, SVG, EMF, WMF, ICO, PCX, and WebP extensions are registered. Identification is local and header-only. OCR execution remains an explicit host choice through `OfficeIMO.Reader.Ocr` and the shared `OfficeIMO.Ocr.IOcrEngine` contract.
+PNG, JPEG, GIF, BMP, TIFF, SVG, EMF, WMF, ICO, PCX, WebP and JPEG 2000 (JP2, J2K, J2C) extensions are registered. JPEG 2000 files are read when they are plain gray or RGB images. Identification is local and header-only. OCR execution remains an explicit host choice through `OfficeIMO.Reader.Ocr` and the shared `OfficeIMO.Ocr.IOcrEngine` contract.
 
 The handler applies a 128 MiB default input ceiling when `ReaderOptions.MaxInputBytes` is not set. Set `IncludePayload = false` together with `CreateOcrCandidate = false` when only metadata is required.
 

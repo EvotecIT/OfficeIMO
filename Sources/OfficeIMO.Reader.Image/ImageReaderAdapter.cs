@@ -6,7 +6,7 @@ namespace OfficeIMO.Reader.Image;
 internal static partial class ImageReaderAdapter {
     internal static readonly string[] Extensions = {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".svg",
-        ".emf", ".wmf", ".ico", ".pcx", ".webp"
+        ".emf", ".wmf", ".ico", ".pcx", ".webp", ".jp2", ".j2k", ".j2c"
     };
 
     internal static OfficeDocumentReadResult ReadDocument(
@@ -175,7 +175,7 @@ internal static partial class ImageReaderAdapter {
         } else {
             markdown.AppendLine("Image metadata is available; source bytes were not retained as an asset payload.");
         }
-        if (ocrCandidate) markdown.AppendLine("OCR has not been run; the result includes an optional OCR candidate.");
+        if (ocrCandidate) markdown.AppendLine("Text recognition is optional for this image; the metadata does not describe its text.");
         return markdown.ToString().TrimEnd();
     }
 

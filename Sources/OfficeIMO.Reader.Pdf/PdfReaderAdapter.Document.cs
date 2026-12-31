@@ -176,7 +176,8 @@ internal static partial class PdfReaderAdapter {
                 .Where(chunk => chunk.Visuals != null)
                 .SelectMany(chunk => chunk.Visuals!)
                 .ToArray(),
-            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight, pages, source, inspection is not null)
+            Diagnostics = BuildDocumentDiagnostics(chunks, ocrCandidates, preflight, pages, source, inspection is not null,
+                FindUnreviewedImagePages(pages, pdfOptions, cancellationToken))
         };
         return AddInspectionEvidence(result, pages, inspection, readerOptions, source, cancellationToken);
     }

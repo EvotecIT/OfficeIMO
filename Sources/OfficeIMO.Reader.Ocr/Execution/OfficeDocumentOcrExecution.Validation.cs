@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Ocr;
 
 namespace OfficeIMO.Reader;
@@ -61,22 +62,21 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     "ocr-asset-payload-missing", "The OCR source asset has no materialized payload bytes.", true));
                 continue;
             }
-            if (sourcePayload.LongLength > options.MaxInputBytesPerCandidate) {
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
-                    "ocr-input-limit", "The OCR source asset exceeds MaxInputBytesPerCandidate.", true,
-                    BuildLimitAttributes(sourcePayload.LongLength, options.MaxInputBytesPerCandidate)));
+            // Photographs and scans that were stored in JPEG 2000 take many times the space in PNG. JPEG brings them back below the limit.
+            bool shrink = sourcePayload.LongLength > options.MaxInputBytesPerCandidate;
+            if (shrink && (!capabilities.SupportsMediaType("image/jpeg") || !OfficeImageReader.TryIdentifyByContent(sourcePayload, null, out _))) {
+                diagnostics.Add(BuildInputLimitDiagnostic());
                 continue;
             }
-            if (sourcePayload.LongLength > options.MaxTotalInputBytes - budget.ReservedInputBytes) {
+            if (!shrink && sourcePayload.LongLength > options.MaxTotalInputBytes - budget.ReservedInputBytes) {
                 diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                     "ocr-total-input-limit", "The OCR source asset was skipped because MaxTotalInputBytes (" + options.MaxTotalInputBytes + ") was reached.", true,
                     BuildLimitAttributes(budget.ReservedInputBytes + sourcePayload.LongLength, options.MaxTotalInputBytes)));
                 continue;
             }
-            if (!capabilities.SupportsMediaType(asset.MediaType)) {
-                string mediaType = string.IsNullOrWhiteSpace(asset.MediaType) ? "(unknown)" : asset.MediaType!;
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
-                    "ocr-media-type-unsupported", "The OCR engine does not advertise support for media type '" + mediaType + "'.", true));
+            bool convert = !capabilities.SupportsMediaType(asset.MediaType);
+            if (convert && !capabilities.SupportsMediaType("image/png")) {
+                diagnostics.Add(BuildMediaTypeDiagnostic());
                 continue;
             }
             if (options.RequirePayloadHashMatch && !string.IsNullOrWhiteSpace(asset.PayloadHash) && !asset.PayloadHashMatches(out string? actualHash)) {
@@ -95,8 +95,17 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         "ocr-visible-part-unavailable", "The document shows only a part of the image, which could not be cut out for recognition.", true));
                     continue;
                 }
-            } else if (asset.UsesRecordedOrientation) {
-                prepared = ReaderRecognitionImage.TryTurnUpright(sourcePayload, cancellationToken);
+            } else {
+                // A page turns its scans as a whole, and a photo on its own tells how it is seen.
+                OfficeImageOrientation orientation = candidate.ShownOrientation ??
+                    (asset.UsesRecordedOrientation ? ReaderRecognitionImage.ReadRecordedOrientation(sourcePayload, cancellationToken) : OfficeImageOrientation.Normal);
+                prepared = ReaderRecognitionImage.TryPrepare(sourcePayload, orientation,
+                    shrink ? OfficeImageExportFormat.Jpeg : convert ? OfficeImageExportFormat.Png : null, cancellationToken);
+                if (prepared == null && (shrink || convert)) {
+                    diagnostics.Add(shrink ? BuildInputLimitDiagnostic() : BuildMediaTypeDiagnostic());
+                    continue;
+                }
+                if (prepared != null && !capabilities.SupportsMediaType(prepared.MediaType)) prepared = null;
             }
             // An unchanged picture is copied only when its call starts, so a long scan is not held in memory twice.
             byte[] payload = prepared?.Payload ?? sourcePayload;
@@ -110,6 +119,14 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             }
             jobs.Add(new CandidateJob(index, candidate, asset, payload, prepared));
             budget.ReservedInputBytes += payload.LongLength;
+
+            OfficeDocumentDiagnostic BuildInputLimitDiagnostic() => BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning,
+                OfficeDocumentDiagnosticCategory.Limit, "ocr-input-limit", "The OCR source asset exceeds MaxInputBytesPerCandidate.", true,
+                BuildLimitAttributes(sourcePayload.LongLength, options.MaxInputBytesPerCandidate));
+
+            OfficeDocumentDiagnostic BuildMediaTypeDiagnostic() => BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning,
+                OfficeDocumentDiagnosticCategory.Ocr, "ocr-media-type-unsupported", "The OCR engine does not advertise support for media type '" +
+                (string.IsNullOrWhiteSpace(asset.MediaType) ? "(unknown)" : asset.MediaType) + "'.", true);
         }
         return jobs;
     }

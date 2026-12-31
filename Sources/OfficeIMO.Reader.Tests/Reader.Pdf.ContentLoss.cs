@@ -258,10 +258,11 @@ public sealed class ReaderPdfContentLossTests {
 
         Assert.Equal(expectedCalls, payloads.Count);
         Assert.Contains("Visible part", result.GetText());
-        Assert.All(payloads, static payload => {
+        Assert.All(payloads, payload => {
             Assert.True(OfficeRasterImageDecoder.TryDecode(payload, out OfficeRasterImage? decoded));
             OfficeRasterImage image = decoded!;
-            Assert.Equal(10, image.Width);
+            // A scan that the page turns is recognized upright.
+            Assert.Equal(10, content.Contains("0 792 -612 0") ? image.Height : image.Width);
             for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) Assert.Equal((byte)'z', image.GetPixel(x, y).R);
         });
         Assert.All(source.OcrCandidates, static candidate => {

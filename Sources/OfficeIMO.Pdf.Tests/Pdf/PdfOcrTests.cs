@@ -327,22 +327,22 @@ public class PdfOcrTests {
     }
 
     [Fact]
-    public async Task RecognizeAndMergeAsync_BoundsNativeOverlapWork() {
+    public async Task RecognizeAndMergeAsync_KeepsWordsWhenTheOverlapWorkIsExceeded() {
         byte[] pdf = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("First native block"))
             .Paragraph(paragraph => paragraph.AddText("Second native block"))
             .ToBytes();
         var provider = new StubOcrEngine(_ => Result(new[] {
-            Word("scanned", 10, 10, 10, 10, 0.9)
+            Word("scanned", 1, 1, 5, 400, 0.9)
         }));
 
-        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
-            PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
-                MaxNativeTextOverlapComparisonsPerPage = 1
-            }));
+        PdfOcrMergeResult result = await PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
+            MaxNativeTextOverlapComparisonsPerPage = 1
+        });
 
-        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), exception.LimitName);
-        Assert.Equal(1, exception.Limit);
+        Assert.Equal("scanned", Assert.Single(result.Pages[0].Words).Text);
+        Assert.Contains(result.Pages[0].Diagnostics, static message => message.StartsWith("ocr-overlap-limit:", StringComparison.Ordinal) &&
+            message.Contains(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), StringComparison.Ordinal));
     }
 
     [Fact]
