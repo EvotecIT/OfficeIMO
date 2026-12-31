@@ -90,12 +90,13 @@ public static class PowerPointExtractionExtensions {
 
     private static IEnumerable<ExtractedSlide> EnumerateModelSlides(PowerPointDocument presentation,
         PowerPointExtractOptions extract, CancellationToken cancellationToken) {
+        var markers = new PowerPointListMarkers();
         for (int i = 0; i < presentation.Slides.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             PowerPointSlide slide = presentation.Slides[i];
             if (!extract.IncludeHiddenSlides && slide.Hidden) continue;
             IEnumerable<PowerPointShapeContent> shapes =
-                PowerPointSlideContentProjection.ProjectShapes(slide, extract.IncludeHiddenShapes);
+                PowerPointSlideContentProjection.ProjectShapes(slide, extract.IncludeHiddenShapes, markers);
             string? notes = extract.IncludeNotes && slide.Notes.TryGetExistingText(out string text) ? text : null;
             yield return new ExtractedSlide(i + 1, shapes, notes);
         }
@@ -290,7 +291,7 @@ public static class PowerPointExtractionExtensions {
         foreach (PowerPointParagraphContent paragraph in textBox.Paragraphs) {
             string text = RenderParagraphText(paragraph).Trim();
             if (text.Length == 0) {
-                numberingState.Clear();
+                // PowerPoint shows no marker on a blank paragraph and counts on after it.
                 listContentIndents.Clear();
                 if (appended) previousKind = ParagraphMarkdownKind.Plain;
                 continue;

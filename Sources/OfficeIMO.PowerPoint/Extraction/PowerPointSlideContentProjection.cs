@@ -13,11 +13,11 @@ namespace OfficeIMO.PowerPoint;
 internal static class PowerPointSlideContentProjection {
     private const int Drawing = OfficeXmlNamespaces.DrawingML;
 
-    internal static IEnumerable<PowerPointShapeContent> ProjectShapes(PowerPointSlide slide, bool includeHidden) {
+    internal static IEnumerable<PowerPointShapeContent> ProjectShapes(PowerPointSlide slide, bool includeHidden, PowerPointListMarkers markers) {
         foreach (PowerPointShape shape in slide.EnumerateShownShapes(includeHidden, drawnCharts: false)) {
             if (shape is PowerPointTextBox textBox) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.TextBox, null, null, null, false,
-                    isVisible: true, depth: 0, textBox.ShapePlaceholderType, ProjectParagraphs(textBox), null, null);
+                    isVisible: true, depth: 0, textBox.ShapePlaceholderType, ProjectParagraphs(textBox, markers), null, null);
             } else if (shape is PowerPointTable table) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.Table, null, null, null, false,
                     isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), ProjectTable(table, slide.PartRef), null);
@@ -29,8 +29,14 @@ internal static class PowerPointSlideContentProjection {
     }
 
     /// <summary>Projects a loaded text box's paragraphs, as <see cref="PowerPointTextBox.Paragraphs"/> lists them.</summary>
-    internal static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(PowerPointTextBox textBox) =>
-        ProjectParagraphs(textBox.BodyElement, textBox.OwnerSlide?.PartRef ?? default);
+    internal static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(PowerPointTextBox textBox, PowerPointListMarkers markers) {
+        PowerPointPartRef slidePart = textBox.OwnerSlide?.PartRef ?? default;
+        OfficeXmlNode body = textBox.BodyElement;
+        PowerPointInheritedListMarkers inherited = markers.For(slidePart);
+        PowerPointPlaceholderKey placeholder = PowerPointPlaceholderKey.Of(textBox.PlaceholderElement);
+        OfficeXmlNode listStyle = textBox.TextListStyleElement;
+        return ProjectParagraphs(body, slidePart, level => inherited.Resolve(placeholder, listStyle, level));
+    }
 
     internal static PowerPointTableContent ProjectTable(PowerPointTable table, PowerPointPartRef slidePart) {
         OfficeXmlNode element = table.TableNode;
@@ -50,16 +56,18 @@ internal static class PowerPointSlideContentProjection {
             element.Child(Drawing, "tblPr").BooleanAttribute("firstRow") == true, rows, hasGrid: grid.Exists);
     }
 
-    private static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(OfficeXmlNode body, PowerPointPartRef slidePart) {
+    private static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(OfficeXmlNode body, PowerPointPartRef slidePart,
+        Func<int, PowerPointEffectiveParagraphStyle?>? inherited = null) {
         List<PowerPointParagraphContent>? paragraphs = null;
         foreach (OfficeXmlNode paragraph in body.Children(Drawing, "p")) {
-            (paragraphs ??= new List<PowerPointParagraphContent>()).Add(ProjectParagraph(paragraph, slidePart));
+            (paragraphs ??= new List<PowerPointParagraphContent>()).Add(ProjectParagraph(paragraph, slidePart, inherited));
         }
         return paragraphs ?? (IReadOnlyList<PowerPointParagraphContent>)Array.Empty<PowerPointParagraphContent>();
     }
 
     // Reads what PowerPointParagraph and PowerPointTextRun report for a slide paragraph without creating them.
-    private static PowerPointParagraphContent ProjectParagraph(OfficeXmlNode paragraph, PowerPointPartRef slidePart) {
+    private static PowerPointParagraphContent ProjectParagraph(OfficeXmlNode paragraph, PowerPointPartRef slidePart,
+        Func<int, PowerPointEffectiveParagraphStyle?>? inherited) {
         var inlines = new List<PowerPointInlineContent>();
         foreach (OfficeXmlNode child in paragraph.Children()) {
             if (PowerPointEquationText.IsEquation(child)) {
@@ -85,8 +93,10 @@ internal static class PowerPointSlideContentProjection {
         }
         OfficeXmlNode properties = paragraph.Child(Drawing, "pPr");
         OfficeXmlNode numbering = properties.Child(Drawing, "buAutoNum");
-        return new PowerPointParagraphContent(inlines, properties.Int32Attribute("lvl"),
-            properties.Child(Drawing, "buChar").Attribute("char"), numbering.Exists,
-            PowerPointSlideReader.ParseNumberingScheme(numbering.Attribute("type")), numbering.Int32Attribute("startAt"));
+        bool pictureBullet = properties.Child(Drawing, "buBlip").Exists;
+        return PowerPointParagraphContent.Create(inlines, properties.Int32Attribute("lvl"),
+            properties.Child(Drawing, "buChar").Attribute("char") ?? (pictureBullet ? PowerPointParagraphContent.PictureBullet : null), numbering.Exists,
+            PowerPointSlideReader.ParseNumberingScheme(numbering.Attribute("type")), numbering.Int32Attribute("startAt"),
+            pictureBullet || numbering.Exists || properties.Child(Drawing, "buChar").Exists || properties.Child(Drawing, "buNone").Exists ? null : inherited);
     }
 }

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Reader.PowerPoint"
+  ],
+  "description": "Speaker notes include the text of tables and grouped shapes on the notes page."
+}

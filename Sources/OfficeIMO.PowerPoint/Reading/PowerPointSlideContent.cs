@@ -148,6 +148,32 @@ namespace OfficeIMO.PowerPoint {
             NumberingStartAt = numberingStartAt;
         }
 
+        /// <summary>The marker reported for a picture used as a bullet.</summary>
+        internal const string PictureBullet = "\u2022";
+
+        /// <summary>
+        ///     Creates a paragraph that states its own marker, or takes the one <paramref name="inherited"/> gives its level.
+        ///     PowerPoint shows no marker on a blank paragraph.
+        /// </summary>
+        internal static PowerPointParagraphContent Create(IReadOnlyList<PowerPointInlineContent> inlines, int? level,
+            string? bulletCharacter, bool isNumbered, PowerPointNumberingScheme? numberingScheme, int? numberingStartAt,
+            Func<int, PowerPointEffectiveParagraphStyle?>? inherited) {
+            if (inherited != null && HasText(inlines) && inherited(level ?? 0) is { } style) {
+                bulletCharacter = style.IsPictureBullet ? PictureBullet : style.BulletCharacter is { Length: > 0 } bullet ? bullet : null;
+                isNumbered = style.IsNumbered;
+                numberingScheme = style.NumberingScheme;
+                numberingStartAt = style.NumberingStartAt;
+            }
+            return new PowerPointParagraphContent(inlines, level, bulletCharacter, isNumbered, numberingScheme, numberingStartAt);
+        }
+
+        private static bool HasText(IReadOnlyList<PowerPointInlineContent> inlines) {
+            for (int index = 0; index < inlines.Count; index++) {
+                if (!string.IsNullOrWhiteSpace(inlines[index].FieldFallbackText ?? inlines[index].Text)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Runs, line breaks and fields in authored order.</summary>
         public IReadOnlyList<PowerPointInlineContent> Inlines { get; }
 
@@ -162,10 +188,13 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>List level (0-8) set directly on the paragraph.</summary>
         public int? Level { get; }
 
-        /// <summary>Character bullet set directly on the paragraph.</summary>
+        /// <summary>
+        ///     Character bullet the paragraph shows, set on it or taken from its shape, layout, master or the presentation
+        ///     defaults. A picture bullet is reported as "•".
+        /// </summary>
         public string? BulletCharacter { get; }
 
-        /// <summary>Whether the paragraph sets automatic numbering.</summary>
+        /// <summary>Whether the paragraph is numbered automatically, by its own formatting or the formatting it inherits.</summary>
         public bool IsNumbered { get; }
 
         /// <summary>Automatic numbering scheme.</summary>
