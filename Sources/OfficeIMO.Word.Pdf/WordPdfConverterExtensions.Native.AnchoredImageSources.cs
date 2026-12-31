@@ -28,22 +28,31 @@ public static partial class WordPdfConverterExtensions {
         string? linkUri = GetNativeImageLink(image);
         string? linkContents = linkUri != null && !string.IsNullOrWhiteSpace(image.AltText) ? image.AltText : null;
         bool behindText = IsNativeBehindText(layout);
+        double rotation = GetNativeDrawingRotation(image.DrawingNode().Child(WordXml.Wp, "anchor").Child(WordXml.A, "graphic")
+            .Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic").Child(WordXml.Pic, "spPr"));
+        bool turned = rotation != 0D && exclusion != null;
         // Wrapped text keeps clear of the picture; in a header or footer it stays in the story's layer, under the body.
-        if (behindText || runningStory)
+        if (behindText || runningStory || turned)
             content.Image(bytes, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style: imageStyle,
                     linkUri: linkUri, linkContents: linkContents);
         else
             content.ForegroundImage(bytes, 0D, 0D, width, height,
                 zOrder: layout.RelativeHeight, style: imageStyle, linkUri: linkUri, linkContents: linkContents);
         IReadOnlyList<PdfCore.PdfCanvasItem> paint = content.Items;
+        if (turned) {
+            // The picture's style turns it in its stored frame.
+            PdfCore.PdfAnchoredImagePosition position = AlignNativeTurnedPicture(placement.ToPosition(margins.Left.ToPoints()), layout, width, height, rotation);
+            item = CreateNativeTurnedAnchorItem(sourceIdentity, paint, width, height, position, KeepTextClearOfTurnedCorners(exclusion!, width, height, rotation), rotation,
+                items => new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight));
+            return true;
+        }
         if (behindText)
             paint = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(paint, layout.RelativeHeight) };
         // The story's in-front layer orders it by z-order with the story's other in-front drawings.
         else if (runningStory)
             paint = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(paint, layout.RelativeHeight) };
         item = new PdfCore.PdfCanvasAnchoredImageItem(sourceIdentity, new PdfCore.PdfCanvasBlock(paint),
-            width, height, new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y,
-                placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY, placement.FollowsLine, placement.VerticalMargins), exclusion);
+            width, height, placement.ToPosition(margins.Left.ToPoints()), exclusion);
         return true;
     }
 
@@ -74,9 +83,8 @@ public static partial class WordPdfConverterExtensions {
         if (exclusion == null) return true;
         OfficeXmlNode picture = anchor.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");
         if (picture.IsNone || layout.IsGroup || GetNativeDrawingOwner(drawing, "tc").Exists && !FloatsInNativeCell(document, drawing) ||
-            !drawing.Ancestor(WordXml.W, "txbxContent").IsNone ||
-            picture.Child(WordXml.Pic, "spPr").Child(WordXml.A, "xfrm").Int32Attr("rot") is > 0 or < 0) {
-            unsupportedReason = "Rotated, grouped and text-box picture wrapping, and wrapping outside the paragraph of a simple table cell, is outside the supported picture wrapping.";
+            !drawing.Ancestor(WordXml.W, "txbxContent").IsNone) {
+            unsupportedReason = "Grouped and text-box picture wrapping, and wrapping outside the paragraph of a simple table cell, is outside the supported picture wrapping.";
             return false;
         }
         // A wrap polygon already encloses the picture's effects; rectangular wrapping adds the effect extent.
@@ -85,9 +93,8 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Reads persisted rectangular wrapping and explicit anchor distances only.
-    /// Child distances remain unsupported until their normative precedence is independently qualified;
-    /// missing source values are not replaced with Word defaults or fitted layout gaps.
+    /// Reads how text wraps around a drawing. Word takes the distances to the text from the anchor and ignores those on the
+    /// wrapping element.
     /// </summary>
 
     private static bool TryReadNativeAnchoredImageExclusion(OfficeXmlNode anchor,
@@ -128,24 +135,16 @@ public static partial class WordPdfConverterExtensions {
             }
             if (polygon == null) kind = PdfCore.PdfImageTextWrapKind.Square;
         }
-        // Producers often repeat the anchor's distances on the wrapping element. Only differing values leave
-        // the precedence open.
-        if (wrapping.Attributes().Any(attribute => attribute.NamespaceUri == string.Empty &&
-                attribute.LocalName is "distL" or "distT" or "distR" or "distB" &&
-                !string.Equals(attribute.Value.Trim(), anchor.Attr(attribute.LocalName)?.Trim(), StringComparison.Ordinal))) {
-            unsupportedReason = "Wrap-child text distances are not qualified; their precedence over anchor distances is not inferred.";
-            return false;
-        }
         if (!TryReadNativeImageWrapDistance(anchor, "distT", out double top) ||
             !TryReadNativeImageWrapDistance(anchor, "distB", out double bottom)) {
-            unsupportedReason = "The anchor omits or has invalid top or bottom text distances.";
+            unsupportedReason = "The anchor has invalid top or bottom text distances.";
             return false;
         }
         double left = 0D, right = 0D;
         if (kind != PdfCore.PdfImageTextWrapKind.TopAndBottom &&
             (!TryReadNativeImageWrapDistance(anchor, "distL", out left) ||
              !TryReadNativeImageWrapDistance(anchor, "distR", out right))) {
-            unsupportedReason = "The anchor omits or has invalid left or right text distances.";
+            unsupportedReason = "The anchor has invalid left or right text distances.";
             return false;
         }
         exclusion = new PdfCore.PdfImageTextExclusion(kind, side, left, top, right, bottom, polygon);
@@ -210,11 +209,17 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Converts one explicit unsigned EMU distance using the source format's units. Word stores a distance slightly below
-    /// zero as a wrapped unsigned number, such as 4294967294 for a straight line. It keeps no text away.
+    /// zero as a wrapped unsigned number, such as 4294967294 for a straight line. It keeps no text away. Without a distance,
+    /// text stays an eighth of an inch away at the sides.
     /// </summary>
     private static bool TryReadNativeImageWrapDistance(OfficeXmlNode source, string name, out double points) {
         points = 0D;
-        if (!uint.TryParse(ReadNativeImageWrapAttribute(source, name), NumberStyles.Integer,
+        string? stored = ReadNativeImageWrapAttribute(source, name);
+        if (stored == null) {
+            points = name is "distL" or "distR" ? 9D : 0D;
+            return true;
+        }
+        if (!uint.TryParse(stored, NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out uint emus)) return false;
         points = emus > int.MaxValue ? 0D : emus / 12700D;
         return true;

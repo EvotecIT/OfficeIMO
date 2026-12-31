@@ -20,6 +20,20 @@ public static partial class OfficeIccRasterConverter {
             // Convert source-precision samples before the public eight-bit output is formed.
             return OfficeJpegXrDecoder.TryDecode(encoded, effective, out image, profile);
         }
+        if (info.Format == OfficeImageFormat.Jpeg2000) {
+            var jpeg2000 = new OfficeJpeg2000DecodeOptions {
+                MaxPixels = effective.MaxDecodedPixels, CancellationToken = effective.CancellationToken,
+                MaxWorkingBytes = Math.Max(0L, OfficeRasterGuards.MaxDecodedBytes - effective.RetainedManagedBytes - pixels * 4L)
+            };
+            if (!OfficeJpeg2000Decoder.TryDecode(encoded, jpeg2000, out OfficeJpeg2000Image? source) || source == null ||
+                source.ColorChannels != profile.ComponentCount || source.PremultipliedAlpha) return false;
+            byte[] converted = OfficeRasterGuards.AllocateRgba32(source.Width, source.Height, "ICC image exceeds the raster limit.");
+            for (int index = 0, sample = source.ColorChannels; index < converted.Length; index += 4, sample += source.Channels)
+                converted[index + 3] = source.HasAlpha ? source.Samples[sample] : byte.MaxValue;
+            if (!ConvertImageSamples(source.Samples, source.Channels, converted, profile, effective, true)) return false;
+            image = OfficeRasterImage.FromOwnedRgba32(source.Width, source.Height, converted);
+            return true;
+        }
         if (info.Format == OfficeImageFormat.Jpeg) {
             // Identification accepts more SOF markers than this decoder. Reject multiple or
             // unsupported frames before allocating from a different frame than the one admitted.

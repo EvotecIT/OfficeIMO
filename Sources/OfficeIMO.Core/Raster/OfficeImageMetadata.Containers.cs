@@ -202,10 +202,10 @@ public sealed partial class OfficeImageMetadata {
     }
 
     private static byte[] RewritePng(byte[] input, OfficeImageMetadata metadata, CancellationToken token) => RewritePng(input, metadata, token, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _);
-    private static byte[] RewritePng(byte[] input, OfficeImageMetadata? metadata, CancellationToken token, OfficeImageMetadataProfileKinds replace, out OfficeImageMetadataProfileKinds present, long additionallyRetainedBytes = 0L, bool writeDensity = true) {
+    private static byte[] RewritePng(byte[] input, OfficeImageMetadata? metadata, CancellationToken token, OfficeImageMetadataProfileKinds replace, out OfficeImageMetadataProfileKinds present, long additionallyRetainedBytes = 0L, bool writeDensity = true, int exactLength = 0) {
         if (metadata?._iptc != null) throw new NotSupportedException("PNG does not have a standard IPTC IIM profile chunk.");
         present = OfficeImageMetadataProfileKinds.None;
-        using var output = CreateRewriteStream(input, metadata, token, additionallyRetainedBytes); output.Write(input, 0, 8); int cursor = 8;
+        using var output = CreateRewriteStream(input, metadata, token, additionallyRetainedBytes, exactLength); output.Write(input, 0, 8); int cursor = 8;
         while (cursor <= input.Length - 12) {
             token.ThrowIfCancellationRequested(); int length = checked((int)OfficeExifProfileCodec.Read(input, cursor, 4, false));
             if (length > input.Length - cursor - 12) throw new FormatException("PNG metadata chunk is truncated.");

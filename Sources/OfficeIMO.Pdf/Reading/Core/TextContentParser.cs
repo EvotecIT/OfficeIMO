@@ -11,7 +11,9 @@ internal static partial class TextContentParser {
     // and never write to them, so equal codes can share one array across runs and documents.
     private static readonly byte[]?[]?[] TwoByteGlyphCodes = new byte[]?[]?[256];
 
-    private static byte[] GetTwoByteGlyphCode(byte first, byte second) {
+    internal static byte[] GetSharedGlyphCode(byte code) => SingleByteGlyphCodes[code];
+
+    internal static byte[] GetSharedGlyphCode(byte first, byte second) {
         byte[]?[] row = System.Threading.Volatile.Read(ref TwoByteGlyphCodes[first])
             ?? System.Threading.Interlocked.CompareExchange(ref TwoByteGlyphCodes[first], new byte[]?[256], null)
             ?? TwoByteGlyphCodes[first]!;
@@ -1551,7 +1553,7 @@ internal static partial class TextContentParser {
                     g = new byte[step];
                     Buffer.BlockCopy(bytes, idx, g, 0, step);
                 } else if (retainGlyphAndPaintEvidence) {
-                    g = step == 1 ? SingleByteGlyphCodes[bytes[idx]] : GetTwoByteGlyphCode(bytes[idx], bytes[idx + 1]);
+                    g = step == 1 ? SingleByteGlyphCodes[bytes[idx]] : GetSharedGlyphCode(bytes[idx], bytes[idx + 1]);
                 } else if (step == 1) {
                     g = reusableSingleByteCode ??= new byte[1];
                     g[0] = bytes[idx];

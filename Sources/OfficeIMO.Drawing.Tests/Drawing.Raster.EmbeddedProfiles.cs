@@ -14,6 +14,8 @@ public sealed class DrawingEmbeddedProfileTests {
     [InlineData(OfficeImageExportFormat.Jpeg, "icc-dci-p3-matrix.icc")]
     [InlineData(OfficeImageExportFormat.Webp, "icc-dci-p3-matrix.icc")]
     [InlineData(OfficeImageExportFormat.Tiff, "icc-dci-p3-matrix.icc")]
+    [InlineData(OfficeImageExportFormat.Bmp, "icc-dci-p3-matrix.icc")]
+    [InlineData(OfficeImageExportFormat.Gif, "icc-dci-p3-matrix.icc")]
     public void DecodingAppliesTheProfileWhileLoadKeepsTheStoredColors(OfficeImageExportFormat format, string profileName) {
         byte[] profile = Profile(profileName);
         byte[] encoded = Encode(format, profile);
@@ -54,18 +56,124 @@ public sealed class DrawingEmbeddedProfileTests {
         Assert.Equal(Picture().PixelBuffer, second!.PixelBuffer);
     }
 
-    [Fact]
-    public void EveryFrameOfAnAnimatedWebpUsesTheProfile() {
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Webp)]
+    [InlineData(OfficeImageExportFormat.Gif)]
+    public void EveryFrameOfAnAnimationUsesTheProfile(OfficeImageExportFormat format) {
         byte[] profile = Profile("icc-dci-p3-matrix.icc");
         var second = new OfficeRasterImage(Width, Height, OfficeColor.FromRgb(20, 180, 90));
         byte[] encoded = new OfficeRasterFrames(new[] { new OfficeRasterFrame(Picture(), TimeSpan.FromMilliseconds(100)), new OfficeRasterFrame(second, TimeSpan.FromMilliseconds(100)) })
-            .ToBytes(OfficeImageExportFormat.Webp, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = profile } });
+            .ToBytes(format, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = profile } });
+        OfficeRasterFrames stored = OfficeRasterFrames.Load(encoded);
 
         Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(encoded, out OfficeRasterFrames? frames));
 
-        AssertClose(Converted(Picture(), profile), frames![0].Image, 1);
-        AssertClose(Converted(second, profile), frames[1].Image, 1);
+        for (int index = 0; index < 2; index++) AssertClose(Converted(stored[index].Image, profile), frames![index].Image, 1);
     }
+
+    // Colors that Chromium 156 shows. LittleCMS gives the same with a profile made from these numbers.
+    [Theory]
+    [InlineData(45455, null, "200,0,0 60,128,195 32,32,32")]
+    [InlineData(47700, null, "200,0,0 60,128,195 32,32,32")]
+    [InlineData(0, "31270,32900,64000,33000,21000,71000,15000,6000", "200,0,0 60,128,195 32,32,32")]
+    [InlineData(55556, null, "210,0,0 77,146,206 43,43,43")]
+    [InlineData(100000, null, "229,0,0 133,188,227 99,99,99")]
+    [InlineData(45455, "31270,32900,64000,33000,21000,71000,15000,6000", "234,0,0 0,129,199 26,26,26")]
+    [InlineData(45455, "34570,35850,64000,33000,30000,60000,15000,6000", "210,10,17 37,128,194 26,26,26")]
+    public void PngGammaAndChromaticitiesAreAppliedLikeInABrowser(int gamma, string? chromaticities, string expected) {
+        byte[] stored = { 200, 0, 0, 60, 128, 195, 32, 32, 32 };
+        byte[] deep = stored.SelectMany(value => new[] { value, value }).ToArray();
+        foreach (byte[] plain in new[] {
+            OfficePngWriter.EncodeScanlines(3, 1, 8, 2, new byte[] { 0 }.Concat(stored).ToArray()),
+            OfficePngWriter.EncodeScanlines(3, 1, 16, 2, new byte[] { 0 }.Concat(deep).ToArray())
+        }) {
+            byte[] png = WithCalibration(plain, gamma, chromaticities);
+            Assert.True(OfficeRasterImageDecoder.TryDecode(png, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+            Assert.Null(info.ColorNote);
+            Assert.Equal(expected, Colors(shown!));
+
+            // A copy keeps the colors, whichever way it is written.
+            OfficeRasterImage loaded = OfficeRasterImage.Load(png);
+            Assert.Equal("200,0,0 60,128,195 32,32,32", Colors(loaded));
+            Assert.True(OfficeRasterImageDecoder.TryDecode(loaded.ToBytes(OfficeImageExportFormat.Png), out OfficeRasterImage? copy));
+            Assert.Equal(expected, Colors(copy!));
+        }
+    }
+
+    [Fact]
+    public void ResizingKeepsTheColorsOfAPngGammaAndABmpProfile() {
+        var picture = new OfficeRasterImage(16, 16, OfficeColor.FromRgb(60, 128, 195));
+        byte[] png = WithCalibration(OfficePngWriter.EncodeScanlines(16, 16, 8, 0, Enumerable.Range(0, 16 * 17).Select(index => (byte)(index % 17 == 0 ? 0 : 128)).ToArray()), 100000, null);
+        byte[] bmp = picture.ToBytes(OfficeImageExportFormat.Bmp, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = Profile("icc-dci-p3-matrix.icc") } });
+        foreach (byte[] original in new[] { png, bmp, picture.ToBytes(OfficeImageExportFormat.Png) }) {
+            OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(original, new OfficeImageOptimizationRequest(8, 8) { MetadataPolicy = OfficeImageMetadataPolicy.Strip, OutputDpiX = 96, OutputDpiY = 96 });
+            byte[] resized = result.Bytes;
+            Assert.Empty(result.Metadata.Diagnostics);
+
+            Assert.True(OfficeRasterImageDecoder.TryDecode(original, out OfficeRasterImage? before));
+            Assert.True(OfficeRasterImageDecoder.TryDecode(resized, out OfficeRasterImage? after));
+            Assert.Equal((8, 8), (after!.Width, after.Height));
+            Assert.Equal(before!.GetPixel(4, 4), after.GetPixel(4, 4));
+        }
+    }
+
+    [Fact]
+    public void GammaOfAGrayPngGivesGrayColors() {
+        byte[] png = WithCalibration(OfficePngWriter.EncodeScanlines(4, 1, 8, 0, new byte[] { 0, 16, 64, 128, 192 }), 55556, null);
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.ColorNote);
+        Assert.Equal("20,20,20 81,81,81 146,146,146 203,203,203", Colors(shown!));
+    }
+
+    [Fact]
+    public void Jpeg2000ProfileIsAppliedToColorsAndInks() {
+        // Eight pixels with four channels, written by OpenJPEG.
+        byte[] inks = Convert.FromBase64String("/0//UQAyAAAAAAAIAAAAAQAAAAAAAAAAAAAACAAAAAEAAAAAAAAAAAAEBwEBBwEBBwEBBwEB/1IADAAAAAEBAAQEAAH/XAAEQED/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAAA8AAH/k9+ASAYWS7XlCPVE19+AQA2/s6G6TN8f34BACkNZ2vWZ6N/fgEgI/xSyqrkAGr//2Q==");
+        byte[] rgb = Profile("icc-dci-p3-matrix.icc");
+        byte[] cmyk = Profile("littlecms-cmyk-lut.icc");
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(Jp2(inks, 8, 1, 4, cmyk), null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+        Assert.Null(info.ColorNote);
+        // LittleCMS gives 255,255,255 0,176,240 237,39,144 255,242,21 55,53,53 127,160,187 181,83,85 152,142,139.
+        byte[] reference = { 255, 255, 255, 0, 176, 240, 237, 39, 144, 255, 242, 21, 55, 53, 53, 127, 160, 187, 181, 83, 85, 152, 142, 139 };
+        for (int index = 0; index < reference.Length; index++) Assert.InRange(shown!.PixelBuffer[index / 3 * 4 + index % 3] - reference[index], -2, 2);
+
+        byte[] plain = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "red-rgb.jp2"));
+        OfficeRasterImage stored = OfficeRasterImage.Load(plain);
+        byte[] tagged = Jp2(plain.Skip(Tag(plain, "jp2c") + 4).ToArray(), stored.Width, stored.Height, 3, rgb);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, null, out shown, out info));
+        Assert.Null(info.ColorNote);
+        AssertClose(Converted(stored, rgb), shown!, 1);
+        Assert.Equal(rgb, OfficeRasterImage.Load(tagged).Metadata!.IccProfile);
+    }
+
+    private static byte[] Jp2(byte[] codestream, int width, int height, int channels, byte[] profile) =>
+        Box("jP  ", new byte[] { 13, 10, 0x87, 10 }).Concat(Box("ftyp", Encoding.ASCII.GetBytes("jp2 \0\0\0\0jp2 ")))
+            .Concat(Box("jp2h", Box("ihdr", Number(height).Concat(Number(width)).Concat(new byte[] { 0, (byte)channels, 7, 7, 0, 0 }).ToArray())
+                .Concat(Box("colr", new byte[] { 2, 0, 0 }.Concat(profile).ToArray())).ToArray()))
+            .Concat(Box("jp2c", codestream)).ToArray();
+
+    private static byte[] Box(string type, byte[] content) => Number(content.Length + 8).Concat(Encoding.ASCII.GetBytes(type)).Concat(content).ToArray();
+
+    private static byte[] WithCalibration(byte[] png, int gamma, string? chromaticities) {
+        const int afterHeader = 33;
+        IEnumerable<byte> chunks = Array.Empty<byte>();
+        if (gamma > 0) chunks = chunks.Concat(Chunk("gAMA", Number(gamma)));
+        if (chromaticities != null) chunks = chunks.Concat(Chunk("cHRM", chromaticities.Split(',').SelectMany(value => Number(int.Parse(value))).ToArray()));
+        return png.Take(afterHeader).Concat(chunks).Concat(png.Skip(afterHeader)).ToArray();
+
+        static byte[] Chunk(string type, byte[] content) {
+            byte[] body = Encoding.ASCII.GetBytes(type).Concat(content).ToArray();
+            return Number(content.Length).Concat(body).Concat(Number(unchecked((int)OfficeCrc32.Compute(body, 0, body.Length)))).ToArray();
+        }
+    }
+
+    private static string Colors(OfficeRasterImage image) => string.Join(" ", Enumerable.Range(0, image.Width).Select(x => {
+        OfficeColor color = image.GetPixel(x, 0);
+        return $"{color.R},{color.G},{color.B}";
+    }));
 
     [Fact]
     public void RgbProfileOfCmykSamplesIsNotAppliedAndReported() {

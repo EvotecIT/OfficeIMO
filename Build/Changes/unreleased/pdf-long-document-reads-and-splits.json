@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5279,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Splitting a long PDF with many bookmarks, links and named destinations is many times faster and uses far less memory, and structured reads take several pages at once. MaxDegreeOfParallelism now also limits logical reads, where 1 keeps reading every page on the calling thread."
+}

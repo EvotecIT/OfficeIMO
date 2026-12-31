@@ -25,20 +25,30 @@ internal sealed class OfficeMetadataRewriteStream : OfficeBoundedMemoryStream {
 #endif
     public override byte[] ToArray() {
         _token.ThrowIfCancellationRequested();
-        EnsurePeak(0, materialize: true);
+        // A stream that was given its exact length hands its array over instead of copying it.
+        if (Length == Capacity && TryGetBuffer(out ArraySegment<byte> written) && written.Offset == 0) return written.Array!;
+        if (!FitsPeak(0, materialize: true)) throw new CopyTooLargeException(checked((int)Length));
         return base.ToArray();
     }
     internal void CheckTransientBytes(long bytes) {
         if (bytes < 0L || checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamBackingBytes(this) + bytes + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
     }
     internal void AddRetainedBytes(long bytes) { CheckTransientBytes(bytes); _retainedBytes = checked(_retainedBytes + bytes); }
-    private void EnsurePeak(long appendedBytes, bool materialize = false) {
-        if (checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamSingleWritePeakBytes(this, appendedBytes, materialize)) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+    private bool FitsPeak(long appendedBytes, bool materialize = false) =>
+        checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamSingleWritePeakBytes(this, appendedBytes, materialize)) <= OfficeRasterGuards.MaxDecodedBytes;
+    private void EnsurePeak(long appendedBytes) {
+        if (!FitsPeak(appendedBytes)) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
     }
     private static int ValidateInitialCapacity(long retainedBytes, int hint, int maximumBytes) {
         if (retainedBytes < 0 || hint < 0) throw new ArgumentOutOfRangeException(nameof(retainedBytes));
         int capacity = Math.Min(hint, maximumBytes);
         if (checked(retainedBytes + capacity + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
         return capacity;
+    }
+
+    /// <summary>The finished output has no room for its last copy. Writing it again into an array of exactly this length needs none.</summary>
+    internal sealed class CopyTooLargeException : ArgumentException {
+        internal CopyTooLargeException(int length) : base("Metadata rewriting exceeds the managed working-set limit.") => ExactLength = length;
+        internal int ExactLength { get; }
     }
 }

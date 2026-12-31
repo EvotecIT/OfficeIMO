@@ -133,7 +133,7 @@ namespace OfficeIMO.Word.Pdf {
             if (minimum.HasValue && !endsWithLineBreak) return minimum.Value;
             // The pictures alone size their lines on a line grid, so the paragraph asks for no more than one row.
             if (!minimum.HasValue && GetNativeRuns(paragraph, includeInlineContentControls: true).Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
-                    run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") && node.Child(WordXml.Wp, "inline").Exists)) &&
+                    run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") && GetNativeInlinePictureFrame(node).Exists)) &&
                 PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) return 1D;
             double markFontSize = ResolveNativeParagraphMarkFontSize(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults);
             return minimum.HasValue ? Math.Min(minimum.Value, markFontSize) : markFontSize;

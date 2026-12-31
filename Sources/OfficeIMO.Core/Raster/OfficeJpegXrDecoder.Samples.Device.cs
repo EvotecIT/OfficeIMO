@@ -3,7 +3,9 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeJpegXrDecoder {
     private static byte[] FormatDeviceRgba(FrameHeader frame, int[][] primary, FrameHeader? alphaFrame,
             int[][]? alpha, OfficeIccColorProfile? profile, CancellationToken cancellation) {
-        if (profile == null || profile.ComponentCount != frame.Primary.Components)
+        // CMYK inks without a profile have the press colors of every other unprofiled CMYK picture.
+        bool inks = profile == null && frame.OutputColor != 6;
+        if (!inks && profile?.ComponentCount != frame.Primary.Components)
             throw new FormatException("JPEG-XR device channels require a matching ICC profile.");
         int stride = frame.Width + frame.Left + frame.Right;
         int alphaStride = alphaFrame == null ? 0 : alphaFrame.Width + alphaFrame.Left + alphaFrame.Right;
@@ -17,7 +19,9 @@ internal static partial class OfficeJpegXrDecoder {
                 int index = (y + frame.Top) * stride + x + frame.Left, target = (y * frame.Width + x) * 4;
                 if (frame.OutputColor == 6) ReadMultichannelSamples(frame, primary, index, channels);
                 else ReadCmykSamples(frame, primary, index, channels);
-                if (!profile.TryConvert(channels, OfficeIccRenderingIntent.RelativeColorimetric, out var color))
+                OfficeColor color;
+                if (inks) color = OfficeColorSpaceConverter.FromCmyk(channels[0], channels[1], channels[2], channels[3]);
+                else if (!profile!.TryConvert(channels, OfficeIccRenderingIntent.RelativeColorimetric, out color))
                     throw new FormatException("JPEG-XR device-channel ICC conversion failed.");
                 output[target] = color.R; output[target + 1] = color.G; output[target + 2] = color.B;
                 int a = alpha == null ? maximum : ScaleSample(

@@ -3,13 +3,14 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfTaggedPageOrganizer {
     /// <summary>
     /// What the outputs of one extraction session share, so a part costs its own content and not the whole document again:
-    /// the forked objects, and from the second output on, which structure elements belong to a single page. Not thread-safe.
+    /// the forked objects, the source's navigation, and from the second output on, which structure elements belong to a single page. Not thread-safe.
     /// </summary>
     internal sealed class SharedSource {
         private readonly List<PdfIndirectObject> _copied = new();
         private Dictionary<int, PdfIndirectObject>? _forks;
         private Dictionary<int, PdfIndirectObject>? _rented;
         private Dictionary<int, int>? _elementPages;
+        private NavigationIndex? _index;
         private int _outputs;
 
         /// <summary>The source's parent-tree entries, once an output has read them.</summary>
@@ -17,6 +18,9 @@ internal static partial class PdfTaggedPageOrganizer {
 
         /// <summary>The structure-tree nodes that the current output added.</summary>
         internal List<int> AddedObjects { get; } = new();
+
+        /// <summary>The navigation of the source, which every output reads.</summary>
+        internal NavigationIndex GetIndex(PdfReadDocument document, CancellationToken token) => _index ??= new NavigationIndex(document, token);
 
         /// <summary>Lends the forks to one output. An output that fails does not return them, and the next one gets new ones.</summary>
         internal Dictionary<int, PdfIndirectObject> Rent(PdfReadDocument document, CancellationToken token) {

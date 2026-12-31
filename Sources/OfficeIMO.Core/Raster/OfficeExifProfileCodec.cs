@@ -111,7 +111,7 @@ internal static class OfficeExifProfileCodec {
 
     private static int ToInt32(ulong value) => value <= int.MaxValue ? (int)value : throw new FormatException("An Exif offset or length is out of range.");
 
-    internal static byte[] Encode(Profile? source, IDictionary<OfficeExifTag, OfficeExifValue> changes, ISet<OfficeExifTag> removed, bool imageTiff = false, CancellationToken cancellationToken = default, long additionallyRetainedBytes = 0L) {
+    internal static byte[] Encode(Profile? source, IDictionary<OfficeExifTag, OfficeExifValue> changes, ISet<OfficeExifTag> removed, bool imageTiff = false, CancellationToken cancellationToken = default, long additionallyRetainedBytes = 0L, int exactLength = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] original = source?.Bytes ?? new byte[] { 73, 73, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
         bool little = source?.Little ?? true;
@@ -132,7 +132,7 @@ internal static class OfficeExifProfileCodec {
             retained = checked(retained + count * 96L);
         }
         long capacityHint = Math.Min(imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes, checked(original.LongLength + growth));
-        using var output = new OfficeMetadataRewriteStream(retained, checked((int)capacityHint), cancellationToken, imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes);
+        using var output = new OfficeMetadataRewriteStream(retained, exactLength > 0 ? exactLength : checked((int)capacityHint), cancellationToken, imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes);
         output.Write(original, 0, original.Length);
         var changedDirectories = new HashSet<OfficeExifDirectory>();
         foreach (OfficeExifTag tag in changes.Keys) { if (!imageTiff) ValidateUserTag(tag); changedDirectories.Add(tag.Directory); }

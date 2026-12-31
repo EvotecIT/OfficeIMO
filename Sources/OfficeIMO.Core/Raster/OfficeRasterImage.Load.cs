@@ -262,6 +262,9 @@ public sealed partial class OfficeRasterImage {
         // The pixels have the stored colors, so their profile is needed even where the other metadata is damaged or takes too much memory.
         // The reader of all metadata knows only the first page of a TIFF file.
         if (metadata != null && !(info.Format == OfficeImageFormat.Tiff && options.FrameIndex > 0)) {
+            // The gamma and chromaticities of a PNG describe its colors as a profile does.
+            if (info.Format == OfficeImageFormat.Png && metadata.IccProfileData == null && !info.UsedCallerCodec)
+                metadata.IccProfile = OfficeImageMetadataInspector.ReadPngCalibration(bytes, cancellationToken, out _);
             if (metadata.IccProfileData is { } profile) metadata.IccProfileIsUnrelated = info.UsedCallerCodec || IsUnrelated(profile, bytes, info.Format, options.FrameIndex, cancellationToken);
             return metadata;
         }
@@ -277,9 +280,9 @@ public sealed partial class OfficeRasterImage {
         byte[]? profile = info.KeptColorProfile;
         info.KeptColorProfile = null;
         if (profile != null) return OfficeImageMetadata.FromColorProfile(profile);
-        if (info.UsedCallerCodec || info.CallerCodecFrames?[frameIndex] == true || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
+        if (info.UsedCallerCodec || info.CallerCodecFrames?[frameIndex] == true || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr or OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Gif or OfficeImageFormat.Bmp)) return null;
         try {
-            profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, info.Format, OfficeIccPixelConverter.GetMaximumProfileBytes(retainedBytes + bytes.LongLength),
+            profile = OfficeImageMetadataInspector.ReadColorProfile(bytes, info.Format, OfficeIccPixelConverter.GetMaximumProfileBytes(retainedBytes + bytes.LongLength),
                 cancellationToken, out _, frameIndex);
         } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException or OverflowException) {
             return null;
