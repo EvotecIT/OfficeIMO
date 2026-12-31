@@ -149,7 +149,7 @@ internal static partial class OfficeDrawingSvgExporter {
         double lineHeight = text.LineHeight ?? sourceFontSize * 1.2D;
         double? advance = text.TextAdvanceWidth;
         sb.AppendSvgPositionedTextElement(
-            text.RasterText,
+            OfficeDrawingTextLayout.ShortenToFrame(text, text.RasterText, textMetrics),
             x,
             y,
             lineHeight,

@@ -210,22 +210,9 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false, false)]
-        [InlineData(false, true)]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        public void UnsupportedVerticalFrameRetainsVisibleFallbackInk(bool vertical, bool horizontalProvider) {
-            OfficeDrawing drawing = VerticalFrame(vertical);
-            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { TextShapingProvider = horizontalProvider ? new HorizontalProvider() : null });
-
-            Assert.Equal(vertical ? (byte)255 : (byte)179, image.GetPixel(vertical ? 3 : 7, 3).A);
-        }
-
-        [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void SupportedHiddenVerticalFrameSkipsLayerAndFallback(bool vertical) {
+        public void HiddenVerticalFrameSkipsItsLayer(bool vertical) {
             var provider = new VerticalProvider();
             var budget = new OfficeRasterTransformedTextBudget();
             budget.ChargeIntermediateSurfacePixels(64L, 64L);
@@ -233,18 +220,9 @@ namespace OfficeIMO.Tests {
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(VerticalFrame(vertical),
                 new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L, TransformedTextBudget = budget, TextShapingProvider = provider });
 
-            Assert.True(provider.Calls > 0);
+            Assert.Equal(0, provider.Calls);
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
             Assert.Equal(64L, budget.IntermediatePixels);
-        }
-
-        [Fact]
-        public void HiddenVerticalCapabilityCheckObservesProviderCancellation() {
-            using var cancellation = new System.Threading.CancellationTokenSource();
-            var provider = new VerticalProvider(cancellation.Cancel);
-
-            Assert.ThrowsAny<OperationCanceledException>(() => OfficeDrawingRasterRenderer.Render(VerticalFrame(false),
-                new OfficeDrawingRasterRenderOptions { TextShapingProvider = provider, CancellationToken = cancellation.Token }));
         }
 
         [Theory]
@@ -417,12 +395,9 @@ namespace OfficeIMO.Tests {
                 new OfficeFontInfo("Ink", 1D), textAdvanceWidth: 1D);
 
         private sealed class VerticalProvider : IOfficeTextShapingProvider {
-            private readonly Action? _onShape;
             internal int Calls { get; private set; }
-            internal VerticalProvider(Action? onShape = null) => _onShape = onShape;
             public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) {
                 Calls++;
-                _onShape?.Invoke();
                 return request.Direction == OfficeTextDirection.TopToBottom ? new OfficeTextShapingResult(new[] {
                     new OfficeShapedGlyph(1, "A", 0, advanceWidth: 0, advanceHeight: -1000, offsetX: 0, offsetY: 0)
                 }, OfficeTextDirection.TopToBottom) : new HorizontalProvider().ShapeText(request);

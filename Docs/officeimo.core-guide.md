@@ -793,13 +793,19 @@ advances to raster outline rendering. SVG retains one searchable logical string 
 browser-native shaping with vertical writing attributes. PDF uses positioned embedded glyphs when
 the provider supplies complete vertical advances and logical coverage and the writer can align the
 glyph ink within its text box. Otherwise it retains searchable stacked text, reports a typed
-approximation, and strict conversion profiles reject that approximation. The dependency-free
-managed provider likewise reports when it cannot supply true vertical shaping.
+approximation, and strict conversion profiles reject that approximation.
+
+Without vertical glyph positions of a provider, raster output lays the column out as browsers do for
+the SVG: Latin letters and digits lie on their side and keep their own widths, and East Asian
+characters stand upright and take one em each. Punctuation, brackets and small kana need forms that
+only a provider selects, so text with them reports a shaping approximation.
 
 SVG and raster output take line breaks, line heights and baselines from one layout in document units,
 so text drawn with the same registered fonts stands in the same place in an SVG and in an image of
 any `Scale`. Text without wrapping, padding or vertical alignment starts one font size above its first
 baseline and breaks only at its own line breaks, also when it is rotated, mirrored or underlined.
+A line that is wider than its frame is shortened with an ellipsis in both, or clipped with
+`OfficeTextOverflowBehavior.Clip`. The SVG keeps the whole text in `aria-label`.
 
 EM QUAD (`U+2001`) and EM SPACE (`U+2003`) retain their font's mapped
 advances. When these scalars are missing, `OfficeFontFaceCollection` tries eligible

@@ -4,6 +4,19 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class DrawingChartRadialLayoutTests {
+    [Fact]
+    public void NamesAroundARadarAreWrittenWhole() {
+        string[] names = { "12/01/2024", "12/10/2024", "12/20/2024", "12/24/2024", "12/28/2024", "12/31/2024" };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar,
+            new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 2D, 9D, 3D, 8D, 1D, 6D }) })) {
+            Width = OfficeLength.Points(420), Height = OfficeLength.Points(300)
+        });
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+        Assert.All(names, name => Assert.Contains(">" + name + "<", svg));
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Pie, false)]
     [InlineData(OfficeChartType.Pie, true)]

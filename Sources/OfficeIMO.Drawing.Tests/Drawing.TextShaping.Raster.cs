@@ -400,7 +400,7 @@ public partial class DrawingTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RasterCanvas_RejectsVerticalRunsWithoutUsableVerticalPositioning(bool topToBottom) {
+    public void RasterCanvas_TurnsLettersOfRunsWithoutUsableVerticalPositioning(bool topToBottom) {
         byte[] fontData = ManagedTextShapingTestAssets.CreateFont('A');
         var fonts = new OfficeFontFaceCollection().Add("Vertical Contract", fontData);
         var glyph = new OfficeShapedGlyph(1, "A", 0, advanceWidth: 600);
@@ -408,17 +408,30 @@ public partial class DrawingTests {
             ? new OfficeTextShapingResult(new[] { glyph }, OfficeTextDirection.TopToBottom)
             : new OfficeTextShapingResult(new[] { glyph });
         var diagnostics = new List<OfficeDiagnostic>();
-        var canvas = new OfficeRasterCanvas(
-            new OfficeRasterImage(80, 80, OfficeColor.White),
-            font: null,
-            fonts: fonts,
-            textShapingProvider: new RasterMappingTextShapingProvider(result),
-            diagnosticSink: diagnostics);
+        var options = new OfficeDrawingRasterRenderOptions {
+            Background = OfficeColor.White, DiagnosticSink = diagnostics, TextShapingProvider = new RasterMappingTextShapingProvider(result)
+        };
+        OfficeRasterImage Render(OfficeDrawing drawing) {
+            drawing.Fonts.AddRange(fonts);
+            return OfficeDrawingRasterRenderer.Render(drawing, options);
+        }
+        var font = new OfficeFontInfo("Vertical Contract", 24D);
 
-        Assert.False(canvas.TryDrawVerticalText(
-            "A", 10D, 10D, 40D, 60D, OfficeColor.Black, 24D,
-            OfficeFontStyle.Regular, "Vertical Contract", featureSettings: null, fontPalette: null));
-        Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, Assert.Single(diagnostics).Code);
+        OfficeRasterImage turned = Render(new OfficeDrawing(80D, 80D).AddVerticalText("A", 10D, 10D, 40D, 60D, font, OfficeColor.Black));
+
+        // The ink of a letter on its side is as high as the letter is wide.
+        (int width, int height) = InkSize(Render(new OfficeDrawing(80D, 80D).AddText("A", 10D, 10D, 60D, 40D, font, OfficeColor.Black)));
+        (int turnedWidth, int turnedHeight) = InkSize(turned);
+        Assert.InRange(turnedWidth - height, -1, 1);
+        Assert.InRange(turnedHeight - width, -1, 1);
+        Assert.NotEqual(width, height);
+        Assert.Empty(diagnostics);
+    }
+
+    private static (int Width, int Height) InkSize(OfficeRasterImage image) {
+        var ink = Enumerable.Range(0, image.Height).SelectMany(y => Enumerable.Range(0, image.Width).Select(x => (X: x, Y: y)))
+            .Where(p => image.GetPixel(p.X, p.Y).R < 128).ToArray();
+        return (ink.Max(p => p.X) - ink.Min(p => p.X) + 1, ink.Max(p => p.Y) - ink.Min(p => p.Y) + 1);
     }
 
     private sealed class RasterMappingTextShapingProvider : IOfficeTextShapingProvider {
@@ -436,7 +449,7 @@ public partial class DrawingTests {
 
         public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) {
             Requests.Add(request);
-            return _result;
+            return _result.Direction == OfficeTextDirection.TopToBottom && request.Direction != OfficeTextDirection.TopToBottom ? null : _result;
         }
     }
 }

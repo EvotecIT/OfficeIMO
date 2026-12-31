@@ -32,6 +32,7 @@ public sealed class DrawingSvgTextOutlinesTests {
             new OfficeRichTextRun(" and struck text that wraps", OfficeLength.Points(16), OfficeColor.Green, fontFamily: Latin, strikethrough: true)
         }, 10, 10, 160, 130, OfficeAlignment.Justify, rotationDegrees: 5, rotationCenterX: 90, rotationCenterY: 75),
         ["vertical"] = d => d.AddVerticalText("ABC", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24, OfficeFontStyle.Underline), OfficeColor.Navy),
+        ["vertical words"] = d => d.AddVerticalText("Two gauges", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24), OfficeColor.Navy),
         ["Devanagari"] = d => d.AddText("क्षत्रिय हिन्दी में लिखा पाठ", 10, 10, 120, 130, new OfficeFontInfo(Hindi, 24), OfficeColor.Navy, wrapText: true),
         ["Arabic with Latin"] = d => d.AddText("السلام عليكم OfficeIMO", 10, 10, 140, 130, new OfficeFontInfo(Arabic + ", " + Latin, 24), OfficeColor.Navy, OfficeAlignment.Right, wrapText: true)
     };
@@ -48,6 +49,20 @@ public sealed class DrawingSvgTextOutlinesTests {
         Assert.DoesNotContain("<text", svg);
         Assert.DoesNotContain("data:font", svg);
         AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Fact]
+    public void LinesWiderThanTheirFrameAreShortenedAsInRasterOutput() {
+        OfficeDrawing drawing = CreateDrawing();
+        LayoutCases["overflowing line"](drawing);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+        AssertLooksLikeRaster(drawing, svg);
+
+        XElement text = Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text");
+        Assert.EndsWith("...", text.Value);
+        // Assistive technology still gets the whole text.
+        Assert.Equal("This single line is far too long for the frame that holds it", text.Attribute("aria-label")?.Value);
     }
 
     [Theory]
