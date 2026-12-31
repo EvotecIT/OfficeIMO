@@ -5,50 +5,51 @@ namespace OfficeIMO;
 public static partial class OfficeImageReader {
     private const int MaximumFailureBoxes = 4096;
 
-    /// <summary>Creates the finding for an AVIF or HEIC picture that a web page keeps as it is, or returns null when browsers show it.</summary>
-    /// <remarks>Only the container is read. The coded pixels are not decoded, so damage in them alone is not found here.</remarks>
+    /// <summary>Creates the finding for an AVIF or HEIC picture that a web page keeps as it is, or returns null when nothing needs saying.</summary>
+    /// <remarks>
+    /// Only the container is read. The coded pixels are not decoded, so damage in them alone is not found here. Browsers
+    /// show more than OfficeIMO decodes, animations among it, so only a file no browser can show counts as a loss.
+    /// </remarks>
     internal static OfficeDiagnostic? CreateBrowserPictureDiagnostic(byte[] bytes, string source, CancellationToken cancellationToken) {
         if (!IsHeifPicture(bytes, cancellationToken)) return null;
-        if (!TryIdentifyByContent(bytes, null, cancellationToken, out OfficeImageInfo info)) {
-            return OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ImageSourceDecodeOmitted,
-                "The picture was written unchanged, but browsers cannot show it. " + DescribeHeifFailure(bytes, cancellationToken),
-                source, OfficeConversionLossKind.Omission);
+        if (!TryIdentifyByContent(bytes, null, cancellationToken, out _)) {
+            (HeifFailure kind, string message) = InspectHeifFailure(bytes, cancellationToken);
+            if (kind is HeifFailure.CutShort or HeifFailure.UnknownCoding)
+                return OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ImageSourceDecodeOmitted,
+                    "The picture was written unchanged, but browsers cannot show it. " + message, source, OfficeConversionLossKind.Omission);
         }
-        return info.Format != OfficeImageFormat.Heic ? null : OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information,
+        return HasAvifSignature(bytes, cancellationToken) ? null : OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information,
             "image-browser-support-limited",
             "The HEIC picture was written unchanged. Safari shows HEIC pictures; other browsers leave them out.", source, OfficeConversionLossKind.None);
     }
 
     /// <summary>Says why an AVIF or HEIC picture that failed to decode did so, or returns null for another format.</summary>
-    internal static string? DescribeHeifFailure(byte[] bytes, CancellationToken cancellationToken) {
-        if (!IsHeifPicture(bytes, cancellationToken)) return null;
-        string name = HasAvifSignature(bytes, cancellationToken) ? "AVIF" : "HEIC";
-        bool sequence = false;
+    internal static string? DescribeHeifFailure(byte[] bytes, CancellationToken cancellationToken) =>
+        IsHeifPicture(bytes, cancellationToken) ? InspectHeifFailure(bytes, cancellationToken).Message : null;
+
+    private enum HeifFailure { CutShort, UnknownCoding, Unsupported }
+
+    private static (HeifFailure Kind, string Message) InspectHeifFailure(byte[] bytes, CancellationToken cancellationToken) {
+        bool avif = HasAvifSignature(bytes, cancellationToken), sequence = false;
+        string name = avif ? "AVIF" : "HEIC";
+        string? coding = null;
         foreach (HeifBox box in ReadHeifBoxes(bytes, 0, bytes.Length, cancellationToken)) {
-            if (box.CutShort) return $"The {name} file is cut short or damaged: it ends before its '{box.Type}' data is complete.";
+            // Missing data is reported first, so that it is not taken for something else.
+            if (box.CutShort) return (HeifFailure.CutShort, $"The {name} file is cut short or damaged: it ends before its '{box.Type}' data is complete.");
             sequence |= box.Type == "moov";
-            if (box.Type != "meta") continue;
-            string? coding = ReadHeifPictureCoding(bytes, box, cancellationToken);
-            // A complete file is checked to its end first, so that missing data is not reported as something else.
-            if (coding != null && coding != (name == "AVIF" ? "av01" : "hvc1") && !HasCutShortBox(bytes, cancellationToken))
-                return $"The {name} picture uses {DescribeHeifCoding(coding)}, which is not supported.";
-            sequence = false;
-            if (coding == null) break;
+            if (box.Type == "meta") coding ??= ReadHeifPictureCoding(bytes, box, cancellationToken);
         }
-        return sequence
-            ? $"The {name} file has an image sequence and no still picture, which is not supported."
-            : HasCutShortBox(bytes, cancellationToken)
-                ? $"The {name} file is cut short or damaged: it ends before its data is complete."
-                : $"The {name} picture is damaged, uses a feature that is not supported, or exceeds the decoding limits.";
+        if (coding != null && coding != (avif ? "av01" : "hvc1"))
+            // Safari also reads HEIF files with the older codings.
+            return (coding is "av01" or "hvc1" or "hev1" or "avc1" or "jpeg" ? HeifFailure.Unsupported : HeifFailure.UnknownCoding,
+                $"The {name} picture uses {DescribeHeifCoding(coding)}, which is not supported.");
+        return (HeifFailure.Unsupported, sequence && (avif || coding == null)
+            ? $"The {name} file is an animation or image sequence, which is not supported."
+            : $"The {name} picture is damaged, uses a feature that is not supported, or exceeds the decoding limits.");
     }
 
     private static bool IsHeifPicture(byte[] bytes, CancellationToken cancellationToken) =>
         HasAvifSignature(bytes, cancellationToken) || HasHeicSignature(bytes, cancellationToken);
-
-    private static bool HasCutShortBox(byte[] bytes, CancellationToken cancellationToken) {
-        foreach (HeifBox box in ReadHeifBoxes(bytes, 0, bytes.Length, cancellationToken)) if (box.CutShort) return true;
-        return false;
-    }
 
     /// <summary>Returns the item type of the primary picture, or of the first tile when the picture is derived from others.</summary>
     private static string? ReadHeifPictureCoding(byte[] bytes, HeifBox meta, CancellationToken cancellationToken) {

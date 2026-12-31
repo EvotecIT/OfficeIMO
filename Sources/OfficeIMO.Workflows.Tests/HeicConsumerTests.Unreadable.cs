@@ -24,7 +24,10 @@ public sealed partial class HeicConsumerTests {
             (Name: "avif-cut.avif", Bytes: avif.Take(avif.Length * 2 / 3).ToArray(), Reason: "The AVIF file is cut short or damaged", InHtml: true),
             (Name: "heic-vvc.heic", Bytes: Replace(heic, "hvc1", "vvc1"), Reason: "The HEIC picture uses H.266 (VVC) coding ('vvc1'), which is not supported.", InHtml: true),
             (Name: "avif-av09.avif", Bytes: Replace(avif, "av01", "av09"), Reason: "The AVIF picture uses the coding 'av09', which is not supported.", InHtml: true),
-            (Name: "avif-damaged.avif", Bytes: damaged, Reason: "The AVIF picture is damaged", InHtml: false)
+            (Name: "avif-damaged.avif", Bytes: damaged, Reason: "The AVIF picture is damaged", InHtml: false),
+            // Browsers play animations, so HTML has nothing to report.
+            (Name: "avif-animation.avif", Bytes: avif.Concat(new byte[] { 0, 0, 0, 8, (byte)'m', (byte)'o', (byte)'o', (byte)'v' }).ToArray(),
+                Reason: "The AVIF file is an animation or image sequence", InHtml: false)
         };
         foreach (var item in cases) {
             string source = CreateDocumentWithPicture(scope.Directory, kind, item.Name, item.Bytes);
@@ -35,6 +38,7 @@ public sealed partial class HeicConsumerTests {
 
             report = OfficeConverter.Convert(source, source + ".html", new OfficeConversionOptions { RouteId = kind + "-html" });
             Assert.Equal(item.InHtml ? 1 : 0, report.Diagnostics.Count(diagnostic => diagnostic.Message.Contains(item.Reason)));
+            Assert.Equal(item.InHtml, report.Diagnostics.Any(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission));
             Assert.Contains("After the picture", File.ReadAllText(source + ".html"));
         }
     }

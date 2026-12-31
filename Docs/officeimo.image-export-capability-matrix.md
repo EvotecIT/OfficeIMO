@@ -125,7 +125,7 @@ Image sequences and layered pictures are outside this contract. Encoded input, r
 
 ### AVIF and HEIC pictures that cannot be shown
 
-Word, PowerPoint and Excel files with such a picture still convert to PDF, images and HTML. A warning for the picture names the reason: the file is cut short, the picture has a coding such as H.266 that is not supported, the picture is damaged, or no HEIC codec is registered. PDF and image output leave the picture out or draw a placeholder. HTML keeps the original bytes; it checks the structure of the file but does not decode the pixels, so damage in the pixels alone is not reported there. A HEIC picture that is in order gets an informational message in HTML, because only Safari shows it. A system codec may also return a picture for damaged HEIC pixels without reporting an error.
+Word, PowerPoint and Excel files with such a picture still convert to PDF, images and HTML. A warning for the picture names the reason: the file is cut short, the picture has a coding such as H.266 that is not supported, the picture is damaged, or no HEIC codec is registered. PDF and image output leave the picture out or draw a placeholder. HTML keeps the original bytes; it checks the structure of the file but does not decode the pixels, so damage in the pixels alone is not reported there. It also keeps animated AVIF pictures without a warning, because browsers play them. A HEIC picture that is in order gets an informational message in HTML, because only Safari shows it. A system codec may also return a picture for damaged HEIC pixels without reporting an error.
 
 ## Advanced Source Codec Boundaries
 
