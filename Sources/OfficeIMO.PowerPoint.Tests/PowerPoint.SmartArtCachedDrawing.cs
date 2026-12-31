@@ -243,6 +243,28 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         Assert.Contains("Explore", slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Select(text => text.Text));
     }
 
+    // The frame of a shape on its side starts higher than the shape that shows, here above the slide.
+    [Fact]
+    public void ADiagramWithATurnedShapeAtTheTopOfTheSlideIsExportedToPdf() {
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        smartArt.Top = OfficeLength.Points(0D);
+        var part = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        XDocument drawing = XDocument.Load(new MemoryStream(part.ReadBytes()));
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement transform = drawing.Descendants(a + "xfrm").First();
+        transform.SetAttributeValue("rot", 5400000);
+        transform.Element(a + "off")!.SetAttributeValue("y", -635000);
+        using (var saved = new MemoryStream()) {
+            drawing.Save(saved);
+            part.ReplaceBytes(saved.ToArray());
+        }
+
+        PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
+        Assert.Contains("Validate", PdfDocument.Load(new MemoryStream(result.ToBytes())).ExtractText(), StringComparison.Ordinal);
+    }
+
     private static void UseUnknownAlgorithm(PowerPointSmartArt smartArt) {
         var layout = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramLayoutRelationshipType);
         layout.ReplaceBytes(System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\"><dgm:layoutNode><dgm:alg type=\"later\"/></dgm:layoutNode></dgm:layoutDef>"));

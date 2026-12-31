@@ -18,8 +18,8 @@ public static partial class PowerPointPdfConverterExtensions {
             Action<PdfCore.PdfPageCanvas> render = target => RenderShapeContent(target, shape, x, y, width, height, slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth);
             // Clip against the slide, never the original shape box: autofit rows
             // and fixed-frame text may legitimately paint beyond that box.
-            // A turned shape and a freeform one with points outside its frame can reach past the slide as well.
-            if (shape is PptCore.PowerPointGroupShape || IsLineShape(shape) || shape.Rotation is not (null or 0D) || shape.ContainsCustomGeometry ||
+            // A turned shape, a freeform one with points outside its frame and the shapes of a diagram can reach past the slide as well.
+            if (shape is PptCore.PowerPointGroupShape or PptCore.PowerPointSmartArt || IsLineShape(shape) || shape.Rotation is not (null or 0D) || shape.ContainsCustomGeometry ||
                 x < 0D || y < 0D || x + width > pageWidth || y + height > pageHeight)
                 canvas.Clip(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight), render);
             else render(canvas);
