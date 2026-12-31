@@ -228,6 +228,30 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     }
 
     [Fact]
+    public void ExcelBordersReachOdsAndComeBackAroundMergedCellsToo() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Borders");
+        sheet.Cell(1, 1).Value("Double").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Red);
+        sheet.Cell(1, 2).Value("Dashed").Border(ExcelCellBorders.Left, ExcelBorderStyle.MediumDashed);
+        sheet.Range("A3:B4").Border(ExcelBorderStyle.Thin);
+        sheet.Range("A3:B4").Merge();
+
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
+        Assert.Empty(toOds.Report.ForFeature("cell-format-details"));
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(toOds.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
+        using ExcelDocument back = reopened.ConvertToExcelWithEvidence().Value;
+
+        ExcelCellBorderInfo first = Border(1, 1);
+        Assert.Equal(("double", OfficeColor.Red), (first.Bottom!.Style, first.Bottom.Color!.Value));
+        Assert.Null(first.Left?.Style);
+        Assert.Equal("mediumDashed", Border(1, 2).Left!.Style, ignoreCase: true);
+        Assert.Equal(new[] { "thin", "thin", "thin", "thin" }, new[] { Border(3, 1).Left, Border(3, 1).Top, Border(3, 2).Right, Border(4, 1).Bottom }.Select(static side => side!.Style));
+
+        ExcelCellBorderInfo Border(int row, int column) => back.Sheets[0].Cell(row, column).GetStyle().Border!;
+    }
+
+    [Fact]
     public void ExcelAlignmentAndWrapRoundTripThroughOdsCellStyle() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Layout");

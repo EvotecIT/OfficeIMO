@@ -18,7 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
         HtmlRenderBoxStyle style = isRoot
             ? rootStyle
-            : _styleResolver.Resolve(block.OwnerElement, geometry.ContentWidth, rootStyle);
+            : ResolveTopLevelBlockStyle(block.OwnerElement, geometry.ContentWidth, rootStyle);
         if (!ContainsFloatingDescendant(block.OwnerElement, geometry.ContentWidth, style, isRoot ? 0 : 1)) return false;
 
         // If the legal break moves a page-sized scroll container as a unit,

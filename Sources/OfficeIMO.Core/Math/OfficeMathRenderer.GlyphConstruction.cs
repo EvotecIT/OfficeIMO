@@ -128,23 +128,32 @@ public static partial class OfficeMathRenderer {
             out List<OfficeMathGlyphPart> result, out double overlap) {
             result = new List<OfficeMathGlyphPart>(); overlap = 0D;
             if (double.IsNaN(target) || double.IsInfinity(target) || target < 0D) return false;
-            int maximumRepetitions = construction.Parts.Any(p => p.Extender) ? MaximumAssemblyGlyphs : 0;
+            int extenders = 0;
+            double extenderAdvance = 0D, fixedAdvance = 0D;
+            foreach (var part in construction.Parts) {
+                if (part.Extender) { extenders++; extenderAdvance += part.Advance; } else fixedAdvance += part.Advance;
+            }
+            int maximumRepetitions = extenders > 0 ? MaximumAssemblyGlyphs : 0;
             for (int repetitions = 0; repetitions <= maximumRepetitions; repetitions++) {
+                int count = construction.Parts.Length - extenders + repetitions * extenders;
+                if (count > MaximumAssemblyGlyphs) return false;
+                if (count == 0) continue;
+                // The parts are only put together once they can reach the target.
+                double sum = fixedAdvance + repetitions * extenderAdvance;
+                if (sum - minimum * (count - 1) < target) continue;
                 _cancellationToken.ThrowIfCancellationRequested(); result.Clear();
-                foreach (var part in construction.Parts) {
-                    int count = part.Extender ? repetitions : 1;
-                    if (count > MaximumAssemblyGlyphs - result.Count) return false;
-                    for (int i = 0; i < count; i++) result.Add(part);
-                }
-                if (result.Count == 0) continue;
-                double sum = result.Sum(p => (double)p.Advance), maximum = double.PositiveInfinity;
-                for (int i = 1; i < result.Count; i++)
+                foreach (var part in construction.Parts)
+                    for (int i = part.Extender ? repetitions : 1; i > 0; i--) result.Add(part);
+                if (count == 1) return true;
+                double maximum = double.PositiveInfinity;
+                for (int i = 1; i < count; i++)
                     maximum = Math.Min(maximum, Math.Min(result[i - 1].End, result[i].Start));
-                if (result.Count == 1) { if (sum >= target) return true; continue; }
-                if (maximum < minimum) continue;
-                double largest = sum - minimum * (result.Count - 1);
-                if (largest < target) continue;
-                overlap = Math.Min(maximum, Math.Max(minimum, (sum - target) / (result.Count - 1)));
+                if (maximum < minimum) {
+                    // From two repetitions on, the same parts meet.
+                    if (repetitions >= 2) return false;
+                    continue;
+                }
+                overlap = Math.Min(maximum, Math.Max(minimum, (sum - target) / (count - 1)));
                 return true;
             }
             return false;

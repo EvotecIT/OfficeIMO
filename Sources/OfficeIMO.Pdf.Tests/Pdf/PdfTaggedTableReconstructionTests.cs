@@ -296,7 +296,7 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
-    public void HeadingRowMergedOnlyOnThePageFallsBackToGeometry() {
+    public void HeadingRowMergedOnlyOnThePageStandsOverItsColumns() {
         // "Dose" stands over the last two columns, but its tags name no span and would put it over the second.
         static void Row(PdfPageCanvas body, double top, params (int Column, string Text)[] cells) =>
             body.Structure(PdfCanvasStructureRole.TableRow, row => {
@@ -311,8 +311,8 @@ public sealed class PdfTaggedTableReconstructionTests {
 
         PdfDocumentReadResult read = PdfDocument.Load(new MemoryStream(bytes)).Read();
 
-        Assert.Equal(PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout, Assert.Single(read.TaggedTableDiagnostics).Reason);
-        Assert.DoesNotContain(read.Pages[0].Tables.SelectMany(static table => table.Rows), static row => row.Count > 1 && row[1] == "Dose");
+        Assert.Empty(read.TaggedTableDiagnostics);
+        Assert.Equal(new[] { "Visit", string.Empty, "Dose", string.Empty }, Assert.Single(read.Pages[0].Tables).Rows[0]);
     }
 
     [Fact]

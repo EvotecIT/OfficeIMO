@@ -61,6 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static double FirstKeptContentExtent(HtmlRenderFlowBlock current,
         HtmlFragmentationScope fragmentationScope = HtmlFragmentationScope.Page) {
         if ((current.AvoidBreakInsideScope & fragmentationScope) != 0) return current.Height;
+        if (current.FirstColumnContentExtent is double columnContent) return Math.Min(current.Height, columnContent);
         double firstContentBreak = current.InlineBreakProgress
             .Where(progress => progress.LogicalCharacters > 0 && progress.Offset > 0.0001D)
             .Select(progress => progress.Offset)

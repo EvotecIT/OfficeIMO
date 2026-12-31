@@ -15,13 +15,13 @@ internal static class XlsbMovedCellCheck {
 
     // Records about the cells of their own worksheet.
     private static readonly Dictionary<int, string> OwnCellRecords = new() {
-        [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [500] = "scenarios",
-        [554] = "ranges published as web pages", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects",
+        [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views",
+        [554] = "ranges published as web pages", [594] = "smart tags", [638] = "embedded objects",
         [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors"
     };
 
     // Records that can also name the cells of other worksheets.
-    private static readonly Dictionary<int, string> AnyCellRecords = new() { [495] = "a consolidation", [643] = FormControls, [2070] = "add-in content" };
+    private static readonly Dictionary<int, string> AnyCellRecords = new() { [643] = FormControls, [2070] = "add-in content" };
 
     // Collections whose readers deal with the future records inside them, by begin and end record: views, cells, filter, conditional formatting, sort order, ignored errors.
     private static readonly Dictionary<int, int> ReadCollections = new() { [133] = 134, [145] = 146, [161] = 162, [461] = 462, [530] = 531, [648] = 650 };
@@ -38,6 +38,7 @@ internal static class XlsbMovedCellCheck {
 
     /// <summary>Checks the content of one loaded worksheet, whether its own cells moved or those of another one.</summary>
     internal static void CheckWorksheet(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook, XlsbCellTextRuns textRuns, byte[] part, Func<string, byte[]> readPart) {
+        if (source.UnreadAnalysis.Contains(XlsbWorksheetAnalysisCodec.Consolidation)) CheckConsolidatedSheets(document, sheet, workbook, part);
         if (!document.HasMovedXlsbCells(sheet: null)) return;
         bool moved = document.HasMovedXlsbCells(sheet);
         var kept = new List<string>();
@@ -46,6 +47,10 @@ internal static class XlsbMovedCellCheck {
             kept.Add("formulas that could not be read");
         AddRecords(kept, part, moved, workbook);
         if (source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
+        foreach (var (element, _, _, _, description) in XlsbWorksheetAnalysisCodec.Collections) {
+            // A consolidation can take cells of any worksheet.
+            if (source.UnreadAnalysis.Contains(element) && (moved || element == XlsbWorksheetAnalysisCodec.Consolidation)) kept.Add(description);
+        }
         if (source.HasUndecodedDataValidations) kept.Add("data validations");
         if (source.HasUnprojectedSparklines) kept.Add("sparklines");
         if (source.HasUnreadableTables) kept.Add("tables that could not be read");
@@ -64,6 +69,17 @@ internal static class XlsbMovedCellCheck {
         if (kept.Count == 0) return;
         XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.Layout, sheet,
             $"Native XLSB rewriting cannot move cells while worksheet '{sheet.Name}' holds {string.Join(", ", kept.Distinct())} kept as native records, which would refer to the wrong cells.");
+    }
+
+    // The sources of a consolidation name their worksheets.
+    private static void CheckConsolidatedSheets(ExcelDocument document, ExcelSheet sheet, XlsbWorkbook workbook, byte[] part) {
+        string[] sources = ReadRecords(part).Where(static record => record.Type == XlsbWorksheetAnalysisCodec.BrtDRef).Select(static record => Encoding.Unicode.GetString(record.Data)
+            + Encoding.Unicode.GetString(record.Data, Math.Min(1, record.Data.Length), Math.Max(0, record.Data.Length - 1))).ToArray();
+        if (sources.Length == 0) return;
+        var names = new HashSet<string>(document.Sheets.Select(static item => item.Name), StringComparer.OrdinalIgnoreCase);
+        XlsbSheet? missing = workbook.Sheets.FirstOrDefault(item => !names.Contains(item.Name) && sources.Any(text => text.IndexOf(item.Name, StringComparison.OrdinalIgnoreCase) >= 0));
+        if (missing != null) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DataConsolidation, sheet,
+            $"Native XLSB rewriting cannot rename or remove worksheet '{missing.Name}' while worksheet '{sheet.Name}' holds a consolidation kept as native records, which names it.");
     }
 
     /// <summary>Checks the defined names and parts that belong to the workbook.</summary>

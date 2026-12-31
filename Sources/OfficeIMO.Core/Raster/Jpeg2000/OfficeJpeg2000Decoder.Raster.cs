@@ -36,10 +36,9 @@ internal static partial class OfficeJpeg2000Decoder {
                 green = samples[source + 1];
                 blue = samples[source + 2];
             } else {
-                int black = 255 - samples[source + 3];
-                red = (255 - samples[source]) * black / 255;
-                green = (255 - samples[source + 1]) * black / 255;
-                blue = (255 - samples[source + 2]) * black / 255;
+                OfficeColorSpaceConverter.FromCmykBytes(samples[source], samples[source + 1], samples[source + 2], samples[source + 3],
+                    out byte r, out byte g, out byte b);
+                red = r; green = g; blue = b;
             }
             if (decoded.PremultipliedAlpha && alpha != 255) {
                 red = alpha == 0 ? 0 : Math.Min(255, red * 255 / alpha);

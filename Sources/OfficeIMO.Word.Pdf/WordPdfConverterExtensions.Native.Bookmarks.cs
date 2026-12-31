@@ -137,7 +137,7 @@ public static partial class WordPdfConverterExtensions {
                     }
                 } else if (element is WordHyperlink link) {
                     standaloneLinks.Add(link);
-                } else if (element is WordTableOfContents stored && stored.ShowsStoredEntries) {
+                } else if (element is WordTableOfContents stored && ShowsNativeStoredEntries(stored)) {
                     EnsureNativeStructuredDocumentTagDepth(structuredDepth);
                     Collect(GetNativeStructuredBlockElements(document, stored.SdtBlockNode()), admitBookmarks, structuredDepth + 1, tableDepth, textBoxDepth);
                 } else if (element is WordTableOfContents toc && toc.TitleParagraph is { } title) {

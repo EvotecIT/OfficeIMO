@@ -87,6 +87,12 @@ namespace OfficeIMO.Excel {
                 changed = true;
             }
 
+            foreach (OfficeXmlNode source in ExcelSheet.DataConsolidationCollections(worksheet).SelectMany(static sources => ExcelSheet.CompatibleRangeChildren(sources, "dataRef"))) {
+                if (!ExcelSheet.IsDataConsolidationSource(source, oldSheetName)) continue;
+                source.SetAttribute("sheet", ExcelSanitizer.EncodeAttributeXString(newSheetName));
+                changed = true;
+            }
+
             if (changed) sheet.SaveWorksheetMetadata();
         }
 

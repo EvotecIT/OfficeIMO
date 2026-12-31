@@ -6,7 +6,8 @@ namespace OfficeIMO.Pdf.Excel {
     public enum PdfExcelTypedColumns {
         /// <summary>Every value is written as text.</summary>
         None = 0,
-        /// <summary>Numeric and currency columns become numeric cells when every non-empty value parses.</summary>
+        /// <summary>Numeric and currency columns become numeric cells when every non-empty value parses. In a column of
+        /// numbers with a few words or dashes among them, only the numbers do.</summary>
         Numbers = 1,
         /// <summary>Columns of invariant true/false values become boolean cells.</summary>
         Booleans = 2,
@@ -45,6 +46,7 @@ namespace OfficeIMO.Pdf.Excel {
         MinConfidence = 0D
     };
         private OfficeIMO.Pdf.PdfLoadOptions _readOptions = new();
+        private ExcelTableStyle? _tableStyle;
         private CultureInfo _numericCulture = CultureInfo.InvariantCulture;
 
         /// <summary>Cancellation observed at table, row, and column-analysis boundaries. Set on the call's copy.</summary>
@@ -74,12 +76,24 @@ namespace OfficeIMO.Pdf.Excel {
         public string TableNamePrefix { get; set; } = "PdfTable";
 
         /// <summary>
-        /// Excel table style applied to imported tables.
+        /// Excel table style of the imported tables. Unless set, tables look as they do in the PDF: with its fills, borders, merged
+        /// cells and header rows, and with <see cref="ExcelTableStyle.TableStyleMedium2"/> where the PDF draws none.
         /// </summary>
-        public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
+        /// <remarks>
+        /// An Excel table has a single header row and no merged cells, so tables with several header rows or merged cells are written
+        /// as plain cells. Setting a style makes every table an Excel table in that style, with its header rows joined into one.
+        /// </remarks>
+        public ExcelTableStyle TableStyle {
+            get => _tableStyle ?? ExcelTableStyle.TableStyleMedium2;
+            set => _tableStyle = value;
+        }
+
+        /// <summary>Whether tables keep the look of the PDF, because no style was asked for.</summary>
+        internal bool KeepsSourceLook => _tableStyle is null;
 
         /// <summary>
-        /// When true, created Excel tables include a table-scoped AutoFilter.
+        /// When true, created Excel tables include a table-scoped AutoFilter. Tables written as plain cells get one on their last header row,
+        /// unless cells are merged among their data.
         /// </summary>
         public bool IncludeAutoFilter { get; set; } = true;
 
@@ -158,7 +172,7 @@ namespace OfficeIMO.Pdf.Excel {
                 MaxRows = MaxRows,
                 SheetNamePrefix = SheetNamePrefix,
                 TableNamePrefix = TableNamePrefix,
-                TableStyle = TableStyle,
+                _tableStyle = _tableStyle,
                 IncludeAutoFilter = IncludeAutoFilter,
                 AutoFitColumns = AutoFitColumns,
                 PreserveColumnProportions = PreserveColumnProportions,

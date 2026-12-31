@@ -139,7 +139,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             block.PageName, boundary);
         double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = isRoot ? rootStyle : _styleResolver.Resolve(owner, geometry.ContentWidth, rootStyle);
+        HtmlRenderBoxStyle style = isRoot ? rootStyle : ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle);
         StartRecordingLayoutState();
         LayoutStateCheckpoint original = CaptureLayoutState();
         bool accepted = false;

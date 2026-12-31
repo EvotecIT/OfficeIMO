@@ -24,7 +24,7 @@ public partial class PdfType3UncoloredPatternTests {
         page.VisitIdentityVisualPrimitives(primitive => {
             if (PdfLogicalTableCellStyleAnalysis.TryCreateFill(primitive, Math.Max(1D, width * height), out var fill)) fresh.Add(fill);
         }, CancellationToken.None);
-        List<PdfLogicalTableCellStyleAnalysis.FillRectangle>? kept = page.GetCollectedTableFills();
+        List<PdfLogicalTableCellStyleAnalysis.FillRectangle>? kept = page.GetCollectedTablePaint()?.Fills;
         if (kept != null) Assert.Equal(Describe(fresh), Describe(kept));
 
         static IEnumerable<string> Describe(IEnumerable<PdfLogicalTableCellStyleAnalysis.FillRectangle> fills) =>

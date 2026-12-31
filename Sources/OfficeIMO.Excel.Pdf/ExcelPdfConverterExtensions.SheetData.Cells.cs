@@ -41,24 +41,6 @@ namespace OfficeIMO.Excel.Pdf {
             return new VisibilityLayoutData(rowOffsets, columnOffsets, rowCount, columnCount);
         }
 
-        private static string?[,]? ReadCellReferenceData(string normalizedRange, int rowCount, int columnCount, VisibilityLayoutData? visibility = null) {
-            if (rowCount == 0 || columnCount == 0 ||
-                !ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out _, out _)) {
-                return null;
-            }
-
-            var references = new string?[rowCount, columnCount];
-            for (int row = 0; row < rowCount; row++) {
-                int sourceRow = visibility?.RowOffsets[row] ?? row;
-                for (int column = 0; column < columnCount; column++) {
-                    int sourceColumn = visibility?.ColumnOffsets[column] ?? column;
-                    references[row, column] = ExcelA1.CellReference(firstRow + sourceRow, firstColumn + sourceColumn);
-                }
-            }
-
-            return references;
-        }
-
         private static object?[,] FilterValues(object?[,] values, VisibilityLayoutData? visibility) {
             if (visibility == null) {
                 return values;

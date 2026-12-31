@@ -377,6 +377,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    /// <summary>A block that is laid out again has new boundaries. Those that already started this page do not start another.</summary>
+    private void CarryConsumedForcedBreaks(HtmlRenderFlowBlock before, HtmlRenderFlowBlock after, double offset, ISet<object> consumedBoundaries) {
+        ChargeLayoutOperations((long)before.ForcedBreaks.Count + after.ForcedBreaks.Count, "consumed boundary transfer");
+        int consumed = BoundariesAt(before).Count(consumedBoundaries.Contains);
+        foreach (object boundary in BoundariesAt(after).Take(consumed).ToArray()) consumedBoundaries.Add(boundary);
+
+        IEnumerable<object> BoundariesAt(HtmlRenderFlowBlock block) => block.ForcedBreaks
+            .Where(item => Math.Abs(item.Offset - offset) <= 0.0001D && IsForcedPageBreak(item.Target))
+            .Select(item => item.Boundary).Distinct();
+    }
+
     private HtmlRenderForcedBreak? ResolveForcedBoundaryAt(IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks, double offset) {
         if (forcedBreaks.Count == 0) return null;
         CheckCancellation();

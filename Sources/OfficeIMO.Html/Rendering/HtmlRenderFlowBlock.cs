@@ -230,6 +230,9 @@ internal sealed partial class HtmlRenderFlowBlock {
     /// <summary>Outer block advance before physical column-page projection, when available.</summary>
     internal double? UnfragmentedHeight { get; set; }
 
+    /// <summary>Where the first content of columns ends. Columns continue on the next page after it, whatever stands beside it.</summary>
+    internal double? FirstColumnContentExtent { get; set; }
+
     /// <summary>Full in-flow paint metrics for visible column overflow, independent of this box's normal advance.</summary>
     internal HtmlRenderFlowBlock? ColumnOverflowContent { get; set; }
 
@@ -239,6 +242,7 @@ internal sealed partial class HtmlRenderFlowBlock {
         block.RetainsZeroHeightFlowCarrier = RetainsZeroHeightFlowCarrier;
         block.HasZeroHeightOrdinaryContent = HasZeroHeightOrdinaryContent;
         block.FirstItemBaseline = FirstItemBaseline - (columnOverflowLeadingAdjustment ?? 0D);
+        block.FirstColumnContentExtent = FirstColumnContentExtent - (columnOverflowLeadingAdjustment ?? 0D);
         block.PagedSourceEntryGap = PagedSourceEntryGap;
         block.SourceEntryNode = SourceEntryNode;
         block.UnfragmentedHeight = UnfragmentedHeight.HasValue

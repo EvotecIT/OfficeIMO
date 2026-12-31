@@ -486,7 +486,7 @@ public static partial class WordPdfConverterExtensions {
                     notes, options, runningDefaults, fontMap)) continue;
                 RenderNativeElement(flow, elements[index], section,
                     paragraph => listMarkers.TryGetValue(paragraph, out var marker) ? marker : null,
-                    Array.Empty<int>(), notes, options, Array.Empty<NativeTableOfContentsEntry>(), destinations,
+                    Array.Empty<int>(), notes, options, NativeTableOfContentsEntry.None, destinations,
                     context.ContentWidth.ToPoints(), runningDefaults, fontMap,
                     index + 1 < elements.Count ? elements[index + 1] : null);
             }
