@@ -1,4 +1,5 @@
 using OfficeIMO.Html;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -55,12 +56,71 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("three four", string.Concat(words.Where(word => word.LayoutY > firstLine).Select(word => word.Text)));
     }
 
+    // The text goes on beside the float it fits next to, and below a float that leaves too little room.
+    [Theory]
+    [InlineData("<span style='float:left;width:150px;height:60px'></span><span style='float:left;width:100px;height:60px'></span>a b c", 150D)]
+    [InlineData("<span style='float:left;width:150px;height:60px'></span>introduction to it", 0D)]
+    public void HtmlRender_InlineText_FirstLineUsesTheRoomBesideFloats(string text, double x) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>body,p{margin:0}p{font-size:10px;width:200px}p::first-line{font-size:12px}</style><p>"
+            + text + "</p>", TableGeometryOptions());
+        HtmlRenderText[] words = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+
+        Assert.Equal(x, words[0].X, 3);
+        Assert.All(words, word => Assert.Equal((words[0].LayoutY, 12D), (word.LayoutY, word.Font.Size)));
+    }
+
+    [Fact]
+    public void HtmlRender_InlineText_FirstLineLowercaseFollowsTheWholeWord() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>p::first-line{text-transform:lowercase}</style><p>\u039f\u03a3<span>\u0391</span></p>",
+            TableGeometryOptions());
+
+        Assert.Equal("\u03bf\u03c3\u03b1", string.Concat(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(word => word.Text)));
+    }
+
+    [Fact]
+    public void HtmlRender_InlineText_FirstLineSmallCapitalsFillTheLine() {
+        string Text(string css) => string.Concat(FirstLine("<style>p{margin:0;font-size:20px;width:100px;word-break:break-all}" + css
+            + "</style><p>nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn</p>"));
+
+        Assert.Equal(Text("p{font-size:14px;text-transform:uppercase}").Length, Text("p::first-line{font-variant:small-caps}").Length);
+
+        static IEnumerable<string> FirstLine(string html) {
+            HtmlRenderText[] words = EnumerateRenderVisuals(HtmlRenderTestDriver.Render(html, TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+            return words.Where(word => word.LayoutY == words.Min(item => item.LayoutY)).Select(word => word.Text);
+        }
+    }
+
+    // The font has a gap between lines, which belongs to the line box and not to the font's own box.
+    [Theory]
+    [InlineData("text-top", 2D)]
+    [InlineData("text-bottom", -2D)]
+    public void HtmlRender_InlineText_VerticalAlignCountsTheFontLineGap(string align, double expected) {
+        HtmlRenderOptions options = NaturalLineOptions();
+        options.Fonts.Add("GapFace", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(900, -500, 200, 200, 'A', 'B'));
+        HtmlRenderText[] words = EnumerateRenderVisuals(HtmlRenderTestDriver.Render(NaturalLineSource(
+            "<div style='font:20px GapFace'>A<span style='vertical-align:" + align + "'>B</span></div>"), options).Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+
+        Assert.Equal(expected, words[1].BaselineOffset - words[0].BaselineOffset, 3);
+    }
+
+    // The room of a box that only holds a direction mark stays beside the text.
+    [Fact]
+    public void HtmlRender_InlineText_RightToLeftBoxWithoutVisibleTextKeepsItsRoom() {
+        double Left(string box) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<p dir='rtl' style='width:200px'>" + box + "\u05e9\u05dc\u05d5\u05dd</p>",
+            TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderText>().Min(word => word.X);
+
+        Assert.Equal(20D, Left("\u200e") - Left("<span style='padding:0 10px'>\u200e</span>"), 3);
+    }
+
     // Text painted out of source order is joined again for copying and searching.
     [Theory]
     [InlineData("alpha <code>beta</code> gamma", "width:1px", "alpha beta gamma")]
     [InlineData("alpha <code>beta</code><br>gamma", "", "alpha beta gamma")]
     [InlineData("alpha <code>שלום</code> gamma", "width:1px", "alpha שלום gamma")]
     [InlineData("<code>beta</code>gamma", "width:1px;word-break:break-all", "betagamma")]
+    [InlineData("alpha<span style='display:inline-block'>beta</span><br>gamma", "", "alphabeta gamma")]
+    [InlineData("alpha <span style='display:inline-block'>beta</span> gamma", "width:1px", "alpha beta gamma")]
+    [InlineData("a b", "width:1px;white-space:break-spaces", "a b")]
     public void HtmlRender_InlineText_JoinedLinesKeepTheSpaceTheyWrappedAt(string text, string style, string expected) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>code{padding:0 4px;background:#eee}</style><p style='" + style + "'>"
             + text + "</p>", TableGeometryOptions());

@@ -290,7 +290,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent
                     && previewAdvance > line.ResolveAvailableWidth(width) + 0.0001D) {
                     TrimTrailingWhitespace(line);
-                    line.EndsAtSpace |= whitespace;
+                    line.EndsAtSpace |= whitespace && !preserveWhitespace;
                     lineAdmission.Add(line);
                     line = new InlineLine();
                     if (whitespace && !preserveWhitespace) continue;

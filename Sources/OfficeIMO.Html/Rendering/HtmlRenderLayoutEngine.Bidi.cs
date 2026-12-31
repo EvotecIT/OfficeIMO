@@ -262,7 +262,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var result = new List<IReadOnlyList<InlineSegment>>(lines.Count);
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-            result.Add(BuildResolvedInlineSegments(lines[lineIndex], orderedLines[lineIndex]));
+            result.Add(KeepControlOnlyBoxes(lines[lineIndex], BuildResolvedInlineSegments(lines[lineIndex], orderedLines[lineIndex]),
+                baseDirection == OfficeTextDirection.RightToLeft));
         }
         return result.AsReadOnly();
     }
@@ -344,6 +345,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         return visibleElements;
+    }
+
+    // A box that only holds direction controls shows no text, but its padding, borders and margins still take room
+    // beside the text before it in the source.
+    private static IReadOnlyList<InlineSegment> KeepControlOnlyBoxes(IReadOnlyList<InlineSegment> sources,
+        IReadOnlyList<InlineSegment> ordered, bool rightToLeft) {
+        List<InlineSegment>? result = null;
+        HtmlInlineRun? previous = null;
+        foreach (InlineSegment source in sources) {
+            if (source.Run.InlineEdgeScopes.Count > 0 && source.Text.Length > 0
+                && source.Run.InlineEdgeScopes.Any(scope => !(result ?? ordered).Any(segment => segment.Run.InlineEdgeScopes.Contains(scope)))
+                && source.Text.All(static character => OfficeTextElements.ContainsBidiControl(character.ToString()))) {
+                result ??= ordered.ToList();
+                int beside = previous == null ? -1 : rightToLeft
+                    ? result.FindIndex(segment => ReferenceEquals(segment.Run, previous))
+                    : result.FindLastIndex(segment => ReferenceEquals(segment.Run, previous));
+                result.Insert(beside >= 0 ? rightToLeft ? beside : beside + 1 : rightToLeft ? result.Count : 0,
+                    new InlineSegment(string.Empty, 0D, source.Run, string.Empty, bidiResolved: true, prepareFromRun: false));
+            }
+            previous = source.Run;
+        }
+        return result ?? ordered;
     }
 
     private IReadOnlyList<InlineSegment> BuildResolvedInlineSegments(

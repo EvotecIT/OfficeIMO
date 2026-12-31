@@ -19,15 +19,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlInlineRun> runs = PrepareArabicJoiningRuns(targetRuns);
         runs = PrepareConfiguredJoiningRuns(runs, parentStyle,
             run => CreateFirstLineRunStyle(run, firstLineStyles), reportLoss: false);
-        // Floats that already stand beside the block shorten its first line.
-        bool besideFloats = floatContext?.HasFloats == true || inheritedFloats?.Count > 0;
-        if (besideFloats) {
-            double lineTop = 0D;
-            double available = (floatContext ?? new InlineFloatContext(width, count => ChargeLayoutOperations(count, "inline float placement scans"), inheritedFloats))
-                .ResolveUsableBand(ref lineTop, ResolveTextLineMetrics(string.Empty, parentStyle).Height).Width;
-            lineWidth = Math.Min(lineWidth ?? width, available);
-        }
-        width = Math.Max(0.01D, (lineWidth ?? width) - (parentStyle.TextIndent?.Resolve(width) ?? 0D));
+        // Floats beside the block and in the line shorten it. They are placed as layout places them, and taken back at the end.
+        InlineFloatContext? floats = floatContext?.HasFloats == true || inheritedFloats?.Count > 0 || runs.Any(static run => run.FloatingBlock != null)
+            ? floatContext ?? new InlineFloatContext(width, count => ChargeLayoutOperations(count, "inline float placement scans"), inheritedFloats) : null;
+        (int, int) floatState = floats?.CapturePlacementState() ?? default;
+        double lineTop = 0D;
+        double textHeight = floats == null ? 0D : ResolveTextLineMetrics(string.Empty, parentStyle).Height;
+        double widthLimit = lineWidth ?? width;
+        double indent = parentStyle.TextIndent?.Resolve(width) ?? 0D;
+        FitBesideFloats();
         var styledRuns = new List<HtmlInlineRun>(runs.Count);
         PrepareInlineEdgeScopes(runs);
         InlineWordFitting wordFitting = CreateInlineWordFitting(
@@ -40,7 +40,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool startsSecondLine = false;
         bool floatWaits = false;
         string previousText = string.Empty;
-        double? widthBelowFirstLetter = null;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (run.InlineEdgeBoundary != null) {
@@ -50,20 +49,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0 || run.IsBidiBoundary) {
                 styledRuns.Add(run);
-                // A floated first letter takes its width from the first line.
-                if (run.IsFirstLetter && run.FloatingBlock != null) {
-                    widthBelowFirstLetter = width;
-                    width = Math.Max(0.01D, width - run.FloatingBlock.Width);
-                } else if (firstLine && run.FloatingBlock != null && !floatWaits) {
-                    double floatWidth = InlineFloatContext.OuterWidth(run);
-                    // A float that has no room beside the text, or has to clear another one, stands below this line.
-                    if (hasContent && previewLine.Width + floatWidth > width + 0.0001D || besideFloats && run.ClearSide != "none") floatWaits = true;
-                    else width = Math.Max(0.01D, width - Math.Max(0D, floatWidth));
-                    besideFloats = true;
+                if (firstLine && run.FloatingBlock != null && !floatWaits) {
+                    InlineFloatPlacement placement = floats!.Locate(run, hasContent ? lineTop : 0D);
+                    // A float without room beside the text that is already there stands below this line.
+                    if (hasContent && (placement.Y > lineTop + 0.0001D
+                        || previewLine.Width + InlineFloatContext.OuterWidth(run) > width + 0.0001D)) floatWaits = true;
+                    else {
+                        floats.Reserve(placement);
+                        FitBesideFloats();
+                    }
                 }
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
                     else {
+                        if (!hasContent) MoveBelowFloats(previewLine.PreviewAdvance(run, run.AtomicBlock.Width));
                         previewLine.Add(new InlineSegment(string.Empty, run.AtomicBlock.Width, run));
                         hasContent = true;
                     }
@@ -101,7 +100,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 HtmlRenderBoxStyle tokenStyle = run.IsFirstLetter ? run.Style : runFirstLineStyle;
-                IReadOnlyList<HtmlInlineRun> pieces = CreateFirstLinePieces(run, token, logicalToken, tokenStyle, previousText);
+                IReadOnlyList<HtmlInlineRun> pieces = CreateFirstLinePieces(run, token, logicalToken, tokenStyle, previousText,
+                    tokenIndex + 1 < tokens.Count ? tokens[tokenIndex + 1] : TextAfterRun(runIndex));
                 string styledToken = pieces.Count == 1 ? pieces[0].Text : string.Concat(pieces.Select(static piece => piece.Text));
                 string measuredToken = !run.Style.PreserveWhitespace && IsWhitespaceToken(token) ? " " : styledToken;
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
@@ -109,9 +109,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     : pieces.Count > 1 || !ReferenceEquals(pieces[0].Style, tokenStyle)
                         ? pieces.Sum(piece => MeasureInlineText(piece.Text, piece.Style, run))
                         : MeasureInlineText(measuredToken, tokenStyle, run);
-                bool followsFirstLetter = widthBelowFirstLetter.HasValue && !hasContent;
-                if (followsFirstLetter && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
-                    // A space after the floated letter opens the line, where it collapses.
+                if (floats != null && !hasContent && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
+                    // A space after a float opens the line, where it collapses.
                     styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
                     continue;
                 }
@@ -143,21 +142,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && !IsWhitespaceToken(token)
                     && remainingWidth > 0.0001D
                     && styledToken.Length == token.Length
-                    && TryResolveFirstLineTokenSplit(styledToken, logicalToken, run.Style, tokenStyle, remainingWidth,
+                    && TryResolveFirstLineTokenSplit(styledToken, logicalToken, run.Style, tokenStyle, pieces, remainingWidth,
                         wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
                 bool splits = TrySplit();
-                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D
-                    && (width <= 0.01D || !AllowsEmergencyTokenBreak(run.Style))) {
-                    // As in float layout, the line starts below the letter, at full width, when there is no room beside it
+                if (!splits && !hasContent && (width <= 0.01D || !AllowsEmergencyTokenBreak(run.Style)) && MoveBelowFloats(previewAdvance)) {
+                    // As in float layout, the line starts below the floats when there is no room beside them
                     // or the first word has no break that fits there.
-                    remainingWidth += widthBelowFirstLetter!.Value - width;
-                    width = widthBelowFirstLetter.Value;
+                    remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                     splits = TrySplit();
                 }
                 if (splits) {
                     string suffix = token.Substring(split);
                     IReadOnlyList<HtmlInlineRun> prefixPieces = CreateFirstLinePieces(run, token.Substring(0, split),
-                        logicalToken.Substring(0, split), tokenStyle, previousText);
+                        logicalToken.Substring(0, split), tokenStyle, previousText, suffix);
                     for (int piece = 0; piece < prefixPieces.Count - 1; piece++) styledRuns.Add(prefixPieces[piece]);
                     HtmlInlineRun prefixRun = prefixPieces[prefixPieces.Count - 1];
                     prefixRun.EndsFirstLine = true;
@@ -196,9 +193,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 styledRuns.Add(next);
             }
         }
+        floats?.RestorePlacementState(floatState);
         targetRuns.Clear();
         targetRuns.AddRange(styledRuns);
         return true;
+
+        void FitBesideFloats() {
+            double available = floats == null ? widthLimit : Math.Min(widthLimit, floats.ResolveUsableBand(ref lineTop, textHeight).Width);
+            width = Math.Max(0.01D, available - indent);
+        }
+
+        bool MoveBelowFloats(double needed) {
+            bool moved = false;
+            while (floats != null && needed > width + 0.0001D && floats.NextBottomAfter(lineTop) is double next && next > lineTop + 0.0001D) {
+                lineTop = next;
+                FitBesideFloats();
+                moved = true;
+            }
+            return moved;
+        }
+
+        string TextAfterRun(int index) {
+            while (++index < runs.Count && runs[index].AtomicBlock == null) {
+                // The start of the next text is enough to tell whether a word goes on.
+                if (runs[index].Text.Length > 0 && !runs[index].IsBidiBoundary)
+                    return runs[index].Text.Substring(0, Math.Min(32, runs[index].Text.Length));
+            }
+            return string.Empty;
+        }
     }
 
     /// <summary>
@@ -206,12 +228,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// has are applied here, because the block's own ones were applied before its lines were known.
     /// </summary>
     private IReadOnlyList<HtmlInlineRun> CreateFirstLinePieces(HtmlInlineRun run, string text, string logicalText,
-        HtmlRenderBoxStyle style, string previousText) {
+        HtmlRenderBoxStyle style, string previousText, string followingText) {
         if (!run.IsFirstLetter && !IsWhitespaceToken(text)) {
             if (!string.Equals(style.TextTransform, run.Style.TextTransform, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(style.TextTransform, "none", StringComparison.OrdinalIgnoreCase)) {
-                // The text before it decides whether a letter starts a word.
-                text = logicalText = ApplyTextTransformSegments(new[] { previousText, text }, style, applySmallCaps: false)[1];
+                // The text around it decides whether a letter starts or ends a word.
+                text = logicalText = ApplyTextTransformSegments(new[] { previousText, text, followingText }, style, applySmallCaps: false)[1];
             }
             if (style.ApproximateSmallCaps && !run.Style.ApproximateSmallCaps) {
                 HtmlInlineRun capitals = run.CloneText(text, logicalText, style);
@@ -300,6 +322,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string logicalToken,
         HtmlRenderBoxStyle layoutStyle,
         HtmlRenderBoxStyle firstLineStyle,
+        IReadOnlyList<HtmlInlineRun> pieces,
         double width,
         UnicodeCategory? precedingCategory,
         out int split,
@@ -307,13 +330,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         split = -1;
         prepared = null;
         ChargeLayoutOperations(token.Length, "first-line token search");
+        // Small capitals mix two sizes in one word, so its parts are measured as they are painted.
+        bool mixedSizes = pieces.Count > 1 || !ReferenceEquals(pieces[0].Style, firstLineStyle);
+        double MeasurePrefix(string prefix, int sourceLength, string suffix) =>
+            mixedSizes ? MeasureFirstLinePieces(pieces, sourceLength, suffix) : MeasureInlineText(prefix + suffix, firstLineStyle);
         string searchToken = GetFirstLineSearchToken(token, firstLineStyle, width);
         HyphenationToken hyphenation = PrepareHyphenationToken(token, logicalToken, layoutStyle);
         if (hyphenation.HasBreaks && firstLineStyle.HyphenateLimitLines != 0) {
             int FindBreak(IReadOnlyList<int> points) => FindLargestFittingFirstLineBreak(
                 hyphenation.PaintText, points.Where(point => point > 0 && point < searchToken.Length
                     && point < hyphenation.SourceBoundaries.Count).ToArray(),
-                layoutStyle.HyphenateCharacter, firstLineStyle, width);
+                layoutStyle.HyphenateCharacter, firstLineStyle, width,
+                (prefix, suffix) => MeasurePrefix(prefix, hyphenation.SourceBoundaries[prefix.Length], suffix));
             int point = FindBreak(hyphenation.PrimaryBreaks);
             if (point < 0) point = FindBreak(hyphenation.SecondaryBreaks);
             if (point > 0) split = hyphenation.SourceBoundaries[point];
@@ -327,13 +355,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
             searchToken,
             allowCjkBreaks: layoutStyle.WordBreak != "keep-all",
             precedingCategory);
-        split = FindLargestFittingFirstLineBreak(searchToken, preferred, string.Empty, firstLineStyle, width);
+        split = FindLargestFittingFirstLineBreak(searchToken, preferred, string.Empty, firstLineStyle, width,
+            (prefix, suffix) => MeasurePrefix(prefix, prefix.Length, suffix));
         if (split > 0) return true;
         if (!AllowsEmergencyTokenBreak(layoutStyle)) return false;
 
         int[] graphemeStarts = StringInfo.ParseCombiningCharacters(searchToken);
-        split = FindLargestFittingFirstLineBreak(searchToken, graphemeStarts, string.Empty, firstLineStyle, width);
+        split = FindLargestFittingFirstLineBreak(searchToken, graphemeStarts, string.Empty, firstLineStyle, width,
+            (prefix, suffix) => MeasurePrefix(prefix, prefix.Length, suffix));
         return split > 0 && split < token.Length;
+    }
+
+    private double MeasureFirstLinePieces(IReadOnlyList<HtmlInlineRun> pieces, int length, string suffix) {
+        double measured = 0D;
+        for (int index = 0; index < pieces.Count; index++) {
+            string text = pieces[index].Text;
+            bool last = length <= text.Length || index == pieces.Count - 1;
+            if (length < text.Length) text = text.Substring(0, length);
+            length -= text.Length;
+            measured += MeasureInlineText(text.Replace("\u00AD", string.Empty) + (last ? suffix : string.Empty), pieces[index].Style);
+            if (last) break;
+        }
+        return measured;
     }
 
     private string GetFirstLineSearchToken(string token, HtmlRenderBoxStyle style, double width) {
@@ -361,14 +404,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<int> points,
         string suffix,
         HtmlRenderBoxStyle style,
-        double width) {
+        double width,
+        Func<string, string, double> measure) {
         if (style.LetterSpacing < 0D) {
             for (int index = points.Count - 1; index >= 0; index--) {
                 CheckCancellation();
                 int point = points[index];
                 if (point <= 0 || point >= text.Length) continue;
                 ChargeLayoutOperations((long)point + suffix.Length, "first-line token splitting");
-                if (MeasureInlineText(text.Substring(0, point) + suffix, style) <= width + 0.0001D) {
+                if (measure(text.Substring(0, point), suffix) <= width + 0.0001D) {
                     return point;
                 }
             }
@@ -391,8 +435,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             ChargeLayoutOperations((point + 31L) / 32L, "first-line token splitting");
-            string candidate = text.Substring(0, point) + suffix;
-            if (MeasureInlineText(candidate, style) <= width + 0.0001D) {
+            if (measure(text.Substring(0, point), suffix) <= width + 0.0001D) {
                 best = point;
                 low = middle + 1;
             } else {

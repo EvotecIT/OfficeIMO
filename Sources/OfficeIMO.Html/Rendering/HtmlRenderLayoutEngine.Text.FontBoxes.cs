@@ -16,11 +16,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    /// <summary>The whole-pixel box of a style's own font around its baseline, or null without a usable face.</summary>
-    private (double Ascent, double Descent)? MeasureInlineFontBox(HtmlRenderBoxStyle style) =>
-        IsUsableFontSize(style.Font.Size)
-        && TryResolveUsedInlineFontBox(ResolveTextFaceMetrics(string.Empty, style), out InlineTextLineMetrics box)
-            ? (box.Baseline, box.Height - box.Baseline) : null;
+    /// <summary>The whole-pixel box of a style's own font and its line box, both around the baseline, or null without a usable face.</summary>
+    private InlineFontBox? MeasureInlineFontBox(HtmlRenderBoxStyle style) {
+        if (!IsUsableFontSize(style.Font.Size)) return null;
+        HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);
+        return TryResolveUsedInlineFontBox(face, out InlineTextLineMetrics box)
+            && TryResolveNormalInlineTextMetrics(style, face, out InlineTextLineMetrics line, allowShortLine: true)
+                ? new InlineFontBox(box.Baseline, box.Height - box.Baseline, line.Baseline, line.Height - line.Baseline) : null;
+    }
 
     /// <summary>
     /// Admits ordinary same-face text and empty struts at different sizes without

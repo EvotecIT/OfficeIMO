@@ -18,14 +18,14 @@ internal sealed partial class HtmlRenderStyleResolver {
     private double _activeContainerWidth = double.NaN;
     private double _activeContainerHeight = double.NaN;
     private readonly Func<HtmlRenderBoxStyle, double> _measureCharacterAdvance;
-    private readonly Func<HtmlRenderBoxStyle, (double Ascent, double Descent)?>? _measureFontBox;
+    private readonly Func<HtmlRenderBoxStyle, InlineFontBox?>? _measureFontBox;
     private double _activeCharacterAdvance = double.NaN;
     private bool _activeUprightVerticalText;
 
     internal HtmlRenderStyleResolver(HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics,
         Func<HtmlRenderBoxStyle, double> measureCharacterAdvance,
         System.Threading.CancellationToken cancellationToken = default,
-        Func<HtmlRenderBoxStyle, (double Ascent, double Descent)?>? measureFontBox = null) {
+        Func<HtmlRenderBoxStyle, InlineFontBox?>? measureFontBox = null) {
         _computedStyles = computedStyles;
         _options = options;
         _fontDefaults = computedStyles.FontDefaults ?? HtmlRenderingFontDefaults.ForRendering(options);
@@ -319,8 +319,11 @@ internal sealed partial class HtmlRenderStyleResolver {
         double keywordShift = inlineLevel && (verticalAlign is "middle" or "text-top" or "text-bottom")
             ? ResolveVerticalAlignKeywordShift(verticalAlign, new HtmlRenderBoxStyle {
                 Font = new OfficeFontInfo(family, fontSize, fontDescriptor, fontStyle),
-                FontDescriptor = fontDescriptor
-            }, parent, lineHeight)
+                FontDescriptor = fontDescriptor,
+                LineHeight = lineHeight,
+                InlineAlignmentLineHeight = alignmentLineHeight,
+                UsesNaturalLineHeight = usesNaturalLineHeight
+            }, parent)
             : 0D;
         string lineRelativeAlign = !inlineLevel ? string.Empty
             : verticalAlign is "top" or "bottom" ? verticalAlign

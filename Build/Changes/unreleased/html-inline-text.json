@@ -5,5 +5,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "Inline text in HTML is placed as browsers place it. Padding, borders and margins of right-to-left inline text are kept, on the correct sides and without covering the line above. `::first-line` applies to exactly the words of the first line, also beside floats, with its `text-transform`, small capitals and bold italic text. Superscripts, subscripts and `vertical-align` with `text-top`, `middle` or `text-bottom` have the positions and line heights of browsers. Text copied from the PDF keeps the space between lines in paragraphs with padded inline text such as `code`."
+  "description": "Superscripts, subscripts, `::first-line` text beside floats, and the padding and borders of right-to-left inline text are placed as in browsers in more HTML documents. Text copied from the PDF keeps the space between lines in paragraphs with padded inline text such as `code`."
 }

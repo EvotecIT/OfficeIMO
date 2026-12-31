@@ -69,8 +69,9 @@ internal static class HtmlRenderLogicalText {
                 }
                 int? order = ResolveLogicalTextOrder(logicalTextGroup.Visuals);
                 fragments.Add(new LogicalTextFragment(
-                    // A group with a scope already holds joined text.
-                    logicalTextGroup.LogicalScope == null && EndsAtLineSpace(logicalTextGroup.Visuals) ? logicalTextGroup.Text + " " : logicalTextGroup.Text, order, fragments.Count, blockIdentity));
+                    // A group with a scope already holds joined text, and one without text only repeats paint.
+                    logicalTextGroup.LogicalScope == null && logicalTextGroup.Text.Length > 0
+                        && FindLastText(logicalTextGroup.Visuals)?.EndsAtLineSpace == true ? logicalTextGroup.Text + " " : logicalTextGroup.Text, order, fragments.Count, blockIdentity));
                 continue;
             }
             if (visual is HtmlRenderText text) {
@@ -85,11 +86,11 @@ internal static class HtmlRenderLogicalText {
         }
     }
 
-    /// <summary>Whether the text that is last in the source ends a line that wrapped at a space.</summary>
-    private static bool EndsAtLineSpace(IEnumerable<HtmlRenderVisual> visuals) {
+    /// <summary>The text that is last in the source, wherever it is painted.</summary>
+    internal static HtmlRenderText? FindLastText(IEnumerable<HtmlRenderVisual> visuals) {
         HtmlRenderText? last = null;
         Find(visuals);
-        return last?.EndsAtLineSpace == true;
+        return last;
 
         void Find(IEnumerable<HtmlRenderVisual> items) {
             foreach (HtmlRenderVisual visual in items) {

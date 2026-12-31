@@ -373,7 +373,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent && previewAdvance > line.AvailableWidth) {
-                    line.EndsAtSpace |= whitespace;
+                    line.EndsAtSpace |= whitespace && !preserveWhitespace;
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
                     if (whitespace && !preserveWhitespace) continue;
                 }

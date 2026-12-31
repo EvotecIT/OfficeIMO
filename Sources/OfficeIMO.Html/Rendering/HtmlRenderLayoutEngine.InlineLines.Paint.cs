@@ -134,9 +134,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             current.PlaceInlineScopes(visualSegments, lineStart, _currentInlineEdgeGeometry);
             bool separatesNextLine = lineIndex < lines.Count - 1 && (current.EndsAtSpace || current.HasForcedBreak);
             // The piece that is last in the source holds the separator, wherever reordering paints it.
-            int? lastTextOrder = separatesNextLine
-                ? mergedLines[lineIndex].LastOrDefault(static segment => segment.Run.LogicalTextOrder.HasValue
-                    && segment.Text.Length > 0 && !IsWhitespaceToken(segment.Text))?.Run.LogicalTextOrder : null;
+            HtmlInlineRun? lastTextRun = separatesNextLine
+                ? mergedLines[lineIndex].LastOrDefault(static segment => segment.Run.AtomicBlock != null
+                    ? HtmlRenderLogicalText.FindLastText(segment.Run.AtomicBlock.Visuals) != null
+                    : segment.Run.LogicalTextOrder.HasValue && segment.Text.Length > 0 && !IsWhitespaceToken(segment.Text))?.Run : null;
+            int? lastTextOrder = lastTextRun?.AtomicBlock == null ? lastTextRun?.LogicalTextOrder : null;
             InlineSegment? lastTextSegment = lastTextOrder.HasValue
                 ? paintLineSegments.LastOrDefault(segment => segment.Run.LogicalTextOrder == lastTextOrder) : null;
             int lineVisualStart = visuals.Count;
@@ -203,6 +205,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         AddGeneratedInlineBoxPaint(current, segment.Run, atomicY + atomicBaseline, visuals, ownedVisuals, formattingContainer);
                         // An enclosing inline-block takes the baseline of this line, not of the text inside a box on it.
                         double enclosingBaseline = segment.Run.Style.TableVerticalAlignment == "baseline" ? atomicBaseline : lineY + baseline - atomicY;
+                        HtmlRenderText? lastAtomicText = null;
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
                             if (!visual.IsOutOfFlowPaint) {
@@ -211,8 +214,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
                             }
+                            if (ReferenceEquals(segment.Run, lastTextRun)
+                                && HtmlRenderLogicalText.FindLastText(new[] { translated }) is { } text
+                                && !(text.LogicalTextOrder < lastAtomicText?.LogicalTextOrder)) lastAtomicText = text;
                             AddInlineOwnedVisual(visuals, ownedVisuals, ApplyInlineElementSemantics(translated, segment.Run), segment.Run.OwnerElement, formattingContainer);
                         }
+                        lastAtomicText?.SetEndsAtLineSpace(true);
                         if (segment.Run.SemanticNodeId.HasValue
                             && !string.IsNullOrWhiteSpace(segment.Run.BookmarkAnchorText)
                             && !ContainsBookmarkAnchor(atomic.Visuals, segment.Run.SemanticNodeId.Value)) {
