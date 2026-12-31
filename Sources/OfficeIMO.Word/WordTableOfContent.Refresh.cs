@@ -273,9 +273,10 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            // Word takes C, for contents, as the type where either field names none.
             string? entryType = GetSingleSwitchValue(parsed, "\\f", normalizeQuotes: true);
-            if (!string.IsNullOrEmpty(tcEntryTypeFilter) &&
-                !string.Equals(entryType, tcEntryTypeFilter, StringComparison.OrdinalIgnoreCase)) {
+            if (!string.Equals(string.IsNullOrEmpty(entryType) ? "C" : entryType, string.IsNullOrEmpty(tcEntryTypeFilter) ? "C" : tcEntryTypeFilter,
+                StringComparison.OrdinalIgnoreCase)) {
                 return false;
             }
 
@@ -507,7 +508,9 @@ namespace OfficeIMO.Word {
             if (sourceOptions.IncludeCustomStyles && !string.IsNullOrWhiteSpace(styleId) &&
                 customStyleLevels.TryGetValue(styleId!, out int customLevel)) return (customLevel, false);
             if (heading > 0 && sourceOptions.IncludeHeadingStyles) return (heading, true);
-            return sourceOptions.IncludeOutlineLevels && WordOutlineLevel.Get(properties, heading, chain) is > 0 and int level ? (level, true) : null;
+            // Word lists a style with an outline level for \o as well. Only the own level of a paragraph needs \u.
+            if (!sourceOptions.IncludeOutlineLevels && !sourceOptions.IncludeHeadingStyles) return null;
+            return WordOutlineLevel.Get(sourceOptions.IncludeOutlineLevels ? properties : default, heading, chain) is > 0 and int level ? (level, true) : null;
         }
 
         // Importing styles can add a number to the name of a heading style that the document already has.

@@ -115,15 +115,17 @@ internal static partial class PdfWriter {
             return entries;
         }
 
-        // Word puts the title at the first multiple of the font size that leaves at least that size after the number, unless the entry
-        // has a stop of its own there.
+        // Word puts the title at twice the font size, or at the first multiple of 12 points beyond it, that leaves more than
+        // 12 points after the number, unless the entry has a stop of its own there.
         private void AddEntryNumberStop(PdfParagraphStyle style, string number) {
             double size = (style.FontSize ?? documentOptions.DefaultFontSize).ToPoints(), indent = style.IndentStart.ToPoints();
             var run = PdfTextRun.Create(number, fontSize: global::OfficeIMO.OfficeLength.Points(size));
             double end = indent + style.FirstLineIndent.ToPoints() + (MeasurePositionedText(run, documentOptions) ?? number.Length * size * 0.5D);
             if (style.FirstLineIndent.ToPoints() < 0D && end < indent || style.TabStops.Any(stop => !stop.IsDefaultStopOrigin &&
                 stop.Alignment is not (PdfTabAlignment.Right or PdfTabAlignment.Bar) && stop.Position.ToPoints() + indent > end)) return;
-            style.AddTabStop(global::OfficeIMO.OfficeLength.Points(Math.Ceiling((end + size) / size - 0.01D) * size - indent));
+            double position = 2D * size;
+            if (position - end <= 12.01D) position = (Math.Floor((end + 12.01D) / 12D) + 1D) * 12D;
+            style.AddTabStop(global::OfficeIMO.OfficeLength.Points(position - indent));
         }
 
         // A deeper entry belongs to a nested TOC inside the preceding shallower entry's TOCI (ISO 32000-1, 14.8.4.3.2).

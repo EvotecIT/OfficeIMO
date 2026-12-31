@@ -6,8 +6,9 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     private sealed partial class NativeStyleReferences {
         private readonly List<(OfficeXmlNode Paragraph, int Level)> _outline = new();
-        // The text of the paragraphs that the outline and the generated tables of contents list, and the mark where it stands.
-        private readonly Dictionary<OfficeXmlNode, (string Title, int Mark)> _listed = new();
+        // The text of the paragraphs that the outline and the generated tables of contents list, and the mark where it stands. Word
+        // leaves deleted text out of a table of contents, also when it shows the changes.
+        private readonly Dictionary<OfficeXmlNode, (string Title, string KeptTitle, int Mark)> _listed = new();
         // By the content control of the table of contents.
         private readonly Dictionary<OfficeXmlNode, IReadOnlyList<WordTableOfContents.ListedParagraph>> _contents = new();
 
@@ -29,7 +30,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode control in document.BodyNode().ModelDescendants("sdt")) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (WordTableOfContents.WrapGalleryControl(document, control) is { } contents && !ShowsNativeStoredEntries(contents))
-                    _contents[control] = contents.ReadListedParagraphs().Where(listed => ShowsNativeRevisionMarkup || listed.Field.IsNone || !IsInsideNativeRemovedRevision(listed.Field)).ToArray();
+                    _contents[control] = contents.ReadListedParagraphs().Where(listed => listed.Field.IsNone || !IsInsideNativeRemovedRevision(listed.Field)).ToArray();
             }
             var inContents = new HashSet<OfficeXmlNode>(_contents.Values.SelectMany(listed => listed).Select(listed => listed.Paragraph));
             foreach (OfficeXmlNode paragraph in document.BodyNode().ModelDescendants("p")) {
@@ -39,12 +40,17 @@ public static partial class WordPdfConverterExtensions {
                 int level = paragraph.Ancestor(WordXml.W, "tc").Exists ? 0 : GetNativeOutlineLevel(view);
                 if (level == 0 && !inContents.Contains(paragraph)) continue;
                 List<RunPiece> pieces = ReadRuns(document, paragraph);
-                string title = Regex.Replace(AppendNativeTextWithEquation(string.Concat(pieces.Select(piece => piece.FieldState ?? piece.Text)), view), "\\s+", " ").Trim();
+                string title = ReadTitle(pieces);
+                List<RunPiece> kept = pieces.Where(piece => !IsInsideNativeRemovedRevision(piece.Run)).ToList();
+                string keptTitle = kept.Count == pieces.Count ? title : kept.Any(piece => !piece.IsBreak) ? ReadTitle(kept) : string.Empty;
                 int mark = AddNavigationMark();
                 foreach (RunPiece piece in pieces.Where(piece => !piece.IsBreak)) AddMark(piece.Run, GetMark(mark));
                 if (pieces.All(piece => piece.IsBreak)) AddMark(paragraph, GetMark(mark));
-                _listed[paragraph] = (title, 2 * mark);
+                _listed[paragraph] = (title, keptTitle, 2 * mark);
                 if (level > 0 && title.Length > 0) _outline.Add((paragraph, level));
+
+                string ReadTitle(List<RunPiece> parts) =>
+                    Regex.Replace(AppendNativeTextWithEquation(string.Concat(parts.Select(piece => piece.FieldState ?? piece.Text)), view), "\\s+", " ").Trim();
             }
         }
 
@@ -111,10 +117,14 @@ public static partial class WordPdfConverterExtensions {
             foreach (KeyValuePair<OfficeXmlNode, IReadOnlyList<WordTableOfContents.ListedParagraph>> contents in _contents) {
                 var entries = new List<NativeTableOfContentsEntry>();
                 foreach (WordTableOfContents.ListedParagraph listed in contents.Value) {
-                    if (!_listed.TryGetValue(listed.Paragraph, out (string Title, int Mark) target)) continue;
-                    string text = listed.FieldText ?? GetTitle(document, listed.Paragraph, markers);
-                    string? number = listed.FieldText == null && GetNumber(document, listed.Paragraph, markers, out bool hasTab) is { } own && hasTab ? own : null;
+                    if (!_listed.TryGetValue(listed.Paragraph, out (string Title, string KeptTitle, int Mark) target)) continue;
+                    string text = listed.FieldText ?? target.KeptTitle;
                     if (string.IsNullOrWhiteSpace(text)) continue;
+                    string? number = null;
+                    if (listed.FieldText == null && GetNumber(document, listed.Paragraph, markers, out bool hasTab) is { } own) {
+                        text = own + " " + text;
+                        if (hasTab) number = own;
+                    }
                     // The flow does not place a heading whose text is all hidden, which can still hold a TC field.
                     string? destination = null;
                     if ((target.Title.Length == 0 || !headingDestinations.TryGetValue(listed.Paragraph, out destination)) && !marked.TryGetValue(listed.Paragraph, out destination)) {

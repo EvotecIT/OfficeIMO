@@ -67,7 +67,7 @@ public partial class Word {
 
     [Theory]
     [InlineData(@" TOC \o ""1-9"" \h \z \u ", "1 Numbered 2|1.1 Nested in a cell 2|Cell level 2|Own level 2|Chapter style 2|In a box 2")]
-    [InlineData(@" TOC \o ""1-1"" \h ", "1 Numbered 2|In a box 2")]
+    [InlineData(@" TOC \o ""1-1"" \h ", "1 Numbered 2|Chapter style 2|In a box 2")]
     [InlineData(@" TOC \h \t ""Appendix,4"" ", "Named style 2")]
     [InlineData(@" TOC \h \c ""Figure"" ", "")]
     public void SaveAsPdf_GeneratedContentsFollowTheSwitchesOfTheField(string instruction, string expected) {
@@ -146,13 +146,15 @@ public partial class Word {
         UglyToad.PdfPig.Content.Letter[] letters = pdf.GetPage(1).Letters.ToArray();
         Assert.Equal(expected, string.Join("|", ReadContentsLines(pdf)));
         double number = letters.First(letter => letter.Value == "1").StartBaseLine.X, size = letters.First(letter => letter.Value == "1").PointSize;
+        // Word puts the title at twice the font size, or at the first multiple of 12 points beyond it that leaves room.
         Assert.Equal(number + 2 * size, FindRichNoteToken(letters, "First")[0].StartBaseLine.X, 1);
+        Assert.Equal(number + 48D, FindRichNoteToken(letters, "Second")[0].StartBaseLine.X, 1);
     }
 
     [Theory]
-    [InlineData(WordPdfMarkupView.Final, "Region: Europe|Kept entry")]
-    [InlineData(WordPdfMarkupView.Inline, "Region: Europe|Deleted entry|Kept entry")]
-    public void SaveAsPdf_GeneratedContentsListWhatTheViewShows(WordPdfMarkupView view, string expected) {
+    [InlineData(WordPdfMarkupView.Final)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    public void SaveAsPdf_GeneratedContentsLeaveOutDeletedText(WordPdfMarkupView view) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddTableOfContents();
         const string field = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Region\"/><w:enabled/><w:ddList><w:result w:val=\"1\"/>" +
@@ -162,7 +164,8 @@ public partial class Word {
         WordPartXml.EditDocument(source, markup => {
             W.SectionProperties? last = markup.Body!.Elements<W.SectionProperties>().LastOrDefault();
             foreach (W.Paragraph paragraph in new[] {
-                new W.Paragraph(open + "<w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">Region: </w:t></w:r>" + field + "</w:p>"),
+                new W.Paragraph(open + "<w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">Region: </w:t></w:r><w:del w:id=\"901\" w:author=\"Editor\"><w:r><w:delText>old </w:delText></w:r></w:del>" + field + "</w:p>"),
+                new W.Paragraph(open + "<w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:del w:id=\"902\" w:author=\"Editor\"><w:r><w:delText>Deleted heading</w:delText></w:r></w:del></w:p>"),
                 new W.Paragraph(open + "<w:r><w:t>Text</w:t></w:r><w:del w:id=\"900\" w:author=\"Editor\"><w:fldSimple w:instr=\" TC &quot;Deleted entry&quot; \"/></w:del>" +
                     "<w:fldSimple w:instr=\" TC &quot;Kept entry&quot; \"/></w:p>") }) {
                 if (last == null) markup.Body.Append(paragraph);
@@ -176,7 +179,7 @@ public partial class Word {
         options.Markup = view;
         PdfDocumentInfo info = PdfInspector.Inspect(document.ToPdf(options).ToBytes());
 
-        Assert.Equal(expected, string.Join("|", info.LinkAnnotations.Where(link => link.DestinationName != null)
+        Assert.Equal("Region: Europe|Kept entry", string.Join("|", info.LinkAnnotations.Where(link => link.DestinationName != null)
             .Select(link => link.Contents!.Replace("Table of contents: ", string.Empty))));
     }
 
@@ -194,12 +197,13 @@ public partial class Word {
         hidden.Style = WordParagraphStyle.Heading1;
         hidden.Hidden = true;
         hidden.Edit(p => p.Append(new W.SimpleField { Instruction = " TC \"Unseen\" " }));
+        source.AddParagraph("Text").Edit(p => p.Append(new W.SimpleField { Instruction = " TC \"Contents type\" \\f C " }, new W.SimpleField { Instruction = " TC \"Other type\" \\f A " }));
         SetContentsInstruction(source, @" TOC \f \h ");
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(FootnoteDiagnosticOptions()).ToBytes());
 
-        Assert.Equal(new[] { "Alpha 2", "Beta", "Boxed 2", "Unseen 2" }, ReadContentsLines(pdf));
+        Assert.Equal(new[] { "Alpha 2", "Beta", "Boxed 2", "Unseen 2", "Contents type 2" }, ReadContentsLines(pdf));
     }
 
     [Theory]
