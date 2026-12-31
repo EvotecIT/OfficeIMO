@@ -268,6 +268,8 @@ internal sealed partial class HtmlTextEncodingResolver {
         }
 
         int position = 0;
+        // Only in SVG and MathML can an element end in its own start tag, such as <title/>.
+        int foreignDepth = 0;
         while (position < count) {
             if (StartsWith(bytes, count, position, 0x3C, 0x21, 0x2D, 0x2D)) {
                 int commentEnd = FindSequence(bytes, position + 4, count, 0x2D, 0x2D, 0x3E);
@@ -287,13 +289,18 @@ internal sealed partial class HtmlTextEncodingResolver {
 
             if (IsTagStart(bytes, count, position)) {
                 string? rawText = skipRawText ? RawTextElements.FirstOrDefault(name => IsElementStart(bytes, count, position, name)) : null;
+                int foreign = !skipRawText ? 0
+                    : IsElementStart(bytes, count, position, "svg") || IsElementStart(bytes, count, position, "math") ? 1
+                    : IsElementStart(bytes, count, position, "/svg") || IsElementStart(bytes, count, position, "/math") ? -1 : 0;
                 position++;
                 if (position < count && bytes[position] == 0x2F) position++;
                 while (position < count && !IsHtmlSpace(bytes[position]) && bytes[position] != 0x3E) position++;
                 while (TryReadPrescanAttribute(bytes, count, ref position, out _, out _)) { }
                 if (position >= count) return null;
+                bool selfClosing = bytes[position - 1] == 0x2F;
                 position++;
-                if (rawText != null) {
+                if (foreign < 0 || !selfClosing) foreignDepth = Math.Max(0, foreignDepth + foreign);
+                if (rawText != null && !(selfClosing && foreignDepth > 0)) {
                     // Markup in a script or a style sheet is only text.
                     string end = "/" + rawText;
                     while (position < count && !(bytes[position] == 0x3C && IsElementStart(bytes, count, position, end))) position++;

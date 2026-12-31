@@ -198,6 +198,17 @@ public sealed class HtmlCoreTests {
             conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "\u041F\u0440\u0438"));
     }
 
+    [Theory]
+    [InlineData("<svg><xmp/></svg>")]
+    [InlineData("<svg viewBox='0 0 1 1'><svg/><title/></svg>")]
+    [InlineData("<math><style /></math>")]
+    public void HtmlConversionDocument_LegacyBytesUseACharsetDeclaredAfterAnEmptyElementOfAPicture(string picture) {
+        byte[] html = Encoding.ASCII.GetBytes("<!--" + new string('x', 2000) + "-->" + picture + "<meta charset=windows-1251><p>")
+            .Concat(new byte[] { 0xCF, 0xF0, 0xE8 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        Assert.Contains(HtmlConversionDocument.Load(new MemoryStream(html)).SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "\u041F\u0440\u0438");
+    }
+
     [Fact]
     public void HtmlConversionDocument_LegacyBytesIgnoreDeclarationsThatDoNotCount() {
         byte[] invalid = { 0xE9 };
@@ -205,6 +216,8 @@ public sealed class HtmlCoreTests {
         foreach (string between in new[] {
             "<!--" + new string('x', 2000) + "--><script>let s = \"</scripting><meta charset=windows-1251>\";</script>",
             "<!--" + new string('x', 2000) + "--><xmp><meta charset=windows-1251></xmp>",
+            // Outside a picture the slash means nothing, so the text of the title goes on.
+            "<!--" + new string('x', 2000) + "--><svg></svg><title/><meta charset=windows-1251></title>",
             "<!--" + new string('x', 65900) + "--><meta charset=windows-1251>"
         }) {
             byte[] html = Encoding.ASCII.GetBytes("<title>a").Concat(invalid).Concat(Encoding.ASCII.GetBytes("</title>" + between + "<p>caf")).Concat(invalid).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
