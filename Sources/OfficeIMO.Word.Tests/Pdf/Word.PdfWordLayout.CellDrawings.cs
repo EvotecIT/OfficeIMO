@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using OfficeIMO.Word;
 using UglyToad.PdfPig.Core;
@@ -111,6 +112,36 @@ public sealed partial class WordPdfWordLayoutTests {
             return Baseline(pdf, "END");
         }
         Assert.Equal(End(27.2D), End(150D), 0.1D);
+    }
+
+    // Headers and footers place the boxes of their cells as the body does, with the number of the page they are on.
+    [Fact]
+    public void SaveAsPdf_CellBoxesOfHeadersAndFootersStandAsInTheBody() {
+        const string field = "<w:p><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>";
+        string Rows(string wrap) => Table(400D, Row(Cell(200D, Paragraph("SIDE", 240)) + Cell(200D, Paragraph("TEXT", 240,
+            AnchoredShape(1, 0, 40D, "339382", Paragraph("BOX", 240) + field, "t").Replace(Emus(200D).ToString(), Emus(80D).ToString())
+                .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(80D), "relativeFrom=\"column\"><wp:posOffset>" + Emus(10D))
+                .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(5D))
+                .Replace("<wp:wrapNone/>", wrap))))) + "<w:p/>";
+        foreach (string wrap in new[] { "<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>", "<wp:wrapTopAndBottom/>" }) {
+            string body = Paragraph("BODY", 240) + "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" + Paragraph("LAST", 240);
+            using PdfPigDocument expected = Render(Rows(wrap)), header = Render(body, header: Rows(wrap)), footer = Render(body, footer: Rows(wrap));
+            double[] place = Place(expected, 1);
+            foreach (PdfPigDocument pdf in new[] { header, footer }) {
+                Assert.Equal(place, Place(pdf, 1));
+                Assert.Equal(place, Place(pdf, 2));
+            }
+        }
+
+        static double[] Place(PdfPigDocument pdf, int number) {
+            var page = pdf.GetPage(number);
+            var words = page.GetWords().ToList();
+            var side = words.Single(word => word.Text == "SIDE").Letters[0].StartBaseLine;
+            PdfRectangle fill = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() is ( > 0.19D and < 0.21D, _, _)).GetBoundingRectangle()!.Value;
+            return words.Where(word => word.Text is "TEXT" or "BOX" || word.Text == number.ToString(CultureInfo.InvariantCulture))
+                .OrderBy(word => word.Text, StringComparer.Ordinal).Select(word => word.Letters[0].StartBaseLine)
+                .Concat(new[] { fill.TopLeft, fill.BottomRight }).SelectMany(point => new[] { Math.Round(point.X - side.X, 1), Math.Round(point.Y - side.Y, 1) }).ToArray();
+        }
     }
 
     // Text also wraps around a picture in a cell of a nested table, and in a cell that holds a table.

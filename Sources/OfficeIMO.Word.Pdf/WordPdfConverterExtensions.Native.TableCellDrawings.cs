@@ -110,12 +110,19 @@ public static partial class WordPdfConverterExtensions {
         return original.Exists ? original : drawing;
     }
 
-    /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>
-    private static bool FloatsNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options) {
+    /// <summary>True when every one of these boxes of a table cell is placed at its anchor. A header or footer takes the section that shows it.</summary>
+    private static bool FloatsNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options,
+        WordSection? runningSection = null) {
         return paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0 &&
-            paragraph.GetBodySection() is { } section && boxes.All(box => FloatsInNativeCell(paragraph._document, box.DrawingNode()) &&
-                TryGetNativePlacedTextBoxFrame(box, section, options, GetNativePageSize(section, options), out _));
+            (runningSection ?? paragraph.GetBodySection()) is { } section && boxes.All(box => FloatsInNativeCell(paragraph._document, box.DrawingNode()) &&
+                TryGetNativeCellTextBoxFrame(box, section, options, GetNativePageSize(section, options), runningSection != null, out _));
     }
+
+    /// <summary>The frame of a box in a cell. A header or footer places the boxes there that it also places outside tables.</summary>
+    private static bool TryGetNativeCellTextBoxFrame(WordTextBox box, WordSection section, WordPdfExportOptions? options, OfficePageSize page,
+        bool runningStory, out NativePlacedTextBoxFrame? frame) =>
+        TryGetNativePlacedTextBoxFrame(box, section, options, page, out frame) &&
+        (!runningStory || !IsNativeShapeGroupMember(box.ContentNode()) && CanPaintNativePlacedTextBox(box, frame!));
 
     /// <summary>True for a floating drawing in a cell of a table in the body, a header or a footer, also of one inside another table.</summary>
     private static bool FloatsInNativeCell(WordDocument document, OfficeXmlNode drawing) {
@@ -151,8 +158,8 @@ public static partial class WordPdfConverterExtensions {
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         bool runningStory = defaults.RunningContentContext != null;
-        // Headers and footers place their text boxes and groups themselves.
-        if (runningStory && (IsNativeShapeGroupDrawing(drawing) || drawing.HasDescendant(WordXml.W, "txbxContent"))) return false;
+        // Headers and footers place their groups themselves.
+        if (runningStory && IsNativeShapeGroupDrawing(drawing)) return false;
         if (IsNativeShapeGroupDrawing(drawing)) {
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount, anchorSection: section,
                 layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
@@ -162,7 +169,7 @@ public static partial class WordPdfConverterExtensions {
         if (boxes.Count > 0) {
             var placed = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
             foreach (WordTextBox box in boxes) {
-                if (getMarker == null || notes == null || !TryGetNativePlacedTextBoxFrame(box, section, options, pdf.PageSize, out NativePlacedTextBoxFrame? frame)) return false;
+                if (getMarker == null || notes == null || !TryGetNativeCellTextBoxFrame(box, section, options, pdf.PageSize, runningStory, out NativePlacedTextBoxFrame? frame)) return false;
                 placed.Add((box, frame!));
             }
             var canvas = new PdfCore.PdfPageCanvas();
