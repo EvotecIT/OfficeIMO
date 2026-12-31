@@ -34,6 +34,13 @@ public static partial class WordPdfConverterExtensions {
     }
 
 
+    /// <summary>The title of a content control, which names its field to readers and assistive technology.</summary>
+    private static string? GetNativeControlTitle(OfficeXmlNode control) =>
+        control.WChild("sdtPr").WChild("alias").WVal()?.Trim() is { Length: > 0 } title ? title : null;
+
+    private static PdfCore.PdfFormFieldStyle? CreateNativeControlFieldStyle(OfficeXmlNode control) =>
+        GetNativeControlTitle(control) is { } title ? new PdfCore.PdfFormFieldStyle { AlternateName = title } : null;
+
     /// <summary>The inline content controls enclosing <paramref name="element"/>, nearest first.</summary>
     private static IEnumerable<OfficeXmlNode> GetNativeAncestorSdtRuns(OfficeXmlNode element) =>
         element.Ancestors().Where(WordXml.IsRunContentControl);
@@ -176,7 +183,7 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode sdtRun = control;
             var style = new PdfCore.PdfFormFieldStyle {
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null, BackgroundColor = null,
-                TextColor = color ?? global::OfficeIMO.OfficeColor.Black
+                TextColor = color ?? global::OfficeIMO.OfficeColor.Black, AlternateName = GetNativeControlTitle(sdtRun)
             };
             string prefix = _tableCell ? "WordTable" : "Word";
             if (IsNativeCheckBoxControl(sdtRun)) {

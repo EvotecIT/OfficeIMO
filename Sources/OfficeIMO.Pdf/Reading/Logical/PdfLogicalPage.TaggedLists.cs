@@ -1,14 +1,16 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfLogicalPage {
-    private static void AddTaggedListItems(
+    /// <summary>Adds the items that tags describe and returns the lines that go on below the nested items of theirs.</summary>
+    private static HashSet<PdfLogicalTextBlock> AddTaggedListItems(
         int pageNumber,
         List<PdfLogicalTextBlock> textBlocks,
         Dictionary<PdfLogicalTextBlock, PdfUnderstandingSemanticElement> semantics,
         PdfUnderstandingPageResult analysis,
         List<PdfLogicalListItem> result,
         HashSet<PdfLogicalTextBlock> represented) {
-        if (analysis.TaggedListItems.Count == 0) return;
+        var released = new HashSet<PdfLogicalTextBlock>();
+        if (analysis.TaggedListItems.Count == 0) return released;
         var owners = new Dictionary<PdfTextSpan, (PdfTaggedListItemSource Item, bool Label)>();
         var groups = new Dictionary<PdfTaggedListItemSource, TaggedListProjection>();
         foreach (PdfTaggedListItemSource item in analysis.TaggedListItems) {
@@ -41,6 +43,7 @@ public sealed partial class PdfLogicalPage {
                 AddLine(pair.Key, pair.Value, exclusive && fragments.Count == 1);
             }
         }
+        ReleaseTextAfterNestedItems();
         foreach (var pair in groups) {
             Consume();
             TaggedListProjection group = pair.Value;
@@ -52,6 +55,9 @@ public sealed partial class PdfLogicalPage {
                 if (ContentStructureExtractor.TryParseListItemText(body[firstBody], out string inferredMarker, out string text, out _, knownItem: true)) {
                     marker = inferredMarker;
                     body[firstBody] = text;
+                } else if (body[firstBody].TrimStart().StartsWith("o ", StringComparison.Ordinal) && StartsWithLetterBullet(group.Lines[firstBody].Block)) {
+                    marker = "o";
+                    body[firstBody] = body[firstBody].TrimStart().Substring(1).TrimStart();
                 }
             }
             PdfLogicalTextBlock[] lines = group.Lines.Select(static line => line.Block).ToArray();
@@ -73,6 +79,40 @@ public sealed partial class PdfLogicalPage {
                 CanProjectAsList = group.CanProject
             });
             foreach (PdfLogicalTextBlock line in lines) represented.Add(line);
+        }
+        return released;
+
+        // The text of an item that goes on below its nested items is a paragraph of its own. Joined with the lines above
+        // them, it would stand before the conditions that it follows.
+        void ReleaseTextAfterNestedItems() {
+            if (groups.Count < 2) return;
+            var order = new Dictionary<PdfLogicalTextBlock, int>();
+            foreach (PdfLogicalTextBlock block in textBlocks) { Consume(); order[block] = order.Count; }
+            int[] levels = Enumerable.Repeat(int.MinValue, order.Count).ToArray();
+            foreach (var pair in groups) {
+                foreach (TaggedListLine line in pair.Value.Lines) { Consume(); levels[order[line.Block]] = Math.Max(levels[order[line.Block]], pair.Key.Level); }
+            }
+            foreach (var pair in groups.ToArray()) {
+                List<TaggedListLine> lines = pair.Value.Lines;
+                for (int index = 1; index < lines.Count; index++) {
+                    double above = lines[index - 1].Block.BaselineY, below = lines[index].Block.BaselineY;
+                    // A column that ends between the two lines puts the later one higher on the page.
+                    bool nextColumn = below > above + 1D, nested = false;
+                    for (int between = order[lines[index - 1].Block] + 1; between < order[lines[index].Block] && !nested; between++) {
+                        Consume();
+                        double baseline = textBlocks[between].BaselineY;
+                        nested = levels[between] > pair.Key.Level &&
+                            (nextColumn ? baseline < above - 1D || baseline > below + 1D : baseline < above - 1D && baseline > below + 1D);
+                    }
+                    if (!nested) continue;
+                    // Without its marker, the rest of an item from the page before is ordinary text as a whole.
+                    bool whole = lines.All(static line => line.Label.Text.Length == 0);
+                    foreach (TaggedListLine line in whole ? lines : lines.Skip(index)) released.Add(line.Block);
+                    if (whole) groups.Remove(pair.Key);
+                    else lines.RemoveRange(index, lines.Count - index);
+                    break;
+                }
+            }
         }
 
         void AddLine(PdfTaggedListItemSource item, TaggedListLine line, bool canProject) {

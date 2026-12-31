@@ -41,6 +41,13 @@ namespace OfficeIMO.Pdf.Word {
                 return list.AddItem((string?)null, level);
             }
 
+            /// <summary>Adds a paragraph that stands below the text of an item and has no number.</summary>
+            internal WordParagraph AddContinuation(PdfCore.PdfLogicalListItem item) {
+                WordParagraph paragraph = _document.AddParagraph();
+                paragraph.IndentStart = OfficeLength.Points(36D + Math.Max(0, Math.Min(MaximumLevels - 1, item.Level - 1)) * 18D);
+                return paragraph;
+            }
+
             private bool Continues(int level, PdfCore.PdfLogicalListMarker marker) {
                 // A parent level carried into a restarted list only shows its number; its next item needs a list
                 // that counts on from there.

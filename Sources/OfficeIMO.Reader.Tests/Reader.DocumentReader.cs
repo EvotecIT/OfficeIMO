@@ -121,7 +121,7 @@ public sealed class ReaderDocumentReaderTests {
                         detailCode: "Comment:Record0x001C")
                 });
 
-            IReadOnlyList<string> warnings = OfficeIMO.Reader.Excel.ExcelReaderAdapter.BuildLegacyWarnings(document)!;
+            IReadOnlyList<string> warnings = OfficeIMO.Reader.Excel.ExcelReaderAdapter.BuildSourceWarnings(document)!;
 
             string warning = Assert.Single(warnings);
             Assert.Contains("Legacy XLS preserved feature", warning, StringComparison.Ordinal);

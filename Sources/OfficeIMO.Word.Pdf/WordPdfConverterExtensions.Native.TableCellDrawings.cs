@@ -3,8 +3,9 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    /// <summary>The drawings a cell paragraph floats, and how many pictures its groups hold.</summary>
-    private sealed record NativeCellDrawings(PdfCore.PdfCanvasBlock Canvas, HashSet<OfficeXmlNode> Drawings, int GroupImages);
+    /// <summary>The drawings a cell paragraph floats, how many pictures they hold, and the text boxes that stand in its lines.</summary>
+    private sealed record NativeCellDrawings(PdfCore.PdfCanvasBlock? Canvas, HashSet<OfficeXmlNode> Drawings, int GroupImages,
+        Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> InlineBoxes);
 
     /// <summary>
     /// Prepares the text boxes, shapes, groups and pictures that float in a cell. Word places them from the
@@ -23,18 +24,23 @@ public static partial class WordPdfConverterExtensions {
             var style = new PdfCore.PdfParagraphStyle();
             var drawings = new HashSet<OfficeXmlNode>();
             int imageCount = 0;
-            foreach (WordParagraph run in GetNativeRuns(paragraph, includeInlineContentControls: true)) {
+            List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
+            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineBoxes = CreateNativeInlineCellTextBoxes(pdf, paragraph, runs, section, getMarker, notes,
+                options, defaults, fontMap, ref imageCount);
+            drawings.UnionWith(inlineBoxes.Keys);
+            foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
                     if (IsNativeCellFloatingDrawing(paragraph._document, child, out PdfCore.PdfCellAnchor? anchor) &&
                         TryAddNativeCellDrawing(anchor!, pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
-            if (style.AnchoredCanvas is { } canvas) result[node] = new NativeCellDrawings(canvas, drawings, imageCount);
+            if (drawings.Count > 0) result[node] = new NativeCellDrawings(style.AnchoredCanvas, drawings, imageCount, inlineBoxes);
         }
         return result;
 
-        static bool HasDrawing(OfficeXmlNode node) => node.HasDescendant(WordXml.Wp, "anchor") || node.HasDescendant(WordXml.V, "imagedata");
+        static bool HasDrawing(OfficeXmlNode node) => node.HasDescendant(WordXml.Wp, "anchor") || node.HasDescendant(WordXml.V, "imagedata") ||
+            node.HasDescendant(WordXml.W, "txbxContent");
     }
 
     /// <summary>
@@ -110,11 +116,11 @@ public static partial class WordPdfConverterExtensions {
         return original.Exists ? original : drawing;
     }
 
-    /// <summary>True when every one of these boxes of a table cell is placed at its anchor. A header or footer takes the section that shows it.</summary>
-    private static bool FloatsNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options,
+    /// <summary>True when every one of these boxes of a table cell is drawn at its anchor or in its line. A header or footer takes the section that shows it.</summary>
+    private static bool PlacesNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options,
         WordSection? runningSection = null) {
         return paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0 &&
-            (runningSection ?? paragraph.GetBodySection()) is { } section && boxes.All(box => FloatsInNativeCell(paragraph._document, box.DrawingNode()) &&
+            (runningSection ?? paragraph.GetBodySection()) is { } section && boxes.All(box => (FloatsInNativeCell(paragraph._document, box.DrawingNode()) || StandsInNativeCellLine(box)) &&
                 TryGetNativeCellTextBoxFrame(box, section, options, GetNativePageSize(section, options), runningSection != null, out _));
     }
 
@@ -187,7 +193,7 @@ public static partial class WordPdfConverterExtensions {
         return view.NativeShape() is { } shape && GetNativeChart(view) == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
     }
 
-    /// <summary>The runs without the drawings that float beside them.</summary>
+    /// <summary>The runs without the drawings that float beside them. A text box that stands in the line gets a run of its own.</summary>
     private static List<WordParagraph> WithoutNativeCellDrawings(List<WordParagraph> runs, NativeCellDrawings drawings) {
         var own = new List<WordParagraph>();
         foreach (WordParagraph run in runs) {
@@ -196,7 +202,14 @@ public static partial class WordPdfConverterExtensions {
                 own.Add(run);
                 continue;
             }
-            List<OfficeXmlNode> rest = children.Where(child => !child.IsW("rPr") && !drawings.Drawings.Contains(child)).ToList();
+            var rest = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode child in children) {
+                if (drawings.InlineBoxes.ContainsKey(child)) {
+                    if (rest.Count > 0) own.Add(CreateNativeRunContentView(run, rest));
+                    rest = new List<OfficeXmlNode>();
+                    own.Add(CreateNativeRunContentView(run, new[] { child }));
+                } else if (!child.IsW("rPr") && !drawings.Drawings.Contains(child)) rest.Add(child);
+            }
             if (rest.Count > 0) own.Add(CreateNativeRunContentView(run, rest));
         }
         return own;

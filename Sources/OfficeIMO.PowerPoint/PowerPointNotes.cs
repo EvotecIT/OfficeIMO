@@ -135,11 +135,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 var blocks = new List<string>();
-                foreach (OfficeXmlNode shape in PowerPointSlide.ShownElements(tree)) {
-                    if (!shape.Is(P, "sp")) continue;
-                    string block = ReadParagraphs(shape.Child(P, "txBody"), Environment.NewLine, skipBlank: true);
-                    if (!string.IsNullOrWhiteSpace(block)) blocks.Add(block);
-                }
+                AddShownText(tree, blocks);
                 text = string.Join(Environment.NewLine + Environment.NewLine, blocks).Trim();
                 return text.Length > 0;
             } catch {
@@ -220,6 +216,32 @@ namespace OfficeIMO.PowerPoint {
             }
             return withText;
         }
+
+        // The text of the shapes and tables of a notes page, also those in groups; a table has a line for each row and tabs between its cells.
+        private static void AddShownText(OfficeXmlNode container, List<string> blocks) {
+            foreach (OfficeXmlNode shape in PowerPointSlide.ShownElements(container)) {
+                string? block = null;
+                if (shape.Is(P, "sp")) block = ReadParagraphs(shape.Child(P, "txBody"), Environment.NewLine, skipBlank: true);
+                else if (shape.Is(P, "grpSp")) AddShownText(shape, blocks);
+                else if (shape.Is(P, "graphicFrame")) block = ReadTable(shape.Child(D, "graphic").Child(D, "graphicData").Child(D, "tbl"));
+                if (!string.IsNullOrWhiteSpace(block)) blocks.Add(block!);
+            }
+        }
+
+        private static string ReadTable(OfficeXmlNode table) {
+            var rows = new List<List<string>>();
+            foreach (OfficeXmlNode row in table.Children(D, "tr")) {
+                var cells = new List<string>();
+                foreach (OfficeXmlNode cell in row.Children(D, "tc")) cells.Add(ReadParagraphs(cell.Child(D, "txBody"), Environment.NewLine, skipBlank: true));
+                rows.Add(cells);
+            }
+            return JoinTableRows(rows);
+        }
+
+        /// <summary>The text of a notes table from the text of its cells. Blank rows are left out, as blank paragraphs are.</summary>
+        internal static string JoinTableRows(IEnumerable<IEnumerable<string>> rows) => string.Join(Environment.NewLine, rows
+            .Select(cells => string.Join("\t", cells.Select(static cell => cell.Replace(Environment.NewLine, " "))))
+            .Where(static row => !string.IsNullOrWhiteSpace(row)));
 
         // The text of a body's paragraphs joined by a separator, leaving out blank ones when asked.
         private static string ReadParagraphs(OfficeXmlNode body, string separator, bool skipBlank) {

@@ -47,6 +47,11 @@ namespace OfficeIMO.Pdf.Word {
                 : (width, height);
         }
 
+        private static bool TryGetEditablePageSizeTwips(PdfCore.PdfLogicalPage page, out uint pageWidthTwips, out uint pageHeightTwips) {
+            (double pageWidth, double pageHeight) = GetVisualPageSize(page);
+            return TryGetEditablePageSizeTwips(pageWidth, pageHeight, out pageWidthTwips, out pageHeightTwips);
+        }
+
         private static double GetEditableTypographyScale(
             PdfCore.PdfLogicalPage page,
             bool sourcePageSizeApplied) {

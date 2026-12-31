@@ -51,6 +51,10 @@ the numeric counter of an ordered item through `WordParagraphInfo.ListIndex`.
 Inspection and ingestion reject list markers longer than 4,096 characters or more than
 4,194,304 generated marker characters in a document with an `InvalidDataException`.
 
+The title, axis titles, series and categories of a chart follow the text of its paragraph, also for charts inside
+groups, canvases and text boxes. The full projection adds the values as a `ReaderVisual` with kind `chart` and a JSON
+payload in `Content`, in the form that PowerPoint charts have.
+
 Reader uses authored Word outline levels, including inherited paragraph styles, for
 heading blocks and section paths. Markdown uses its six supported heading levels.
 Extracted table values stay in their authored grid columns even when cells span

@@ -434,7 +434,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                         $"Projected {ownerName}, shape {index + 1} is not the expected group shape.");
                 }
                 IReadOnlyList<PowerPointShape> projectedChildren =
-                    LegacyPptWriter.ReadGroupChildrenForWrite(group,
+                    LegacyPptWriter.ReadGroupChildren(group,
                         out string? childReason);
                 if (childReason != null) {
                     throw new InvalidDataException(childReason);

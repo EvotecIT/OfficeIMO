@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported,
-            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, bool inCell = false) {
+            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, NativeFontMap? fontMap, bool inCell = false) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             // Measuring reads every run of the paragraph.
@@ -36,6 +36,14 @@ namespace OfficeIMO.Word.Pdf {
                         objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing, groupDrawing,
                             lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
+                foreach (OfficeXmlNode diagram in EnumerateNativeInlineSmartArt(run)) {
+                    if (objects.ContainsKey(diagram) || IsNativeHiddenShapeGroupDrawing(diagram)) continue;
+                    // Other paragraphs give the diagram a line of its own, as they do one wider than the text.
+                    if (!inCell && (GetNativePlacedSmartArtGroup(paragraph, run, diagram, options).IsNone ||
+                        !WordConverterNodes.TryReadDrawingLayout(diagram, out WordDrawingLayoutInfo size) || size.WidthPoints > textWidth)) continue;
+                    if (CreateNativeSmartArtDrawing(run, diagram, options, inCell ? "body table SmartArt" : "body paragraph SmartArt", isHeaderFooter: false, reportDiagnostics: inCell, ref imageCount, fontMap, reportSimplified: true) is { } drawing)
+                        objects[diagram] = CreateNativeInlineDrawingRun(drawing, diagram, lines.Value?.TryGetValue(diagram, out NativeInlineObjectLine line) == true ? line : default);
+                }
                 foreach (WordShape shape in run.NativeShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
                     if (key.IsNone || objects.ContainsKey(key) || shape.Hidden == true) continue;
@@ -59,18 +67,22 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
+        private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineSmartArt(WordParagraph run) =>
+            run.EffectiveRunContentNodes().Where(node => IsNativeSmartArtDrawing(node) && node.Child(Wp, "inline").Exists);
+
         /// <summary>
         /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
         /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
         /// cell, and stands out of the top of an exact line that is lower.
         /// </summary>
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default,
+            PdfCore.PdfCanvasFlowItem? content = null) {
             OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
-                AllowFrameOverflow = true, PaintsAboveExactLine = true,
+                AllowFrameOverflow = true, PaintsAboveExactLine = true, FrameContent = content,
                 SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
             }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
@@ -95,7 +107,7 @@ namespace OfficeIMO.Word.Pdf {
             objects = new List<(OfficeXmlNode, PdfCore.PdfTextRun)>();
             if (inlineObjects == null || inlineObjects.Count == 0) return false;
             foreach (OfficeXmlNode node in EnumerateNativeCharts(run).Select(chart => chart.DrawingNode())
-                .Concat(EnumerateNativeInlineGroups(run)).Concat(run.NativeShapes().Select(GetNativeInlineShapeKey)))
+                .Concat(EnumerateNativeInlineGroups(run)).Concat(EnumerateNativeInlineSmartArt(run)).Concat(run.NativeShapes().Select(GetNativeInlineShapeKey)))
                 if (node.Exists && inlineObjects.TryGetValue(node, out PdfCore.PdfTextRun? inline)) objects.Add((node, inline));
             if (objects.Count > 1) {
                 List<OfficeXmlNode> order = run.EffectiveRunContentNodes().SelectMany(child => child.DescendantElements().Prepend(child)).ToList();

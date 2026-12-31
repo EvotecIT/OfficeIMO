@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5289,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Side-by-side HTML blocks break across pages independently in wrapped, reversed, aligned, spanning and nested flex and grid rows: each block repeats its table headers and footers, follows its own page breaks and keeps its minimum height or aspect ratio. A box with an aspect ratio grows with its content, as in browsers. Tables that a transform moves further than the page margin repeat their headers and footers too."
+}

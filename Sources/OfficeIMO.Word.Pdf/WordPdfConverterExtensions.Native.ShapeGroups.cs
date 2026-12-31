@@ -203,7 +203,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (content.IsW("drawing")) {
                         if (IsNativeShapeGroupDrawing(content) && !IsNativeHiddenShapeGroupDrawing(content))
                             yield return new NativeShapeGroupSource(run, content, default, GetNativeDrawingShapeGroup(content));
-                        else if (GetNativeSmartArtGroup(paragraph, run, content, options) is { Exists: true } diagram && !IsNativeHiddenShapeGroupDrawing(content))
+                        else if (GetNativePlacedSmartArtGroup(paragraph, run, content, options) is { Exists: true } diagram && !IsNativeHiddenShapeGroupDrawing(content))
                             yield return new NativeShapeGroupSource(run, content, default, diagram);
                         continue;
                     }
@@ -630,7 +630,7 @@ namespace OfficeIMO.Word.Pdf {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 if (child.LocalName is "cNvPr" or "cNvGrpSpPr" or "grpSpPr" or "extLst" or "bg" or "whole") continue;
                 if (TryAddNativeGroupChild(child, ref imageCount)) visible = true;
-                else if (!scene.LeavesOutUnsupported) return false;
+                else if (!scene.LeaveOut()) return false;
             }
             return visible;
 
@@ -686,7 +686,7 @@ namespace OfficeIMO.Word.Pdf {
                     else scene.Drawing.AddEffectDrawing(new OfficeDrawing(Math.Max(1D, w), Math.Max(1D, h)).AddShape(shape, 0D, 0D), turn.Then(OfficeTransform.Translate(x, y)));
                     if (child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text) &&
                         (flipH || flipV || !scene.TryAddText(run._document, child, text.WChild("txbxContent"), x, y, w, h,
-                            GetNativePlacedTextBoxOutlineInset(shape), rotation))) return scene.LeavesOutUnsupported;
+                            GetNativePlacedTextBoxOutlineInset(shape), rotation))) return scene.LeaveOut();
                 }
                 return true;
             }

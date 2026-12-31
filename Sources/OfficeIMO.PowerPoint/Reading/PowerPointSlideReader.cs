@@ -6,12 +6,13 @@ namespace OfficeIMO.PowerPoint {
     ///     Reads the slides of a PPTX, PPTM, POTX or PPSX package one at a time without building the presentation
     ///     model. Each slide part is read forward when its turn comes and its XML is
     ///     released once read, so the first slide is available before the rest of the deck is read. Relationship
-    ///     metadata of the slides read so far stays cached until the reader is disposed.
+    ///     metadata and the layouts and masters of the slides read so far stay cached until the reader is disposed.
     /// </summary>
     /// <remarks>
     ///     <para>
     ///         Text is read as authored on each slide: placeholders that are empty on the slide do not pick up layout
-    ///         or master prompt text, and list markers come from the paragraph's own properties. Shapes stored as
+    ///         or master prompt text. List markers are the ones PowerPoint shows, including those a paragraph takes from
+    ///         its shape, layout, master or the presentation defaults. Shapes stored as
     ///         markup-compatibility alternatives are not listed; <see cref="ExtractMarkdownChunks"/> also writes the
     ///         text of the alternative PowerPoint shows and the words of charts and SmartArt diagrams.
     ///     </para>

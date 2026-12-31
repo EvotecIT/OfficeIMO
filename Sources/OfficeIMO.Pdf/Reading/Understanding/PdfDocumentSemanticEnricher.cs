@@ -76,7 +76,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             !layout.ForceSingleColumn && layout.ReadingDirection == PdfReadingDirection.Auto
                 ? IndexTaggedParagraphStories(document, taggedGraph, workBudget)
                 : null;
-        PdfLineBreakWords? lineBreakWords = PdfLineBreakWords.Read(elements, workBudget);
+        PdfLineBreakWords? lineBreakWords = PdfLineBreakWords.Read(elements, tableCandidates, workBudget);
         var result = new PdfUnderstandingPageResult[pages.Count];
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             workBudget.Consume();
@@ -207,6 +207,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         IReadOnlyList<PdfUnderstandingTableCandidate>[] tableCandidates,
         PdfUnderstandingWorkBudget workBudget) {
         var candidates = new List<PageEdgeCandidate>();
+        var numbers = new List<PageEdgeCandidate>();
         int uniquePageCount = pageNumbers.Distinct().Count();
         (double textTop, double textBottom) = GetTextEdges(document, pageNumbers, elements, workBudget);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
@@ -244,21 +245,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (edge == PageEdge.None) continue;
                 string signature = PdfTextSimilarity.NormalizeSignature(region.Text);
                 if (signature.Length == 0) continue;
-                if (canRun && (visual.Bottom <= height * 0.15D || visual.Top >= height * 0.85D) &&
-                    PdfTextSimilarity.IsPageNumberText(region.Text)) {
-                    // A page number at the page edge is running content even on a single page, and its digits
-                    // change from page to page, so it never forms a repeated signature.
-                    elements[pageIndex][elementIndex] = WithEvidence(
-                        element,
-                        edge == PageEdge.Header ? PdfUnderstandingSemanticKind.Header : PdfUnderstandingSemanticKind.Footer,
-                        Math.Max(element.Confidence, 0.9D),
-                        new PdfInferenceEvidence(
-                            "semantic-page-number",
-                            "A short page-number pattern sits in the page header or footer band.",
-                            0.9D));
-                    continue;
-                }
-                candidates.Add(new PageEdgeCandidate(
+                var candidate = new PageEdgeCandidate(
                     pageIndex,
                     elementIndex,
                     pageNumbers[pageIndex],
@@ -271,9 +258,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                     visual.Top,
                     visual.Bottom,
                     visual.Left / width,
-                    Math.Max(0D, visual.Width) / width));
+                    Math.Max(0D, visual.Width) / width);
+                (canRun && (visual.Bottom <= height * 0.15D || visual.Top >= height * 0.85D) && PdfTextSimilarity.IsPageNumberText(region.Text) ? numbers : candidates).Add(candidate);
             }
         }
+        AcceptPageNumbers(numbers, candidates, elements, workBudget);
         if (candidates.Count < 2) return;
 
         var minimumPages = new RunningPages(pageNumbers.Distinct().ToArray());
@@ -303,6 +292,57 @@ internal static partial class PdfDocumentSemanticEnricher {
                     "Text at the page edge repeats across document pages, with nothing but its page or chapter numbers changing.",
                     0.95D));
         }
+    }
+
+    /// <summary>
+    /// A page number at the page edge is running content even on a single page, and its digits change from page to page, so
+    /// it never forms a repeated signature. Several numbers at different heights, such as the scale of a chart, are page
+    /// numbers only when they count on with the pages.
+    /// </summary>
+    private static void AcceptPageNumbers(List<PageEdgeCandidate> numbers, List<PageEdgeCandidate> candidates,
+        List<PdfUnderstandingSemanticElement>[] elements, PdfUnderstandingWorkBudget workBudget) {
+        var pagesByOffset = new Dictionary<(PageEdge Edge, decimal Offset), HashSet<int>>();
+        foreach (PageEdgeCandidate number in numbers) {
+            workBudget.Consume();
+            if (!pagesByOffset.TryGetValue(Offset(number), out HashSet<int>? pages)) pagesByOffset.Add(Offset(number), pages = new HashSet<int>());
+            pages.Add(number.PageNumber);
+        }
+        var places = new Dictionary<(int PageIndex, PageEdge Edge), (PageEdgeCandidate First, bool HasSeveral, int MostPages)>();
+        foreach (PageEdgeCandidate number in numbers) {
+            workBudget.Consume();
+            int pages = pagesByOffset[Offset(number)].Count;
+            if (!places.TryGetValue((number.PageIndex, number.Edge), out (PageEdgeCandidate First, bool HasSeveral, int MostPages) place)) place = (number, false, 0);
+            bool sameHeight = number.Top < place.First.Bottom && number.Bottom > place.First.Top;
+            places[(number.PageIndex, number.Edge)] = (place.First, place.HasSeveral || !sameHeight && number.ExactSignature != place.First.ExactSignature, Math.Max(place.MostPages, pages));
+        }
+
+        foreach (PageEdgeCandidate number in numbers) {
+            workBudget.Consume();
+            (PageEdgeCandidate first, bool hasSeveral, int mostPages) = places[(number.PageIndex, number.Edge)];
+            // The number that counts on with the pages is the page number, at whichever edge it is. Otherwise, one number at each
+            // edge can be the ends of a scale, while several at the other edge say nothing about a single one here.
+            if (places.TryGetValue((number.PageIndex, number.Edge == PageEdge.Header ? PageEdge.Footer : PageEdge.Header), out var opposite) &&
+                (opposite.MostPages >= 2 || !opposite.HasSeveral && opposite.First.ExactSignature != first.ExactSignature)) {
+                hasSeveral = true;
+                mostPages = Math.Max(mostPages, opposite.MostPages);
+            }
+            if (hasSeveral && (mostPages < 2 || pagesByOffset[Offset(number)].Count < mostPages)) {
+                candidates.Add(number);
+                continue;
+            }
+            PdfUnderstandingSemanticElement element = elements[number.PageIndex][number.ElementIndex];
+            elements[number.PageIndex][number.ElementIndex] = WithEvidence(
+                element,
+                number.Edge == PageEdge.Header ? PdfUnderstandingSemanticKind.Header : PdfUnderstandingSemanticKind.Footer,
+                Math.Max(element.Confidence, 0.9D),
+                new PdfInferenceEvidence(
+                    "semantic-page-number",
+                    "A short page-number pattern sits in the page header or footer band.",
+                    0.9D));
+        }
+
+        static (PageEdge Edge, decimal Offset) Offset(PageEdgeCandidate number) =>
+            (number.Edge, ReadNumbers(number.ExactSignature).FirstOrDefault() - number.PageNumber);
     }
 
     /// <summary>Where the text of the document starts and ends on its pages, as parts of the page height.</summary>
@@ -1260,19 +1300,21 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "Tagged-PDF role " + match.Role.Name + " owns marked content " +
                     string.Join(", ", match.MarkedContent.Select(static item => item.Format())) + ".",
                 0.98D),
-            match.Role.Level ?? current.Level);
+            match.Role.Level ?? current.Level,
+            match.ParagraphOwner);
 
     private static PdfUnderstandingSemanticElement WithEvidence(
         PdfUnderstandingSemanticElement current,
         PdfUnderstandingSemanticKind kind,
         double confidence,
         PdfInferenceEvidence evidence,
-        int? level = null) => new PdfUnderstandingSemanticElement(
+        int? level = null,
+        int? taggedParagraph = null) => new PdfUnderstandingSemanticElement(
             current.Region,
             kind,
             confidence,
             current.Evidence.Concat(new[] { evidence }),
-            level ?? current.Level);
+            level ?? current.Level) { TaggedParagraph = taggedParagraph ?? current.TaggedParagraph };
 
     internal static int? HeadingLevel(string role) =>
         role.Length == 2 && (role[0] == 'H' || role[0] == 'h') && char.IsDigit(role[1])

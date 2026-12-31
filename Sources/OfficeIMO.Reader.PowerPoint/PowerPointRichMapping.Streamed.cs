@@ -14,6 +14,7 @@ internal static partial class PowerPointRichMapping {
         int slideNumber = slide.Number;
         var slideBlocks = new List<OfficeDocumentBlock>();
         var slideTables = new List<ReaderTable>();
+        var shapeAnchors = new Dictionary<string, int>(StringComparer.Ordinal);
         int linkIndex = 0;
         int shapeIndex = 0;
         string? title = null;
@@ -21,8 +22,7 @@ internal static partial class PowerPointRichMapping {
             if (!options.IncludeHiddenShapes && !shape.IsVisible) continue;
             projection.ShapeCount++;
             string kind = shape.Kind.ToString().ToLowerInvariant();
-            string shapeAnchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture)
-                + "-shape-" + (shape.Id?.ToString(CultureInfo.InvariantCulture) ?? shapeIndex.ToString(CultureInfo.InvariantCulture));
+            string shapeAnchor = BuildShapeAnchor(shapeAnchors, slideNumber, shape.Id, shapeIndex);
             ReaderLocation location = BuildPowerPointLocation(path, slideNumber, shapeIndex, kind, shapeAnchor);
 
             if (shape.Kind == PowerPointShapeContentType.TextBox) {

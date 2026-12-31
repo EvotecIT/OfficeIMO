@@ -39,6 +39,9 @@ A numeric name such as `"2"` remains a name. Positional selection is resolved
 once per workbook and applies to chunks, rich content, assets and inspection
 without changing the registered options. A position outside the workbook fails.
 
+A chart sheet is read at its place among the sheets, as a chunk with the title, axis titles, series and categories of
+its chart. Name it in `SheetName` to read only that sheet. Reads with an `A1Range` leave chart sheets out.
+
 ## Cell text
 
 Extracted cell text is what each cell's number format displays, because that is what a reader of the workbook

@@ -809,7 +809,7 @@ internal static class WordStreamedBodyText {
 
     private const string Word2010Namespace = "http://schemas.microsoft.com/office/word/2010/wordml";
 
-    private const string ChartOrDiagram = "chart or diagram";
+    private const string ChartOrDiagram = "chart, diagram or locked canvas";
 
     // Appends the visible text of an element and its descendants the way WordReaderText reads drawings, text boxes and
     // content controls: text, symbols, tabs and breaks of every nested run in document order, with each text box and each
@@ -898,9 +898,9 @@ internal static class WordStreamedBodyText {
     private static bool IsChartOrDiagram(OfficeXmlPullReader reader) =>
         reader.NamespaceId == OfficeXmlNamespaces.DrawingML && reader.LocalNameEquals("graphicData") &&
         reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri) && uri is "http://schemas.openxmlformats.org/drawingml/2006/chart"
-            or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace
+            or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace or WordXml.LockedCanvas
             // Strict files keep their own spelling here, since only the names of elements are folded while streaming.
-            or "http://purl.oclc.org/ooxml/drawingml/chart" or "http://purl.oclc.org/ooxml/drawingml/diagram";
+            or "http://purl.oclc.org/ooxml/drawingml/chart" or "http://purl.oclc.org/ooxml/drawingml/diagram" or "http://purl.oclc.org/ooxml/drawingml/lockedCanvas";
 
     // Skips an element whose text is not the paragraph's; the words of a chart or SmartArt in it still need the model.
     private static bool SkipWithoutWords(OfficeXmlPullReader reader, Context context) {

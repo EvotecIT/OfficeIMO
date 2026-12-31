@@ -535,11 +535,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return current?.ParentElement != null && ReferenceEquals(current.ParentElement, container) ? current : null;
     }
 
-    /// <summary>Lets a set of elements also tell which elements contain one of them.</summary>
-    private static void AddElementAndAncestors(HashSet<IElement> elements, IElement element) {
-        for (IElement? current = element; current != null && elements.Add(current); current = current.ParentElement) { }
-    }
-
     private static bool ContainsElementOrSelf(IElement candidate, IElement? target) {
         for (IElement? current = target; current != null; current = current.ParentElement) {
             if (ReferenceEquals(candidate, current)) return true;

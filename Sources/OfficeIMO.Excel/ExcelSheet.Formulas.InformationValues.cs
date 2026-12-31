@@ -11,6 +11,11 @@ namespace OfficeIMO.Excel {
                 result = ProjectInformationValue(function, intersected);
                 return !intersected.IsUnresolvedFormula && !intersected.IsUnevaluatedFormulaCache;
             }
+            if (function == "N" && t_formulaArrayMode == FormulaArrayMode.Ordinary && TrySelectSeveralValues(arguments, out FormulaLookupSource selected)
+                && !selected.IsReference) {
+                result = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
             if (!TryReadInformationOperand(arguments, 0, out string operand, out FormulaArrayValue value)) return false;
             if (function != "TYPE") {
                 result = ProjectInformationValue(function, value.First);
@@ -30,11 +35,24 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateInformationArray(string function, string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
+            if (function == "N" && TrySelectSeveralValues(arguments, out FormulaLookupSource selected) && selected.IsReference) {
+                // N reads the first cell of the row or column that INDEX selects.
+                array = new FormulaArrayValue(1, 1, new[] { ProjectInformationValue(function, selected[0]) }, isScalarArgument: true);
+                return !selected[0].IsUnresolvedFormula && !selected[0].IsUnevaluatedFormulaCache;
+            }
             if (!TryReadInformationOperand(arguments, depth, out _, out FormulaArrayValue input)) return false;
             var results = new FormulaArgumentValue[input.Length];
             for (int i = 0; i < results.Length; i++) results[i] = ProjectInformationValue(function, input.Values[i]);
             array = new FormulaArrayValue(input.Rows, input.Columns, results, isScalarArgument: input.IsScalarArgument);
             return true;
+        }
+
+        /// <summary>Finds the whole row, column or block that an INDEX call with single positions selects.</summary>
+        private bool TrySelectSeveralValues(string arguments, out FormulaLookupSource selected) {
+            selected = null!;
+            return ExcelFormulaExpressionParser.TryParseFunctionCall(arguments, out ExcelFormulaFunctionCallSyntax? call) && call!.UpperName == "INDEX"
+                && !SplitFormulaArguments(call.Arguments, preserveEmpty: true).Skip(1).Any(IsPositionList)
+                && TrySelectIndexSource(call.Arguments, out selected) && selected.Count > 1;
         }
 
         private bool TryReadInformationOperand(string arguments, int depth, out string operand, out FormulaArrayValue input) {

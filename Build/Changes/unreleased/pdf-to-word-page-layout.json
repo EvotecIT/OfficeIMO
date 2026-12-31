@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.OpenDocument.Odt.Pdf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Converting a PDF to Word rebuilds text columns as Word columns, joins paragraphs and words split across lines, columns and table cells, and keeps links in their sentence, table cell or picture. Printed page numbers become page fields, odd and even pages share one pair of headers and footers, and rotated and mirrored images are placed in Word, and in RTF when turned by quarter turns."
+}

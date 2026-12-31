@@ -162,9 +162,9 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCanvasBlock? textBoxCanvas = null;
             int groupedImageCount = 0;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
-                nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
+                nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt", ref groupedImageCount,
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
-                reportDiagnostics: nativeDefaults.RunningContentContext == null);
+                reportDiagnostics: nativeDefaults.RunningContentContext == null, fontMap: nativeFontMap);
             if (textBoxes.Count > 0) {
                 RenderNativeSmartArt(pdf, smartArtDrawings, ResolveNativeParagraphAlign(paragraph, allowJustify: false));
                 smartArtDrawings.Clear();
@@ -213,7 +213,7 @@ namespace OfficeIMO.Word.Pdf {
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text)),
-                () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap));
+                () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap), nativeFontMap);
             if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
             List<WordShape> blockShapes = runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)).SelectMany(run => run.NativeShapes())
@@ -514,7 +514,8 @@ namespace OfficeIMO.Word.Pdf {
                         align: align,
                         fontSize: 10D,
                         spacingBefore: spacingBefore,
-                        spacingAfter: 4D);
+                        spacingAfter: 4D,
+                        style: CreateNativeControlFieldStyle(formField));
                     continue;
                 }
 
@@ -537,7 +538,8 @@ namespace OfficeIMO.Word.Pdf {
                     fontSize: 10D,
                     spacingBefore: spacingBefore,
                     spacingAfter: 4D,
-                    isComboBox: true);
+                    isComboBox: true,
+                    style: CreateNativeControlFieldStyle(formField));
             }
         }
 
@@ -550,7 +552,8 @@ namespace OfficeIMO.Word.Pdf {
                     size: 12D,
                     align: align,
                     spacingBefore: index == 0 ? 0D : 2D,
-                    spacingAfter: 4D);
+                    spacingAfter: 4D,
+                    style: CreateNativeControlFieldStyle(checkbox));
             }
         }
 
@@ -608,7 +611,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
             Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true, NativeFontMap? nativeFontMap = null) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
@@ -652,7 +655,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Inline charts and shapes in a cell flow with its text, as pictures do.
                 if (supportsInlineImages)
                     foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
-                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, inCell: true))
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
 
                 if (paragraphElement.IsNone) {
@@ -668,7 +671,7 @@ namespace OfficeIMO.Word.Pdf {
                         checkBoxes.Add(new PdfCore.PdfTableCellCheckBox(
                             GetNativeCheckBoxFieldName(sdtRun, checkBoxes.Count, "WordTableCheckBox"),
                             IsNativeCheckBoxChecked(sdtRun),
-                            size: global::OfficeIMO.OfficeLength.Points(12D)));
+                            size: global::OfficeIMO.OfficeLength.Points(12D), style: CreateNativeControlFieldStyle(sdtRun)));
                         continue;
                     }
 
@@ -738,7 +741,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeDatePickerValue(formField),
                     width: global::OfficeIMO.OfficeLength.Points(150D),
                     height: global::OfficeIMO.OfficeLength.Points(20D),
-                    fontSize: global::OfficeIMO.OfficeLength.Points(10D)));
+                    fontSize: global::OfficeIMO.OfficeLength.Points(10D), style: CreateNativeControlFieldStyle(formField)));
                 return;
             }
 
@@ -758,7 +761,7 @@ namespace OfficeIMO.Word.Pdf {
                 width: global::OfficeIMO.OfficeLength.Points(150D),
                 height: global::OfficeIMO.OfficeLength.Points(20D),
                 fontSize: global::OfficeIMO.OfficeLength.Points(10D),
-                isComboBox: true));
+                isComboBox: true, style: CreateNativeControlFieldStyle(formField)));
         }
 
         private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0, bool includeNestedTables = true) {

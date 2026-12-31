@@ -101,8 +101,11 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
         return Math.Abs(x - X) < 0.001D && Math.Abs(y - Y) < 0.001D && Math.Abs(width - Width) < 0.02D ? this : WithFrame(x, y, width, ClipX, ClipWidth);
     }
 
-    private PdfCanvasFlowItem WithFrame(double x, double y, double width, double clipX, double clipWidth) =>
-        new(Blocks, x, y, width, Height, clipX, ClipY, clipWidth, ClipHeight) {
+    /// <summary>The same frame at another place.</summary>
+    internal PdfCanvasFlowItem MovedBy(double x, double y) => WithFrame(X + x, Y + y, Width, ClipX + x, ClipWidth, ClipY + y);
+
+    private PdfCanvasFlowItem WithFrame(double x, double y, double width, double clipX, double clipWidth, double? clipY = null) =>
+        new(Blocks, x, y, width, Height, clipX, clipY ?? ClipY, clipWidth, ClipHeight) {
             Fit = Fit, StoredBottomInset = StoredBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
             UnwrappedAnchor = UnwrappedAnchor, GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
         };

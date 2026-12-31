@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Coupon, bond, depreciation and number base functions, `QUOTIENT`, `COMBINA`, `WORKDAY.INTL` and `NETWORKDAYS.INTL` calculate over ranges of several cells, and `INDEX` with a list of rows or columns selects whole rows and columns, as in Excel. `SUM` over a list of positions in a calculated single row or column, such as `SUM(INDEX(SORT(A1:A9),{1;2}))`, keeps its stored value, because the result in Excel isn't confirmed.",
+  "pr": 5291
+}

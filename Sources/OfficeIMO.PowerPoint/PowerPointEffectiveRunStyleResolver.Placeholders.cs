@@ -18,14 +18,18 @@ namespace OfficeIMO.PowerPoint {
         internal static IEnumerable<(OfficeXmlNode Shape, PowerPointPartRef Owner)> EnumerateInheritedPlaceholders(OfficeXmlNode shape, PowerPointPartRef layout) {
             OfficeXmlNode placeholder = ShapePlaceholder(shape);
             if (placeholder.IsNone || layout.IsNone) yield break;
-            OfficeXmlNode layoutShape = FindPlaceholderShape(layout, placeholder, matchIndex: true);
-            if (layoutShape.Exists && layoutShape != shape) yield return (layoutShape, layout);
-
-            OfficeXmlNode masterPlaceholder = ShapePlaceholder(layoutShape);
             PowerPointPartRef master = layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
-            OfficeXmlNode masterShape = FindPlaceholderShape(master,
-                masterPlaceholder.Exists ? masterPlaceholder : placeholder, matchIndex: false);
+            (OfficeXmlNode layoutShape, OfficeXmlNode masterShape) = FindInheritedPlaceholders(PowerPointPlaceholderKey.Of(placeholder), layout.Root, master.Root);
+            if (layoutShape.Exists && layoutShape != shape) yield return (layoutShape, layout);
             if (masterShape.Exists && masterShape != shape) yield return (masterShape, master);
+        }
+
+        /// <summary>The layout and master shapes a slide's placeholder follows, each none when there is no single match.</summary>
+        internal static (OfficeXmlNode Layout, OfficeXmlNode Master) FindInheritedPlaceholders(PowerPointPlaceholderKey placeholder,
+            OfficeXmlNode layoutRoot, OfficeXmlNode masterRoot) {
+            OfficeXmlNode layoutShape = FindPlaceholderShape(layoutRoot, placeholder, matchIndex: true);
+            PowerPointPlaceholderKey layoutPlaceholder = PowerPointPlaceholderKey.Of(ShapePlaceholder(layoutShape));
+            return (layoutShape, FindPlaceholderShape(masterRoot, layoutPlaceholder.Exists ? layoutPlaceholder : placeholder, matchIndex: false));
         }
 
         private static void AddPlaceholderDefaults(List<OfficeXmlNode> sources, OfficeXmlNode shape, int level) {
@@ -44,16 +48,15 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static OfficeXmlNode FindPlaceholderShape(PowerPointPartRef owner, OfficeXmlNode source, bool matchIndex) {
+        private static OfficeXmlNode FindPlaceholderShape(OfficeXmlNode root, PowerPointPlaceholderKey source, bool matchIndex) {
             OfficeXmlNode selected = default;
-            OfficeXmlNode tree = owner.Root.Child(Presentation, "cSld").Child(Presentation, "spTree");
-            uint index = source.UInt32Attribute("idx") ?? 0U;
-            string type = NormalizePlaceholderType(source);
+            OfficeXmlNode tree = root.Child(Presentation, "cSld").Child(Presentation, "spTree");
+            string type = NormalizePlaceholderType(source.Type);
             foreach (OfficeXmlNode shape in tree.Children(Presentation, "sp")) {
-                OfficeXmlNode candidate = ShapePlaceholder(shape);
-                if (candidate.IsNone || (matchIndex
-                    ? (candidate.UInt32Attribute("idx") ?? 0U) != index
-                    : NormalizePlaceholderType(candidate) != type)) continue;
+                PowerPointPlaceholderKey candidate = PowerPointPlaceholderKey.Of(ShapePlaceholder(shape));
+                if (!candidate.Exists || (matchIndex
+                    ? candidate.Index != source.Index
+                    : NormalizePlaceholderType(candidate.Type) != type)) continue;
                 // Ambiguous source declarations cannot establish an effective inherited value.
                 if (selected.Exists) return default;
                 selected = shape;
@@ -62,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
             return selected;
         }
 
-        private static string NormalizePlaceholderType(OfficeXmlNode value) => value.Attribute("type") switch {
+        private static string NormalizePlaceholderType(string? value) => value switch {
             "ctrTitle" => "title",
             // Content placeholders, typed or not, follow the master's body placeholder.
             null or "obj" or "subTitle" => "body",

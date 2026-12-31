@@ -15,6 +15,11 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData("All information is free", "This list has more informa-", "tion for the reader", "This list has more information for the reader")]
     [InlineData("One well-known place", "It became a well-", "known place for all", "It became a well-known place for all")]
     [InlineData("The pre- and postwar years", "These houses are pre-", "and postwar buildings", "These houses are pre- and postwar buildings")]
+    [InlineData("Office hours", "These houses are pre-", "and postwar buildings", "These houses are pre- and postwar buildings")]
+    [InlineData("Every information, relation and situation", "The art of a state-of-the-", "art kitchen", "The art of a state-of-the-art kitchen")]
+    [InlineData("The Saxon kings", "They spoke Anglo-", "Saxon at that time", "They spoke Anglo-Saxon at that time")]
+    [InlineData("The MilTax service", "Members can use Mil-", "Tax for free", "Members can use MilTax for free")]
+    [InlineData("Office hours", "The rules follow COVID-", "19 advice", "The rules follow COVID-19 advice")]
     [InlineData("Office hours", "Look at officeimo.com/pdf-", "reader for the rest", "Look at officeimo.com/pdf- reader for the rest")]
     public void HyphenAtTheEndOfALineIsReadAsTheDocumentWritesTheWord(string elsewhere, string line, string next, string expected) {
         PdfDocumentReadResult result = ReadPlain(Text(72, 700, 14, elsewhere) + Text(72, 640, 14, line, next));
@@ -23,6 +28,17 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains(expected, result.ToHtml());
         using OfficeIMO.Word.WordDocument word = result.ConvertToWordWithEvidence().Value;
         Assert.Contains(expected, ReadWordBody(word));
+    }
+
+    [Fact]
+    public void PieceOfAWordAtTheEndOfAPageIsNoWord() {
+        string page = string.Concat(new[] { "informa-|tion", "allow-|ance", "depend-|ent" }.Select((word, index) =>
+                Text(72, 700 - index * 60, 14, "The " + word.Replace("-|", string.Empty) + " is here", "and more " + word.Split('|')[0], word.Split('|')[1] + " follows"))) +
+            Text(72, 480, 14, "You show an incor-", "rect number in the form") + Text(72, 400, 14, "Another line ends in incor-");
+
+        using OfficeIMO.Word.WordDocument word = ReadPlain(page, Text(72, 700, 14, "rect is how this page goes on")).ConvertToWordWithEvidence().Value;
+
+        Assert.Contains("You show an incorrect number", ReadWordBody(word));
     }
 
     [Theory]

@@ -13,7 +13,6 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **SmartArt appearance**: Draw Word SmartArt from the drawing Office stores in the file, through the reader that PowerPoint and Excel share. Word output approximates styles, effects and connectors today.
 - **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.
@@ -35,7 +34,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## PDF to Office and HTML
 
-- **PDF to Word, ODT and RTF**: Recover page regions, multi-column sections, rotated and flipped images, supported drawings, annotations, page-break hints, and headers and footers that the PDF doesn't mark. Keep the text editable; exact source pagination isn't the goal.
+- **PDF to Word, ODT and RTF**: Keep pages with dense columns, tables with their own small print, and covers with pictures behind each other on one Word page, and warning signs beside their text. Keep values that stand below each other in a table cell on lines of their own. Recover charts with many labels as one picture, sheared images, supported drawings, annotations and page-break hints. Carry text columns and joined line-end words over to RTF, and columns, rotated images and the headers of all sections to ODT. Keep the text editable; exact source pagination isn't the goal.
 - **PDF to Excel and ODS**: Recover merged cells that no line shows, text alignment and the height of rows. Find table boundaries in more grids, including one- or two-row boxes and tables from Numbers. Never invent formulas.
 - **PDF to PowerPoint and ODP**: Recover clipped placement, mixed text rotation, multi-column order, richer shapes, transparency, stacking order, annotations and embedded files. Keep reporting what was rebuilt, kept as an image, approximated or left out.
 - **PDF to HTML review pages**: Handle clipping, rotation, stacking, transparency, vector paths, layers, annotations and form appearance in the positioned view, and compare it visually with the page. Keep the semantic view separate.

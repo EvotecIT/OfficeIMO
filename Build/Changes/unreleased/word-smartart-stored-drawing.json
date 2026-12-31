@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5284,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html", "OfficeIMO.Word"],
+  "description": "SmartArt in Word documents looks as in Word in PDF files, page images and HTML, also in headers, footers and table cells: it is drawn from the drawing that Office stores in the file, with its gradients, pictures, background and selectable text. HTML left diagrams out before, and now also draws custom geometry, adjusted presets, gradients and picture fills in shape groups."
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5273,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Word.Markdown"
+  ],
+  "description": "Charts and SmartArt inside groups, drawing canvases and text boxes of Word documents are read, and so is the text of locked canvases."
+}

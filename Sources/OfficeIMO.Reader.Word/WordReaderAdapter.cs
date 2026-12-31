@@ -129,7 +129,7 @@ internal static class WordReaderAdapter {
             }
             pageSnapshots = document.CreateVisualSnapshots(layoutOptions, cancellationToken);
         }
-        IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
+        IReadOnlyList<string>? legacyWarnings = Combine(Combine(sourceWarnings, BuildSourceWarnings(document)), BuildPropertyWarnings(document));
         var chunks = new List<ReaderChunk>(snapshot.Sections.Sum(static section => section.Elements.Count));
         var places = new WordPicturePlaces();
         ReaderImageAssets? images = lean ? null : WordImageAssets.Collect(
@@ -567,6 +567,10 @@ internal static class WordReaderAdapter {
             .Concat(document.LegacyDocUnsupportedFeatures.Select(static feature => $"Legacy DOC unsupported feature: {feature.Code} ({feature.Kind}) - {feature.Description}")));
         return warnings.Length == 0 ? null : warnings;
     }
+
+    private static IReadOnlyList<string>? BuildPropertyWarnings(WordDocument document) => document.HasDamagedCoreProperties
+        ? new[] { "The core properties of the document are missing or damaged. Only the values that can still be read are reported." }
+        : null;
 
     private static string[] BoundSourceWarnings(IEnumerable<string> source) {
         string[] warnings = source.Take(17).ToArray();

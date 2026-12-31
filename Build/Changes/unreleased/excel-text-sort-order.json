@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`SORT` and `SORTBY` order text with digits, signs, hyphens and apostrophes as Excel does, in the language of the current culture. Polish and other accented Latin letters are ordered for Polish. The order was checked against Excel with the Polish regional format only.",
+  "pr": 5291
+}

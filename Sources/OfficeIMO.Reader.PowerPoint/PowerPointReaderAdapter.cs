@@ -126,7 +126,7 @@ internal static class PowerPointReaderAdapter {
     }
 
 internal static OfficeDocumentReadResult Project(PowerPointDocument presentation, string sourceName, ReaderOptions readerOptions, ReaderPowerPointOptions options, CancellationToken cancellationToken) {
-        IReadOnlyList<string>? legacyWarnings = BuildLegacyWarnings(presentation);
+        IReadOnlyList<string>? sourceWarnings = Combine(BuildLegacyWarnings(presentation), BuildPropertyWarnings(presentation));
         ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : PowerPointReaderImageAssets.Collect(
             presentation, sourceName, readerOptions, options, cancellationToken);
         var chunks = presentation.ExtractMarkdownChunks(
@@ -140,7 +140,7 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
                 new PowerPointExtractChunkingOptions { MaxChars = readerOptions.MaxChars },
                 sourceName,
                 cancellationToken)
-            .Select((chunk, index) => ToReaderChunk(chunk, index, sourceName, index == 0 ? legacyWarnings : null))
+            .Select((chunk, index) => ToReaderChunk(chunk, index, sourceName, index == 0 ? sourceWarnings : null))
             .ToArray();
 
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateResultToEnrich(
@@ -148,6 +148,12 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
             ReaderInputKind.PowerPoint,
             capabilities: new[] { OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId },
             assets: images?.Results);
+        if (chunks.Length == 0 && sourceWarnings is { Count: > 0 }) {
+            var warningLocation = new ReaderLocation { Path = sourceName };
+            result.Diagnostics = result.Diagnostics
+                .Concat(sourceWarnings.Distinct(StringComparer.Ordinal).Select(warning => DocumentReaderEngine.BuildWarningDiagnostic(warning, warningLocation)))
+                .ToArray();
+        }
         result = PowerPointRichMapping.Apply(presentation, readerOptions, options, result, cancellationToken);
         result = PowerPointInspectionProjection.Apply(presentation, readerOptions, result, cancellationToken);
         return images?.Report(result) ?? result;
@@ -175,6 +181,10 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
         if (second == null || second.Count == 0) return first;
         return first.Concat(second).ToArray();
     }
+
+    private static IReadOnlyList<string>? BuildPropertyWarnings(PowerPointDocument presentation) => presentation.HasDamagedCoreProperties
+        ? new[] { "The core properties of the presentation are missing or damaged. Only the values that can still be read are reported." }
+        : null;
 
     private static IReadOnlyList<string>? BuildLegacyWarnings(PowerPointDocument presentation) {
         if (presentation.SourceFormat is not PowerPointFileFormat.Ppt and not PowerPointFileFormat.Pot and not PowerPointFileFormat.Pps) return null;
