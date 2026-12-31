@@ -1,7 +1,9 @@
 using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Html;
 using OfficeIMO.Excel.Pdf;
+using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 
@@ -121,15 +123,58 @@ public partial class Excel {
         Assert.DoesNotContain(report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Omission);
     }
 
-    [Fact]
-    public void SaveAsPdf_ReportsUnexportedNativeChartsAsOmitted() {
-        using var document = CreateOmissionProbeWorkbook(sheet => sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
-            new ExcelChartOptions { Row = 3, Column = 3, Title = "Funnel" }));
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SaveAsPdf_DrawsAnOffice2016ChartWithoutItsStandIn(bool storesStandIn, bool aroundAnchor) {
+        const string words = "Needs a newer version";
+        byte[] package;
+        using (ExcelDocument source = CreateOmissionProbeWorkbook(sheet => sheet.AddChart(OfficeChartType.Funnel,
+            new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
+            new ExcelChartOptions { Row = 3, Column = 3, Title = "Funnel" }))) package = source.ToBytes();
+        if (storesStandIn) package = AddStandIn(package, words, aroundAnchor);
 
-        OfficeConversionReport report = ConvertOmissionProbe(document);
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
+        byte[] pdf = document.ToPdf(null, out OfficeConversionReport report).ToBytes();
+        string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
 
-        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "worksheet-drawing-object");
-        Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
+        Assert.DoesNotContain(report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Contains("West", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(words, text, StringComparison.Ordinal);
+        Assert.DoesNotContain(words, System.Text.Encoding.UTF8.GetString(document.Sheets[0].ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes), StringComparison.Ordinal);
+    }
+
+    // Excel stores a shape for older versions beside each Office 2016 chart.
+    private static byte[] AddStandIn(byte[] package, string words, bool aroundAnchor) {
+        using var stream = new MemoryStream();
+        stream.Write(package, 0, package.Length);
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = Assert.Single(archive.Entries, item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+            XDocument drawing;
+            using (Stream input = entry.Open()) drawing = XDocument.Load(input);
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006", xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing",
+                a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            XElement frame = Assert.Single(drawing.Descendants(xdr + "graphicFrame"));
+            var shape = new XElement(xdr + "sp",
+                new XElement(xdr + "nvSpPr", new XElement(xdr + "cNvPr", new XAttribute("id", 0), new XAttribute("name", "")), new XElement(xdr + "cNvSpPr")),
+                new XElement(xdr + "spPr", new XElement(a + "xfrm", new XElement(a + "off", new XAttribute("x", 1219200), new XAttribute("y", 381000)),
+                        new XElement(a + "ext", new XAttribute("cx", 4572000), new XAttribute("cy", 2743200))),
+                    new XElement(a + "prstGeom", new XAttribute("prst", "rect"), new XElement(a + "avLst")),
+                    new XElement(a + "solidFill", new XElement(a + "prstClr", new XAttribute("val", "white")))),
+                new XElement(xdr + "txBody", new XElement(a + "bodyPr"), new XElement(a + "p", new XElement(a + "r", new XElement(a + "t", words)))));
+            XElement original = aroundAnchor ? frame.Parent! : frame;
+            var other = new XElement(original);
+            if (aroundAnchor) other.Element(xdr + "graphicFrame")!.ReplaceWith(shape);
+            original.ReplaceWith(new XElement(mc + "AlternateContent", new XAttribute(XNamespace.Xmlns + "mc", mc),
+                new XElement(mc + "Choice", new XAttribute(XNamespace.Xmlns + "cx2", "http://schemas.microsoft.com/office/drawing/2015/10/21/chartex"),
+                    new XAttribute("Requires", "cx2"), new XElement(original)),
+                new XElement(mc + "Fallback", aroundAnchor ? other : shape)));
+            entry.Delete();
+            using Stream output = archive.CreateEntry("xl/drawings/drawing1.xml").Open();
+            drawing.Save(output);
+        }
+        return stream.ToArray();
     }
 
     private static ExcelDocument CreateOmissionProbeWorkbook(Action<ExcelSheet> build) {

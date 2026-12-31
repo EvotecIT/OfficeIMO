@@ -98,7 +98,7 @@ public partial class ExcelSheet {
         ExcelPartRef worksheet = ExcelPartRef.Worksheet(this), drawings = worksheet.Drawings;
         ExcelPartRef workbook = worksheet.ParentParts().FirstOrDefault(static parent => parent.Kind == ExcelPartKind.Workbook);
         var texts = new List<(ExcelWorksheetDrawingObjectInfo Shape, string Text, ExcelRichTextRun Format)>();
-        foreach (ExcelWorksheetDrawingObjectInfo shape in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
+        foreach (ExcelWorksheetDrawingObjectInfo shape in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, drawsCharts: false)) {
             string text;
             var format = new ExcelRichTextRun(string.Empty);
             if (shape.Source.LocalName == "grpSp") {

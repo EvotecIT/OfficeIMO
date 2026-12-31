@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Images and PDF show the waterfall, funnel, histogram, Pareto, box, treemap and sunburst charts of workbooks saved by Excel, which the box that Excel stores for older versions used to cover. These charts are no longer reported as left out of the PDF."
+}
