@@ -664,7 +664,7 @@ public sealed partial class OfficeIccColorProfile {
             }
         }
 
-        private const int InverseParts = 256;
+        private const int InverseParts = 4096;
         private int[]? _inverseStarts;
 
         /// <summary>Finds, for each equal part of the output range, the last sample that is not above its start.</summary>

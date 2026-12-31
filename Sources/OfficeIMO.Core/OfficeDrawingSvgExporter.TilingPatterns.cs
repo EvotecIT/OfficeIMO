@@ -47,6 +47,8 @@ internal static partial class OfficeDrawingSvgExporter {
         /// <summary>The ids of the repeated images that are already stored.</summary>
         internal Dictionary<(byte[] Bytes, bool Interpolate), string> Images { get; } = new(new RepeatedImageComparer());
 
+        internal SvgPayloads Payloads { get; } = new();
+
         private long _maximum;
         private long _count;
 

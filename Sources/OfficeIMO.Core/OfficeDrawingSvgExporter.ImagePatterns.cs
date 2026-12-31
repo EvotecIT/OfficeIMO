@@ -10,17 +10,19 @@ internal static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec,
         string idPrefix,
         ref int elementId,
+        SvgPayloads payloads,
         System.Threading.CancellationToken cancellationToken) {
-        if (!OfficeSvgImageRenderer.TryCreateDataUri(
+        if (!OfficeSvgImageRenderer.TryGetEmbeddedImage(
                 imagePattern.ContentType,
                 imagePattern.EncodedBytes,
                 null,
                 imageCodec,
-                sb.MaxCapacity - sb.Length,
                 cancellationToken,
-                out string dataUri)) {
+                out string contentType,
+                out byte[] embedded)) {
             return;
         }
+        string dataUri = payloads.CreateDataUri(sb, contentType, embedded, cancellationToken);
 
         OfficeImagePatternLayout layout = imagePattern.Layout;
         OfficeImagePlacement area = layout.Area;

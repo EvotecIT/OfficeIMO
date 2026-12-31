@@ -30,8 +30,9 @@ internal static partial class OfficeDrawingSvgExporter {
         cancellationToken.ThrowIfCancellationRequested();
         builder.Append("<image x=\"0\" y=\"0\" width=\"").Append(Format(drawing.Width))
             .Append("\" height=\"").Append(Format(drawing.Height))
-            .Append("\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,");
-        long remainingCharacters = builder.MaxCapacity - (long)builder.Length - 3L;
+            .Append("\" preserveAspectRatio=\"none\" href=\"");
+        SvgPayloads payloads = tilingExpansionBudget.Payloads;
+        long remainingCharacters = payloads.GetRemainingCharacters(builder) - "data:image/png;base64,".Length - 3L;
         if (remainingCharacters < 4L)
             throw new ArgumentOutOfRangeException(nameof(builder), "The encoded SVG exceeds its configured character ceiling.");
         byte[] png;
@@ -42,9 +43,7 @@ internal static partial class OfficeDrawingSvgExporter {
             // The public export limit describes the enclosing SVG, not this derived PNG allowance.
             throw new ArgumentOutOfRangeException(nameof(builder), "The encoded SVG exceeds its configured character ceiling.");
         }
-        EnsureBase64PayloadFits(builder, png.LongLength);
-        OfficeSvgImageRenderer.AppendBase64(builder, png, cancellationToken);
-        builder.Append("\"/>");
+        builder.Append(payloads.CreateDataUri(builder, "image/png", png, cancellationToken)).Append("\"/>");
     }
 
     // sqrt(||A||1 * ||A||infinity) bounds the placement density without overflowing squared coefficients.
