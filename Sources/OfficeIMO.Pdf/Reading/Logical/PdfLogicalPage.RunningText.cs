@@ -25,19 +25,38 @@ public sealed partial class PdfLogicalPage {
         PdfPageBox? box = Geometry.EffectiveBox;
         double bottom = box?.Bottom ?? 0D;
         double height = box?.Height ?? Height;
+        double left = box?.Left ?? 0D;
+        double width = box?.Width ?? Width;
         int artifactSpans = 0;
-        PdfTextSpan[] level = OmittedArtifactTextSpans.Where(static span => Math.Abs(span.RotationDegrees) <= 0.5D).ToArray();
-        foreach (TextLayoutEngine.TextLine line in TextLayoutEngine.BuildLines(level)) {
+        // Printer's notes outside the crop box are not part of the page.
+        PdfTextSpan[] level = OmittedArtifactTextSpans.Select(static span => span.WithPageFontSize()).Where(span => Math.Abs(span.RotationDegrees) <= 0.5D &&
+            span.Y >= bottom && span.Y <= bottom + height && span.X + Math.Max(span.FontSize, span.Advance) >= left && span.X <= left + width).ToArray();
+        foreach (TextLayoutEngine.TextLine line in TextLayoutEngine.BuildLines(level).SelectMany(SplitAtWideGaps)) {
             string text = line.Text.Trim();
             if (text.Length == 0) continue;
-            bool isHeader = line.Y > bodyTop && line.Y >= bottom + height * (1D - RunningTextPageShare);
-            if (!isHeader && !(line.Y < bodyBottom && line.Y <= bottom + height * RunningTextPageShare)) continue;
+            // Some producers mark only a part of the first or last line as an artifact; a lone bullet there belongs to the body.
+            double sameLine = text.Count(char.IsLetter) >= 3 ? 1D : 0D;
+            bool isHeader = line.Y > bodyTop - sameLine && line.Y >= bottom + height * (1D - RunningTextPageShare);
+            if (!isHeader && !(line.Y < bodyBottom + sameLine && line.Y <= bottom + height * RunningTextPageShare)) continue;
             (isHeader ? header : footer).Add(new PdfLogicalTextBlock(PageNumber,
                 isHeader ? PdfLogicalElementKind.Header : PdfLogicalElementKind.Footer,
                 text, line.XStart, line.XEnd, line.Y, line.Spans.Max(static span => span.FontSize), line.Spans));
             artifactSpans += line.Spans.Count;
         }
         return new PdfLogicalRunningText(header, footer, artifactSpans);
+    }
+
+    /// <summary>The text at the left, in the middle and at the right of a header row are pieces of their own.</summary>
+    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line) {
+        PdfTextSpan[] spans = line.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).OrderBy(static span => span.X).ToArray();
+        var pieces = new List<List<PdfTextSpan>>();
+        double end = double.NegativeInfinity;
+        foreach (PdfTextSpan span in spans) {
+            if (pieces.Count == 0 || span.X - end > span.FontSize * 4D) pieces.Add(new List<PdfTextSpan>());
+            pieces[pieces.Count - 1].Add(span);
+            end = Math.Max(end, span.X + Math.Max(0D, span.Advance));
+        }
+        return pieces.Count < 2 ? new[] { line } : pieces.SelectMany(static piece => TextLayoutEngine.BuildLines(piece));
     }
 }
 

@@ -51,6 +51,21 @@ public sealed partial class ExcelChart {
         return words;
     }
 
+    /// <summary>
+    /// Everything a chart says, by what it is, for a chart sheet, which has no cells that show it. Returns null when the chart
+    /// has no series and so only stands in for a chart that could not be read.
+    /// </summary>
+    internal IReadOnlyList<(string Label, string Text)>? GetChartSheetWords() {
+        OfficeXmlNode root = ChartPart.Root;
+        if (!ExcelDrawingMarkup.Descendants(root).Any(static node => node.Is(C, "ser"))) return null;
+        OfficeOpenXmlChartWords words = OfficeOpenXmlChartWords.Read(root);
+        var other = GetAxisAndTrendlineWords().Concat(GetUndrawnWords()).Where(word => !words.AxisTitles.Contains(word)).Distinct(StringComparer.Ordinal);
+        return new (string Label, string Text)[] {
+            ("Chart", words.Title ?? string.Empty), ("Axis titles", string.Join("; ", words.AxisTitles)), ("Series", string.Join("; ", words.Series)),
+            ("Categories", string.Join("; ", words.Categories)), ("Chart text", string.Join("; ", other))
+        }.Where(static line => !string.IsNullOrWhiteSpace(line.Text)).ToArray();
+    }
+
     private static void Add(List<string> words, string? text) {
         if (!string.IsNullOrWhiteSpace(text)) words.Add(text!);
     }

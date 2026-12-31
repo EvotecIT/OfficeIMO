@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 5273,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Reader.PowerPoint"
+  ],
+  "description": "Slide text now carries the bullets and numbers that a paragraph takes from its shape, the slide layout or the slide master, in the reader and in `PowerPointSlideReader`. Before, only markers set on the paragraph itself were read, so most lists in real presentations came out as plain paragraphs.",
+  "breaking": [
+    "reader/reader-powerpoint-inherited-lists"
+  ]
+}

@@ -28,6 +28,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>The names of all sheets, worksheets and chart sheets alike, in the order of their tabs.</summary>
+        internal IReadOnlyList<string> GetTabNames() => ReadSheetElements().Select(static sheet => sheet.Attribute("name") ?? string.Empty).ToArray();
+
         /// <summary>
         /// Moves a newly built worksheet chart onto a new chart sheet appended to the workbook: the chart part is related
         /// from the chart sheet's drawing and its worksheet anchor is removed.

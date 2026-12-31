@@ -343,6 +343,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ? boxWidth
                 : Math.Max(0D, boxWidth - style.HorizontalInsets);
             height = ratioWidth / style.AspectRatio.Value;
+            // The automatic minimum height keeps the content inside a box that does not clip or scroll it.
+            if (!minHeight.HasValue && style.OverflowY == "visible")
+                height = Math.Max(height, contentHeight + (style.BorderBox ? style.VerticalInsets : 0D));
         } else {
             height = contentHeight;
         }

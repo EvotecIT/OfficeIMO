@@ -100,14 +100,14 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// SORTBY with one or more single-row or single-column keys. Keys use SORT's order: numbers, then
-        /// text whose place doesn't depend on the language, then logical values, with blanks last in either direction; ties keep source order.
+        /// text, then logical values, with blanks last in either direction; ties keep source order.
         /// </summary>
         private bool TryEvaluateSortBy(IReadOnlyList<string> args, FormulaArrayValue input, int depth, out FormulaArrayValue array) {
             array = null!;
             if (args.Count < 2) return false;
             if (_formulaEvaluationDepthFrames?.Count > 0
                 && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache) return false;
-            var keys = new List<(FormulaArrayValue Values, ArraySortKeyKind[] Kinds, int Order)>();
+            var keys = new List<(ArraySortKey[] Values, int Order)>();
             bool? byColumns = null;
             // The input and every key share one cell budget, so many large keys can't multiply the memory a call holds.
             long cells = input.Length;
@@ -125,11 +125,11 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
                 byColumns = keyByColumns;
-                var kinds = new ArraySortKeyKind[length];
+                var values = new ArraySortKey[length];
                 for (int i = 0; i < length; i++) {
-                    if (!TryGetArraySortKeyKind(key.Values[i], out kinds[i])) return false;
+                    if (!TryGetArraySortKey(key.Values[i], out values[i])) return false;
                 }
-                keys.Add((key, kinds, (int)order));
+                keys.Add((values, (int)order));
             }
             // A key read through a stale cached value would decide the order, so leave the call to Excel.
             if (_formulaEvaluationDepthFrames?.Count > 0
@@ -138,7 +138,7 @@ namespace OfficeIMO.Excel {
             int[] selected = Enumerable.Range(0, vectors).ToArray();
             System.Array.Sort(selected, (left, right) => {
                 foreach (var key in keys) {
-                    int comparison = CompareSortKeys(key.Values.Values[left], key.Kinds[left], key.Values.Values[right], key.Kinds[right], key.Order);
+                    int comparison = CompareSortKeys(key.Values[left], key.Values[right], key.Order, out _);
                     if (comparison != 0) return comparison;
                 }
                 return left.CompareTo(right);
@@ -146,32 +146,21 @@ namespace OfficeIMO.Excel {
             for (int i = 1; i < vectors; i++) {
                 int left = selected[i - 1], right = selected[i];
                 foreach (var key in keys) {
-                    FormulaArgumentValue leftKey = key.Values.Values[left], rightKey = key.Values.Values[right];
-                    if (key.Kinds[left] == ArraySortKeyKind.Text && key.Kinds[right] == ArraySortKeyKind.Text) {
-                        int comparison = CompareSortText(leftKey.Text!, rightKey.Text!, out bool settled);
-                        if (!settled) return false;
-                        if (comparison != 0) break;
-                    } else if (CompareSortKeys(leftKey, key.Kinds[left], rightKey, key.Kinds[right], key.Order) != 0) {
-                        break;
-                    }
+                    int comparison = CompareSortKeys(key.Values[left], key.Values[right], key.Order, out bool settled);
+                    if (!settled) return false;
+                    if (comparison != 0) break;
                 }
             }
             array = SelectArrayVectors(input, selected, byColumns == true);
             return true;
         }
 
-        private static int CompareSortKeys(FormulaArgumentValue leftValue, ArraySortKeyKind leftKind,
-            FormulaArgumentValue rightValue, ArraySortKeyKind rightKind, int order) {
-            if (leftKind == ArraySortKeyKind.Blank || rightKind == ArraySortKeyKind.Blank)
-                return leftKind == rightKind ? 0 : leftKind == ArraySortKeyKind.Blank ? 1 : -1;
-            int comparison = ((int)leftKind).CompareTo((int)rightKind);
-            if (comparison == 0) {
-                comparison = leftKind switch {
-                    ArraySortKeyKind.Text => CompareSortText(leftValue.Text!, rightValue.Text!, out _),
-                    ArraySortKeyKind.Error => GroupErrorNumber(leftValue.ErrorCode).CompareTo(GroupErrorNumber(rightValue.ErrorCode)),
-                    _ => leftValue.Number!.Value.CompareTo(rightValue.Number!.Value)
-                };
-            }
+        private static int CompareSortKeys(in ArraySortKey left, in ArraySortKey right, int order, out bool settled) {
+            settled = true;
+            if (left.Kind == ArraySortKeyKind.Blank || right.Kind == ArraySortKeyKind.Blank)
+                return left.Kind == right.Kind ? 0 : left.Kind == ArraySortKeyKind.Blank ? 1 : -1;
+            int comparison = left.Kind.CompareTo(right.Kind);
+            if (comparison == 0) comparison = left.Text != null ? left.Text.CompareTo(right.Text!, out settled) : left.Number.CompareTo(right.Number);
             return Math.Sign(comparison) * order;
         }
 

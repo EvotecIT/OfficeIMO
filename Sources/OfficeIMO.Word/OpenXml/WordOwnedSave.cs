@@ -34,7 +34,11 @@ internal static class WordOwnedSave {
     internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) =>
         RelatedParts(model, model.MainPartName, types);
 
-    internal static IEnumerable<string> RelatedParts(WordPackageModel model, string? sourcePart, string[] types) {
+    internal static IEnumerable<string> RelatedParts(WordPackageModel model, string? sourcePart, string[] types) =>
+        RelatedPartNames(model, sourcePart, types).Where(target => model.Package.PartExists(target));
+
+    /// <summary>The names of the related parts, also of those the package lacks.</summary>
+    internal static IEnumerable<string> RelatedPartNames(WordPackageModel model, string? sourcePart, string[] types) {
         // Asking the package for a relationships part it lacks would add an empty one.
         if (!model.Package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(sourcePart))) yield break;
         OfficeXmlTree relationships = model.Package.GetRelationships(sourcePart);
@@ -45,7 +49,7 @@ internal static class WordOwnedSave {
             if (string.Equals(relationships.GetAttribute(child, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.Ordinal)) continue;
             string? id = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Id");
             string? target = id == null ? null : model.Package.GetRelationshipTarget(sourcePart, id);
-            if (target != null && model.Package.PartExists(target)) yield return target;
+            if (target != null) yield return target;
         }
     }
 

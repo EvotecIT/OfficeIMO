@@ -57,7 +57,8 @@ internal static partial class PdfWriter {
             double visibleTextHeight = textFrame.VisibleTextHeight;
 
             // Deferred row spans consume only the lines actually admitted and resume the rest.
-            if (!verticalOffsetOverride.HasValue)
+            // A last row of exact height cuts them instead.
+            if (!verticalOffsetOverride.HasValue || style.GrowLastSpannedRow && cell.RowSpan > 1 && visibleLineCount < requestedLineCount)
                 ReportFlowTableCellDiagnostics(style, cell, lines, rowIndex, sourceStartLine, requestedLineCount,
                     visibleLineCount, cellX, cellTop, cellWidth, cellHeight, rowLeading, innerW,
                     verticalOffset, includeObjects: !suppressCellObjects);
@@ -137,6 +138,7 @@ internal static partial class PdfWriter {
                         contentFrame.Left + cellPadLeft, innerW, visibleAlignments, visibleXOffsets, visibleWidths, cellFont);
                 else
                     WriteClippedRichParagraph(sb, paragraph, visibleLines, visibleHeights, currentOpts, firstBaseline, rowSize, rowLeading, currentPage!.Annotations, textClipX, inkClip.Top - inkClip.Height - textClipBleed, textClipWidth, inkClip.Height + (textClipBleed * 2D), contentFrame.Left + cellPadLeft, innerW, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, lineAlignments: visibleAlignments, lineXOffsets: visibleXOffsets, lineWidths: visibleWidths, baselineFont: cellFont, barClipFrame: inkClip, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                PaintInlineFrames();
             }
             if (cell.TextRotation == 0 && !suppressCellObjects && (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0) && sourceStartLine == 0) {
                 if (CanRenderTableCellCheckBoxInline(cell, lines, sourceStartLine, visibleLineCount)) {

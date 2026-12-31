@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -33,6 +34,50 @@ internal static class WordOwnedCoreProperties {
         var values = tree.Version == 0 ? OwnedCoreProperties.GetValue(tree, ReadOwnedCoreProperties) : ReadOwnedCoreProperties(tree);
         if (EditedProperties.TryGetValue(tree, out var edits) && edits.TryGetValue(property, out object? edited)) return edited;
         return values.TryGetValue(property, out object? value) ? value : null;
+    }
+
+    /// <summary>
+    /// Reads a property for display. A damaged part gives the values that can still be read, or null, so a document opens
+    /// whatever its properties hold. Updating fields and changing properties use the strict <see cref="Read"/>.
+    /// </summary>
+    internal static object? ReadShown(WordPackageModel model, WordCoreProperty property) {
+        try {
+            return Read(model, property);
+        } catch (Exception exception) when (IsDamagedPart(exception)) {
+            (int ns, string name) = Names[(int)property];
+            OfficeXmlNode element = FindReadableRoot(model).Child(ns, name);
+            if (element.IsNone) return null;
+            string text = element.InnerText ?? string.Empty;
+            if (!IsCoreDate(property)) return text;
+            return DateTime.TryParseExact(text.Trim(), CorePropertyTimestampFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date) ? date : null;
+        }
+    }
+
+    /// <summary>Whether the core properties part, or one of several, is missing although the package refers to it, or does not follow the format.</summary>
+    internal static bool IsDamaged(WordPackageModel model) {
+        try {
+            _ = Read(model, WordCoreProperty.Title);
+            return WordOwnedSave.RelatedPartNames(model, sourcePart: null, CoreRelationship).Any(target => !model.Package.PartExists(target));
+        } catch (Exception exception) when (IsDamagedPart(exception)) {
+            return true;
+        }
+    }
+
+    // A part over the character limit is not damaged, so the limit is reported as such.
+    private static bool IsDamagedPart(Exception exception) => exception is InvalidDataException
+        || exception is XmlException xml && !OfficeInvalidFile.IsXmlCharacterLimit(xml);
+
+    // The first part that is XML at all.
+    private static OfficeXmlNode FindReadableRoot(WordPackageModel model) {
+        foreach (string target in WordOwnedSave.RelatedParts(model, sourcePart: null, CoreRelationship)) {
+            try {
+                OfficeXmlTree tree = model.Package.GetXml(target);
+                return new OfficeXmlNode(tree, tree.Root);
+            } catch (Exception exception) when (IsDamagedPart(exception)) {
+                // The next part may be readable.
+            }
+        }
+        return default;
     }
 
     internal static void Write(WordPackageModel model, WordCoreProperty property, object? value) {

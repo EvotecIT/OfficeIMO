@@ -191,22 +191,41 @@ internal static partial class ResourceResolver {
         }
 
         DecodedDctSamples.Remove(jpegBytes);
-        var samples = new DctSamples(requestedColorTransform, pixels);
+        var samples = new DctSamples(requestedColorTransform, width, height, expectedColorCount, pixels);
         DecodedDctSamples.GetValue(jpegBytes, _ => samples);
         return true;
     }
 
-    // Checking whether a page can be drawn decodes the same images that drawing it needs a moment later. The samples stay
+    /// <summary>Whether <see cref="TryDecodeDctImage"/> succeeds. An image that was decoded before is not decoded again.</summary>
+    private static bool CanDecodeDctImage(PdfStream stream, int width, int height, int expectedColorCount,
+        Dictionary<int, PdfIndirectObject> objects, int maxDecodedStreamBytes) =>
+        expectedColorCount is >= 1 and <= 4 && (long)width * height * expectedColorCount <= maxDecodedStreamBytes &&
+        TryReadDctColorTransform(stream.Dictionary, objects, out int? colorTransform, out _) &&
+        TryGetDctPayload(stream, objects, maxDecodedStreamBytes, out byte[] jpegBytes) &&
+        DecodedDctSamples.TryGetValue(jpegBytes, out DctSamples? known) && known.ColorTransform == colorTransform &&
+        known.Width == width && known.Height == height && known.ColorCount == expectedColorCount ||
+        TryDecodeDctImage(stream, width, height, expectedColorCount, objects, maxDecodedStreamBytes, out _);
+
+    // Drawing a page decodes the same images that the check of its content asks about a moment later. The samples stay
     // available only while the garbage collector has no use for their memory, and callers must not change them.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], DctSamples> DecodedDctSamples = new();
 
     private sealed class DctSamples {
-        internal DctSamples(int? colorTransform, byte[] pixels) {
+        internal DctSamples(int? colorTransform, int width, int height, int colorCount, byte[] pixels) {
             ColorTransform = colorTransform;
+            Width = width;
+            Height = height;
+            ColorCount = colorCount;
             Pixels = new WeakReference<byte[]>(pixels);
         }
 
         internal int? ColorTransform { get; }
+
+        internal int Width { get; }
+
+        internal int Height { get; }
+
+        internal int ColorCount { get; }
 
         internal WeakReference<byte[]> Pixels { get; }
     }

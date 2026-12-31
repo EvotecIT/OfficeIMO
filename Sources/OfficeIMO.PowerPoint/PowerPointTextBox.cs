@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
             MarkEdited();
         }
 
-        private OfficeXmlNode PlaceholderElement =>
+        internal OfficeXmlNode PlaceholderElement =>
             ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "nvSpPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr").Child(OfficeXmlNamespaces.PresentationML, "ph");
 
         private void MarkEdited() => OwnerPartRef.MarkEdited();

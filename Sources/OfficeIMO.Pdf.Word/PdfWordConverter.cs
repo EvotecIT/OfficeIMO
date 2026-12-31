@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
@@ -49,9 +51,23 @@ namespace OfficeIMO.Pdf.Word {
                 ReportPageReconstructionBoundaries(page, options, runningStories[pageIndex]?.ArtifactSpanCount ?? 0);
                 List<ImportItem> pageImportItems = BuildImportItems(page, options, navigation, runningStories[pageIndex]);
                 pageImportItems.Sort(CompareImportItems);
+                MoveSideLabels(pageImportItems);
+                JoinContinuedParagraphs(pageImportItems, page.Analysis.LineBreakWords);
                 pageItems[pageIndex] = pageImportItems;
             }
             if (options.ImportParagraphs) PlaceFootnotes(source, pageItems, options);
+            var pageRegions = new List<ColumnRegion>?[source.Pages.Count];
+            if (options.PreservePageBreaks && options.PreserveSourcePageSize && options.ReadingOrder == PdfWordReadingOrder.Logical) {
+                for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) {
+                    options.CancellationToken.ThrowIfCancellationRequested();
+                    PdfCore.PdfLogicalPage page = source.Pages[pageIndex];
+                    if (!TryGetEditablePageSizeTwips(page, out _, out _)) continue;
+                    MoveItemsAcrossColumns(page, pageItems[pageIndex]);
+                    pageRegions[pageIndex] = FindColumnRegions(page, pageItems[pageIndex]);
+                    JoinParagraphsAcrossColumns(pageItems[pageIndex], pageRegions[pageIndex]!, page.Analysis.LineBreakWords);
+                }
+            }
+            for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) FindCenteredText(source.Pages[pageIndex], pageItems[pageIndex], pageRegions[pageIndex]);
             navigation = PlaceNavigationAnchors(source, pageItems, navigation);
 
             for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) {
@@ -77,6 +93,11 @@ namespace OfficeIMO.Pdf.Word {
                     sourcePageSizeApplied = ConfigureEditablePageSection(target.Sections[0], page, options);
                 }
                 double typographyScale = GetEditableTypographyScale(page, sourcePageSizeApplied);
+                bool singleSpaced = sourcePageSizeApplied && IsSingleSpaced(items);
+                List<ColumnRegion>? regions = sourcePageSizeApplied ? pageRegions[pageIndex] : null;
+                if (sourcePageSizeApplied) ApplyColumns(target.Sections[target.Sections.Count - 1], regions?[0]);
+                int nextRegion = 1;
+                var pageSections = new List<WordSection> { provisionalSection ?? target.Sections[0] };
 
                 bool pageEmitted = AddNavigationBookmarks(target, page, navigation);
 
@@ -90,7 +111,7 @@ namespace OfficeIMO.Pdf.Word {
                         provisionalPageBreak?.Remove();
                         provisionalSection?.Remove();
                     } else {
-                        runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
+                        runningStories.Write(pageSections, pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
                     }
                     emittedContent |= pageEmitted;
                     continue;
@@ -98,10 +119,25 @@ namespace OfficeIMO.Pdf.Word {
 
                 WordParagraph? formRowParagraph = null;
                 double formRowY = 0D;
-                bool previousWasTable = false;
+                bool previousWasTable = false, headingGoesOn = false;
                 for (int itemIndex = 0; itemIndex < items.Count; itemIndex++) {
                     options.CancellationToken.ThrowIfCancellationRequested();
                     ImportItem item = items[itemIndex];
+                    if (regions != null && nextRegion < regions.Count && ReferenceEquals(regions[nextRegion].First, item)) {
+                        WordSection columnSection = target.AddSection(WordSectionBreakType.Continuous);
+                        ApplyColumns(columnSection, regions[nextRegion++]);
+                        pageSections.Add(columnSection);
+                        formRowParagraph = null;
+                        previousWasTable = false;
+                        sourceLists.End();
+                    }
+                    bool startsColumn = regions?[nextRegion - 1].ColumnBreaks.Contains(item) == true;
+                    if (startsColumn && item.Lines.Count == 0 && item.Kind != ImportItemKind.ListItem) {
+                        WordParagraph start = target.AddParagraph();
+                        ApplyCompactSpacing(start);
+                        BreakColumnBefore(start);
+                        startsColumn = false;
+                    }
                     bool itemEmitted = true;
                     WordParagraph? emittedParagraph = null;
                     switch (item.Kind) {
@@ -115,15 +151,25 @@ namespace OfficeIMO.Pdf.Word {
                             emittedParagraph = AddTextBlock(target, item, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.ListItem:
-                            emittedParagraph = AddListItem(item.ListItem!, sourceLists, typographyScale);
+                            emittedParagraph = AddListItem(item, sourceLists, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.Table:
                             // Word joins adjacent tables into one grid; a small empty paragraph keeps them apart.
                             if (previousWasTable) AddTableSeparator(target);
-                            AddTable(target, item.TableExtraction!, options, typographyScale);
+                            AddTable(target, item, page.Analysis.LineBreakWords, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.Image:
-                            itemEmitted = AddImage(target, page, item.Image!, item.ImagePlacement, sourcePageSizeApplied, options, imageContext);
+                            itemEmitted = AddImage(target, page, item, sourcePageSizeApplied, options, navigation, imageContext);
+                            // A picture that Word can't show leaves its link as text.
+                            if (item.Link != null && !item.IsPictureLinked) {
+                                // The target's internal name is no text for a reader.
+                                if (item.Link.IsInternalDestinationLink && string.IsNullOrWhiteSpace(item.Link.Contents)) {
+                                    ReportUncoveredInternalLink(item.Link, options);
+                                } else {
+                                    AddStandaloneLink(target, item.Link, item.LinkText, options, navigation);
+                                    itemEmitted = true;
+                                }
+                            }
                             break;
                         case ImportItemKind.FormWidget:
                             PdfCore.PdfLogicalFormWidget widget = item.FormWidget!;
@@ -142,6 +188,18 @@ namespace OfficeIMO.Pdf.Word {
                             emittedParagraph = AddStandaloneLink(target, item.Link!, item.LinkText, options, navigation);
                             break;
                     }
+                    if (emittedParagraph != null) {
+                        if (item.IsCentered) emittedParagraph.Alignment = OfficeAlignment.Center;
+                        // The document's default lines are looser and would push the end of a full page onto a page of its own.
+                        if (singleSpaced) emittedParagraph.LineSpacing = OfficeLineSpacing.Multiple(1D);
+                        if (!options.PreserveCompactSourceSpacing && item.Lines.Count > 0) {
+                            ImportItem? next = itemIndex + 1 < items.Count ? items[itemIndex + 1] : null;
+                            // The lines of a title can be headings of their own; the space above a heading would pull them apart.
+                            if (headingGoesOn) emittedParagraph.SpacingBefore = OfficeLength.Zero;
+                            headingGoesOn = ApplySourceSpacingAfter(emittedParagraph, item, next) && item.Kind == ImportItemKind.Heading && next!.Kind == ImportItemKind.Heading;
+                        }
+                    }
+                    if (startsColumn && emittedParagraph != null) BreakColumnBefore(emittedParagraph);
                     if (item.Kind != ImportItemKind.FormWidget) formRowParagraph = null;
                     if (itemEmitted) previousWasTable = item.Kind == ImportItemKind.Table;
                     // Anything written between two list items ends the list; the next item starts a new one.
@@ -156,7 +214,7 @@ namespace OfficeIMO.Pdf.Word {
                     provisionalPageBreak?.Remove();
                     provisionalSection?.Remove();
                 } else {
-                    runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
+                    runningStories.Write(pageSections, pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
                 }
                 emittedContent |= pageEmitted;
             }
@@ -255,7 +313,8 @@ namespace OfficeIMO.Pdf.Word {
                 for (int i = 0; i < page.ListItems.Count; i++) {
                     if (!projectedLists.Contains(i)) continue;
                     PdfCore.PdfLogicalListItem listItem = page.ListItems[i];
-                    items.Add(ImportItem.ForListItem(listItem, listItem.Line.BaselineY, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.ListItem, i)));
+                    items.Add(ImportItem.ForListItem(listItem, listItem.Line.BaselineY, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.ListItem, i),
+                        SegmentListItem(page, listItem, options, navigation, consumedLinks)));
                 }
             }
 
@@ -266,7 +325,8 @@ namespace OfficeIMO.Pdf.Word {
                     // Dot-leader rows (tables of contents, price lists) are also projected as paragraphs, which
                     // become tabbed leader lines. A second, table copy of the same lines would duplicate them.
                     if (options.ImportParagraphs && IsLeaderTableProjectedAsText(page, table)) continue;
-                    items.Add(ImportItem.ForTable(table, table.Table.GetUserBounds(page).Top, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Table, i)));
+                    items.Add(ImportItem.ForTable(table, table.Table.GetUserBounds(page).Top, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Table, i),
+                        FindTableLinks(page, table.Table, options, navigation, consumedLinks)));
                 }
             }
 
@@ -278,6 +338,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
             }
 
+            Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation> imageLinks = FindImageLinks(page, options, navigation, consumedLinks);
             AddLinkItems(page, options, navigation, consumedLinks, items, readingOrder, ref sequence);
 
             if (options.ImportsImages) {
@@ -293,7 +354,8 @@ namespace OfficeIMO.Pdf.Word {
                     for (int placementIndex = 0; placementIndex < image.Placements.Count; placementIndex++) {
                         PdfCore.PdfImagePlacement placement = image.Placements[placementIndex];
                         if (ShouldQueueImage(page, image, placement, options)) {
-                            items.Add(ImportItem.ForImage(image, placement, placement.Y + placement.Height, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Image, i, placementIndex)));
+                            items.Add(ImportItem.ForImage(image, placement, placement.Y + placement.Height, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Image, i, placementIndex),
+                                imageLinks.TryGetValue(placement, out PdfCore.PdfLogicalLinkAnnotation? imageLink) ? imageLink : null));
                         }
                     }
                 }
@@ -343,6 +405,14 @@ namespace OfficeIMO.Pdf.Word {
                     });
             }
 
+            if (readingOrder.Count > 0) {
+                Dictionary<int, PdfCore.PdfLogicalReadingOrderItem> places = projection.ToDictionary(static item => item.OrderIndex);
+                foreach (ImportItem item in items) {
+                    if (item.Bounds == null && item.ReadingOrderIndex is int order && places[order] is { HasGeometry: true } place) {
+                        item.Bounds = new ItemBounds(place.Left, place.Top, place.Right, place.Bottom);
+                    }
+                }
+            }
             return items;
         }
 
@@ -402,64 +472,168 @@ namespace OfficeIMO.Pdf.Word {
                     continue;
                 }
 
-                string displayText = GetOverlappingText(page, link);
+                string displayText = GetCoveredText(page.TextBlocks, link);
+                // The target's internal name is no text for a reader.
+                if (displayText.Length == 0 && link.IsInternalDestinationLink && string.IsNullOrWhiteSpace(link.Contents)) {
+                    ReportUncoveredInternalLink(link, options);
+                    continue;
+                }
                 if (string.IsNullOrWhiteSpace(displayText)) {
                     displayText = GetLinkDisplayText(link, null);
                 }
 
+                if (displayText.Length > 0 && consumedLinks.Any(other => LinksSameText(other, link))) {
+                    consumedLinks.Add(link);
+                    continue;
+                }
                 consumedLinks.Add(link);
                 items.Add(ImportItem.ForLink(link, GetLinkSortY(link), sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Link, i), displayText));
             }
         }
 
+        /// <summary>Some producers draw two annotations with one target over the same words.</summary>
+        private static bool LinksSameText(PdfCore.PdfLogicalLinkAnnotation first, PdfCore.PdfLogicalLinkAnnotation second) =>
+            Math.Min(first.X2, second.X2) - Math.Max(first.X1, second.X1) >= (second.X2 - second.X1) * 0.8D &&
+            Math.Min(first.Y2, second.Y2) - Math.Max(first.Y1, second.Y1) >= (second.Y2 - second.Y1) * 0.8D &&
+            first.Uri == second.Uri && first.DestinationName == second.DestinationName && first.DestinationPageNumber == second.DestinationPageNumber;
+
         /// <summary>
-        /// Splits the text where importable links are drawn over it, so each hyperlink covers only its own words.
-        /// Returns null when no link covers any of the text; links that cover text are consumed.
+        /// Finds the links drawn over a picture without text. The smallest picture under the link takes it, or else the
+        /// largest one inside it, such as a line of a table of contents that was drawn as a picture.
         /// </summary>
-        private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? SegmentImportableLinks(
+        private static Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation> FindImageLinks(
+            PdfCore.PdfLogicalPage page,
+            PdfWordExportOptions options,
+            ImportNavigationMap navigation,
+            HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks) {
+            var result = new Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation>();
+            if (!options.EmbedsImages) return result;
+            PdfCore.PdfImagePlacement[]? pictures = null;
+            foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
+                if (consumedLinks.Contains(link) || !TryResolveWordLinkTarget(link, options, navigation, out _) ||
+                    GetCoveredText(page.TextBlocks, link).Length > 0) continue;
+                // The same for every link, so found once; many pages have no link that needs it.
+                pictures ??= page.Images
+                    .SelectMany(image => image.Placements.Where(placement => ShouldQueueImage(page, image, placement, options)))
+                    .OrderBy(static placement => placement.Width * placement.Height).ToArray();
+                PdfCore.PdfImagePlacement? picture =
+                    pictures.FirstOrDefault(placement => placement.X <= link.X1 + 6D && placement.Y <= link.Y1 + 6D && placement.X + placement.Width >= link.X2 - 6D && placement.Y + placement.Height >= link.Y2 - 6D) ??
+                    pictures.LastOrDefault(placement => placement.X >= link.X1 - 6D && placement.Y >= link.Y1 - 6D && placement.X + placement.Width <= link.X2 + 6D && placement.Y + placement.Height <= link.Y2 + 6D);
+                if (picture == null || result.ContainsKey(picture)) continue;
+                result.Add(picture, link);
+                consumedLinks.Add(link);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Joins the lines and splits the text where importable links are drawn over it, so each hyperlink covers only
+        /// its own words. Links that cover text are consumed.
+        /// </summary>
+        private static List<PdfCore.PdfLogicalInlineSegment> SegmentImportableLinks(
             PdfCore.PdfLogicalPage page,
             IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
-            HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks) {
-            if (!options.ImportUriLinks && !options.ImportInternalLinks) {
-                return null;
-            }
-
-            List<PdfCore.PdfLogicalLinkAnnotation>? candidates = null;
-            foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
-                // A link already used by an earlier paragraph still links the text it covers here; consumption only
-                // keeps it from being written again as a standalone link.
-                if (!lines.Any(line => OverlapsTextBlock(link, line)) ||
-                    !TryResolveWordLinkTarget(link, options, navigation, out _)) {
-                    continue;
+            HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks,
+            int firstLineStart = 0) {
+            var candidates = new List<PdfCore.PdfLogicalLinkAnnotation>();
+            if (options.ImportUriLinks || options.ImportInternalLinks) {
+                foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
+                    // A link already used by an earlier paragraph still links the text it covers here; consumption only
+                    // keeps it from being written again as a standalone link.
+                    if (lines.Any(line => OverlapsTextBlock(link, line)) && TryResolveWordLinkTarget(link, options, navigation, out _)) candidates.Add(link);
                 }
-
-                (candidates ??= new List<PdfCore.PdfLogicalLinkAnnotation>()).Add(link);
             }
-            if (candidates == null) return null;
 
-            List<PdfCore.PdfLogicalInlineSegment> segments = PdfCore.PdfLogicalInlineText.Segment(lines, candidates);
-            bool linked = false;
+            List<PdfCore.PdfLogicalInlineSegment> segments = PdfCore.PdfLogicalInlineText.Segment(lines, candidates, firstLineStart: firstLineStart);
             foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
-                if (segment.Link == null) continue;
-                consumedLinks.Add(segment.Link);
-                linked = true;
+                if (segment.Link != null) consumedLinks.Add(segment.Link);
+            }
+            return segments;
+        }
+
+        /// <summary>The text of a list item without its marker, with the links drawn over it.</summary>
+        private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> SegmentListItem(
+            PdfCore.PdfLogicalPage page,
+            PdfCore.PdfLogicalListItem item,
+            PdfWordExportOptions options,
+            ImportNavigationMap navigation,
+            HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks) {
+            if (!item.IsContentsEntry && PdfCore.PdfLogicalInlineText.SegmentAligned(item.Text, item.Lines, listMarker: item.Marker) != null) {
+                return SegmentImportableLinks(page, item.Lines, options, navigation, consumedLinks,
+                    PdfCore.PdfLogicalInlineText.FindListBodyStart(item.Text, item.Lines, item.Marker));
             }
 
-            return linked ? segments : null;
+            // The text of a contents entry leaves out its dots and page number, so its link covers all of it.
+            PdfCore.PdfLogicalLinkAnnotation? target = null;
+            foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
+                if (!item.Lines.Any(line => OverlapsTextBlock(link, line)) || !TryResolveWordLinkTarget(link, options, navigation, out _)) continue;
+                if (item.IsContentsEntry || string.Equals(GetCoveredText(item.Lines, link), item.Text, StringComparison.Ordinal)) {
+                    target ??= link;
+                    consumedLinks.Add(link);
+                }
+            }
+            return item.Runs.Count == 0
+                ? new[] { new PdfCore.PdfLogicalInlineSegment(item.Text, null, target) }
+                : item.Runs.Select(run => new PdfCore.PdfLogicalInlineSegment(run.Text, run, target)).ToArray();
+        }
+
+        /// <summary>Finds the links drawn over the words of a table, from the top left to the bottom right.</summary>
+        private static IReadOnlyList<TableLink> FindTableLinks(
+            PdfCore.PdfLogicalPage page,
+            PdfCore.PdfLogicalTable table,
+            PdfWordExportOptions options,
+            ImportNavigationMap navigation,
+            HashSet<PdfCore.PdfLogicalLinkAnnotation> consumedLinks) {
+            var result = new List<TableLink>();
+            if (page.Links.Count == 0 || !options.ImportUriLinks && !options.ImportInternalLinks) return result;
+            (double left, double bottom, double right, double top) = table.GetUserBounds(page);
+            foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links.OrderByDescending(static link => link.Y2).ThenBy(static link => link.X1)) {
+                double x = (link.X1 + link.X2) / 2D, y = (link.Y1 + link.Y2) / 2D;
+                if (x < left || x > right || y < bottom - 6D || y > top + 6D || consumedLinks.Contains(link) ||
+                    !TryResolveWordLinkTarget(link, options, navigation, out _)) continue;
+                string text = GetCoveredText(page.TextBlocks.Where(static block => block.IsTableContent), link);
+                if (text.Length == 0 || !table.Rows.Any(row => row.Any(cell => cell != null && cell.IndexOf(text, StringComparison.Ordinal) >= 0))) continue;
+                result.Add(new TableLink(link, text, FindLinkedCell(table, text, x, y)));
+                consumedLinks.Add(link);
+            }
+            return result;
+        }
+
+        /// <summary>The cell with the text that stands closest to the middle of the link.</summary>
+        private static (int Row, int Column)? FindLinkedCell(PdfCore.PdfLogicalTable table, string text, double x, double y) {
+            // The places of turned text are measured along its lines instead of across the page.
+            if (table.Layout == null || table.SourceLines.Count == 0 || Math.Abs(table.SourceLines[0].RotationDegrees) > 0.5D) return null;
+            (int Row, int Column)? best = null;
+            double bestDistance = double.MaxValue;
+            for (int row = 0; row < table.Rows.Count; row++) {
+                for (int column = 0; column < Math.Min(table.Columns.Count, table.Rows[row].Count); column++) {
+                    if (table.Rows[row][column]?.IndexOf(text, StringComparison.Ordinal) is not >= 0 || table.Layout.GetText(row, column) is not { } place) continue;
+                    double distance = Math.Max(0D, Math.Max(place.Left - x, x - place.Right)) +
+                        Math.Max(0D, Math.Max(place.LastLine - y, y - place.FirstLine - place.FontSize));
+                    if (distance >= bestDistance) continue;
+                    bestDistance = distance;
+                    best = (row, column);
+                }
+            }
+            return best;
         }
 
         private static bool OverlapsTextBlock(PdfCore.PdfLogicalLinkAnnotation link, PdfCore.PdfLogicalTextBlock textBlock) =>
             PdfCore.PdfLogicalInlineText.Overlaps(link, textBlock);
 
-        private static string GetOverlappingText(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalLinkAnnotation link) {
-            return string.Join(" ", page.TextBlocks
-                .Where(textBlock => OverlapsTextBlock(link, textBlock))
-                .OrderByDescending(textBlock => textBlock.BaselineY)
-                .ThenBy(textBlock => textBlock.XStart)
-                .Select(textBlock => textBlock.Text)
-                .Where(text => !string.IsNullOrWhiteSpace(text)));
+        /// <summary>The words drawn under the link annotation.</summary>
+        private static string GetCoveredText(IEnumerable<PdfCore.PdfLogicalTextBlock> blocks, PdfCore.PdfLogicalLinkAnnotation link) {
+            var lines = blocks.Where(block => OverlapsTextBlock(link, block))
+                .OrderByDescending(static block => block.BaselineY)
+                .ThenBy(static block => block.XStart)
+                .ToArray();
+            // In narrow lines the annotation also comes close to the line above or below.
+            var inside = lines.Where(line => line.BaselineY >= link.Y1 && line.BaselineY <= link.Y2).ToArray();
+            if (inside.Length > 0) lines = inside;
+            return string.Concat(PdfCore.PdfLogicalInlineText.Segment(lines, new[] { link })
+                .Where(static segment => segment.Link != null).Select(static segment => segment.Text)).Trim();
         }
 
         private static string GetLinkDisplayText(PdfCore.PdfLogicalLinkAnnotation link, string? preferredText) {
@@ -517,6 +691,20 @@ namespace OfficeIMO.Pdf.Word {
                 "pdf-internal-link-not-reconstructed",
                 "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                 "PDF internal link annotation could not be resolved to an imported Word bookmark.",
+                OfficeDiagnosticSeverity.Information,
+                OfficeConversionLossKind.Omission,
+                new Dictionary<string, string> {
+                    ["DestinationName"] = link.DestinationName ?? string.Empty,
+                    ["DestinationPageNumber"] = link.DestinationPageNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty
+                });
+        }
+
+        private static void ReportUncoveredInternalLink(PdfCore.PdfLogicalLinkAnnotation link, PdfWordExportOptions options) {
+            AddWarning(
+                options,
+                "pdf-internal-link-not-reconstructed",
+                "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
+                "PDF internal link annotation covers no imported text and was left out.",
                 OfficeDiagnosticSeverity.Information,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
@@ -592,15 +780,15 @@ namespace OfficeIMO.Pdf.Word {
             double typographyScale) {
             if (item.Footnotes.Count > 0) {
                 IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = SplitAtFootnotes(item, out Dictionary<int, List<SourceFootnote>> notes);
-                return AddLinkedParagraph(document, segments, fallbackFontSize, options, navigation, typographyScale, notes);
+                return AddSegments(document, segments, fallbackFontSize, options, navigation, typographyScale, notes);
             }
-            return item.LinkedText == null
-                ? AddStyledParagraph(document, item.Lines, options, typographyScale)
-                : AddLinkedParagraph(document, item.LinkedText, fallbackFontSize, options, navigation, typographyScale);
+            return TryAddLeaderParagraph(document, item, options, navigation, typographyScale, out WordParagraph leader)
+                ? leader
+                : AddSegments(document, item.Segments, fallbackFontSize, options, navigation, typographyScale);
         }
 
         /// <summary>Writes styled text in which each link annotation becomes a hyperlink over only the words it covers.</summary>
-        private static WordParagraph AddLinkedParagraph(
+        private static WordParagraph AddSegments(
             WordDocument document,
             IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments,
             double fallbackFontSize,
@@ -631,7 +819,7 @@ namespace OfficeIMO.Pdf.Word {
         private static void AddInlineSegment(WordParagraph paragraph, PdfCore.PdfLogicalInlineSegment segment, double fallbackFontSize,
             PdfWordExportOptions options, ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
             PdfCore.PdfLogicalTextRun? run = segment.Run;
-            double fontSize = run != null && run.FontSize > 0D ? run.FontSize : fallbackFontSize;
+            double fontSize = GetReadableFontSize(run?.FontSize ?? 0D, fallbackFontSize);
             if (segment.Link == null || !TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
                 if (run == null) {
                     paragraph.AddText(ToWordText(segment.Text));
@@ -642,10 +830,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
-            var linkOptions = new WordHyperlinkOptions { ApplyStyle = true, Tooltip = LinkTooltip(link, target) };
-            WordParagraph hyperlink = target.IsUri
-                ? paragraph.AddHyperlink(ToWordText(segment.Text), target.Uri!, linkOptions).Paragraph
-                : paragraph.AddBookmarkLink(ToWordText(segment.Text), target.Anchor!, linkOptions).Paragraph;
+            WordParagraph hyperlink = AddHyperlinkText(paragraph, segment.Text, link, target);
             if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
             if (segment.IsBold) hyperlink.Bold();
             if (segment.IsItalic) hyperlink.Italic();
@@ -678,25 +863,35 @@ namespace OfficeIMO.Pdf.Word {
         /// </summary>
         private static bool TryAddLeaderParagraph(
             WordDocument document,
-            IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
+            ImportItem item,
             PdfWordExportOptions options,
+            ImportNavigationMap navigation,
             double typographyScale,
             out WordParagraph paragraph) {
             paragraph = null!;
+            IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines = item.Lines;
             if (lines.Count != 1) return false;
             System.Text.RegularExpressions.Match match = LeaderLinePattern.Match(lines[0].Text.Trim());
             if (!match.Success) return false;
             WordSection section = document.Sections[document.Sections.Count - 1];
-            long textWidth = (section.PageSetup.Size.Width?.ToTwips() ?? 12240L) -
-                (section.PageSetup.Margins.Left?.ToTwips() ?? 0L) - (section.PageSetup.Margins.Right?.ToTwips() ?? 0L);
-            if (textWidth <= 720) return false;
+            double textWidth = Math.Floor(GetSectionColumnWidth(section) * 20D);
+            if (textWidth <= 720D) return false;
             paragraph = document.AddParagraph();
-            paragraph.AddTabStop(OfficeLength.Points(Math.Min(int.MaxValue, textWidth) / 20D), WordTabAlignment.Right, WordTabLeader.Dot);
+            paragraph.AddTabStop(OfficeLength.Points(textWidth / 20D), WordTabAlignment.Right, WordTabLeader.Dot);
             double fontSize = lines[0].FontSize;
             PdfCore.PdfLogicalTextRun? firstRun = lines[0].Runs.Count > 0 ? lines[0].Runs[0] : null;
-            WordParagraph label = paragraph.AddText(ToWordText(match.Groups["label"].Value));
+            // The title and the page number can lead to different places.
+            PdfCore.PdfLogicalLinkAnnotation? link = item.Segments.Select(static segment => segment.Link).FirstOrDefault(static candidate => candidate != null);
+            PdfCore.PdfLogicalLinkAnnotation? valueLink = item.Segments.Select(static segment => segment.Link).LastOrDefault(static candidate => candidate != null);
+            WordParagraph label = AddLeaderText(paragraph, match.Groups["label"].Value, link, options, navigation);
             paragraph.AddTab();
-            WordParagraph value = paragraph.AddText(ToWordText(match.Groups["value"].Value));
+            WordParagraph value = AddLeaderText(paragraph, match.Groups["value"].Value, valueLink, options, navigation);
+            if (link != null && TryResolveWordLinkTarget(link, options, navigation, out WordLinkTarget reached)) {
+                ReportReconstructedLink(link, reached, match.Groups["label"].Value, options);
+            }
+            if (valueLink != null && valueLink != link && TryResolveWordLinkTarget(valueLink, options, navigation, out reached)) {
+                ReportReconstructedLink(valueLink, reached, match.Groups["value"].Value, options);
+            }
             foreach (WordParagraph run in new[] { label, value }) {
                 if (fontSize > 0D) run.FontSize = OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
                 if (firstRun?.Bold == true) run.Bold();
@@ -707,35 +902,17 @@ namespace OfficeIMO.Pdf.Word {
             return true;
         }
 
-        private static WordParagraph AddStyledParagraph(
-            WordDocument document,
-            IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
-            PdfWordExportOptions options,
-            double typographyScale) {
-            if (TryAddLeaderParagraph(document, lines, options, typographyScale, out WordParagraph leader)) return leader;
-            WordParagraph paragraph = document.AddParagraph();
-            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-                if (lineIndex > 0 && lines[lineIndex - 1].NextLine == PdfCore.PdfLineJoin.Space) {
-                    paragraph.AddText(" ");
-                }
+        private static WordParagraph AddLeaderText(WordParagraph paragraph, string text, PdfCore.PdfLogicalLinkAnnotation? link,
+            PdfWordExportOptions options, ImportNavigationMap navigation) =>
+            link != null && TryResolveWordLinkTarget(link, options, navigation, out WordLinkTarget target)
+                ? AddHyperlinkText(paragraph, text, link, target)
+                : paragraph.AddText(ToWordText(text));
 
-                PdfCore.PdfLogicalTextBlock line = lines[lineIndex];
-                IReadOnlyList<PdfCore.PdfLogicalTextRun> runs = line.Runs;
-                string text = line.Text;
-                if (lineIndex + 1 < lines.Count && line.NextLine == PdfCore.PdfLineJoin.Word) {
-                    text = text.Substring(0, text.Length - 1);
-                    if (runs.Count > 0) {
-                        var divided = new List<PdfCore.PdfLogicalTextRun>(runs);
-                        PdfCore.PdfLogicalInlineText.JoinRuns(divided, line.NextLine);
-                        runs = divided;
-                    }
-                }
-                AppendStyledRuns(paragraph, runs, text, line.FontSize, typographyScale);
-            }
-
-            ApplySourceParagraphSpacing(paragraph, options);
-
-            return paragraph;
+        private static WordParagraph AddHyperlinkText(WordParagraph paragraph, string text, PdfCore.PdfLogicalLinkAnnotation link, WordLinkTarget target) {
+            var options = new WordHyperlinkOptions { ApplyStyle = true, Tooltip = LinkTooltip(link, target) };
+            return target.IsUri
+                ? paragraph.AddHyperlink(ToWordText(text), target.Uri!, options).Paragraph
+                : paragraph.AddBookmarkLink(ToWordText(text), target.Anchor!, options).Paragraph;
         }
 
         // Some fonts map tabs and leaders to control characters, which a Word file cannot hold.
@@ -767,7 +944,7 @@ namespace OfficeIMO.Pdf.Word {
             WordParagraph run = paragraph.AddText(ToWordText(text));
             if (source.Bold) run.Bold();
             if (source.Italic) run.Italic();
-            double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
+            double fontSize = GetReadableFontSize(source.FontSize, fallbackFontSize);
             if (fontSize > 0D) {
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
             }
@@ -826,12 +1003,7 @@ namespace OfficeIMO.Pdf.Word {
 
             WordParagraph paragraph = document.AddParagraph();
             ApplySourceParagraphSpacing(paragraph, options);
-            WordParagraph hyperlink;
-            if (target.IsUri) {
-                hyperlink = paragraph.AddHyperlink(ToWordText(text), target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
-            } else {
-                hyperlink = paragraph.AddBookmarkLink(ToWordText(text), target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
-            }
+            WordParagraph hyperlink = AddHyperlinkText(paragraph, text, link, target);
             if (fontSizePoints > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(BoundEditableFontSize(fontSizePoints.Value));
             ReportReconstructedLink(link, target, text, options);
             return paragraph;
@@ -866,20 +1038,24 @@ namespace OfficeIMO.Pdf.Word {
                 });
         }
 
+        /// <summary>The size of the first text, passing over words with a size too small to read.</summary>
         private static double? GetFirstPositiveFontSize(IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
-            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-                IReadOnlyList<PdfCore.PdfLogicalTextRun> runs = lines[lineIndex].Runs;
-                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
-                    if (runs[runIndex].FontSize > 0D) return runs[runIndex].FontSize;
+            double? tiny = null;
+            foreach (PdfCore.PdfLogicalTextBlock line in lines) {
+                foreach (double size in line.Runs.Select(static run => run.FontSize).Append(line.FontSize)) {
+                    if (size >= 1D) return size;
+                    if (size > 0D) tiny ??= size;
                 }
-                if (lines[lineIndex].FontSize > 0D) return lines[lineIndex].FontSize;
             }
-
-            return null;
+            return tiny;
         }
 
         private static double? ScaleEditableFontSize(double? fontSize, double scale) =>
             fontSize.HasValue ? ScaleEditableFontSize(fontSize.Value, scale) : null;
+
+        // Some forms declare a tiny size for words that they draw as large as the rest of the line.
+        private static double GetReadableFontSize(double fontSize, double lineFontSize) =>
+            fontSize >= 1D || lineFontSize <= 0D && fontSize > 0D ? fontSize : lineFontSize;
 
         private static double ScaleEditableFontSize(double fontSize, double scale) =>
             BoundEditableFontSize(fontSize * scale);
@@ -918,14 +1094,51 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static WordParagraph AddListItem(
-            PdfCore.PdfLogicalListItem item,
+            ImportItem source,
             SourceListNumbering lists,
+            PdfWordExportOptions options,
+            ImportNavigationMap navigation,
             double typographyScale) {
-            WordParagraph paragraph = lists.AddItem(item);
-            AppendStyledRuns(paragraph, item.Runs, item.Text, item.Line.FontSize, typographyScale);
+            PdfCore.PdfLogicalListItem item = source.ListItem!;
+            // Text without a marker that goes on in the middle of a sentence belongs to the item before the page break.
+            WordParagraph paragraph = item.Marker.Length == 0 && !item.IsContentsEntry && item.Text.TrimStart() is { Length: > 0 } text && char.IsLower(text[0])
+                ? lists.AddContinuation(item)
+                : lists.AddItem(item);
+            var reported = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
+            foreach (PdfCore.PdfLogicalInlineSegment segment in source.Segments) {
+                AddInlineSegment(paragraph, segment, item.Line.FontSize, options, navigation, typographyScale, reported);
+            }
             if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + ToWordText(item.TargetPageLabel));
             ApplyCompactSpacing(paragraph);
+            SetParagraphMarkSize(paragraph, ScaleEditableFontSize(item.Line.FontSize, typographyScale));
             return paragraph;
+        }
+
+        /// <summary>Word draws the number of a list item in the size of the paragraph mark, which also sets the height of its line.</summary>
+        private static void SetParagraphMarkSize(WordParagraph paragraph, double fontSize) {
+            if (fontSize <= 0D) return;
+            const int W = OfficeXmlNamespaces.WordprocessingML;
+            OfficeXmlNode properties = paragraph.ParagraphNode.Child(W, "pPr");
+            if (!properties.Exists || properties.Child(W, "rPr").Exists) return;
+            string size = Math.Max(1D, Math.Round(fontSize * 2D)).ToString(CultureInfo.InvariantCulture);
+            OfficeXmlNode mark = properties.CreateElement(W, "rPr");
+            mark.Append(mark.CreateElement(W, "sz")).SetAttribute(W, "val", size);
+            mark.Append(mark.CreateElement(W, "szCs")).SetAttribute(W, "val", size);
+            properties.Append(mark);
+        }
+
+        /// <summary>Whether the lines of the page's paragraphs follow each other without extra space.</summary>
+        private static bool IsSingleSpaced(List<ImportItem> items) {
+            var pitches = new List<double>();
+            foreach (ImportItem item in items) {
+                IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines = item.ListItem?.Lines ?? item.Lines;
+                for (int index = 1; index < lines.Count; index++) {
+                    double pitch = lines[index - 1].BaselineY - lines[index].BaselineY;
+                    if (pitch > 0D && lines[index].FontSize > 0D) pitches.Add(pitch / lines[index].FontSize);
+                }
+            }
+            pitches.Sort();
+            return pitches.Count > 0 && pitches[pitches.Count / 2] <= 1.25D;
         }
 
         private static void ApplySourceParagraphSpacing(WordParagraph paragraph, PdfWordExportOptions options) {
@@ -943,9 +1156,12 @@ namespace OfficeIMO.Pdf.Word {
 
         private static void AddTable(
             WordDocument document,
-            PdfCore.PdfLogicalTableExtraction extraction,
+            ImportItem item,
+            PdfCore.PdfLineBreakWords? words,
             PdfWordExportOptions options,
+            ImportNavigationMap navigation,
             double typographyScale) {
+            PdfCore.PdfLogicalTableExtraction extraction = item.TableExtraction!;
             PdfCore.PdfLogicalTableData data = extraction.Data;
             if (data.Truncated) {
                 AddWarning(
@@ -968,8 +1184,70 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             WordTable table = document.AddTable(rowCount, columnCount, options.TableStyle);
-            PopulateTable(table, extraction.Table, data, headerRowIncluded, options, typographyScale);
+            PopulateTable(table, extraction.Table, data, headerRowIncluded, words, options, typographyScale,
+                GetSectionColumnWidth(document.Sections[document.Sections.Count - 1]));
+            LinkTableCells(table, item.TableLinks, data, headerRowIncluded, words, options, navigation);
+            // A horizontal merge removes cells from its row, so everything that finds cells by their column comes first.
+            MergeSpannedCells(table, extraction.Table, data, headerRowIncluded);
             if (options.TableStyle == WordTableStyle.TableGrid) ApplyLightRules(table);
+        }
+
+        /// <summary>
+        /// Links each covered text in the cell it lies on, or in the first cell that has the text where the place is unknown.
+        /// </summary>
+        private static void LinkTableCells(WordTable table, IReadOnlyList<TableLink> links, PdfCore.PdfLogicalTableData data, bool headerRowIncluded,
+            PdfCore.PdfLineBreakWords? words, PdfWordExportOptions options, ImportNavigationMap navigation) {
+            if (links.Count == 0) return;
+            // The text of each cell that follows its last link; the links come in reading order.
+            WordParagraph?[][] cells = table.Rows.Select(static row => row.Cells.Select(static cell => (WordParagraph?)cell.Paragraphs[0]).ToArray()).ToArray();
+            int bodyStart = data.Structure.BodyStartRowIndex;
+            foreach (TableLink source in links) {
+                if (!TryResolveWordLinkTarget(source.Link, options, navigation, out WordLinkTarget target)) continue;
+                string text = ToWordText(words?.JoinDividedWords(source.Text) ?? source.Text);
+                // A link over the first half of a divided word lost its hyphen in the joined text.
+                if (text.Length > 1 && text[text.Length - 1] == '-' && !cells.Any(row => row.Any(candidate => candidate?.Text.Contains(text) == true))) text = text.Substring(0, text.Length - 1);
+                int row = -1, column = -1;
+                if (source.Cell is { } cell) {
+                    row = cell.Row >= bodyStart ? cell.Row - bodyStart + (headerRowIncluded ? 1 : 0) : 0;
+                    column = cell.Column;
+                    if (row >= cells.Length || column >= cells[row].Length) continue;
+                } else {
+                    for (int index = 0; index < cells.Length && column < 0; index++) {
+                        row = index;
+                        column = Array.FindIndex(cells[index], candidate => candidate?.Text == text);
+                    }
+                    for (int index = 0; index < cells.Length && column < 0; index++) {
+                        row = index;
+                        column = Array.FindIndex(cells[index], candidate => candidate?.Text.IndexOf(text, StringComparison.Ordinal) >= 0);
+                    }
+                    if (column < 0) continue;
+                }
+                WordParagraph? paragraph = cells[row][column];
+                string value = paragraph?.Text ?? string.Empty;
+                int start = value.IndexOf(text, StringComparison.Ordinal);
+                if (paragraph == null || start < 0) continue;
+                string after = value.Substring(start + text.Length);
+                OfficeLength? size = paragraph.FontSize;
+                (bool bold, bool italic, OfficeIMO.OfficeColor? color, string? font) = (paragraph.Bold, paragraph.Italic, paragraph.Color, paragraph.FontFamily);
+                paragraph.Text = value.Substring(0, start);
+                WordParagraph hyperlink = AddHyperlinkText(paragraph, text, source.Link, target);
+                KeepFormat(hyperlink);
+                WordParagraph? rest = null;
+                if (after.Length > 0) {
+                    rest = paragraph.AddText(after);
+                    KeepFormat(rest);
+                }
+                cells[row][column] = rest;
+                ReportReconstructedLink(source.Link, target, text, options);
+
+                void KeepFormat(WordParagraph run) {
+                    if (size != null) run.FontSize = size;
+                    if (bold) run.Bold = true;
+                    if (italic) run.Italic = true;
+                    if (color != null) run.Color = color;
+                    if (!string.IsNullOrEmpty(font)) run.FontFamily = font;
+                }
+            }
         }
 
         // The default grid draws black rules; source tables use hairlines or none, so the import keeps light grey
@@ -1003,8 +1281,10 @@ namespace OfficeIMO.Pdf.Word {
             PdfCore.PdfLogicalTable sourceTable,
             PdfCore.PdfLogicalTableData data,
             bool headerRowIncluded,
+            PdfCore.PdfLineBreakWords? words,
             PdfWordExportOptions options,
-            double typographyScale) {
+            double typographyScale,
+            double availableWidth) {
             IReadOnlyList<WordTableRow> rows = table.Rows;
             table.RepeatHeaderRow = headerRowIncluded && options.RepeatHeaderRows;
             int rowOffset = headerRowIncluded ? 1 : 0;
@@ -1015,27 +1295,24 @@ namespace OfficeIMO.Pdf.Word {
             int bodyStart = data.Structure.BodyStartRowIndex;
             if (headerRowIncluded) {
                 // A header sits over its figures, so it follows the column's numeric alignment.
-                WriteRow(rows[0], data.Columns, data, options.AlignNumericColumns, options, typographyScale, GetRowStyles(styles, 0));
+                WriteRow(rows[0], data.Columns, data, options.AlignNumericColumns, words, typographyScale, GetRowStyles(styles, 0));
             }
 
             for (int rowIndex = 0; rowIndex < data.Rows.Count; rowIndex++) {
-                WriteRow(rows[rowIndex + rowOffset], data.Rows[rowIndex], data, options.AlignNumericColumns, options, typographyScale,
+                WriteRow(rows[rowIndex + rowOffset], data.Rows[rowIndex], data, options.AlignNumericColumns, words, typographyScale,
                     GetRowStyles(styles, bodyStart + rowIndex));
             }
 
             if (options.FitTablesToPageWidth) {
                 int[] columnWeights = BuildColumnWeights(sourceTable.Columns);
                 if (columnWeights.Length == data.Columns.Count) {
-                    columnWeights = ApplyMinimumColumnWeights(columnWeights, data);
+                    columnWeights = ApplyMinimumColumnWeights(columnWeights, data, availableWidth, GetTableFontSize(styles, typographyScale));
                     table.ColumnWidthsPercentage(columnWeights);
                 } else {
                     table.Width = WordTableWidth.Percent(100);
                     table.DistributeColumnsEvenly();
                 }
             }
-            // Widths are set on the full grid first: a horizontal merge removes cells from its row,
-            // and the width methods size columns from the first row's cells.
-            MergeSpannedCells(table, sourceTable, data, headerRowIncluded);
         }
 
         /// <summary>Merges cells that structure tags or the drawn rules joined in the source table.</summary>
@@ -1088,34 +1365,58 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         /// <summary>
-        /// A source column sized to its glyphs ("#" holding "10") becomes too narrow once Word adds cell margins, and
-        /// its figures wrap one digit per line. Each column keeps room for its longest word, then the weights are
-        /// rescaled to the same total.
+        /// A source column sized to its glyphs ("#" holding "10") becomes too narrow once Word adds cell margins, and its
+        /// words and figures break inside. Each column gets room for its longest word, taken from the wider columns.
         /// </summary>
-        internal static int[] ApplyMinimumColumnWeights(int[] weights, PdfCore.PdfLogicalTableData data) {
-            const double AssumedTableWidthPoints = 500D;
-            const double CharacterWidthPoints = 6.5D;
-            const double CellMarginPoints = 16D;
+        internal static int[] ApplyMinimumColumnWeights(int[] weights, PdfCore.PdfLogicalTableData data, double tableWidth, double fontSize) {
+            const double CharacterWidth = 0.6D;
+            const double CellMarginPoints = 12D;
             long total = weights.Sum(static weight => (long)weight);
-            if (total <= 0 || weights.Length != data.Columns.Count) return weights;
-            var adjusted = new double[weights.Length];
+            if (total <= 0 || weights.Length != data.Columns.Count || !IsFinitePositive(tableWidth)) return weights;
+            var minimum = new double[weights.Length];
             for (int columnIndex = 0; columnIndex < weights.Length; columnIndex++) {
                 int longest = LongestWord(data.Columns[columnIndex]);
                 foreach (IReadOnlyList<string> row in data.Rows) {
                     if (columnIndex < row.Count) longest = Math.Max(longest, LongestWord(row[columnIndex]));
                 }
-                double minimumShare = Math.Min(0.3D, (Math.Min(longest, 24) * CharacterWidthPoints + CellMarginPoints) / AssumedTableWidthPoints);
-                adjusted[columnIndex] = Math.Max(weights[columnIndex], minimumShare * total);
+                minimum[columnIndex] = (Math.Min(longest, 24) * fontSize * CharacterWidth + CellMarginPoints) / tableWidth * total;
+            }
+            double[] adjusted = weights.Select(static weight => (double)weight).ToArray();
+            if (minimum.Sum() >= total) {
+                adjusted = minimum;
+            } else {
+                // Widening one column can push the next one below its minimum.
+                var widened = new bool[weights.Length];
+                for (bool changed = true; changed;) {
+                    changed = false;
+                    double free = total, wide = 0D;
+                    for (int index = 0; index < weights.Length; index++) {
+                        if (widened[index]) free -= minimum[index]; else wide += weights[index];
+                    }
+                    for (int index = 0; index < weights.Length; index++) {
+                        adjusted[index] = widened[index] ? minimum[index] : weights[index] / wide * free;
+                        if (widened[index] || adjusted[index] >= minimum[index]) continue;
+                        widened[index] = changed = true;
+                    }
+                }
             }
             double adjustedTotal = adjusted.Sum();
             return adjusted.Select(weight => Math.Max(1, (int)Math.Round(weight / adjustedTotal * total))).ToArray();
         }
 
+        private static double GetTableFontSize(IReadOnlyList<IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>>? styles, double typographyScale) {
+            double largest = styles == null ? 0D : styles.SelectMany(static row => row).Max(static style => style?.FontSize) ?? 0D;
+            return ScaleEditableFontSize(largest > 0D ? largest : DefaultEditableTableFontSizePoints, typographyScale);
+        }
+
         private static int LongestWord(string? text) {
             if (string.IsNullOrEmpty(text)) return 0;
             int longest = 0, current = 0;
-            foreach (char value in text!) {
-                if (char.IsWhiteSpace(value)) { current = 0; continue; }
+            for (int index = 0; index < text!.Length; index++) {
+                // A currency sign set apart from its figure stays on the figure's line.
+                if (char.IsWhiteSpace(text[index]) && !(index > 0 && char.GetUnicodeCategory(text[index - 1]) == UnicodeCategory.CurrencySymbol)) { current = 0; continue; }
+                // A row of leader dots can break anywhere.
+                if (text[index] == '.' && index > 0 && text[index - 1] == '.') { current = 0; continue; }
                 current++;
                 if (current > longest) longest = current;
             }
@@ -1135,13 +1436,13 @@ namespace OfficeIMO.Pdf.Word {
             IReadOnlyList<string> values,
             PdfCore.PdfLogicalTableData data,
             bool alignNumericColumns,
-            PdfWordExportOptions options,
+            PdfCore.PdfLineBreakWords? words,
             double typographyScale,
             IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>? styles = null) {
             IReadOnlyList<WordTableCell> cells = row.Cells;
             for (int columnIndex = 0; columnIndex < cells.Count; columnIndex++) {
                 string value = columnIndex < values.Count ? values[columnIndex] : string.Empty;
-                WordParagraph paragraph = cells[columnIndex].AddParagraph(ToWordText(value), removeExistingParagraphs: true);
+                WordParagraph paragraph = cells[columnIndex].AddParagraph(ToWordText(words?.JoinDividedWords(value) ?? value), removeExistingParagraphs: true);
                 ApplyCompactSpacing(paragraph);
                 PdfCore.PdfLogicalTableCellStyle? style = styles != null && columnIndex < styles.Count ? styles[columnIndex] : null;
                 if (style?.FontSize is double sourceFontSize && sourceFontSize > 0D) {

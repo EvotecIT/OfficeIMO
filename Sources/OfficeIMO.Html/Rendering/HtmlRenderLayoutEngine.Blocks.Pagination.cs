@@ -56,8 +56,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double finalContentStart = breakOffsets.Where(offset => offset < finalContentEnd - 0.0001D)
             .DefaultIfEmpty(0D).Max();
         double trailingBoxEnd = outerHeight - style.MarginBottom - contentY;
-        // A minimum height can put that decoration far below the last line, where it no longer belongs to it.
-        bool detached = style.MinHeight is > 0D && trailingBoxEnd - finalContentStart > _activePageGeometry.ContentHeight / 2D
+        // A minimum height or a taller row can put that decoration far below the last line, where it no longer belongs to it.
+        bool detached = style.AutoHeightLayoutStretch
+            && trailingBoxEnd - contentHeight > style.PaddingBottom + style.BorderBottomWidth + 0.0001D || style.MinHeight is > 0D && trailingBoxEnd - finalContentStart > _activePageGeometry.ContentHeight / 2D
             && trailingBoxEnd - finalContentEnd > style.PaddingBottom + style.BorderBottomWidth + 0.0001D;
         return trailingBoxEnd > finalContentStart + 0.0001D && !detached
             ? new HtmlRenderAvoidBreakRange(finalContentStart, trailingBoxEnd)

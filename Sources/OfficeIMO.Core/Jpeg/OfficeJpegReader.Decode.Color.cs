@@ -41,6 +41,22 @@ internal static partial class OfficeJpegReader {
         }
     }
 
+    private static bool UsesYccTransform(JpegFrame frame, int? adobeTransform, int? requestedColorTransform, bool usePdfColorTransformDefault) =>
+        requestedColorTransform.HasValue
+            ? requestedColorTransform.Value == 1
+            : adobeTransform.HasValue
+                ? adobeTransform.Value == 1
+                : usePdfColorTransformDefault || !(FindComponentIndex(frame.Components, 'R') >= 0 &&
+                    FindComponentIndex(frame.Components, 'G') >= 0 && FindComponentIndex(frame.Components, 'B') >= 0);
+
+    // Finds the components that hold Y, Cb and Cr, or red, green and blue.
+    private static void FindThreeComponents(JpegFrame frame, bool isYcc, out int first, out int second, out int third) {
+        first = FindComponentIndex(frame.Components, isYcc ? 1 : 'R');
+        second = FindComponentIndex(frame.Components, isYcc ? 2 : 'G');
+        third = FindComponentIndex(frame.Components, isYcc ? 3 : 'B');
+        if (first < 0 || second < 0 || third < 0) (first, second, third) = (0, 1, 2);
+    }
+
     private static byte[] ComposeColorComponents(
         JpegFrame frame,
         BaselineComponentState[] states,
@@ -143,11 +159,7 @@ internal static partial class OfficeJpegReader {
         var gIndex = FindComponentIndex(frame.Components, (byte)'G');
         var bIndex = FindComponentIndex(frame.Components, (byte)'B');
         var hasRgbComponentIds = rIndex >= 0 && gIndex >= 0 && bIndex >= 0;
-        bool transformToRgb = requestedColorTransform.HasValue
-            ? requestedColorTransform.Value == 1
-            : adobeTransform.HasValue
-                ? adobeTransform.Value == 1
-                : usePdfColorTransformDefault || !hasRgbComponentIds;
+        bool transformToRgb = UsesYccTransform(frame, adobeTransform, requestedColorTransform, usePdfColorTransformDefault);
 
         var yIndex2 = FindComponentIndex(frame.Components, 1);
         var cbIndex = frame.ComponentCount > 1 ? FindComponentIndex(frame.Components, 2) : -1;
@@ -161,9 +173,7 @@ internal static partial class OfficeJpegReader {
             }
 
             if (!highQualityChroma && (!transformToRgb || frame.Precision == 8)) {
-                int firstIndex = transformToRgb ? yIndex2 : hasRgbComponentIds ? rIndex : 0;
-                int secondIndex = transformToRgb ? cbIndex : hasRgbComponentIds ? gIndex : 1;
-                int thirdIndex = transformToRgb ? crIndex : hasRgbComponentIds ? bIndex : 2;
+                FindThreeComponents(frame, transformToRgb, out int firstIndex, out int secondIndex, out int thirdIndex);
                 ComposeThreeComponentNearest(
                     components,
                     frame.Width,
@@ -250,18 +260,18 @@ internal static partial class OfficeJpegReader {
             Parallel.For(0, height, new ParallelOptions {
                 CancellationToken = cancellationToken,
                 MaxDegreeOfParallelism = Math.Min(8, Environment.ProcessorCount)
-            }, y => ComposeThreeComponentNearestRow(output, width, y, first, second, third,
+            }, y => ComposeThreeComponentNearestRow(output, width, y, y, first, second, third,
                 maximumHorizontalSampling, maximumVerticalSampling, transformYccToRgb, outputRgba, cancellationToken));
         } else {
             for (int y = 0; y < height; y++) {
-                ComposeThreeComponentNearestRow(output, width, y, first, second, third,
+                ComposeThreeComponentNearestRow(output, width, y, y, first, second, third,
                     maximumHorizontalSampling, maximumVerticalSampling, transformYccToRgb, outputRgba, cancellationToken);
             }
         }
     }
 
     private static void ComposeThreeComponentNearestRow(
-        byte[] output, int width, int y,
+        byte[] output, int width, int y, int outputRow,
         BaselineComponentState first, BaselineComponentState second, BaselineComponentState third,
         int maximumHorizontalSampling, int maximumVerticalSampling,
         bool transformYccToRgb, bool outputRgba, CancellationToken cancellationToken) {
@@ -270,7 +280,7 @@ internal static partial class OfficeJpegReader {
         int secondRow = (y * second.Component.V / maximumVerticalSampling) * second.Stride;
         int thirdRow = (y * third.Component.V / maximumVerticalSampling) * third.Stride;
         int outputComponents = outputRgba ? 4 : 3;
-        int target = y * width * outputComponents;
+        int target = outputRow * width * outputComponents;
         int firstX = 0;
         int secondX = 0;
         int thirdX = 0;
@@ -297,6 +307,16 @@ internal static partial class OfficeJpegReader {
             firstX = startX;
             secondX = thirdX = startX / 2;
             target += startX * outputComponents;
+        }
+
+        if (transformYccToRgb && !outputRgba &&
+            first.SampleMaximum == 255 && second.SampleMaximum == 255 && third.SampleMaximum == 255 &&
+            first.Component.H == maximumHorizontalSampling &&
+            second.Component.H == maximumHorizontalSampling &&
+            third.Component.H == maximumHorizontalSampling) {
+            ComposeYccToRgbFullChroma(first.Buffer.AsSpan(firstRow, width), second.Buffer.AsSpan(secondRow, width),
+                third.Buffer.AsSpan(thirdRow, width), output.AsSpan(target, width * 3));
+            return;
         }
 
         for (int x = startX; x < width; x++) {
@@ -332,6 +352,18 @@ internal static partial class OfficeJpegReader {
                 thirdX++;
                 thirdXAccumulator -= maximumHorizontalSampling;
             }
+        }
+    }
+
+    private static void ComposeYccToRgbFullChroma(ReadOnlySpan<byte> luma, ReadOnlySpan<byte> cb, ReadOnlySpan<byte> cr, Span<byte> output) {
+        cb = cb.Slice(0, luma.Length);
+        cr = cr.Slice(0, luma.Length);
+        for (int x = 0; x < luma.Length; x++) {
+            int value = luma[x], cbSample = cb[x], crSample = cr[x];
+            Span<byte> pixel = output.Slice(x * 3, 3);
+            pixel[0] = ClampToByte(value + CrToR[crSample]);
+            pixel[1] = ClampToByte(value + ((CbToG[cbSample] + CrToG[crSample]) >> 16));
+            pixel[2] = ClampToByte(value + CbToB[cbSample]);
         }
     }
 

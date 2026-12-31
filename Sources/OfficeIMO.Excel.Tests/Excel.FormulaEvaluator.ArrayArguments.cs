@@ -28,7 +28,6 @@ public sealed class ExcelArrayArgumentTests {
     [Theory]
     [InlineData("INDEX(SORT(C2:C6),SEQUENCE(2))", "2;3")]
     [InlineData("INDEX(A2:C6,{1;9},{1,3})", "Ann,5;#REF!,#REF!")]
-    [InlineData("SUM(INDEX(SORT(C2:C6),SEQUENCE(2)))", "5")]
     [InlineData("SUBTOTAL(9,OFFSET(C2,0,0,SEQUENCE(3)))", "5;8;17")]
     [InlineData("SUM(N(INDIRECT(\"C\"&{2;4})))", "14")]
     [InlineData("VSTACK(1,TRUE,1/0)", "#DIV/0!")]
@@ -94,24 +93,71 @@ public sealed class ExcelArrayArgumentTests {
         Assert.Equal(expected.Replace("FALSE", "0").Replace("TRUE", "1"), Read(sheet, 3, 4, rows: 12));
     }
 
-    // No workbook shows what Excel returns here, so the stored value stays.
+    // The results Excel stored for these forms, over A1:C4 with 11, 12, 13 to 41, 42, 43 and D1:D3 with 17, TRUE and 8.
     [Theory]
-    [InlineData("INDEX(A2:C6,{1;2},0)")]
-    [InlineData("COMBINA(C2:C6,2)")]
+    [InlineData("INDEX(A1:C4,{1;3},0)", "11;31")]
+    [InlineData("INDEX(A1:C4,0,{1,3})", "11,13")]
+    [InlineData("INDEX(A1:C4,{2},0)", "21")]
+    [InlineData("SUM(INDEX(A1:C4,{1;3},0))", "36;96")]
+    [InlineData("SUM(INDEX(A1:C4*1,{0;2},0))", "324;66")]
+    [InlineData("ROWS(INDEX(A1:C4*1,0,{1,3}))", "4,4")]
+    [InlineData("SUMPRODUCT(INDEX(A1:C4,{1;3},0))", "42")]
+    [InlineData("N(INDEX(A1:C4,2,0))", "21")]
+    [InlineData("N(INDEX(A1:C4*1,{1;3},0))", "#VALUE!;#VALUE!")]
+    [InlineData("QUOTIENT(D1:D3,3)", "#VALUE!")]
+    [InlineData("QUOTIENT(CHOOSE(1,D1:D3),3)", "#VALUE!")]
+    [InlineData("QUOTIENT({17;\"x\";TRUE;#DIV/0!},3)", "5;#VALUE!;#VALUE!;#DIV/0!")]
+    [InlineData("BASE(D1:D3,16,4)", "0011;0001;0008")]
+    public void Array_formula_gives_the_values_Excel_stores_for_ranges(string formula, string expected) {
+        using ExcelDocument document = CreateGrid(out ExcelSheet sheet);
+        sheet.SetDynamicArrayFormula("M1", formula);
+        document.Calculate();
+        Assert.Equal(expected, Read(sheet, 1, 13));
+    }
+
+    // An ordinary formula takes one position of a list and one element of the result.
+    [Theory]
+    [InlineData("SUM(INDEX(A1:C4,{1;3},0))", "36")]
+    [InlineData("SUMPRODUCT(INDEX(A1:C4,{1;3},{1,2}))", "11")]
+    [InlineData("INDEX(A1:C4,{1;3},0)", "#VALUE!")]
+    [InlineData("INDEX(A1:C4*1,{1;3},0)", "11")]
+    [InlineData("QUOTIENT(D1:D3,{2;3;4})", "#VALUE!")]
+    public void Ordinary_formula_gives_the_values_Excel_stores_for_ranges(string formula, string expected) {
+        using ExcelDocument document = CreateGrid(out ExcelSheet sheet);
+        sheet.Cell(1, 13).Formula(formula);
+        document.Calculate();
+        Assert.Equal(expected, Read(sheet, 1, 13));
+    }
+
+    private static ExcelDocument CreateGrid(out ExcelSheet sheet) {
+        ExcelDocument document = ExcelDocument.Create();
+        sheet = document.AddSheet("Grid");
+        for (int row = 1; row <= 4; row++)
+            for (int column = 1; column <= 3; column++) sheet.Cell(row, column).Value(row * 10 + column);
+        sheet.Cell(1, 4).Value(17);
+        sheet.Cell(2, 4).Value(true);
+        sheet.Cell(3, 4).Value(8);
+        return document;
+    }
+
+    // Workbooks calculated by Excel don't settle these, so the stored value stays.
+    [Theory]
+    [InlineData("QUOTIENT(C2:C6,{1;2;3;4;5})")]
+    [InlineData("SUM(INDEX(SORT(C2:C6),SEQUENCE(2)))")]
+    [InlineData("AVERAGE(INDEX(A2:C6,{1;2},0))")]
     public void Array_argument_with_an_unknown_result_stays_uncalculated(string formula) {
         using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
         sheet.SetDynamicArrayFormula("M1", formula);
-        document.Calculate();
-        Assert.False(sheet.TryGetCachedFormulaValue(1, 13, out _));
+        Assert.Equal(0, document.Calculate());
     }
 
     [Fact]
-    public void Index_over_plain_cells_of_another_sheet_stays_uncalculated() {
+    public void Index_over_cells_of_another_sheet_fills_a_fixed_array() {
         using ExcelDocument document = CreateOrders(out _);
         ExcelSheet sheet = document.AddSheet("Other");
-        sheet.SetArrayFormula("D1:D2", "INDEX(Orders!A2:C6,{1;2},0)");
+        sheet.SetArrayFormula("D1:D2", "INDEX(Orders!A2:C6,{1;2},3)");
         document.Calculate();
-        Assert.False(sheet.TryGetCachedFormulaValue(1, 4, out _));
+        Assert.Equal(Read(document["Orders"], 2, 3, rows: 2, columns: 1), Read(sheet, 1, 4));
     }
 
     [Theory]

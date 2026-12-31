@@ -586,7 +586,8 @@ namespace OfficeIMO.Word {
         }
 
         internal static OfficeXmlNode GraphicDataNode(OfficeXmlNode drawing) {
-            OfficeXmlNode frame = drawing.Child(Wp, "inline");
+            // A frame inside a group or canvas holds its graphic directly.
+            OfficeXmlNode frame = drawing.LocalName == "graphicFrame" ? drawing : drawing.Child(Wp, "inline");
             if (frame.IsNone) frame = drawing.Child(Wp, "anchor");
             return frame.Child(A, "graphic").Child(A, "graphicData");
         }

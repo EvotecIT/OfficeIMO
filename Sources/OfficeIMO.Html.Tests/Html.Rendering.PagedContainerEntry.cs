@@ -158,9 +158,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html,
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
 
-        // Preserve the baseline's authored-height flow; a sibling margin must
-        // not compress this output to six pages by dropping blank box extent.
-        Assert.Equal(8, rendered.Pages.Count);
+        // The margin beside the box does not shorten it: 700px fill seven pages.
+        Assert.Equal(7, rendered.Pages.Count);
         Assert.Single(rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderText>(),
             text => text.Text == "Tall");
         Assert.Single(rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderText>(),

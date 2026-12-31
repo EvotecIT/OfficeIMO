@@ -13,14 +13,13 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **SmartArt appearance**: Draw Word SmartArt from the drawing Office stores in the file, through the reader that PowerPoint and Excel share. Word output approximates styles, effects and connectors today.
 - **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.
 
 ## Reading and extraction
 
-- **Faster structured reading**: Reduce further the memory that structured reads of long documents keep, and the time and memory of merging untagged files and of rendering on independent files, with equal accuracy and limits. Let several redactions of one long document share the pages that did not change. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
+- **Faster structured reading**: Reduce further the memory that structured reads of long documents keep, and the time and memory of merging untagged files, with equal accuracy and limits. Let several redactions of one long document share the pages that did not change. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
 - **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.
@@ -35,7 +34,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## PDF to Office and HTML
 
-- **PDF to Word, ODT and RTF**: Recover page regions, multi-column sections, rotated and flipped images, supported drawings, annotations, page-break hints, and headers and footers that the PDF doesn't mark. Keep the text editable; exact source pagination isn't the goal.
+- **PDF to Word, ODT and RTF**: Keep pages with dense columns, tables with their own small print, and covers with pictures behind each other on one Word page, and warning signs beside their text. Keep values that stand below each other in a table cell on lines of their own. Recover charts with many labels as one picture, sheared images, supported drawings, annotations and page-break hints. Carry text columns and joined line-end words over to RTF, and columns, rotated images and the headers of all sections to ODT. Keep the text editable; exact source pagination isn't the goal.
 - **PDF to Excel and ODS**: Recover merged cells that no line shows, text alignment and the height of rows. Find table boundaries in more grids, including one- or two-row boxes and tables from Numbers. Never invent formulas.
 - **PDF to PowerPoint and ODP**: Recover clipped placement, mixed text rotation, multi-column order, richer shapes, transparency, stacking order, annotations and embedded files. Keep reporting what was rebuilt, kept as an image, approximated or left out.
 - **PDF to HTML review pages**: Handle clipping, rotation, stacking, transparency, vector paths, layers, annotations and form appearance in the positioned view, and compare it visually with the page. Keep the semantic view separate.
@@ -55,7 +54,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.
-- **Rendering speed**: Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
+- **Rendering speed**: Reduce further the time and memory of pages with layered JPEG 2000 scans and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
 
 ## Editing pages
 

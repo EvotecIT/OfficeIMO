@@ -4,10 +4,10 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Formulas
 
-- **`FORECAST.ETS` family**: Calculate the forecast, confidence interval, seasonality and statistics functions with results that match Excel. This needs workbooks calculated by Excel for seasonal and noisy series, because its parameter search is undocumented. Until then formulas keep their stored values.
-- **Sort order of text**: Extend [array calculation](../officeimo.excel-guide.md#formula-inspection-and-calculation-policy) with `SORT` and `SORTBY` keys whose order depends on the language. Results must match values saved by Excel.
-- **Array arguments without a reference result**: Calculate `INDEX` over several columns of cells with a list of rows and column 0, and the coupon, bond, accrued interest, `AMORDEGRC`, `AMORLINC` and number base functions, `QUOTIENT`, `COMBINA` and the dates of `WORKDAY.INTL` and `NETWORKDAYS.INTL` over ranges of several cells. This needs workbooks calculated by Excel that show whether each one returns every element or `#VALUE!`.
-- **Odd and accrued interest**: Match Excel for `ODDFPRICE` and `ODDLPRICE` with 30/360 coupons on 29 February, `ACCRINT` with its last argument `FALSE` after the first coupon, and `YIELD` of a bond in its last coupon period where Excel returns 0.
+- **`FORECAST.ETS` with an unclear season**: Find the season as Excel does for series where it does not clearly repeat, and calculate with ranges computed inside the function. Until then those formulas keep their stored values.
+- **Sort order of text**: Extend [array calculation](../officeimo.excel-guide.md#formula-inspection-and-calculation-policy) with `SORT` and `SORTBY` keys that have accented letters in languages other than Polish, or letters of other scripts. Results must match values saved by Excel in those languages.
+- **Array arguments without a reference result**: Calculate `AVERAGE`, `MAX` and other aggregates over `INDEX` with a list of positions, `SUM` over such a list from a calculated single row or column, and former add-in functions such as `QUOTIENT` with a range of several cells beside an array. Workbooks calculated by Excel have to show the results.
+- **Odd and accrued interest**: Match Excel for `ODDFPRICE` and `ODDLPRICE` with 30/360 coupons on 29 February, `ACCRINT` with its last argument `FALSE` after the first coupon, and `YIELD` of a bond in its last coupon period where Excel returns 0. `AMORDEGRC` with basis 1 can differ by 1 when the first period ends after 29 February of the next year.
 - **Rich errors**: Give more detail when an array formula returns or meets one of the newer rich-value errors.
 
 ## Pivot tables

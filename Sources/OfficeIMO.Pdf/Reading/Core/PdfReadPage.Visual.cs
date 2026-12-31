@@ -146,10 +146,11 @@ public sealed partial class PdfReadPage {
     // Used only by the raster display path; never return this drawing through a public viewing API.
     // reportScaleDependence receives whether the drawing depends on functionShadingScale; one that does not serves any scale.
     // printing paints only annotations with the Print flag, as a printed page shows them.
+    // defersLargeImages is for a drawing that is rendered once. Rendering it throws PdfDeferredImageException when such an image fails.
     // reportRenderDegradations receives content skipped while drawing, such as forms nested beyond the available stack.
     internal OfficeDrawing ToDisplayDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long? maximumFunctionPixels = null,
         Action<bool>? reportScaleDependence = null, bool printing = false,
-        Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null) {
+        Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null, bool defersLargeImages = false) {
         cancellationToken.ThrowIfCancellationRequested();
         PrepareOutputIntentRendering(cancellationToken);
         (double Width, double Height) size = GetVisualPageSize();
@@ -160,6 +161,7 @@ public sealed partial class PdfReadPage {
             FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
             FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true, DrawsEveryForm = true
         };
+        pageContentBudget.ColorFunctionResolutionContext.DefersLargeImages = defersLargeImages;
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = true };
         var patternTextClippingBudget = new PdfTextClippingBudget(_limits);

@@ -47,6 +47,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Space below, for a font size that is already scaled; <paramref name="mapLength"/> scales a spacing given in points.</summary>
         internal double SpacingAfterPoints(double fontSize, Func<double, double> mapLength) => SpacingPoints(_spacingAfter, fontSize, mapLength);
 
+        /// <summary>Whether any source chooses a marker, also when the choice is to show none.</summary>
+        internal bool StatesBullet => _bullet.Exists;
+        internal bool IsPictureBullet => _bullet.Is(Ns.DrawingML, "buBlip");
         internal string? BulletCharacter => _bullet.Is(Ns.DrawingML, "buChar") ? _bullet.Attribute("char") : null;
         internal bool IsNumbered => _bullet.Is(Ns.DrawingML, "buAutoNum");
         internal int? NumberingStartAt => IsNumbered ? _bullet.Int32Attribute("startAt") : null;

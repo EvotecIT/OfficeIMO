@@ -24,14 +24,13 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Tables, columns and page breaks
 
-- **Repeated table groups in moved tables**: Repeat table headers and footers when a transform moves the table further than the page margin. Today this is reported.
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
-- **Column breaks and spanning blocks**: Honor page breaks inside columns, and page and column breaks in nested, floating and flex or grid column regions. Keep the whole top margin of a paragraph that a break moves to a new column. Continue every one of several hundred page-crossing column blocks in a single wrapper; today later ones keep an unbroken layout and are reported.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
-- **Clip paths around spanning headings**: Apply the `clip-path` of a box in columns when a heading inside it spans all columns.
-- **Side-by-side blocks beyond simple rows**: Repeat table headers and follow page breaks in each block of wrapped, reversed, spanning and nested flex or grid rows, and carry over intrinsic block sizes and aspect ratios.
+- **Side-by-side blocks in fixed boxes and columns**: Repeat table headers and follow page breaks in each block of flex and grid rows that are inside a box of fixed height, hold columns, share the rows of a subgrid, or continue on pages of another width.
+- **Column breaks in floats inside columns**: Follow a column break inside a float that is itself in columns, as browsers do.
+- **Long positioned boxes**: Continue an absolutely positioned box that is taller than its page on the next pages. Today the rest of its content is lost.
 
 ## Images, colors and math
 

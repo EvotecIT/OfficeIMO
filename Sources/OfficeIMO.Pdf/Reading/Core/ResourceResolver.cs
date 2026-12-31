@@ -1456,7 +1456,25 @@ internal static partial class ResourceResolver {
 
         PdfExtractedImagePayload? payload = null;
         int deferredPayloadIndex = 0;
-        if (deferredPayloads is null) {
+        if (deferredPayloads is null && functionResolutionContext?.DefersLargeImages == true && (long)width * height >= MinimumDeferredImagePixels &&
+            !isImageMask && !hasMalformedFilterDeclaration && deviceFallback == null && IsDctFilterChain(stream.Dictionary, objects) &&
+            GetTransparencyMaskKind(stream.Dictionary, objects) == null &&
+            (hasSupportedOutputIntent || RequiresDctColorNormalization(stream.Dictionary, colorSpace, transparencyMaskKind: null, objects))) {
+            payload = new PdfExtractedImagePayload(new OfficeDeferredImageBytes(() => {
+                PdfExtractedImagePayload built;
+                try {
+                    built = BuildExtractedImagePayload(stream, objects, objectNumber, width, height, bitsPerComponent, isImageMask,
+                        colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter, hasMalformedFilterDeclaration,
+                        hasSupportedOutputIntent, imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent,
+                        outputIntentColorTransform, colorFunctionEvaluationBudget, functionResolutionContext, indexedSoftMaskMemo,
+                        compositeSoftMasks, cancellationToken);
+                } catch (Exception exception) when (exception is not OperationCanceledException) {
+                    throw new PdfDeferredImageException(exception);
+                }
+                return built.Facts.FileExtension == "png" ? built.Bytes : throw new PdfDeferredImageException();
+            }), new PdfExtractedImagePayloadFacts("png", OfficeImageInfo.GetContentType(OfficeImageFormat.Png), isImageFile: true,
+                transparencyMaskKind: null, transparencyMaskResolved: false));
+        } else if (deferredPayloads is null) {
             payload = BuildExtractedImagePayload(stream, objects, objectNumber, width, height, bitsPerComponent, isImageMask,
                 colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter, hasMalformedFilterDeclaration, hasSupportedOutputIntent,
                 imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent, outputIntentColorTransform,
@@ -1504,6 +1522,9 @@ internal static partial class ResourceResolver {
             requiresScanDecode: HasScanFilter(filterObj, objects, maxImageReferenceSteps, cancellationToken),
             hasUnsafePassThroughDecode: hasUnsafePassThroughDecode) { ResourceContext = resources };
     }
+
+    // Smaller images cost too little to be worth leaving for later.
+    private const long MinimumDeferredImagePixels = 512L * 512L;
 
     private static PdfExtractedImagePayload BuildExtractedImagePayload(
         PdfStream stream,
@@ -2207,7 +2228,7 @@ internal static partial class ResourceResolver {
                 outputChannels,
                 maxDecodedStreamBytes,
                 out _,
-                out int scanlineBytes)) {
+                out _)) {
             return false;
         }
 
@@ -2227,41 +2248,41 @@ internal static partial class ResourceResolver {
             return false;
         }
 
-        byte[] scanlines = new byte[scanlineBytes];
         PdfImageColorConversionBuffer? colorComponents = colorNormalization.RequiresColorConversion
             ? colorNormalization.CreateConversionBuffer()
             : null;
-        for (int row = 0; row < height; row++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int outputRow = row * (1 + outputRowLength);
-            int sourceRow = row * sourceRowLength;
-            scanlines[outputRow] = 0;
-            if (colorNormalization.RequiresColorConversion) {
-                for (int pixel = 0; pixel < width; pixel++) {
-                    int sourcePixel = sourceRow + pixel * sourceColorCount;
-                    int targetPixel = outputRow + 1 + pixel * outputChannels;
-                    if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out OfficeColor color)) return false;
-                    scanlines[targetPixel] = color.R;
-                    scanlines[targetPixel + 1] = color.G;
-                    scanlines[targetPixel + 2] = color.B;
-                    if (outputChannels == 4) scanlines[targetPixel + 3] = color.A;
+        bool converted = true;
+        // The rows go straight into the uncompressed file, so a large picture is not held twice.
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(width, height, bitsPerComponent, pngColorType, null, (scanlines, start) => {
+            for (int row = 0; row < height; row++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int outputRow = start + row * (1 + outputRowLength);
+                int sourceRow = row * sourceRowLength;
+                scanlines[outputRow] = 0;
+                if (colorNormalization.RequiresColorConversion) {
+                    for (int pixel = 0; pixel < width; pixel++) {
+                        int sourcePixel = sourceRow + pixel * sourceColorCount;
+                        int targetPixel = outputRow + 1 + pixel * outputChannels;
+                        if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out OfficeColor color)) {
+                            converted = false;
+                            return;
+                        }
+                        scanlines[targetPixel] = color.R;
+                        scanlines[targetPixel + 1] = color.G;
+                        scanlines[targetPixel + 2] = color.B;
+                        if (outputChannels == 4) scanlines[targetPixel + 3] = color.A;
+                    }
+                } else if (sourceColorCount == 4) {
+                    CopyDeviceCmykRowAsRgb(pixels, sourceRow, scanlines, outputRow + 1, width, decodeTransform);
+                } else if (decodeTransform is not null) {
+                    CopyDecodedColorRow(pixels, sourceRow, scanlines, outputRow + 1, width, sourceColorCount, decodeTransform);
+                } else {
+                    Buffer.BlockCopy(pixels, sourceRow, scanlines, outputRow + 1, outputRowLength);
                 }
-            } else if (sourceColorCount == 4) {
-                CopyDeviceCmykRowAsRgb(pixels, sourceRow, scanlines, outputRow + 1, width, decodeTransform);
-            } else if (decodeTransform is not null) {
-                CopyDecodedColorRow(pixels, sourceRow, scanlines, outputRow + 1, width, sourceColorCount, decodeTransform);
-            } else {
-                Buffer.BlockCopy(pixels, sourceRow, scanlines, outputRow + 1, outputRowLength);
             }
-        }
-
-        pngBytes = OfficePngWriter.EncodeScanlines(
-            width,
-            height,
-            bitsPerComponent,
-            pngColorType,
-            scanlines,
-            OfficePngCompression.Stored);
+        });
+        if (!converted) return false;
+        pngBytes = png;
         return true;
     }
 

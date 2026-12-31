@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         internal bool TryGetSnapshot(out WordChartInfo snapshot) => TryGetSnapshot(CurrentChart, out snapshot);
 
         /// <summary>Reads the snapshot of <paramref name="chart"/>: this chart's markup, or a resolved copy of it.</summary>
-        private bool TryGetSnapshot(OfficeXmlNode chart, out WordChartInfo snapshot) {
+        private bool TryGetSnapshot(OfficeXmlNode chart, out WordChartInfo snapshot, bool keepMissingValues = false) {
             snapshot = null!;
             try {
                 OfficeXmlNode plotArea = chart.IsNone ? default : chart.Child(NsC, "plotArea");
@@ -31,9 +31,9 @@ namespace OfficeIMO.Word {
                 }
                 OfficeOpenXmlChartSeriesReader.Result? result = group.Is(NsC, "scatterChart")
                     ? OfficeOpenXmlChartSeriesReader.ReadScatter(series, scheme, (int)MaxCachedChartPoints,
-                        visibility: visibility)
+                        keepMissingValues: keepMissingValues, visibility: visibility)
                     : OfficeOpenXmlChartSeriesReader.ReadCategories(series, kind, scheme, OfficeIMO.OfficeChartAxisGroup.Primary, (int)MaxCachedChartPoints,
-                        visibility: visibility);
+                        keepMissingValues: keepMissingValues, visibility: visibility);
                 if (result == null || result.Series.Any(item => item.HasUnsupportedAppearance)) return false;
                 var data = new WordChartData(result.Categories, result.Series.Select(item => new WordChartSeries(item.Data)).ToArray());
                 snapshot = CreateSnapshot(chart, ToWordSnapshotKind(kind), data);

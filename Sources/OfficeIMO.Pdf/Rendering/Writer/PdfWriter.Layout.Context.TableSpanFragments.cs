@@ -9,10 +9,11 @@ internal static partial class PdfWriter {
             int completedRow = -1, double cornerRadius = 0D, double fullFrameHeight = double.PositiveInfinity,
             bool logicalTopBoundary = true, bool logicalBottomBoundary = true, double closingPadding = 0D,
             Dictionary<(int Row, int Column), int>? acceptedLineCounts = null, CollapsedTableBorders? collapsedBorders = null) {
-            // Alignment belongs to the complete logical cell, not each page fragment.
+            // Alignment belongs to the complete logical cell, not each page fragment. Word tables align the text in its first fragment.
             foreach (TableSpanCellFlow span in flow.ActiveCells) {
                 if (span.Height <= .001D || span.AlignmentLeadingHeight.HasValue) continue;
-                span.AlignmentLeadingHeight = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, columnWidths, columnGap, rowGap);
+                if (style.GrowLastSpannedRow && completedRow >= 0 && span.EndRow != completedRow + 1) continue;
+                span.AlignmentLeadingHeight = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, columnWidths, columnGap, rowGap, span.Height);
             }
             // Paint every deferred fill before any adjacent span's content or borders.
             foreach (TableSpanCellFlow span in flow.ActiveCells) {
@@ -25,7 +26,7 @@ internal static partial class PdfWriter {
                 double width = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
                 int admitted = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                        span.EndRow == table.Rows.Count ? closingPadding : 0D, beforePageBreak: completedRow < 0);
+                        span.EndRow == table.Rows.Count ? closingPadding : 0D, completesRows: completedRow >= 0);
                 bool continues = completedRow < 0 || span.ConsumedLines + admitted < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
@@ -49,7 +50,7 @@ internal static partial class PdfWriter {
                 TableCellTextLayout lines = rows.Lines[row][cell.Column];
                 int admittedLines = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                        span.EndRow == table.Rows.Count ? closingPadding : 0D, beforePageBreak: completedRow < 0);
+                        span.EndRow == table.Rows.Count ? closingPadding : 0D, completesRows: completedRow >= 0);
                 bool continues = completedRow < 0 || span.ConsumedLines + admittedLines < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
@@ -115,7 +116,7 @@ internal static partial class PdfWriter {
         }
 
         private static double ResolveTableSpanAlignmentLeadingHeight(TableSpanCellFlow span, PdfTableStyle style,
-            PreparedFlowTableRows rows, double[] widths, double columnGap, double rowGap) {
+            PreparedFlowTableRows rows, double[] widths, double columnGap, double rowGap, double? firstFragmentHeight = null) {
             if (span.AlignmentLeadingHeight.HasValue) return span.AlignmentLeadingHeight.Value;
             if (span.Content != null) return 0D;
             OfficeTextVerticalAlignment alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column, span.Cell.ColumnSpan);
@@ -123,7 +124,10 @@ internal static partial class PdfWriter {
             TableCellTextLayout text = rows.Lines[span.Row][span.Cell.Column];
             double innerWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap) -
                 GetTableCellPaddingLeft(style, span.Row, span.Cell.Column) - GetTableCellPaddingRight(style, span.Row, span.Cell.Column);
-            double logicalHeight = GetTableCellHeight(rows.Heights, span.Row, span.Cell.RowSpan, rowGap) -
+            double cellHeight = GetTableCellHeight(rows.Heights, span.Row, span.Cell.RowSpan, rowGap);
+            // Word places the text in the part of the cell on its first page, where text that is longer starts at the top.
+            if (style.GrowLastSpannedRow && firstFragmentHeight is { } fragment && span.ProcessedHeight <= 0D) cellHeight = Math.Min(cellHeight, fragment);
+            double logicalHeight = cellHeight -
                 GetTableCellPaddingTop(style, span.Row, span.Cell.Column) - GetTableCellPaddingBottom(style, span.Row, span.Cell.Column);
             double textHeight = MeasureTableCellContentHeight(span.Cell, text, 0, text.LineCount,
                 rows.Leadings[span.Row], innerWidth, includeObjects: false);
@@ -135,15 +139,17 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Counts the lines of a merged cell that its rows in this frame hold. Before a page break, an imported Word table
+        /// Counts the lines of a merged cell that its rows in this frame hold. When the cell goes on after the page, an imported Word table
         /// also needs room for the space after a paragraph to end the paragraph there.
         /// </summary>
         private static int GetTableSpanAdmittedLineCount(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double fullFrameHeight, double closingPadding,
-            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null, bool beforePageBreak = false) {
+            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null, bool? completesRows = null) {
             int row = span.Row;
             TableCellLayout cell = span.Cell;
             TableCellTextLayout lines = rows.Lines[row][cell.Column];
+            // A last row of exact height cuts the text that is left, as it cuts its own.
+            if (completesRows == true && EndsInExactHeight(style, span)) return Math.Max(0, lines.LineCount - span.ConsumedLines);
             double padding = GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column);
             double leadingHeight = Math.Max(0D, (alignmentLeadingHeight ?? span.AlignmentLeadingHeight ?? 0D) -
                 (processedHeight ?? span.ProcessedHeight));
@@ -151,7 +157,7 @@ internal static partial class PdfWriter {
             int count = LimitTableCellLineCountToHeight(lines, span.ConsumedLines,
                 Math.Max(0, lines.LineCount - span.ConsumedLines), rows.Leadings[row], available);
             double fullTextHeight = Math.Max(0D, fullFrameHeight - closingPadding - padding);
-            if (beforePageBreak && style.GrowLastSpannedRow)
+            if (completesRows == false && style.GrowLastSpannedRow)
                 count = LimitLinesToParagraphSpacing(lines, span.ConsumedLines, count, rows.Leadings[row], available, fullTextHeight,
                     keepsFirstLine: !style.UsesWord2013TableLayout);
             return LimitTableRowFragmentToParagraphBoundaries(rows.Lines[row], new[] { cell },

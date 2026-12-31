@@ -64,7 +64,8 @@ namespace OfficeIMO.Pdf.Word {
                 bool allBody = true, allMark = true, any = false;
                 var marks = new List<(SourceFootnote Note, PdfCore.PdfLogicalTextBlock Line, PdfCore.PdfTextSpan Span, int LineStart)>();
                 int lineStart = 0;
-                foreach (PdfCore.PdfLogicalTextBlock line in item.Lines) {
+                for (int lineIndex = 0; lineIndex < item.Lines.Count; lineIndex++) {
+                    PdfCore.PdfLogicalTextBlock line = item.Lines[lineIndex];
                     foreach (PdfCore.PdfTextSpan span in line.Spans) {
                         if (string.IsNullOrWhiteSpace(span.Text)) continue;
                         any = true;
@@ -80,7 +81,7 @@ namespace OfficeIMO.Pdf.Word {
                             marks.Add((owner.Note, line, span, lineStart));
                         }
                     }
-                    lineStart += line.Text.Length + 1;
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
                 }
                 if (!any) continue;
                 if (allBody) {
@@ -96,12 +97,13 @@ namespace OfficeIMO.Pdf.Word {
                 }
 
                 lineStart = 0;
-                foreach (PdfCore.PdfLogicalTextBlock line in item.Lines) {
+                for (int lineIndex = 0; lineIndex < item.Lines.Count; lineIndex++) {
+                    PdfCore.PdfLogicalTextBlock line = item.Lines[lineIndex];
                     foreach (PdfCore.PdfTextSpan span in line.Spans) {
                         if (owners.TryGetValue(span, out (SourceFootnote Note, bool IsBody) owner) && owner.IsBody) owner.Note.Unsupported = true;
                     }
                     text.Add((item, line, lineStart));
-                    lineStart += line.Text.Length + 1;
+                    if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
                 }
                 foreach (var group in marks.GroupBy(static mark => mark.Note)) {
                     var first = group.First();
@@ -164,8 +166,7 @@ namespace OfficeIMO.Pdf.Word {
 
         /// <summary>Cuts the item's text at its footnote marks; each note follows the segment it is listed under.</summary>
         private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> SplitAtFootnotes(ImportItem item, out Dictionary<int, List<SourceFootnote>> notes) {
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
-                PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
+            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.Segments;
             string text = string.Concat(segments.Select(static segment => segment.Text));
             var result = new List<PdfCore.PdfLogicalInlineSegment>();
             notes = new Dictionary<int, List<SourceFootnote>>();
@@ -210,8 +211,7 @@ namespace OfficeIMO.Pdf.Word {
                     bool continues = started && page != previousPage && ContinuesSentence(previousText, item.Lines[0].Text);
                     previousPage = page;
                     previousText = item.Lines[item.Lines.Count - 1].Text;
-                    IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
-                        PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
+                    IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.Segments;
                     // Word prints the number itself.
                     if (!started) segments = TrimMark(segments, note.Mark, item.Lines);
                     if (segments.Count == 0) continue;

@@ -3,8 +3,8 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    // Each column region that crosses a page lays its top-level block out again. The blocks around the region come out
-    // the same every time, so they are kept from the first layout on.
+    // Each column region and each flex or grid row that crosses a page lays its top-level block out again. The blocks
+    // around the region come out the same every time, so they are kept from the first layout on.
     private const int MaximumKeptColumnSiblings = 65_536;
     private readonly Dictionary<IElement, ColumnSibling> _columnSiblings = new();
     private readonly Dictionary<IElement, ColumnChildren> _columnChildren = new();
@@ -24,7 +24,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool KeepsColumnSiblings => _hasPagedColumns ??= _options.Mode == HtmlRenderMode.Paged
         && _computedStyles.Elements.Values.Any(computed =>
-            IsSet(computed, "columns") || IsSet(computed, "column-count") || IsSet(computed, "column-width"));
+            IsSet(computed, "columns") || IsSet(computed, "column-count") || IsSet(computed, "column-width")
+            || computed.GetValue("display") is { } display && (display.IndexOf("flex", StringComparison.OrdinalIgnoreCase) >= 0
+                || display.IndexOf("grid", StringComparison.OrdinalIgnoreCase) >= 0));
 
     private static bool IsSet(HtmlComputedStyle computed, string property) =>
         computed.GetValue(property).Trim() is { Length: > 0 } value && !value.Equals("auto", StringComparison.OrdinalIgnoreCase);
@@ -58,10 +60,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderFlowBlock LayoutColumnSibling(IElement element, double width, HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle,
         int depth, Func<HtmlRenderFlowBlock> layout) {
         if (!KeepsColumnSiblings || _columnContentDepth > 0
-            || _formattingContainerDepth > 0 || _constrainedSourceProjection != null || _deferredColumnWrappers.Contains(element)
+            || _formattingContainerDepth > 0 && _parallelRelayoutTarget == null || _suppressedPageBoundaryDepth > 0 || _constrainedSourceProjection != null || _deferredColumnWrappers.Contains(element)
             || !IsPageIndependentBlock(element)) return layout();
         double? containingHeight = ResolveContainingBlockHeight(parentStyle);
-        if (_columnPaginationAttempt is { } attempt && !ContainsElementOrSelf(element, attempt.Element) && _columnSiblings.TryGetValue(element, out ColumnSibling? known)
+        bool isBeside = _parallelRelayoutTarget is { } target ? !ContainsElementOrSelf(element, target)
+            : _columnPaginationAttempt is { } attempt && !ContainsElementOrSelf(element, attempt.Element);
+        if (isBeside && !_changedColumnHolders.Contains(element) && _columnSiblings.TryGetValue(element, out ColumnSibling? known)
             && known.Page == ColumnPageSize && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
             && known.Style.HasSameValues(style)) {
             CheckCancellation();
@@ -77,7 +81,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>The content of columns has the same lines on every page, only the columns end elsewhere.</summary>
     private IReadOnlyList<HtmlRenderFlowBlock> LayoutKeptColumnChildren(IElement element, double width, HtmlRenderBoxStyle style, int depth) {
-        if (!KeepsColumnSiblings || _columnContentDepth > 0 || _constrainedSourceProjection != null || !IsPageIndependentBlock(element))
+        if (!KeepsColumnSiblings || _columnContentDepth > 0 || _constrainedSourceProjection != null || !IsPageIndependentBlock(element)
+            || _nestedColumnRegions.ContainsKey(element))
             return BuildColumnChildren(element, width, style, depth);
         double? containingHeight = ResolveContainingBlockHeight(style);
         if (_columnPaginationAttempt != null && _columnChildren.TryGetValue(element, out ColumnChildren? known)
@@ -100,9 +105,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ChargeLayoutOperation("page-independent block");
         bool independent = true;
         if (_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) {
-            string display = computed.GetValue("display"), position = computed.GetValue("position"), side = computed.GetValue("float").Trim();
-            independent = display.IndexOf("flex", StringComparison.OrdinalIgnoreCase) < 0 && display.IndexOf("grid", StringComparison.OrdinalIgnoreCase) < 0
-                && (side.Length == 0 || side.Equals("none", StringComparison.OrdinalIgnoreCase))
+            string position = computed.GetValue("position"), side = computed.GetValue("float").Trim();
+            independent = (side.Length == 0 || side.Equals("none", StringComparison.OrdinalIgnoreCase))
                 && position.IndexOf("absolute", StringComparison.OrdinalIgnoreCase) < 0 && position.IndexOf("fixed", StringComparison.OrdinalIgnoreCase) < 0
                 && position.IndexOf("running", StringComparison.OrdinalIgnoreCase) < 0;
         }

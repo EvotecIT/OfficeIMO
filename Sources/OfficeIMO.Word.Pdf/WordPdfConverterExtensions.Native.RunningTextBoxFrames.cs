@@ -236,15 +236,8 @@ public static partial class WordPdfConverterExtensions {
             bool growsWithText = GrowsNativeTextBoxWithText(box);
             // A stored height no taller than the insets still grows to its text.
             if (growsWithText) contentHeight = Math.Max(contentHeight, 1D);
-            IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
-            IReadOnlyList<WordElement> elements = box.ContentNode().Elements().Any(node => node.IsW("tbl"))
-                ? CollapseNativeParagraphElements(box.Elements).ToList() : inner;
-            IReadOnlyList<PdfCore.IPdfBlock> blocks = inner.Count > 0 && contentWidth > 0D && contentHeight > 0D
-                ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
-                    pdf.PageSize, section, elements, getMarker, notes, options, defaults, fontMap, contentWidth))
-                : Array.Empty<PdfCore.IPdfBlock>();
-            // Links never lead into a cell, whose row can repeat on every page.
-            if (box.DrawingNode().Ancestor(WordXml.W, "tc").Exists) blocks = blocks.Where(block => block is not PdfCore.BookmarkBlock).ToArray();
+            IReadOnlyList<PdfCore.IPdfBlock> blocks = contentHeight > 0D
+                ? CaptureNativeTextBoxBlocks(pdf, section, box, contentWidth, getMarker, notes, options, defaults, fontMap) : Array.Empty<PdfCore.IPdfBlock>();
             if (blocks.Count > 0 && growsWithText) {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
@@ -306,6 +299,19 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    private static IReadOnlyList<PdfCore.IPdfBlock> CaptureNativeTextBoxBlocks(INativePdfFlow pdf, WordSection section, WordTextBox box, double contentWidth,
+        Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering notes, WordPdfExportOptions? options,
+        NativeDocumentDefaults defaults, NativeFontMap fontMap) {
+        IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
+        if (inner.Count == 0 || !(contentWidth > 0D)) return Array.Empty<PdfCore.IPdfBlock>();
+        IReadOnlyList<WordElement> elements = box.ContentNode().Elements().Any(node => node.IsW("tbl"))
+            ? CollapseNativeParagraphElements(box.Elements).ToList() : inner;
+        IReadOnlyList<PdfCore.IPdfBlock> blocks = pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
+            pdf.PageSize, section, elements, getMarker, notes, options, defaults, fontMap, contentWidth));
+        // Links never lead into a cell, whose row can repeat on every page.
+        return box.DrawingNode().Ancestor(WordXml.W, "tc").Exists ? blocks.Where(block => block is not PdfCore.BookmarkBlock).ToArray() : blocks;
+    }
+
     private sealed class NativeBodyTextBoxPlacementResult {
         internal WordPdfExportOptions? Options;
         internal bool Computed, Result;
@@ -332,7 +338,7 @@ public static partial class WordPdfConverterExtensions {
             WordParagraph paragraph = document.ParagraphView(source);
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
             IReadOnlyList<WordTextBox> visible = GetNativeVisibleTextBoxes(paragraph, runs);
-            if (visible.Count == 0 || FloatsNativeCellTextBoxes(paragraph, visible, options)) continue;
+            if (visible.Count == 0 || PlacesNativeCellTextBoxes(paragraph, visible, options)) continue;
             // Boxes that must not overlap need Word's repositioning, as in headers and footers.
             boxCount += visible.Count;
             disallowedOverlap |= visible.Any(box => box.AnchorNode().Is(WordXml.Wp, "anchor") && WordXml.ParseBoolean(box.AnchorNode().Attr("allowOverlap")) != true);
@@ -523,7 +529,7 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfImageTextExclusion? exclusion = null;
         if (inline.Exists) {
             // The box starts where its line does: at the paragraph's indents, moved by its alignment.
-            if (section.Node().WChild("cols") is { IsNone: false } inlineColumns &&
+            if (drawing.Ancestor(WordXml.W, "tc").IsNone && section.Node().WChild("cols") is { IsNone: false } inlineColumns &&
                 (WordXml.ParseInt16(inlineColumns.WAttr("num")) > 1 || inlineColumns.Elements().Count() > 1)) return false;
             OfficeXmlNode extent = inline.Child(WordXml.Wp, "effectExtent");
             double Extent(string side) => Math.Max(0D, (extent.Int64Attr(side) ?? 0L) / 12700D);

@@ -31,6 +31,22 @@ public sealed class ReaderExcelPartCharacterLimitTests {
         Assert.Throws<InvalidDataException>(() => Read(workbook, 5_000));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Trend")]
+    public void AChartLongerThanTheLimitIsRejected(string? chartSheet) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Orders");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(5);
+        sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2",
+            new ExcelChartOptions { ChartSheetName = chartSheet, Title = new string('x', 50_000) });
+
+        Assert.Throws<XmlException>(() => Read(document.ToBytes(), 40_000));
+    }
+
     [Fact]
     public void ARowPastTheLastWorksheetRowIsLeftOut() {
         byte[] workbook = ReplaceWorksheet(CreateWorkbook(), "<row r=\"5\"><c r=\"A5\"><v>7</v></c></row><row r=\"6\"><c r=\"A6\"><v>9</v></c></row>"

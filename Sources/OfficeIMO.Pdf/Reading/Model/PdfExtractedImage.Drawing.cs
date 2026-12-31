@@ -11,6 +11,7 @@ public sealed partial class PdfExtractedImage {
         cancellationToken.ThrowIfCancellationRequested();
         byte[]? cached = Volatile.Read(ref _drawingBytes);
         if (cached != null) return cached;
+        if (_payload?.DeferredHandle is byte[] handle) return handle;
         byte[] bytes = GetPayloadBytes(cancellationToken);
         if (IsImageFile) bytes = PdfJpegPayload.Repair(bytes, cancellationToken);
         byte[] presentation = bytes;

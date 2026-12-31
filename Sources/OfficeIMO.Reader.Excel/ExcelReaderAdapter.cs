@@ -61,7 +61,7 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocument document = LoadForProjection(path, readerOptions, cancellationToken, out var sourceWarnings);
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : ExcelImageAssets.Collect(
@@ -88,7 +88,7 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
         ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : ExcelImageAssets.Collect(
@@ -115,7 +115,7 @@ internal static partial class ExcelReaderAdapter {
         string capabilityId = OfficeDocumentReaderBuilderExcelExtensions.LegacyHandlerId) {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
             warnings, cancellationToken, unreadSheets).ToArray();
@@ -267,6 +267,13 @@ internal static partial class ExcelReaderAdapter {
         IReadOnlyList<string> sheets = string.IsNullOrWhiteSpace(options.SheetName)
             ? reader.GetSheetNames()
             : new[] { options.SheetName!.Trim() };
+        // A chart sheet is read at its place among the tabs. A cell range selects cells, which it does not have.
+        IReadOnlyList<ExcelChartSheet> chartSheets = document.ChartSheets;
+        bool cellsOnly = !string.IsNullOrWhiteSpace(options.A1Range);
+        if (chartSheets.Count > 0 && string.IsNullOrWhiteSpace(options.SheetName)) {
+            var readable = new HashSet<string>(sheets.Concat(chartSheets.Select(static sheet => sheet.Name)), StringComparer.OrdinalIgnoreCase);
+            sheets = document.GetTabNames().Where(readable.Contains).ToArray();
+        }
         int tableIndex = 0;
         bool firstChunk = true;
         var chunking = new ExcelExtractChunkingOptions {
@@ -277,6 +284,16 @@ internal static partial class ExcelReaderAdapter {
         OfficeLimitExceededException? unread = null;
         bool anyRead = false;
         foreach (string sheet in sheets) {
+            if (chartSheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase)) is { } chartSheet) {
+                if (cellsOnly) continue;
+                foreach (ReaderChunk chunk in ExtractChartSheet(chartSheet, sourceName, readerOptions, firstChunk ? legacyWarnings : null, cancellationToken)) {
+                    yield return chunk;
+                    firstChunk = false;
+                    // A chunk that only reports a damaged chart sheet has no text.
+                    anyRead |= chunk.Text.Length > 0;
+                }
+                continue;
+            }
             ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
             IReadOnlyList<string>? sheetWarnings = worksheet == null ? null : BuildSheetWarnings(worksheet);
             ExcelMergedRangeInfo[] merges = worksheet == null || readerOptions.Projection == ReaderProjection.Text ? Array.Empty<ExcelMergedRangeInfo>()
@@ -355,28 +372,30 @@ internal static partial class ExcelReaderAdapter {
         if (unread != null && !anyRead) throw unread;
     }
 
-    internal static IReadOnlyList<string>? BuildLegacyWarnings(ExcelDocument document) {
+    internal static IReadOnlyList<string>? BuildSourceWarnings(ExcelDocument document) {
         if (document.EarlyBiffImportReport is LegacyImportReport early) {
             var earlyWarnings = new List<string> { "Early BIFF import profile: " + early.SourceFormatId + "." };
             AddBounded(earlyWarnings, early.Diagnostics.Select(static item => item.Code + " - " + item.Message),
                 8, "Additional early BIFF import diagnostics were omitted.");
             return earlyWarnings;
         }
-        if (document.SourceFormat != ExcelFileFormat.Xls) return null;
+        if (document.SourceFormat != ExcelFileFormat.Xls) {
+            IReadOnlyList<string> damaged = document.GetDamagedPropertyParts();
+            return damaged.Count == 0 ? null : new[] { "The " + string.Join(" and ", damaged) + " properties of the workbook are missing or damaged." };
+        }
 
         var warnings = new List<string>();
         AddBounded(warnings, document.LegacyXlsImportDiagnostics.Select(static item => "Legacy XLS import diagnostic: " + item), 8, "Additional legacy XLS import diagnostics were omitted.");
         AddBounded(warnings, document.LegacyXlsUnsupportedFeatures.Select(static item => $"Legacy XLS unsupported feature: {item.Code} ({item.Kind}) - {item.Description}"), 8, "Additional legacy XLS unsupported features were omitted.");
         AddBounded(warnings, document.LegacyXlsPreservedFeatures.Select(static item => $"Legacy XLS preserved feature: {item.Code} ({item.Kind}) - {item.Description}"), 8, "Additional legacy XLS preserved features were omitted.");
         AddBounded(warnings, document.LegacyXlsUnsupportedSheets.Select(static item => $"Legacy XLS unsupported sheet: {item.Name} ({item.Kind}, {item.VisibilityName})"), 8, "Additional legacy XLS unsupported sheets were omitted.");
-        AddBounded(warnings, document.LegacyXlsChartSheets.Select(static item => $"Legacy XLS chart sheet: {item.Name} ({item.VisibilityName})"), 8, "Additional legacy XLS chart sheets were omitted.");
         AddBounded(warnings, document.LegacyXlsCompoundFeatures.Select(static item => $"Legacy XLS compound feature: {item.Kind} - entries: {item.Entries.Count}"), 8, "Additional legacy XLS compound features were omitted.");
         return warnings.Count == 0 ? null : warnings;
     }
 
     private static IReadOnlyList<string>? Combine(IReadOnlyList<string>? first, IReadOnlyList<string>? second) {
-        if (first == null || first.Count == 0) return second;
         if (second == null || second.Count == 0) return first;
+        if (first == null || first.Count == 0) return second;
         return first.Concat(second).ToArray();
     }
 

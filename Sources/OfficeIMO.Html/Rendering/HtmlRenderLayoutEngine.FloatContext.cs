@@ -108,6 +108,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return fragment;
         }
 
+        /// <summary>Whether a float that meets a condition stands above and below a position in this box.</summary>
+        internal bool HasFloatAcross(double y, Func<HtmlRenderFlowBlock, bool> matches) {
+            foreach (InlineFloatPlacement item in _placements.Between(y + _originY, y + _originY, _chargeScannedFloats))
+                if (item.Y < y + _originY - 0.0001D && item.Bottom > y + _originY + 0.0001D && matches(item.Run.FloatingBlock!)) return true;
+            return false;
+        }
+
         internal InlineFloatContext At(double width, double x, double y) =>
             new InlineFloatContext(width, _placements, _originX + x, _originY + y, _inheritedFloats, _originatingPageExclusions,
                 _chargeScannedFloats);

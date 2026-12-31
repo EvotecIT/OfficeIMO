@@ -93,7 +93,8 @@ internal static class PdfRtfConverter {
             }
 
             // Images enter the text flow before the first block that starts below their top edge.
-            double blockTop = block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D;
+            double blockTop = page.RotationDegrees == 0 ? block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D
+                : -(block.VisualBounds?.Top ?? page.TransformBoundsToVisual(block.XStart, block.BaselineY, block.XEnd, block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D).Top);
             while (nextImage < images.Count && images[nextImage].Top >= blockTop) {
                 RtfParagraph imageParagraph = AddImageParagraph(document, images[nextImage++]);
                 if (pendingPageBreak) {
@@ -158,7 +159,7 @@ internal static class PdfRtfConverter {
             options.CancellationToken.ThrowIfCancellationRequested();
             foreach (PdfCore.PdfImagePlacement placement in image.Placements) {
                 PdfCore.PdfImagePlacementImportAssessment assessment =
-                    PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement);
+                    PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement, PdfCore.PdfImageRotationSupport.QuarterTurns);
                 if (assessment.IsSuppressed) continue;
                 if (!assessment.CanImport) {
                     AddImageOmission(options, image, GetOmissionCode(assessment.Disposition),
@@ -173,22 +174,19 @@ internal static class PdfRtfConverter {
                         "The PDF image was not embedded because RTF pictures cannot reproduce its opacity or blend mode.");
                     continue;
                 }
-                if (page.RotationDegrees % 360 != 0 || placement.A < 0D || placement.D < 0D) {
-                    AddImageOmission(options, image, OfficeDiagnosticCodes.ImageTransformNotSafelyEditable,
-                        "The PDF image was not embedded because its page rotation or mirroring is not represented by an RTF picture.");
-                    continue;
-                }
-                if (!PdfCore.PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out _) ||
+                // RTF pictures cannot be turned or mirrored, so their pixels are.
+                PdfCore.PdfImagePlacementFrame frame = PdfCore.PdfImagePlacementImportPolicy.GetFrame(page, placement, assessment);
+                if (!PdfCore.PdfImagePlacementImportPolicy.TryGetUprightImagePayload(image, assessment, frame, out byte[] bytes, out string mimeType, options.CancellationToken) ||
                     !TryResolveRtfPicture(bytes, mimeType, out OfficeImageFormat format, out byte[] pictureBytes)) {
                     AddImageOmission(options, image, OfficeDiagnosticCodes.ImageDataUnavailable,
                         "The PDF image was not embedded because its data could not be written as a PNG or JPEG RTF picture.");
                     continue;
                 }
 
-                // Bounds are in page user space; /UserUnit scales them to physical points.
                 (double x, double y, double width, double height) = assessment.GetVisibleBounds(placement);
-                double userUnit = page.UserUnit.GetValueOrDefault(1D);
-                images.Add(new PageImage(format, pictureBytes, y + height, width * userUnit, height * userUnit,
+                // On a turned page, the top is where the reader sees it.
+                double top = page.RotationDegrees == 0 ? y + height : -page.TransformBoundsToVisual(x, y, x + width, y + height).Top;
+                images.Add(new PageImage(format, pictureBytes, top, frame.IsOnItsSide ? frame.Height : frame.Width, frame.IsOnItsSide ? frame.Width : frame.Height,
                     PdfCore.PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)));
             }
         }

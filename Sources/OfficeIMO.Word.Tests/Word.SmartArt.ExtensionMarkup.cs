@@ -47,7 +47,8 @@ namespace OfficeIMO.Tests {
             int expected;
             using (var document = WordDocument.Create(filePath)) {
                 WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
-                expected = smartArt.GetPersistedLayoutShapes().Count;
+                smartArt.SetNodeText(0, "Kept");
+                expected = WordSmartArtStoryOwnershipTests.StoredTexts(smartArt).Count;
                 document.Save();
             }
             Assert.True(expected > 0);
@@ -62,7 +63,7 @@ namespace OfficeIMO.Tests {
             });
 
             using var loaded = WordDocument.Load(filePath);
-            Assert.Equal(expected, Assert.Single(loaded.SmartArts).GetPersistedLayoutShapes().Count);
+            Assert.Equal(expected, WordSmartArtStoryOwnershipTests.StoredTexts(Assert.Single(loaded.SmartArts)).Count);
         }
     }
 
@@ -131,7 +132,7 @@ namespace OfficeIMO.Tests {
             document.AddSection();
             body.AddNode("Pending body node");
             header.SetNodeText(0, "Pending header node");
-            Assert.Contains(header.GetPersistedLayoutShapes(), shape => shape.Text == "Pending header node");
+            Assert.Contains(WordSmartArtStoryOwnershipTests.StoredTexts(header), text => text == "Pending header node");
 
             using var saved = new MemoryStream(document.ToBytes());
             using WordDocument reopened = WordDocument.Load(saved);

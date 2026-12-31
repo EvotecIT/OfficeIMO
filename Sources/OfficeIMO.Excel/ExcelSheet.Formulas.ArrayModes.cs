@@ -49,15 +49,25 @@ namespace OfficeIMO.Excel {
         /// Whether Excel calculates every element there depends on the function, so the formula stays uncalculated.
         /// </summary>
         private bool HasUnsettledArrayArgument(string function, string arguments) {
-            if (t_formulaArrayMode == FormulaArrayMode.ArrayFormula) return false;
+            if (t_formulaArrayMode == FormulaArrayMode.ArrayFormula) {
+                // Which other functions calculate each selection of INDEX on its own isn't known. Those that take arrays read values.
+                if (arguments.IndexOf("INDEX(", StringComparison.OrdinalIgnoreCase) < 0 || GetArgumentArrayMode(function) != FormulaArrayMode.Ordinary
+                    || ExcelFormulaCapabilities.IsArrayFunction(function)) return false;
+                IReadOnlyList<string> selections = SplitFormulaArguments(arguments, preserveEmpty: true);
+                for (int index = 0; index < selections.Count; index++)
+                    if (ReducesRange(function, index) && (selections.Count > 1 || !CalculatesEachSelection(function))
+                        && ExcelFormulaExpressionParser.TryParseFunctionCall(selections[index], out ExcelFormulaFunctionCallSyntax? call)
+                        && IsSelectionList(call!, out _)) return true;
+                return false;
+            }
             if (t_formulaArrayMode == FormulaArrayMode.ArrayArgument)
                 return function is "VLOOKUP" or "HLOOKUP" && YieldsArray(SplitFormulaArguments(arguments, preserveEmpty: true)[0]);
             int first, last;
             switch (function) {
-                case "MATCH": case "VLOOKUP": case "HLOOKUP": case "XMATCH": case "FVSCHEDULE":
+                case "MATCH": case "VLOOKUP": case "HLOOKUP": case "XMATCH":
                     first = last = 1;
                     break;
-                case "XLOOKUP": case "FORECAST": case "FORECAST.LINEAR":
+                case "XLOOKUP": case "FORECAST": case "FORECAST.LINEAR": case "FORECAST.ETS": case "FORECAST.ETS.CONFINT":
                     first = 1;
                     last = 2;
                     break;
@@ -71,7 +81,11 @@ namespace OfficeIMO.Excel {
                     first = 0;
                     last = 2;
                     break;
-                case "SERIESSUM": case "NETWORKDAYS.INTL":
+                case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT":
+                    first = 0;
+                    last = 1;
+                    break;
+                case "SERIESSUM":
                     first = last = 3;
                     break;
                 default:

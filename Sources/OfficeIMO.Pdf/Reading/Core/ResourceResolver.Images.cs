@@ -100,14 +100,13 @@ internal static partial class ResourceResolver {
             return isDctFilterChain
                 ? bitsPerComponent == 8 &&
                   (image.Data.Length == 0 ||
-                  TryDecodeDctImage(
+                  CanDecodeDctImage(
                       image,
                       width,
                       height,
                       expectedColorCount: 1,
                       objects,
-                      maxDecodedStreamBytes,
-                      out _))
+                      maxDecodedStreamBytes))
                 : CanAllocateDecodedImageBuffer(dictionary, components: 1, bitsPerComponent, maxDecodedStreamBytes);
         }
         string colorSpaceName = GetNameOrEmpty(effectiveColorSpace, objects);
@@ -155,14 +154,13 @@ internal static partial class ResourceResolver {
         if (isDctFilterChain && !requiresDctNormalization) return true;
         if (!CanAllocateProjectedImageBuffer(dictionary, channels, maxDecodedStreamBytes)) return false;
         return isDctFilterChain
-            ? image.Data.Length == 0 || TryDecodeDctImage(
+            ? image.Data.Length == 0 || CanDecodeDctImage(
                 image,
                 width,
                 height,
                 normalization.SourceColorCount,
                 objects,
-                maxDecodedStreamBytes,
-                out _)
+                maxDecodedStreamBytes)
             : CanAllocateDecodedImageBuffer(
                 dictionary,
                 normalization.SourceColorCount,

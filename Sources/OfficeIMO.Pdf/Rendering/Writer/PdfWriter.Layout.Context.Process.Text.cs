@@ -440,6 +440,7 @@ internal static partial class PdfWriter {
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                     paragraphBidiLevels: sliceBidiLevels);
+                PaintInlineFrames();
                 SetLineFlow(annotationStart);
                 NumberLines(sliceLines, sliceHeights, FirstTextBaselineFromTop(paragraphFont, size, y), size,
                     paragraphStyle?.SuppressLineNumbers == true, gaps: paintedGaps);

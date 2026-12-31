@@ -108,6 +108,8 @@ namespace OfficeIMO.Word.Pdf {
             style.ContinuedRowsKeepMinimumHeight = true;
             int repeatedHeaderRowCount = GetNativeTableRepeatedHeaderRowCount(table, rowCount);
             style.HeaderRowCount = GetNativeTableVisualHeaderRowCount(table, rowCount, repeatedHeaderRowCount);
+            // Word does not repeat the header rows of a table in a table cell.
+            if (table.IsNestedTable) repeatedHeaderRowCount = 0;
             style.RepeatHeaderRowCount = repeatedHeaderRowCount;
             if (!usesConfiguredDefaultStyle && repeatedHeaderRowCount > 0) {
                 // A repeated source header starts with body content. Removing

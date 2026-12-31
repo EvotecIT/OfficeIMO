@@ -35,6 +35,7 @@
   <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\NativePackageInspectionProjection.cs" Link="FormatInternals\NativePackageInspectionProjection.cs" /></ItemGroup>
   <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\OpenXmlReaderAdmission.Policy.cs" Link="FormatInternals\OpenXmlReaderAdmission.Policy.cs" /></ItemGroup>
   <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\NativeReaderAdmission.cs" Link="FormatInternals\NativeReaderAdmission.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\ReaderChartVisual.cs" Link="FormatInternals\ReaderChartVisual.cs" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO" /></ItemGroup>
   <ItemGroup>
     <Compile Include="..\OfficeIMO.SharedSource\Charts\OfficeChartTypeName.cs" Link="SharedSource\Charts\OfficeChartTypeName.cs" />

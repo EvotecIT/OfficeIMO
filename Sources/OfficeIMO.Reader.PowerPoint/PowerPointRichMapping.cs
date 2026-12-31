@@ -1,8 +1,8 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader.FormatInternals;
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 
 namespace OfficeIMO.Reader.PowerPoint;
 
@@ -28,6 +28,7 @@ internal static partial class PowerPointRichMapping {
         int linkIndex = 0;
         int shapeCount = 0;
         int chartCount = 0;
+        var listMarkers = new PowerPointListMarkers();
         for (int slideIndex = 0; slideIndex < presentation.Slides.Count; slideIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PowerPointSlide slide = presentation.Slides[slideIndex];
@@ -36,17 +37,17 @@ internal static partial class PowerPointRichMapping {
             var slideBlocks = new List<OfficeDocumentBlock>();
             var slideTables = new List<ReaderTable>();
             var slideLinks = new List<OfficeDocumentLink>();
+            var shapeAnchors = new Dictionary<string, int>(StringComparer.Ordinal);
             PowerPointShape[] slideShapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes, drawnCharts: false).ToArray();
             for (int shapeIndex = 0; shapeIndex < slideShapes.Length; shapeIndex++) {
                 PowerPointShape shape = slideShapes[shapeIndex];
                 shapeCount++;
-                string shapeAnchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture)
-                    + "-shape-" + (shape.Id?.ToString(CultureInfo.InvariantCulture) ?? shapeIndex.ToString(CultureInfo.InvariantCulture));
+                string shapeAnchor = BuildShapeAnchor(shapeAnchors, slideNumber, shape.Id, shapeIndex);
                 ReaderLocation location = BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, ResolvePowerPointShapeKind(shape), shapeAnchor);
                 OfficeDocumentRegion? region = BuildPowerPointRegion(shape, out bool? isAxisAligned);
 
                 if (shape is PowerPointTextBox textBox) {
-                    ProjectPowerPointTextBox(textBox, location, region, slideBlocks, slideLinks, ref linkIndex);
+                    ProjectPowerPointTextBox(textBox, listMarkers, location, region, slideBlocks, slideLinks, ref linkIndex);
                 } else if (shape is PowerPointTable table) {
                     ReaderTable mapped = MapPowerPointTable(slide, table, location, tableIndex++, readerOptions.MaxTableRows);
                     tables.Add(mapped);
@@ -65,24 +66,15 @@ internal static partial class PowerPointRichMapping {
                     string chartText = shape.Name ?? "Chart";
                     if (readerOptions.Projection == ReaderProjection.Full && chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot)) {
                         chartText = snapshot.Title ?? snapshot.Name;
-                        string payload = BuildPowerPointChartPayload(snapshot, chartWords?.AxisTitles);
-                        visuals.Add(new ReaderVisual {
-                            Kind = "chart",
-                            Language = "officeimo-powerpoint-chart",
-                            Content = payload,
-                            PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(Encoding.UTF8.GetBytes(payload)),
-                            SourceName = snapshot.Name,
-                            Width = snapshot.Width.ToPoints(),
-                            Height = snapshot.Height.ToPoints(),
-                            X = region?.X,
-                            Y = region?.Y,
-                            PlacedWidth = region?.Width,
-                            PlacedHeight = region?.Height,
-                            PlacementCount = 1,
-                            HasGeometry = region != null,
-                            IsAxisAligned = isAxisAligned,
-                            Location = BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, "chart", shapeAnchor)
-                        });
+                        ReaderVisual visual = ReaderChartVisual.Create("officeimo-powerpoint-chart", snapshot, chartWords?.AxisTitles,
+                            BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, "chart", shapeAnchor));
+                        visual.X = region?.X;
+                        visual.Y = region?.Y;
+                        visual.PlacedWidth = region?.Width;
+                        visual.PlacedHeight = region?.Height;
+                        visual.HasGeometry = region != null;
+                        visual.IsAxisAligned = isAxisAligned;
+                        visuals.Add(visual);
                     }
                     slideBlocks.Add(new OfficeDocumentBlock { Id = shapeAnchor, Kind = "chart", Text = GraphicText(chartWords) ?? chartText, Location = location, Region = region });
                 } else {
@@ -152,12 +144,13 @@ internal static partial class PowerPointRichMapping {
 
     private static void ProjectPowerPointTextBox(
         PowerPointTextBox textBox,
+        PowerPointListMarkers listMarkers,
         ReaderLocation shapeLocation,
         OfficeDocumentRegion? region,
         List<OfficeDocumentBlock> blocks,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
-        IReadOnlyList<PowerPointParagraphContent> paragraphs = PowerPointSlideContentProjection.ProjectParagraphs(textBox);
+        IReadOnlyList<PowerPointParagraphContent> paragraphs = PowerPointSlideContentProjection.ProjectParagraphs(textBox, listMarkers);
         bool isTitle = textBox.ShapePlaceholderType == PowerPointPlaceholderType.Title || textBox.ShapePlaceholderType == PowerPointPlaceholderType.CenteredTitle;
         ProjectPowerPointParagraphs(paragraphs, isTitle, shapeLocation, region, blocks, links, ref linkIndex);
     }
@@ -181,6 +174,7 @@ internal static partial class PowerPointRichMapping {
         var lists = new ReaderListIdentitySequence(shapeLocation.BlockAnchor + "-");
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PowerPointParagraphContent paragraph = paragraphs[paragraphIndex];
+            bool isBlank = string.IsNullOrWhiteSpace(paragraph.Text);
             bool isList = paragraph.BulletCharacter != null || paragraph.IsNumbered;
             int level = paragraph.Level ?? 0;
             string? marker = paragraph.BulletCharacter;
@@ -188,7 +182,8 @@ internal static partial class PowerPointRichMapping {
                 marker = null;
                 numberingState.Clear();
             } else if (!isList) {
-                numberingState.Clear();
+                // PowerPoint shows no marker on a blank paragraph and counts on after it.
+                if (!isBlank) numberingState.Clear();
             } else if (paragraph.IsNumbered) {
                 foreach (int nestedLevel in numberingState.Keys
                              .Where(candidate => candidate > level)
@@ -207,8 +202,8 @@ internal static partial class PowerPointRichMapping {
             }
             string kind = isTitle ? "heading" : isList ? "list-item" : "paragraph";
             string? listId = null;
-            if (isTitle || !isList) lists.Break();
-            else listId = lists.Next(level);
+            if (isList && !isTitle) listId = lists.Next(level);
+            else if (isTitle || !isBlank) lists.Break();
             ReaderLocation location = BuildPowerPointLocation(
                 shapeLocation.Path,
                 shapeLocation.Slide!.Value,
@@ -337,50 +332,6 @@ internal static partial class PowerPointRichMapping {
         return row[index];
     }
 
-    private static string BuildPowerPointChartPayload(OfficeChartSnapshot snapshot, IReadOnlyList<string>? axisTitles) {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream)) {
-            writer.WriteStartObject();
-            writer.WriteString("name", snapshot.Name);
-            writer.WriteString("title", snapshot.Title);
-            writer.WriteString("kind", OfficeIMO.Internal.OfficeChartTypeName.Format(snapshot.ChartType));
-            if (axisTitles is { Count: > 0 }) {
-                writer.WritePropertyName("axisTitles");
-                writer.WriteStartArray();
-                foreach (string axisTitle in axisTitles) writer.WriteStringValue(axisTitle);
-                writer.WriteEndArray();
-            }
-            writer.WritePropertyName("categories");
-            writer.WriteStartArray();
-            foreach (string category in snapshot.Data.Categories) writer.WriteStringValue(category);
-            writer.WriteEndArray();
-            writer.WritePropertyName("series");
-            writer.WriteStartArray();
-            foreach (OfficeSeries series in snapshot.Data.Series) {
-                writer.WriteStartObject();
-                writer.WriteString("name", series.Name);
-                WritePowerPointChartValues(writer, "values", series.Values);
-                if (series.XValues == null) {
-                    writer.WriteNull("xValues");
-                } else {
-                    WritePowerPointChartValues(writer, "xValues", series.XValues);
-                }
-                writer.WriteString("kind", series.ChartType.HasValue ? OfficeIMO.Internal.OfficeChartTypeName.Format(series.ChartType.Value) : null);
-                writer.WriteEndObject();
-            }
-            writer.WriteEndArray();
-            writer.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(stream.ToArray());
-    }
-
-    private static void WritePowerPointChartValues(Utf8JsonWriter writer, string propertyName, IReadOnlyList<double> values) {
-        writer.WritePropertyName(propertyName);
-        writer.WriteStartArray();
-        foreach (double value in values) ReaderJsonWriter.WriteNumberValue(writer, value);
-        writer.WriteEndArray();
-    }
-
     private static string ResolvePowerPointSlideName(IEnumerable<PowerPointShape> slideShapes, int slideNumber) {
         PowerPointTextBox? title = slideShapes.OfType<PowerPointTextBox>().FirstOrDefault(textBox =>
             textBox.ShapePlaceholderType == PowerPointPlaceholderType.Title || textBox.ShapePlaceholderType == PowerPointPlaceholderType.CenteredTitle);
@@ -390,6 +341,16 @@ internal static partial class PowerPointRichMapping {
 
     private static string ResolvePowerPointShapeKind(PowerPointShape shape) {
         return shape.ShapeContentType.ToString().ToLowerInvariant();
+    }
+
+    // Shape ids name the anchors. Files with repeated ids exist, and equal anchors would read as one shape, so each
+    // further shape with an id gets a number after it.
+    private static string BuildShapeAnchor(Dictionary<string, int> usedAnchors, int slideNumber, uint? shapeId, int shapeIndex) {
+        string anchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture)
+            + "-shape-" + (shapeId?.ToString(CultureInfo.InvariantCulture) ?? shapeIndex.ToString(CultureInfo.InvariantCulture));
+        usedAnchors.TryGetValue(anchor, out int used);
+        usedAnchors[anchor] = ++used;
+        return used == 1 ? anchor : anchor + "-" + used.ToString(CultureInfo.InvariantCulture);
     }
 
     private static OfficeDocumentRegion? BuildPowerPointRegion(PowerPointShape shape, out bool? isAxisAligned) {

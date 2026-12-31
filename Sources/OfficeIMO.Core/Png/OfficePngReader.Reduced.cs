@@ -48,8 +48,16 @@ internal static partial class OfficePngReader {
                 includeRgbaOutput: true, retainedManagedBytes);
     }
 
+    /// <summary>
+    /// Hands out the RGBA rows of an uncompressed PNG one by one without expanding the picture. The row buffer is used again for the
+    /// next row. False, possibly after some rows, when the file is not such a PNG of this size.
+    /// </summary>
+    internal static bool TryReadStoredRows(byte[] bytes, int width, int height, Action<int, byte[]> readRow, CancellationToken cancellationToken) =>
+        TryReadSize(bytes, out int actualWidth, out int actualHeight) && actualWidth == width && actualHeight == height &&
+        TryDecodeRows(bytes, 1, cancellationToken, 0L, out _, onlyStored: true, readRow: readRow);
+
     private static bool TryDecodeRows(byte[] bytes, int reduction, CancellationToken cancellationToken, long retainedManagedBytes,
-        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null) {
+        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null, bool onlyStored = false, Action<int, byte[]>? readRow = null) {
         image = null;
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
@@ -94,14 +102,17 @@ internal static partial class OfficePngReader {
         }
         if (!IsSupportedColorLayout(colorType, bitDepth, palette) || !TryRemoveZlibFrame(bytes, data, out uint expectedChecksum)) return false;
 
-        using var source = new ImageDataStream(bytes, data);
+        List<(int Offset, int Length)>? stored = null;
+        if (onlyStored && !TryReadStoredBlocks(bytes, data, (stride + 1L) * height, out stored)) return false;
+        using var source = new ImageDataStream(bytes, stored ?? data);
         // The same rules as for a picture whose rows are inflated at once: exactly these rows and nothing after them.
-        if (reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
+        if (stored == null && reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
         OfficeReducedImageRows? reduced = reduction == 1 ? null : new OfficeReducedImageRows(width, height, reduction, colors);
-        OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, outputHeight);
+        bool singleRow = reduced != null || readRow != null;
+        OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, readRow != null ? 1 : outputHeight);
         OfficeRasterImage row = reduced == null ? result : new OfficeRasterImage(width, 1);
         byte[] previous = new byte[stride], current = new byte[stride];
-        using var inflater = new DeflateStream(source, CompressionMode.Decompress);
+        using Stream inflater = stored != null ? source : new DeflateStream(source, CompressionMode.Decompress);
         uint checksum = OfficeAdler32.Begin();
         for (int y = 0; y < height; y++) {
             if ((y & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -114,8 +125,9 @@ internal static partial class OfficePngReader {
             }
             checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
             Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
-            ExpandScanline(current, width, reduced == null ? y : 0, colorType, bitDepth, palette, transparency, row, cancellationToken);
+            ExpandScanline(current, width, singleRow ? 0 : y, colorType, bitDepth, palette, transparency, row, cancellationToken);
             reduced?.Add(row.PixelBuffer, y, cancellationToken);
+            readRow?.Invoke(y, row.PixelBuffer);
             (previous, current) = (current, previous);
         }
         if (inflater.ReadByte() >= 0 || checksum != expectedChecksum) return false;
@@ -143,6 +155,38 @@ internal static partial class OfficePngReader {
             }
         }
         return OfficeZlibCodec.IsSupportedHeader(header >> 8, header & 0xFF);
+    }
+
+    /// <summary>
+    /// Whether a non-interlaced 8-bit picture is probably stored without compression and too large for a borrowed row buffer. Its rows
+    /// can be read where they are in the file, which saves a second copy of the picture.
+    /// </summary>
+    private static bool MayHoldLargeStoredRows(byte[] bytes) {
+        if (!TryReadSize(bytes, out int width, out int height) || bytes[24] != 8 || bytes[28] != 0 ||
+            !IsSupportedColorLayout(bytes[25], 8, new byte[3])) return false;
+        long rows = ((long)width * GetBitsPerPixel(bytes[25], 8) / 8L + 1L) * height;
+        return rows > MaximumPooledScanlineBytes && rows < bytes.LongLength;
+    }
+
+    // Accepts one data chunk made of nothing but uncompressed Deflate blocks that hold exactly the expected bytes.
+    private static bool TryReadStoredBlocks(byte[] bytes, List<(int Offset, int Length)> data, long expected,
+        out List<(int Offset, int Length)>? blocks) {
+        blocks = null;
+        if (data.Count != 1) return false;
+        int offset = data[0].Offset, end = offset + data[0].Length;
+        var found = new List<(int Offset, int Length)>();
+        for (bool last = false; !last;) {
+            if (end - offset < 5 || bytes[offset] > 1) return false;
+            last = bytes[offset] == 1;
+            int length = bytes[offset + 1] | bytes[offset + 2] << 8;
+            if ((length ^ 0xFFFF) != (bytes[offset + 3] | bytes[offset + 4] << 8) || length == 0 || length > end - offset - 5) return false;
+            found.Add((offset + 5, length));
+            expected -= length;
+            offset += 5 + length;
+        }
+        if (offset != end || expected != 0L) return false;
+        blocks = found;
+        return true;
     }
 
     /// <summary>Reads the image data chunks of a PNG as one stream without joining them.</summary>

@@ -127,11 +127,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     // Pages cut the content of a turned or scaled box where it stands before the transform, but follow content that only moves.
-    private static bool IsDividedBeforeTransform(HtmlRenderEffectGroup effect) => effect.TransformedBox != null
-        && !(TryGetVerticalPaintTranslation(effect.Transform, out double translation) && Math.Abs(translation) > 0.0001D);
+    private static bool IsDividedBeforeTransform(HtmlRenderEffectGroup effect) => effect.TransformedBox is { } box
+        && (box.DividesBeforeMoving || !(TryGetVerticalPaintTranslation(effect.Transform, out double translation) && Math.Abs(translation) > 0.0001D));
 
     private static double ParallelChildTranslation(HtmlRenderVisual visual, double inherited) =>
-        visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
+        visual is HtmlRenderEffectGroup { TransformedBox: null or { DividesBeforeMoving: false } } effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
             ? inherited + offset : inherited;
 
     private readonly record struct ParallelBounds(double Left, double Top, double Right, double Bottom) {
@@ -192,7 +192,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (var child in ParallelPaintBounds(children, imagesOnly)) {
                 var bounds = child;
                 if (visual is HtmlRenderEffectGroup effect) {
-                    if (!imagesOnly || !IsDividedBeforeTransform(effect)) bounds = child.Transform(effect.Transform);
+                    if (effect.TransformedBox?.DividesBeforeMoving != true && (!imagesOnly || !IsDividedBeforeTransform(effect))) bounds = child.Transform(effect.Transform);
                 } else if (visual is HtmlRenderClipGroup rect && !rect.IsViewportOverflow
                     && !(imagesOnly && rect.IsFlowFragment)) {
                     // A temporary page slice cannot define the original image keep.

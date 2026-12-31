@@ -289,7 +289,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     if (children.Count > 0) {
                         var slicedPath = new HtmlRenderPathClipGroup(pathClip.ClipX, pathClip.ClipY - start,
-                            pathClip.ClipPath, children, 0, pathClip.Source, pathClip.LayoutY - start);
+                            pathClip.ClipPath, children, 0, pathClip.Source, pathClip.LayoutY - start) { DividedPath = pathClip.DividedPath };
                         double clipY = intersectionTop - start - above;
                         fragment.Add(new HtmlRenderClipGroup(pathClip.X, clipY, pathClip.Width,
                             Math.Max(0.01D, intersectionBottom - intersectionTop + above + below),

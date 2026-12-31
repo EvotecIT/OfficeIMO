@@ -130,6 +130,8 @@ namespace OfficeIMO.Word {
         /// <summary>The numbering level of a list item, for a converter.</summary>
         internal WordDocumentTraversal.ListInfo? NumberingLevel { get; set; }
         internal int? AuthoredHeadingLevel { get; set; }
+        /// <summary>The charts and diagrams of the paragraph, for the Reader.</summary>
+        internal IReadOnlyList<WordGraphicText> Graphics { get; set; } = Array.Empty<WordGraphicText>();
         // Most paragraphs are not list items, and text reads take no formatting, so each group is created when first set.
         private List<WordRunInfo>? _runs;
         private List<WordInlineFieldInfo>? _fields;

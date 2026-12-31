@@ -10,6 +10,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? previous = _activeColumnOwner;
         double previousWidth = _activeColumnWidth;
         double previousHeight = _activeColumnHeight;
+        IElement? previousFlow = _columnFlowOwner;
+        _columnFlowOwner = element;
         _activeColumnOwner = _options.Mode == HtmlRenderMode.Paged && style.WritingMode == "horizontal-tb" ? element : null;
         _activeColumnWidth = width;
         _activeColumnHeight = Math.Min(ResolveDeclaredColumnContentHeight(style) ?? _activePageGeometry.ContentHeight, _activePageGeometry.ContentHeight);
@@ -17,6 +19,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return BuildMultiColumnChildBlocks(element, element.ChildNodes, width, style, depth);
         } finally {
             _activeColumnOwner = previous;
+            _columnFlowOwner = previousFlow;
             _activeColumnWidth = previousWidth;
             _activeColumnHeight = previousHeight;
         }
