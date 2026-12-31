@@ -103,7 +103,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     // The margins of empty blocks at the start of a box join the margin of the first block with content.
     // On return the index names that block, or the first child that keeps its place when there is none.
-    private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index) {
+    private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index,
+        bool storesPlacement = true) {
         int start = index;
         var group = new HtmlCollapsedMargin(0D);
         double emptyAdvance = 0D;
@@ -111,7 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (index == start || !StartsPageMarginGroup(children[index - 1], children[index])); index++) {
             HtmlRenderFlowBlock child = children[index];
             group = group.Combine(child.CollapsibleMarginTopGroup);
-            if (child.OwnerElement != null) RemoveNormalFlowTopMargin(child.OwnerElement, atStart: index > start);
+            if (storesPlacement && child.OwnerElement != null) RemoveNormalFlowTopMargin(child.OwnerElement, atStart: index > start);
             if (!child.CollapsesThrough) {
                 children[index] = child.AdjustLeadingFlowSpace(group.Value - emptyAdvance)
                     .WithCollapsibleMargins(0D, child.CollapsibleMarginBottom, child.OwnerElement!, bottomGroup: child.CollapsibleMarginBottomGroup);

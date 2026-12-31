@@ -19,7 +19,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// A flex caller supplies its allocated child extent instead of signed block advance.
     /// </summary>
     private void AppendChildForcedBreaks(IReadOnlyList<HtmlRenderFlowBlock> children, int index,
-        double start, ICollection<HtmlRenderForcedBreak> result, object[] boundaries, double? afterAdvance = null) {
+        double start, ICollection<HtmlRenderForcedBreak> result, IReadOnlyList<object> boundaries, double? afterAdvance = null) {
         HtmlRenderFlowBlock child = children[index];
         double advance = afterAdvance ?? child.NormalFlowAdvance;
         HtmlRenderBreakEdge before = index == 0 ? HtmlRenderBreakEdge.Leading : HtmlRenderBreakEdge.Interior;
@@ -64,10 +64,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderFlowBlock? preceding = index > 0 ? children[index - 1] : null;
             boundaries[index] = new OrdinaryFlowBoundary(index < count
                 ? children[index].SourceEntryNode ?? children[index].OwnerElement : null,
-                preceding != null && preceding.PagedPaintExtent > preceding.NormalFlowAdvance + 0.0001D);
+                preceding != null && HasPaintOverhang(preceding));
         }
         return boundaries;
     }
+
+    private static bool HasPaintOverhang(HtmlRenderFlowBlock block) => block.PagedPaintExtent > block.NormalFlowAdvance + 0.0001D;
 
     /// <summary>Retains the real following child when a source boundary crosses its preceding sibling's visible overflow.</summary>
     private sealed class OrdinaryFlowBoundary(INode? followingSourceEntry, bool precedingPaintOverhang) {

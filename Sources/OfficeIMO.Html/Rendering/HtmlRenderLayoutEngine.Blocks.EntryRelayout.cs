@@ -25,12 +25,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (available >= context.PageHeight - 0.0001D && !siblingKeep) allowsInteriorRelayout = false;
         if (!allowsInteriorRelayout && !constrainedOwner) return null;
         CheckCancellation();
-        ChargeLayoutOperations(1L + _normalFlowPlacements.Count + _layoutStyles.Count
-            + _inlineFloatOverhangs.Count + _semanticNodeIds.Count,
-            "constrained entry relayout state");
-        return new ConstrainedEntryRelayoutState(style.Clone(), _normalFlowPlacements.ToArray(),
-            _layoutStyles.ToArray(), _inlineFloatOverhangs.ToArray(), _semanticNodeIds.ToArray(),
-            _nextSemanticNodeId, _nextLogicalTextOrder, context.Changed, context.NeedsProjection,
+        ChargeLayoutOperation("constrained entry relayout state");
+        return new ConstrainedEntryRelayoutState(style.Clone(), CaptureLayoutState(), context.Changed, context.NeedsProjection,
             allowsInteriorRelayout);
     }
 
@@ -90,32 +86,48 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void RestoreConstrainedEntryState(ConstrainedEntryRelayoutState state,
         ConstrainedSourceProjection context) {
         CheckCancellation();
-        ChargeLayoutOperations(1L + state.Placements.Length + state.Styles.Length
-            + state.FloatOverhangs.Length + state.SemanticNodes.Length,
-            "constrained entry state restoration");
-        Restore(_normalFlowPlacements, state.Placements);
-        Restore(_layoutStyles, state.Styles);
-        Restore(_inlineFloatOverhangs, state.FloatOverhangs);
-        Restore(_semanticNodeIds, state.SemanticNodes);
-        _nextSemanticNodeId = state.SemanticOrder;
-        _nextLogicalTextOrder = state.LogicalOrder;
+        RestoreLayoutState(state.Layout, "constrained entry state restoration");
         context.Changed = state.Changed;
         context.NeedsProjection = state.NeedsProjection;
-
-        void Restore<T>(Dictionary<IElement, T> destination, KeyValuePair<IElement, T>[] entries) {
-            destination.Clear();
-            foreach (KeyValuePair<IElement, T> entry in entries) {
-                CheckCancellation();
-                destination.Add(entry.Key, entry.Value);
-            }
-        }
     }
 
-    private sealed record ConstrainedEntryRelayoutState(HtmlRenderBoxStyle Style,
-        KeyValuePair<IElement, NormalFlowPlacement>[] Placements,
-        KeyValuePair<IElement, HtmlRenderBoxStyle>[] Styles,
-        KeyValuePair<IElement, double>[] FloatOverhangs,
-        KeyValuePair<IElement, int>[] SemanticNodes,
-        int SemanticOrder, int LogicalOrder, bool Changed, bool NeedsProjection,
-        bool AllowsInteriorRelayout);
+    /// <summary>Marks the current placements, styles and node order. It is valid while the projection records its changes.</summary>
+    private LayoutStateCheckpoint CaptureLayoutState() => new(_normalFlowPlacements.Checkpoint, _layoutStyles.Checkpoint,
+        _inlineFloatOverhangs.Checkpoint, _semanticNodeIds.Checkpoint, _nextSemanticNodeId, _nextLogicalTextOrder);
+
+    /// <summary>Undoes the layout changes since a checkpoint and charges for each of them.</summary>
+    private void RestoreLayoutState(LayoutStateCheckpoint state, string source) {
+        ChargeLayoutOperations(1L + _normalFlowPlacements.Checkpoint - state.Placements + _layoutStyles.Checkpoint - state.Styles
+            + _inlineFloatOverhangs.Checkpoint - state.FloatOverhangs + _semanticNodeIds.Checkpoint - state.SemanticNodes, source);
+        RollBackLayoutState(state);
+    }
+
+    private void RollBackLayoutState(LayoutStateCheckpoint state) {
+        _normalFlowPlacements.RollBack(state.Placements);
+        _layoutStyles.RollBack(state.Styles);
+        _inlineFloatOverhangs.RollBack(state.FloatOverhangs);
+        _semanticNodeIds.RollBack(state.SemanticNodes);
+        _nextSemanticNodeId = state.SemanticOrder;
+        _nextLogicalTextOrder = state.LogicalOrder;
+    }
+
+    private void StartRecordingLayoutState() {
+        _normalFlowPlacements.StartRecording();
+        _layoutStyles.StartRecording();
+        _inlineFloatOverhangs.StartRecording();
+        _semanticNodeIds.StartRecording();
+    }
+
+    private void StopRecordingLayoutState() {
+        _normalFlowPlacements.StopRecording();
+        _layoutStyles.StopRecording();
+        _inlineFloatOverhangs.StopRecording();
+        _semanticNodeIds.StopRecording();
+    }
+
+    private readonly record struct LayoutStateCheckpoint(int Placements, int Styles, int FloatOverhangs, int SemanticNodes,
+        int SemanticOrder, int LogicalOrder);
+
+    private sealed record ConstrainedEntryRelayoutState(HtmlRenderBoxStyle Style, LayoutStateCheckpoint Layout,
+        bool Changed, bool NeedsProjection, bool AllowsInteriorRelayout);
 }

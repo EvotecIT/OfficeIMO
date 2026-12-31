@@ -36,7 +36,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && Math.Abs(start - (block.Height - block.CollapsibleMarginBottom)) <= 0.0001D
                 ? block.CollapsibleMarginBottom
                 : 0D;
-        foreach (HtmlInlineBreakProgress progress in block.InlineBreakProgress) {
+        foreach (HtmlInlineBreakProgress progress in HtmlRenderFragmentIndex.InlineBreakProgress(block, start)) {
             if (Math.Abs(progress.Offset - start) > 0.0001D || !(progress.IsBlockEntry || progress.IsBlockExit || progress.IsFlexGap)
                 || progress.PageStartDiscardableMargin <= 0.0001D) continue;
             discardableMargin = progress.PageStartDiscardableMargin;
@@ -72,9 +72,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isFreshFragmentainer = true, Func<double, double>? edgesBelow = null) {
         double limit = Math.Min(maximumEnd ?? block.Height, Math.Min(block.Height, start + available));
         IReadOnlyList<double> offsets = block.BreakOffsets;
+        // A page that ends a table also takes its footer, which can lie below the limit.
+        IReadOnlyList<HtmlRenderAvoidBreakRange> avoidBreakRanges = HtmlRenderFragmentIndex.AvoidBreakRanges(block, start,
+            Math.Max(limit, reservedFooter?.SourceEndsAt ?? limit));
+        IReadOnlyList<HtmlRenderLineBreakGroup> lineBreakGroups = HtmlRenderFragmentIndex.LineBreakGroups(block, start, limit);
         if (block.SafeBreakRanges.Count > 0) {
-            var candidates = new SortedSet<double>(offsets.Where(offset => offset > start && offset <= limit));
-            foreach (HtmlRenderBreakRange range in block.SafeBreakRanges) {
+            var candidates = new SortedSet<double>();
+            for (int index = UpperBound(offsets, start); index < offsets.Count && offsets[index] <= limit; index++) candidates.Add(offsets[index]);
+            // The ranges are in order and do not overlap, so those before this page are skipped.
+            for (int index = Math.Max(0, UpperBoundOfRanges(start) - 1); index < block.SafeBreakRanges.Count; index++) {
+                HtmlRenderBreakRange range = block.SafeBreakRanges[index];
+                if (range.Start > limit + 0.0001D) break;
                 Add(range.Start);
                 Add(Math.Min(limit, range.End));
                 if (edgesBelow != null && range.End > start && range.Start < limit) Add(limit - edgesBelow(Math.Min(limit, range.End)));
@@ -82,10 +90,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Keeps and paragraph constraints can reject the available limit.
             // Their endpoints are the only additional positions where that
             // decision changes within a content-free interval.
-            foreach (HtmlRenderAvoidBreakRange range in block.AvoidBreakRanges) {
+            foreach (HtmlRenderAvoidBreakRange range in avoidBreakRanges) {
                 if ((range.Scope & fragmentationScope) != 0) Add(range.Start);
             }
-            foreach (HtmlRenderLineBreakGroup group in block.LineBreakGroups) {
+            foreach (HtmlRenderLineBreakGroup group in lineBreakGroups) {
                 Add(group.Start);
                 Add(group.End);
                 foreach (double offset in group.Offsets) Add(offset);
@@ -94,13 +102,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
             void Add(double candidate) {
                 if (candidate <= start + 0.0001D || candidate > limit + 0.0001D) return;
+                int following = UpperBoundOfRanges(candidate);
+                if (following > 0 && candidate <= block.SafeBreakRanges[following - 1].End) candidates.Add(candidate);
+            }
+
+            int UpperBoundOfRanges(double value) {
                 int low = 0, high = block.SafeBreakRanges.Count;
                 while (low < high) {
                     int middle = low + ((high - low) >> 1);
-                    if (block.SafeBreakRanges[middle].Start <= candidate) low = middle + 1;
+                    if (block.SafeBreakRanges[middle].Start <= value) low = middle + 1;
                     else high = middle;
                 }
-                if (low > 0 && candidate <= block.SafeBreakRanges[low - 1].End) candidates.Add(candidate);
+                return low;
             }
         }
         for (int index = UpperBound(offsets, limit + 0.0001D) - 1; index >= 0; index--) {
@@ -113,9 +126,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // even though only body geometry belongs to the sliced fragment.
             double consumedEnd = reservedFooter != null && Math.Abs(offset - reservedFooter.ContentEndsAt) <= 0.0001D
                 ? reservedFooter.SourceEndsAt : offset;
-            if (IsAllowedLineBreak(block, start, offset)
+            if (IsAllowedLineBreak(block, start, offset, lineBreakGroups: lineBreakGroups)
                 && !BreaksAvoidedRangeThatFitsPage(block, start, consumedEnd, fullPageHeight, limit,
-                    fragmentationScope, isFreshFragmentainer)) return offset;
+                    fragmentationScope, isFreshFragmentainer, avoidBreakRanges)) return offset;
         }
 
         return start;
@@ -125,13 +138,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // moving the whole row would leave more than half the page unused.
     private static bool BreaksAvoidedRangeThatFitsPage(HtmlRenderFlowBlock block, double start, double candidate,
         double fullPageHeight, double pageLimit, HtmlFragmentationScope fragmentationScope = HtmlFragmentationScope.Page,
-        bool isFreshFragmentainer = true) =>
+        bool isFreshFragmentainer = true, IReadOnlyList<HtmlRenderAvoidBreakRange>? avoidBreakRanges = null) =>
         fullPageHeight > 0D
         && (((fragmentationScope & HtmlFragmentationScope.Column) != 0
                 && (block.AvoidBreakInsideScope & HtmlFragmentationScope.Column) != 0
                 && start <= 0.0001D && candidate > 0.0001D && candidate < block.Height - 0.0001D
                 && (block.Height <= fullPageHeight + 0.0001D || !isFreshFragmentainer))
-            || block.AvoidBreakRanges.Any(range =>
+            || (avoidBreakRanges ?? block.AvoidBreakRanges).Any(range =>
                 (range.Scope & fragmentationScope) != 0
                 && start <= range.Start + 0.0001D
                 && candidate > range.Start + 0.0001D
@@ -169,11 +182,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return null;
     }
 
-    private static bool IsAllowedLineBreak(HtmlRenderFlowBlock block, double start, double candidate, bool checkInteriorBreaks = false) {
+    private static bool IsAllowedLineBreak(HtmlRenderFlowBlock block, double start, double candidate, bool checkInteriorBreaks = false,
+        IReadOnlyList<HtmlRenderLineBreakGroup>? lineBreakGroups = null) {
         // The margin depends only on the candidate. Resolve it once rather than for every
         // preceding paragraph, which made each candidate cost paragraphs x break records.
         bool? candidateStartsAfterMargin = null;
-        foreach (HtmlRenderLineBreakGroup group in block.LineBreakGroups) {
+        foreach (HtmlRenderLineBreakGroup group in lineBreakGroups ?? block.LineBreakGroups) {
             // A final-line cut before a trailing paragraph margin leaves no widows.
             // Other final-line cuts must retain authored fixed-height flow.
             if (group.FinalLineMarginBreak && candidate >= group.End - 0.0001D
@@ -237,12 +251,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             else high = middle;
         }
 
+        bool skipsProjected = consumedBoundaries != null && !includeProjectedBoundaries;
         while (low < forcedBreaks.Count) {
+            if (skipsProjected) {
+                low = HtmlRenderForcedBreakBoundaryIndex.NextUnprojected(forcedBreaks, low, out int skipped);
+                inspected += skipped;
+                if (low >= forcedBreaks.Count) break;
+            }
             inspected++;
             HtmlRenderForcedBreak item = forcedBreaks[low];
             if (IsForcedPageBreak(item.Target)
-                && (consumedBoundaries == null || (includeProjectedBoundaries || !item.Projected)
-                    && !consumedBoundaries.Contains(item.Boundary)
+                && (consumedBoundaries == null
+                    || !consumedBoundaries.Contains(item.Boundary)
                     && !(item.Edge == HtmlRenderBreakEdge.Leading && item.Offset <= 0.0001D))) break;
             low++;
         }
@@ -342,9 +362,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!forcedBreak.Projected) return;
         // Projection has already merged an initial empty run into one physical
         // move. Its coincident destination markers must not create new pages.
-        ChargeLayoutOperations(block.ForcedBreaks.Count, "projected physical boundary consumption");
-        foreach (HtmlRenderForcedBreak item in block.ForcedBreaks) {
-            if (item.Offset < forcedBreak.Offset - 0.0001D) continue;
+        int first = 0;
+        int end = block.ForcedBreaks.Count;
+        while (first < end) {
+            int middle = first + ((end - first) >> 1);
+            if (block.ForcedBreaks[middle].Offset < forcedBreak.Offset - 0.0001D) first = middle + 1;
+            else end = middle;
+        }
+        for (int index = first; index < block.ForcedBreaks.Count; index++) {
+            ChargeLayoutOperation("projected physical boundary consumption");
+            HtmlRenderForcedBreak item = block.ForcedBreaks[index];
             if (item.Offset > forcedBreak.Offset + 0.0001D) break;
             if (item.Projected) consumedBoundaries.Add(item.Boundary);
         }
