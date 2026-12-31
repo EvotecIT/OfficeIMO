@@ -114,6 +114,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 AnchorColumn = anchorColumn;
                 FormulaText = formulaText;
                 Payload = payload;
+                References = payload.Length == 0 ? ExcelFormulaReferenceRewriter.FindReferences(formulaText) : null;
             }
 
             internal ushort AnchorRow { get; }
@@ -122,7 +123,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             internal string FormulaText { get; }
 
+            /// <summary>Empty when BIFF8 can't share the formula, so every cell gets its own.</summary>
             internal byte[] Payload { get; }
+
+            /// <summary>The references to move for each cell of a formula that isn't shared.</summary>
+            internal IReadOnlyList<ExcelFormulaReferenceCandidate>? References { get; }
         }
 
     }
