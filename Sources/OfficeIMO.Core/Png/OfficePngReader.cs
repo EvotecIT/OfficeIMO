@@ -8,9 +8,7 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal static partial class OfficePngReader {
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
-#if NET8_0_OR_GREATER
     private const int MaximumPooledScanlineBytes = 16 * 1024 * 1024;
-#endif
 
     /// <summary>
     /// Inspects a PNG container without decoding pixels and reports its declared APNG frame count.
