@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "Releases include stand-alone builds of the officeimo command line for Windows and Linux on x64 and Arm64. The Windows programs are signed. They need no .NET installation and start faster than the NuGet tool.",
+  "pr": 5266
+}

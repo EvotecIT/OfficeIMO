@@ -47,6 +47,8 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
+  <Import Project="../../Build/Tool/Tool.Licenses.props" Condition="'$(AotValidation)' == 'true'" />
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageReference Include="ModelContextProtocol" Version="1.4.1" />

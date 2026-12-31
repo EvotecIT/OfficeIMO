@@ -1,0 +1,144 @@
+name: Native command line
+run-name: ${{ inputs.tag && format('Stand-alone programs of {0}', inputs.tag) || 'Native command line (check only)' }}
+
+# Build/Tool/Publish-NativeTool.ps1 adds the signed Windows programs to a release and starts this workflow. It builds
+# the Linux programs, tries all four on their own platforms and adds the Linux ones, then the checksums.
+# Start it again with the same tag after a failure. A release that has the checksums file is complete and stays as it is.
+# A pull request builds and tries all four without signing them, and publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release with the signed Windows programs, for example OfficeIMO-v4.2.0
+        required: true
+        type: string
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/native-tool.yml'
+      - 'Build/Tool/**'
+      - 'Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('native-tool-pr-{0}', github.event.pull_request.number) || 'native-tool' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  POWERFORGE_REF: 9e681cb6f176cb56ef002b69af6b4a279ae33d7e
+
+jobs:
+  build:
+    name: Build ${{ matrix.runtime }}
+    if: >-
+      github.repository == 'EvotecIT/OfficeIMO' &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runtime: win-x64, target: Tool.Windows, os: windows-latest }
+          - { runtime: win-arm64, target: Tool.Windows, os: windows-11-arm }
+          # The oldest hosted Linux, because the program needs at least the C library it was built with.
+          - { runtime: linux-x64, target: Tool.Linux, os: ubuntu-22.04 }
+          - { runtime: linux-arm64, target: Tool.Linux, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          fetch-depth: ${{ inputs.tag && '0' || '1' }}
+          persist-credentials: false
+          path: source
+      - name: Take the signed program from the release
+        if: inputs.tag && matrix.target == 'Tool.Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern 'officeimo-*-${{ matrix.runtime }}.zip' --dir archives
+          if ($LASTEXITCODE) { throw "Run Build/Tool/Publish-NativeTool.ps1 -Tag $env:RELEASE_TAG first." }
+          source/Build/Tool/Test-NativeTool.ps1 -Archive (Get-Item archives/*.zip).FullName -RequireSignature
+      # A sibling folder keeps the OfficeIMO build targets out of the PowerForge build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ !inputs.tag || matrix.target == 'Tool.Linux' }}
+        with:
+          repository: EvotecIT/PSPublishModule
+          ref: ${{ env.POWERFORGE_REF }}
+          path: powerforge
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        if: ${{ !inputs.tag || matrix.target == 'Tool.Linux' }}
+        with:
+          global-json-file: source/global.json
+      # The release writes its version into the sources while it builds, so the tag can hold the previous one.
+      - name: Take the version from the release
+        if: inputs.tag && matrix.target == 'Tool.Linux'
+        shell: bash
+        run: |
+          git -C source merge-base --is-ancestor HEAD origin/master
+          python3 source/Build/agent_plugin_release.py stamp source "$(python3 source/Build/agent_plugin_release.py version "$RELEASE_TAG")"
+      - name: Build, pack and try the program
+        if: ${{ !inputs.tag || matrix.target == 'Tool.Linux' }}
+        run: |
+          dotnet run --project powerforge/PowerForge.Cli -c Release -f net10.0 -- dotnet publish --config source/Build/Tool/powerforge.native.json --target ${{ matrix.target }} --rid ${{ matrix.runtime }} --no-publish-sign
+          if ($LASTEXITCODE) { throw 'The build failed.' }
+          New-Item -ItemType Directory archives | Out-Null
+          Move-Item source/Artifacts/Tool/${{ matrix.runtime }}/officeimo-*.zip archives
+          source/Build/Tool/Test-NativeTool.ps1 -Archive (Get-Item archives/*.zip).FullName
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: native-tool-${{ matrix.runtime }}
+          path: archives/*
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: native-tool-*
+          merge-multiple: true
+          path: archives
+      - name: Check for a finished release and write the checksums
+        id: release
+        run: |
+          version=${RELEASE_TAG#OfficeIMO-v}
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = false
+          test "$(ls archives | wc -l)" = 4
+          test "$(ls archives/officeimo-"$version"-* | wc -l)" = 4
+          sums="officeimo-$version-SHA256SUMS.txt"
+          (cd archives && sha256sum officeimo-*) > "$sums"
+          cat "$sums"
+          attached=$(gh release view "$RELEASE_TAG" --json assets --jq ".assets[] | select(.name == \"$sums\") | .name")
+          { echo "sums=$sums"; echo "finished=${attached:+true}"; } >> "$GITHUB_OUTPUT"
+      # The Windows programs carry a signature instead, because they are not built here.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: steps.release.outputs.finished != 'true'
+        with:
+          subject-path: archives/*-linux-*
+      # The checksums go last, so a release without them is incomplete and its Linux archives may be replaced.
+      - name: Attach the archives, then the checksums
+        if: steps.release.outputs.finished != 'true'
+        env:
+          SUMS: ${{ steps.release.outputs.sums }}
+        run: |
+          gh release upload "$RELEASE_TAG" archives/*-linux-* --clobber
+          gh release upload "$RELEASE_TAG" "$SUMS"
