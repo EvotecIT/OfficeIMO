@@ -133,6 +133,10 @@ namespace OfficeIMO.Word {
             if (contents.Length == 0 || contents.Length > 1 && !lists) return null;
             string begin = ReadCharacterOrDefault(element, "begChr", "("), end = ReadCharacterOrDefault(element, "endChr", ")");
             string separator = ReadCharacterOrDefault(element, "sepChr", "|");
+            // Every such separator is measured against the whole content.
+            const int MaximumTallSeparators = 64;
+            bool tall = separator is "" or "|" or "\u2502" or "\u2016";
+            if (tall && contents.Length > MaximumTallSeparators) return null;
             OfficeColor? color = context.Color?.Invoke(element);
             List<MathItem>[] parts = contents.Select(content => LayoutItems(content, context)).ToArray();
             // Each fence is as tall as the whole content, wherever the lines break.
@@ -143,7 +147,7 @@ namespace OfficeIMO.Word {
             var items = new List<MathItem> { new MathItem(MathAtom.Opening, Fence(begin, string.Empty), begin) };
             for (int index = 0; index < parts.Length; index++) {
                 if (index > 0) {
-                    items.Add(new MathItem(MathAtom.Punctuation, separator is "" or "|" or "\u2502" or "\u2016"
+                    items.Add(new MathItem(MathAtom.Punctuation, tall
                         ? Fence(separator == "\u2502" ? "|" : separator, string.Empty) : Expr.Operator(separator).WithColor(color), separator));
                 }
                 items.AddRange(parts[index]);
