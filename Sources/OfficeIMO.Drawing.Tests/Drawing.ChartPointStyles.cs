@@ -349,6 +349,25 @@ public sealed class DrawingChartPointStylesTests {
     }
 
     [Fact]
+    public void ATiledPictureThinnerThanAPointRepeatsAlongItsLongSide() {
+        var picture = new OfficeRasterImage(2, 1);
+        picture.SetPixel(0, 0, OfficeColor.Red);
+        picture.SetPixel(1, 0, OfficeColor.Blue);
+        var fill = new OfficeChartPictureFill(new OfficeChartPicture(OfficeRasterImageEncoder.Encode(picture, OfficeImageExportFormat.Png), "image/png", 20D, 1D), OfficeChartPictureLayout.Tile) { ScaleY = 0.0001D };
+
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 4D }) { SeriesStyle = OfficeChartPointStyle.CreateFilled(fill) } })) {
+            Width = OfficeLength.Points(300D),
+            Height = OfficeLength.Points(200D),
+            Layout = new OfficeChartLayout { ShowLegend = false }
+        }));
+
+        bool[] red = Enumerable.Range(0, image.Width).Select(x => image.GetPixel(x, image.Height / 2)).Where(pixel => pixel.G < 60 && pixel.R != pixel.B)
+            .Select(pixel => pixel.R > pixel.B).ToArray();
+        Assert.InRange(red.Zip(red.Skip(1), (left, right) => left != right).Count(turn => turn), 5, 60);
+    }
+
+    [Fact]
     public void AnInvertedFillSwapsPatternColorsAndTurnsAGradientAround() {
         OfficeGradientStop[] stops = [new(0D, OfficeColor.Red), new(0.25D, OfficeColor.Green), new(1D, OfficeColor.Blue)];
         var pattern = (OfficeChartPatternFill)OfficeChartPointStyle.CreateFilled(new OfficeChartPatternFill(OfficePresetPatternType.Wave, OfficeColor.Red, OfficeColor.Blue)).InvertFill().Fill!;

@@ -79,10 +79,13 @@ public static partial class OfficeChartDrawingRenderer {
                 : frame.Horizontal ? across * picture.Width / picture.Height : across * picture.Height / picture.Width;
             tile = frame.Horizontal ? (frame.FromEnd ? width - along : 0D, 0D, along, across) : (0D, frame.FromEnd ? height - along : 0D, across, along);
         }
-        // Pictures smaller than a point cannot be told apart.
-        if (tile is { Width: >= 1D, Height: >= 1D } place)
+        // Pictures smaller than a point cannot be told apart. They fill that side of the shape and still repeat along the other one.
+        if (tile is { Width: >= 1D } or { Height: >= 1D }) {
+            var place = tile.Value;
+            if (place.Width < 1D) (place.X, place.Width) = (0D, width);
+            if (place.Height < 1D) (place.Y, place.Height) = (0D, height);
             AddTiles(content, picture.Bytes, picture.ContentType, place.X, place.Y, place.Width, place.Height, interpolate: true, fill.Opacity);
-        else content.AddRepeatedImage(picture.Bytes, picture.ContentType, 0D, 0D, width, height, interpolate: true, fill.Opacity);
+        } else content.AddRepeatedImage(picture.Bytes, picture.ContentType, 0D, 0D, width, height, interpolate: true, fill.Opacity);
     }
 
     /// <summary>Repeats an image over a drawing. A few large ones are placed one by one.</summary>
