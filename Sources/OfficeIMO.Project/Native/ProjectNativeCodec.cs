@@ -177,7 +177,7 @@ internal static partial class ProjectNativeCodec {
         ProjectNativeValue? Get(uint id) => values.TryGetValue(id, out var value) ? value : (ProjectNativeValue?)null;
         document.Name = Get(0x02400008)?.Unicode();
         if (Get(0x02400029) is ProjectNativeValue identity)
-            document.Guid = document.NativeInfo!.Profile.Version <= 9 ? Guid.Parse(identity.Unicode()) : new Guid(identity.Copy());
+            document.Guid = ProjectGuid(document, identity);
         document.Settings.StartDate = Get(0x02400002)?.Date(); document.Settings.FinishDate = Get(0x02400003)?.Date();
         var direction = Get(0x02400004);
         if (direction.HasValue) {
@@ -204,8 +204,27 @@ internal static partial class ProjectNativeCodec {
         document.Settings.StatusDate = Get(0x0240003e)?.Date();
     }
 
+    // The identifier is optional, and some programs that write MPP 9 files leave other text in its place.
+    private static Guid? ProjectGuid(ProjectDocument document, ProjectNativeValue identity) {
+        if (document.NativeInfo!.Profile.Version > 9) {
+            if (identity.Length == 16) return new Guid(identity.Copy());
+        } else {
+            try {
+                if (Guid.TryParse(identity.Unicode(), out Guid parsed)) return parsed;
+            } catch (Exception exception) when (exception is InvalidDataException or System.Text.DecoderFallbackException) {
+                // Text that cannot be decoded is as unusable as text that is not an identifier.
+            }
+        }
+        Warn(document, "PROJECT_NATIVE_PROJECT_GUID_UNREADABLE", "The project identifier stored in the file is not a valid GUID and was left out.", "/Project/Guid");
+        return null;
+    }
+
     private static Guid? EntityGuid(ProjectDocument document, ProjectNativeRecord record, uint id, byte kind) {
         if (record.Value(id) is not ProjectNativeValue value) return null;
+        if (value.Length != 16) {
+            Warn(document, "PROJECT_NATIVE_ENTITY_GUID_UNREADABLE", "The identifier of a record is not a valid GUID and was left out.", $"/{kind switch { 1 => "Task", 2 => "Resource", 3 => "Assignment", _ => "Calendar" }}[UID={record.Uid}]/Guid");
+            return null;
+        }
         var guid = new Guid(value.Copy());
         return document.NativeSource!.GeneratedIdentitySeed is Guid seed
             && guid == ProjectNativeWriter.DeriveNativeGuid(seed, record.Uid, kind) ? null : guid;

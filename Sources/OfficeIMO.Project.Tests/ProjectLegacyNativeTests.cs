@@ -24,6 +24,26 @@ public sealed class ProjectLegacyNativeTests {
     }
 
     [Fact]
+    public void ALegacyProjectIdentifierThatIsNoGuidIsReportedAndLeftOut() {
+        using var document = ProjectNativeAuthoringTests.Create();
+        document.Guid = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        using var initial = new MemoryStream(); document.Save(initial, Native(ProjectFileFormat.Mpp9, true));
+        Assert.True(OfficeCompoundFileReader.TryRead(initial.ToArray(), out OfficeCompoundFile? file, out var error), error);
+        const string properties = "   19/Props";
+        byte[] stream = (byte[])file!.Streams[properties].Clone();
+        byte[] text = System.Text.Encoding.Unicode.GetBytes("0f8fad5b");
+        int offset = Enumerable.Range(0, stream.Length - text.Length).First(index =>
+            string.Equals(System.Text.Encoding.Unicode.GetString(stream, index, text.Length), "0f8fad5b", StringComparison.OrdinalIgnoreCase));
+        System.Text.Encoding.Unicode.GetBytes("untitled").CopyTo(stream, offset);
+
+        using var reopened = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [properties] = stream })));
+
+        Assert.Null(reopened.Guid);
+        Assert.Equal(document.AllTasks.Select(task => task.Name), reopened.AllTasks.Select(task => task.Name));
+        Assert.Contains(reopened.ReadDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_PROJECT_GUID_UNREADABLE");
+    }
+
+    [Fact]
     public void LegacyStructuralEditsKeepOptionalSecondaryMetadataInStepWithPrimaryRecords() {
         using var document = ProjectNativeAuthoringTests.Create();
         using var initial = new MemoryStream(); document.Save(initial, Native(ProjectFileFormat.Mpp9, true));
