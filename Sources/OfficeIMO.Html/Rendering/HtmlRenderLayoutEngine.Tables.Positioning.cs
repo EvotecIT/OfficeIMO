@@ -35,6 +35,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private bool IsInRepeatedTableGroup(IElement element) {
+        for (IElement? ancestor = element; ancestor != null; ancestor = ancestor.ParentElement) {
+            if (_layoutStyles.TryGetValue(ancestor, out HtmlRenderBoxStyle? style)
+                ? style.Display is "table-header-group" or "table-footer-group" : ancestor.LocalName is "thead" or "tfoot") return true;
+        }
+        return false;
+    }
+
     /// <summary>Rows and row groups have no margins, borders or padding of their own.</summary>
     private static HtmlRenderBoxStyle WithoutTableBoxInsets(HtmlRenderBoxStyle source) {
         HtmlRenderBoxStyle style = source.Clone();

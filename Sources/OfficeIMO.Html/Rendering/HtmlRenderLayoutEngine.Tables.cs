@@ -587,7 +587,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (effectiveBreakBefore == HtmlPageBreakTarget.None && rowLayouts.Count > 0) {
             effectiveBreakBefore = ApplicableForcedFlowBreak(rowLayouts[0].Style.BreakBefore);
         }
-        return new HtmlRenderFlowBlock(
+        // A box below the end of the table continues in the columns around it.
+        double positionedEnd = _columnContentDepth > 0 && _localPositionedElements.Count > 0 && !style.AvoidBreakInside ? ResolveColumnStaticPositionPaintExtent(semanticVisuals) : 0D;
+        bool continues = positionedEnd > outerHeight + 0.0001D;
+        double paintExtent = Math.Max(outerHeight, contentPaintExtent);
+        if (continues) safeBreakRanges = safeBreakRanges.Append(new HtmlRenderBreakRange(outerHeight, positionedEnd)).ToArray();
+        var block = new HtmlRenderFlowBlock(
             style.Display == "inline-table" ? tableWidth + style.MarginLeft + style.MarginRight : containingWidth,
             outerHeight,
             semanticVisuals,
@@ -606,9 +611,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: continuationBreakProgress.Count > 0,
             forcedBreaks: forcedBreaks,
-            pagedPaintExtent: Math.Max(outerHeight, contentPaintExtent),
+            pagedPaintExtent: Math.Max(paintExtent, positionedEnd),
             avoidBreakRanges: tallKeepRanges,
             safeBreakRanges: safeBreakRanges);
+        if (!continues) return block;
+        HtmlRenderFlowBlock overflow = block.ForPagination();
+        block = block.WithVisuals(block.Visuals, pagedPaintExtent: paintExtent);
+        block.ColumnOverflowContent = overflow;
+        return block;
     }
 
     /// <summary>Applies table border fallback and removes provisional auto-margin placement before measuring columns.</summary>

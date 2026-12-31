@@ -98,8 +98,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool FitsContinuedColumnBoxes(MultiColumnPlan plan, IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> boxes, double height,
         int columns, ColumnPageBands? pageBands) {
         foreach ((HtmlRenderFlowBlock block, _) in boxes) {
+            // The box takes no more than the rows and lines beside it, which need their whole height.
             if (plan.Fragments.FirstOrDefault(fragment => ReferenceEquals(fragment.Block, block)) is { } first
-                && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height, columns, throwOnLimit: false,
+                && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height - 0.0001D, columns, throwOnLimit: false,
                     pageBands: pageBands, initialColumn: first.Column, initialY: first.Y).ColumnCount > columns) return false;
         }
         return true;

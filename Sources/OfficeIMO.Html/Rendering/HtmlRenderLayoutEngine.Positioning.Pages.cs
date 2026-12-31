@@ -109,11 +109,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly IReadOnlyList<HtmlRenderFlowBlock> _blocks;
         private readonly List<PageWindow> _windows = new();
         private readonly List<List<HtmlRenderVisual>> _scenes = new();
-        private readonly Dictionary<string, List<double>> _ends = new(StringComparer.Ordinal);
+        private readonly Dictionary<PositionedElementRequest, List<double>> _ends = new();
         private readonly Dictionary<HtmlRenderVisual, bool> _holdsAnchors = new();
         private readonly HashSet<HtmlRenderVisual> _ownedText = new();
         private List<(int Page, HtmlRenderClipGroup Clip)>? _clips;
         private readonly HashSet<string> _assignedAnchors = new(StringComparer.Ordinal);
+        private readonly Dictionary<PositionedElementRequest, string> _placedAnchors = new();
         private bool _assignsRunningStrings;
         private int _materialized;
 
@@ -209,9 +210,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         private void CollectEnds(HtmlRenderVisual visual, int page) {
             if (!HoldsAnchors(visual)) return;
-            if (TryGetAnchor(visual, out _)) {
+            if (TryGetAnchor(visual, out PositionedAnchor anchor)) {
                 if (!visual.Source!.EndsWith(EndAnchorSuffix, StringComparison.Ordinal)) return;
-                if (!_ends.TryGetValue(visual.Source, out List<double>? ends)) _ends.Add(visual.Source, ends = new());
+                if (!_ends.TryGetValue(anchor.Request, out List<double>? ends)) _ends.Add(anchor.Request, ends = new());
                 ends.Add(Flow(page, visual.Y + 0.001D));
                 return;
             }
@@ -287,8 +288,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private Dictionary<int, List<HtmlRenderVisual>> PlaceBox(PositionedAnchor anchor, HtmlRenderVisual marker, int markerPage) {
             var result = new Dictionary<int, List<HtmlRenderVisual>>();
             PositionedElementRequest request = anchor.Request;
+            // The rest of a containing block that a page of another width lays out again keeps the box where it started.
+            if (!_placedAnchors.TryGetValue(request, out string? placedKey)) _placedAnchors.Add(request, anchor.Key);
+            else if (placedKey != anchor.Key && !_engine.IsInRepeatedTableGroup(request.ContainingBlock)) return result;
             double origin = Flow(markerPage, marker.Y), height = anchor.Height;
-            if (_ends.TryGetValue(anchor.Key + EndAnchorSuffix, out List<double>? ends)) {
+            if (_ends.TryGetValue(anchor.Request, out List<double>? ends)) {
                 foreach (double end in ends) {
                     if (end < origin) continue;
                     // Between its pages the containing block can be taller than its unbroken layout.
