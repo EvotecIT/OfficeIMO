@@ -114,11 +114,12 @@ internal static partial class OfficeTiffCodec {
                 double[]? colorComponents = colorProfile == null ? null : new double[colorProfile.ComponentCount];
                 long maximumDecodeWorkBytes = OfficeRasterGuards.MaxDecodedBytes - effective.RetainedManagedBytes;
                 if (maximumDecodeWorkBytes < 1L) return false;
-                var decodeWorkBudget = new TiffValidationBudget(maximumDecodeWorkBytes);
                 // Straight-alpha RGBA8 samples are already the raster layout, so they are not copied.
                 bool rasterLayout = orientation == 1 && !floating && sampleBytes == 1 && sampleBits == 8 &&
                     packedBits == 0 && colorProfile == null && photometric == 2 && samples == 4 &&
                     alphaIndex == 3 && alphaKind == 2;
+                var decodeWorkBudget = new TiffValidationBudget(maximumDecodeWorkBytes);
+                decodeWorkBudget.AddRaster((long)width * height);
                 if (!TryDecodePixelSegments(encodedBytes, entries, littleEndian, width, height, samples, sampleBytes, sampleBits, packedBits, photometric,
                         compression, planarConfiguration, predictor, floating, baseSamples, alphaIndex, effective, decodeWorkBudget,
                         retainPixels: true, out byte[] source, out TiffJpegColorTransform? jpegColor, rasterLayout)) return false;

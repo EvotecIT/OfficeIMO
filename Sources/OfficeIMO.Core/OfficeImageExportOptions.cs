@@ -338,7 +338,19 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         if (scale <= 0D || double.IsNaN(scale) || double.IsInfinity(scale)) {
             throw new ArgumentOutOfRangeException(nameof(logicalWidth), "The requested output bounds cannot be represented by a finite positive scale.");
         }
-        return scale;
+        return WithoutLengthRounding(logicalHeight, WithoutLengthRounding(logicalWidth, scale));
+    }
+
+    /// <summary>
+    /// The scale without the pixel that a rounded length adds. Lengths are whole EMUs, so a size of 480 pixels can come back
+    /// as 480.00004 pixels, which must not become 481.
+    /// </summary>
+    private double WithoutLengthRounding(double logicalDimension, double scale) {
+        double pixels = logicalDimension * scale, nearest = Math.Round(pixels);
+        double emu = scale * LogicalUnitsPerInch / 914400D;
+        return nearest >= 1D && pixels - nearest <= emu && OfficeRasterScaleLimiter.CeilingPixels(pixels) > nearest
+            ? (nearest - emu / 4D) / logicalDimension
+            : scale;
     }
 
     private static double GetCeilingSafeMaximumScale(double logicalDimension, int maximumDimension) {

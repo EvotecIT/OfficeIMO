@@ -311,6 +311,10 @@ public sealed partial class WordListMarkerSemanticsTests {
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = numberId }));
     }
 
+    private static void RemoveBulletPictures(WordDocument document) {
+        foreach (var picture in document.GetNumberingNode(create: true).DescendantElements().Where(node => node.LocalName == "imagedata").ToList()) picture.Remove();
+    }
+
     [Fact]
     public void FullLevelOverrideWinsOverAbstractFormatAndMarkerFormatting() {
         using WordDocument document = WordDocument.Create();
@@ -735,7 +739,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Fact]
-    public void PictureBulletRetainsItsIdentityWithDeterministicTextFallback() {
+    public void APictureBulletIsDrawnInPdfAndKeepsItsTextForReaders() {
         using WordDocument document = WordDocument.Create();
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
         WordList list = document.AddPictureBulletList(image);
@@ -746,7 +750,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.True(info.PictureBulletId > 0);
         Assert.Equal("•", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
-        Assert.Contains(result.Warnings, warning => warning.Code == "native-picture-bullet-text-fallback");
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-picture-bullet-text-fallback");
         Assert.Contains("•", PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 }

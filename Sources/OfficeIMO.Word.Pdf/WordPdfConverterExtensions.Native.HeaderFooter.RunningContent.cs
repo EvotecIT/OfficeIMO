@@ -421,7 +421,8 @@ public static partial class WordPdfConverterExtensions {
                     foreach (WordParagraph run in runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)))
                         ResolveNativeTextRunStyle(run, paragraph, tableRunStyle, defaults, fontMap);
                 }
-                if (source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
+                // The boxes of table cells are reported with the cells.
+                if (source.Ancestors().Any(owner => owner.IsW("txbxContent") || owner.IsW("tc"))) continue;
                 // Box frames are qualified from geometry and paint, not from the
                 // paragraph's text, so field results cannot change the decision.
                 if (!TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _,

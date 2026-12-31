@@ -113,6 +113,7 @@ namespace OfficeIMO.Excel {
                 bool changed = false;
                 bool allFormulasEvaluated = true;
                 bool passCompleted = false;
+                _calculatedVolatileFormulas = null;
                 var recalculatedCells = new List<string>();
 
                 try {
@@ -166,8 +167,7 @@ namespace OfficeIMO.Excel {
                             allFormulasEvaluated = false;
                             context.HasStaleResults = true;
                         } else {
-                            // Writing an equal value would only replace the attribute object.
-                            if (cell.CalculateCell != false) cell.SetCalculateCell(false);
+                            MarkCalculated(cell, _formulaEvaluationSharedDefinitions);
                             recalculatedCells.Add(cell.Reference ?? string.Empty);
                         }
                         changed = true;
@@ -205,6 +205,32 @@ namespace OfficeIMO.Excel {
 
             return count;
         }
+
+        /// <summary>
+        /// Leaves a formula with a current result without a calculate flag, as Excel does, except one that calls a volatile
+        /// function: Excel marks those, so that an application calculates them again when it opens the workbook.
+        /// </summary>
+        private void MarkCalculated(ExcelFormulaCell cell, IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedDefinitions) {
+            string? text = cell.FormulaText;
+            if (string.IsNullOrEmpty(text) && cell.SharedIndex is uint shared && sharedDefinitions != null
+                && sharedDefinitions.TryGetValue(shared, out SharedFormulaDefinition? definition)) {
+                text = definition.Formula;
+            }
+            bool isVolatile = text != null && ExcelDocument.WorkbookIntelligenceFunctions.CallsVolatile(text);
+            if (isVolatile && cell.Reference is string reference) {
+                (_calculatedVolatileFormulas ??= new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase))[reference] = cell.FormulaText;
+            }
+            // The cell leaves an equal flag as it is.
+            cell.Record!.SetCalculateCell(isVolatile ? true : null);
+        }
+
+        // Volatile formulas whose flag stands beside a current result, by cell, with their stored text.
+        private Dictionary<string, string?>? _calculatedVolatileFormulas;
+
+        /// <summary>Whether the cell's calculate flag says that its result is out of date, not only that its formula is volatile.</summary>
+        private bool IsMarkedStale(ExcelFormulaCell cell) =>
+            cell.CalculateCell == true && !(cell.Reference is string reference && _calculatedVolatileFormulas != null
+                && _calculatedVolatileFormulas.TryGetValue(reference, out string? text) && text == cell.FormulaText);
 
         /// <summary>
         /// Grows the grid's markup storage once for the cached results the pass is about to write into formula cells that

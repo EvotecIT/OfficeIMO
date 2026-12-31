@@ -1390,6 +1390,7 @@ namespace OfficeIMO.Word.Pdf {
             // then the style chain, then direct formatting. The paragraph style already
             // carries that result, so a value missing from the heading style inherits it.
             var style = new PdfCore.PdfHeadingStyle {
+                OutlinedByPageMark = true,
                 AnchoredCanvas = paragraphStyle.AnchoredCanvas,
                 SuppressLineNumbers = paragraphStyle.SuppressLineNumbers,
                 UseWordJustificationSpacing = paragraphStyle.UseWordJustificationSpacing,

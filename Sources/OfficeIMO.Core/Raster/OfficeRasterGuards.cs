@@ -4,6 +4,8 @@ internal static class OfficeRasterGuards {
     internal const long MaxPixels = 50_000_000L;
     internal const int MaxEncodedBytes = 128 * 1024 * 1024;
     internal const long MaxDecodedBytes = 256L * 1024L * 1024L;
+    /// <summary>The RGBA bytes of a picture with the most pixels.</summary>
+    internal const long MaxRasterBytes = MaxPixels * 4L;
 
     internal static bool IsEncodedPayloadWithinLimits(int length) =>
         length > 0 && length <= MaxEncodedBytes;

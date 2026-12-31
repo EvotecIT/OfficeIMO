@@ -254,14 +254,13 @@ namespace OfficeIMO.Excel {
                 builder.Append(Utf8NoBom.GetString(markup.OuterXmlPreservingMarkup()));
                 return;
             }
-            builder.Append("<x:f");
+            builder.Append("<f");
             foreach (string name in ExcelWorksheetGridSerializer.FormulaAttributes) {
                 if (markup.Attribute(name) is not string value) continue;
                 builder.Append(' ').Append(name).Append("=\"");
                 AppendXmlEscaped(builder, value);
                 builder.Append('"');
             }
-            builder.Append(" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"");
             string text = formula.Text;
             if (text.Length == 0) {
                 builder.Append(" />");
@@ -269,7 +268,7 @@ namespace OfficeIMO.Excel {
             }
             builder.Append('>');
             AppendXmlEscaped(builder, text, escapeQuotes: false);
-            builder.Append("</x:f>");
+            builder.Append("</f>");
         }
 
         private static void WriteTextEntry(ExcelPackageArchive archive, string path, string text) {

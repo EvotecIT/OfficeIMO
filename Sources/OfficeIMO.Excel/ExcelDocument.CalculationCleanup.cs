@@ -35,7 +35,6 @@ namespace OfficeIMO.Excel {
                 }
                 properties.SetAttribute("calcId", "191029");
                 properties.SetBooleanAttribute("fullCalcOnLoad", true);
-                properties.SetBooleanAttribute("forceFullCalc", true);
             } else if (policy == ExcelCalculationCleanupPolicy.ClearAutomaticFullCalculationOnOpen && properties.Exists) {
                 properties.SetBooleanAttribute("fullCalcOnLoad", null);
                 properties.SetBooleanAttribute("forceFullCalc", null);

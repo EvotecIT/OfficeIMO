@@ -44,16 +44,16 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ConfigureNativeHeaderFooter(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options, double headerMarginExpansion, double footerMarginExpansion, NativeFontMap nativeFontMap, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
             bool hasEvenPageStory = section.DocumentOddEvenSettingEnabled;
-            RecordNativeHeaderFooterDiagnostics(section.ResolveDefaultHeader(), options, "default header");
+            RecordNativeHeaderFooterDiagnostics(section, section.ResolveDefaultHeader(), options, "default header");
             if (section.PageSetup.DifferentFirstPage)
-                RecordNativeHeaderFooterDiagnostics(section.ResolveFirstHeader(), options, "first header");
+                RecordNativeHeaderFooterDiagnostics(section, section.ResolveFirstHeader(), options, "first header");
             if (hasEvenPageStory)
-                RecordNativeHeaderFooterDiagnostics(section.ResolveEvenHeader(), options, "even header");
-            RecordNativeHeaderFooterDiagnostics(section.ResolveDefaultFooter(), options, "default footer");
+                RecordNativeHeaderFooterDiagnostics(section, section.ResolveEvenHeader(), options, "even header");
+            RecordNativeHeaderFooterDiagnostics(section, section.ResolveDefaultFooter(), options, "default footer");
             if (section.PageSetup.DifferentFirstPage)
-                RecordNativeHeaderFooterDiagnostics(section.ResolveFirstFooter(), options, "first footer");
+                RecordNativeHeaderFooterDiagnostics(section, section.ResolveFirstFooter(), options, "first footer");
             if (hasEvenPageStory)
-                RecordNativeHeaderFooterDiagnostics(section.ResolveEvenFooter(), options, "even footer");
+                RecordNativeHeaderFooterDiagnostics(section, section.ResolveEvenFooter(), options, "even footer");
             ApplyNativeSectionWatermark(page, section, options, nativeFontMap);
             page.Options.PageSetup.UseVisiblePageNumberParity = true;
 
@@ -310,25 +310,25 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static void RecordNativeHeaderFooterDiagnostics(WordHeaderFooter? headerFooter, WordPdfExportOptions? options, string source) {
+        private static void RecordNativeHeaderFooterDiagnostics(WordSection section, WordHeaderFooter? headerFooter, WordPdfExportOptions? options, string source) {
             if (headerFooter == null || options == null) {
                 return;
             }
 
             var diagnosedParagraphs = new HashSet<OfficeXmlNode>();
             foreach (WordElement element in headerFooter.Elements) {
-                RecordNativeHeaderFooterElementDiagnostics(element, options, source, diagnosedParagraphs);
+                RecordNativeHeaderFooterElementDiagnostics(section, element, options, source, diagnosedParagraphs);
             }
         }
 
-        private static void RecordNativeHeaderFooterElementDiagnostics(WordElement element, WordPdfExportOptions options, string source,
+        private static void RecordNativeHeaderFooterElementDiagnostics(WordSection section, WordElement element, WordPdfExportOptions options, string source,
             HashSet<OfficeXmlNode> diagnosedParagraphs) {
             switch (element) {
                 case WordParagraph paragraph:
-                    RecordNativeHeaderFooterParagraphDiagnostics(paragraph, options, source, diagnosedParagraphs);
+                    RecordNativeHeaderFooterParagraphDiagnostics(section, paragraph, options, source, diagnosedParagraphs);
                     break;
                 case WordTable table:
-                    RecordNativeHeaderFooterTableDiagnostics(table, options, source + " table", diagnosedParagraphs);
+                    RecordNativeHeaderFooterTableDiagnostics(section, table, options, source + " table", diagnosedParagraphs);
                     break;
                 case WordEmbeddedDocument:
                     AddNativeExportWarning(
@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static void RecordNativeHeaderFooterTableDiagnostics(WordTable table, WordPdfExportOptions options, string source,
+        private static void RecordNativeHeaderFooterTableDiagnostics(WordSection section, WordTable table, WordPdfExportOptions options, string source,
             HashSet<OfficeXmlNode> diagnosedParagraphs) {
             foreach (WordTableRow row in table.Rows) {
                 foreach (WordTableCell cell in row.Cells) {
@@ -350,13 +350,13 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     foreach (WordElement element in cellElements) {
-                        RecordNativeHeaderFooterElementDiagnostics(element, options, source, diagnosedParagraphs);
+                        RecordNativeHeaderFooterElementDiagnostics(section, element, options, source, diagnosedParagraphs);
                     }
                 }
             }
         }
 
-        private static void RecordNativeHeaderFooterParagraphDiagnostics(WordParagraph paragraph, WordPdfExportOptions options, string source,
+        private static void RecordNativeHeaderFooterParagraphDiagnostics(WordSection section, WordParagraph paragraph, WordPdfExportOptions options, string source,
             HashSet<OfficeXmlNode> diagnosedParagraphs) {
             if (paragraph.NativeShape() is { } shape && CreateNativeShape(shape) == null) {
                 AddNativeExportWarning(
@@ -382,7 +382,7 @@ namespace OfficeIMO.Word.Pdf {
 
             RecordNativeFieldResultDiagnostics(paragraph, options, source, runningStory: true);
             RecordNativeParagraphFrameDiagnostics(paragraph, options, source);
-            RecordNativeCellTextBoxDiagnostic(paragraph, options, source);
+            RecordNativeCellTextBoxDiagnostic(paragraph, options, source, section);
 
             if (HasNativeUnsupportedHeaderFooterTextBox(paragraph)) {
                 AddNativeExportWarning(

@@ -15,14 +15,15 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static void RecordNativeCellTextBoxDiagnostic(WordParagraph paragraph,
-        WordPdfExportOptions options, string source) {
+        WordPdfExportOptions options, string source, WordSection? runningSection = null) {
         OfficeXmlNode node = paragraph.Node();
         if (node.Ancestor(WordXml.W, "tc").IsNone ||
-            node.Ancestors().Any(parent => parent.IsW("footnote") || parent.IsW("endnote")) ||
+            // A header or footer reports its boxes with the section that shows it.
+            node.Ancestors().Any(parent => parent.IsW("footnote") || parent.IsW("endnote") || runningSection == null && (parent.IsW("hdr") || parent.IsW("ftr"))) ||
             IsNativeBarInMergeContinuation(paragraph)) return;
         List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
         IReadOnlyList<WordTextBox> boxes = GetNativeVisibleTextBoxes(paragraph, runs);
-        if (boxes.Count == 0 || FloatsNativeCellTextBoxes(paragraph, boxes, options) ||
+        if (boxes.Count == 0 || FloatsNativeCellTextBoxes(paragraph, boxes, options, runningSection) ||
             !options.DiagnosedCellTextBoxParagraphs.Add(node)) return;
         AddNativeExportWarning(options, "native-mixed-text-box-layout-approximated", source + " text box",
             "Table-cell text boxes use flattened inline text. Inner paragraph boundaries and formatting, anchored positioning, shape geometry, wrapping and pagination are approximated.");

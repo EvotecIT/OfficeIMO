@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("'Data'!$3:$4", names.Single(name => name.Name?.Value == "_xlnm.Print_Titles").Text);
                 CalculationProperties calculation = spreadsheet.WorkbookPart.Workbook.GetFirstChild<CalculationProperties>()!;
                 Assert.True(calculation.FullCalculationOnLoad!.Value);
-                Assert.True(calculation.ForceFullCalculation!.Value);
+                Assert.Null(calculation.ForceFullCalculation);
                 Assert.All(
                     spreadsheet.WorkbookPart.WorksheetParts.SelectMany(part => part.Worksheet.Descendants<CellFormula>()),
                     formula => Assert.True(formula.CalculateCell?.Value));
