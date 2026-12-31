@@ -5,5 +5,6 @@
     "OfficeIMO.Reader.Email"
   ],
   "description": "VCF and ICS files with invalid lines or unfinished entries open. The valid entries are kept and each invalid line is reported with its number. `ContentLineLoadOptions.StrictParsing` refuses such files as before.",
-  "pr": 5270
+  "pr": 5270,
+  "breaking": ["email/email-content-lines-tolerant"]
 }

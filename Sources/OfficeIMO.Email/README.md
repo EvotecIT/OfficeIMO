@@ -1005,6 +1005,9 @@ Lines that do not follow the format are left out and the other entries are kept.
 instead:
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Email;
+
 var options = new ContentLineLoadOptions {
     OnReport = report => {
         foreach (OfficeDiagnostic finding in report.Diagnostics) Console.WriteLine(finding.Message);
