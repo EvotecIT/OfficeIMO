@@ -7,7 +7,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Finds percentage constraints whose containing-height chain reaches the cell, after the effective physical cascade.</summary>
     private TableCellPercentageContent? PrepareTableCellPercentageContent(TableFormattingCell cell, double width,
-        HtmlRenderBoxStyle cellStyle, HtmlRenderBoxStyle tableStyle, int rowSpan, int depth) {
+        HtmlRenderBoxStyle cellStyle, HtmlRenderBoxStyle tableStyle, int depth) {
         // A genuine auto-height table and auto-height cell leave descendant
         // percentages indefinite under CSS; that is not an approximation.
         bool eligibleBasis = tableStyle.ExplicitHeight.HasValue
@@ -15,7 +15,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!eligibleBasis) return null;
         var declarations = new List<(IElement Element, string Source, string Property, string Value)>();
         string? unsupported = cell.Nodes != null ? "percentage content in an anonymous table cell"
-            : rowSpan != 1 ? "percentage content in a rowspan cell"
             : IsVerticalWritingMode(cellStyle.WritingMode) ? "vertical table-cell content" : null;
         bool initialBasisCompatible = unsupported == null;
         Visit(cell.Element, cellStyle, true, depth);
@@ -120,7 +119,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (var declaration in content.Declarations) {
                 if (!_reportedTableDescendantHeights.Add((declaration.Element, declaration.Source, declaration.Property))) continue;
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableValueUnsupported,
-                    "Percentage-height cell content used an allocation outside the qualified ordinary single-row subset.",
+                    "Percentage-height cell content used an allocation outside the qualified ordinary cell subset.",
                     OfficeDiagnosticSeverity.Warning, declaration.Source,
                     declaration.Property + "=" + declaration.Value + ";" + reason, OfficeConversionLossKind.Approximation);
             }

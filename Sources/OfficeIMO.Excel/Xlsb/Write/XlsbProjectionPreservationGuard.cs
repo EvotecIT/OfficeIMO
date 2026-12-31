@@ -102,7 +102,7 @@ internal sealed class XlsbProjectionPreservationGuard {
             // The save adds what cells with a dynamic array or an error such as #SPILL! need to the source's metadata.
             if (!richValues.IsCarried && richValues.Written.Contains(part)) continue;
             // Parts that the native writers compare directly to their source.
-            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table || rewritten.Contains(part)
+            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table or ExcelPartKind.PrinterSettings || rewritten.Contains(part)
                 || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;
             bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;

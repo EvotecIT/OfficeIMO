@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12;
 internal sealed record XlsbWriteReservation(bool ReadOnlyRecommended, string? UserName, XlsbPasswordHash Password) {
     internal const string ElementName = "fileSharing";
     private const int BrtFileVersion = 128, BrtBeginBook = 131, BrtFileSharing = 548, BrtFileSharingIso = 676, MaximumNameLength = 54;
-    private static readonly string[] Attributes = new[] { "readOnlyRecommended", "userName", "reservationPassword" }.Concat(XlsbPasswordHash.Attributes).ToArray();
+    private static readonly string[] Attributes = new[] { "readOnlyRecommended", "userName", "reservationPassword" }.Concat(ExcelProtectionHash.StrongHashAttributes).ToArray();
 
     /// <summary>Reads one of the two records. Returns false when it stays a native record because it can't be read.</summary>
     internal static bool TryRead(XlsbRecord record, XlsbWorkbook workbook) {

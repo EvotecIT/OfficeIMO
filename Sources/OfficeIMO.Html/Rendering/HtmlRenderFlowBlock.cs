@@ -491,7 +491,7 @@ internal sealed partial class HtmlRenderFlowBlock {
             collapsibleMarginTopGroup: CollapsibleMarginTopGroup,
             collapsibleMarginBottomGroup: CollapsibleMarginBottomGroup,
             avoidBreakRanges: AvoidBreakRanges.Project(range =>
-                new HtmlRenderAvoidBreakRange(Math.Max(0D, range.Start - adjustment), range.End - adjustment, range.Soft, range.Scope)),
+                range with { Start = Math.Max(0D, range.Start - adjustment), End = range.End - adjustment }),
             pagedPaintExtent: adjustedPaintExtent,
             safeBreakRanges: SafeBreakRanges.Project(range => range.Translate(-adjustment))), -adjustment,
             columnOverflowLeadingAdjustment: adjustment);
@@ -623,8 +623,10 @@ internal sealed partial class HtmlRenderFlowBlock {
 
 internal readonly record struct HtmlRenderAvoidBreakRange(double Start, double End, bool Soft = false,
     HtmlFragmentationScope Scope = HtmlFragmentationScope.All) {
-    internal HtmlRenderAvoidBreakRange Translate(double offset) => new HtmlRenderAvoidBreakRange(Start + offset, End + offset, Soft, Scope);
-    internal HtmlRenderAvoidBreakRange WithEnd(double end) => new HtmlRenderAvoidBreakRange(Start, end, Soft, Scope);
+    /// <summary>The range is taller than a page: it starts on a new one and is divided from there.</summary>
+    internal bool StartsPage { get; init; }
+    internal HtmlRenderAvoidBreakRange Translate(double offset) => this with { Start = Start + offset, End = End + offset };
+    internal HtmlRenderAvoidBreakRange WithEnd(double end) => this with { End = end };
 }
 
 internal sealed class HtmlRenderForcedBreak {

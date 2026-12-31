@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     IEnumerable<string> relationshipIds = sourceSheet.Relationships.Keys
                         .Concat(hyperlinkPlan?.Relationships.Select(static relationship => relationship.Id) ?? Enumerable.Empty<string>());
                     rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetPartsRewrite.Apply(relatedParts, document, sheet, sourceSheet,
-                        sourceWorkbook, formulas, textFonts, pivotCaches, filterControls, workbookPart, relationshipIds, replacements, generatedTables), maximumBytes);
+                        sourceWorkbook, formulas, textFonts, pivotCaches, filterControls, workbookPart, relationshipIds, layout.PrinterSettingsId, replacements, generatedTables), maximumBytes);
                     rewrittenPart = ApplyFormulaCachePolicy(rewrittenPart, calculation, maximumBytes);
                     rewrittenPart = ApplyTabSelection(rewrittenPart, TabSelectionFor(sheet), maximumBytes);
                     if (!originalPart.SequenceEqual(rewrittenPart)) {
@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 richValues.RewriteParts(relatedParts, workbookPart, ReadPart, replacements);
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
-                byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystemAndTheme(document, sourceWorkbook,
+                byte[] completedWorkbook = XlsbWriteReservation.Rewrite(document, sourceWorkbook, RewriteWorkbookProtection(document, sourceWorkbook, RewriteWorkbookProperties(document, sourceWorkbook,
                     RewriteCalculationProperties(document, sourceWorkbook, filterControls.RewriteCaches(relatedParts, workbookPart,
                         pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
@@ -294,22 +294,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, $"Native XLSB rewriting currently accepts cell-value edits only. Workbook metadata '{element.LocalName}' was modified; save as .xlsx.");
             }
 
-            ValidateWorkbookProperties(document, sourceWorkbook);
             ValidateCalculationProperties(document, sourceWorkbook);
             using var packageStream = new MemoryStream(sourcePackageBytes, writable: false);
             using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
             if (archive.Entries.Any(entry => entry.FullName.StartsWith("_xmlsignatures/", StringComparison.OrdinalIgnoreCase))) {
                 throw new NotSupportedException("Native XLSB rewriting is blocked because the source package is digitally signed. Rewriting worksheet parts would invalidate the signature.");
-            }
-        }
-
-        private static void ValidateWorkbookProperties(ExcelDocument document, XlsbWorkbook sourceWorkbook) {
-            OfficeXmlNode properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), "workbookPr");
-            // The date system is always written (RewriteDateSystem): the cell serials already follow it, so leaving it out
-            // would move every date.
-            if (!XlsbWorkbookProperties.Matches(properties, sourceWorkbook)
-                || XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)) != sourceWorkbook.CompatibilityVersion) {
-                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting currently cannot change workbook properties. Save the workbook as .xlsx.");
             }
         }
 

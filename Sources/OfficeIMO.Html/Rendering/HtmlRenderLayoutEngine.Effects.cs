@@ -140,7 +140,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     source,
                     effects: groupEffects)
                     .WithTransformedBox(CreateTransformedBox(element, parent, style, transform, groupEffects,
-                        style.MarginLeft, style.MarginTop, boxWidth, boxHeight))
+                        style.MarginLeft, style.MarginTop, boxWidth, boxHeight,
+                        repeatsTableGroups: block.ContinuationGroups.Count > 0 || block.TrailingGroups.Count > 0))
             };
         }
         // A visible fixed-height box keeps its CSS flow height, but translated
@@ -290,10 +291,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderTransformedBox? CreateTransformedBox(IElement? element, IElement? parent, HtmlRenderBoxStyle style,
-        OfficeTransform transform, HtmlRenderGroupEffects? effects, double boxX, double boxY, double boxWidth, double boxHeight) {
+        OfficeTransform transform, HtmlRenderGroupEffects? effects, double boxX, double boxY, double boxWidth, double boxHeight,
+        bool repeatsTableGroups = false) {
         if (_options.Mode != HtmlRenderMode.Paged) return null;
         // Moving or widening a box looks the same for the whole box and its parts.
-        if (effects?.ThreeD == null && transform.M21 == 0D && TryGetVerticalPaintTranslation(transform, out _)) return null;
+        bool dividesBeforeMoving = false;
+        if (effects?.ThreeD == null && transform.M21 == 0D && TryGetVerticalPaintTranslation(transform, out double moved)) {
+            // Repeated headers and footers keep their place beside the rows when each part moves as one.
+            // A part that would leave the page margin is divided after the move instead, so that no text is lost.
+            HtmlRenderMargins margins = _activePageGeometry.Margins;
+            dividesBeforeMoving = repeatsTableGroups && Math.Abs(moved) > 0.0001D && moved <= margins.Bottom && -moved <= margins.Top;
+            if (!dividesBeforeMoving) return null;
+        }
         // Page fragments outlive layout. Keep the resolved units and plane, without the layout engine.
         HtmlCssTransformLengths lengths = TransformLengths(style);
         HtmlRenderGroup3D? plane = effects?.ThreeD;
@@ -306,7 +315,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.TransformAppliesToBox && style.BoxEffects?.Perspective is { } distance)
                 HtmlCssTransformParser.TryCreatePerspective(distance, style.BoxEffects.PerspectiveOrigin, x, y, boxWidth, height, lengths, out perspective);
             return (part, plane with { Transform = spatial, Perspective = perspective });
-        }, boxX, boxY, boxHeight);
+        }, boxX, boxY, boxHeight) { DividesBeforeMoving = dividesBeforeMoving };
     }
 
     private bool TryParsePaintTransform(

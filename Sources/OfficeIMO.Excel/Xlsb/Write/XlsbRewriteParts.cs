@@ -52,6 +52,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal XlsbWorkbook Workbook => _source;
 
+        /// <summary>The content of a part as it was loaded, or null when there is none.</summary>
+        internal byte[]? ReadSource(string name) => _readSource(name);
+
         internal bool IsUnedited(ExcelPartRef part) => _guard.MatchesCapturedGraph(part);
 
         /// <summary>The bytes to write for a part that goes back under its source name, or null when it was edited.</summary>

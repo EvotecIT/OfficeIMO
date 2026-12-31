@@ -216,17 +216,45 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
     }
 
     [Fact]
-    public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
+    public void Notes_are_added_and_removed_beside_form_controls() {
         using ExcelDocument created = Load(CreateSource());
         created["Data"].AddComment("B2", "Note", "Alice");
-        // Without its notes the drawing stands for one with form controls.
-        byte[] controls = PackageEntries.RewriteXml(Save(created), "xl/worksheets/_rels/sheet1.bin.rels",
+        byte[] source = PackageEntries.RewriteXml(Save(created), "xl/worksheets/_rels/sheet1.bin.rels",
             static root => root.Elements().Single(static item => ((string)item.Attribute("Type")!).EndsWith("/comments", StringComparison.Ordinal)).Remove());
-        using ExcelDocument drawing = Load(controls);
-        drawing["Data"].AddComment("C3", "New", "Alice");
-        AssertNoteIsLeftOut(drawing);
-        Assert.Equal(Parts(controls)["xl/worksheets/sheet1.bin"], Parts(SaveReported(drawing))["xl/worksheets/sheet1.bin"]);
+        string notes = PackageEntries.Names(source).Single(static item => item.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0);
+        source = PackageEntries.RewriteXml(PackageEntries.Remove(source, notes), "[Content_Types].xml",
+            root => root.Elements().Single(item => (string?)item.Attribute("PartName") == "/" + notes).Remove());
+        string name = PackageEntries.Names(source).Single(static item => item.EndsWith(".vml", StringComparison.Ordinal));
+        source = PackageEntries.Replace(source, name, System.Text.Encoding.UTF8.GetBytes(PackageEntries.ReadText(source, name).Replace("ObjectType=\"Note\"", "ObjectType=\"Button\"")));
+        using ExcelDocument document = Load(source);
+        document["Data"].AddComment("C3", "First", "Alice");
+        byte[] saved = Save(document);
+        Assert.Equal(new[] { "Button", "Note" }, Shapes(saved));
+        Assert.Equal(Parts(source)["xl/worksheets/sheet1.bin"], Parts(saved)["xl/worksheets/sheet1.bin"]);
+        AssertPackageIsConsistent(saved);
 
+        // The same document can be saved again, and so can the file.
+        document["Data"].AddComment("D4", "Second", "Alice");
+        Assert.Equal(new[] { "Button", "Note", "Note" }, Shapes(Save(document)));
+        using ExcelDocument reloaded = Load(saved);
+        Assert.Equal("First", Assert.Single(reloaded["Data"].GetComments()).Text);
+        reloaded["Data"].ClearComment("C3");
+        byte[] cleared = Save(reloaded);
+        Assert.Equal(new[] { "Button" }, Shapes(cleared));
+        Assert.Equal(Parts(source)["xl/worksheets/sheet1.bin"], Parts(cleared)["xl/worksheets/sheet1.bin"]);
+        reloaded["Data"].AddComment("E5", "Third", "Alice");
+        Assert.Equal(new[] { "Button", "Note" }, Shapes(Save(reloaded)));
+        Assert.DoesNotContain(PackageEntries.Names(cleared), static item => item.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        string[] Shapes(byte[] workbook) {
+            XElement[] shapes = PackageEntries.ReadXml(workbook, name).Descendants().Where(static node => node.Name.LocalName == "shape").ToArray();
+            Assert.Equal(shapes.Length, shapes.Select(static shape => (string?)shape.Attribute("id")).Distinct().Count());
+            return shapes.Select(static shape => (string)shape.Elements().Single(static node => node.Name.LocalName == "ClientData").Attribute("ObjectType")!).ToArray();
+        }
+    }
+
+    [Fact]
+    public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
         using ExcelDocument font = Load(CreateSource());
         font["Data"].AddComment("C3", new[] { new ExcelRichTextRun("New") { FontSize = OfficeLength.Points(500) } }, "Alice");
         AssertNoteIsLeftOut(font);

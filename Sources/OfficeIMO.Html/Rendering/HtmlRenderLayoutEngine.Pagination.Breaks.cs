@@ -133,7 +133,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && start <= range.Start + 0.0001D
                 && candidate > range.Start + 0.0001D
                 && candidate < range.End - 0.0001D
-                && (range.End - range.Start <= fullPageHeight + 0.0001D
+                && (range.StartsPage ? range.Start > start + 0.0001D : range.End - range.Start <= fullPageHeight + 0.0001D
                     || (range.Scope & fragmentationScope & HtmlFragmentationScope.Column) != 0
                         && (!isFreshFragmentainer || range.Start > start + 0.0001D))
                 && !(range.Soft && pageLimit - range.Start > fullPageHeight * 0.5D + 0.0001D)));

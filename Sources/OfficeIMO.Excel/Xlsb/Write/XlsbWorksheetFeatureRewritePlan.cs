@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbProtectedRangeCodec.ElementName)) {
                 Edit(XlsbWriteLoss.Codes.AllowedEditRange, () => {
                     if (source.HasUnprojectedProtectedRanges)
-                        throw new NotSupportedException($"Native XLSB rewriting cannot change the allowed edit ranges of worksheet '{context.Sheet.Name}' because one is for named users or could not be read. Save as .xlsx.");
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change the allowed edit ranges of worksheet '{context.Sheet.Name}' because one of them could not be read. Save as .xlsx.");
                     // A salted hash comes in front of its range, so the ranges are written together.
                     return new[] {
                         new XlsbRecordBlockEdit(XlsbProtectedRangeCodec.BrtRangeProtectionIso, XlsbProtectedRangeCodec.BrtRangeProtectionIso,

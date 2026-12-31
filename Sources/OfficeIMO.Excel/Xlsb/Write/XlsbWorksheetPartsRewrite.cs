@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
+using OfficeIMO.Excel.Xlsb.Package;
 using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -38,22 +39,25 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Commits the changed parts to <paramref name="package"/> and returns the edits of the worksheet records that link them.</summary>
         internal static IReadOnlyList<XlsbRecordBlockEdit> Apply(XlsbRewriteParts package, ExcelDocument document, ExcelSheet sheet, XlsbSheet source,
-            XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, XlsbRichTextFontTable? fonts, XlsbPivotCacheTable pivotCaches, XlsbFilterControlTable filterControls, string workbookPart, IEnumerable<string> usedIds,
+            XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, XlsbRichTextFontTable? fonts, XlsbPivotCacheTable pivotCaches, XlsbFilterControlTable filterControls, string workbookPart, IEnumerable<string> usedIds, string? printerSettingsId,
             IDictionary<string, byte[]> replacements, ISet<string> generatedTables) {
             var rewrite = new XlsbWorksheetPartsRewrite(package, document, sheet, source, workbook, formulas, fonts, pivotCaches, filterControls, workbookPart, usedIds);
-            rewrite.Apply();
+            rewrite.Apply(replacements);
+            rewrite.ApplyPrinterSettings(printerSettingsId);
             rewrite.ApplyTables(replacements, generatedTables);
             rewrite.ApplyFilterControls();
             return rewrite._edits;
         }
 
-        private void Apply() {
+        private void Apply(IDictionary<string, byte[]> replacements) {
             XlsbProjectionPreservationGuard guard = _document.NativeXlsbPreservation;
             Replace(XlsbWriteLoss.Codes.Drawing, () => XlsbWorksheetDrawingWriter.IsUnchanged(_sheet, _source, _workbook, guard, _filterControls),
                 new[] { _source.DrawingPartName == null ? null : _source.DrawingRelationshipId },
                 XlsbWorksheetDrawingWriter.Append, XlsbWorksheetDrawingWriter.BrtDrawing);
-            Replace(XlsbWriteLoss.Codes.Comment, KeepsCommentParts, new[] { _source.Comments?.RelationshipId, _source.Comments?.VmlRelationshipId },
-                XlsbWorksheetCommentWriter.Append, XlsbWorksheetCommentWriter.BrtLegacyDrawing);
+            if (!ApplyNotesBesideObjects(replacements)) {
+                Replace(XlsbWriteLoss.Codes.Comment, KeepsCommentParts, new[] { _source.Comments?.RelationshipId, _source.Comments?.VmlRelationshipId },
+                    XlsbWorksheetCommentWriter.Append, XlsbWorksheetCommentWriter.BrtLegacyDrawing);
+            }
             Replace(XlsbWriteLoss.Codes.Drawing, () => XlsbWorksheetHeaderPictures.IsUnchanged(_sheet, _source, guard),
                 new[] { _source.HeaderPicturesRelationshipId }, XlsbWorksheetHeaderPictures.Append, XlsbWorksheetHeaderPictures.BrtLegacyDrawingHF);
             Replace(XlsbWriteLoss.Codes.ThreadedComment,
@@ -62,19 +66,58 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Replace(XlsbWriteLoss.Codes.PivotTable, KeepsPivotTables, _source.PivotTables.Select(static table => table.RelationshipId), XlsbPivotCacheTable.Append, recordType: null);
         }
 
+        private void ApplyPrinterSettings(string? id) {
+            string? sourceId = _source.PageSetup?.PrinterSettingsRelationshipId;
+            ExcelPartRef settings = id == null ? default : ExcelPartRef.WorksheetForMetadata(_sheet).GetPartById(id);
+            // The page setup that stays keeps its settings.
+            if (id == sourceId && (settings.IsNone || _document.NativeXlsbPreservation.MatchesCapturedGraph(settings))) return;
+            string[] removed = sourceId == null ? Array.Empty<string>() : new[] { sourceId };
+            XlsbWorksheetPackageParts parts = _package.Open(_source.PartName!, _usedIds, removed);
+            if (id != null) XlsbWorksheetPrinterSettings.Append(parts, settings, id);
+            Commit(parts, removed);
+        }
+
         private bool KeepsPivotTables() {
             if (XlsbPivotCacheTable.IsUnchanged(_sheet, _source, _package)) return true;
             XlsbPivotCacheTable.RequireRemovable(_sheet, _source, _package, _workbookPart);
             return false;
         }
 
+        private bool HasNotes => ExcelPartRef.Worksheet(_sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
+
         // XlsbWorksheetCommentRewrite edits the parts of a worksheet that had notes and still has some.
-        private bool KeepsCommentParts() {
-            bool notes = ExcelPartRef.Worksheet(_sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
-            if (notes && _source.Comments == null && (_source.HasOtherLegacyDrawing || _source.LegacyDrawingRelationshipId != null)) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot add notes to worksheet '{_sheet.Name}', whose legacy drawing holds other objects; save as .xlsx to keep the notes.");
-            }
-            return notes == (_source.Comments != null);
+        private bool KeepsCommentParts() => HasNotes == (_source.Comments != null);
+
+        /// <summary>
+        /// Adds the first notes to a worksheet, or removes the last ones, when objects such as form controls share the drawing
+        /// with them. The drawing keeps its record, name and relationships. Returns false when no other objects are involved.
+        /// </summary>
+        private bool ApplyNotesBesideObjects(IDictionary<string, byte[]> replacements) {
+            bool adds = HasNotes && _source.Comments == null && _source.HasOtherLegacyDrawing;
+            bool removes = !HasNotes && _source.Comments?.VmlPartName != null
+                && _sheet.WorksheetMetadataRoot.Child(Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "legacyDrawing").Exists;
+            if (!adds && !removes) return false;
+            string[] removed = removes ? new[] { _source.Comments!.RelationshipId } : Array.Empty<string>();
+            XlsbWorksheetPackageParts? parts = null;
+            string drawingName = string.Empty;
+            byte[] drawing = Array.Empty<byte>();
+            if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Comment, _sheet, () => {
+                XlsbWorksheetPackageParts opened = _package.Open(_source.PartName!, _usedIds, removed);
+                if (removes) {
+                    drawingName = _source.Comments!.VmlPartName!;
+                    drawing = XlsbWorksheetCommentModel.ReadDrawing(_sheet);
+                } else {
+                    if (_source.OtherLegacyDrawingId == null || _package.ReadSource(drawingName = XlsbPackagePartReader.ResolveTarget(_source.PartName!,
+                        _source.Relationships[_source.OtherLegacyDrawingId].Target)) is not { } loaded) {
+                        throw new NotSupportedException($"Native XLSB rewriting cannot add notes to worksheet '{_sheet.Name}', because its drawing with other objects can't be found; save as .xlsx to keep the notes.");
+                    }
+                    drawing = XlsbWorksheetCommentWriter.AppendComments(opened, new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened, _fonts), loaded);
+                }
+                parts = opened;
+            }) || parts == null) return true;
+            Commit(parts, removed);
+            replacements[drawingName] = drawing;
+            return true;
         }
 
         /// <summary>Why the tables of a worksheet can't be written as they are now, or null when they can. A new worksheet has no <paramref name="source"/>.</summary>

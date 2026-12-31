@@ -1,10 +1,15 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    // The tables of a block whose repeated groups are painted inside the opacity, transforms and clips around the table.
+    private readonly Dictionary<HtmlRenderFlowBlock, ISet<string>> _tablesRepeatedInsideEffects = new();
+    private RepeatedTableGroupPlacement? _repeatedGroupPlacement;
+
     private HtmlRenderFlowBlock QualifySharedTableRepetition(HtmlRenderFlowBlock block) {
         if (block.ContinuationGroups.Count == 0 && block.TrailingGroups.Count == 0) return block;
         var effectOwners = new HashSet<string>(StringComparer.Ordinal);
-        CollectEffectTableOwners(block.Visuals, false, new List<HtmlRenderClipGroup>(), effectOwners);
+        var movedOwners = new HashSet<string>(StringComparer.Ordinal);
+        CollectEffectTableOwners(block.Visuals, false, false, new List<HtmlRenderClipGroup>(), effectOwners, movedOwners);
         var tablePaintEnds = new Dictionary<string, double>(StringComparer.Ordinal);
         double DiagnosticEnd(string? owner, double sourceEnd) {
             if (owner == null) return sourceEnd;
@@ -31,7 +36,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var suppressed = new List<SuppressedTableRepeat>();
         var continuations = new List<HtmlRenderContinuationGroup>();
         foreach (var header in headers) {
-            bool hasEffect = header.Table?.StructureElementKey is { } headerOwner && effectOwners.Contains(headerOwner);
+            bool hasEffect = header.Table?.StructureElementKey is { } headerOwner && movedOwners.Contains(headerOwner);
             bool parallel = false;
             foreach (var other in owners) {
                 ChargeLayoutOperation("parallel table header ownership");
@@ -51,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderTrailingGroup group in block.TrailingGroups) {
             HtmlRenderSemanticGroup? table = RepeatedTable(group.Visuals);
             string? owner = table?.StructureElementKey;
-            bool hasEffect = owner != null && effectOwners.Contains(owner);
+            bool hasEffect = owner != null && movedOwners.Contains(owner);
             // Consuming a repeated footer advances the shared source offset past
             // its original footer. That interval must contain no other content.
             // Assess the complete scene so later anonymous chunks and ordinary
@@ -62,8 +67,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 group.StartsAt, DiagnosticEnd(owner, group.SourceEndsAt), hasEffect));
             else trailing.Add(group);
         }
-        if (suppressed.Count == 0) return block;
+        if (suppressed.Count == 0) {
+            if (effectOwners.Count > 0) _tablesRepeatedInsideEffects[block] = effectOwners;
+            return block;
+        }
         HtmlRenderFlowBlock qualified = block.WithVisuals(block.Visuals, continuationGroups: continuations, trailingGroups: trailing);
+        if (effectOwners.Count > 0) _tablesRepeatedInsideEffects[qualified] = effectOwners;
         _suppressedParallelTableRepeats[qualified] = suppressed;
         return qualified;
     }
@@ -72,12 +81,68 @@ internal sealed partial class HtmlRenderLayoutEngine {
         EnumeratePageFloatVisuals(visuals).OfType<HtmlRenderSemanticGroup>()
             .FirstOrDefault(IsTableFormattingGroup);
 
-    // Detached repeats do not share their source table's isolated effect buffer.
-    // Keep the original occurrence rather than leaking opaque or unclipped copies.
+    /// <summary>
+    /// Slices a page fragment and paints the repeated groups of tables within opacity, transforms or clipping inside the same
+    /// containers as their rows. Repeated groups of other tables stay with the caller.
+    /// </summary>
+    private IReadOnlyList<HtmlRenderVisual> SliceBlockVisuals(HtmlRenderFlowBlock block, double start, double end,
+        PagedBlockFragment plan, out bool placesHeader, out bool placesFooter) {
+        PagedBackgroundWindow window = ResolvePagedBackgroundWindow(start, plan);
+        placesHeader = placesFooter = false;
+        if (!_tablesRepeatedInsideEffects.TryGetValue(block, out ISet<string>? owners)) return SliceBlockVisuals(block, start, end, window);
+        HtmlRenderSemanticGroup? header = plan.Header == null ? null : RepeatedTable(plan.Header.Visuals);
+        HtmlRenderSemanticGroup? footer = plan.Footer == null ? null : RepeatedTable(plan.Footer.Visuals);
+        placesHeader = header?.StructureElementKey is { } headerOwner && owners.Contains(headerOwner);
+        placesFooter = footer?.StructureElementKey is { } footerOwner && owners.Contains(footerOwner);
+        var placement = new RepeatedTableGroupPlacement(placesHeader ? plan.Header : null, header?.StructureElementKey,
+            placesFooter ? plan.Footer : null, footer?.StructureElementKey);
+        _repeatedGroupPlacement = placement;
+        try {
+            IReadOnlyList<HtmlRenderVisual> fragment = SliceBlockVisuals(block, start, end, window);
+            if (placesHeader && placement.Above <= 0D) ReportTableRepeatSuppressed(block, header!.StructureElementKey, header.Source, true, true);
+            if (placesFooter && placement.Below <= 0D) ReportTableRepeatSuppressed(block, footer!.StructureElementKey, footer.Source, false, true);
+            return fragment;
+        } finally {
+            _repeatedGroupPlacement = null;
+        }
+    }
+
+    /// <summary>Adds the repeated groups of a sliced table directly above and below its rows.</summary>
+    private static void PlaceRepeatedTableGroups(RepeatedTableGroupPlacement placement, HtmlRenderSemanticGroup table, double height,
+        List<HtmlRenderVisual> fragment) {
+        if (placement.Above <= 0D && placement.Header is { } header && table.StructureElementKey == placement.HeaderOwner) {
+            foreach (HtmlRenderVisual visual in header.Visuals) fragment.Add(visual.Translate(0D, -header.Height, fragment.Count));
+            placement.Above = header.Height;
+        }
+        if (placement.Below <= 0D && placement.Footer is { } footer && table.StructureElementKey == placement.FooterOwner) {
+            foreach (HtmlRenderVisual visual in footer.Visuals) fragment.Add(visual.Translate(0D, height, fragment.Count));
+            placement.Below = footer.Height;
+        }
+    }
+
+    /// <summary>The repeated groups of one page fragment and the room they have taken above and below its rows.</summary>
+    private sealed class RepeatedTableGroupPlacement {
+        internal RepeatedTableGroupPlacement(HtmlRenderContinuationGroup? header, string? headerOwner, HtmlRenderTrailingGroup? footer, string? footerOwner) {
+            Header = header;
+            HeaderOwner = headerOwner;
+            Footer = footer;
+            FooterOwner = footerOwner;
+        }
+
+        internal HtmlRenderContinuationGroup? Header { get; }
+        internal string? HeaderOwner { get; }
+        internal HtmlRenderTrailingGroup? Footer { get; }
+        internal string? FooterOwner { get; }
+        internal double Above { get; set; }
+        internal double Below { get; set; }
+    }
+
+    // Finds the tables whose repeated groups need the containers of their rows, and those whose rows a page divides after
+    // a vertical move. The place of a repeated group is not known there, so those keep their original occurrence only.
     // Like the footer scan below, this follows pending semantic-group translations through their
     // offsets instead of copying the subtree; only a table's position against its clips is read.
-    private void CollectEffectTableOwners(IReadOnlyList<HtmlRenderVisual> visuals, bool insideEffect,
-        List<HtmlRenderClipGroup> clips, ISet<string> owners, HtmlRenderOffset[]? pending = null) {
+    private void CollectEffectTableOwners(IReadOnlyList<HtmlRenderVisual> visuals, bool insideEffect, bool insideMove,
+        List<HtmlRenderClipGroup> clips, ISet<string> owners, ISet<string> movedOwners, HtmlRenderOffset[]? pending = null) {
         for (int index = 0; index < visuals.Count; index++) {
             HtmlRenderVisual visual = visuals[index];
             ChargeLayoutOperation("table repetition effect ownership");
@@ -97,6 +162,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             bool hasEffect = insideEffect || visual is HtmlRenderEffectGroup or HtmlRenderPathClipGroup
                 or HtmlRenderClipGroup { LegacyClipOwnerNodeId: not null };
+            bool isMoved = insideMove || visual is HtmlRenderEffectGroup { TransformedBox: null or { DividesBeforeMoving: false } } effect
+                && TryGetVerticalPaintTranslation(effect.Transform, out double moved) && Math.Abs(moved) > 0.0001D;
             bool pushedClip = visual is HtmlRenderClipGroup { IsViewportOverflow: false, IsFlowFragment: false };
             if (pushedClip) clips.Add((HtmlRenderClipGroup)visual);
             if (visual is HtmlRenderSemanticGroup table && IsTableFormattingGroup(table)
@@ -116,9 +183,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         || clip.ClipVertical && (tableY < clip.ClipY - 0.0001D
                             || tableY + table.Height > clip.ClipY + clip.ClipHeight + 0.0001D);
                 }
-                if (tableHasEffect) owners.Add(owner);
+                if (isMoved) movedOwners.Add(owner);
+                else if (tableHasEffect) owners.Add(owner);
             }
-            if (children != null) CollectEffectTableOwners(children, hasEffect, clips, owners, childPending);
+            if (children != null) CollectEffectTableOwners(children, hasEffect, isMoved, clips, owners, movedOwners, childPending);
             if (pushedClip) clips.RemoveAt(clips.Count - 1);
         }
     }
@@ -156,7 +224,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (children != null) {
                 double childTranslation = verticalTranslation;
-                if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double translation)) {
+                if (visual is HtmlRenderEffectGroup { TransformedBox: null or { DividesBeforeMoving: false } } effect
+                    && TryGetVerticalPaintTranslation(effect.Transform, out double translation)) {
                     childTranslation += translation;
                 }
                 if (HasForeignContentInTableFooterInterval(children, owner, start, end, childTranslation, childPending)) return true;
@@ -178,7 +247,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string detail = (hasEffect ? "effect-table-repetition;" : "parallel-table-repetition;") + (owner ?? block.Source);
         if (!_reportedParallelTableRepeats.Add(code + ";" + detail)) return;
         _diagnostics.Add(ComponentName, code,
-            hasEffect ? "A table header or footer retains its original source occurrence because repeated paint cannot share its ancestor opacity, transform or clipping."
+            hasEffect ? "A table header or footer retains its original source occurrence because the vertical move of its transform exceeds the page margin."
                 : header ? "Parallel table headers retain their original source occurrence because independent repetition offsets are not qualified."
                 : "A table footer retains its original source occurrence because repeating it would skip neighboring content.",
             OfficeDiagnosticSeverity.Warning, source ?? block.Source, detail, OfficeConversionLossKind.Approximation);

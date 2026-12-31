@@ -5,6 +5,9 @@ namespace OfficeIMO.Excel {
         // Excel's legacy worksheet/workbook protection hash salt.
         private const int LegacyPasswordSalt = 0xCE4B;
 
+        /// <summary>The attributes of a salted password hash, which a new password replaces.</summary>
+        internal static readonly string[] StrongHashAttributes = { "algorithmName", "hashValue", "saltValue", "spinCount" };
+
         internal static string? ResolveLegacyHash(string? password, string? legacyHash) {
             if (!string.IsNullOrWhiteSpace(legacyHash)) {
                 string normalized = legacyHash!.Trim().ToUpperInvariant();

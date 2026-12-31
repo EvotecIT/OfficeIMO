@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -29,7 +30,7 @@ internal static partial class XlsbNativePackageWriter {
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         using var output = new ExcelMemoryLimitStream(maximumBytes);
         return XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null, () => {
-            if (protection.Exists && records.Any(static record => record.Type == BrtBookProtectionIso)) throw XlsbWorksheetLayoutRewrite.StrongPassword("the workbook");
+            if (protection.Exists && source.HasUnreadableProtection) throw XlsbWorksheetLayoutRewrite.StrongPassword("the workbook");
             bool written = false;
             foreach (XlsbRecord record in records) {
                 bool replaced = record.Type is BrtBookProtection or BrtBookProtectionIso;
@@ -42,24 +43,41 @@ internal static partial class XlsbNativePackageWriter {
         }) ? output.ToArray() : original;
     }
 
-    /// <summary>Sets the date system and the version of the built-in theme in the workbook properties record. A changed theme has no version.</summary>
-    private static byte[] RewriteDateSystemAndTheme(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
-        bool uses1904 = document.DateSystem == ExcelDateSystem.NineteenFour;
-        uint themeVersion = XlsbWorkbookMarkup.ReadUInt32(XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProperties.ElementName), "defaultThemeVersion") ?? 0U;
-        if (uses1904 == source.Uses1904DateSystem && themeVersion == source.DefaultThemeVersion) return original;
-        using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
-        using var output = new ExcelMemoryLimitStream(maximumBytes); bool written = false;
-        foreach (var record in records) {
-            byte[] payload = record.Data;
-            if (record.Type == 153 && !written) { // BrtWbProp: bit 0 of the flags is f1904
-                payload = (byte[])payload.Clone();
-                payload[0] = (byte)(uses1904 ? payload[0] | 0x01 : payload[0] & ~0x01);
-                BitConverter.GetBytes(themeVersion).CopyTo(payload, 4);
-                written = true;
-            }
-            XlsbRecordWriter.Write(output, record.Type, payload);
+    /// <summary>Writes the changed workbook properties. Settings that did not change, or that the document model can't show, stay as they were loaded.</summary>
+    private static byte[] RewriteWorkbookProperties(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
+        const int BrtFileVersion = 128, BrtBeginBook = 131, BrtWbProp = 153, BrtFileSharing = 548, BrtFileSharingIso = 676;
+        OfficeXmlNode workbook = XlsbWorkbookMarkup.Root(document), properties = XlsbWorkbookMarkup.Child(workbook, XlsbWorkbookProperties.ElementName);
+        bool uses1904 = document.DateSystem == ExcelDateSystem.NineteenFour, matches = XlsbWorkbookProperties.Matches(properties, source);
+        uint themeVersion = XlsbWorkbookMarkup.ReadUInt32(properties, "defaultThemeVersion") ?? 0U;
+        if (!matches) {
+            foreach (string message in XlsbWorkbookProperties.FindUnsupported(properties)) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, message);
         }
-        if (!written) throw new InvalidDataException("The native XLSB workbook part has no workbook properties record.");
+        string? codeName = null;
+        if ((properties.Attribute("codeName") ?? string.Empty) is var name && name != (source.CodeName ?? string.Empty)) {
+            // A macro project refers to the workbook by this name.
+            bool keepsMacros = !string.IsNullOrEmpty(source.CodeName) && source.VbaProjectPartName != null
+                && ExcelPartRef.Workbook(document).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } macros && document.NativeXlsbPreservation.MatchesCapturedGraph(macros);
+            if (!keepsMacros) codeName = name;
+            else if (name.Length != 0) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting cannot change the code name of a workbook whose macros use it. Save as .xlsx to retain that change.");
+        }
+        (uint WarnBelow, uint Set)? version = XlsbCompatibilityVersionCodec.Find(workbook);
+        bool newVersion = version != source.CompatibilityVersion;
+        if (matches && codeName == null && !newVersion && uses1904 == source.Uses1904DateSystem && themeVersion == source.DefaultThemeVersion) return original;
+
+        using var input = new MemoryStream(original); IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
+        if (newVersion) records = XlsbCompatibilityVersionCodec.Replace(records, version);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
+        bool written = false;
+        foreach (XlsbRecord record in records) {
+            if (!written && record.Type is not (BrtBeginBook or BrtFileVersion or BrtFileSharing or BrtFileSharingIso)) {
+                written = true;
+                bool exists = record.Type == BrtWbProp;
+                XlsbRecordWriter.Write(output, BrtWbProp, exists ? XlsbWorkbookProperties.Rewrite(record.Data, properties, source, uses1904, codeName)
+                    : XlsbWorkbookProperties.CreatePayload(properties, uses1904));
+                if (exists) continue;
+            }
+            XlsbRecordWriter.Write(output, record.Type, record.Data);
+        }
         return output.ToArray();
     }
 
