@@ -75,10 +75,10 @@ public sealed partial class PdfReadPage {
         if (content.Length == 0) return Array.Empty<PdfTableRuling>();
         PdfPageInvokedResourceNames invoked = GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork());
         // Borders drawn inside a form object reach the lattice pass only; the strict profile reads root strokes.
-        // Otherwise a grid needs the sides of two by two cells in the page's own content: a scan, or a page that
-        // paints only a background box, has too few to read.
+        // Otherwise a table needs the sides of two by two cells, or two lines, in the page's own content: a scan, or a
+        // page that paints only a background box, has too few to read.
         bool forms = collectLattice && invoked.HasObjectPaint && HasFormXObjects(resources);
-        if (collectLattice && !forms && invoked.StraightSegments < PdfPageInvokedResourceNames.MinimumGridSegments) {
+        if (collectLattice && !forms && !invoked.CanDrawTable) {
             collectLattice = false;
             if (!strict) return Array.Empty<PdfTableRuling>();
         }

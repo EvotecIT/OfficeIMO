@@ -35,6 +35,25 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void ThreeLinesAreEnoughForATableOnAPageThatDrawsNothingElse() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 700D, 680D, 600D }) content.Append(FormattableString.Invariant($"72 {y} m 540 {y} l S\n"));
+        Row(content, 686, "Finding", "What to do first", "Later");
+        Row(content, 666, "Loose cover", "Close the cover and check that", "None");
+        Row(content, 654, "", "the seal lies flat all around", "");
+        Row(content, 636, "Noise", "Stop the pump at once and call", "Replace");
+        Row(content, 624, "", "the person who looks after it", "");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] {
+            new[] { "Finding", "What to do first", "Later" },
+            new[] { "Loose cover", "Close the cover and check that the seal lies flat all around", "None" },
+            new[] { "Noise", "Stop the pump at once and call the person who looks after it", "Replace" }
+        }, table.Rows.Select(static row => row.ToArray()));
+    }
+
+    [Fact]
     public void ListWithWrappedMeaningsIsOneTable() {
         (string Name, string[] Lines)[] entries = {
             ("AB", new[] { "First meaning" }), ("CDE", new[] { "A longer meaning that needs all of the room", "it has and then goes on below", "until the text comes to its end" }), ("FG", new[] { "Third meaning" }), ("HI", new[] { "Fourth meaning" }),
