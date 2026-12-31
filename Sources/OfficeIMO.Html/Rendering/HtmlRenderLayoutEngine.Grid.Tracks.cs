@@ -467,6 +467,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _ends = ends;
         }
 
+        /// <summary>Tracks at places that pages have moved.</summary>
+        internal GridAxisLayout(IReadOnlyList<double> positions, IReadOnlyList<double> ends, double between) {
+            Positions = positions;
+            _ends = ends;
+            Sizes = positions.Select((position, index) => ends[index] - position).ToArray();
+            Between = between;
+        }
+
         internal IReadOnlyList<double> Sizes { get; }
         internal IReadOnlyList<double> Positions { get; }
         internal double Between { get; }

@@ -370,10 +370,11 @@ internal sealed partial class HtmlRenderFlowBlock {
     internal HtmlRenderFlowBlock WithVisuals(IEnumerable<HtmlRenderVisual> visuals, double? pagedPaintExtent = null,
         double pagedBreakTranslation = 0D, IEnumerable<HtmlRenderContinuationGroup>? continuationGroups = null,
         IEnumerable<HtmlRenderTrailingGroup>? trailingGroups = null, double? width = null, double? height = null,
-        IEnumerable<HtmlRenderForcedBreak>? forcedBreaks = null) =>
+        IEnumerable<HtmlRenderForcedBreak>? forcedBreaks = null,
+        IEnumerable<double>? breakOffsets = null, IEnumerable<HtmlRenderAvoidBreakRange>? avoidBreakRanges = null) =>
         CopyLayoutFacts(CanShareNormalizedFacts && !width.HasValue && !height.HasValue
             && !pagedPaintExtent.HasValue && pagedBreakTranslation <= 0D
-            && continuationGroups == null && trailingGroups == null && forcedBreaks == null
+            && continuationGroups == null && trailingGroups == null && forcedBreaks == null && breakOffsets == null && avoidBreakRanges == null
             ? new HtmlRenderFlowBlock(this, visuals, LayoutViewportWidth, LayoutViewportHeight)
             : new HtmlRenderFlowBlock(
             width ?? Width,
@@ -383,10 +384,10 @@ internal sealed partial class HtmlRenderFlowBlock {
             BreakAfter,
             AvoidBreakInside,
             Source,
-            pagedBreakTranslation > 0D
+            breakOffsets ?? (pagedBreakTranslation > 0D
                 ? BreakOffsets.Select(offset => offset > 0.0001D ? offset + pagedBreakTranslation : offset)
                     .Concat(new[] { pagedBreakTranslation })
-                : BreakOffsets,
+                : BreakOffsets),
             lineBreakGroups: pagedBreakTranslation > 0D
                 ? LineBreakGroups.Project(group => group.Translate(pagedBreakTranslation))
                 : LineBreakGroups,
@@ -411,9 +412,9 @@ internal sealed partial class HtmlRenderFlowBlock {
             leadingFlowAdjustment: LeadingFlowAdjustment,
             collapsibleMarginTopGroup: CollapsibleMarginTopGroup,
             collapsibleMarginBottomGroup: CollapsibleMarginBottomGroup,
-            avoidBreakRanges: pagedBreakTranslation > 0D
+            avoidBreakRanges: avoidBreakRanges ?? (pagedBreakTranslation > 0D
                 ? AvoidBreakRanges.Project(range => range.Translate(pagedBreakTranslation))
-                : AvoidBreakRanges,
+                : AvoidBreakRanges),
             pagedPaintExtent: pagedPaintExtent ?? PagedPaintExtent,
             safeBreakRanges: pagedBreakTranslation > 0D
                 ? SafeBreakRanges.Project(range => range.Translate(pagedBreakTranslation))

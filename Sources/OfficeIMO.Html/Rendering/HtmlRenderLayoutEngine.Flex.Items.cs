@@ -110,6 +110,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderFlowBlock LayoutFlexItem(FlexItem item, double containingWidth, HtmlRenderBoxStyle parentStyle, int depth,
         PagedFloatBoundary? pageBoundary = null, bool retainsPageBoundaries = true) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries);
+        if (item.Element != null && _options.Mode == HtmlRenderMode.Paged && (parentStyle.Display is "grid" or "inline-grid"
+            || !parentStyle.FlexDirection.StartsWith("column", StringComparison.Ordinal))) _pagedRowItem = item.Element;
         HtmlRenderFlowBlock block = item.Element != null
             ? LayoutElement(item.Element, containingWidth, item.Style, parentStyle, depth, pageBoundary: pageBoundary)
             : LayoutAnonymousFlexItem(item, containingWidth, parentStyle);

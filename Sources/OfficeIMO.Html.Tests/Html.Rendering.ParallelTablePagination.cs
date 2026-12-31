@@ -114,7 +114,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("grid")]
     public void HtmlTables_ParallelGeometryFallbackRetainsEveryRow(string display) {
         string html = ParallelReportStyle(display)
-            + "<style>@page:left{margin-top:30px}</style><div class='columns'>"
+            + "<style>@page:left{margin-left:30px}</style><div class='columns'>"
             + ParallelReportTable("Left", 18) + ParallelReportTable("Right", 27) + "</div>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
 

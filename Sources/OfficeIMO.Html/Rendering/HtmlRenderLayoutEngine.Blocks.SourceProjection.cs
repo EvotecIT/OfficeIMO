@@ -83,9 +83,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool IsAtomicPaginationOwner(HtmlRenderBoxStyle style) =>
         style.OverflowY != "visible" || style.ClipPath != "none" || style.Clip != "auto";
 
-    private OrdinaryPageSourceScope EnterOrdinaryPageSource(HtmlRenderBoxStyle style) => new(this,
+    private OrdinaryPageSourceScope EnterOrdinaryPageSource(HtmlRenderBoxStyle style, bool isRowItem = false) => new(this,
         style.Display is "flex" or "inline-flex" or "grid" or "inline-grid" or "table" or "inline-table"
-        || HasMultiColumnLayout(style) || style.FloatSide != "none" || ShouldExtractOutOfFlow(style));
+        || HasMultiColumnLayout(style) || style.FloatSide != "none" || ShouldExtractOutOfFlow(style), isRowItem: isRowItem);
 
     /// <summary>Leaves table cuts with their canonical owner while retaining visible cell-content extents.</summary>
     private OrdinaryPageSourceScope EnterTablePageSource() => new(this, specialized: true, tableOwner: true);
@@ -433,7 +433,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly bool _specialized;
         private readonly bool _tableOwner;
         private readonly int _previousTableDepth;
-        internal OrdinaryPageSourceScope(HtmlRenderLayoutEngine engine, bool specialized, bool tableOwner = false) {
+        internal OrdinaryPageSourceScope(HtmlRenderLayoutEngine engine, bool specialized, bool tableOwner = false, bool isRowItem = false) {
             _engine = engine;
             _specialized = specialized;
             _tableOwner = tableOwner;
@@ -443,7 +443,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             IsOrdinary = engine._specializedPageSourceDepth == 0;
             // A nested flex/grid/float/column owner must not inherit permission
             // from its enclosing table. A nested table establishes its own cuts.
-            RetainsConstrainedPaint = IsOrdinary
+            // Pages divide the items of rows one by one, also below their own height.
+            RetainsConstrainedPaint = IsOrdinary || isRowItem
                 || engine._tablePageSourceDepth == engine._specializedPageSourceDepth;
         }
         internal bool IsOrdinary { get; }

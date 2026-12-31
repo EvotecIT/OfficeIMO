@@ -12,6 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out HtmlRenderFlowBlock block) {
         block = null!;
         if (!TryCollectFlexItems(element, containingWidth, style, depth, captureRunningElements: true, out List<FlexItem> formattingItems, out List<HtmlCssRunningStringAssignment> runningElementAssignments)) return false;
+        if (TryGetProjectedParallelRegion(element, containingWidth, style, out block)) return true;
         using var container = EnterFormattingContainer();
         string source = HtmlRenderStyleResolver.DescribeSource(element);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
@@ -159,24 +160,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         ResolveGridVerticalOffsets(items, style, rows);
 
-        bool parallelTables = rowCount == 1 && !usesRowSubgrid && !declaredContentHeight.HasValue
-            && style.GridTemplateRows is "none" or "auto" && style.GridAutoRows == "auto"
-            && items.All(item => item.Row == 0 && item.RowSpan == 1 && Math.Abs(item.OffsetY) <= 0.0001D
-                && !item.HasExplicitHeight)
-            && CanProjectParallelTableItems(element, style, items.Select(item => item.Block!).ToArray(),
-                items.Select(item => item.Item.Style));
-        if (parallelTables && TryProjectParallelTableItems(element, contentWidth,
-            items.Select(item => item.Block!).ToArray(),
-            (index, height) => LayoutStretchedItem(items[index].Item, items[index].Block!, height, () => LayoutGridItem(items[index],
-                Math.Max(1D, columns.SpanSize(items[index].Column, items[index].ColumnSpan)), style, depth + 1,
-                columns, columnLineNames, rows, rowLineNames)),
-            out IReadOnlyList<HtmlRenderFlowBlock> projectedItems)) {
-            for (int item = 0; item < projectedItems.Count; item++) items[item].Block = projectedItems[item];
-            rowSizes[0] = projectedItems.Max(item => item.Height);
-            naturalContentHeight = rowSizes[0];
-            boxHeight = ResolveBoxHeight(naturalContentHeight, boxWidth, style);
-            contentHeight = Math.Max(0D, boxHeight - style.VerticalInsets);
-            rows = ResolveGridAxisLayout(rowTracks, rowSizes, contentHeight, rowGap, style.AlignContent, source, "align-content");
+        // The rows of a subgrid are those of the grid around it.
+        bool independentItems = !usesRowSubgrid && !isRowSubgridOwner && RegisterParallelRegion(element, style,
+            style.MarginTop + style.BorderTopWidth + style.PaddingTop, containingWidth,
+            rows.Sizes.Select((size, row) => new ParallelRow(rows.Positions[row], size, rowTracks[row].Kind == GridTrackKind.Fixed)).ToArray(),
+            items.Select(item => new ParallelItem(item.Item, item.Block!, PageParallelItem(item.Block!), item.Row, item.Row + item.RowSpan, item.OffsetY,
+                _ => LayoutGridItem(item, Math.Max(1D, columns.SpanSize(item.Column, item.ColumnSpan)), style, depth + 1,
+                    columns, columnLineNames, rows, rowLineNames))).ToArray(),
+            ParallelRowKeeps((items.Select(item => (item.Block!, rows.Positions[item.Row] + item.OffsetY, item.Row, item.Row + item.RowSpan)).ToArray(),
+                rows.Sizes.Select((size, row) => (rows.Positions[row], rows.Positions[row] + size)).ToArray())), dropsGapsAtPageTop: false);
+        DividedParallelRegion? divided = independentItems ? DivideParallelItems(element) : null;
+        if (divided != null) {
+            for (int item = 0; item < items.Count; item++) items[item].Block = divided.Items[item];
+            double below = Math.Max(0D, contentHeight - rows.Positions[rowCount - 1] - rows.Sizes[rowCount - 1]);
+            rows = new GridAxisLayout(divided.RowStarts, divided.RowEnds, rows.Between);
+            if (!HasBoundedHeight(style)) {
+                contentHeight = Math.Max(contentHeight, divided.RowEnds[rowCount - 1] + below);
+                boxHeight = contentHeight + style.VerticalInsets;
+            }
+            naturalContentHeight = contentHeight;
             RecordGridPositionedContainingRects(element, style, contentWidth, contentHeight, columns, rows,
                 columnLineNames, rowLineNames, explicitColumnCount, explicitRowCount, leadingColumnCount, leadingRowCount);
         }
@@ -248,6 +250,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_options.Mode == HtmlRenderMode.Paged)
             breakOffsets = FilterSafeParallelBreaks(breakOffsets,
                 items.Select(item => (item.Block!, rows.Positions[item.Row], item.OffsetY)), contentY, "grid shared-row fragmentation");
+        if (divided != null) breakOffsets = divided.PageEnds.Select(end => contentY + end);
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = items.SelectMany(item =>
             item.Block!.LineBreakGroups.Select(group => group.Translate(
                 contentY + rows.Positions[item.Row] + item.OffsetY).WithInteriorBreaks()));
@@ -263,14 +266,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var rowBounds = Enumerable.Range(0, rowCount).Select(row =>
             (contentY + rows.Positions[row], contentY + rows.Positions[row] + rows.Sizes[row])).ToArray();
         IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak);
-        itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
+        if (divided != null) forcedBreaks = divided.ForcedBreaks(contentY);
+        if (divided == null) itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
         // An item alone in its row can repeat its table header and footer without moving a neighbor.
         var repeatingItems = new HashSet<GridItem>(items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
             && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
             && itemsInRow[item.Row] == 1));
         var repeatingBlocks = new HashSet<HtmlRenderFlowBlock>(repeatingItems.Select(item => item.Block!));
-        RecordRowFragmentation(element, ignoredBreak, items.All(item => repeatingItems.Contains(item)
-            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), parallelTables, rowCount, outerHeight);
+        RecordRowFragmentation(element, ignoredBreak && !independentItems, items.All(item => repeatingItems.Contains(item)
+            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), independentItems, rowCount, outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
             sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight)
@@ -312,12 +316,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     .Concat(positionedRunningStringAssignments),
                 outerHeight),
             forcedBreaks: forcedBreaks,
-            safeBreakRanges: safeBreakRanges) {
+            pagedPaintExtent: _options.Mode == HtmlRenderMode.Paged && style.OverflowY == "visible" && itemPaintLayers.Count > 0
+                ? Math.Max(outerHeight, itemPaintLayers.Max(layer => layer.Y + layer.Block.PagedPaintExtent)) : null,
+            safeBreakRanges: divided != null ? Array.Empty<HtmlRenderBreakRange>() : safeBreakRanges) {
             FirstItemBaseline = ResolveFirstItemBaseline(items.GroupBy(item => item.Row).OrderBy(row => row.Key).Take(1)
                 .SelectMany(row => row.OrderBy(item => item.Column).Select(item =>
                     (item.Item, item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY))), style)
         };
-        if (parallelTables) _parallelTableRegions[element] = block;
+        if (divided != null) KeepProjectedParallelRegion(element, containingWidth, style, block);
         return true;
     }
 

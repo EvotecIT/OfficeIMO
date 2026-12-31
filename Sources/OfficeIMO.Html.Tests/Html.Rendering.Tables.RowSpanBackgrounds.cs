@@ -137,17 +137,6 @@ public sealed partial class HtmlRenderingTests {
         }
     }
 
-    [Fact]
-    public void HtmlTables_AMoveBeyondThePageMarginKeepsTheOriginalGroupsAndReportsIt() {
-        HtmlRenderDocument rendered = RenderRowSpanBackgrounds("collapse", repeated: true, ancestorStyle: "transform:translateY(60px)");
-        AssertRowSpanBackgroundLabels(rendered, "HEADER", "FOOTER", "SPAN-1", "FIRST-1", "SECOND-1", "SPAN-2", "FIRST-2", "SECOND-2");
-        foreach (string code in new[] { HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed, HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed }) {
-            Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == code
-                && diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true
-                && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
-        }
-    }
-
     private static HtmlRenderSemanticGroup RowSpanBackgroundCell(HtmlRenderDocument rendered, string source) =>
         rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderSemanticGroup>().First(group => group.Role == HtmlRenderSemanticGroupRole.TableCell

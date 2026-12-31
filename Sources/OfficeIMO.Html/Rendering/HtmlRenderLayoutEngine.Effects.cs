@@ -161,6 +161,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double pagedPaintExtent = block.PagedPaintExtent;
         double pagedBreakTranslation = 0D;
         if (_options.Mode == HtmlRenderMode.Paged && block.PagedPaintExtent > block.Height + 0.0001D
+            && block.ContinuationGroups.Count == 0 && block.TrailingGroups.Count == 0
             && TryGetVerticalPaintTranslation(transform, out double translation) && translation > 0D) {
             pagedPaintExtent = Math.Max(pagedPaintExtent, MaximumScrollBottom(effectVisuals));
             pagedBreakTranslation = translation;
@@ -310,10 +311,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool dividesBeforeMoving = false;
         if (effects?.ThreeD == null && transform.M21 == 0D && TryGetVerticalPaintTranslation(transform, out double moved)) {
             // Repeated headers and footers keep their place beside the rows when each part moves as one.
-            // A part that would leave the page margin is divided after the move instead, so that no text is lost.
-            HtmlRenderMargins margins = _activePageGeometry.Margins;
-            dividesBeforeMoving = repeatsTableGroups && Math.Abs(moved) > 0.0001D && moved <= margins.Bottom && -moved <= margins.Top;
+            dividesBeforeMoving = repeatsTableGroups && Math.Abs(moved) > 0.0001D;
             if (!dividesBeforeMoving) return null;
+            _hasMovedTableParts = true;
         }
         // Page fragments outlive layout. Keep the resolved units and plane, without the layout engine.
         HtmlCssTransformLengths lengths = TransformLengths(style);
