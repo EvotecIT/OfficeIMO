@@ -26,15 +26,16 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1)},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
     }
 
-    // "A" has two items below it and "B" none, so "B" moves in above the second one. The last two have all others below "A", by turns on both sides of a line.
+    // "A" has two items below it and "B" none, so "B" moves in above the second one. The last three have all others below "A", by turns on both sides of a line.
     [Theory]
     [InlineData("tCtrCh", "fromL", "t", 2, 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]
     [InlineData("tL", "fromT", "l", 2, 220D, 220D, "A 0,0 A1 25,100 A2 25,170 B 120,0")]
     [InlineData("tCtrCh", "fromL", "l", 3, 220D, 230D, "A 60,0 A1 0,100 A2 120,100 B 0,180")]
     [InlineData("tCtrCh", "fromR", "l", 3, 220D, 230D, "A 60,0 A1 120,100 A2 0,100 B 120,180")]
+    [InlineData("lCtrCh", "fromT", "l", 3, 380D, 120D, "A 0,35 A1 150,0 A2 150,70 B 280,0")]
     public void DiagramLayout_PutsTheItemsOfAHierarchyAsCloseAsTheirBranchesAllow(string align, string direction, string childAlign, int below, double width, double height, string expected) {
         static string Distances(string scope) => $"<dgm:constr type=\"sibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.2\"/><dgm:constr type=\"secSibSp\" {scope} refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.3\"/>";
-        string sides = below == 3 ? "<dgm:param type=\"secLinDir\" val=\"fromT\"/><dgm:param type=\"secChAlign\" val=\"t\"/>" : string.Empty;
+        string sides = below == 3 ? "<dgm:param type=\"secLinDir\" val=\"" + (direction == "fromT" ? "fromL" : "fromT") + "\"/>" : string.Empty;
         XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"hierChild\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
             + "<dgm:constr type=\"w\" for=\"des\" forName=\"box\" refType=\"w\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/>" + Distances("") + Distances("for=\"des\" forName=\"below\"")
             + "<dgm:constr type=\"sp\" for=\"des\" forName=\"branch\" refType=\"w\" refFor=\"des\" refForName=\"box\" fact=\"0.5\"/></dgm:constrLst>"
@@ -173,7 +174,7 @@ public partial class DrawingTests {
 
     [Theory]
     [InlineData("<dgm:alg type=\"other\"/>", "'other'")]
-    [InlineData("<dgm:alg type=\"hierChild\"><dgm:param type=\"secLinDir\" val=\"fromB\"/></dgm:alg><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"tx\"/></dgm:layoutNode></dgm:forEach>", "both sides")]
+    [InlineData("<dgm:alg type=\"hierChild\"><dgm:param type=\"secLinDir\" val=\"fromL\"/></dgm:alg><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"tx\"/></dgm:layoutNode></dgm:forEach>", "both sides")]
     [InlineData("<dgm:alg type=\"composite\"/><dgm:choose><dgm:if func=\"later\" op=\"equ\" val=\"1\"/></dgm:choose>", "'later'")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"again\" axis=\"self\"><dgm:layoutNode name=\"inner\"><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:forEach>", "nested too deeply")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"a\" axis=\"ch\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"><dgm:forEach axis=\"root des\" ptType=\"all all\"/></dgm:forEach></dgm:forEach></dgm:forEach>", "too much work")]

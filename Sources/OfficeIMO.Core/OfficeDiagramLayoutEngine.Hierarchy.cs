@@ -122,11 +122,16 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         double start = 0D;
         if (assistants.Count > 0) {
             // They stand between the shape and the other items, with the line in the middle of the shape.
-            if (!vertical) throw new OfficeDiagramLayoutException("The hierarchy has assistants beside a shape.");
             (State group, Branch others) = assistants[0];
-            (group.AsideX, group.AsideY) = ((width - others.Anchor.Left - others.Anchor.Right) / 2D, side == "b" ? -distance - others.Bottom : height + distance - others.Top);
+            (double middleX, double middleY) = ((width - others.Anchor.Left - others.Anchor.Right) / 2D, (height - others.Anchor.Top - others.Anchor.Bottom) / 2D);
+            (group.AsideX, group.AsideY) = side switch {
+                "b" => (middleX, -distance - others.Bottom),
+                "r" => (-distance - others.Right, middleY),
+                "l" => (width + distance - others.Left, middleY),
+                _ => (middleX, height + distance - others.Top)
+            };
             result.Add(others, group.AsideX, group.AsideY, _model);
-            start = distance + others.Bottom - others.Top;
+            start = distance + (vertical ? others.Bottom - others.Top : others.Right - others.Left);
         }
         if (below.Count == 0) return result;
         (State items, Branch branch) = below[0];
@@ -140,8 +145,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         };
         double away = side switch {
             "b" => -start - distance - branch.Bottom,
-            "r" => -distance - branch.Right,
-            "l" => width + distance - branch.Left,
+            "r" => -start - distance - branch.Right,
+            "l" => width + start + distance - branch.Left,
             _ => height + start + distance - branch.Top
         };
         (items.AsideX, items.AsideY) = vertical ? (across, away) : (away, across);
@@ -167,9 +172,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             Branch branch = MeasureHierarchy(item, scale);
             double aside = align switch {
                 "r" => -branch.Right,
-                "b" => -branch.Anchor.Bottom,
-                "l" => -branch.Anchor.Left,
-                _ => -branch.Anchor.Top
+                "b" => -branch.Bottom,
+                "l" => -branch.Left,
+                _ => -branch.Top
             };
             double move = result.IsEmpty ? 0D : result.Beside(branch, vertical, backwards, distance, aside, _model);
             (item.AsideX, item.AsideY) = vertical ? (aside, move) : (move, aside);
@@ -181,27 +186,30 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         return result;
     }
 
-    // Items by turns on both sides of a line, which runs down from the middle of the shape above them.
+    // Items by turns on both sides of a line, which starts in the middle of the shape above or beside them.
     private Branch MeasureSides(State state, List<State> items, double scale) {
-        string direction = state.Node.Parameter("linDir", "fromL");
-        if (direction is not ("fromL" or "fromR") || state.Node.Parameter("secLinDir", "fromT") != "fromT" || state.Node.Parameter("chAlign", "l") != "l" || state.Node.Parameter("secChAlign", "t") != "t")
-            throw new OfficeDiagramLayoutException("The hierarchy has items on both sides of a line in an unknown order.");
-        double across = Get(state, "sibSp") * scale, down = Get(state, "secSibSp") * scale, top = 0D;
-        List<Branch> branches = items.Select(item => MeasureHierarchy(item, scale)).ToList();
-        int left = direction == "fromL" ? 0 : 1;
-        double line = branches.Where((_, index) => index % 2 == left).Select(branch => branch.Right - branch.Left).DefaultIfEmpty(0D).Max() + across / 2D;
+        string direction = state.Node.Parameter("linDir", "fromL"), along = state.Node.Parameter("secLinDir", "fromT");
+        bool columns = direction is "fromL" or "fromR", ahead = along is "fromT" or "fromL";
+        if (columns != along is "fromT" or "fromB") throw new OfficeDiagramLayoutException("The hierarchy has items on both sides of a line in an unknown order.");
+        double between = Get(state, "sibSp") * scale, apart = Get(state, "secSibSp") * scale, start = 0D;
+        List<(State Item, Branch Branch, double Size, double Length)> parts = items.Select(item => (Item: item, Branch: MeasureHierarchy(item, scale)))
+            .Select(part => (part.Item, part.Branch, columns ? part.Branch.Right - part.Branch.Left : part.Branch.Bottom - part.Branch.Top, columns ? part.Branch.Bottom - part.Branch.Top : part.Branch.Right - part.Branch.Left)).ToList();
+        // The side that is nearer to the left or the top.
+        int near = direction is "fromL" or "fromT" ? 0 : 1;
+        double line = parts.Where((_, index) => index % 2 == near).Select(part => part.Size).DefaultIfEmpty(0D).Max() + between / 2D;
         var result = new Branch();
-        for (int row = 0; row < items.Count; row += 2) {
-            double height = 0D;
-            for (int index = row; index < Math.Min(items.Count, row + 2); index++) {
-                Branch branch = branches[index];
-                (items[index].AsideX, items[index].AsideY) = ((index % 2 == left ? 0D : line + across / 2D) - branch.Left, top - branch.Top);
-                result.Add(branch, items[index].AsideX, items[index].AsideY, _model);
-                height = Math.Max(height, branch.Bottom - branch.Top);
+        for (int row = 0; row < parts.Count; row += 2) {
+            double length = 0D;
+            for (int index = row; index < Math.Min(parts.Count, row + 2); index++) {
+                (State item, Branch branch, _, double own) = parts[index];
+                double across = index % 2 != near ? line + between / 2D : 0D, away = ahead ? start : -start - own;
+                (item.AsideX, item.AsideY) = columns ? (across - branch.Left, away - branch.Top) : (away - branch.Left, across - branch.Top);
+                result.Add(branch, item.AsideX, item.AsideY, _model);
+                length = Math.Max(length, own);
             }
-            top += height + down;
+            start += length + apart;
         }
-        result.Anchor = (line, 0D, line, result.Bottom);
+        result.Anchor = columns ? (line, result.Top, line, result.Bottom) : (result.Left, line, result.Right, line);
         return result;
     }
 
