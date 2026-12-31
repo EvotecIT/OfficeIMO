@@ -590,12 +590,12 @@ namespace OfficeIMO.Excel {
             TryReadTableHeader(bytes, length, out _);
 
         /// <summary>
-        /// Accepts the declarations Excel and OfficeIMO write: an unprefixed table bound by
-        /// the default namespace, or one prefix bound on the root and used by every element.
+        /// Accepts an unprefixed table bound by the default namespace, or one prefix bound on the root and used by
+        /// every element, with its counts before or after that binding. Other attributes go to the XML reader.
         /// </summary>
         private static bool TryReadTableHeader(byte[] bytes, int length, out TableHeader header) {
             header = default;
-            int position = 0, declaredUniqueCount = 0, declaredCount = 0, prefixStart = 0, prefixLength = 0;
+            int position = 0, declaredUniqueCount = 0, declaredCount = 0;
             if (length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) position = 3;
             if (!Consume(bytes, length, ref position, "<?xml version=\"1.0\" encoding=\"")
                 || !ConsumeIgnoreCase(bytes, length, ref position, "utf-8")
@@ -605,27 +605,35 @@ namespace OfficeIMO.Excel {
             SkipWhitespace(bytes, length, ref position);
             if (!Consume(bytes, length, ref position, "<")) return false;
 
+            int prefixStart = position, prefixLength = 0;
             if (!Consume(bytes, length, ref position, "sst ")) {
-                prefixStart = position;
                 if (position >= length || !IsAsciiNameStart(bytes[position])) return false;
                 while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
                 if (!Consume(bytes, length, ref position, ":")) return false;
                 prefixLength = position - prefixStart;
                 // Names starting with "xml" are reserved; the XML reader reports a table that binds one.
                 if (prefixLength > 3 && bytes[prefixStart] == 'x' && bytes[prefixStart + 1] == 'm' && bytes[prefixStart + 2] == 'l') return false;
-                if (!Consume(bytes, length, ref position, "sst xmlns:")
-                    || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength - 1)
-                    || !Consume(bytes, length, ref position, "=\"")) return false;
-            } else if (!Consume(bytes, length, ref position, "xmlns=\"")) {
-                return false;
+                if (!Consume(bytes, length, ref position, "sst ")) return false;
             }
 
-            if (!Consume(bytes, length, ref position, "http://schemas.openxmlformats.org/spreadsheetml/2006/main\"")) return false;
-            if (Consume(bytes, length, ref position, " count=\"")
-                && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredCount) || !Consume(bytes, length, ref position, "\""))) return false;
-            if (Consume(bytes, length, ref position, " uniqueCount=\"")
-                && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount) || !Consume(bytes, length, ref position, "\""))) return false;
-            if (!Consume(bytes, length, ref position, ">")) return false;
+            bool hasNamespace = false, hasCount = false, hasUniqueCount = false;
+            do {
+                if (!hasCount && Consume(bytes, length, ref position, "count=\"")) {
+                    hasCount = true;
+                    if (!ReadUnsignedDecimal(bytes, length, ref position, out declaredCount)) return false;
+                } else if (!hasUniqueCount && Consume(bytes, length, ref position, "uniqueCount=\"")) {
+                    hasUniqueCount = true;
+                    if (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount)) return false;
+                } else {
+                    if (hasNamespace || !Consume(bytes, length, ref position, "xmlns")
+                        || prefixLength > 0 && (!Consume(bytes, length, ref position, ":")
+                            || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength - 1))
+                        || !Consume(bytes, length, ref position, "=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main")) return false;
+                    hasNamespace = true;
+                }
+                if (!Consume(bytes, length, ref position, "\"")) return false;
+            } while (Consume(bytes, length, ref position, " "));
+            if (!hasNamespace || !Consume(bytes, length, ref position, ">")) return false;
             header = new TableHeader {
                 Position = position,
                 UniqueCount = declaredUniqueCount,

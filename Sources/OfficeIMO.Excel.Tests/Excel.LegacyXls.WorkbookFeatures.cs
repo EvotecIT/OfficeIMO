@@ -1214,8 +1214,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             result.Document.Save(output);
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
-            PageSetup openXmlSetup = spreadsheet.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<PageSetup>()!;
-            Assert.Null(openXmlSetup.Orientation);
+            Assert.Null(spreadsheet.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<PageSetup>()?.Orientation);
         }
 
         [Fact]

@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel {
             RemoveCopiedSlicerAndTimelineFrames(copiedPart);
             IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps = RenumberCopiedVmlShapeIds(copiedPart);
             RemapCopiedDrawingVmlShapeReferences(copiedPart, worksheet, shapeBlockMaps);
+            CopyFormControls(sourcePart, copiedPart, worksheet, shapeBlockMaps);
             RemapCopiedThreadedComments(sourceDocument, copiedPart);
 
             void CloneWorksheetRelatedParts(OfficeXmlNode root, string localName, ExcelPartKind kind) {
@@ -112,7 +113,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Keeps drawing shapes that point at legacy VML shapes (<c>a14:compatExt spid</c>)
-        /// in step with the renumbered VML shape ids.
+        /// in step with the renumbered VML shape ids. Such a shape has the number as its own id too, without which Excel
+        /// shows it as another shape beside the control, and connectors refer to that id.
         /// </summary>
         private static void RemapCopiedDrawingVmlShapeReferences(
             ExcelPartRef copiedPart,
@@ -130,6 +132,8 @@ namespace OfficeIMO.Excel {
             }
 
             bool changed = false;
+            const int xdr = OfficeXmlNamespaces.SpreadsheetDrawing;
+            var renumbered = new Dictionary<uint, uint>();
             foreach (OfficeXmlNode element in Descendants(drawing)) {
                 foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                     if (!string.Equals(attribute.LocalName, "spid", StringComparison.Ordinal) || attribute.Value == null) {
@@ -149,11 +153,55 @@ namespace OfficeIMO.Excel {
                     ExcelPartRef.SetQualifiedAttribute(element, attribute.NamespaceUri, attribute.LocalName,
                         "_x0000_s" + targetShapeId.ToString(CultureInfo.InvariantCulture));
                     changed = true;
+                    OfficeXmlNode names = element.Parent;
+                    while (names.Exists && !names.Is(xdr, "cNvPr")) names = names.Parent;
+                    if (names.Exists) {
+                        if (names.UInt32Attribute("id") is uint id) renumbered[id] = (uint)targetShapeId;
+                        names.SetUInt32Attribute("id", (uint)targetShapeId);
+                    }
                 }
+            }
+            foreach (OfficeXmlNode connection in Descendants(drawing).Where(static node => node.LocalName is "stCxn" or "endCxn").ToList()) {
+                if (connection.UInt32Attribute("id") is uint id && renumbered.TryGetValue(id, out uint target)) connection.SetUInt32Attribute("id", target);
             }
 
             if (changed) {
                 drawingsPart.SaveRoot();
+            }
+        }
+
+        /// <summary>
+        /// Gives the copied form controls their own state parts and the numbers of their copied shapes. Controls with other parts,
+        /// such as ActiveX controls, are not copied. Excel wraps the controls of a worksheet in <c>mc:AlternateContent</c>.
+        /// </summary>
+        private static void CopyFormControls(ExcelPartRef sourcePart, ExcelPartRef copiedPart, OfficeXmlNode worksheet,
+            IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            string? drawingId = worksheet.Child(ns, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
+            Dictionary<int, int>? blocks = null;
+            if (!string.IsNullOrWhiteSpace(drawingId) && TryGetRelatedPart(copiedPart, drawingId!) is { } vmlPart) shapeBlockMaps.TryGetValue(vmlPart, out blocks);
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+                List<OfficeXmlNode> controls = child.Descendants(ns, "control").ToList();
+                int kept = 0;
+                foreach (OfficeXmlNode control in controls) {
+                    string? sourceId = control.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (string.IsNullOrWhiteSpace(sourceId) || TryGetRelatedPart(sourcePart, sourceId!) is not { Kind: ExcelPartKind.ControlProperties } source) {
+                        control.Remove();
+                        continue;
+                    }
+                    kept++;
+                    string id = MakeUnusedRelationshipId(copiedPart);
+                    ExcelPartRef state = copiedPart.AddNewPart(ExcelPartKind.ControlProperties, id);
+                    if (!source.TrySaveLoadedRootTo(state)) {
+                        using Stream content = source.OpenRead();
+                        state.Feed(content);
+                    }
+                    control.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
+                    if (control.UInt32Attribute("shapeId") is uint number && blocks != null && blocks.TryGetValue((int)(number / VmlShapeIdBlockSize), out int block)) {
+                        control.SetUInt32Attribute("shapeId", (uint)block * VmlShapeIdBlockSize + number % VmlShapeIdBlockSize);
+                    }
+                }
+                if (controls.Count != 0 && kept == 0) child.Remove();
             }
         }
 

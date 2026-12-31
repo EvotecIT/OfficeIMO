@@ -250,8 +250,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool HasLegacyVmlDrawingContent(ExcelSheet sheet) {
-            return sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing").Exists
-                || LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any();
+            return !LegacyXlsFormControlSource.HoldsOnlyControls(sheet)
+                && (sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing").Exists || LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any());
         }
 
         private static Dictionary<string, CommentShapeInfo> ReadCommentShapes(ExcelSheet sheet, HashSet<string> commentReferences, out string? reason) {
@@ -299,10 +299,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 string? objectType = (string?)clientData.Attribute("ObjectType");
-                if (objectType is "Button" or "Checkbox" or "Dialog" or "Drop" or "Edit" or "GBox" or "Label" or "List" or "Radio" or "Scroll" or "Spin") {
-                    LegacyXlsPictureWriter.Omit(sheet, "form controls");
-                    continue;
-                }
+                // Controls are written with the shapes.
+                if (LegacyXlsFormControlSource.IsControl(objectType)) continue;
 
                 if (!string.Equals(objectType, "Note", StringComparison.OrdinalIgnoreCase)) {
                     reason = "legacy VML drawings or shapes";

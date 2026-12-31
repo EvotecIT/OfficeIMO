@@ -9,7 +9,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     /// <summary>Saves text boxes, shapes, connectors, groups and SmartArt as .xls and reads them back.</summary>
-    public class ExcelLegacyXlsShapes {
+    public partial class ExcelLegacyXlsShapes {
         private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
         private static readonly XNamespace Xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
         private static readonly OfficeColor Red = OfficeColor.FromRgb(200, 30, 30), Yellow = OfficeColor.FromRgb(250, 230, 60);
@@ -196,6 +196,39 @@ namespace OfficeIMO.Tests {
             BitConverter.GetBytes(0x3fffffff).CopyTo(record, 32);
 
             Assert.False(OfficeIMO.Excel.LegacyXls.Biff.BiffHyperlinkReader.TryRead(record, out _));
+        }
+
+        [Fact]
+        public void ChartsFromExcelKeepTheirAutomaticTitleAndPlacementAndTheSheetItsPaper() {
+            using ExcelDocument document = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-links.xls"));
+            using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
+            XElement Read(string name) {
+                using Stream part = archive.Entries.Single(entry => entry.FullName.EndsWith(name, StringComparison.Ordinal)).Open();
+                return XElement.Load(part);
+            }
+
+            XElement chart = Read("charts/chart1.xml").Elements().Single(item => item.Name.LocalName == "chart");
+            XElement title = chart.Elements().First();
+            Assert.Equal("title", title.Name.LocalName);
+            Assert.DoesNotContain(title.Elements(), item => item.Name.LocalName == "tx");
+            Assert.Equal("0", (string?)chart.Elements().Single(item => item.Name.LocalName == "autoTitleDeleted").Attribute("val"));
+            Assert.True(Assert.Single(document.Sheets[0].Charts).TryGetSnapshot(out ExcelChartInfo snapshot));
+            Assert.Equal("Count", snapshot.Title);
+            XElement anchor = Read("drawings/drawing1.xml").Elements().Single(item => item.Descendants(Xdr + "graphicFrame").Any());
+            Assert.Equal((Xdr + "twoCellAnchor", "twoCell"), (anchor.Name, (string?)anchor.Attribute("editAs")));
+            // Page settings that name no paper mean Letter, and this sheet leaves the paper to the printer.
+            Assert.DoesNotContain(Read("worksheets/sheet1.xml").Elements(), item => item.Name.LocalName == "pageSetup");
+        }
+
+        [Fact]
+        public void AutomaticChartLinesAndConnectorsAreStoredAsExcelStoresThem() {
+            using ExcelDocument document = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-links.xlsx"));
+            using LegacyXlsLoadResult saved = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            Assert.All(saved.Workbook.ChartRecords.Select(record => record.LineFormat).Where(line => line is { Style: not 5 }), line => Assert.Equal(0, line!.Weight));
+            LegacyXlsDrawingShape connector = Assert.Single(saved.Workbook.DrawingRecords.SelectMany(record => record.ShapeEntries), shape => shape.ShapeType == 32);
+            Assert.Contains(saved.Workbook.DrawingRecords.Where(record => record.ShapeEntries.Contains(connector)).SelectMany(record => record.ShapeProperties),
+                item => item.Property.PropertyId == 0x0303 && item.Property.Value == 0U);
         }
 
         [Fact]

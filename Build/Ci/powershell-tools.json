@@ -1,7 +1,7 @@
 {
   "Pester": {
-    "version": "6.1.0",
-    "sha256": "0207a75ea09f81b27c1ded44898b2bb3c845bafa02045bd64a39e26a53ca41b4"
+    "version": "6.3.0",
+    "sha256": "cb60972ace947c6f4ca37b4d32fef91b49bfc317bc3a66fddf74d4193fc2a3a2"
   },
   "PSWriteColor": {
     "version": "1.0.3",

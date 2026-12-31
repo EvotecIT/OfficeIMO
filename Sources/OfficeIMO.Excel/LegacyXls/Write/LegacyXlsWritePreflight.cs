@@ -625,7 +625,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (!HasPart(worksheetPart, ExcelPartKind.WorksheetComments)
-                && LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()) {
+                && LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()
+                && !LegacyXlsFormControlSource.HoldsOnlyControls(sheet)) {
                 yield return "legacy VML drawings or shapes";
             }
 
@@ -640,11 +641,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "embedded OLE objects or packages";
             }
 
-            if (HasPart(worksheetPart, ExcelPartKind.ControlProperties)
-                || HasPartWithRelationship(worksheetPart, ControlRelationship)
+            // A form control is written from its shape in the VML drawing. ActiveX controls have parts of their own.
+            if (HasPartWithRelationship(worksheetPart, ControlRelationship)
                 || HasPartWithRelationship(worksheetPart, ControlBinaryRelationship)
-                || worksheet.Child(Main, "controls").Exists) {
-                yield return "form controls";
+                || LegacyXlsFormControlSource.Read(sheet) is var controls && (worksheetPart.PartsOfKind(ExcelPartKind.ControlProperties).Count() > controls.Items.Count || controls.HasUnmatchedControls)) {
+                yield return "form controls without a shape or ActiveX controls";
             }
 
             if (HasPart(worksheetPart, ExcelPartKind.Slicers)

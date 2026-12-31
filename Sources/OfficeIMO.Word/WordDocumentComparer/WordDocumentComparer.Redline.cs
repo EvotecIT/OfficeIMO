@@ -212,19 +212,19 @@ namespace OfficeIMO.Word {
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
             var insertedBoxRuns = stories.Boxes.Runs;
             TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxRuns);
-            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs,
-                insertedBoxRuns.Count == 0 ? null : PairedBodyTables(source, target, result));
+            var pairedTables = PairedBodyTables(source, target, result);
+            foreach (var pair in pairedTables) stories.Boxes.KeptTables[pair.Source] = pair.Target;
+            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs, pairedTables);
             Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
                 .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
-            RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) => MatchedIn(paragraphPlaces, sourceEntry);
-            RedlineParagraphEntry? MatchedIn(DeletedParagraphPlaces places, RedlineParagraphEntry sourceEntry) =>
-                places.Matched(sourceEntry) is int local && local >= 0 &&
-                targetByPlace.TryGetValue((sourceEntry.PartKey, local), out RedlineParagraphEntry? targetEntry) ? targetEntry : null;
-            // A comment stays with a blank line that was kept because the table before it was.
-            DeletedParagraphPlaces? placesBesideTables = null;
-            CarryUnchangedParagraphComments(source, target, sourceParagraphs, sourceEntry => MatchedTarget(sourceEntry) ??
-                MatchedIn(placesBesideTables ??= new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs,
-                    PairedBodyTables(source, target, result)), sourceEntry));
+            // Equal text on different sides of a kept table is one paragraph unless it went in as removed and added.
+            Dictionary<OfficeXmlNode, RedlineParagraphEntry> equalApart = paragraphPlaces.EqualTextApart(sourceParagraphs, targetParagraphs)
+                .Where(pair => !deletedParagraphCopies.ContainsKey(pair.Source.Paragraph)).ToDictionary(pair => pair.Source.Paragraph, pair => pair.Target);
+            RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
+                paragraphPlaces.Matched(sourceEntry) is int local && local >= 0 &&
+                targetByPlace.TryGetValue((sourceEntry.PartKey, local), out RedlineParagraphEntry? targetEntry) ? targetEntry
+                : equalApart.TryGetValue(sourceEntry.Paragraph, out targetEntry) ? targetEntry : null;
+            CarryUnchangedParagraphComments(source, target, sourceParagraphs, MatchedTarget);
             Dictionary<OfficeXmlNode, RedlineParagraphEntry> sourceByParagraph = sourceParagraphs
                 .GroupBy(entry => entry.Paragraph).ToDictionary(group => group.Key, group => group.First());
             // What a source paragraph became in the redline: its deleted copy or the target paragraph it was matched with.
