@@ -38,6 +38,8 @@ internal static class WordTableProjection {
             Columns = columns,
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
             Rows = rows,
+            MergedCells = ReaderTableMergedCells.Create(table.Rows.Take(dataStart + emittedRowCount).SelectMany(static (row, index) =>
+                row.Cells.Select(cell => (index, (int)cell.LogicalColumnIndex, cell.RowSpan, cell.ColumnSpan))), dataStart, columns, rows),
             TotalRowCount = totalRowCount,
             Truncated = emittedRowCount < totalRowCount
         };
@@ -77,12 +79,17 @@ internal static class WordTableProjection {
         return new OfficeDocumentDiagnostic {
             Category = OfficeDocumentDiagnosticCategory.Content,
             Code = "word-table-structure-flattened",
-            Message = "The Word table uses merged cells or nested tables. The Reader row grid represents cell text in source order without the original structure.",
+            Message = nested
+                ? "The Word table holds nested tables, whose text is joined into the cell around them."
+                    + (horizontal || vertical ? " " + MergedCellsMessage : string.Empty)
+                : MergedCellsMessage,
             IsRecoverable = true,
             Location = location,
             Attributes = features
         };
     }
+
+    private const string MergedCellsMessage = "Rows, text and Markdown show the text of a merged Word cell at its first position and leave the others it covers empty. ReaderTable.MergedCells lists the merged cells.";
 
     private static string CellText(WordTableCellInfo cell) => string.Join(" ", cell.Content
         .Select(static block => block switch {

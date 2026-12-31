@@ -45,6 +45,8 @@ internal static partial class HtmlReaderAdapter {
             Columns = columns,
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, values),
             Rows = values,
+            MergedCells = ReaderTableMergedCells.Create(rows.Take(dataStart + emittedRows).SelectMany(static (row, index) =>
+                row.Cells.Select(cell => (index, cell.Column, cell.RowSpan, cell.ColumnSpan))), dataStart, columns, values),
             TotalRowCount = totalRows,
             Truncated = emittedRows < totalRows
         };
@@ -68,7 +70,7 @@ internal static partial class HtmlReaderAdapter {
         for (int index = 0; index < columnCount; index++) {
             values[index] = fallbacks ? "Column " + (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
-        foreach ((int column, HtmlLogicalNode cell) in row.Cells) {
+        foreach ((int column, HtmlLogicalNode cell, _, _) in row.Cells) {
             string value = GetHtmlCellText(cell);
             if (!string.IsNullOrWhiteSpace(value)) values[column] = value;
         }
@@ -78,7 +80,7 @@ internal static partial class HtmlReaderAdapter {
     private static bool IsHtmlHeaderRow(HtmlTableRow row) {
         bool leadingHeaders = true;
         bool hasDataCell = row.Cells.Any(static cell => !IsHtmlColumnHeaderCell(cell.Cell));
-        foreach ((_, HtmlLogicalNode cell) in row.Cells) {
+        foreach ((_, HtmlLogicalNode cell, _, _) in row.Cells) {
             if (!IsHtmlColumnHeaderCell(cell)) {
                 leadingHeaders = false;
                 continue;
@@ -118,7 +120,7 @@ internal static partial class HtmlReaderAdapter {
                 groupEnd = rowIndex + 1;
                 while (groupEnd < source.Count && ReferenceEquals(source[groupEnd].Group, group)) groupEnd++;
             }
-            var cells = new List<(int Column, HtmlLogicalNode Cell)>();
+            var cells = new List<(int Column, HtmlLogicalNode Cell, int RowSpan, int ColumnSpan)>();
             int column = 0;
             foreach (HtmlLogicalNode cell in row.Children) {
                 if (cell.Kind != HtmlLogicalNodeKind.TableCell) continue;
@@ -134,7 +136,7 @@ internal static partial class HtmlReaderAdapter {
                 if (columnSpan == 0 || column + columnSpan > MaxHtmlSpannedColumns) columnSpan = 1;
                 int rowSpan = ReadHtmlSpan(cell, "rowspan");
                 int end = rowSpan == 0 ? groupEnd : Math.Min(groupEnd, rowIndex + rowSpan);
-                cells.Add((column, cell));
+                cells.Add((column, cell, end - rowIndex, columnSpan));
                 for (int covered = column; covered < column + columnSpan; covered++) {
                     if (covered < freeFrom.Count) freeFrom[covered] = Math.Max(freeFrom[covered], end);
                     else freeFrom.Add(end);
@@ -160,17 +162,20 @@ internal static partial class HtmlReaderAdapter {
 
     /// <summary>Lists the cells of each row from the first column, without the positions that merged cells cover.</summary>
     private static List<HtmlTableRow> PackHtmlTableRows(List<(HtmlLogicalNode Row, HtmlLogicalNode Group)> source) => source.Select(static item => {
-        (int, HtmlLogicalNode)[] cells = item.Row.Children.Where(static cell => cell.Kind == HtmlLogicalNodeKind.TableCell)
-            .Select(static (cell, index) => (index, cell)).ToArray();
+        (int, HtmlLogicalNode, int, int)[] cells = item.Row.Children.Where(static cell => cell.Kind == HtmlLogicalNodeKind.TableCell)
+            .Select(static (cell, index) => (index, cell, 1, 1)).ToArray();
         return new HtmlTableRow(cells, cells.Length, string.Equals(item.Group.Name, "thead", StringComparison.OrdinalIgnoreCase));
     }).ToList();
 
     private static List<HtmlTableRow> RemoveHtmlSpanOnlyColumns(List<HtmlTableRow> rows) {
-        Dictionary<int, int> columns = rows.SelectMany(static row => row.Cells).Select(static cell => cell.Column).Distinct()
-            .OrderBy(static column => column).Select(static (column, index) => (column, index))
-            .ToDictionary(static item => item.column, static item => item.index);
-        return rows.Select(row => new HtmlTableRow(
-            row.Cells.Select(cell => (columns[cell.Column], cell.Cell)).ToArray(), columns.Count, row.IsInTableHead)).ToList();
+        int[] columns = rows.SelectMany(static row => row.Cells).Select(static cell => cell.Column).Distinct()
+            .OrderBy(static column => column).ToArray();
+        // A span keeps the columns left of those it covered.
+        return rows.Select(row => new HtmlTableRow(row.Cells.Select(cell => {
+            int column = Array.BinarySearch(columns, cell.Column);
+            int end = Array.BinarySearch(columns, cell.Column + cell.ColumnSpan);
+            return (column, cell.Cell, cell.RowSpan, (end < 0 ? ~end : end) - column);
+        }).ToArray(), columns.Length, row.IsInTableHead)).ToList();
     }
 
     /// <summary>Reads a span: 1 when absent or invalid, 0 for a row span that reaches the end of its row group.</summary>
@@ -188,13 +193,13 @@ internal static partial class HtmlReaderAdapter {
     }
 
     private sealed class HtmlTableRow {
-        internal HtmlTableRow(IReadOnlyList<(int Column, HtmlLogicalNode Cell)> cells, int columnCount, bool isInTableHead) {
+        internal HtmlTableRow(IReadOnlyList<(int Column, HtmlLogicalNode Cell, int RowSpan, int ColumnSpan)> cells, int columnCount, bool isInTableHead) {
             Cells = cells;
             ColumnCount = columnCount;
             IsInTableHead = isInTableHead;
         }
 
-        internal IReadOnlyList<(int Column, HtmlLogicalNode Cell)> Cells { get; }
+        internal IReadOnlyList<(int Column, HtmlLogicalNode Cell, int RowSpan, int ColumnSpan)> Cells { get; }
         internal int ColumnCount { get; }
         internal bool IsInTableHead { get; }
     }

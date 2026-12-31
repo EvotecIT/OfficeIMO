@@ -83,6 +83,7 @@ public static class ReaderTableExport {
             WriteDiagnostics(writer, table.Diagnostics);
             WriteStringArray(writer, "columns", BuildHeaders(table, columnCount, cancellationToken), cancellationToken);
             WriteRows(writer, table.Rows ?? Array.Empty<IReadOnlyList<string>>(), columnCount, cancellationToken);
+            WriteMergedCells(writer, table.MergedCells, cancellationToken);
             WriteColumnProfiles(writer, table.ColumnProfiles ?? Array.Empty<ReaderTableColumnProfile>(), cancellationToken);
             writer.WriteEndObject();
         }
@@ -210,6 +211,23 @@ public static class ReaderTableExport {
             }
 
             writer.WriteEndArray();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteMergedCells(Utf8JsonWriter writer, IReadOnlyList<ReaderTableMergedCell> cells, CancellationToken cancellationToken) {
+        if (cells.Count == 0) return;
+        writer.WritePropertyName("mergedCells");
+        writer.WriteStartArray();
+        foreach (ReaderTableMergedCell cell in cells) {
+            cancellationToken.ThrowIfCancellationRequested();
+            writer.WriteStartObject();
+            writer.WriteNumber("rowIndex", cell.RowIndex);
+            writer.WriteNumber("columnIndex", cell.ColumnIndex);
+            writer.WriteNumber("rowSpan", cell.RowSpan);
+            writer.WriteNumber("columnSpan", cell.ColumnSpan);
+            writer.WriteEndObject();
         }
 
         writer.WriteEndArray();

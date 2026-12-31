@@ -20,6 +20,10 @@ namespace OfficeIMO.Excel {
             return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maxRanges, limitName));
         }
 
+        /// <summary>Reads the merged ranges from the markup around the cells, which the Reader has loaded for the sheet's warnings.</summary>
+        internal IReadOnlyList<ExcelMergedRangeInfo> GetViewMergedRanges() => _excelDocument.ExecuteReadWithoutMaterializing(() =>
+            ReadMergedRanges(ViewWorksheetRoot, int.MaxValue, nameof(GetViewMergedRanges)));
+
         private static IReadOnlyList<ExcelMergedRangeInfo> ReadMergedRanges(OfficeXmlNode worksheet, int maximumRanges, string limitName) {
             var merges = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "mergeCells");
             if (merges.IsNone) {

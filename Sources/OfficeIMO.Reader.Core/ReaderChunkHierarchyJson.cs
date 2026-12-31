@@ -19,7 +19,6 @@ public static class ReaderChunkHierarchyJson {
             WriteIndented = indented,
             Converters = { ReaderJsonNumberConverter.Instance }
         };
-        var context = new ReaderJsonSerializerContext(options);
-        return JsonSerializer.Serialize(result, context.ReaderChunkHierarchyResult);
+        return JsonSerializer.Serialize(result, ReaderJsonSerializerContext.GetTypeInfo<ReaderChunkHierarchyResult>(options));
     }
 }

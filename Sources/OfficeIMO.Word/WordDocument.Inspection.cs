@@ -594,9 +594,8 @@ namespace OfficeIMO.Word {
                     int gridSpan = WordTableXml.GridSpan(cell.CellNode);
                     logicalColumn += gridSpan;
                     snapshot.HasGridSpans |= gridSpan > 1;
+                    cellSnapshot.ColumnSpan = cell.ColumnSpan;
                     if (!expansionContext.TextStructureOnly) {
-                        cellSnapshot.ColumnSpan = cell.ColumnSpan;
-                        cellSnapshot.RowSpan = cell.RowSpan;
                         cellSnapshot.FillColor = cell.FillColor;
                         cellSnapshot.LeftBorder = BuildBorderSnapshot(
                             cell.Borders.LeftStyle,
@@ -628,7 +627,34 @@ namespace OfficeIMO.Word {
                 snapshot.AddRow(rowSnapshot);
             }
 
+            if (snapshot.HasVerticalMerges) SetRowSpans(snapshot, rowCells);
             return snapshot;
+        }
+
+        // Gives each cell the RowSpan of its WordTableCell. Reading that property looks through the rows for every cell.
+        private static void SetRowSpans(WordTableInfo table, List<IReadOnlyList<WordTableCell>> cells) {
+            var below = new Dictionary<long, (int Cell, int Run)>();
+            for (int row = table.Rows.Count - 1; row >= 0; row--) {
+                IReadOnlyList<WordTableCellInfo> above = row > 0 ? table.Rows[row - 1].Cells : Array.Empty<WordTableCellInfo>();
+                var runs = new Dictionary<long, (int Cell, int Run)>();
+                int aboveIndex = 0;
+                for (int index = 0; index < cells[row].Count; index++) {
+                    WordTableCellInfo cell = table.Rows[row].Cells[index];
+                    if (!cell.HasVerticalMerge) continue;
+                    int run = 1;
+                    if (below.TryGetValue(cell.LogicalColumnIndex, out (int Cell, int Run) next)
+                        && cells[row + 1][next.Cell].VerticalMerge == WordCellMerge.Continue
+                        && table.Rows[row + 1].Cells[next.Cell].ColumnSpan == cell.ColumnSpan) run += next.Run;
+                    runs[cell.LogicalColumnIndex] = (index, run);
+                    while (aboveIndex < above.Count && above[aboveIndex].LogicalColumnIndex < cell.LogicalColumnIndex) aboveIndex++;
+                    // Word starts a merge at a continuation without a merged cell of the same columns right above.
+                    bool continues = cells[row][index].VerticalMerge == WordCellMerge.Continue && aboveIndex < above.Count
+                        && above[aboveIndex].LogicalColumnIndex == cell.LogicalColumnIndex
+                        && above[aboveIndex].HasVerticalMerge && above[aboveIndex].ColumnSpan == cell.ColumnSpan;
+                    if (!continues) cell.RowSpan = run;
+                }
+                below = runs;
+            }
         }
 
         private void BuildCellContentSnapshot(WordTableCell cell, WordTableCellInfo snapshot,

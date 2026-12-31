@@ -2055,3 +2055,15 @@ static OfficeIMO.Reader.ReaderVisualExportMaterializer.WriteVisualExportsToDirec
 OfficeIMO.Reader.ReaderBatchReadException
 OfficeIMO.Reader.ReaderBatchReadException.DocumentCount.get -> int
 OfficeIMO.Reader.ReaderBatchReadException.Outcomes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderDocumentReadOutcome!>!
+OfficeIMO.Reader.ReaderTable.MergedCells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableMergedCell!>!
+OfficeIMO.Reader.ReaderTable.MergedCells.set -> void
+OfficeIMO.Reader.ReaderTableMergedCell
+OfficeIMO.Reader.ReaderTableMergedCell.ColumnIndex.get -> int
+OfficeIMO.Reader.ReaderTableMergedCell.ColumnIndex.set -> void
+OfficeIMO.Reader.ReaderTableMergedCell.ColumnSpan.get -> int
+OfficeIMO.Reader.ReaderTableMergedCell.ColumnSpan.set -> void
+OfficeIMO.Reader.ReaderTableMergedCell.ReaderTableMergedCell() -> void
+OfficeIMO.Reader.ReaderTableMergedCell.RowIndex.get -> int
+OfficeIMO.Reader.ReaderTableMergedCell.RowIndex.set -> void
+OfficeIMO.Reader.ReaderTableMergedCell.RowSpan.get -> int
+OfficeIMO.Reader.ReaderTableMergedCell.RowSpan.set -> void

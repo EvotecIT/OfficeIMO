@@ -117,6 +117,9 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
     /// <summary>Tagged table and page segment the rows were rebuilt from; null for geometric tables.</summary>
     internal PdfTaggedTableSegment? TaggedSegment { get; init; }
 
+    /// <summary>Merged cells from the structure tags or from the rules drawn on the page.</summary>
+    internal IReadOnlyList<PdfTableCellSpan> CellSpans { get; init; } = Array.Empty<PdfTableCellSpan>();
+
     /// <summary>Per-row, per-column visible cell styling read from the source page, when it was analyzed.</summary>
     internal IReadOnlyList<IReadOnlyList<PdfLogicalTableCellStyle?>>? CellStyles { get; set; }
 
@@ -154,7 +157,7 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
             table.YBottom,
             columns.AsReadOnly(),
             rows.AsReadOnly(),
-            visualBounds: table.VisualBounds, leadingCaption: table.LeadingCaption);
+            visualBounds: table.VisualBounds, leadingCaption: table.LeadingCaption) { CellSpans = table.GetCellSpans() };
     }
 
     internal static PdfLogicalTable From(int pageNumber, PdfUnderstandingTableCandidate table) {
@@ -174,7 +177,10 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
             table.Confidence,
             table.Evidence,
             table.SourceLines,
-            table.LeadingCaption) { TaggedSegment = table.TaggedSegment };
+            table.LeadingCaption) {
+            TaggedSegment = table.TaggedSegment,
+            CellSpans = table.TaggedSegment?.Spans ?? table.DrawnCellSpans
+        };
     }
 
     private IReadOnlyList<PdfLogicalTableCell> BuildCells() {
@@ -185,12 +191,12 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
         if (cellCount == 0) return Array.Empty<PdfLogicalTableCell>();
 
         var cells = new List<PdfLogicalTableCell>(cellCount);
-        Dictionary<(int Row, int Column), PdfTaggedTableCellSpan>? spanOrigins = null;
+        Dictionary<(int Row, int Column), PdfTableCellSpan>? spanOrigins = null;
         HashSet<(int Row, int Column)>? covered = null;
-        if (TaggedSegment is { Spans.Count: > 0 } segment) {
-            spanOrigins = new Dictionary<(int Row, int Column), PdfTaggedTableCellSpan>(segment.Spans.Count);
+        if (CellSpans.Count > 0) {
+            spanOrigins = new Dictionary<(int Row, int Column), PdfTableCellSpan>(CellSpans.Count);
             covered = new HashSet<(int Row, int Column)>();
-            foreach (PdfTaggedTableCellSpan span in segment.Spans) {
+            foreach (PdfTableCellSpan span in CellSpans) {
                 spanOrigins[(span.Row, span.Column)] = span;
                 for (int row = span.Row; row < span.Row + span.RowSpan; row++) {
                     for (int column = span.Column; column < span.Column + span.ColumnSpan; column++) {
@@ -203,7 +209,7 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
             IReadOnlyList<string> row = Rows[rowIndex];
             for (int columnIndex = 0; columnIndex < row.Count; columnIndex++) {
                 PdfLogicalTableColumn? column = columnIndex < Columns.Count ? Columns[columnIndex] : null;
-                if (spanOrigins is not null && spanOrigins.TryGetValue((rowIndex, columnIndex), out PdfTaggedTableCellSpan span)) {
+                if (spanOrigins is not null && spanOrigins.TryGetValue((rowIndex, columnIndex), out PdfTableCellSpan span)) {
                     cells.Add(new PdfLogicalTableCell(PageNumber, rowIndex, columnIndex, row[columnIndex], column,
                         span.RowSpan, span.ColumnSpan));
                 } else {
@@ -248,10 +254,10 @@ public sealed class PdfLogicalTableCell {
     /// <summary>Detected column geometry when available.</summary>
     public PdfLogicalTableColumn? Column { get; }
 
-    /// <summary>Rows this cell occupies, from tagged-PDF RowSpan; 1 for ordinary cells.</summary>
+    /// <summary>Rows this cell occupies, from tagged-PDF RowSpan or the rules drawn around it; 1 for ordinary cells.</summary>
     public int RowSpan { get; }
 
-    /// <summary>Columns this cell occupies, from tagged-PDF ColSpan; 1 for ordinary cells.</summary>
+    /// <summary>Columns this cell occupies, from tagged-PDF ColSpan or the rules drawn around it; 1 for ordinary cells.</summary>
     public int ColumnSpan { get; }
 
     /// <summary>True for an empty grid position covered by a cell spanning from above or from the left.</summary>
