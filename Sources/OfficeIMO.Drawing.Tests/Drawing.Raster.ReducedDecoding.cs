@@ -26,6 +26,7 @@ public sealed class DrawingRasterReducedDecodingTests {
     [InlineData("png", "icc-dci-p3-matrix.icc")]
     [InlineData("png", "icc-rgb-lut-v4.icc")]
     [InlineData("jpeg", "icc-dci-p3-matrix.icc")]
+    [InlineData("rgb-jpeg", "icc-dci-p3-matrix.icc")]
     [InlineData("cmyk", "littlecms-cmyk-lut.icc")]
     [InlineData("ycck", "littlecms-cmyk-lut.icc")]
     public void ReducedDecode_AveragesTheColorsOfTheProfile(string kind, string profileName) {
@@ -38,8 +39,9 @@ public sealed class DrawingRasterReducedDecodingTests {
             for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++)
                 picture.SetPixel(x, y, (x + y) % 2 == 0 ? OfficeColor.FromRgb(250, (byte)(y * 10), 20) : OfficeColor.FromRgb((byte)(x * 5), 200, 240));
             encoded = picture.ToBytes(kind == "png" ? OfficeImageExportFormat.Png : OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions {
-                Jpeg = new OfficeJpegEncodeOptions { Quality = 95, Subsampling = OfficeJpegSubsampling.Y420 }
+                Jpeg = new OfficeJpegEncodeOptions { Quality = 95, Subsampling = kind == "jpeg" ? OfficeJpegSubsampling.Y420 : OfficeJpegSubsampling.Y444 }
             });
+            if (kind == "rgb-jpeg") encoded = AsPlainRgb(encoded);
         }
         byte[] tagged = OfficeImageMetadata.Apply(encoded, new OfficeImageMetadata {
             IccProfile = File.ReadAllBytes(Path.Combine(assets, "IccColorCorpus", profileName))
@@ -64,6 +66,19 @@ public sealed class DrawingRasterReducedDecodingTests {
             Assert.InRange(Math.Abs(actual.G - green / (double)count), 0D, 1D);
             Assert.InRange(Math.Abs(actual.B - blue / (double)count), 0D, 1D);
             Assert.Equal(255, actual.A);
+        }
+
+        // Marks the samples as RGB with an Adobe segment and numbers the components backwards, so only their order tells the channels.
+        static byte[] AsPlainRgb(byte[] jpeg) {
+            byte[] bytes = (byte[])jpeg.Clone();
+            for (int offset = 2; ; offset += 2 + (bytes[offset + 2] << 8 | bytes[offset + 3])) {
+                int first = bytes[offset + 1] == 0xC0 ? offset + 10 : bytes[offset + 1] == 0xDA ? offset + 5 : 0;
+                int step = bytes[offset + 1] == 0xC0 ? 3 : 2;
+                for (int index = 0; first > 0 && index < 3; index++) bytes[first + index * step] = (byte)(3 - index);
+                if (bytes[offset + 1] == 0xDA) break;
+            }
+            byte[] adobe = { 0xFF, 0xEE, 0, 14, (byte)'A', (byte)'d', (byte)'o', (byte)'b', (byte)'e', 0, 100, 0, 0, 0, 0, 0 };
+            return bytes.Take(2).Concat(adobe).Concat(bytes.Skip(2)).ToArray();
         }
     }
 

@@ -94,7 +94,7 @@ internal static partial class OfficeJpegReader {
                 cb = 1;
                 cr = 2;
             }
-            if (!converts && hasRgbComponentIds) (luma, cb, cr) = (red, green, blue);
+            if (!converts) (luma, cb, cr) = hasRgbComponentIds ? (red, green, blue) : (0, 1, 2);
         }
         if (frame.ComponentCount > 1) {
             // Only the chroma of a picture that is converted can have fewer samples.
