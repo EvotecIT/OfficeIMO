@@ -38,6 +38,22 @@ charts of slides 39, 75 and 80-84. The exports are not stored. They show that:
   that the first does not have is named by its number. Each Pareto series has its own line. The automatic colours count the lines too.
 - The outline for data points of the chart style applies to all these charts and to waterfall charts.
 
+## Long and nested names
+
+Microsoft Word 16.118 on macOS exported 112 more charts: waterfalls, Pareto charts, histograms and
+funnels from 100 to 740 points wide and 120 to 560 points high, with 9-point names of one to six words. Excel for Microsoft 365 on
+Windows exported charts with long and with nested names. The files are not stored. They show for the names below a chart:
+
+- Names stand beside each other when the longest one fits its slot.
+- Otherwise they take turns in two rows, the first one in the lower row, while the slot holds about three quarters of the longest name.
+- Narrower slots tilt all names by 30 degrees, then by 60 degrees from about 0.6 of the longest name, and by 90 degrees from about 0.4.
+  A tilted name ends below the middle of its column. Upright names are left out only where they would touch.
+- A name ends after a word, with an ellipsis, when it is longer than its slot and than about a third of the height that the title and the
+  legend leave. The same limit counts as the longest name in the rules above. A first word that is too long by itself is cut.
+- The names beside a funnel get up to about a third of the chart width and are shortened in the same way.
+- Of nested names, waterfall, funnel and box charts only show the innermost ones. Values without a name share one box.
+- A Pareto chart adds up the values of the outermost names. Rows with an empty outer cell share one column without a name.
+
 PowerPoint also saved the presentation again. It writes `binSize`, `binCount` and `axisId` with a `val` attribute, as the generator
 does: `val="10.0"` came back as `val="10"`.
 
@@ -46,7 +62,7 @@ Not drawn as in the export:
 - Settings of single labels in a box and whisker chart, and series whose bin settings differ from those of the first. Both are reported.
 - The line of a Pareto series lies below the columns of the series after it. All lines are drawn above the columns.
 - PowerPoint shows the labels of a Pareto chart without a number format as percentages, such as 6200% for 62. They are drawn as numbers.
-- The plot is slightly lower than in PowerPoint, and long names are cut earlier.
+- The plot is slightly lower than in PowerPoint.
 
 The export used Polish regional settings, so its numbers have decimal commas.
 

@@ -301,6 +301,9 @@ internal sealed record OfficeChartPlotDetails {
     /// <summary>Whether bars leave out the labels that are wider than they are.</summary>
     internal bool FitsLabelsInBars { get; init; }
 
+    /// <summary>The height that long names below the columns or boxes of an Office 2016 chart take a share of; null for the other charts.</summary>
+    internal double? NameHeight { get; init; }
+
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
 
     internal OfficeChartDateAxis? DateAxis { get; init; }

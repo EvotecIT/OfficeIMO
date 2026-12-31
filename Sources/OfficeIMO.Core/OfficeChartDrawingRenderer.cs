@@ -205,6 +205,8 @@ public static partial class OfficeChartDrawingRenderer {
         bool showHorizontalAxisLabels = barChart ? layout.ShowValueAxisLabels : layout.ShowCategoryAxisLabels;
         bool showVerticalAxisLabels = barChart ? layout.ShowCategoryAxisLabels : layout.ShowValueAxisLabels;
         layout = WithoutPlainUnits(WithDateSlots(snapshot, layout));
+        if (layout.PlotDetails is { NameHeight: not null } named)
+            layout = layout with { PlotDetails = named with { NameHeight = height - contentTop - topLegendHeight - bottomLegendHeight } };
         layout = WithOfficeAxisSteps(snapshot, layout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
             GetSeriesLegendWidth(legendSeries, width, layout), IsPercentStackedBarOrColumnChart(snapshot.ChartType));
         SecondaryAxisRenderContext secondaryAxis = CreateSecondaryAxisRenderContext(
@@ -276,7 +278,7 @@ public static partial class OfficeChartDrawingRenderer {
             IsPercentStackedLineChart(snapshot.ChartType) ||
             IsPercentStackedAreaChart(snapshot.ChartType);
         double verticalAxisLabelBandWidth = showVerticalAxisLabels
-            ? GetVerticalAxisLabelBandWidth(snapshot, axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults, horizontalValueAxis: barChart)
+            ? GetVerticalAxisLabelBandWidth(snapshot, axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults, horizontalValueAxis: barChart, width)
             : 28D;
         double horizontalValueAxisLabelWidth = GetHorizontalValueAxisLabelWidth(axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults);
         double horizontalAxisTopLabelHeight = showHorizontalAxisLabels &&
@@ -326,6 +328,9 @@ public static partial class OfficeChartDrawingRenderer {
         if (!barChart) verticalAxisLabelBandReserve += lowSecondaryBand;
         double plotLeft = 8D + verticalAxisTitleBand + verticalAxisLabelBandReserve + (leftLegend ? legendWidth : 0D);
         double plotRight = 12D + secondaryVerticalTitleBand + verticalAxisRightLabelWidth + (leftLegend ? 0D : legendWidth);
+        double nameOverhang = GetNameOverhang(snapshot, layout, plotLeft, Math.Max(20D, width - plotLeft - plotRight));
+        verticalAxisLabelBandReserve += nameOverhang;
+        plotLeft += nameOverhang;
         double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D;
         // Category labels need about 20 pt below the plot; a bottom legend follows them directly.
         double plotBottom = (bottomLegendHeight > 0D ? 28D : 40D) -
@@ -842,6 +847,8 @@ public static partial class OfficeChartDrawingRenderer {
                 } else if (GetCategoryLevels(snapshot, layout) is { Joined: false }) {
                     AddCategoryLevels(drawing, snapshot, plotLeft, plotWidth, horizontalAxisLabelsHigh ? plotTop : plotBottomY, horizontalAxisColor,
                         horizontalAxisLineWidth, horizontalAxisLineDashStyle, style, layout, horizontalAxisLabelsHigh);
+                } else if (CreateNameLayout(snapshot, layout, plotWidth) is { } names) {
+                    AddNames(drawing, snapshot, names, plotLeft, plotWidth, horizontalAxisLabelBaseY + 7D, plotTop, horizontalAxisLabelsHigh, style, layout);
                 } else {
                     double labelY = horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 7D;
                     Dictionary<int, int>? following = GetCategoryLevels(snapshot, layout) == null ? null

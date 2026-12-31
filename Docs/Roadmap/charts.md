@@ -9,7 +9,6 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Nested names in new treemap and sunburst charts**: Create these charts with several levels of names. Those of existing files are drawn with all levels; new ones have one.
 - **Details of Office 2016 charts**: Draw the settings of single labels in box and whisker charts, bin settings that differ between the series of a histogram or Pareto chart, and the cumulative lines of a Pareto chart below the columns of later series, as in the [Office exports of these charts](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Office2016/PROVENANCE.md). The first two are reported today.
 - **East Asian and complex script fonts of Office 2016 charts**: use the fonts that an Office 2016 chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
-- **Office 2016 charts of Excel**: Compare waterfall, funnel and box charts with nested names with Excel exports, and tilt long category names as in the [waterfall exports from PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Waterfall/PROVENANCE.md). Only the names with room are drawn today.
 
 ## Fills and point styles
 

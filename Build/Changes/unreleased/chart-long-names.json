@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5226,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Images and PDF show every category name of waterfall, Pareto, histogram and box and whisker charts as Office does: long names stand in two rows or are tilted, and are shortened at a word. The names beside a funnel get more room. Pareto charts with nested names add up the values of the outermost names."
+}

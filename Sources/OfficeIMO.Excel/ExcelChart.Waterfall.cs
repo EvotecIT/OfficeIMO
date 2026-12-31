@@ -34,8 +34,6 @@ public sealed partial class ExcelChart {
     private string? ResolveCells(string formula, bool inRows) {
         if (!TryResolveRange(formula, out string sheet, out ExcelReferencePoint start, out ExcelReferencePoint end)) return null;
         int row = inRows ? end.Row : start.Row, column = inRows ? start.Column : end.Column;
-        if (row != start.Row || column != start.Column)
-            OfficeOpenXmlChartFidelityScope.Record("Only the inner names of the nested categories are drawn.");
         return ExcelChartUtils.BuildSheetQualifiedRange(sheet, ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(end.Row, end.Column));
     }
 
