@@ -60,10 +60,6 @@ public static partial class WordPdfConverterExtensions {
                 if (node.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
                     headingDestinations != null && headingDestinations.TryGetValue(node, out string? destination))
                     pdf.Bookmark(destination);
-                // A page-placed frame holds its headings outside the text; they keep their outline entries.
-                if (GetHeadingLevel(paragraph) is > 0 and int level && paragraph.Text is { } title && !string.IsNullOrWhiteSpace(title))
-                    pdf.Canvas(canvas => canvas.Outline(title, level, GetNativeFramePageTop(paragraph, frame, pdf.PageSize,
-                        paragraphs.Sum(item => MeasureNativeEmptyParagraphLineHeight(item, defaults, fontMap)))));
             }
         }
 
@@ -128,23 +124,6 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativePagePlacedFrame(OfficeXmlNode frame) =>
         GetNativeFrameVerticalAnchor(frame) != "text" && !IsNativeDropCapFrame(frame) &&
         (frame.WAttr("y") != null || frame.WAttr("yAlign") != null);
-
-    /// <summary>
-    /// Where a page-placed frame starts on its page. An aligned frame is placed by its height, which the layout
-    /// settles later, so it counts the lines its paragraphs take at least.
-    /// </summary>
-    private static OfficeLength GetNativeFramePageTop(WordParagraph paragraph, OfficeXmlNode frame, global::OfficeIMO.OfficePageSize pageSize, double textHeight) {
-        global::OfficeIMO.Word.WordMargins? margins = GetNativeFrameVerticalAnchor(frame) == "margin" ? paragraph.GetBodySection()?.PageSetup.Margins : null;
-        double top = GetNativeFrameVerticalAnchor(frame) == "margin" ? margins?.Top?.ToPoints() ?? 72D : 0D;
-        double bottom = pageSize.Height.ToPoints() - (GetNativeFrameVerticalAnchor(frame) == "margin" ? margins?.Bottom?.ToPoints() ?? 72D : 0D);
-        double height = Math.Max(textHeight, (ParseNativeFrameTwips(frame.WAttr("h")) ?? 0) / 20D);
-        return OfficeLength.Points(Math.Max(0D, frame.WAttr("yAlign") switch {
-            "bottom" => bottom - height,
-            "center" => (top + bottom - height) / 2D,
-            null => top + (ParseNativeFrameTwips(frame.WAttr("y")) ?? 0) / 20D,
-            _ => top
-        }));
-    }
 
     /// <summary>
     /// Frames are placed for paragraphs directly in the body or in a header or footer whose

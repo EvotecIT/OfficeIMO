@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5239,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "In an ordinary cell, `LET` and `LAMBDA` calculate with one value of a range where Excel does and shows `@`, so `SUM(LET(x,C6:C8,x*2))` no longer adds up the whole range. Array formulas, lambdas saved as a name and formulas that Excel would store as dynamic arrays still use every value."
+}

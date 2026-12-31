@@ -81,6 +81,7 @@ internal static partial class PdfWriter {
                 page.LayoutAnchors.Add(new PdfLayoutAnchorRectangle(annotation.LayoutAnchor,
                     annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1,
                     pageHeight - lineTop, pageHeight - lineBottom));
+                AddPageMarkNavigation(page, annotation);
             }
             if (page.LayoutAnchors.Count + extents.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
 

@@ -147,6 +147,7 @@ public sealed class PdfHeadingStyle {
     public PdfHeadingStyle Clone() {
         var clone = new PdfHeadingStyle {
             AnchoredCanvas = AnchoredCanvas,
+            OutlinedByPageMark = OutlinedByPageMark,
             SuppressLineNumbers = SuppressLineNumbers,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             LeftIndent = LeftIndent,
@@ -176,6 +177,9 @@ public sealed class PdfHeadingStyle {
 
     /// <summary>Whether the lines are left out of the line numbers beside the text.</summary>
     internal bool SuppressLineNumbers { get; set; }
+
+    /// <summary>Whether <see cref="PdfCreateOptions.PageMarkNavigation"/> holds the outline entry of the heading.</summary>
+    internal bool OutlinedByPageMark { get; set; }
 
     /// <summary>Absolute page content bound to the heading after pagination.</summary>
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
