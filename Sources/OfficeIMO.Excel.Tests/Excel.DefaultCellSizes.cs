@@ -84,6 +84,7 @@ public sealed class ExcelDefaultCellSizeTests {
     [InlineData("Times New Roman", 12, 21, 72)]
     [InlineData("Segoe UI", 9, 16, 56)]
     [InlineData("Aptos", 11, 20, 72)]
+    [InlineData("Georgia", 20, 34, 152)]
     public void UnstatedSizesAreTheOnesOfExcel(string font, double size, double rowPixels, double columnPixels) {
         using ExcelDocument document = Workbook(font, size, null);
 
@@ -92,6 +93,23 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.Equal(columnPixels, image.Columns[0].Width);
         // Only rows with cells take the height of the font.
         Assert.Equal(new[] { rowPixels, 20D }, image.Rows.Select(row => row.Height));
+    }
+
+    // Points between two cells in PDF files that Excel made at 600 DPI. Digits of Open Sans are narrower in print than on the screen.
+    [Theory]
+    [InlineData("Calibri", 11, 15, 51.57, 14.52)]
+    [InlineData("Aptos Narrow", 11, 15, 51.57, 15.24)]
+    [InlineData("Arial", 10, 12.75, 50.47, 12.36)]
+    [InlineData("Open Sans", 11, 16.5, 56.52, 16.68)]
+    public void PdfFilesHaveThePrintedSizesOfExcel(string font, double size, double rowHeight, double columnPoints, double rowPoints) {
+        using ExcelDocument document = Workbook(font, size, rowHeight);
+        document.Sheets[0].Cell(11, 1).Value("D");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+
+        var letters = pdf.GetPage(1).Letters.ToDictionary(letter => letter.Value, letter => letter.StartBaseLine);
+        Assert.Equal(columnPoints, letters["R"].X - letters["L"].X, 1);
+        Assert.Equal(rowPoints * 10D, letters["L"].Y - letters["D"].Y, 0);
     }
 
     [Fact]
@@ -131,8 +149,8 @@ public sealed class ExcelDefaultCellSizeTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         double Baseline(string text) => letters.Single(letter => letter.Value == text).StartBaseLine.Y;
-        // From row 1 to row 3 lie one row of three lines and one of one line.
-        Assert.InRange((Baseline("R") - Baseline("Z")) * 96D / 72D, 79D, 81D);
+        // From row 1 to row 3 lie one row of three lines and one of one line, which print 121 dots high at 600 DPI.
+        Assert.Equal(4D * 14.52D, Baseline("R") - Baseline("Z"), 0);
 
         ExcelRangeVisualInfo image = sheet.Range("A1:E4").CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns });
         Assert.True(image.Rows[3].Height >= 80D);
@@ -154,13 +172,13 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.Equal(112D, shape.Y, 0);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
-        Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D, -1D, 1D);
+        Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D * 14.52D / 15D, -1D, 1D);
     }
 
-    // The outline of a digit is 0.534 (Aptos) or 0.507 (Calibri) of the font size wide, whether or not the font can be read.
+    // A digit prints 49 (Aptos) or 47 (Calibri) dots of 600 DPI wide, whether or not the font can be read.
     [Theory]
-    [InlineData("Aptos", 117.52)]
-    [InlineData("Calibri", 111.50)]
+    [InlineData("Aptos", 117.60)]
+    [InlineData("Calibri", 112.80)]
     public void PdfColumnsKeepTheirWidthWithoutTheWorkbookFont(string font, double width) {
         using ExcelDocument document = Workbook(font, 11, 15);
         document.Sheets[0].Cell(1, 3).Value("R");

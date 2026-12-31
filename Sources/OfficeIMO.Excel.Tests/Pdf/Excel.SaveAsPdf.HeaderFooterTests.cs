@@ -280,6 +280,30 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData(true, 5.5D, 7D)]
+    [InlineData(false, 11D, 14D)]
+    public void SaveAsPdf_ExcelWorkbook_ScalesHeadersWithTheSheet(bool scales, double side, double center) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Scaled" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Scale = 50;
+        sheet.PageSetup.ScaleHeaderFooterWithDocument = scales;
+        sheet.PageSetup.Header.Left.Text = "Side";
+        sheet.PageSetup.Header.Center.Text = "&14Center";
+        sheet.PageSetup.Footer.Left.Text = "Low";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+        var page = pdf.GetPage(1);
+        var words = page.GetWords().ToDictionary(word => word.Text, word => word.Letters[0]);
+        Assert.Equal(side, words["Side"].PointSize, 1);
+        Assert.Equal(center, words["Center"].PointSize, 1);
+        // The tops of all sections are 0.3 inches from the edge, so larger text has a lower baseline. The ascent of Aptos is 1.01 and its descent 0.275.
+        Assert.Equal((center - side) * 1.01D, words["Side"].StartBaseLine.Y - words["Center"].StartBaseLine.Y, 0.1D);
+        Assert.InRange(page.Height - 21.6D - 0.95D - side * 1.01D - words["Side"].StartBaseLine.Y, -0.1D, 0.1D);
+        Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
+    }
+
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Maps_Worksheet_First_And_Even_HeaderFooter_Text_Zones() {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfHeaderFooterVariants.xlsx");

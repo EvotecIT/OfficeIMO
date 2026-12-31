@@ -31,12 +31,13 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelDateSystem dateSystem = document.DateSystem;
             pdf.Page(page => {
                 ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
-                ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup);
                 var repeatedTitles = new RepeatedTitleAllowance(options);
+                double firstScale = ResolveWorksheetPlanScale(firstPlan, repeatedTitles, firstPlan.ExportData.Values.GetLength(1), availableWidth, availableHeight);
+                ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup, firstScale);
                 for (int areaIndex = 0; areaIndex < plans.Count; areaIndex++) {
                     WorksheetPdfExportPlan plan = plans[areaIndex];
                     int columns = plan.ExportData.Values.GetLength(1);
-                    double worksheetScale = ResolveWorksheetPlanScale(plan, repeatedTitles, columns, availableWidth, availableHeight);
+                    double worksheetScale = areaIndex == 0 ? firstScale : ResolveWorksheetPlanScale(plan, repeatedTitles, columns, availableWidth, availableHeight);
                     IReadOnlyList<TableChunk> chunks = plan.HasTable
                         ? CreateWorksheetSceneChunks(plan, options, repeatedTitles, columns, availableWidth, availableHeight, worksheetScale)
                         : new[] { new TableChunk(Array.Empty<int>(), 0, 0, 0) };
@@ -287,6 +288,9 @@ namespace OfficeIMO.Excel.Pdf {
             style.CellPaddingRight = OfficeLength.Points(WorksheetCellPaddingX * scale);
             style.CellPaddingTop = OfficeLength.Zero;
             style.CellPaddingBottom = OfficeLength.Zero;
+            // Excel keeps data bars a little clear of the edges of their cell, whatever its text is indented by.
+            foreach (PdfCore.PdfCellDataBar bar in style.CellDataBars?.Values ?? Enumerable.Empty<PdfCore.PdfCellDataBar>())
+                bar.Margins = (1.3D * scale, 1.5D * scale, 1.3D * scale, 2.3D * scale);
             ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
@@ -334,7 +338,7 @@ namespace OfficeIMO.Excel.Pdf {
             return GetWorksheetRowHeightPoints(plan.Geometry, references?.SourceRow(exportedRow) ?? plan.Geometry.FirstRow + exportedRow);
         }
 
-        private static double GetWorksheetColumnWidthPoints(WorksheetGeometryData geometry, int sourceColumn) {
+        private static double GetWorksheetColumnWidthPoints(WorksheetGeometryData geometry, int sourceColumn, bool printed = true) {
             double width = geometry.DefaultColumnWidth;
             bool hasExplicitWidth = geometry.HasExplicitDefaultColumnWidth;
             for (int index = geometry.Columns.Count - 1; index >= 0; index--) {
@@ -354,6 +358,11 @@ namespace OfficeIMO.Excel.Pdf {
                     hasExplicitWidth = true;
                 }
                 break;
+            }
+
+            if (printed && geometry.PrintScale is { } print && geometry.WorkbookDigitWidthPixels != null) {
+                return print.Columns * 0.75D * Utilities.ExcelColumnGeometry.GetWidthPixels(
+                    hasExplicitWidth ? width : null, null, (uint)geometry.BaseColumnWidth, geometry.WorkbookDigitWidthPixels.Value);
             }
 
             if ((geometry.MaximumDigitWidthPoints ?? geometry.KnownDigitWidthPoints) is double maximumDigitWidth) {
@@ -406,18 +415,19 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double GetWorksheetAutomaticRowHeightPoints(WorksheetGeometryData geometry, int sourceRow) =>
-            geometry.AutomaticRowHeight?.Invoke(sourceRow) is double height && height > 0D ? height : geometry.DefaultRowHeight;
+            (geometry.AutomaticRowHeight?.Invoke(sourceRow) is double height && height > 0D ? height : geometry.DefaultRowHeight) * (geometry.PrintScale?.Rows ?? 1D);
 
         // Stored heights apply even without customHeight; that flag only prevents native refitting.
         private static double GetWorksheetDefinedRowHeightPoints(WorksheetGeometryData geometry, ExcelRowInfo definition) =>
             geometry.RespectHiddenRowsAndColumns && definition.Hidden ? 0D
                 : geometry.UseWorksheetRowHeights &&
                   definition.StoredHeight is double storedHeight && storedHeight > 0D
-                    ? storedHeight : GetWorksheetAutomaticRowHeightPoints(geometry, definition.Index);
+                    ? storedHeight * (geometry.PrintScale?.Rows ?? 1D) : GetWorksheetAutomaticRowHeightPoints(geometry, definition.Index);
 
         private static double GetWorksheetRowHeightRangePoints(WorksheetGeometryData geometry, int firstRow, int endRow) {
             if (endRow <= firstRow) return 0D;
-            double undefinedHeight = geometry.HidesUndefinedRows ? 0D : geometry.DefaultRowHeight;
+            double printScale = geometry.PrintScale?.Rows ?? 1D;
+            double undefinedHeight = geometry.HidesUndefinedRows ? 0D : geometry.DefaultRowHeight * printScale;
             double total = (endRow - firstRow) * undefinedHeight;
             var seen = new HashSet<int>();
             for (int index = geometry.Rows.Count - 1; index >= 0; index--) {
@@ -427,7 +437,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
             if (geometry.AutomaticRowHeight is { } automatic && !geometry.HidesUndefinedRows) {
                 for (int row = firstRow; row < endRow; row++) {
-                    if (automatic(row) is double height && height > 0D && !geometry.RowsByIndex.ContainsKey(row)) total += height - geometry.DefaultRowHeight;
+                    if (automatic(row) is double height && height > 0D && !geometry.RowsByIndex.ContainsKey(row)) total += (height - geometry.DefaultRowHeight) * printScale;
                 }
             }
             return total;
@@ -510,7 +520,7 @@ namespace OfficeIMO.Excel.Pdf {
                 (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
                 if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
                         width, height, out double x, out double y)) continue;
-                var bounds = DrawingBounds(drawing, x + PixelsToPoints(drawing.OffsetXPixels), y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                var bounds = DrawingBounds(drawing, x + plan.Geometry.PrintedWidth(drawing.OffsetXPixels), y + plan.Geometry.PrintedHeight(drawing.OffsetYPixels), width, height);
                 left = Math.Min(left, bounds.Left);
                 top = Math.Min(top, bounds.Top);
                 right = Math.Max(right, bounds.Right);
@@ -636,7 +646,7 @@ namespace OfficeIMO.Excel.Pdf {
             (double Left, double Top, double Right, double Bottom) bounds, out double x, out double y) {
             double dx = 0D, dy = 0D;
             if (absolute is { } origin) {
-                (double left, double top) = plan.Geometry.AbsoluteOffset(origin.X, origin.Y, row, column);
+                (double left, double top) = plan.Geometry.AbsoluteOffset(plan.Geometry.PrintedWidth(origin.X / 0.75D), plan.Geometry.PrintedHeight(origin.Y / 0.75D), row, column);
                 dx = left - offsetX;
                 dy = top - offsetY;
             }

@@ -92,13 +92,36 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
+        /// <summary>
+        /// Moves pictures and charts with the cells under them, which Excel prints in another size than it shows them. Those that
+        /// size with their cells are stretched as well; the others are printed in their own size.
+        /// </summary>
+        private static void StretchDrawings(IReadOnlyList<WorksheetPdfExportPlan> plans) {
+            foreach (WorksheetPdfExportPlan plan in plans) {
+                if (plan.Geometry.PrintScale is not { } scale) continue;
+                foreach (WorksheetImageExportData image in plan.Images) {
+                    // A picture on its side covers cells as wide as it is high, around the centre it has upright.
+                    bool turned = image.Source?.IsQuarterTurned == true;
+                    double left = image.OffsetXPoints + (turned ? (image.WidthPoints - image.HeightPoints) / 2D : 0D);
+                    double top = image.OffsetYPoints + (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
+                    if (image.Source?.Placement == ExcelDrawingPlacement.MoveAndSize) {
+                        image.WidthPoints *= turned ? scale.Rows : scale.Columns;
+                        image.HeightPoints *= turned ? scale.Columns : scale.Rows;
+                    }
+                    image.OffsetXPoints = left * scale.Columns - (turned ? (image.WidthPoints - image.HeightPoints) / 2D : 0D);
+                    image.OffsetYPoints = top * scale.Rows - (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
+                }
+                foreach (WorksheetChartExportData chart in plan.Charts) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.Placement == ExcelDrawingPlacement.MoveAndSize);
+            }
+        }
+
         private static void MeasureObjectPictures(IReadOnlyList<WorksheetPdfExportPlan> plans) {
             foreach (WorksheetPdfExportPlan plan in plans) {
                 foreach (WorksheetImageExportData image in plan.Images) {
                     if (image.ObjectCells is not { ToRow: int toRow, ToColumn: int toColumn } cells) continue;
-                    image.WidthPoints = Math.Max(0.75D, (cells.ToOffsetX - cells.OffsetX).ToPoints()
+                    image.WidthPoints = Math.Max(0.75D, plan.Geometry.PrintedWidth((cells.ToOffsetX - cells.OffsetX).ToPoints() / 0.75D)
                         + GetWorksheetColumnWidthRangePoints(plan.Geometry, cells.Column, toColumn));
-                    image.HeightPoints = Math.Max(0.75D, (cells.ToOffsetY - cells.OffsetY).ToPoints()
+                    image.HeightPoints = Math.Max(0.75D, plan.Geometry.PrintedHeight((cells.ToOffsetY - cells.OffsetY).ToPoints() / 0.75D)
                         + GetWorksheetRowHeightRangePoints(plan.Geometry, cells.Row, toRow));
                 }
             }
@@ -112,14 +135,15 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static (double Width, double Height) GetWorksheetDrawingSize(
             WorksheetPdfExportPlan plan, ExcelWorksheetDrawingObjectInfo drawing) {
-            double width = PixelsToPoints(drawing.WidthPixels);
-            double height = PixelsToPoints(drawing.HeightPixels);
+            // The members of a group keep their places in it, which are counted in cells.
+            double width = drawing.GroupMember > 0 ? plan.Geometry.PrintedWidth(drawing.WidthPixels) : PixelsToPoints(drawing.WidthPixels);
+            double height = drawing.GroupMember > 0 ? plan.Geometry.PrintedHeight(drawing.HeightPixels) : PixelsToPoints(drawing.HeightPixels);
             if (drawing.ToColumn is int lastColumn && lastColumn >= drawing.Column) {
-                width = PixelsToPoints(drawing.ToOffsetXPixels - drawing.OffsetXPixels)
+                width = plan.Geometry.PrintedWidth(drawing.ToOffsetXPixels - drawing.OffsetXPixels)
                     + GetWorksheetColumnWidthRangePoints(plan.Geometry, drawing.Column, lastColumn);
             }
             if (drawing.ToRow is int lastRow && lastRow >= drawing.Row) {
-                height = PixelsToPoints(drawing.ToOffsetYPixels - drawing.OffsetYPixels)
+                height = plan.Geometry.PrintedHeight(drawing.ToOffsetYPixels - drawing.OffsetYPixels)
                     + GetWorksheetRowHeightRangePoints(plan.Geometry, drawing.Row, lastRow);
             }
             return (Math.Max(0.75D, width), Math.Max(0.75D, height));
@@ -138,18 +162,18 @@ namespace OfficeIMO.Excel.Pdf {
             if (drawing.CellOutline is { Row: > 0, Column: > 0 } outline) {
                 // Measure from the cell the turned outline is anchored to, so a print area that holds that cell keeps the
                 // drawing even when its frame starts in a later row or column. The frame shares the outline's centre.
-                double frameX = PixelsToPoints(outline.OffsetX) + (height - width) / 2D;
-                double frameY = PixelsToPoints(outline.OffsetY) + (width - height) / 2D;
+                double frameX = plan.Geometry.PrintedWidth(outline.OffsetX) + (height - width) / 2D;
+                double frameY = plan.Geometry.PrintedHeight(outline.OffsetY) + (width - height) / 2D;
                 if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, outline.Row, outline.Column, null,
                         frameX, frameY, DrawingBounds(drawing, frameX, frameY, width, height), out x, out y)) return false;
-                x += frameX - PixelsToPoints(drawing.OffsetXPixels);
-                y += frameY - PixelsToPoints(drawing.OffsetYPixels);
+                x += frameX - plan.Geometry.PrintedWidth(drawing.OffsetXPixels);
+                y += frameY - plan.Geometry.PrintedHeight(drawing.OffsetYPixels);
                 return true;
             }
-            var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
+            var bounds = DrawingBounds(drawing, plan.Geometry.PrintedWidth(drawing.OffsetXPixels), plan.Geometry.PrintedHeight(drawing.OffsetYPixels), width, height);
             return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
                 drawing.Absolute is { } p ? (PixelsToPoints(p.X), PixelsToPoints(p.Y)) : null,
-                PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), bounds, out x, out y);
+                plan.Geometry.PrintedWidth(drawing.OffsetXPixels), plan.Geometry.PrintedHeight(drawing.OffsetYPixels), bounds, out x, out y);
         }
 
         private static void AddWorksheetSceneDrawingObject(
@@ -160,9 +184,9 @@ namespace OfficeIMO.Excel.Pdf {
             (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
             if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
                     width, height, out double x, out double y)) return;
-            double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
+            double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + plan.Geometry.PrintedWidth(drawing.OffsetXPixels), width);
             if (visible != null) {
-                var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                var bounds = DrawingBounds(drawing, drawingX, y + plan.Geometry.PrintedHeight(drawing.OffsetYPixels), width, height);
                 if (!visible(sceneX + bounds.Left * scale, sceneY + bounds.Top * scale,
                         (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) return;
             }
@@ -170,7 +194,7 @@ namespace OfficeIMO.Excel.Pdf {
             // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
             var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale, plan.TextMeasurer?.MeasureText);
             double left = sceneX + drawingX * scale - scene.OffsetX;
-            double top = sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY;
+            double top = sceneY + (y + plan.Geometry.PrintedHeight(drawing.OffsetYPixels)) * scale - scene.OffsetY;
             var style = new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text };
             if (drawing.SmartArt != null) {
                 // Shapes of some diagrams start outside its frame.

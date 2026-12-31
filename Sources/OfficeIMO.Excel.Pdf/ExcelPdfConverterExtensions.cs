@@ -50,6 +50,7 @@ namespace OfficeIMO.Excel.Pdf {
             ApplyWorksheetColumnFontMetrics(document, pdfOptions, options, exportPlans);
             ApplyWorksheetTextLayout(document, pdfOptions, options, exportPlans);
             PlaceDrawingsOverFittedRows(exportPlans, options);
+            StretchDrawings(exportPlans);
             MeasureObjectPictures(exportPlans);
             // Excel prints header and footer text in the workbook body font unless the text formats it.
             if (document.GetWorkbookDefaultFontInfo() is OfficeFontInfo bodyFont &&

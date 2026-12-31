@@ -6,8 +6,6 @@ namespace OfficeIMO.Drawing;
 /// Shared dependency-free renderer for compact conditional-formatting icon shapes.
 /// </summary>
 internal static partial class OfficeConditionalIconRenderer {
-    private static readonly OfficeColor IconShadowColor = OfficeColor.FromRgba(15, 23, 42, 42);
-    private static readonly OfficeColor IconHighlightColor = OfficeColor.FromRgba(255, 255, 255, 72);
 
     /// <summary>
     /// Draws a conditional-formatting icon on a raster canvas.
@@ -24,8 +22,6 @@ internal static partial class OfficeConditionalIconRenderer {
         double strokeWidth = Math.Max(1D, scale);
         switch (kind) {
             case OfficeConditionalIconKind.GreenCheck:
-                DrawRasterLineShadow(canvas, x + size * 0.22D, y + size * 0.54D, x + size * 0.42D, y + size * 0.74D, size);
-                DrawRasterLineShadow(canvas, x + size * 0.42D, y + size * 0.74D, x + size * 0.80D, y + size * 0.28D, size);
                 canvas.DrawLine(x + size * 0.22D, y + size * 0.54D, x + size * 0.42D, y + size * 0.74D, fill, Math.Max(2D, size * 0.14D));
                 canvas.DrawLine(x + size * 0.42D, y + size * 0.74D, x + size * 0.80D, y + size * 0.28D, fill, Math.Max(2D, size * 0.14D));
                 break;
@@ -35,8 +31,6 @@ internal static partial class OfficeConditionalIconRenderer {
                 canvas.FillEllipse(x + size * 0.44D, y + size * 0.72D, size * 0.12D, size * 0.12D, OfficeColor.White);
                 break;
             case OfficeConditionalIconKind.RedCross:
-                DrawRasterLineShadow(canvas, x + size * 0.25D, y + size * 0.25D, x + size * 0.75D, y + size * 0.75D, size);
-                DrawRasterLineShadow(canvas, x + size * 0.75D, y + size * 0.25D, x + size * 0.25D, y + size * 0.75D, size);
                 canvas.DrawLine(x + size * 0.25D, y + size * 0.25D, x + size * 0.75D, y + size * 0.75D, fill, Math.Max(2D, size * 0.14D));
                 canvas.DrawLine(x + size * 0.75D, y + size * 0.25D, x + size * 0.25D, y + size * 0.75D, fill, Math.Max(2D, size * 0.14D));
                 break;
@@ -68,10 +62,8 @@ internal static partial class OfficeConditionalIconRenderer {
                 break;
             default:
                 IReadOnlyList<OfficePoint> points = CreateArrowPoints(x, y, size, kind);
-                canvas.FillPolygon(OffsetPoints(points, size * 0.055D, size * 0.065D), IconShadowColor);
                 canvas.FillPolygon(points, fill);
                 canvas.DrawPolygon(points, stroke, strokeWidth);
-                DrawRasterArrowHighlight(canvas, x, y, size, kind);
                 break;
         }
     }
@@ -91,8 +83,6 @@ internal static partial class OfficeConditionalIconRenderer {
         double strokeWidth = Math.Max(1D, scale);
         switch (kind) {
             case OfficeConditionalIconKind.GreenCheck:
-                AppendSvgLineShadow(builder, x + size * 0.22D, y + size * 0.54D, x + size * 0.42D, y + size * 0.74D, size);
-                AppendSvgLineShadow(builder, x + size * 0.42D, y + size * 0.74D, x + size * 0.80D, y + size * 0.28D, size);
                 AppendSvgLine(builder, x + size * 0.22D, y + size * 0.54D, x + size * 0.42D, y + size * 0.74D, fill, size * 0.14D);
                 AppendSvgLine(builder, x + size * 0.42D, y + size * 0.74D, x + size * 0.80D, y + size * 0.28D, fill, size * 0.14D);
                 break;
@@ -102,8 +92,6 @@ internal static partial class OfficeConditionalIconRenderer {
                 builder.AppendCircleElement(x + size * 0.5D, y + size * 0.78D, size * 0.06D, OfficeColor.White);
                 break;
             case OfficeConditionalIconKind.RedCross:
-                AppendSvgLineShadow(builder, x + size * 0.25D, y + size * 0.25D, x + size * 0.75D, y + size * 0.75D, size);
-                AppendSvgLineShadow(builder, x + size * 0.75D, y + size * 0.25D, x + size * 0.25D, y + size * 0.75D, size);
                 AppendSvgLine(builder, x + size * 0.25D, y + size * 0.25D, x + size * 0.75D, y + size * 0.75D, fill, size * 0.14D);
                 AppendSvgLine(builder, x + size * 0.75D, y + size * 0.25D, x + size * 0.25D, y + size * 0.75D, fill, size * 0.14D);
                 break;
@@ -135,17 +123,12 @@ internal static partial class OfficeConditionalIconRenderer {
                 break;
             default:
                 IReadOnlyList<OfficePoint> points = CreateArrowPoints(x, y, size, kind);
-                var shadowAttributes = new StringBuilder()
-                    .AppendPaintAttribute("fill", IconShadowColor)
-                    .ToString();
-                builder.AppendPathElement(OfficeSvgFormatting.FormatMoveLinePathData(OffsetPoints(points, size * 0.055D, size * 0.065D), closePath: true), shadowAttributes);
                 var attributes = new StringBuilder()
                     .AppendPaintAttribute("fill", fill)
                     .AppendPaintAttribute("stroke", stroke)
                     .AppendNumberAttribute("stroke-width", strokeWidth)
                     .ToString();
                 builder.AppendPathElement(OfficeSvgFormatting.FormatMoveLinePathData(points, closePath: true), attributes);
-                AppendSvgArrowHighlight(builder, x, y, size, kind);
                 break;
         }
 
@@ -153,10 +136,7 @@ internal static partial class OfficeConditionalIconRenderer {
     }
 
     private static void DrawRasterCircle(OfficeRasterCanvas canvas, double x, double y, double size, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
-        double shadowOffset = Math.Max(0.75D, size * 0.045D);
-        canvas.FillEllipse(x + shadowOffset, y + shadowOffset, size, size, IconShadowColor);
         canvas.FillEllipse(x, y, size, size, fill);
-        canvas.FillEllipse(x + size * 0.18D, y + size * 0.14D, size * 0.44D, size * 0.26D, IconHighlightColor);
         canvas.DrawEllipse(x, y, size, size, stroke, strokeWidth);
     }
 
@@ -166,47 +146,35 @@ internal static partial class OfficeConditionalIconRenderer {
         double poleBottom = y + size * 0.90D;
         double poleWidth = Math.Max(1D, size * 0.105D);
         IReadOnlyList<OfficePoint> points = CreateFlagPoints(x, y, size);
-        canvas.DrawLine(poleX + size * 0.055D, poleTop + size * 0.065D, poleX + size * 0.055D, poleBottom + size * 0.065D, IconShadowColor, poleWidth);
-        canvas.FillPolygon(OffsetPoints(points, size * 0.055D, size * 0.065D), IconShadowColor);
         canvas.DrawLine(poleX, poleTop, poleX, poleBottom, stroke, poleWidth);
         canvas.FillPolygon(points, fill);
         canvas.DrawPolygon(points, stroke, strokeWidth);
-        canvas.FillPolygon(CreateFlagHighlightPoints(x, y, size), IconHighlightColor);
     }
 
     private static void DrawRasterRatingStar(OfficeRasterCanvas canvas, double x, double y, double size, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
         IReadOnlyList<OfficePoint> points = CreateRatingStarPoints(x, y, size);
-        canvas.FillPolygon(OffsetPoints(points, size * 0.055D, size * 0.065D), IconShadowColor);
         canvas.FillPolygon(points, fill);
-        canvas.FillEllipse(x + size * 0.28D, y + size * 0.22D, size * 0.18D, size * 0.12D, IconHighlightColor);
         canvas.DrawPolygon(points, stroke, Math.Max(1D, strokeWidth));
     }
 
     private static void DrawRasterQuarterPie(OfficeRasterCanvas canvas, double x, double y, double size, int quarters, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
-        OfficeColor emptyFill = OfficeColor.FromRgb(241, 245, 249);
-        double shadowOffset = Math.Max(0.75D, size * 0.045D);
-        canvas.FillEllipse(x + shadowOffset, y + shadowOffset, size, size, IconShadowColor);
-        canvas.FillEllipse(x, y, size, size, emptyFill);
+        canvas.FillEllipse(x, y, size, size, OfficeColor.White);
         if (quarters >= 4) {
             canvas.FillEllipse(x, y, size, size, fill);
         } else if (quarters > 0) {
             canvas.FillPolygon(CreateQuarterPieRasterPoints(x, y, size, quarters), fill);
         }
 
-        canvas.FillEllipse(x + size * 0.18D, y + size * 0.14D, size * 0.44D, size * 0.26D, IconHighlightColor);
         canvas.DrawEllipse(x, y, size, size, stroke, strokeWidth);
     }
 
     private static void AppendSvgCircle(StringBuilder builder, double x, double y, double size, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
-        double shadowOffset = Math.Max(0.75D, size * 0.045D);
-        builder.AppendCircleElement(x + size / 2D + shadowOffset, y + size / 2D + shadowOffset, size / 2D, IconShadowColor);
         var attributes = new StringBuilder()
             .AppendPaintAttribute("fill", fill)
             .AppendPaintAttribute("stroke", stroke)
             .AppendNumberAttribute("stroke-width", strokeWidth)
             .ToString();
         builder.AppendCircleElement(x + size / 2D, y + size / 2D, size / 2D, attributes);
-        builder.AppendEllipseElement(x + size * 0.4D, y + size * 0.27D, size * 0.22D, size * 0.13D, IconHighlightColor);
     }
 
     private static void AppendSvgFlag(StringBuilder builder, double x, double y, double size, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
@@ -214,11 +182,6 @@ internal static partial class OfficeConditionalIconRenderer {
         double poleTop = y + size * 0.12D;
         double poleBottom = y + size * 0.90D;
         double poleWidth = Math.Max(1D, size * 0.105D);
-        var shadowAttributes = new StringBuilder()
-            .AppendPaintAttribute("fill", IconShadowColor)
-            .ToString();
-        builder.AppendLineElement(poleX + size * 0.055D, poleTop + size * 0.065D, poleX + size * 0.055D, poleBottom + size * 0.065D, IconShadowColor, poleWidth, OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap.Round);
-        builder.AppendPolygonElement(OffsetPoints(CreateFlagPoints(x, y, size), size * 0.055D, size * 0.065D), shadowAttributes);
         builder.AppendLineElement(poleX, poleTop, poleX, poleBottom, stroke, poleWidth, OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap.Round);
         var flagAttributes = new StringBuilder()
             .AppendPaintAttribute("fill", fill)
@@ -227,17 +190,10 @@ internal static partial class OfficeConditionalIconRenderer {
             .AppendAttribute("stroke-linejoin", "round")
             .ToString();
         builder.AppendPolygonElement(CreateFlagPoints(x, y, size), flagAttributes);
-        builder.AppendPolygonElement(
-            CreateFlagHighlightPoints(x, y, size),
-            new StringBuilder().AppendPaintAttribute("fill", IconHighlightColor).ToString());
     }
 
     private static void AppendSvgRatingStar(StringBuilder builder, double x, double y, double size, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
         IReadOnlyList<OfficePoint> points = CreateRatingStarPoints(x, y, size);
-        var shadowAttributes = new StringBuilder()
-            .AppendPaintAttribute("fill", IconShadowColor)
-            .ToString();
-        builder.AppendPolygonElement(OffsetPoints(points, size * 0.055D, size * 0.065D), shadowAttributes);
         var attributes = new StringBuilder()
             .AppendPaintAttribute("fill", fill)
             .AppendPaintAttribute("stroke", stroke)
@@ -245,19 +201,15 @@ internal static partial class OfficeConditionalIconRenderer {
             .AppendAttribute("stroke-linejoin", "round")
             .ToString();
         builder.AppendPolygonElement(points, attributes);
-        builder.AppendEllipseElement(x + size * 0.37D, y + size * 0.28D, size * 0.09D, size * 0.06D, IconHighlightColor);
     }
 
     private static void AppendSvgQuarterPie(StringBuilder builder, double x, double y, double size, int quarters, OfficeColor fill, OfficeColor stroke, double strokeWidth) {
-        OfficeColor emptyFill = OfficeColor.FromRgb(241, 245, 249);
-        double shadowOffset = Math.Max(0.75D, size * 0.045D);
-        builder.AppendCircleElement(x + size / 2D + shadowOffset, y + size / 2D + shadowOffset, size / 2D, IconShadowColor);
         builder.AppendCircleElement(
             x + size / 2D,
             y + size / 2D,
             size / 2D,
             new StringBuilder()
-                .AppendPaintAttribute("fill", emptyFill)
+                .AppendPaintAttribute("fill", OfficeColor.White)
                 .AppendPaintAttribute("stroke", stroke)
                 .AppendNumberAttribute("stroke-width", strokeWidth)
                 .ToString());
@@ -272,58 +224,10 @@ internal static partial class OfficeConditionalIconRenderer {
             builder.AppendPathElement(CreateQuarterPieCommands(x + inset, y + inset, size - strokeWidth, quarters), attributes: attributes);
         }
 
-        builder.AppendEllipseElement(x + size * 0.4D, y + size * 0.27D, size * 0.22D, size * 0.13D, IconHighlightColor);
     }
 
     private static void AppendSvgLine(StringBuilder builder, double x1, double y1, double x2, double y2, OfficeColor color, double width) {
         builder.AppendLineElement(x1, y1, x2, y2, color, Math.Max(1D, width), OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap.Round);
-    }
-
-    private static void DrawRasterLineShadow(OfficeRasterCanvas canvas, double x1, double y1, double x2, double y2, double size) {
-        double offset = Math.Max(0.75D, size * 0.045D);
-        canvas.DrawLine(x1 + offset, y1 + offset, x2 + offset, y2 + offset, IconShadowColor, Math.Max(2D, size * 0.14D));
-    }
-
-    private static void AppendSvgLineShadow(StringBuilder builder, double x1, double y1, double x2, double y2, double size) {
-        double offset = Math.Max(0.75D, size * 0.045D);
-        AppendSvgLine(builder, x1 + offset, y1 + offset, x2 + offset, y2 + offset, IconShadowColor, size * 0.14D);
-    }
-
-    private static void DrawRasterArrowHighlight(OfficeRasterCanvas canvas, double x, double y, double size, OfficeConditionalIconKind kind) {
-        if (kind == OfficeConditionalIconKind.YellowSideArrow) {
-            canvas.DrawLine(x + size * 0.20D, y + size * 0.43D, x + size * 0.55D, y + size * 0.43D, IconHighlightColor, Math.Max(1D, size * 0.08D));
-            return;
-        }
-
-        if (kind == OfficeConditionalIconKind.RedDownArrow || kind == OfficeConditionalIconKind.YellowDownArrow) {
-            canvas.DrawLine(x + size * 0.42D, y + size * 0.18D, x + size * 0.42D, y + size * 0.53D, IconHighlightColor, Math.Max(1D, size * 0.08D));
-            return;
-        }
-
-        canvas.DrawLine(x + size * 0.42D, y + size * 0.88D, x + size * 0.42D, y + size * 0.48D, IconHighlightColor, Math.Max(1D, size * 0.08D));
-    }
-
-    private static void AppendSvgArrowHighlight(StringBuilder builder, double x, double y, double size, OfficeConditionalIconKind kind) {
-        if (kind == OfficeConditionalIconKind.YellowSideArrow) {
-            AppendSvgLine(builder, x + size * 0.20D, y + size * 0.43D, x + size * 0.55D, y + size * 0.43D, IconHighlightColor, size * 0.08D);
-            return;
-        }
-
-        if (kind == OfficeConditionalIconKind.RedDownArrow || kind == OfficeConditionalIconKind.YellowDownArrow) {
-            AppendSvgLine(builder, x + size * 0.42D, y + size * 0.18D, x + size * 0.42D, y + size * 0.53D, IconHighlightColor, size * 0.08D);
-            return;
-        }
-
-        AppendSvgLine(builder, x + size * 0.42D, y + size * 0.88D, x + size * 0.42D, y + size * 0.48D, IconHighlightColor, size * 0.08D);
-    }
-
-    private static IReadOnlyList<OfficePoint> OffsetPoints(IReadOnlyList<OfficePoint> points, double offsetX, double offsetY) {
-        var shifted = new OfficePoint[points.Count];
-        for (int i = 0; i < points.Count; i++) {
-            shifted[i] = new OfficePoint(points[i].X + offsetX, points[i].Y + offsetY);
-        }
-
-        return shifted;
     }
 
     // The filled quarters are a pie slice whose arc is drawn with cubic Béziers.
@@ -345,14 +249,6 @@ internal static partial class OfficeConditionalIconRenderer {
             new OfficePoint(x + size * 0.68D, y + size * 0.38D),
             new OfficePoint(x + size * 0.82D, y + size * 0.58D),
             new OfficePoint(x + size * 0.25D, y + size * 0.52D)
-        };
-
-    private static IReadOnlyList<OfficePoint> CreateFlagHighlightPoints(double x, double y, double size) =>
-        new[] {
-            new OfficePoint(x + size * 0.32D, y + size * 0.20D),
-            new OfficePoint(x + size * 0.62D, y + size * 0.22D),
-            new OfficePoint(x + size * 0.56D, y + size * 0.31D),
-            new OfficePoint(x + size * 0.32D, y + size * 0.30D)
         };
 
     private static IReadOnlyList<OfficePoint> CreateRatingStarPoints(double x, double y, double size) {
@@ -418,23 +314,27 @@ internal static partial class OfficeConditionalIconRenderer {
         };
     }
 
+    // The colors of the icons in Excel, read from its PDF export: red, yellow and green, and one dark gray for the
+    // quarters. Light green and orange lie between them.
     private static OfficeColor GetFillColor(OfficeConditionalIconKind kind) =>
         kind switch {
-            OfficeConditionalIconKind.GreenUpArrow or OfficeConditionalIconKind.GreenCheck or OfficeConditionalIconKind.GreenCircle or OfficeConditionalIconKind.RatingFive or OfficeConditionalIconKind.QuarterFull or OfficeConditionalIconKind.GreenFlag => OfficeColor.FromRgb(22, 163, 74),
-            OfficeConditionalIconKind.LightGreenCircle or OfficeConditionalIconKind.RatingFour or OfficeConditionalIconKind.QuarterThree => OfficeColor.FromRgb(132, 204, 22),
-            OfficeConditionalIconKind.YellowUpArrow or OfficeConditionalIconKind.YellowSideArrow or OfficeConditionalIconKind.YellowDownArrow or OfficeConditionalIconKind.YellowExclamation or OfficeConditionalIconKind.YellowCircle or OfficeConditionalIconKind.RatingThree or OfficeConditionalIconKind.QuarterTwo or OfficeConditionalIconKind.YellowFlag => OfficeColor.FromRgb(245, 158, 11),
-            OfficeConditionalIconKind.OrangeCircle or OfficeConditionalIconKind.RatingTwo or OfficeConditionalIconKind.QuarterOne => OfficeColor.FromRgb(249, 115, 22),
-            OfficeConditionalIconKind.QuarterEmpty => OfficeColor.FromRgb(148, 163, 184),
-            _ => OfficeColor.FromRgb(220, 38, 38)
+            OfficeConditionalIconKind.GreenUpArrow or OfficeConditionalIconKind.GreenCheck or OfficeConditionalIconKind.GreenCircle or OfficeConditionalIconKind.GreenFlag or OfficeConditionalIconKind.RatingFive => OfficeColor.FromRgb(104, 164, 144),
+            OfficeConditionalIconKind.LightGreenCircle or OfficeConditionalIconKind.RatingFour => OfficeColor.FromRgb(159, 190, 130),
+            OfficeConditionalIconKind.YellowUpArrow or OfficeConditionalIconKind.YellowSideArrow or OfficeConditionalIconKind.YellowDownArrow or OfficeConditionalIconKind.YellowExclamation or OfficeConditionalIconKind.YellowCircle or OfficeConditionalIconKind.YellowFlag or OfficeConditionalIconKind.RatingThree => OfficeColor.FromRgb(234, 194, 130),
+            OfficeConditionalIconKind.OrangeCircle or OfficeConditionalIconKind.RatingTwo => OfficeColor.FromRgb(226, 140, 82),
+            OfficeConditionalIconKind.QuarterEmpty or OfficeConditionalIconKind.QuarterOne or OfficeConditionalIconKind.QuarterTwo or OfficeConditionalIconKind.QuarterThree or OfficeConditionalIconKind.QuarterFull => QuarterColor,
+            _ => OfficeColor.FromRgb(214, 85, 50)
         };
 
     private static OfficeColor GetStrokeColor(OfficeConditionalIconKind kind) =>
         kind switch {
-            OfficeConditionalIconKind.GreenUpArrow or OfficeConditionalIconKind.GreenCheck or OfficeConditionalIconKind.GreenCircle or OfficeConditionalIconKind.RatingFive or OfficeConditionalIconKind.QuarterFull or OfficeConditionalIconKind.GreenFlag => OfficeColor.FromRgb(21, 128, 61),
-            OfficeConditionalIconKind.LightGreenCircle or OfficeConditionalIconKind.RatingFour or OfficeConditionalIconKind.QuarterThree => OfficeColor.FromRgb(77, 124, 15),
-            OfficeConditionalIconKind.YellowUpArrow or OfficeConditionalIconKind.YellowSideArrow or OfficeConditionalIconKind.YellowDownArrow or OfficeConditionalIconKind.YellowExclamation or OfficeConditionalIconKind.YellowCircle or OfficeConditionalIconKind.RatingThree or OfficeConditionalIconKind.QuarterTwo or OfficeConditionalIconKind.YellowFlag => OfficeColor.FromRgb(180, 83, 9),
-            OfficeConditionalIconKind.OrangeCircle or OfficeConditionalIconKind.RatingTwo or OfficeConditionalIconKind.QuarterOne => OfficeColor.FromRgb(194, 65, 12),
-            OfficeConditionalIconKind.QuarterEmpty => OfficeColor.FromRgb(100, 116, 139),
-            _ => OfficeColor.FromRgb(185, 28, 28)
+            OfficeConditionalIconKind.GreenUpArrow or OfficeConditionalIconKind.GreenCheck or OfficeConditionalIconKind.GreenCircle or OfficeConditionalIconKind.GreenFlag or OfficeConditionalIconKind.RatingFive => OfficeColor.FromRgb(87, 146, 127),
+            OfficeConditionalIconKind.LightGreenCircle or OfficeConditionalIconKind.RatingFour => OfficeColor.FromRgb(125, 155, 97),
+            OfficeConditionalIconKind.YellowUpArrow or OfficeConditionalIconKind.YellowSideArrow or OfficeConditionalIconKind.YellowDownArrow or OfficeConditionalIconKind.YellowExclamation or OfficeConditionalIconKind.YellowCircle or OfficeConditionalIconKind.YellowFlag or OfficeConditionalIconKind.RatingThree => OfficeColor.FromRgb(173, 136, 54),
+            OfficeConditionalIconKind.OrangeCircle or OfficeConditionalIconKind.RatingTwo => OfficeColor.FromRgb(170, 97, 43),
+            OfficeConditionalIconKind.QuarterEmpty or OfficeConditionalIconKind.QuarterOne or OfficeConditionalIconKind.QuarterTwo or OfficeConditionalIconKind.QuarterThree or OfficeConditionalIconKind.QuarterFull => QuarterColor,
+            _ => OfficeColor.FromRgb(165, 59, 30)
         };
+
+    private static readonly OfficeColor QuarterColor = OfficeColor.FromRgb(80, 80, 80);
 }

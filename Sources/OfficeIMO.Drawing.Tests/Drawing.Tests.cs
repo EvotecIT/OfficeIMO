@@ -2211,17 +2211,14 @@ public partial class DrawingTests {
         string arrowSvg = arrowBuilder.ToString();
         string flagSvg = flagBuilder.ToString();
         Assert.Contains("<circle", circleSvg, StringComparison.Ordinal);
-        Assert.Contains("fill=\"#DC2626\"", circleSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#B91C1C\"", circleSvg, StringComparison.Ordinal);
-        Assert.Contains("fill-opacity=", circleSvg, StringComparison.Ordinal);
+        Assert.Contains("fill=\"#D65532\"", circleSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#A53B1E\"", circleSvg, StringComparison.Ordinal);
         Assert.Contains("<path", arrowSvg, StringComparison.Ordinal);
-        Assert.Contains("fill=\"#16A34A\"", arrowSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#15803D\"", arrowSvg, StringComparison.Ordinal);
-        Assert.Contains("fill-opacity=", arrowSvg, StringComparison.Ordinal);
+        Assert.Contains("fill=\"#68A490\"", arrowSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#57927F\"", arrowSvg, StringComparison.Ordinal);
         Assert.Contains("<polygon", flagSvg, StringComparison.Ordinal);
-        Assert.Contains("fill=\"#16A34A\"", flagSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#15803D\"", flagSvg, StringComparison.Ordinal);
-        Assert.Contains("fill-opacity=", flagSvg, StringComparison.Ordinal);
+        Assert.Contains("fill=\"#68A490\"", flagSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#57927F\"", flagSvg, StringComparison.Ordinal);
     }
 
     [Fact]

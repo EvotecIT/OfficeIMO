@@ -1,14 +1,17 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static void ApplyWorksheetHeaderFooter(PdfCore.PdfPageBuilder page, ExcelSheet.ExcelHeaderFooterInfo? headerFooter, string sheetName, string? workbookPath, ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup = null) {
+        private static void ApplyWorksheetHeaderFooter(PdfCore.PdfPageBuilder page, ExcelSheet.ExcelHeaderFooterInfo? headerFooter, string sheetName, string? workbookPath, ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup = null, double printScale = 1D) {
             if (headerFooter == null) {
                 return;
             }
 
             page.Options.WrapsRunningTextAtMargins = true;
+            // The text shrinks and grows with the sheet, unless the sheet says otherwise.
+            double textScale = pageSetup?.ScaleHeaderFooterWithDocument == false ? 1D : printScale;
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
             global::OfficeIMO.OfficeInsets pageMargins = GetEffectiveMargins(options, pageSetup);
             double pageWidth = GetEffectivePageSize(options, pageSetup).Width.ToPoints();
@@ -25,6 +28,7 @@ namespace OfficeIMO.Excel.Pdf {
             var evenHeaderZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight, sheetName, workbookPath, options, "even-page header")
                 : null;
+            double headerExtent = PlaceSections(ref headerZones, ref firstHeaderZones, ref evenHeaderZones, header: true, textScale, options);
             bool hasFirstHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(headerZones) || hasFirstHeaderVariant || hasEvenHeaderVariant || preparedImages.HasHeaderImages) {
@@ -33,7 +37,6 @@ namespace OfficeIMO.Excel.Pdf {
                 HeaderFooterTextStyle? headerStyle = ResolveLineStyle(headerRuns);
                 bool headerStyled = headerStyle == null && headerRuns.Length > 0;
                 headerStyle = WithBodyFont(headerStyle ?? new HeaderFooterTextStyle(), options);
-                double? headerFontSize = (headerStyled ? headerRuns.Max(run => WithBodyFont(run.Style, options).FontSize) : headerStyle.FontSize) ?? options.PdfOptions?.PageSetup.Header.FontSize.ToPoints();
                 page.Header(header => {
                     ApplyHeaderFooterStyle(header, headerStyle);
                     if (HasAnyText(headerZones)) {
@@ -58,7 +61,7 @@ namespace OfficeIMO.Excel.Pdf {
                     FitHeaderFooterImagesToMargin(preparedImages, header: true, Math.Max(0D, pageMargins.Top.ToPoints() - headerMarginPoints - headerLineClearance) + HeaderTextAllowance, pageWidth, pageMargins, header.MeasureTextWidth, sheetName, options);
                     double tallestHeaderImage = new[] { preparedImages.HeaderLeft, preparedImages.HeaderCenter, preparedImages.HeaderRight }
                         .Where(image => image != null).Select(image => image!.HeightPoints).DefaultIfEmpty(0D).Max();
-                    double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerFontSize, tallestHeaderImage);
+                    double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerExtent, tallestHeaderImage);
                     header.Offset(OfficeLength.Points(headerOffset));
                     AddHeaderImage(header, preparedImages.HeaderLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.HeaderLeft, headerFooter.FirstHeaderLeft, headerFooter.EvenHeaderLeft);
                     AddHeaderImage(header, preparedImages.HeaderCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.HeaderCenter, headerFooter.FirstHeaderCenter, headerFooter.EvenHeaderCenter);
@@ -73,6 +76,7 @@ namespace OfficeIMO.Excel.Pdf {
             var evenFooterZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight, sheetName, workbookPath, options, "even-page footer")
                 : null;
+            double footerExtent = PlaceSections(ref footerZones, ref firstFooterZones, ref evenFooterZones, header: false, textScale, options);
             bool hasFirstFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(footerZones) || hasFirstFooterVariant || hasEvenFooterVariant || preparedImages.HasFooterImages) {
@@ -81,7 +85,6 @@ namespace OfficeIMO.Excel.Pdf {
                 HeaderFooterTextStyle? footerStyle = ResolveLineStyle(footerRuns);
                 bool footerStyled = footerStyle == null && footerRuns.Length > 0;
                 footerStyle = WithBodyFont(footerStyle ?? new HeaderFooterTextStyle(), options);
-                double? footerFontSize = (footerStyled ? footerRuns.Max(run => WithBodyFont(run.Style, options).FontSize) : footerStyle.FontSize) ?? options.PdfOptions?.PageSetup.Footer.FontSize.ToPoints();
                 page.Footer(footer => {
                     ApplyHeaderFooterStyle(footer, footerStyle);
                     if (HasAnyText(footerZones)) {
@@ -104,7 +107,7 @@ namespace OfficeIMO.Excel.Pdf {
                     }
 
                     double? footerImageOffset = FitHeaderFooterImagesToMargin(preparedImages, header: false, pageMargins.Bottom.ToPoints(), pageWidth, pageMargins, footer.MeasureTextWidth, sheetName, options);
-                    double footerOffset = ResolveHeaderFooterLineOffset(header: false, pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerFontSize, footerImageOffset);
+                    double footerOffset = ResolveFooterLineOffset(pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerExtent, footerImageOffset);
                     footer.Offset(OfficeLength.Points(footerOffset));
                     AddFooterImage(footer, preparedImages.FooterLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.FooterLeft, headerFooter.FirstFooterLeft, headerFooter.EvenFooterLeft);
                     AddFooterImage(footer, preparedImages.FooterCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.FooterCenter, headerFooter.FirstFooterCenter, headerFooter.EvenFooterCenter);
@@ -584,21 +587,51 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         /// <summary>
-        /// Places the running line the way Excel does: the header text starts at the header
-        /// margin below the top edge and the footer text ends at the footer margin above the
-        /// bottom edge. The PDF line offset is measured from the body edge to the baseline.
-        /// A picture that needs more room than that keeps its larger offset.
+        /// Gives the sections their printed size and lines them up as Excel does: header text starts, and footer text ends, at
+        /// the same height in all three sections. Returns the distance from the header or footer margin to the shared baseline.
         /// </summary>
-        private static double ResolveHeaderFooterLineOffset(bool header, double bodyMargin, double headerFooterMargin, double? fontSize, double? imageOffset) {
-            double size = fontSize is double value && value > 0D ? value : DefaultHeaderFooterFontSize;
-            // Typical ascent and descent of office text faces, as a share of the font size.
-            double baselineFromEdge = headerFooterMargin + size * (header ? 0.8D : 0.2D);
-            double offset = bodyMargin - baselineFromEdge;
-            if (imageOffset.HasValue) offset = Math.Max(offset, imageOffset.Value);
-            double textAllowance = header ? size * 0.8D : size * 0.2D;
-            double maximum = Math.Max(0D, bodyMargin - textAllowance);
-            if (offset > maximum) offset = maximum;
-            return Math.Max(0D, offset);
+        private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
+            bool header, double scale, ExcelPdfExportOptions options) {
+            PdfCore.PdfPageSetup? defaults = options.PdfOptions?.PageSetup;
+            double defaultSize = (header ? defaults?.Header.FontSize : defaults?.Footer.FontSize)?.ToPoints() ?? DefaultHeaderFooterFontSize;
+
+            double Extent(IEnumerable<HeaderFooterRun> runs) => runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).Select(run => {
+                HeaderFooterTextStyle style = WithBodyFont(run.Style, options);
+                (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(style.FontFamilyName);
+                return (header ? ascent : descent) * (style.FontSize ?? defaultSize) * scale;
+            }).DefaultIfEmpty(0D).Max();
+
+            double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!.Runs)).DefaultIfEmpty(0D).Max();
+            if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
+
+            IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
+                double difference = tallest - Extent(runs);
+                double rise = difference < 0.05D ? 0D : header ? difference : -difference;
+                if (runs.Count == 0 || rise == 0D && scale == 1D) return runs;
+                return runs.Select(run => new HeaderFooterRun(run.Kind, run.Text, run.Style with {
+                    FontSize = scale == 1D ? run.Style.FontSize : (WithBodyFont(run.Style, options).FontSize ?? defaultSize) * scale,
+                    Rise = rise
+                })).ToArray();
+            }
+
+            HeaderFooterZones? PlaceAll(HeaderFooterZones? item) => HasAnyText(item) ? new HeaderFooterZones(Place(item!.Left), Place(item.Center), Place(item.Right)) : item;
+
+            (zones, firstZones, evenZones) = (PlaceAll(zones), PlaceAll(firstZones), PlaceAll(evenZones));
+            return tallest + (header ? HeaderTextGap : FooterTextGap);
+        }
+
+        /// <summary>The space Excel leaves between the header margin and the header text, in points at every scale.</summary>
+        private const double HeaderTextGap = 0.95D;
+
+        /// <summary>The space Excel leaves between the footer text and the footer margin, in points at every scale.</summary>
+        private const double FooterTextGap = 2.45D;
+
+        /// <summary>
+        /// The distance from the body edge to the footer baseline. A picture that needs more room than the text keeps its larger offset.
+        /// </summary>
+        private static double ResolveFooterLineOffset(double bodyMargin, double footerMargin, double textExtent, double? imageOffset) {
+            double offset = Math.Max(bodyMargin - footerMargin - textExtent, imageOffset ?? 0D);
+            return Math.Max(0D, Math.Min(bodyMargin - textExtent, offset));
         }
 
         /// <summary>Room left above a header baseline for the text's ascent, in points.</summary>
@@ -608,12 +641,9 @@ namespace OfficeIMO.Excel.Pdf {
         /// The header line starts at the header margin and is as tall as its tallest picture or
         /// its text ascent; the pictures stand on its baseline beside the text.
         /// </summary>
-        private static double ResolveHeaderLineOffset(double bodyMargin, double headerMargin, double? fontSize, double tallestImage) {
-            double size = fontSize is double value && value > 0D ? value : DefaultHeaderFooterFontSize;
-            double baselineFromEdge = headerMargin + Math.Max(size * 0.8D, tallestImage);
-            double offset = bodyMargin - baselineFromEdge;
-            double maximum = Math.Max(0D, bodyMargin - size * 0.8D);
-            return Math.Max(0D, Math.Min(maximum, offset));
+        private static double ResolveHeaderLineOffset(double bodyMargin, double headerMargin, double textExtent, double tallestImage) {
+            double offset = bodyMargin - headerMargin - Math.Max(textExtent, tallestImage);
+            return Math.Max(0D, Math.Min(bodyMargin - textExtent, offset));
         }
 
         /// <summary>Font size of a header or footer line without explicit formatting, in points.</summary>

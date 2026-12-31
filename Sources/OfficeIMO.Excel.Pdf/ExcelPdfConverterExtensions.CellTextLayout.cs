@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel.Pdf {
                 plan.TextMeasurer = measurer;
                 if (FitsRowsToText(options)) {
                     plan.Geometry.AutomaticRowHeight = plan.Sheet != null
-                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column), measurer, options, plan.FormulaValues).GetHeight
+                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column, printed: false), measurer, options, plan.FormulaValues).GetHeight
                         : CalculateAutomaticRowHeights(plan, measurer, options, document.DateSystem);
                 }
             }

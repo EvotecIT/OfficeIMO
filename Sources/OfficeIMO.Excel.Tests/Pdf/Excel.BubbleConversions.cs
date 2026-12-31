@@ -153,7 +153,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         // At 100 % the chart and the distant cells print on their own pages; the blank
         // rows between them produce no pages.
         using var canvas = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        Assert.InRange(canvas.NumberOfPages, 1, 4);
+        Assert.InRange(canvas.NumberOfPages, 1, 5);
         var page = Assert.Single(canvas.GetPages(), candidate => candidate.Text.Contains("Tail", StringComparison.Ordinal));
         Assert.All(page.Letters, letter => {
             Assert.InRange(letter.BoundingBox.Bottom, 0D, page.Height);

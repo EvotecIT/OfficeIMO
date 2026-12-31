@@ -58,8 +58,11 @@ namespace OfficeIMO.Excel.Pdf {
 
             internal OfficeTextBaseline Baseline { get; init; }
 
+            /// <summary>How far the text stands above the baseline of its line, in points.</summary>
+            internal double Rise { get; init; }
+
             /// <summary>Whether a line style, which has a font, a size and a color, says all of it.</summary>
-            internal bool FitsLine => Underline == OfficeTextDecorationStyle.None && !Strikethrough && Baseline == OfficeTextBaseline.Normal;
+            internal bool FitsLine => Underline == OfficeTextDecorationStyle.None && !Strikethrough && Baseline == OfficeTextBaseline.Normal && Rise == 0D;
 
             internal PdfCore.PdfStandardFont? Font {
                 get {
@@ -72,7 +75,7 @@ namespace OfficeIMO.Excel.Pdf {
             internal PdfCore.PdfTextRun CreateRun(string text) => new PdfCore.PdfTextRun(text, bold: Bold, color: Color, italic: Italic, strikethrough: Strikethrough,
                 fontSize: FontSize.HasValue ? OfficeLength.Points(FontSize.Value) : null,
                 standardFont: PdfCore.PdfStandardFontMapper.TryMapFontFamily(FontFamilyName, out PdfCore.PdfStandardFont family) ? family : null,
-                baseline: Baseline, fontFamily: FontFamilyName, underlineStyle: Underline);
+                baseline: Baseline, fontFamily: FontFamilyName, underlineStyle: Underline) { BaselineShift = Rise };
         }
     }
 }
