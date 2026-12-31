@@ -22,8 +22,8 @@ public sealed class HtmlPositionedBaselineTests {
         double normal = Baseline(text[0]);
         Assert.Equal(normal, Baseline(text[2]), 6);
         Assert.Equal(normal, Baseline(text[4]), 6);
-        Assert.Equal(normal + 20D * 0.15D, Baseline(subscript), 6);
-        Assert.Equal(normal - 20D * 0.30D, Baseline(superscript), 6);
+        Assert.Equal(normal + 20D / 5D + 1D, Baseline(subscript), 6);
+        Assert.Equal(normal - 20D / 3D - 1D, Baseline(superscript), 6);
 
         // Retain nonempty source and font-specific vertical contour proof,
         // including reduced script faces and authored baseline displacements.

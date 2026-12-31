@@ -33,11 +33,11 @@ internal static partial class HtmlRenderSystemFontLoader {
                 continue;
             }
             string tag = element.TagName.ToLowerInvariant();
-            InheritedFont font = Resolve(tag, computed, parent);
+            InheritedFont font = ResolveFont(tag, computed, parent, options);
             if (element.NamespaceUri == "http://www.w3.org/2000/svg") font = ApplySvgAttributes(element, computed, font, parent);
             visibility = ResolveDefaultFontVisibility(element, computed, visibility, disclosures, layoutOnly: true);
             var opened = new FontAncestor(element, index++, font, visibility) {
-                BlockText = ResolveBlockTextStyles(element, tag, computed, font, ancestor?.BlockText)
+                BlockText = ResolveBlockTextStyles(element, tag, computed, font, ancestor?.BlockText, styles, options)
             };
             ancestors.Push(opened);
             // Hidden and transparent text still takes its own width.
@@ -57,9 +57,9 @@ internal static partial class HtmlRenderSystemFontLoader {
                 if (!styles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle pseudo)
                     || pseudo.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)
                     || !TryGetDefaultPseudoRequest(element, kind, pseudo, out _)) continue;
-                InheritedFont generated = Resolve(string.Empty, pseudo, font);
+                InheritedFont generated = ResolveFont(string.Empty, pseudo, font, options);
                 BlockTextStyles? block = kind is HtmlPseudoElementKind.Before or HtmlPseudoElementKind.After ? opened.BlockText : null;
-                RequestText(generated, pseudo, block == null ? null : InheritBlockTextStyles(string.Empty, pseudo, block));
+                RequestText(generated, pseudo, block == null ? null : InheritBlockTextStyles(string.Empty, pseudo, block, options));
             }
         }
         if (pageRules != null && document.DocumentElement is IElement root
@@ -69,44 +69,14 @@ internal static partial class HtmlRenderSystemFontLoader {
         }
         return requests;
 
-        InheritedFont Resolve(string tag, HtmlComputedStyle style, InheritedFont inherited) {
-            string fallback = tag.Length > 0 && HtmlRenderStyleResolver.UsesDocumentMonospaceFamily(tag, options)
-                ? HtmlRenderStyleResolver.ResolveInitialFontFamily(tag, options) : inherited.Families;
-            return new InheritedFont(tag.Length == 0
-                    ? HtmlRenderStyleResolver.ResolveFontFamily(tag, style, fallback, options.DefaultFontFamily)
-                    : HtmlRenderStyleResolver.ResolveElementFontFamily(tag, style, fallback, options),
-                HtmlRenderStyleResolver.ResolveFontFaceDescriptor(tag, style, inherited.Descriptor));
-        }
-
         // Text in a block's first line or first letter also needs the style it has there.
         void RequestText(InheritedFont font, HtmlComputedStyle style, BlockTextStyles? block) {
             Request(font.Families, font.Descriptor);
             if (block?.FirstLineFont is { } line) Request(line.Families, line.Descriptor);
             if (block?.FirstLetter == null) return;
             // The letter inherits from the text it starts, as in layout.
-            InheritedFont letter = Resolve(string.Empty, block.FirstLetter.InheritFrom(block.FirstLine ?? style), block.FirstLineFont ?? font);
+            InheritedFont letter = ResolveFont(string.Empty, block.FirstLetter.InheritFrom(block.FirstLine ?? style), block.FirstLineFont ?? font, options);
             Request(letter.Families, letter.Descriptor);
-        }
-
-        BlockTextStyles InheritBlockTextStyles(string tag, HtmlComputedStyle style, BlockTextStyles block) {
-            if (block.FirstLine == null) return block;
-            HtmlComputedStyle line = style.InheritFrom(block.FirstLine);
-            return new BlockTextStyles { FirstLetter = block.FirstLetter, FirstLine = line, FirstLineFont = Resolve(tag, line, block.FirstLineFont!) };
-        }
-
-        // A block starts its own first letter and first line. Inline elements inherit from ::first-line there.
-        BlockTextStyles? ResolveBlockTextStyles(IElement element, string tag, HtmlComputedStyle computed, InheritedFont font, BlockTextStyles? parent) {
-            if (IsInline(element, computed)) {
-                return parent == null ? null : InheritBlockTextStyles(tag, computed, parent);
-            }
-            bool hasLetter = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter);
-            bool hasLine = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLine, out HtmlComputedStyle firstLine);
-            if (!hasLetter && !hasLine) return null;
-            return new BlockTextStyles {
-                FirstLetter = hasLetter ? letter : null,
-                FirstLine = hasLine ? firstLine : null,
-                FirstLineFont = hasLine ? Resolve(string.Empty, firstLine, font) : null
-            };
         }
 
         void Request(string families, OfficeFontFaceDescriptor descriptor) {
@@ -116,6 +86,37 @@ internal static partial class HtmlRenderSystemFontLoader {
                     && listed.Add((family.ToLowerInvariant(), descriptor))) styled.Add(descriptor);
             }
         }
+    }
+
+    private static InheritedFont ResolveFont(string tag, HtmlComputedStyle style, InheritedFont inherited, HtmlRenderOptions options) {
+        string fallback = tag.Length > 0 && HtmlRenderStyleResolver.UsesDocumentMonospaceFamily(tag, options)
+            ? HtmlRenderStyleResolver.ResolveInitialFontFamily(tag, options) : inherited.Families;
+        return new InheritedFont(tag.Length == 0
+                ? HtmlRenderStyleResolver.ResolveFontFamily(tag, style, fallback, options.DefaultFontFamily)
+                : HtmlRenderStyleResolver.ResolveElementFontFamily(tag, style, fallback, options),
+            HtmlRenderStyleResolver.ResolveFontFaceDescriptor(tag, style, inherited.Descriptor));
+    }
+
+    private static BlockTextStyles InheritBlockTextStyles(string tag, HtmlComputedStyle style, BlockTextStyles block, HtmlRenderOptions options) {
+        if (block.FirstLine == null) return block;
+        HtmlComputedStyle line = style.InheritFrom(block.FirstLine);
+        return new BlockTextStyles { FirstLetter = block.FirstLetter, FirstLine = line, FirstLineFont = ResolveFont(tag, line, block.FirstLineFont!, options) };
+    }
+
+    // A block starts its own first letter and first line. Inline elements inherit from ::first-line there.
+    private static BlockTextStyles? ResolveBlockTextStyles(IElement element, string tag, HtmlComputedStyle computed, InheritedFont font,
+        BlockTextStyles? parent, HtmlComputedStyleSet styles, HtmlRenderOptions options) {
+        if (IsInline(element, computed)) {
+            return parent == null ? null : InheritBlockTextStyles(tag, computed, parent, options);
+        }
+        bool hasLetter = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter);
+        bool hasLine = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLine, out HtmlComputedStyle firstLine);
+        if (!hasLetter && !hasLine) return null;
+        return new BlockTextStyles {
+            FirstLetter = hasLetter ? letter : null,
+            FirstLine = hasLine ? firstLine : null,
+            FirstLineFont = hasLine ? ResolveFont(string.Empty, firstLine, font, options) : null
+        };
     }
 
     private static bool IsInline(IElement element, HtmlComputedStyle computed) {

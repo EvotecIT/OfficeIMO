@@ -18,17 +18,20 @@ internal sealed partial class HtmlRenderStyleResolver {
     private double _activeContainerWidth = double.NaN;
     private double _activeContainerHeight = double.NaN;
     private readonly Func<HtmlRenderBoxStyle, double> _measureCharacterAdvance;
+    private readonly Func<HtmlRenderBoxStyle, InlineFontBox?>? _measureFontBox;
     private double _activeCharacterAdvance = double.NaN;
     private bool _activeUprightVerticalText;
 
     internal HtmlRenderStyleResolver(HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics,
         Func<HtmlRenderBoxStyle, double> measureCharacterAdvance,
-        System.Threading.CancellationToken cancellationToken = default) {
+        System.Threading.CancellationToken cancellationToken = default,
+        Func<HtmlRenderBoxStyle, InlineFontBox?>? measureFontBox = null) {
         _computedStyles = computedStyles;
         _options = options;
         _fontDefaults = computedStyles.FontDefaults ?? HtmlRenderingFontDefaults.ForRendering(options);
         _diagnostics = diagnostics;
         _measureCharacterAdvance = measureCharacterAdvance;
+        _measureFontBox = measureFontBox;
         _cancellationToken = cancellationToken;
         _viewportWidth = options.Mode == HtmlRenderMode.Paged ? options.PageWidth : options.ViewportWidth;
         _viewportHeight = options.Mode == HtmlRenderMode.Paged ? options.PageHeight : options.ViewportHeight ?? 1056D;
@@ -313,8 +316,14 @@ internal sealed partial class HtmlRenderStyleResolver {
         // middle, text-top and text-bottom shift an inline box against its parent's font. The shift
         // is a position, not a superscript or subscript, so it does not change the baseline level.
         bool inlineLevel = display.StartsWith("inline", StringComparison.Ordinal) || pseudoElement && display == "inline";
-        double keywordShift = inlineLevel
-            ? ResolveVerticalAlignKeywordShift(verticalAlign, parent?.Font.Size ?? fontSize, fontSize, lineHeight)
+        double keywordShift = inlineLevel && (verticalAlign is "middle" or "text-top" or "text-bottom")
+            ? ResolveVerticalAlignKeywordShift(verticalAlign, new HtmlRenderBoxStyle {
+                Font = new OfficeFontInfo(family, fontSize, fontDescriptor, fontStyle),
+                FontDescriptor = fontDescriptor,
+                LineHeight = lineHeight,
+                InlineAlignmentLineHeight = alignmentLineHeight,
+                UsesNaturalLineHeight = usesNaturalLineHeight
+            }, parent)
             : 0D;
         string lineRelativeAlign = !inlineLevel ? string.Empty
             : verticalAlign is "top" or "bottom" ? verticalAlign

@@ -55,7 +55,10 @@ internal static partial class HtmlRenderSystemFontLoader {
                 ? parent : new InheritedFont(families, descriptor);
             DefaultFontVisibility currentVisibility = ResolveDefaultFontVisibility(element, computed,
                 ancestor?.Visibility ?? DefaultFontVisibility.Visible, disclosures);
-            ancestors.Push(new FontAncestor(element, elementIndex, font, currentVisibility));
+            var opened = new FontAncestor(element, elementIndex, font, currentVisibility) {
+                BlockText = ResolveBlockTextStyles(element, tag, computed, font, ancestor?.BlockText, styles, options)
+            };
+            ancestors.Push(opened);
             bool paintsText = currentVisibility.CanPaint && HasDirectDefaultFontText(element, computed, disclosures);
             int suppliedCoverageBoundary = allowDocumentFamilies && paintsText
                 ? FindCoveredSuppliedPrefix(element, families, descriptor, fonts, supplied,
@@ -66,6 +69,11 @@ internal static partial class HtmlRenderSystemFontLoader {
             if (paintsText) {
                 visibleText[elementIndex] = true;
                 defaults.Add((font, elementIndex, false, true));
+                // Emphasis in a bold first line needs the bold italic face, which nothing else may ask for.
+                if (opened.BlockText?.FirstLineFont is { } line && IsInline(element, computed) && !line.Descriptor.Equals(descriptor)) {
+                    LoadList(line.Families, line.Descriptor, documentRequest: true);
+                    defaults.Add((line, elementIndex, false, false));
+                }
             }
             foreach (HtmlPseudoElementKind kind in Pseudos) {
                 if (!styles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle pseudo)) continue;
