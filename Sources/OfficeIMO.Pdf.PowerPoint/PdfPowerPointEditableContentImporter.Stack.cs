@@ -316,7 +316,7 @@ public static partial class PdfPowerPointConverterExtensions {
         textBox.StrokeColor = OfficeColor.White;
         textBox.StrokeOpacity = 0D;
         double typographyScale = GetEditableTypographyScale(page, placement.Scale);
-        if (text.PartialRuns == null && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links) is { Count: > 0 } segments) {
+        if (text.PartialRuns == null && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns) is { Count: > 0 } segments) {
             WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links, new[] { block });
         } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.PartialRuns);
         if (Math.Abs(visualRotation) > 0.01D) {

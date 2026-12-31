@@ -90,6 +90,9 @@ public static partial class PowerPointPdfConverterExtensions {
             cell.OwnerPartRef, cell.SlidePartRef, directProperties.Child(DrawingNamespace, "hlinkClick"));
         string? destination = ResolveSlideLinkDestination(hyperlink, slideNumber, options, "table text run");
 
+        // PowerPoint underlines a link that doesn't hide it.
+        if (hyperlink != null && underline is (null or "none") && underlineFill.Child(DrawingNamespace, "noFill").IsNone) underline = "sng";
+
         return new PdfCore.PdfTextRun(
             text,
             bold: resolvedBold ?? false,

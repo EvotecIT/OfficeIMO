@@ -243,46 +243,34 @@ public static partial class PdfPowerPointConverterExtensions {
                 double baseline = _page.TransformBoundsToVisual(text.XStart, text.BaselineY, text.XEnd, text.BaselineY + 0.01D).Bottom, below = (middle - baseline) / size;
                 bool struck = below is <= -0.15D and >= -0.45D;
                 if (!struck && below is not (>= 0.03D and <= 0.3D)) continue;
-                double tolerance = size * 0.25D;
-                PdfCore.PdfTextSpan[] spans = text.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text) && Math.Abs(span.RotationDegrees) < 0.01D).ToArray();
-                PdfCore.PdfTextSpan[] covered = spans.Where(span => span.X >= left - tolerance && span.X + span.Advance <= right + tolerance).ToArray();
-                if (covered.Length == 0 || covered.Min(static span => span.X) - left > tolerance || right - covered.Max(static span => span.X + span.Advance) > tolerance) continue;
+                PdfCore.PdfTextSpan[] covered = FindCoveredSpans(text, left, right, size * 0.25D);
+                if (covered.Length == 0) continue;
                 OfficeColor color = (shape.Kind == OfficeShapeKind.Line ? shape.StrokeColor : shape.FillColor) ?? OfficeColor.Black;
                 bool ownColor = covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color));
                 // A slide draws its underline a twentieth of the letters thick. One in another colour that is clearly thicker or lower stays a line.
                 double thickness = shape.Kind == OfficeShapeKind.Line ? shape.StrokeWidth : shape.Height;
                 if (ownColor && (struck || color.A < byte.MaxValue || (shape.FillOpacity ?? 1D) * (shape.StrokeOpacity ?? 1D) < 1D || thickness > size * 0.09D || below > 0.2D)) {
-                    _links.Marked.UnionWith(covered);
+                    _links.AddDrawnLine(covered, new DrawnLine(left, right, struck, color, Kept: true));
                     return false;
                 }
-                // Text of one style is written as one piece, so the line has to hold for all of it.
-                HashSet<PdfCore.PdfTextSpan> pieces = new(covered);
-                if (CoversPartOfRun(text, spans, pieces) || text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
-                    text.Runs.Any(other => other.SourceSpan is { } partner && pieces.Contains(partner) && PdfCore.PdfLogicalInlineText.SameStyle(run, other)))) {
-                    // A link is a piece of its own, even in the style of the text around it.
-                    if (!struck && _page.Links.FirstOrDefault(link => PdfCore.PdfLogicalInlineText.Overlaps(link, text) &&
-                        Math.Abs(link.X1 - left) <= size * 0.5D && Math.Abs(link.X2 - right) <= size * 0.5D) is { } underlined) {
-                        _links.UnderlinedLinks[underlined] = ownColor ? color : null;
-                        return true;
-                    }
-                    _links.Marked.UnionWith(covered);
-                    return false;
-                }
-                foreach (PdfCore.PdfTextSpan span in covered) _links.AddDrawnLine(span, struck, ownColor ? color : null);
+                _links.AddDrawnLine(covered, new DrawnLine(left, right, struck, ownColor ? color : null));
                 return true;
             }
             return false;
         }
 
-        /// <summary>Whether a run holds more spans than the covered ones. It names only the first span that it was read from.</summary>
-        private static bool CoversPartOfRun(PdfCore.PdfLogicalTextBlock text, PdfCore.PdfTextSpan[] spans, HashSet<PdfCore.PdfTextSpan> covered) {
-            HashSet<PdfCore.PdfTextSpan> starts = new(text.Runs.Select(static run => run.SourceSpan).OfType<PdfCore.PdfTextSpan>());
-            bool runCovered = false;
-            foreach (PdfCore.PdfTextSpan span in spans) {
-                if (starts.Contains(span)) runCovered = covered.Contains(span);
-                else if (runCovered != covered.Contains(span)) return true;
-            }
-            return false;
+        /// <summary>The spans with the characters that a line covers, or none where it begins or ends away from them.</summary>
+        private static PdfCore.PdfTextSpan[] FindCoveredSpans(PdfCore.PdfLogicalTextBlock text, double left, double right, double tolerance) {
+            (PdfCore.PdfTextSpan? Span, double Left, double Right)[] characters = PdfCore.PdfLogicalInlineText.MeasureCharacters(text).Where(static character => character.Span != null).ToArray();
+            int first = Array.FindIndex(characters, character => DrawnLine.Covers(left, right, character.Left, character.Right));
+            if (first < 0) return Array.Empty<PdfCore.PdfTextSpan>();
+            int last = Array.FindLastIndex(characters, character => DrawnLine.Covers(left, right, character.Left, character.Right));
+            // The line may go on below the spaces beside the words, but not below their neighbours.
+            double before = first > 0 ? Math.Min(characters[first - 1].Right, characters[first].Left) : characters[first].Left;
+            double after = last + 1 < characters.Length ? Math.Max(characters[last + 1].Left, characters[last].Right)
+                : text.Spans.Max(static span => span.X + span.Advance) + tolerance;
+            if (left < before - tolerance || left > characters[first].Left + tolerance || right > after + tolerance || right < characters[last].Right - tolerance) return Array.Empty<PdfCore.PdfTextSpan>();
+            return characters.Skip(first).Take(last - first + 1).Select(static character => character.Span!).Distinct().ToArray();
         }
 
         private static bool SameColor(OfficeColor left, OfficeColor right) =>

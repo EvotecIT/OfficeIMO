@@ -4,6 +4,9 @@ using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenDocument.Odp.Pdf;
+using OfficeIMO.PowerPoint.OpenDocument;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.TestSupport;
@@ -13,6 +16,7 @@ namespace OfficeIMO.Tests.Pdf;
 
 /// <summary>What a slide keeps of the page it is made from: the painting order, the pictures and shapes, and the text boxes.</summary>
 public sealed class PdfPowerPointPageLayoutTests {
+    private const string Drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
     private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> " +
         "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [97 /afii10087 /afii10077 /afii10071] >> >> >>";
 
@@ -149,16 +153,20 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Contains(slide.Shapes, static shape => shape.FillColor == OfficeColor.FromRgb(255, 0, 0) || shape.StrokeColor == OfficeColor.FromRgb(255, 0, 0));
     }
 
-    [Fact]
-    public void ALinkHasTheUnderlineOfThePage() {
+    private static byte[] BuildLinks() {
         const string link = "<< /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (https://example.org/) >> /Rect ";
-        // The words stand 40 points apart: a thin red line, a thick red line, no line, and a line in the colour of the text beside words of its style.
-        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 170 Tm (Thin words) Tj 1 0 0 1 20 130 Tm (Thick words) Tj 1 0 0 1 20 90 Tm (Bare words) Tj " +
-            "1 0 0 1 20 50 Tm (See ) Tj 1 0 0 1 42.23 50 Tm (page words) Tj 1 0 0 1 20 20 Tm (Some ) Tj 1 0 0 1 49.46 20 Tm (marked words) Tj ET " +
+        // The words stand 40 points apart: a thin red line, a thick red line, no line, and lines under a link and other words in the style of the text beside them.
+        return Build("0 g BT /F1 10 Tf 1 0 0 1 20 170 Tm (Thin words) Tj 1 0 0 1 20 130 Tm (Thick words) Tj 1 0 0 1 20 90 Tm (Bare words) Tj " +
+            "1 0 0 1 20 50 Tm (See ) Tj 1 0 0 1 42.23 50 Tm (page words) Tj 1 0 0 1 20 20 Tm (Some ) Tj 1 0 0 1 49.46 20 Tm (marked words here) Tj 0 1 -1 0 250 40 Tm (Turned words with a link) Tj ET " +
             "1 0 0 rg 20 168.3 50 0.6 re f 20 127 53.4 1.4 re f 0 g 42.23 48.3 52.2 0.6 re f 49.46 18.3 63.4 0.6 re f",
             // Closes the resources so that the links become an entry of the page.
-            ">> /Annots [5 0 R 6 0 R 7 0 R 8 0 R] /PieceInfo <<",
-            link + "[20 167 70 180] >>", link + "[20 127 73.4 140] >>", link + "[20 87 70 100] >>", link + "[42.23 47 94.4 60] >>"));
+            ">> /Annots [5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] /PieceInfo <<",
+            link + "[20 167 70 180] >>", link + "[20 127 73.4 140] >>", link + "[20 87 70 100] >>", link + "[42.23 47 94.4 60] >>", link + "[240 121 253 160] >>");
+    }
+
+    [Fact]
+    public void TextAndLinksHaveTheUnderlinesOfThePage() {
+        using PowerPointDocument deck = Convert(BuildLinks());
 
         PowerPointSlide slide = Assert.Single(deck.Slides);
         XElement xml = XElement.Parse(PackageEntries.ReadText(deck.ToBytes(), "ppt/slides/slide1.xml"));
@@ -168,15 +176,52 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Contains("noFill", thick.Fill, StringComparison.Ordinal);
         Assert.Contains("noFill", bare.Fill, StringComparison.Ordinal);
         Assert.Equal(string.Empty, page.Fill);
-        // The thick line, and the one under a part of plain text, stay on the slide as they are.
-        Assert.Equal(new[] { OfficeColor.FromRgb(255, 0, 0), OfficeColor.Black }, slide.Shapes.Where(static shape => shape is not PowerPointTextBox).Select(static shape => shape.FillColor!.Value));
+        Assert.Equal("a link", Assert.Single(xml.Descendants(XName.Get("r", Drawing)), static run => run.Value.Contains("link", StringComparison.Ordinal)).Value);
+        // A line under some words is their underline, wherever the page splits the text. Only the thick line stays a line.
+        Assert.Equal("marked words", Assert.Single(xml.Descendants(XName.Get("r", Drawing)), static run => run.Value.StartsWith("marked", StringComparison.Ordinal)).Value);
+        Assert.Equal(new[] { OfficeColor.FromRgb(255, 0, 0) }, slide.Shapes.Where(static shape => shape is not PowerPointTextBox).Select(static shape => shape.FillColor!.Value));
 
         (bool Underline, string Fill) Read(string text) {
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            XNamespace a = Drawing;
             XElement run = Assert.Single(xml.Descendants(a + "r"), run => run.Element(a + "t")!.Value.Trim() == text).Element(a + "rPr")!;
             Assert.NotNull(run.Element(a + "hlinkClick"));
             return ((string?)run.Attribute("u") == "sng", run.Element(a + "uFill")?.ToString() ?? string.Empty);
         }
+    }
+
+    [Fact]
+    public void AnOdpLinkHasTheUnderlineOfThePageAndKeepsItInPowerPoint() {
+        OdpDocument odp = PdfDocument.Load(BuildLinks()).ConvertToOdpWithEvidence(null, default).Value;
+        XElement content = XElement.Parse(PackageEntries.ReadText(odp.ToBytes(), "content.xml"));
+        XElement[] links = content.Descendants().Where(static element => element.Name.LocalName == "a").ToArray();
+        // PowerPoint loses the link of text in a span inside it.
+        Assert.All(links, static link => Assert.DoesNotContain(link.Descendants(), static child => child.Name.LocalName == "span"));
+        Assert.Equal(("solid", "#FF0000"), Read("Thin words"));
+        Assert.Equal(("solid", "#FF0000"), Read("Thick words"));
+        // PowerPoint shows this line all the same, so it gets the colour of the words.
+        Assert.Equal(("none", "#000000"), Read("Bare words"));
+        Assert.Equal(("solid", null), Read("page words"));
+
+        using PowerPointDocument back = odp.ToPowerPoint();
+        XElement slide = XElement.Parse(PackageEntries.ReadText(back.ToBytes(), "ppt/slides/slide1.xml"));
+        Assert.Contains("FF0000", ReadFill("Thin words"), StringComparison.Ordinal);
+        Assert.Contains("noFill", ReadFill("Bare words"), StringComparison.Ordinal);
+
+        (string? Style, string? Color) Read(string text) {
+            XElement link = Assert.Single(links, link => Words(link) == text);
+            string name = link.Attributes().Single(static attribute => attribute.Name.LocalName == "style-name").Value;
+            XElement properties = content.Descendants().Single(element => element.Name.LocalName == "style" &&
+                element.Attributes().Any(attribute => attribute.Name.LocalName == "name" && attribute.Value == name))
+                .Elements().Single(static element => element.Name.LocalName == "text-properties");
+            return (Value("text-underline-style"), Value("text-underline-color")?.ToUpperInvariant());
+            string? Value(string attribute) => properties.Attributes().SingleOrDefault(item => item.Name.LocalName == attribute)?.Value;
+        }
+
+        // ODF may write a space as an element.
+        static string Words(XElement link) => string.Concat(link.DescendantNodes().Select(static node => node is XText text ? text.Value : " ")).Trim();
+
+        string ReadFill(string text) => Assert.Single(slide.Descendants(XName.Get("r", Drawing)), run => run.Value.Trim() == text)
+            .Descendants(XName.Get("uFill", Drawing)).Single().ToString();
     }
 
     [Theory]

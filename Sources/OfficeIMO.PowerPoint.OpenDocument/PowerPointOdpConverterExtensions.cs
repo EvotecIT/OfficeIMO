@@ -883,8 +883,9 @@ public static partial class PowerPointOdpConverterExtensions {
         run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
-        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.HidesUnderline ? null : source.UnderlineStyle);
-        if (PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(source) is { } underline)
+        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.ShownUnderlineStyle);
+        // PowerPoint underlines a link in ODP even where the file says none, and this keeps that line from being black.
+        if ((PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(source) ?? (source.HidesUnderline && source.Color is { IsThemeRole: false } text ? text : null)) is { } underline)
             target.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-color", OdfColor.Format(underline));
         target.NativeLineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
         target.NativeLineThroughType = source.StrikethroughStyle == OfficeTextDecorationStyle.Double

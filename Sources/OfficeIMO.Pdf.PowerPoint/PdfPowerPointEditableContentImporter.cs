@@ -49,7 +49,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var editablePages = new List<PdfPowerPointEditablePageEntry>(logical.Pages.Count);
         var tableEntries = new List<PdfPowerPointTableImportEntry>();
         var warnings = new List<PdfCore.PdfConversionWarning>();
-        var links = new SlideLinks();
+        var links = new SlideLinks { ForOpenDocument = options.ForOpenDocument };
 
         for (int pageIndex = 0; pageIndex < logical.Pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -387,7 +387,8 @@ public static partial class PdfPowerPointConverterExtensions {
         CancellationToken cancellationToken,
         IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
-        IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = runs ?? block.Runs;
+        IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = links.GetRuns(block);
+        if (runs != null) sourceRuns = sourceRuns.Where(run => !string.IsNullOrWhiteSpace(run.Text) && runs.Any(kept => ReferenceEquals(kept.SourceSpan, run.SourceSpan))).ToArray();
         if (sourceRuns.Count == 0) {
             paragraph.Text = block.Text;
             PptCore.PowerPointTextRun targetRun = paragraph.Runs[0];

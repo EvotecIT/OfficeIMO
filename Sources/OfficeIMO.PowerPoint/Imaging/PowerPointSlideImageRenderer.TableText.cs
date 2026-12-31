@@ -241,13 +241,13 @@ internal static partial class PowerPointSlideImageRenderer {
             color,
             inherited.Bold == true,
             inherited.Italic == true,
-            run?.Underline == true && !run.HidesUnderline,
+            markerRun ? run?.Underline == true : run != null && run.ShownUnderlineStyle != OfficeTextDecorationStyle.None,
             ResolveThemeFontReference(
                 (markerRun ? paragraph?.BulletFontFamily : null) ?? run?.FontFamily ?? cell.FontFamily,
                 run, paragraph, cell) ?? inherited.FontName ?? "Calibri",
             run?.Strikethrough == true,
             backgroundColor,
-            run?.HidesUnderline == true ? OfficeTextDecorationStyle.None : MapUnderlineStyle(run?.UnderlineStyle),
+            MapUnderlineStyle(markerRun ? run?.UnderlineStyle : run?.ShownUnderlineStyle),
             MapStrikeStyle(run?.StrikethroughStyle),
             MapBaseline(ResolvePowerPointBaselinePercent(run, paragraph))) {
             LinkUri = hyperlink is { IsAbsoluteUri: true } ? hyperlink.AbsoluteUri : null,

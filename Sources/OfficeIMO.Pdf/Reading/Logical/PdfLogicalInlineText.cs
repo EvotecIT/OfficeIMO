@@ -85,6 +85,44 @@ internal static class PdfLogicalInlineText {
         return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
 
+    /// <summary>Whether a link lies over a part of text that doesn't run from left to right.</summary>
+    private static bool OverlapsTurnedText(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) => line.Spans.Any(span => {
+        if (Math.Abs(span.RotationDegrees) <= 0.5D) return false;
+        double turn = span.RotationDegrees * Math.PI / 180D, middle = span.FontSize * GlyphCenter;
+        double x1 = span.X - middle * Math.Sin(turn), y1 = span.Y + middle * Math.Cos(turn);
+        double x2 = x1 + span.Advance * Math.Cos(turn), y2 = y1 + span.Advance * Math.Sin(turn);
+        return Math.Max(x1, x2) >= link.X1 && Math.Min(x1, x2) <= link.X2 && Math.Max(y1, y2) >= link.Y1 && Math.Min(y1, y2) <= link.Y2;
+    });
+
+    /// <summary>
+    /// Finds the span of each character of the line and where the character begins and ends on the page. A space, and text
+    /// that is turned or can't be found, has no span.
+    /// </summary>
+    internal static (PdfTextSpan? Span, double Left, double Right)[] MeasureCharacters(PdfLogicalTextBlock line) {
+        string text = line.Text;
+        var characters = new (PdfTextSpan? Span, double Left, double Right)[text.Length];
+        int cursor = 0;
+        foreach (PdfTextSpan span in line.Spans) {
+            if (string.IsNullOrEmpty(span.Text)) continue;
+            if (!PdfLogicalTextBlock.TryFindNormalizedSpan(text, span.Text, cursor, out int start, out int end)) continue;
+            cursor = end;
+            if (Math.Abs(span.RotationDegrees) > 0.5D) continue;
+            string spanText = span.Text;
+            bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) && boundaries.Length == spanText.Length + 1;
+            int source = 0;
+            for (int index = start; index < end; index++) {
+                if (char.IsWhiteSpace(text[index])) continue;
+                // Non-space characters of the line and the span correspond one to one (TryFindNormalizedSpan).
+                while (source < spanText.Length && char.IsWhiteSpace(spanText[source])) source++;
+                double share = span.Advance / Math.Max(1, end - start);
+                (double left, double right) = measured && source < spanText.Length ? (boundaries[source], boundaries[source + 1]) : (share * (index - start), share * (index - start + 1));
+                characters[index] = (span, span.X + left, span.X + right);
+                source++;
+            }
+        }
+        return characters;
+    }
+
     /// <summary>
     /// Joins the texts of consecutive lines: with a space, or without one where a word goes on in the next line.
     /// <paramref name="texts"/> holds the text of each line, empty where the line has none of its own.
@@ -169,13 +207,14 @@ internal static class PdfLogicalInlineText {
         IReadOnlyList<PdfLogicalLinkAnnotation> links,
         bool exactLinkBoundaries = false, int firstLineStart = 0,
         Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null,
-        Func<PdfLogicalTextRun, PdfLogicalTextRun, bool>? keepsApart = null) {
+        Func<PdfLogicalTextRun, PdfLogicalTextRun, bool>? keepsApart = null,
+        Func<PdfLogicalTextBlock, IReadOnlyList<PdfLogicalTextRun>>? getRuns = null) {
         var segments = new List<PdfLogicalInlineSegment>();
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             PdfLogicalTextBlock line = lines[lineIndex];
             if (line.Text.Length == 0) continue;
             IReadOnlyList<PdfLogicalTextRun> runs = line.Runs.Count > 0
-                ? line.Runs
+                ? getRuns?.Invoke(line) ?? line.Runs
                 : new[] { new PdfLogicalTextRun(line.Text, sourceSpan: null) };
             int firstCharacter = lineIndex == 0 ? firstLineStart : 0;
             int emittedEnd = onQuadMapped is null ? 0 : Math.Min(line.Text.Length, runs.Sum(static run => run.Text.Length));
@@ -228,7 +267,7 @@ internal static class PdfLogicalInlineText {
         foreach (PdfLogicalLinkAnnotation link in links) {
             if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
                 if (quads.Count > 0) candidates.Add(link);
-            } else if (exactLinkBoundaries || Overlaps(link, line)) {
+            } else if (exactLinkBoundaries || Overlaps(link, line) || OverlapsTurnedText(link, line)) {
                 candidates.Add(link);
             }
         }
@@ -246,9 +285,11 @@ internal static class PdfLogicalInlineText {
             cursor = end;
             int count = end - start;
             if (count <= 0) continue;
-            if (Math.Abs(span.RotationDegrees) > 0.5D) {
+            double turn = span.RotationDegrees * Math.PI / 180D;
+            bool turned = Math.Abs(span.RotationDegrees) > 0.5D;
+            if (turned) {
                 unmeasured = true;
-                continue;
+                if (exactLinkBoundaries) continue;
             }
             string spanText = span.Text;
             bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
@@ -264,7 +305,7 @@ internal static class PdfLogicalInlineText {
             }
 
             // Approximate the vertical center of horizontal glyphs from their baseline and font size.
-            double centerY = span.Y + span.FontSize * GlyphCenter;
+            double middle = span.FontSize * GlyphCenter;
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;
@@ -278,7 +319,8 @@ internal static class PdfLogicalInlineText {
                     : measured && source + width <= spanText.Length
                         ? (boundaries[source] + boundaries[source + width]) / 2D
                         : exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count;
-                double center = span.X + offsetFromOrigin;
+                double center = turned ? span.X + offsetFromOrigin * Math.Cos(turn) - middle * Math.Sin(turn) : span.X + offsetFromOrigin;
+                double centerY = turned ? span.Y + offsetFromOrigin * Math.Sin(turn) + middle * Math.Cos(turn) : span.Y + middle;
                 source += width;
                 foreach (PdfLogicalLinkAnnotation link in candidates) {
                     if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
@@ -288,7 +330,7 @@ internal static class PdfLogicalInlineText {
                         ownerQuads ??= new PdfSelectionQuad?[text.Length];
                         for (int offset = 0; offset < width; offset++) ownerQuads[index + offset] = quad;
                     } else if (!(center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding) ||
-                        exactLinkBoundaries && !(centerY >= link.Y1 && centerY <= link.Y2)) {
+                        (exactLinkBoundaries || turned) && !(centerY >= link.Y1 && centerY <= link.Y2)) {
                         continue;
                     }
                     for (int offset = 0; offset < width; offset++) owners[index + offset] = link;
