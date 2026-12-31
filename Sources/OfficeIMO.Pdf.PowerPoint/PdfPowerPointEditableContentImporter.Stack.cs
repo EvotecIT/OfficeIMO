@@ -1,0 +1,326 @@
+using OfficeIMO.Drawing;
+using PdfCore = OfficeIMO.Pdf;
+using PptCore = OfficeIMO.PowerPoint;
+
+namespace OfficeIMO.Pdf.PowerPoint;
+
+public static partial class PdfPowerPointConverterExtensions {
+    private const double WideGapInEms = 1.5D, FractionGapInEms = 0.45D, CellGapInEms = 0.7D;
+
+    /// <summary>A text box to write: a group of lines, or one line of its own.</summary>
+    private sealed record EditableText(PdfCore.PdfLogicalTextBlock Block, TextGroup? Group, IReadOnlyList<PdfCore.PdfLogicalTextRun>? PartialRuns, EditableBounds Bounds, double Order);
+
+    private sealed class EditableStack {
+        internal int Shapes { get; set; }
+        internal int Images { get; set; }
+        internal int KeptElements { get; set; }
+        internal int OmittedShapes { get; set; }
+        internal int OmittedImages { get; set; }
+        internal bool LimitReached { get; set; }
+    }
+
+    /// <summary>
+    /// Writes shapes, pictures and text the way the page stacks them. Shapes and pictures follow the order of the page.
+    /// Text follows the reading order and goes on top, except for text that a later shape or picture covers: it goes
+    /// right below the first of these.
+    /// </summary>
+    private static EditableStack WriteStack(
+        PptCore.PowerPointDocument presentation,
+        PptCore.PowerPointSlide slide,
+        PdfCore.PdfLogicalPage page,
+        IReadOnlyList<EditableGraphic> graphics,
+        IReadOnlyList<EditableText> texts,
+        int graphicsLimit,
+        EditablePagePlacement placement,
+        SlideLinks links,
+        ICollection<PdfCore.PdfConversionWarning> warnings,
+        CancellationToken cancellationToken) {
+        var stack = new EditableStack();
+        (double pageWidth, double pageHeight) = page.GetVisualPageSize();
+        var below = new Dictionary<int, List<EditableText>>();
+        var above = new List<EditableText>();
+        foreach (EditableText text in texts) {
+            int cover = FindCover(text, graphics);
+            if (cover < 0) above.Add(text);
+            else if (below.TryGetValue(cover, out List<EditableText>? waiting)) waiting.Add(text);
+            else below.Add(cover, new List<EditableText> { text });
+        }
+
+        int keptPictures = 0;
+        bool empty = true;
+        for (int index = 0; index < graphics.Count; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (below.TryGetValue(index, out List<EditableText>? covered)) {
+                WriteTexts(covered);
+                empty = false;
+            }
+            EditableGraphic graphic = graphics[index];
+            if (graphic.Shape is { } shape) {
+                if (empty && FillsSlide(shape, presentation, placement)) {
+                    slide.BackgroundColor = shape.Shape.FillColor;
+                    stack.Shapes++;
+                    continue;
+                }
+                if (stack.Shapes + stack.Images >= graphicsLimit) OmitShapes(1, limit: true);
+                else if (TryAddEditableShape(slide, shape, placement)) stack.Shapes++;
+                else OmitShapes(1, limit: false);
+                empty = false;
+            } else if (graphic.Image is { } image) {
+                if (!image.Assessment.CanImport) {
+                    // Nothing on the page shows how this image looks, so it stays out. One that the page doesn't show is no loss.
+                    AddEditableImagePlacementWarning(warnings, image.Image, image.Assessment);
+                    if (!image.Assessment.IsSuppressed) stack.OmittedImages++;
+                } else if (stack.Shapes + stack.Images >= graphicsLimit) {
+                    stack.OmittedImages++;
+                    stack.LimitReached = true;
+                } else if (TryAddEditableImage(slide, page, image, placement)) {
+                    AddEditableImagePlacementWarning(warnings, image.Image, image.Assessment);
+                    stack.Images++;
+                } else if (image.Fallback is { } fallback) {
+                    WriteKept(fallback);
+                } else {
+                    AddEditableImagePlacementWarning(warnings, image.Image, new PdfCore.PdfImagePlacementImportAssessment(
+                        PdfCore.PdfImagePlacementImportDisposition.OmitClippedPixels, image.Assessment.Opacity, image.Assessment.BlendMode));
+                    stack.OmittedImages++;
+                }
+                empty = false;
+            } else if (graphic.Kept is { } kept) {
+                WriteKept(kept);
+                empty = false;
+            }
+        }
+        WriteTexts(above);
+        if (keptPictures > 0) {
+            string pageNumber = page.PageNumber.ToString(CultureInfo.InvariantCulture);
+            warnings.Add(new PdfCore.PdfConversionWarning(
+                "OfficeIMO.Pdf.PowerPoint",
+                "pdf-vector-figure-rasterized",
+                "PDF page " + pageNumber,
+                "Drawn content without an editable PowerPoint form was kept as pictures of what the page shows.",
+                OfficeDiagnosticSeverity.Information,
+                OfficeConversionLossKind.Approximation,
+                details: new Dictionary<string, string> {
+                    ["pageNumber"] = pageNumber,
+                    ["construct"] = "Drawn content",
+                    ["Count"] = keptPictures.ToString(CultureInfo.InvariantCulture),
+                    ["Disposition"] = "Simplified"
+                }));
+        }
+        return stack;
+
+        void WriteTexts(List<EditableText> list) {
+            foreach (EditableText text in list) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (text.Group != null) WriteTextGroup(slide, page, text.Group, placement, links, cancellationToken);
+                else WriteTextLine(slide, page, text, placement, links, cancellationToken);
+            }
+        }
+
+        void WriteKept(KeptRegion region) {
+            if (stack.Shapes + stack.Images >= graphicsLimit) {
+                stack.LimitReached = true;
+                Omit();
+                return;
+            }
+            bool? written = WriteKeptRegion(slide, region, placement, pageWidth, pageHeight, cancellationToken);
+            if (written == false) {
+                Omit();
+                return;
+            }
+            stack.KeptElements += region.Elements.Count;
+            if (written == null) return;
+            stack.Images++;
+            keptPictures++;
+
+            void Omit() {
+                if (region.HoldsImage) stack.OmittedImages++;
+                else OmitShapes(region.Elements.Count, limit: false);
+            }
+        }
+
+        void OmitShapes(int count, bool limit) {
+            stack.OmittedShapes += count;
+            stack.LimitReached |= limit;
+        }
+    }
+
+    private static int FindCover(EditableText text, IReadOnlyList<EditableGraphic> graphics) {
+        for (int index = 0; index < graphics.Count; index++) {
+            EditableGraphic graphic = graphics[index];
+            // A rule or a small mark that touches a line does not hide it.
+            if (graphic.Covers && graphic.Order > text.Order && graphic.Bounds.OverlapFractionOf(text.Bounds) > 0.1D) return index;
+        }
+        return -1;
+    }
+
+    // The paper or the background color of the source slide, which belongs to the slide and not to a shape on it.
+    private static bool FillsSlide(OfficeDrawingShape shape, PptCore.PowerPointDocument presentation, EditablePagePlacement placement) {
+        if (shape.Shape.Kind != OfficeShapeKind.Rectangle || shape.Shape.StrokeColor.HasValue || shape.Shape.FillColor is not { A: byte.MaxValue } || shape.Shape.FillOpacity < 1D) return false;
+        EditableBounds bounds = placement.Map(shape.X, shape.Y, shape.Shape.Width, shape.Shape.Height);
+        return bounds.Left <= ClipTolerance && bounds.Top <= ClipTolerance &&
+            bounds.Left + bounds.Width >= presentation.SlideSize.Width.ToPoints() - ClipTolerance &&
+            bounds.Top + bounds.Height >= presentation.SlideSize.Height.ToPoints() - ClipTolerance;
+    }
+
+    private static bool TryAddEditableShape(PptCore.PowerPointSlide slide, OfficeDrawingShape drawingShape, EditablePagePlacement placement) {
+        OfficeShape source = drawingShape.Shape;
+        OfficeLength left = OfficeLength.Points(placement.MapX(drawingShape.X)), top = OfficeLength.Points(placement.MapY(drawingShape.Y));
+        OfficeLength width = OfficeLength.Points(Math.Max(0.01D, source.Width * placement.Scale)), height = OfficeLength.Points(Math.Max(0.01D, source.Height * placement.Scale));
+        PptCore.PowerPointAutoShape target;
+        switch (source.Kind) {
+            case OfficeShapeKind.Rectangle:
+                target = slide.AddShape(OfficePresetShapeType.Rectangle, left, top, width, height);
+                break;
+            case OfficeShapeKind.RoundedRectangle:
+                target = slide.AddShape(OfficePresetShapeType.RoundRectangle, left, top, width, height);
+                break;
+            case OfficeShapeKind.Ellipse:
+                target = slide.AddShape(OfficePresetShapeType.Ellipse, left, top, width, height);
+                break;
+            case OfficeShapeKind.Line:
+                OfficePoint start = source.Points[0], end = source.Points[source.Points.Count - 1];
+                target = slide.AddLine(
+                    OfficeLength.Points(placement.MapX(drawingShape.X + start.X)),
+                    OfficeLength.Points(placement.MapY(drawingShape.Y + start.Y)),
+                    OfficeLength.Points(placement.MapX(drawingShape.X + end.X)),
+                    OfficeLength.Points(placement.MapY(drawingShape.Y + end.Y)));
+                break;
+            default:
+                try {
+                    source.StrokeWidth *= placement.Scale;
+                    slide.AddCustomGeometry(source, left, top, width, height);
+                    return true;
+                } catch (Exception exception) when (exception is ArgumentException or NotSupportedException or OverflowException) {
+                    return false;
+                }
+        }
+        ApplyEditableShapeStyle(target, source, placement.Scale);
+        return true;
+    }
+
+    private static void CollectImagePlacements(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalImage image, GraphicsCollector collector, ICollection<PdfCore.PdfConversionWarning> warnings) {
+        if (image.Placements.Count == 0) {
+            AddEditableImagePlacementWarning(warnings, image, PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement: null));
+            return;
+        }
+        bool payloadSupported = image.SourceImage.IsImageFile && !image.SourceImage.IsImageMask && ResolveImageFormat(image.SourceImage) != OfficeImageFormat.Unknown;
+        foreach (PdfCore.PdfImagePlacement placement in image.Placements) {
+            PdfCore.PdfImagePlacementImportAssessment assessment =
+                PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement, PdfCore.PdfImageRotationSupport.AnyAngle);
+            if (assessment.IsSuppressed) AddEditableImagePlacementWarning(warnings, image, assessment);
+            // A mask or a file that a slide cannot hold still shows on the page.
+            else if (!payloadSupported && assessment.CanImport) assessment = new PdfCore.PdfImagePlacementImportAssessment(
+                PdfCore.PdfImagePlacementImportDisposition.OmitUnsupportedPaintEffect, assessment.Opacity, assessment.BlendMode);
+            collector.AddImage(new PlacedImage(image, placement, assessment));
+        }
+    }
+
+    private static bool TryAddEditableImage(PptCore.PowerPointSlide slide, PdfCore.PdfLogicalPage page, PlacedImage image, EditablePagePlacement placement) {
+        PdfCore.PdfImagePlacementImportAssessment assessment = image.Assessment;
+        if (!PdfCore.PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image.Image, assessment, out byte[] bytes, out _, out _, copy: false)) return false;
+        (double x, double y, double width, double height) = assessment.GetVisibleBounds(image.Placement);
+        PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(x, y, x + width, y + height);
+        PdfCore.PdfImagePlacementFrame frame = PdfCore.PdfImagePlacementImportPolicy.GetFrame(page, image.Placement, assessment);
+        EditableBounds bounds = placement.Map(
+            (visual.Left + visual.Right - frame.Width) / 2D, (visual.Top + visual.Bottom - frame.Height) / 2D, frame.Width, frame.Height);
+        PptCore.PowerPointImage picture = AddPicture(slide, bytes, bounds);
+        if (frame.Rotation > 0.01D) picture.Rotation = frame.Rotation;
+        picture.HorizontalFlip = frame.FlipHorizontal;
+        picture.VerticalFlip = frame.FlipVertical;
+        if (assessment.HasNonDefaultOpacity) picture.FillOpacity = (100D - assessment.MappedTransparencyPercent) / 100D;
+        return true;
+    }
+
+    private static IReadOnlyList<EditableText> PlanEditableTextBlocks(
+        PdfCore.PdfLogicalPage page,
+        EditablePagePlacement placement,
+        TableLines tables,
+        IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts,
+        CancellationToken cancellationToken,
+        out int omitted) {
+        omitted = 0;
+        var texts = new List<EditableText>();
+        var rows = new HashSet<PdfCore.PdfLogicalTextBlock>(tables.Loose);
+        Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, rows, cancellationToken);
+        var planned = new HashSet<TextGroup>();
+        // The footer, the date and the number of a slide belong to what it shows, although a tagged PDF sets them apart.
+        foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks.Concat(artifacts)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (tables.Holds(block)) continue;
+            IReadOnlyList<PdfCore.PdfLogicalTextRun>? partialRuns = null;
+            if (!CanReconstructEditableTextBlock(block, page)) {
+                // Keep the runs that can be projected (for example the letters next to a colour emoji glyph)
+                // instead of dropping the whole line; the omission is still reported.
+                omitted++;
+                partialRuns = block.Runs
+                    .Where(run => run.SourceSpan != null && run.SourceSpan.CanProjectReadableText(page) && !string.IsNullOrWhiteSpace(run.Text))
+                    .ToArray();
+                if (partialRuns.Count == 0) continue;
+            }
+            groups.TryGetValue(block, out TextGroup? group);
+            if (group != null && !planned.Add(group)) continue;
+            // Labels that only share a line, such as two headings side by side, get a box each.
+            if (group == null && partialRuns == null && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
+                foreach (PdfCore.PdfLogicalTextBlock piece in pieces) {
+                    texts.Add(new EditableText(piece, null, null, MapTextLine(page, piece, placement), piece.Spans.Max(static span => span.PaintOrder)));
+                }
+                continue;
+            }
+            PdfCore.PdfLogicalTextBlock[] lines = group?.Lines.ToArray() ?? new[] { block };
+            EditableBounds bounds = MapTextLine(page, lines[0], placement);
+            for (int index = 1; index < lines.Length; index++) bounds = bounds.Union(MapTextLine(page, lines[index], placement));
+            double order = lines.SelectMany(static line => line.Spans).Select(static span => span.PaintOrder).DefaultIfEmpty(double.MaxValue).Max();
+            texts.Add(new EditableText(block, group, partialRuns, bounds, order));
+        }
+        return texts;
+    }
+
+    private static EditableBounds MapTextLine(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock block, EditablePagePlacement placement) {
+        double fontSize = Math.Max(1D, block.FontSize);
+        PdfCore.PdfVisualBounds visual = block.VisualBounds is PdfCore.PdfLogicalVisualBounds direct
+            ? new PdfCore.PdfVisualBounds(direct.Left, direct.Top, direct.Right, direct.Bottom)
+            : page.TransformBoundsToVisual(
+                block.XStart,
+                block.BaselineY - fontSize * 0.3D,
+                Math.Max(block.XStart + 1D, block.XEnd),
+                block.BaselineY + fontSize * 0.9D);
+        return placement.Map(visual.Left, visual.Top, Math.Max(visual.Width, fontSize), Math.Max(visual.Height, fontSize * 1.2D));
+    }
+
+    private static void WriteTextLine(
+        PptCore.PowerPointSlide slide,
+        PdfCore.PdfLogicalPage page,
+        EditableText text,
+        EditablePagePlacement placement,
+        SlideLinks links,
+        CancellationToken cancellationToken) {
+        PdfCore.PdfLogicalTextBlock block = text.Block;
+        EditableBounds bounds = text.Bounds;
+        double sourceRotation = block.Spans.Count > 0 ? block.Spans[0].RotationDegrees : 0D;
+        // PDF text angles are counterclockwise in y-up space; page and PowerPoint rotation are clockwise.
+        double visualRotation = NormalizeRotation(page.RotationDegrees - sourceRotation);
+        if (Math.Abs(visualRotation - 90D) < 0.01D || Math.Abs(visualRotation - 270D) < 0.01D) {
+            bounds = bounds.SwapDimensionsAroundCenter();
+        }
+        // A source line remains one line when substitution changes its measured width.
+        double widenedWidth = bounds.Width * 1.08D + Math.Max(1D, block.FontSize) * placement.Scale;
+        // A shape turns around its centre, so the added width moves turned text unless the box starts elsewhere.
+        double turn = visualRotation * Math.PI / 180D, added = (widenedWidth - bounds.Width) / 2D;
+        PptCore.PowerPointTextBox textBox = slide.AddTextBox(string.Empty,
+            OfficeLength.Points(bounds.Left + added * (Math.Cos(turn) - 1D)), OfficeLength.Points(bounds.Top + added * Math.Sin(turn)),
+            OfficeLength.Points(widenedWidth), OfficeLength.Points(bounds.Height));
+        textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
+        textBox.DisableTextWrapping();
+        textBox.FillColor = OfficeColor.White;
+        textBox.FillOpacity = 0D;
+        textBox.StrokeColor = OfficeColor.White;
+        textBox.StrokeOpacity = 0D;
+        double typographyScale = GetEditableTypographyScale(page, placement.Scale);
+        if (text.PartialRuns == null && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links) is { Count: > 0 } segments) {
+            WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links, new[] { block });
+        } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.PartialRuns);
+        if (Math.Abs(visualRotation) > 0.01D) {
+            textBox.Rotation = visualRotation;
+        }
+    }
+}
