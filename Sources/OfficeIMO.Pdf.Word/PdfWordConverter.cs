@@ -715,12 +715,22 @@ namespace OfficeIMO.Pdf.Word {
             if (TryAddLeaderParagraph(document, lines, options, typographyScale, out WordParagraph leader)) return leader;
             WordParagraph paragraph = document.AddParagraph();
             for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-                if (lineIndex > 0) {
+                if (lineIndex > 0 && lines[lineIndex - 1].NextLine == PdfCore.PdfLineJoin.Space) {
                     paragraph.AddText(" ");
                 }
 
                 PdfCore.PdfLogicalTextBlock line = lines[lineIndex];
-                AppendStyledRuns(paragraph, line.Runs, line.Text, line.FontSize, typographyScale);
+                IReadOnlyList<PdfCore.PdfLogicalTextRun> runs = line.Runs;
+                string text = line.Text;
+                if (lineIndex + 1 < lines.Count && line.NextLine == PdfCore.PdfLineJoin.Word) {
+                    text = text.Substring(0, text.Length - 1);
+                    if (runs.Count > 0) {
+                        var divided = new List<PdfCore.PdfLogicalTextRun>(runs);
+                        PdfCore.PdfLogicalInlineText.JoinRuns(divided, line.NextLine);
+                        runs = divided;
+                    }
+                }
+                AppendStyledRuns(paragraph, runs, text, line.FontSize, typographyScale);
             }
 
             ApplySourceParagraphSpacing(paragraph, options);

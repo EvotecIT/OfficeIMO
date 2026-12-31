@@ -65,11 +65,72 @@ internal static class PdfLogicalInlineText {
         return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
 
+    /// <summary>
+    /// Joins the texts of consecutive lines: with a space, or without one where a word goes on in the next line.
+    /// <paramref name="texts"/> holds the text of each line, empty where the line has none of its own.
+    /// </summary>
+    internal static string JoinLines(IReadOnlyList<PdfLogicalTextBlock> lines, IReadOnlyList<string> texts) {
+        if (texts.Count == 1) return texts[0];
+        var builder = new StringBuilder();
+        for (int index = 0; index < texts.Count; index++) {
+            if (texts[index].Length == 0) continue;
+            if (builder.Length > 0) {
+                PdfLineJoin join = texts[index - 1].Length == 0 ? PdfLineJoin.Space : lines[index - 1].NextLine;
+                if (join == PdfLineJoin.Word) builder.Length--;
+                else if (join == PdfLineJoin.Space) builder.Append(' ');
+            }
+            builder.Append(texts[index]);
+        }
+        return builder.ToString();
+    }
+
+    /// <summary>Prepares the runs of the lines read so far for the runs of the next line, like <see cref="JoinLines"/>.</summary>
+    internal static void JoinRuns(List<PdfLogicalTextRun> runs, PdfLineJoin join) {
+        if (join == PdfLineJoin.Space) {
+            runs.Add(new PdfLogicalTextRun(" ", sourceSpan: null));
+        } else if (join == PdfLineJoin.Word) {
+            PdfLogicalTextRun last = runs[runs.Count - 1];
+            runs.RemoveAt(runs.Count - 1);
+            if (last.Text.Length > 1) runs.Add(new PdfLogicalTextRun(last.Text.Substring(0, last.Text.Length - 1), last.SourceSpan));
+        }
+    }
+
+    /// <summary>The text drawn under each of the page's links, or null where there is none.</summary>
+    internal static string?[] GetLinkTexts(PdfLogicalPage page, CancellationToken cancellationToken) {
+        var texts = new string?[page.Links.Count];
+        if (texts.Length == 0) return texts;
+        var indexes = new Dictionary<PdfLogicalLinkAnnotation, int>(texts.Length);
+        for (int index = 0; index < texts.Length; index++) indexes[page.Links[index]] = index;
+        var over = new List<PdfLogicalLinkAnnotation>();
+        foreach (PdfLogicalTextBlock line in page.TextBlocks) {
+            cancellationToken.ThrowIfCancellationRequested();
+            over.Clear();
+            foreach (PdfLogicalLinkAnnotation link in page.Links) {
+                if (Overlaps(link, line)) over.Add(link);
+            }
+            if (over.Count == 0) continue;
+            PdfLogicalLinkAnnotation? previous = null;
+            foreach (PdfLogicalInlineSegment segment in Segment(new[] { line }, over, exactLinkBoundaries: true)) {
+                if (segment.Link is { } link) {
+                    int index = indexes[link];
+                    // Styles split the text within a line; another line, or other text in between, starts a new word.
+                    texts[index] += texts[index] is null || ReferenceEquals(previous, link) ? segment.Text : " " + segment.Text;
+                }
+                previous = segment.Link;
+            }
+        }
+        for (int index = 0; index < texts.Length; index++) {
+            string text = (texts[index] ?? string.Empty).Trim();
+            texts[index] = text.Length == 0 ? null : text;
+        }
+        return texts;
+    }
+
     private static double GetHorizontalOverlap(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) =>
         Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart);
 
     /// <summary>
-    /// Returns the segments of <paramref name="lines"/> joined by single spaces. Adjacent segments with the same
+    /// Returns the segments of <paramref name="lines"/> joined like <see cref="JoinLines"/>. Adjacent segments with the same
     /// link and the same visible style are merged.
     /// </summary>
     internal static List<PdfLogicalInlineSegment> Segment(
@@ -90,8 +151,14 @@ internal static class PdfLogicalInlineText {
                 firstCharacter, emittedEnd, onQuadMapped, out PdfSelectionQuad?[]? ownerQuads);
             if (segments.Count > 0) {
                 // A link that wraps onto the next line keeps the joining space.
-                PdfLogicalLinkAnnotation? previous = segments[segments.Count - 1].Link;
-                Add(segments, new PdfLogicalInlineSegment(" ", null, previous != null && ReferenceEquals(previous, FirstOwner(owners)) ? previous : null));
+                PdfLogicalInlineSegment last = segments[segments.Count - 1];
+                PdfLineJoin join = lines[lineIndex - 1].NextLine;
+                if (join == PdfLineJoin.Word) {
+                    segments.RemoveAt(segments.Count - 1);
+                    if (last.Text.Length > 1) segments.Add(new PdfLogicalInlineSegment(last.Text.Substring(0, last.Text.Length - 1), last.Run, last.Link, last.Quad));
+                } else if (join == PdfLineJoin.Space) {
+                    Add(segments, new PdfLogicalInlineSegment(" ", null, last.Link != null && ReferenceEquals(last.Link, FirstOwner(owners)) ? last.Link : null));
+                }
             }
 
             int position = 0;

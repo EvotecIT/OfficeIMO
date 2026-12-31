@@ -18,7 +18,7 @@ public sealed class PdfColumnFlowProseTableTests {
         Assert.Empty(first.Tables);
         string markdown = Regex.Replace(first.ExtractMarkdown(), @"\s+", " ");
         // Abstract (left column) and introduction (right column) sentences read through instead of alternating per line.
-        Assert.Contains("state-of-the-art re- sults on a wide variety of English-language NLP tasks.", markdown, StringComparison.Ordinal);
+        Assert.Contains("state-of-the-art results on a wide variety of English-language NLP tasks.", markdown, StringComparison.Ordinal);
         Assert.Contains("has been to release dozens of models, each pre-trained on a single non-English language", markdown, StringComparison.Ordinal);
         Assert.Contains("Popular models of this type are mBERT (Devlin, 2018), mBART (Liu et al., 2020a), and XLM-R", markdown, StringComparison.Ordinal);
         // The left column's introduction precedes the right column's continuation.

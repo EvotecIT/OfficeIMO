@@ -59,13 +59,13 @@ public sealed partial class PdfLogicalPage {
             for (int index = 0; index < body.Length; index++) {
                 Consume();
                 if (body[index].Length == 0) continue;
-                if (runs.Count > 0) runs.Add(new PdfLogicalTextRun(" ", sourceSpan: null));
+                if (runs.Count > 0) PdfLogicalInlineText.JoinRuns(runs, body[index - 1].Length == 0 ? PdfLineJoin.Space : lines[index - 1].NextLine);
                 // Marker parsing removes a prefix of the owned text, never a substring
                 // rediscovered in a physical line that can also contain another item.
                 runs.AddRange(group.Lines[index].Body.GetRuns(group.Lines[index].Body.Text.Length - body[index].Length));
             }
             result.Add(new PdfLogicalListItem(pageNumber, pair.Key.Level, marker,
-                string.Join(" ", body.Where(static text => text.Length > 0)), lines, body, 0.98D,
+                PdfLogicalInlineText.JoinLines(lines, body), lines, body, 0.98D,
                 lines.Where(semantics.ContainsKey).SelectMany(line => semantics[line].Evidence).Distinct().Concat(
                 new[] { new PdfInferenceEvidence("semantic-tagged-list-owner",
                     "The nearest tagged LI structure " + pair.Key.ObjectNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) +

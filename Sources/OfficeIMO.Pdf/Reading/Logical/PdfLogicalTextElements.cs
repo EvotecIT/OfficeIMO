@@ -47,6 +47,9 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
     /// <summary>Extracted text for the line-level block.</summary>
     public string Text { get; }
 
+    /// <summary>How the text goes on when the next line belongs to the same paragraph, heading or list item.</summary>
+    internal PdfLineJoin NextLine { get; set; }
+
     /// <summary>Leftmost X coordinate in page user-space units.</summary>
     public double XStart { get; }
 
@@ -300,7 +303,8 @@ public sealed class PdfLogicalHeading {
         : new[] { Line }.Concat(ContinuationLines).ToArray();
 
     internal PdfLogicalHeading WithContinuation(PdfLogicalHeading continuation) {
-        var joined = new PdfLogicalHeading(PageNumber, Level, Text.TrimEnd() + " " + continuation.Text.TrimStart(),
+        var joined = new PdfLogicalHeading(PageNumber, Level,
+            PdfLogicalInlineText.JoinLines(new[] { Lines[Lines.Count - 1], continuation.Line }, new[] { Text.TrimEnd(), continuation.Text.TrimStart() }),
             FontSize, Line, Confidence, Evidence);
         joined.ContinuationLines = ContinuationLines.Concat(continuation.Lines).ToArray();
         return joined;
@@ -421,7 +425,7 @@ public sealed class PdfLogicalListItem {
             string lineText = lineTexts[lineIndex];
             IReadOnlyList<PdfLogicalTextRun> lineRuns = SliceRuns(lines[lineIndex], lineText);
             if (lineText.Length == 0) continue;
-            if (result.Count > 0) result.Add(new PdfLogicalTextRun(" ", sourceSpan: null));
+            if (result.Count > 0) PdfLogicalInlineText.JoinRuns(result, lineTexts[lineIndex - 1].Length == 0 ? PdfLineJoin.Space : lines[lineIndex - 1].NextLine);
             if (lineRuns.Count == 0) {
                 result.Add(new PdfLogicalTextRun(lineText, sourceSpan: null));
             } else {
@@ -525,7 +529,7 @@ public sealed class PdfLogicalParagraph {
         if (lines.Count == 0) throw new ArgumentException("At least one logical line is required.", nameof(lines));
         return new PdfLogicalParagraph(
             pageNumber,
-            string.Join(" ", lines.Select(static line => line.Text)),
+            PdfLogicalInlineText.JoinLines(lines, lines.Select(static line => line.Text).ToArray()),
             lines.ToArray(),
             lines.Min(static line => line.XStart),
             lines.Max(static line => line.XEnd),

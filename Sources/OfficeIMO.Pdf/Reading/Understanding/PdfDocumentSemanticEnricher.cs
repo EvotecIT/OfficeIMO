@@ -76,6 +76,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             !layout.ForceSingleColumn && layout.ReadingDirection == PdfReadingDirection.Auto
                 ? IndexTaggedParagraphStories(document, taggedGraph, workBudget)
                 : null;
+        PdfLineBreakWords? lineBreakWords = PdfLineBreakWords.Read(elements, workBudget);
         var result = new PdfUnderstandingPageResult[pages.Count];
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             workBudget.Consume();
@@ -133,6 +134,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 TaggedTableDiagnostics = taggedTableDiagnostics[pageIndex] is { } pageDiagnostics
                     ? pageDiagnostics.AsReadOnly()
                     : page.TaggedTableDiagnostics,
+                LineBreakWords = lineBreakWords,
                 TaggedNotes = BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
             };
         }

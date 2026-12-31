@@ -107,6 +107,12 @@ public sealed partial class PdfLogicalPage {
             elements.Add(block);
         }
 
+        if (pageAnalysis.LineBreakWords is { } lineBreakWords) {
+            for (int index = 0; index + 1 < textBlocks.Count; index++) {
+                textBlocks[index].NextLine = lineBreakWords.GetJoin(textBlocks[index].Text, textBlocks[index + 1].Text);
+            }
+        }
+
         foreach (var row in structured.LeaderRows) {
             if (row.Length < 2) {
                 continue;
