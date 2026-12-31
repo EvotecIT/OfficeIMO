@@ -109,10 +109,16 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     }
 
     private void ScaleSizes(State state, double wide, double high) {
+        foreach (string type in new[] { "sp", "sibSp", "secSibSp", "diam" })
+            if (state.Values.TryGetValue(type, out double distance)) state.Values[type] = distance * Math.Min(wide, high);
         foreach (State child in Children(state)) {
             _model.Charge(1);
-            foreach (string type in child.Values.Keys.ToList())
-                child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : type is "sp" or "sibSp" or "secSibSp" or "diam" ? Math.Min(wide, high) : 1D;
+            foreach (string type in child.Values.Keys.ToList()) child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : 1D;
+            // The slope of a pyramid is a share of the shorter side, which can be another one afterwards.
+            double shorter = Math.Min(child.PlacedWidth, child.PlacedHeight), scaled = Math.Min(child.PlacedWidth * wide, child.PlacedHeight * high);
+            if (child.Adjustments != null && scaled > 0D)
+                foreach (string name in child.Adjustments.Keys.ToList()) child.Adjustments[name] = Math.Round(child.Adjustments[name] * wide * shorter / scaled);
+            (child.AsideX, child.AsideY) = (child.AsideX * wide, child.AsideY * high);
             (child.PlacedWidth, child.PlacedHeight) = (child.PlacedWidth * wide, child.PlacedHeight * high);
             ScaleSizes(child, wide, high);
         }

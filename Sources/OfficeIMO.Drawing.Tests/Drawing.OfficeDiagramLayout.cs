@@ -87,6 +87,25 @@ public partial class DrawingTests {
         Assert.All(shapes, shape => Assert.Equal(50000D, shape.Adjustments!.Values.Max()));
     }
 
+    // Twice as high as the room there is, so everything in it is half as high, and the distances with it.
+    [Theory]
+    [InlineData("pyra", "25,0,50,50 50000|0,50,100,50 50000")]
+    [InlineData("hierChild", "0,0,40,50|60,0,40,50")]
+    public void DiagramLayout_KeepsTheShapesTogetherWhenTheirFrameIsMadeSmaller(string algorithm, string expected) {
+        bool pyramid = algorithm == "pyra";
+        string box = "<dgm:alg type=\"tx\"/><dgm:shape type=\"" + (pyramid ? "trapezoid" : "rect") + "\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode>";
+        string inner = "<dgm:layoutNode name=\"inner\"><dgm:alg type=\"" + algorithm + "\"><dgm:param type=\"pyraLvlNode\" val=\"level\"/></dgm:alg><dgm:shape/><dgm:presOf/><dgm:constrLst>"
+            + (pyramid ? string.Empty : "<dgm:constr type=\"w\" for=\"ch\" forName=\"level\" refType=\"w\" fact=\"0.4\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"level\" refType=\"h\"/><dgm:constr type=\"sibSp\" refType=\"w\" fact=\"0.2\"/>")
+            + "</dgm:constrLst><dgm:forEach axis=\"root ch\" ptType=\"all node\">"
+            + (pyramid ? "<dgm:layoutNode name=\"item\"><dgm:alg type=\"composite\"/><dgm:shape/><dgm:presOf/><dgm:layoutNode name=\"level\">" + box + "</dgm:layoutNode>" : "<dgm:layoutNode name=\"level\">" + box)
+            + "</dgm:forEach></dgm:layoutNode>";
+        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"composite\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
+            + "<dgm:constr type=\"w\" for=\"ch\" forName=\"inner\" refType=\"w\" fact=\"" + (pyramid ? "1" : "2") + "\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"inner\" refType=\"h\" fact=\"2\"/></dgm:constrLst>" + inner + "</dgm:layoutNode></dgm:layoutDef>");
+        IReadOnlyList<OfficeDiagramLayoutShape> shapes = LayOut(definition, new[] { "One", "Two" }, 100D, pyramid ? 100D : 50D);
+
+        Assert.Equal(expected, string.Join("|", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}") + string.Concat((shape.Adjustments ?? new Dictionary<string, double>()).Values.Select(value => " " + value)))));
+    }
+
     [Fact]
     public void DiagramLayout_GivesTextTheLargestSizeThatFitsAllItsShapes() {
         const string Constraints = "<dgm:constr type=\"w\" for=\"ch\" forName=\"item\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"item\" refType=\"h\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"item\" op=\"equ\" val=\"40\"/>";

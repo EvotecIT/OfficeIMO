@@ -420,7 +420,8 @@ drawing is missing or no longer matches the diagram text, the diagram is laid
 out by the layout definition in the file, with the size of its text. Changing a
 label or the size of a diagram does the same. A definition that can't
 be followed, such as one with pictures, leaves the cached shapes with the new
-labels, or export falls back to the supported semantic layouts.
+labels, or export falls back to the supported semantic layouts. A diagram that
+fits none of them is left out of the export and reported.
 
 `PowerPointSmartArt.TryGetTopology(...)` exposes text, sibling order, and parent
 connections only when the imported layout can be represented safely.
