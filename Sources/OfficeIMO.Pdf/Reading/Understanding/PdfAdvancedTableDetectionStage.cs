@@ -96,6 +96,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         JoinLeaderRows(tables, nativeLines, context);
         TableDetector.AttachGroupHeadings(tables, nativeLines, context);
+        TableDetector.VerifyTextTables(tables, candidates);
         result.Capacity = tables.Count;
         List<PdfUnderstandingWord>? ownedWords = null;
         HashSet<PdfTextSpan>? ownedRuns = null;

@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Pdf.Tests;
 
 /// <summary>Aligned text that is a table, and aligned text around it that is not.</summary>
-public sealed class PdfTextTableBoundaryTests {
+public sealed partial class PdfTextTableBoundaryTests {
     private static readonly string[] Body = {
         "The office received the request and checked it against the terms that both", "sides agreed on before the work began. It then passed the figures on to the",
         "people who had asked for them, and kept a copy of every page for its records.", "Nothing else was changed during this time, and no further questions were left."

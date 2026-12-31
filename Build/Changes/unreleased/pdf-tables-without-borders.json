@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Reader.Pdf"],
+  "description": "Reading a PDF finds more tables that have only an outer box, a line below the header or a few horizontal rules, joins the wrapped lines of their rows, and reads lists of names and meanings as one table. Text panels, addresses and the scales of charts beside each other are no longer read as tables."
+}
