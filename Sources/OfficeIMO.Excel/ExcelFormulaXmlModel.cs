@@ -749,7 +749,7 @@ namespace OfficeIMO.Excel {
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "si", out string shared)
                         && uint.TryParse(shared, NumberStyles.None, CultureInfo.InvariantCulture, out uint sharedIndex)) cell.Shared = sharedIndex;
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ref", out string range)) cell.FormulaRange = range;
-                    if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ca", out string calculate)) cell.Calculate = ParseBoolean(calculate);
+                    if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ca", out string calculate)) cell.Calculate = ParseBoolean(calculate) ?? false;
                     cell.FormulaText = ReadElementText(reader);
                 } else if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "is")) {
                     cell.Inline = true;

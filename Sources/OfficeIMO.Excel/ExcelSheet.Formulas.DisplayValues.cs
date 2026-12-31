@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
 
                         if (writeCache) {
                             SetFormulaCachedValue(cell, result);
-                            cell.ClearCalculateCell();
+                            MarkCalculated(cell, _formulaEvaluationSharedDefinitions);
                             changed = true;
                         }
 

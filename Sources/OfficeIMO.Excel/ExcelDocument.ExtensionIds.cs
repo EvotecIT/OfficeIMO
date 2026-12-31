@@ -18,6 +18,16 @@ namespace OfficeIMO.Excel {
         // Set when content comes from a file, and cleared by the first save that looked at it.
         private bool _extensionIdsUnchecked;
 
+        // Set when that save left worksheets with recorded changes to the merge, which corrects their ids as it copies them.
+        // Opening the package corrects them when the merge does not write them.
+        private bool _extensionIdsLeftToMerge;
+
+        /// <summary>The id as Excel spells it when <paramref name="id"/> differs from it only by case; otherwise null.</summary>
+        internal static string? FindCorrectedExtensionId(string? id) {
+            string? known = Array.Find(CorrectedExtensionIds, item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase));
+            return known == id ? null : known;
+        }
+
         /// <summary>
         /// Repairs the pivots with slicers and timelines that earlier versions wrote and corrects the ids they misspelled,
         /// also in worksheets nothing else touched. Adds the note shapes and the notes behind threads they left out, without
@@ -27,7 +37,7 @@ namespace OfficeIMO.Excel {
             if (!_extensionIdsUnchecked) return;
             RepairEarlierPivots();
             if (IsPackageDeferred) {
-                TryEditOwnedPackage((package, _) => CorrectExtensionIds(package) | ExcelSheet.AddMissingNotesAndShapesToUnloadedSheets(package), preserveCalculationChain: true);
+                TryEditOwnedPackage((package, _) => CorrectExtensionIds(package, PartsWithRecordedChanges()) | ExcelSheet.AddMissingNotesAndShapesToUnloadedSheets(package), preserveCalculationChain: true);
             } else {
                 Locking.ExecuteWrite(EnsureLock(), () => {
                     if (_packageValue is not { } package) return;
@@ -38,7 +48,19 @@ namespace OfficeIMO.Excel {
             _extensionIdsUnchecked = false;
         }
 
-        private static bool CorrectExtensionIds(OfficeOpcEditablePackage package) {
+        /// <summary>The worksheets the save is about to merge its recorded changes into.</summary>
+        private HashSet<string> PartsWithRecordedChanges() {
+            var parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            lock (_deferredEditsGate) {
+                foreach (ExcelSheet sheet in _deferredEditedSheets) {
+                    if (sheet.DeferredEntry is { Cells.Count: > 0 } entry) parts.Add(entry.PartName);
+                }
+            }
+            _extensionIdsLeftToMerge = parts.Count != 0;
+            return parts;
+        }
+
+        private static bool CorrectExtensionIds(OfficeOpcEditablePackage package, HashSet<string>? leftToMerge = null) {
             string worksheets = ExcelPackagePartTypes.Get(ExcelPartKind.Worksheet).ContentType!;
             bool corrected = false;
             foreach (string name in package.PartNames.ToList()) {
@@ -46,13 +68,12 @@ namespace OfficeIMO.Excel {
                 try {
                     OfficeXmlTree? tree = package.GetParsedXml(name);
                     // Parsing every worksheet for this would slow each save down, so its bytes are searched first.
+                    if (tree == null && leftToMerge?.Contains(name) == true) continue;
                     if (tree == null && HasCapitalizedExtensionId(package, name)) tree = package.GetXml(name);
                     if (tree == null) continue;
                     foreach (OfficeXmlNode extension in new OfficeXmlNode(tree, tree.Root)
                         .Child(OfficeXmlNamespaces.SpreadsheetML, "extLst").Children(OfficeXmlNamespaces.SpreadsheetML, "ext")) {
-                        string? uri = extension.Attribute("uri");
-                        string? known = Array.Find(CorrectedExtensionIds, id => string.Equals(id, uri, StringComparison.OrdinalIgnoreCase));
-                        if (known == null || known == uri) continue;
+                        if (FindCorrectedExtensionId(extension.Attribute("uri")) is not { } known) continue;
                         extension.SetAttribute("uri", known);
                         corrected = true;
                     }
