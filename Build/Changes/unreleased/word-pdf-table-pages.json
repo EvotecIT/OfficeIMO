@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5288,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "Word to PDF export splits tables over pages as Word does: the text of a merged cell goes on beside the rows of the next page, and a repeated header stays with the row below it in tables that hold other tables. Text boxes in line with the text of a cell keep their size, fill and paragraphs, and the title of a content control becomes the accessible name of its form field."
 }
