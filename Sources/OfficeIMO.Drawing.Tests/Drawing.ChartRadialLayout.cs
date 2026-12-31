@@ -478,6 +478,7 @@ public sealed class DrawingChartRadialLayoutTests {
             }
         });
 
+        Assert.Equal(compass.Length, Labels(drawing, compass).Count());
         Assert.All(Labels(drawing, compass), label => {
             Assert.InRange(label.X, 60D - Edge, 204D - label.Width + Edge);
             Assert.InRange(label.Y, 28.8D - Edge, 172.8D - label.Height + Edge);
