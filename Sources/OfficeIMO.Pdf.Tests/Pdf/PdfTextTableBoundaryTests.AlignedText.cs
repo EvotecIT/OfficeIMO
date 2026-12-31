@@ -53,6 +53,33 @@ public sealed partial class PdfTextTableBoundaryTests {
         }, table.Rows.Select(static row => row.ToArray()));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ContentsBetweenTheLinesOfThePageAreNoTable(bool dotted) {
+        var content = new StringBuilder("72 740 m 540 740 l S\n72 60 m 540 60 l S\n");
+        string[] names = { "Purpose", "Parts", "Pump", "Tank", "Use", "First start", "Every day", "Care" };
+        string[] numbers = { "1", "2", "2.1", "2.2", "3", "3.1", "3.2", "4" };
+        for (int entry = 0; entry < names.Length; entry++) {
+            string page = (entry + 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Row(content, 700 - entry * 14, numbers[entry], dotted ? names[entry].PadRight(40, '.') + page : names[entry], dotted ? "" : page);
+        }
+
+        Assert.DoesNotContain(Assert.Single(Read(content.ToString())).Tables, static table => table.DetectionKind == "ruling-lattice");
+    }
+
+    [Fact]
+    public void TitleOverAListBetweenTwoLinesIsNoRow() {
+        var content = new StringBuilder("72 740 m 540 740 l S\n72 560 m 540 560 l S\n");
+        Text(content, 270, 720, "SHORT FORMS");
+        string[][] rows = { new[] { "kW", "Power of the pump" }, new[] { "bar", "Pressure in the tank" }, new[] { "rpm", "Turns of the shaft" }, new[] { "dB", "Noise beside the pump" }, new[] { "mm", "Width of the pipe" } };
+        for (int row = 0; row < rows.Length; row++) Row(content, 690 - row * 16, rows[row]);
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(rows, table.Rows.Select(static row => row.ToArray()));
+    }
+
     [Fact]
     public void ListWithWrappedMeaningsIsOneTable() {
         (string Name, string[] Lines)[] entries = {

@@ -134,7 +134,12 @@ internal static partial class TableDetector {
         if (verticals.Exists(rule => rule.Left > left + LatticeMinimumCellSize && rule.Left < right - LatticeMinimumCellSize &&
             rule.Top > bottom + LatticeMinimumCellSize && rule.Bottom < top - LatticeMinimumCellSize)) return null;
         List<RegionLine> inside = TakeRegion(lines, left - RowRuleEndTolerance, right, bottom, top, context);
-        if (inside.Count < 2) return null;
+        // Two rules alone can also bound a page with its title.
+        if (rules.Count == 2 && HasOwnTitle(inside, (left + right) / 2D)) {
+            inside.RemoveAt(0);
+            top = inside[0].Y + inside[0].FontSize;
+        }
+        if (inside.Count < 2 || ListsPages(inside)) return null;
         double fontSize = Median(inside.Select(static line => line.FontSize).ToList());
 
         // The part between the first two rules is the header, together with a title that runs across the columns before it.
@@ -203,6 +208,43 @@ internal static partial class TableDetector {
         }
         if (rows.Count < 2) return null;
         return BuildFromRows(rows, x, y, candidates);
+    }
+
+    /// <summary>Whether the first line stands alone in the middle, further from the next one than the lines are from each other.</summary>
+    private static bool HasOwnTitle(List<RegionLine> lines, double middle) {
+        if (lines.Count < 4 || lines[0].Phrases.Count != 1) return false;
+        NumberPiece title = lines[0].Phrases[0];
+        if (Math.Abs((title.From + title.To) / 2D - middle) > lines[0].FontSize * 2D) return false;
+        double pitch = Median(lines.Skip(2).Select((line, index) => lines[index + 1].Y - line.Y).ToList());
+        return lines[0].Y - lines[1].Y > pitch * 1.2D;
+    }
+
+    /// <summary>
+    /// Whether the lines are a table of contents: they end with page numbers that go back only where the next list
+    /// starts, after a row of dots or behind numbered headings.
+    /// </summary>
+    private static bool ListsPages(List<RegionLine> lines) {
+        const int MinimumEntries = 5;
+        int entries = 0, dotted = 0, nested = 0, page = 0, restarts = 0;
+        foreach (RegionLine line in lines) {
+            string last = line.Words[line.Words.Count - 1].Text;
+            int start = last.Length;
+            while (start > 0 && last[start - 1] is >= '0' and <= '9') start--;
+            if (start == last.Length || last.Length - start > 4 || start > 0 && last[start - 1] != '.') continue;
+            int number = 0;
+            for (int index = start; index < last.Length; index++) number = number * 10 + last[index] - '0';
+            bool hasDots = line.Words.Exists(static word => word.Text.Contains("....", StringComparison.Ordinal)) || line.Words.Count(static word => word.Text == ".") > 3;
+            if (start > 0 && !hasDots) continue;
+            if (number < page) restarts++;
+            page = number;
+            entries++;
+            if (hasDots) dotted++;
+            // As 2.1 or 2.1.1, but no amount in the columns of figures: a heading follows it.
+            string first = line.Words[0].Text;
+            if (line.Words.Count > 2 && first.IndexOf('.') is > 0 and var dot && dot < first.Length - 1 && first.All(static character => character is >= '0' and <= '9' or '.') &&
+                line.Words[1].Text.Any(char.IsLetter)) nested++;
+        }
+        return entries >= MinimumEntries && entries * 2 > lines.Count && restarts * 8 <= entries && (dotted * 2 > entries || nested * 3 >= entries);
     }
 
     // Without a rule below them, the lines of wrapped names are closer together than the rows of figures that follow.

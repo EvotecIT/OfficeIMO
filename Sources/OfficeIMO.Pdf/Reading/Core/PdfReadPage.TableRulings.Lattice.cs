@@ -390,7 +390,7 @@ public sealed partial class PdfReadPage {
 
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context) {
             if (_tooMany) context.SkippedTableBorders = true;
-            if (_overflow || _rules.Count < 4) return Array.Empty<PdfTableRuling>();
+            if (_overflow || _rules.Count < 2) return Array.Empty<PdfTableRuling>();
             try {
                 using (context.UseBorderBudget()) return BuildVisible(context);
             } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
