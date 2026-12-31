@@ -66,6 +66,12 @@ public static partial class WordPdfConverterExtensions {
             (string? breakAnchor, string? partAnchor) = passedBreaks < anchors.Count ? anchors[passedBreaks++] : default;
             bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
                 paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
+            // Floating drawings between the last page break and the paragraph mark stay with the mark on the page of the break.
+            if (after != null && breakType == "page" && !splitsMark && HoldsOnlyNativeFloatingDrawings(after)) {
+                if (before == null) before = after;
+                else foreach (OfficeXmlNode child in after.Node().Elements().Where(child => !child.IsW("pPr")).ToList()) before.Node().Append(child.Clone());
+                after = null;
+            }
             bool precedesPart = after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false);
             if (before != null) {
                 OfficeXmlNode beforeNode = before.Node();
@@ -190,6 +196,20 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         return new PdfCore.PdfPageBreakMark(style.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter);
+    }
+
+    private static bool HoldsOnlyNativeFloatingDrawings(WordParagraph paragraph) {
+        bool found = false;
+        foreach (OfficeXmlNode child in paragraph.Node().Elements()) {
+            if (child.IsW("pPr") || child.IsW("proofErr") || child.IsW("bookmarkStart") || child.IsW("bookmarkEnd")) continue;
+            if (!child.IsW("r")) return false;
+            foreach (OfficeXmlNode content in paragraph._document.RunView(paragraph.Node(), child).EffectiveRunContentNodes()) {
+                if (content.IsW("rPr") || content.IsW("lastRenderedPageBreak")) continue;
+                if (!content.IsW("drawing") || content.Child(WordXml.Wp, "anchor").IsNone) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     /// <summary>

@@ -464,4 +464,15 @@ public sealed partial class WordPdfWordLayoutTests {
         var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
         Assert.InRange(PageHeight - fill.Bottom - Below(page, "FIRST"), least, most);
     }
+
+    // Floating drawings between the last page break and the paragraph mark stay with the mark on the page of the break. A space after them goes to the next page with them.
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData("<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>", 2)]
+    public void SaveAsPdf_FloatingDrawingAfterTheLastPageBreakStaysWithTheParagraphMark(string content, int page) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r><w:r>" + AnchoredShape("rect", 60D, 30D) + "</w:r>" + content + "</w:p>" + Paragraph("END", 240));
+        Assert.Contains(pdf.GetPage(page).Paths, path => path.IsStroked && path.StrokeColor.ToRGBValues() == (1D, 0D, 0D));
+        double Line(int number, string text) => pdf.GetPage(number).GetWords().Single(word => word.Text == text).Letters[0].StartBaseLine.Y;
+        Assert.Equal(page == 1, Math.Abs(Line(1, "TEXT") - Line(2, "END")) < 0.5D);
+    }
 }
