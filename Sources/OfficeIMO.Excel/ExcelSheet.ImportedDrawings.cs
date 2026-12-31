@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
@@ -5,7 +6,10 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>The worksheet's drawing part, for an importer that builds its drawings itself.</summary>
-        internal ExcelPartRef GetImportedDrawingPart() => GetOrCreateDrawingsPart();
+        // Each part added to the worksheet makes it read its relationships again, so the drawing is looked up only once while a file is loaded.
+        private ExcelPartRef _importedDrawingPart;
+
+        internal ExcelPartRef GetImportedDrawingPart() => _importedDrawingPart.Exists ? _importedDrawingPart : _importedDrawingPart = GetOrCreateDrawingsPart();
 
         internal static uint NextImportedDrawingId(ExcelPartRef drawingPart) => NextDrawingId(drawingPart);
 
@@ -27,7 +31,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Moves the drawing that was added last behind the ones after a place, and counts only anchored drawings.</summary>
         internal void MoveLastDrawing(int index) {
             ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
-            List<OfficeXmlNode> anchors = drawingPart.Root.Children().ToList().Where(ExcelDrawingAnchorGeometry.IsAnchor).ToList();
+            List<OfficeXmlNode> anchors = drawingPart.Root.Children().ToList()
+                .Where(static child => ExcelDrawingAnchorGeometry.IsAnchor(child) || child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")).ToList();
             if (index >= anchors.Count - 1) return;
             OfficeXmlNode moved = anchors[anchors.Count - 1];
             moved.Remove();

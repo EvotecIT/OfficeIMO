@@ -106,6 +106,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets stable names for the defined common-object flags set on this OBJ record.</summary>
         public IReadOnlyList<string> ObjectFlagNames { get; }
 
+        /// <summary>The form control that this object record describes, or null.</summary>
+        internal LegacyXlsFormControl? FormControl { get; set; }
+
         /// <summary>Gets preserve-only subrecord metadata discovered inside this OBJ record.</summary>
         public IReadOnlyList<LegacyXlsDrawingObjectSubRecord> ObjectSubRecords { get; }
 

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5222,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Dates around radar charts, long numbers on logarithmic axes and other chart labels with enough room are no longer cut to an ellipsis in images. A line that is wider than its frame is shortened the same way in SVG and raster output, and the SVG keeps the whole text for assistive technology."
+}

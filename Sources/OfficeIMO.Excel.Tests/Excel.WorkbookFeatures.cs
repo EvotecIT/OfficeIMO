@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("SUM(A1:A2)", sumCell.CellFormula!.Text);
                 Assert.Equal("5", sumCell.CellValue!.Text);
                 Assert.Equal("5", binaryCell.CellValue!.Text);
-                Assert.True(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.ForceFullCalculation!.Value);
+                Assert.Null(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.ForceFullCalculation);
                 Assert.True(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.FullCalculationOnLoad!.Value);
             }
         }
@@ -648,7 +648,7 @@ namespace OfficeIMO.Tests
 
                 Assert.Equal("10", dependentCell.CellValue!.Text);
                 Assert.Equal("5", sumCell.CellValue!.Text);
-                Assert.True(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.ForceFullCalculation!.Value);
+                Assert.Null(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.ForceFullCalculation);
                 Assert.True(spreadsheet.WorkbookPart.Workbook.CalculationProperties!.FullCalculationOnLoad!.Value);
             }
         }
@@ -1782,7 +1782,7 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_WorkbookFeature_FullCalculationOnOpen_PreservesManualCalculationMode() {
+        public void Test_WorkbookFeature_FullCalculationOnOpen_KeepsTheCalculationSettingsOfTheFile() {
             string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculationMode.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -1792,7 +1792,7 @@ namespace OfficeIMO.Tests
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, true)) {
                 Workbook workbook = spreadsheet.WorkbookPart!.Workbook;
-                workbook.Append(new CalculationProperties { CalculationMode = CalculateModeValues.Manual });
+                workbook.Append(new CalculationProperties { CalculationMode = CalculateModeValues.Manual, ForceFullCalculation = true });
                 workbook.Save();
             }
 

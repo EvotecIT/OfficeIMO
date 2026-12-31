@@ -13,7 +13,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AppendNativeProjectedRunContent(List<WordParagraph> runs, WordParagraph source) {
             if (!source.IsImage) {
-                runs.Add(source);
+                runs.Add(HasNativeCanvas(source)
+                    ? CreateNativeRunContentView(source, source.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToArray())
+                    : source);
                 return;
             }
 
@@ -44,7 +46,7 @@ namespace OfficeIMO.Word.Pdf {
             // Formatting is resolved against the original run. Keep the projected
             // children aligned with their source identities for positioned media.
             foreach (OfficeXmlNode child in children)
-                visible.Append(child.Clone());
+                visible.Append(WithoutNativeCanvasText(source, child, child.Clone()));
             return source._document.RunView(paragraph, source.RunNode(), source.HyperlinkNode(), visible, children);
         }
     }

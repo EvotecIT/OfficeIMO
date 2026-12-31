@@ -22,33 +22,32 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **XLS editing**: Extend [XLS support](../officeimo.excel.legacy-xls-compatibility.md#preserve-imported-biff8-workbooks) to more sheet kinds, more formula grammar and editing of imported charts. Check each addition with files from other producers and in Excel. Macros are never executed.
 - **Band colors of turned surfaces**: Count as many value axis steps as Excel for 3-D surfaces that are turned far with a strong perspective. Images show too many bands there today, and XLS files get slightly darker automatic band colors.
-- **Shapes in XLS**: Keep links on shapes, the connection between a connector and its shapes, glows and paragraph spacing when saving as XLS, and form controls. They are [reported and left out](../officeimo.excel.legacy-xls-compatibility.md#native-xls-write-capability) today. Confirm the saved shapes in Excel.
+- **Shapes in XLS**: Keep the connection between a connector and its shapes, glows and paragraph spacing when saving as XLS, the macros assigned to form controls, and controls inside groups. They are [reported and left out](../officeimo.excel.legacy-xls-compatibility.md#native-xls-write-capability) today. Confirm the saved shapes in Excel.
 - **Encrypted XLS properties**: Confirm import of CryptoAPI-encrypted XLS files with encrypted summary properties and embedded storage saved by Excel on Windows. The [corpus procedure](../../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md#remaining-windows-encrypted-summary-check) lists the load, edit, password-change and resave checks.
 - **XML Spreadsheet 2003 column widths**: Match Excel's column widths across default fonts and screen DPI, including hidden columns and repeated conversion. The [96 DPI approximation](../../Sources/OfficeIMO.Excel/COMPATIBILITY.md) changes only with evidence measured in Excel.
 - **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the pictures that only the first page or even pages show in their header or footer.
 
 ## XLSB
 
-- **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
-- **Formulas `.xlsb` can't store yet**: Of the 169,284 formulas in this repository's workbooks, a save leaves out 94 with a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, 17 with trimmed ranges such as `A1.:.B9`, 6 with a name the workbook doesn't define and 1 with a multi-sheet reference that starts at a chart sheet. The published format doesn't describe how to store them. Calls of functions from the workbook's own VBA project are left out as well.
-- **Edits to loaded XLSB workbooks**: Save the edits that are still refused: workbook properties, changes to sheet or workbook protection with a modern password hash, allowed edit ranges for named users, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
+- **Pivot tables and OLAP slicers**: Write slicers of OLAP cubes, and pivot tables with OLAP or external sources, consolidated ranges, or calculated items that name another item by its place, such as `Month[-1]`.
+- **Formulas `.xlsb` can't store yet**: Save calls of functions from the workbook's own VBA project, which a save leaves out today. Compare them with files saved by Excel first.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
 
 - **Default sizes for every font**: Match Excel's default row height and column width for more fonts than the measured ones (Calibri 11 and 14, Aptos 11, Aptos Narrow 11, Arial 10, Times New Roman 12 and Segoe UI 9), and the height of lines in large fonts, which images and PDF files scale from the workbook font.
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Calculate pivot tables for the PDF without copying the workbook for undo before each one. Keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
-- **Excel and ODS**: Convert pivot tables with label, value or date filters and hand-picked groups and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
+- **Excel and ODS**: Convert pivot styles, sorting and subtotals, filters that follow today's date and groups of groups from Excel to ODS, bring hand-picked groups back from ODS, and select formatted numbers in page filters so that LibreOffice finds them, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
 - **Parquet conversion**: Add Parquet to the [structured-data conversions](../officeimo.data-conversions-design.md). The Parquet package reads and writes through ADO.NET today.
 - **Mapping to `ref struct` models**: Map rows to `ref struct` models without the factory that `RowsAsBorrowed<T>` needs on .NET 10. First define constructor and property binding, conversions, borrowed-field lifetime, supported types and target frameworks. Ordinary model mapping stays portable.
 
 ## Speed and memory
 
-- **Opening and scanning XLSX**: Lower the cost of the first workbook opened in a process, which is mostly just-in-time compilation, and the first-row delay for shared-string tables that need the general XML reader. The checks that run before the first row stay the same.
+- **Opening and scanning XLSX**: Lower the cost of the first workbook opened in a process further; what is left is just-in-time compilation spread over several hundred methods. Also lower the first-row delay for shared-string tables that need the general XML reader. The checks that run before the first row stay the same.
 - **CSV first use**: Shorten the first read and write in a new process. The time is just-in-time compilation spread over 130 to 210 small methods, so it needs fewer methods on that path. Precompiled (ReadyToRun) packages don't help: on .NET 10 on an Arm64 Mac, loading the larger Core library took back what they saved, and reading was about 10% slower once warm. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy, for SQL Server, PostgreSQL and MySQL, as the SQLite comparisons do, against common alternatives. DbaClientX is a benchmark reference only.

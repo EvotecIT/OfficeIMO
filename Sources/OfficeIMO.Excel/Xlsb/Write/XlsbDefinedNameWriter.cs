@@ -67,6 +67,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal static byte[] CreateFutureFunctionPayload(string name) => CreateNamePayload(XlsbDefinedNameRecord.FutureFunction(name));
 
+        internal static byte[] CreateDeclaredPayload((string Name, bool Undefined) item) => CreateNamePayload(XlsbDefinedNameRecord.Declared(item));
+
         // A new workbook's self-reference table starts with the workbook and #REF! entries.
         private static ushort NewSheetReference(int sheet) => checked((ushort)(sheet + 2));
 
@@ -116,7 +118,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var records = formulas.Names.Select(name => CreateRecord(name, sheets, formulas, NewSheetReference)).ToList();
             AppendAutoFilterDefinedNames(records, formulas.Names, sheets);
             // Formulas encoded so far (worksheets, then the names above) reserved these indexes after the planned names.
-            records.AddRange(formulas.AddedFutureFunctions.Select(XlsbDefinedNameRecord.FutureFunction));
+            records.AddRange(formulas.DeclaredNames.Select(XlsbDefinedNameRecord.Declared));
             return records;
         }
 
@@ -166,7 +168,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation does not yet support built-in defined name '{openXmlName}'.");
             }
             uint flags = (XlsbWorkbookMarkup.ReadBoolean(definedName, "hidden") == true ? 0x00000001U : 0U)
-                | (builtIn ? 0x00000020U : 0U);
+                | (builtIn ? 0x00000020U : 0U)
+                // Excel sets this flag (fCalcExp) on the names of slicer and timeline caches, which are the error #N/A.
+                | (formulaTokens is { Length: 2 } && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x2A ? 0x00000010U : 0U);
             return new XlsbDefinedNameRecord(flags, localSheetIndex, recordName, formulaTokens!, formulaExtra, comment);
         }
 
@@ -555,7 +559,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             /// <summary>A future-function name (2.4.718), a name of LET and LAMBDA, or a function the workbook doesn't define: hidden XLM function name whose formula is a single #NAME? error.</summary>
             internal static XlsbDefinedNameRecord FutureFunction(string name) =>
-                new XlsbDefinedNameRecord(XlsbFutureFunctions.IsDeclaredName(name) ? XlsbFutureFunctions.DeclaredNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+                new XlsbDefinedNameRecord(XlsbFutureFunctions.FlagsOf(name), uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+
+            /// <summary>The record of a name that a formula declares by using it.</summary>
+            internal static XlsbDefinedNameRecord Declared((string Name, bool Undefined) item) => !item.Undefined ? FutureFunction(item.Name)
+                : new XlsbDefinedNameRecord(0U, uint.MaxValue, item.Name, Array.Empty<byte>(), Array.Empty<byte>(), comment: null);
 
             internal XlsbDefinedNameRecord WithScope(uint scope) => new XlsbDefinedNameRecord(Flags, scope, Name, FormulaTokens, FormulaExtra, Comment);
 

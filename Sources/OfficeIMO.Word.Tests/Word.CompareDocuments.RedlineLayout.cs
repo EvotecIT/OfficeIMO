@@ -938,6 +938,347 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData("table")]
+        [InlineData("table and picture")]
+        [InlineData("picture")]
+        [InlineData("page break")]
+        public void CompareRedlineDoesNotPairUnrelatedBlankParagraphs(string beside) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_blank_" + beside.Replace(' ', '_'));
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                if (beside.StartsWith("table", StringComparison.Ordinal)) document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Subcontractors";
+                if (beside == "picture") document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
+                if (beside == "page break") {
+                    document.AddParagraph("Visitors reported shorter queues");
+                    document.AddPageBreak();
+                } else {
+                    document.AddParagraph();
+                }
+                if (!beside.StartsWith("table", StringComparison.Ordinal)) document.AddParagraph("Primary care reaches more people");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                if (beside == "table and picture") document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
+                if (beside == "page break") {
+                    document.AddParagraph("Send this form every quarter");
+                    document.AddPageBreak();
+                } else {
+                    document.AddParagraph();
+                }
+                document.AddParagraph("Ballooning over the lake");
+                document.AddParagraph("Winter flights start in December");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            // Nothing is alike, so what was added stays together and no break or blank line holds the two documents together.
+            string[] blocks = Blocks(output);
+            int firstRemoved = Array.FindIndex(blocks, block => block.StartsWith("removed", StringComparison.Ordinal));
+            Assert.True(firstRemoved > Array.LastIndexOf(blocks, "added"), string.Join(", ", blocks));
+            Assert.DoesNotContain(blocks.Take(blocks.Length - 1), block => block == "kept");
+            AssertValidRedline(output);
+            Assert.Equal(Texts(source), Texts(ResolveRedline(output, prefix, false)));
+            Assert.Equal(Texts(target), Texts(ResolveRedline(output, prefix, true)));
+
+            static string[] Blocks(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.ChildElements.Where(block => block is Paragraph or Table).Select(block => {
+                    if (block is Table table) return table.Descendants<Deleted>().Any() ? "removed table" : "kept";
+                    ParagraphMarkRunProperties? mark = ((Paragraph)block).ParagraphProperties?.ParagraphMarkRunProperties;
+                    return mark?.GetFirstChild<Inserted>() != null ? "added" : mark?.GetFirstChild<Deleted>() != null ? "removed" : "kept";
+                }).ToArray();
+            }
+
+            static string[] Texts(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.ChildElements.Where(block => block is Paragraph or Table)
+                    .Select(block => block.LocalName + ":" + block.InnerText + (block.Descendants<Break>().Any() ? "<break>" : "") + (block.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any() ? "<picture>" : "")).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineFitsRowsOfBothTablesIntoOneGrid() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_table_grid");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Write(source, new[] { 500, 500, 1000, 2000 }, ("Ladder", 3), ("Portable pump", 2), ("Hose reel", 1), ("Generator", 3));
+            Write(target, new[] { 2000, 2000 }, ("Ladder", 1), ("Generator", 1));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            // The removed rows keep the edges their cells had, at 1000 and 500, beside the rows of the edited table.
+            Assert.Equal(new[] { "Ladder 2000", "Portable pump 1000", "Hose reel 500", "Generator 2000" }, Rows(output, 4000));
+            AssertValidRedline(output);
+            string rejected = ResolveRedline(output, prefix, false);
+            Assert.Equal(Rows(source, 4000), Rows(rejected, 4000));
+            Assert.Equal(Spans(source), Spans(rejected));
+            Assert.Equal(Rows(target, 4000), Rows(ResolveRedline(output, prefix, true), 4000));
+
+            static void Write(string path, int[] columns, params (string Name, int Span)[] rows) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Equipment");
+                    document.AddParagraph("Checked in spring");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                var table = new Table(new TableProperties(new TableWidth { Width = "4000", Type = TableWidthUnitValues.Dxa }),
+                    new TableGrid(columns.Select(width => new GridColumn { Width = width.ToString() })));
+                foreach ((string name, int span) in rows) {
+                    table.Append(new TableRow(Cell(name, columns.Take(span)), Cell(name + " store", columns.Skip(span))));
+                }
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+
+                static TableCell Cell(string text, IEnumerable<int> covered) {
+                    var properties = new TableCellProperties(new TableCellWidth { Width = covered.Sum().ToString(), Type = TableWidthUnitValues.Dxa });
+                    if (covered.Count() > 1) properties.Append(new GridSpan { Val = covered.Count() });
+                    return new TableCell(properties, new Paragraph(new Run(new Text(text))));
+                }
+            }
+
+            // Each row's text with the place its second cell starts at by the grid; every row has to end where the grid does.
+            static string[] Rows(string path, int width) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                Table table = package.MainDocumentPart!.Document.Body!.Elements<Table>().Single();
+                int[] columns = table.GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => int.Parse(column.Width!.Value!)).ToArray();
+                return table.Elements<TableRow>().Select(row => {
+                    int[] spans = row.Elements<TableCell>().Select(cell => cell.TableCellProperties?.GridSpan?.Val?.Value ?? 1).ToArray();
+                    Assert.Equal(columns.Length, spans.Sum());
+                    Assert.Equal(width, columns.Sum());
+                    return row.Elements<TableCell>().First().InnerText + " " + columns.Take(spans[0]).Sum();
+                }).ToArray();
+            }
+
+            static string[] Spans(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Select(cell => cell.TableCellProperties?.GridSpan?.Val?.InnerText ?? "1").ToArray();
+            }
+        }
+
+        [Theory]
+        [InlineData("2147483647", "1")]
+        [InlineData("2000", "2147483647")]
+        public void CompareRedlineAcceptsTablesWithImpossibleColumns(string width, string span) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_table_impossible_" + width);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Write(source, "Ladder", "Portable pump", "Generator");
+            Write(target, "Ladder", "Generator");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Equal(3, redline.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Count());
+
+            void Write(string path, params string[] names) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Equipment");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                var table = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = width }, new GridColumn { Width = width }));
+                foreach (string name in names) {
+                    table.Append(new TableRow(new[] { name, name + " store" }.Select(text => new TableCell(
+                        new TableCellProperties(new GridSpan { Val = int.Parse(span) }), new Paragraph(new Run(new Text(text)))))));
+                }
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineLinesUpRowsThatGetRemovedCellsBack() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_table_removed_cells");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Write(source, new[] { 1000, 1500, 700, 800 }, TableWidthUnitValues.Pct, 4);
+            Write(target, new[] { 1500, 2500 }, TableWidthUnitValues.Dxa, 2);
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordprocessingDocument package = WordprocessingDocument.Open(output, false)) {
+                Table table = package.MainDocumentPart!.Document.Body!.Elements<Table>().Single();
+                int[] columns = table.GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => int.Parse(column.Width!.Value!)).ToArray();
+                // The cells ask for other widths in every row, but each row keeps the columns the original had.
+                foreach (TableRow row in table.Elements<TableRow>()) {
+                    int column = 0;
+                    var edges = new List<int>();
+                    foreach (TableCell cell in row.Elements<TableCell>()) {
+                        column += cell.TableCellProperties?.GridSpan?.Val?.Value ?? 1;
+                        edges.Add(columns.Take(column).Sum());
+                    }
+                    Assert.Equal(new[] { 1000, 2500, 3200, 4000 }, edges);
+                }
+            }
+            AssertValidRedline(output);
+
+            static void Write(string path, int[] columns, TableWidthUnitValues unit, int cells) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Stock");
+                    document.AddParagraph("Counted in spring");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                var table = new Table(new TableProperties(new TableWidth { Width = "4000", Type = TableWidthUnitValues.Dxa }),
+                    new TableGrid(columns.Select(width => new GridColumn { Width = width.ToString() })));
+                int asked = 300;
+                foreach (string name in new[] { "Ladder", "Portable pump", "Generator" }) {
+                    var row = new TableRow();
+                    foreach (string part in new[] { "", " store", " shelf", " count" }.Take(cells)) {
+                        row.Append(new TableCell(new TableCellProperties(new TableCellWidth { Width = (asked += 170).ToString(), Type = unit }),
+                            new Paragraph(new Run(new Text(name + part)))));
+                    }
+                    table.Append(row);
+                }
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+            }
+        }
+
+        [Theory]
+        [InlineData("borders", 1)]
+        [InlineData("layout", 3)]
+        [InlineData("style", 3)]
+        public void CompareRedlineShowsRemovedRowsInTheOriginalsKindOfTable(string difference, int expectedTables) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_table_kind_" + difference);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                bool edited = path == target;
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Equipment");
+                    document.AddParagraph("Checked in spring");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                MainDocumentPart main = package.MainDocumentPart!;
+                main.StyleDefinitionsPart!.Styles!.Append(new Style(new StyleName { Val = "Inventory" }) { Type = StyleValues.Table, StyleId = "Inventory", CustomStyle = true });
+                var properties = new TableProperties();
+                if (difference == "style" && !edited) properties.Append(new TableStyle { Val = "Inventory" });
+                properties.Append(new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto });
+                if (difference == "borders" && !edited) properties.Append(new TableBorders(new TopBorder { Val = BorderValues.Single, Size = 8 }));
+                if (difference == "layout" && !edited) properties.Append(new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed });
+                var table = new Table(properties, new TableGrid(new GridColumn { Width = edited ? "2000" : "3000" }, new GridColumn { Width = "2000" }));
+                foreach (string name in edited ? new[] { "Ladder", "Generator" } : new[] { "Ladder", "Portable pump", "Hose reel", "Generator" }) {
+                    table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text(name)))), new TableCell(new Paragraph(new Run(new Text(name + " store"))))));
+                }
+                main.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            // Word keeps rows together as long as their tables share the style, the position and the layout.
+            Assert.Equal(expectedTables, Tables(output).Length);
+            if (expectedTables > 1) Assert.Equal("3000,2000: Portable pumpPortable pump store|Hose reelHose reel store", Tables(output)[1]);
+            AssertValidRedline(output);
+            Assert.Equal(Tables(source), Tables(ResolveRedline(output, prefix, false)));
+            Assert.Equal(Tables(target), Tables(ResolveRedline(output, prefix, true)));
+            // The formatting can be settled before the rows.
+            foreach (bool accept in new[] { true, false }) {
+                string staged = prefix + $"_staged_{accept}.docx";
+                File.Copy(output, staged, true);
+                foreach (WordRevisionFilter filter in new[] { new WordRevisionFilter { RevisionType = WordReviewRevisionType.TableFormatting }, WordRevisionFilter.All() }) {
+                    using WordDocument document = WordDocument.Load(staged);
+                    if (accept) document.AcceptRevisions(filter);
+                    else document.RejectRevisions(filter);
+                    document.Save();
+                }
+                Assert.Equal(Tables(accept ? target : source), Tables(staged));
+            }
+
+            static string[] Tables(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table =>
+                    string.Join(",", table.GetFirstChild<TableGrid>()!.Elements<GridColumn>().Select(column => column.Width!.Value)) + ": " +
+                    string.Join("|", table.Elements<TableRow>().Select(row => row.InnerText))).ToArray();
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ResolvingFormattingKeepsNeighbouringTablesApart(bool accept) {
+            string path = Path.Combine(_directoryWithFiles, $"resolve_neighbouring_tables_{accept}.docx");
+            using (WordDocument document = WordDocument.Create(path)) {
+                document.AddParagraph("Equipment");
+                document.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(path, true)) {
+                Paragraph first = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+                foreach (string name in new[] { "Ladder", "Generator" }) {
+                    var change = new TablePropertiesChange(new PreviousTableProperties(new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto })) { Id = "9" + name.Length, Author = "Editor" };
+                    first.InsertAfterSelf(new Table(
+                        new TableProperties(new TableWidth { Width = "3000", Type = TableWidthUnitValues.Dxa }, change),
+                        new TableGrid(new GridColumn { Width = "3000" }),
+                        new TableRow(new TableCell(new Paragraph(new Run(new Text(name))))) { RsidTableRowAddition = "00A12B3C" }));
+                }
+            }
+
+            using (WordDocument document = WordDocument.Load(path)) {
+                if (accept) document.AcceptRevisions();
+                else document.RejectRevisions();
+                document.Save();
+            }
+
+            using WordprocessingDocument resolved = WordprocessingDocument.Open(path, false);
+            Assert.Equal(new[] { "Generator", "Ladder" }, resolved.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlineGivesThePiecesOfASplitTableOneGrid() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_split_table_grid");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Write(source, 4, "Ladder", "Portable pump", "Generator");
+            Write(target, 2, "Ladder", "Generator");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            AssertValidRedline(output);
+            Assert.Equal(new[] { "Ladder|Portable pump|Generator" }, Tables(ResolveRedline(output, prefix, false)));
+            Assert.Equal(new[] { "Ladder|Generator" }, Tables(ResolveRedline(output, prefix, true)));
+
+            static void Write(string path, int cells, params string[] names) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Equipment");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                var properties = new TableProperties(new TableWidth { Width = "4000", Type = TableWidthUnitValues.Dxa });
+                if (cells == 4) properties.Append(new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed });
+                var table = new Table(properties, new TableGrid(Enumerable.Range(0, cells).Select(_ => new GridColumn { Width = (4000 / cells).ToString() })));
+                foreach (string name in names) {
+                    table.Append(new TableRow(new[] { name, name + " store", name + " shelf", name + " count" }.Take(cells).Select(text =>
+                        new TableCell(new Paragraph(new Run(new Text(text)))))));
+                }
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().InsertAfterSelf(table);
+            }
+
+            static string[] Tables(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table =>
+                    string.Join("|", table.Elements<TableRow>().Select(row => row.Elements<TableCell>().First().InnerText))).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheCommentOnABlankLineAfterAnOpeningTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_blank_comment");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string[] lines) in new[] {
+                (source, new[] { "", "Quarterly revenue statement", "Prepared by accounting" }),
+                (target, new[] { "", "Visitor parking guide", "Gates open at seven" }) }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    WordTable table = document.AddTable(1, 1);
+                    table.Rows[0].Cells[0].Paragraphs[0].Text = "Head office";
+                    foreach (string line in lines) {
+                        WordParagraph paragraph = document.AddParagraph(line);
+                        if (line.Length == 0 && path == source) paragraph.AddComment("Editor", "ED", "Leave room here");
+                    }
+                    document.Save();
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<CommentReference>());
+        }
+
         [Fact]
         public void CompareRedlineShowsRemovedTextInTheOriginalsThemeAndFonts() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_redline_original_fonts");

@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 /// <summary>Sheets whose cells hold their text inline, as streaming exporters write them.</summary>
-public sealed class ExcelInlineTextCellTests {
+public sealed partial class ExcelInlineTextCellTests {
     private const string Namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
     // The reader keeps rows compactly unless a row has an attribute it leaves to the XML tree, as this one does.

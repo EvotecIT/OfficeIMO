@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         break;
                     case 0x1f:
                         if (offset + 8 > endOffset) return false;
-                        stack.Push(new FormulaExpression(BiffRecordReader.ReadDouble(formulaPayload, offset).ToString("G15", CultureInfo.InvariantCulture), 4));
+                        stack.Push(new FormulaExpression(InvariantNumberText.Get(BiffRecordReader.ReadDouble(formulaPayload, offset)), 4));
                         offset += 8;
                         break;
                     case 0x20:

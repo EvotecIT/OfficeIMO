@@ -6,6 +6,7 @@ public sealed partial class OdgPage {
     /// <summary>Tests an already content-validated raster against the shared drawing/PDF format and transcode bounds.</summary>
     internal static bool IsWithinRasterProjectionProfile(OfficeImageInfo image) =>
         OfficeImagePdfCompatibility.IsSupportedFormat(image.Format) &&
+        image.Format is not (OfficeImageFormat.Avif or OfficeImageFormat.Heic) &&
         (image.Format is OfficeImageFormat.Png or OfficeImageFormat.Jpeg ||
             OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(image,
                 OfficeImagePdfCompatibility.DefaultMaxTranscodePixels, out _));

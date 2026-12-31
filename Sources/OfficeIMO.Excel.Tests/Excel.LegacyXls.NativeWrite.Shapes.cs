@@ -9,7 +9,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     /// <summary>Saves text boxes, shapes, connectors, groups and SmartArt as .xls and reads them back.</summary>
-    public class ExcelLegacyXlsShapes {
+    public partial class ExcelLegacyXlsShapes {
         private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
         private static readonly XNamespace Xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
         private static readonly OfficeColor Red = OfficeColor.FromRgb(200, 30, 30), Yellow = OfficeColor.FromRgb(250, 230, 60);
@@ -156,6 +156,68 @@ namespace OfficeIMO.Tests {
             using LegacyXlsLoadResult charts = ExcelDocument.LoadLegacyXlsWithReport(Corpus("openpreserve-format-corpus", "valid.xls"));
             Assert.All(charts.Document.Sheets, item => Assert.Empty(item.Shapes));
             Assert.Equal(new[] { 2, 2 }, charts.Document.Sheets.Where(item => item.Groups.Count == 1).Select(item => item.Charts.Count));
+        }
+
+        [Theory]
+        [InlineData("xls", ExcelFileFormat.Xls)]
+        [InlineData("xls", ExcelFileFormat.Xlsb)]
+        [InlineData("xlsx", ExcelFileFormat.Xls)]
+        [InlineData("xlsx", ExcelFileFormat.Xlsb)]
+        [InlineData("xlsb", ExcelFileFormat.Xls)]
+        [InlineData("xlsb", ExcelFileFormat.Xlsb)]
+        public void LinksFromExcelStayOnTheirDrawings(string extension, ExcelFileFormat format) {
+            string[] expected = {
+                "RectWeb https://example.com/ External Visit Example", "RectFragment https://example.com/page#part External ", "RectMail mailto:sample@example.com?subject=Hello External ",
+                "RectFile notes.txt External ", "RectCell #Target!B2  ", "RectName #GoHere  ", "TealPicture https://example.com/picture External ", "ColumnChart https://example.com/chart External ",
+                "StraightLine https://example.com/line External ", "LinkedGroup https://example.com/group External ", "LinkedChild https://example.com/child External "
+            };
+            using ExcelDocument original = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-links." + extension));
+            Assert.Equal(expected, Links(original));
+
+            // Saving fails when a link has to be left out. The copy has none of the original records.
+            // Its links go to a sheet whose name reads like an escaped space, a file with a space and # in its name, and a part that starts with #.
+            using ExcelDocument copy = EditPart(original, "xl/drawings/_rels/drawing", relationships => {
+                foreach ((string target, string changed) in new[] { ("#Target!B2", "#'Rate%2520Plan'!B2"), ("notes.txt", "My%20notes%231.txt#a%20part"), ("https://example.com/page#part", "https://example.com/page##part") }) {
+                    relationships.Elements().Single(item => (string?)item.Attribute("Target") == target).SetAttributeValue("Target", changed);
+                }
+            });
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(copy.ToBytes(new ExcelSaveOptions { Format = format })));
+            expected[1] = "RectFragment https://example.com/page##part External ";
+            expected[3] = "RectFile My%20notes%231.txt#a%20part External ";
+            expected[4] = "RectCell #'Rate%2520Plan'!B2  ";
+            Assert.Equal(expected, Links(saved));
+        }
+
+        [Fact]
+        public void LinkWhoseTextIsLongerThanItsRecordIsNotRead() {
+            byte[] record = new byte[40];
+            record[24] = 2; // The version of the link.
+            record[28] = 0x10; // It has a text to show.
+            BitConverter.GetBytes(0x3fffffff).CopyTo(record, 32);
+
+            Assert.False(OfficeIMO.Excel.LegacyXls.Biff.BiffHyperlinkReader.TryRead(record, out _));
+        }
+
+        [Fact]
+        public void LinksTheFormatCannotHoldAreReported() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            foreach (string name in new[] { "Hover", "Missing", "Words" }) sheet.AddShape("B2:D6", new ExcelShapeOptions { Name = name, Text = name });
+            using ExcelDocument document = EditDrawing(source, drawing => {
+                XElement[] names = drawing.Descendants(Xdr + "cNvPr").ToArray();
+                XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+                names[0].AddFirst(new XElement(A + "hlinkHover", new XAttribute(r + "id", string.Empty)));
+                names[1].AddFirst(new XElement(A + "hlinkClick", new XAttribute(r + "id", string.Empty), new XAttribute("action", "ppaction://noaction")));
+                drawing.Descendants(A + "rPr").Last().Add(new XElement(A + "hlinkClick", new XAttribute(r + "id", string.Empty)));
+            });
+
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(document, messages);
+
+            Assert.Empty(Links(saved));
+            Assert.Equal(3, saved.Sheets[0].Shapes.Count);
+            string report = string.Join(" ", messages);
+            Assert.All(new[] { "pointer is over", "'Missing'", "links on words" }, part => Assert.Contains(part, report, StringComparison.Ordinal));
         }
 
         [Fact]
@@ -705,6 +767,18 @@ namespace OfficeIMO.Tests {
             using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
             using Stream part = archive.Entries.Single(entry => entry.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
             return XElement.Load(part);
+        }
+
+        // The name of each linked drawing with its target, the mode of the target and the tooltip.
+        private static string[] Links(ExcelDocument document) {
+            XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+            using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
+            XElement[] links = Drawing(document).Descendants(A + "hlinkClick").ToArray();
+            if (links.Length == 0) return Array.Empty<string>();
+            using Stream part = archive.Entries.Single(entry => entry.FullName.StartsWith("xl/drawings/_rels/drawing", StringComparison.Ordinal)).Open();
+            Dictionary<string, XElement> targets = XElement.Load(part).Elements().ToDictionary(item => (string)item.Attribute("Id")!);
+            return links.Select(link => (Names: link.Parent!, Target: targets[(string)link.Attribute(r + "id")!], Tooltip: (string?)link.Attribute("tooltip")))
+                .Select(link => $"{(string)link.Names.Attribute("name")!} {(string)link.Target.Attribute("Target")!} {(string?)link.Target.Attribute("TargetMode")} {link.Tooltip}").ToArray();
         }
 
         private static string[] AnchoredNames(ExcelDocument document) => Drawing(document).Elements()

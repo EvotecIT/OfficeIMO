@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelWorkbookWriter.WriteTable` writes SQLite query results in about 15% less time and with less memory. Values that differ from their column's type are still written as they are.",
+  "pr": 5258
+}

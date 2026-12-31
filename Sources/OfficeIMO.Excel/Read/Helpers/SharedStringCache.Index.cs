@@ -97,11 +97,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Validates and indexes one range. False leaves the whole table to the XML reader.</summary>
         private bool TryScan(byte[] bytes, TableHeader header, TableScan scan, int capacity) {
-            int position = scan.Start, length = scan.End;
             int prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
-            if (!HasValidUtf8Text(bytes, position, length, out scan.Ascii)) return false;
+            if (!HasValidUtf8Text(bytes, scan.Start, scan.End, out scan.Ascii)) return false;
             scan.Entries = ArrayPool<TextEntry>.Shared.Rent(Math.Max(capacity, 16));
-            RunMarkup runMarkup = default;
             // Most items hold one plain text, whose markup around the text is the same in every item.
             ReadOnlySpan<byte> prefix = bytes.AsSpan(prefixStart, prefixLength);
             Span<byte> itemStart = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 7];
@@ -111,6 +109,15 @@ namespace OfficeIMO.Excel {
                 WriteQualifiedTags(itemStart, "<"u8, prefix, "si>"u8, "t>"u8);
                 WriteQualifiedTags(itemEnd, "</"u8, prefix, "t>"u8, "si>"u8);
             }
+            return TryScanItems(bytes, header, scan, matchPlainItems, itemStart, itemEnd);
+        }
+
+        // Apart from the stack buffers above: together they would make the JIT optimize the method on first use.
+        private bool TryScanItems(byte[] bytes, TableHeader header, TableScan scan, bool matchPlainItems,
+            ReadOnlySpan<byte> itemStart, ReadOnlySpan<byte> itemEnd) {
+            int position = scan.Start, length = scan.End;
+            int prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
+            RunMarkup runMarkup = default;
             while (scan.IsLast || position < length) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (matchPlainItems && bytes.AsSpan(position, length - position).StartsWith(itemStart)) {
@@ -583,12 +590,12 @@ namespace OfficeIMO.Excel {
             TryReadTableHeader(bytes, length, out _);
 
         /// <summary>
-        /// Accepts the declarations Excel and OfficeIMO write: an unprefixed table bound by
-        /// the default namespace, or one prefix bound on the root and used by every element.
+        /// Accepts an unprefixed table bound by the default namespace, or one prefix bound on the root and used by
+        /// every element, with its counts before or after that binding. Other attributes go to the XML reader.
         /// </summary>
         private static bool TryReadTableHeader(byte[] bytes, int length, out TableHeader header) {
             header = default;
-            int position = 0, declaredUniqueCount = 0, declaredCount = 0, prefixStart = 0, prefixLength = 0;
+            int position = 0, declaredUniqueCount = 0, declaredCount = 0;
             if (length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) position = 3;
             if (!Consume(bytes, length, ref position, "<?xml version=\"1.0\" encoding=\"")
                 || !ConsumeIgnoreCase(bytes, length, ref position, "utf-8")
@@ -598,27 +605,35 @@ namespace OfficeIMO.Excel {
             SkipWhitespace(bytes, length, ref position);
             if (!Consume(bytes, length, ref position, "<")) return false;
 
+            int prefixStart = position, prefixLength = 0;
             if (!Consume(bytes, length, ref position, "sst ")) {
-                prefixStart = position;
                 if (position >= length || !IsAsciiNameStart(bytes[position])) return false;
                 while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
                 if (!Consume(bytes, length, ref position, ":")) return false;
                 prefixLength = position - prefixStart;
                 // Names starting with "xml" are reserved; the XML reader reports a table that binds one.
                 if (prefixLength > 3 && bytes[prefixStart] == 'x' && bytes[prefixStart + 1] == 'm' && bytes[prefixStart + 2] == 'l') return false;
-                if (!Consume(bytes, length, ref position, "sst xmlns:")
-                    || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength - 1)
-                    || !Consume(bytes, length, ref position, "=\"")) return false;
-            } else if (!Consume(bytes, length, ref position, "xmlns=\"")) {
-                return false;
+                if (!Consume(bytes, length, ref position, "sst ")) return false;
             }
 
-            if (!Consume(bytes, length, ref position, "http://schemas.openxmlformats.org/spreadsheetml/2006/main\"")) return false;
-            if (Consume(bytes, length, ref position, " count=\"")
-                && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredCount) || !Consume(bytes, length, ref position, "\""))) return false;
-            if (Consume(bytes, length, ref position, " uniqueCount=\"")
-                && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount) || !Consume(bytes, length, ref position, "\""))) return false;
-            if (!Consume(bytes, length, ref position, ">")) return false;
+            bool hasNamespace = false, hasCount = false, hasUniqueCount = false;
+            do {
+                if (!hasCount && Consume(bytes, length, ref position, "count=\"")) {
+                    hasCount = true;
+                    if (!ReadUnsignedDecimal(bytes, length, ref position, out declaredCount)) return false;
+                } else if (!hasUniqueCount && Consume(bytes, length, ref position, "uniqueCount=\"")) {
+                    hasUniqueCount = true;
+                    if (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount)) return false;
+                } else {
+                    if (hasNamespace || !Consume(bytes, length, ref position, "xmlns")
+                        || prefixLength > 0 && (!Consume(bytes, length, ref position, ":")
+                            || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength - 1))
+                        || !Consume(bytes, length, ref position, "=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main")) return false;
+                    hasNamespace = true;
+                }
+                if (!Consume(bytes, length, ref position, "\"")) return false;
+            } while (Consume(bytes, length, ref position, " "));
+            if (!hasNamespace || !Consume(bytes, length, ref position, ">")) return false;
             header = new TableHeader {
                 Position = position,
                 UniqueCount = declaredUniqueCount,
@@ -649,7 +664,10 @@ namespace OfficeIMO.Excel {
             tag[prefixLength + 1] = (byte)'s';
             tag[prefixLength + 2] = (byte)'i';
             tag[prefixLength + 3] = (byte)'>';
-            ReadOnlySpan<byte> remaining = bytes.AsSpan(position, length - position);
+            return CountTags(bytes.AsSpan(position, length - position), tag);
+        }
+
+        private static int CountTags(ReadOnlySpan<byte> remaining, ReadOnlySpan<byte> tag) {
             int count = 0;
             for (int found; (found = remaining.IndexOf(tag)) >= 0; remaining = remaining.Slice(found + tag.Length)) {
                 count++;

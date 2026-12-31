@@ -21,6 +21,12 @@ internal readonly struct OfficeJpegDecodeOptions {
     private readonly int _reduction;
 
     /// <summary>
+    /// Converts the pixels before they are averaged, where the file is read in one pass.
+    /// <see cref="OfficeIccPixelConverter.HasConvertedRows"/> tells whether that happened.
+    /// </summary>
+    internal OfficeIccPixelConverter? Colors { get; }
+
+    /// <summary>
     /// Creates JPEG decode options.
     /// </summary>
     public OfficeJpegDecodeOptions(bool highQualityChroma = false, bool allowTruncated = false)
@@ -32,9 +38,10 @@ internal readonly struct OfficeJpegDecodeOptions {
         : this(highQualityChroma, allowTruncated, ignoreExifOrientation, reduction: 1) {
     }
 
-    internal OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation, int reduction) {
+    internal OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation, int reduction, OfficeIccPixelConverter? colors = null) {
         if (reduction is not (1 or 2 or 4 or 8)) throw new ArgumentOutOfRangeException(nameof(reduction));
         _reduction = reduction;
+        Colors = colors;
         HighQualityChroma = highQualityChroma;
         AllowTruncated = allowTruncated;
         IgnoreExifOrientation = ignoreExifOrientation;

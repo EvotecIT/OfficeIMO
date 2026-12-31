@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5230,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "An image of a cell range shows a row written after opening a sheet that hides rows by default. `GetRowDefinitions` lists that row too."
+}

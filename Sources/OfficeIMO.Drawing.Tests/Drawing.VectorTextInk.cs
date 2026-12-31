@@ -29,14 +29,10 @@ public sealed class DrawingVectorTextInkTests {
     }
 
     [Fact]
-    public void UnsupportedLayoutIsExplicitAndHiddenGroupsAreSkipped() {
+    public void HiddenGroupsAreSkipped() {
         var child = Create(0);
         var hidden = new OfficeDrawing(100, 100); hidden.AddEffectDrawing(child, OfficeTransform.Identity, opacity: 0);
         Assert.Empty(Inspect(hidden, OfficeTransform.Identity));
-        var vertical = new OfficeDrawing(100, 100);
-        vertical.AddVerticalText("A", 0, 0, 100, 100);
-        var result = Assert.Single(Inspect(vertical, OfficeTransform.Identity));
-        Assert.False(result.Measured); Assert.NotNull(result.Reason);
     }
 
     [Fact]

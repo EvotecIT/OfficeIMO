@@ -363,7 +363,7 @@ internal static partial class HtmlGeneratedContentResolver {
                 string name = HtmlCssEscapeDecoder.Decode(parts[0].Trim());
                 string style = parts.Count == 2 ? parts[1].Trim() : "decimal";
                 int counterValue = string.Equals(name, "list-item", StringComparison.OrdinalIgnoreCase)
-                    && HtmlListSemantics.TryResolveOrdinal(element, out int listOrdinal)
+                    && counterStyles.TryResolveListOrdinal(element, out int listOrdinal)
                     ? listOrdinal
                     : counters.Get(name);
                 if (!TryFormatCounter(counterValue, style, counterStyles, out string formatted, out bool limited)) {
@@ -442,7 +442,7 @@ internal static partial class HtmlGeneratedContentResolver {
                     FlushGeneratedText(text, generatedFragments);
                     generatedFragments.Add(new HtmlGeneratedContentFragment(HtmlGeneratedContentFragmentKind.TargetPage, targetId!, style));
                 } else if (string.Equals(counterName, "list-item", StringComparison.OrdinalIgnoreCase)
-                    && HtmlListSemantics.TryResolveOrdinal(target!, out int targetOrdinal)
+                    && counterStyles.TryResolveListOrdinal(target!, out int targetOrdinal)
                     && TryFormatCounter(targetOrdinal, style, counterStyles, out string formatted, out bool limited)) {
                     counterRepresentationLimited |= limited;
                     text.Append(formatted);

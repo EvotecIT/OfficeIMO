@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             result.SetBooleanAttribute("verticalCentered", source.VerticalCentered);
             result.SetBooleanAttribute("headings", source.Headings);
             result.SetBooleanAttribute("gridLines", source.GridLines);
-            result.SetBooleanAttribute("gridLinesSet", true);
+            result.SetBooleanAttribute("gridLinesSet", source.GridLinesSet);
             return result;
         }
 
@@ -54,8 +54,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             result.SetUInt32Attribute("fitToWidth", source.FitToWidth);
             result.SetUInt32Attribute("fitToHeight", source.FitToHeight);
             result.SetAttribute("pageOrder", source.OverThenDown ? "overThenDown" : "downThenOver");
+            // The record has no usePrinterDefaults, and Excel prints a landscape sheet in portrait when it is 0.
             result.SetAttribute("orientation", source.UseDefaultOrientation ? "default" : source.Landscape ? "landscape" : "portrait");
-            result.SetBooleanAttribute("usePrinterDefaults", source.UseDefaultOrientation);
             result.SetBooleanAttribute("blackAndWhite", source.BlackAndWhite);
             result.SetBooleanAttribute("draft", source.Draft);
             result.SetAttribute("cellComments", !source.PrintCellComments ? "none" : source.CommentsAtEnd ? "atEnd" : "asDisplayed");

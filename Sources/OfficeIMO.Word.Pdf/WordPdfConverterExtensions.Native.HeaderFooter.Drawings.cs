@@ -120,11 +120,11 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void AddNativeHeaderFooterParagraphShape(List<NativeHeaderFooterShape> shapes, WordParagraph paragraph, global::OfficeIMO.OfficeAlignment? alignOverride) {
-            if (paragraph.Shape == null) {
+            if (paragraph.NativeShape() is not { } source) {
                 return;
             }
 
-            OfficeShape? shape = CreateNativeShape(paragraph.Shape);
+            OfficeShape? shape = CreateNativeShape(source);
             if (shape == null) {
                 return;
             }

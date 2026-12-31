@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Links on shapes, pictures, charts, connectors and groups are loaded from .xls files and saved to them with their tooltips. Links that open when the pointer is over a drawing and tooltips of more than 255 characters are reported. Charts also load with their stored name and alternative text.",
+  "pr": 5248
+}

@@ -27,8 +27,8 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF references. They show
   start there. Bubbles without a size count too. A bubble scale of zero adds nothing.
 - Bubbles centred outside stored limits are left out. Others are cut at the edge of the plot.
 - An automatic logarithmic axis ends at `log(max) + |ceil(log(max))|`, not at a whole power.
-- The steps of the horizontal axis are at least 46 points apart, with at most eleven of them. The steps of the vertical
-  axis may be 12.4 points apart.
+- The horizontal axis has at most eleven steps and the vertical one ten. The room they need is in the notes of the
+  [Excel defaults](../ExcelDefaults/PROVENANCE.md).
 - Colours by point only apply to a single series without a stored fill. The legend lists its X values either way.
 - A point without X, Y or size has no bubble. Without numbers for X the points are counted. The shortest list ends a
   series, but sizes left over after it still count for the largest size.

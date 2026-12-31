@@ -10,10 +10,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
 
         /// <summary>Refuses a cell with a value or formula outside the BIFF8 grid. A blank cell is lost formatting only when its style shows.</summary>
-        private static void LeaveOutBlankCellOutsideGrid(ExcelSheet sheet, OfficeXmlNode cell, uint row, int column, LegacyXlsStyleTable styleTable) {
-            if (cell.Child(ViewNamespace, "f").Exists
-                || cell.Child(ViewNamespace, "is").Exists
-                || ReadCellScalarText(cell.Child(ViewNamespace, "v")).Length != 0) {
+        private static void LeaveOutBlankCellOutsideGrid(ExcelSheet sheet, ExcelSavedCell cell, uint row, int column, LegacyXlsStyleTable styleTable) {
+            if (cell.Formula.Exists || cell.HasInlineString || ReadCellValueText(cell).Length != 0) {
                 throw CreateOutsideGridException();
             }
 

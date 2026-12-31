@@ -28,14 +28,16 @@ internal sealed class OfficeColorGlyphContours {
 
 public sealed partial class OfficeTrueTypeFont {
     /// <summary>Whether this program has palette layers that shaped glyph substitution can select.</summary>
-    internal bool HasColorGlyphs => _colorGlyphs != null;
+    internal bool HasColorGlyphs => ColorGlyphs != null;
 
+    // Tables whose glyphs can fail to become a picture, and a COLR table, which only can when it has paint graphs or is invalid.
     private readonly bool _hasUnreadColorTable;
+    private readonly bool _hasColorTable;
 
     /// <summary>
     /// Whether the font has color data that can fail to become a picture: CBDT, sbix, SVG, COLR v1 paint graphs or an unparsed COLR table.
     /// </summary>
-    internal bool HasUnreadColorTable => _hasUnreadColorTable;
+    internal bool HasUnreadColorTable => _hasUnreadColorTable || _hasColorTable && ColorGlyphs?.HasPaintGraphs != false;
     private readonly OfficeOpenTypeBitmapGlyphs? _bitmapGlyphs;
 
     private const int MaximumDrawingPoints = 1_000_000;
@@ -54,10 +56,10 @@ public sealed partial class OfficeTrueTypeFont {
     /// </summary>
     internal bool TryGetBitmapGlyph(int glyphId, string? palette, OfficeColor foreground, out OfficeBitmapGlyphImage? image, CancellationToken cancellationToken = default) {
         image = null;
-        bool graph = _colorGlyphs?.HasPaintGraph(glyphId) == true;
-        if (!graph && _colorGlyphs?.HasColorGlyph(glyphId) == true) return false;
+        bool graph = ColorGlyphs?.HasPaintGraph(glyphId) == true;
+        if (!graph && ColorGlyphs?.HasColorGlyph(glyphId) == true) return false;
         if (graph || _svgGlyphs?.HasDocument(glyphId) == true) {
-            bool usesForeground = graph ? _colorGlyphs!.GraphUsesForeground(glyphId) : _svgGlyphs!.UsesForeground(glyphId);
+            bool usesForeground = graph ? ColorGlyphs!.GraphUsesForeground(glyphId) : _svgGlyphs!.UsesForeground(glyphId);
             image = GetGlyphDrawing((glyphId, graph ? palette : null, usesForeground ? foreground : OfficeColor.Black), graph, cancellationToken);
             if (image != null || graph) return image != null;
         }
@@ -73,7 +75,7 @@ public sealed partial class OfficeTrueTypeFont {
             if (graph) {
                 int points = 0;
                 OfficeTrueTypeVariations.WorkBudget? variationBudget = _variations?.CreateWorkBudget();
-                image = _colorGlyphs!.CreateDrawing(key.Glyph, key.Palette, key.Foreground, (glyph, transform) => ReadGlyphContours(
+                image = ColorGlyphs!.CreateDrawing(key.Glyph, key.Palette, key.Foreground, (glyph, transform) => ReadGlyphContours(
                     checked((ushort)glyph), new FontTransform(1D, 0D, 0D, 1D, 0D, 0D).Compose(transform.Xx, transform.Xy, transform.Yx, transform.Yy,
                         transform.Dx, transform.Dy), 0, variationBudget, MaximumDrawingPoints, ref points, cancellationToken, attachmentPoints: null));
             } else {
@@ -98,19 +100,19 @@ public sealed partial class OfficeTrueTypeFont {
 
     /// <summary>Whether a glyph is painted from color artwork rather than its plain outline.</summary>
     internal bool IsPaintedColorGlyph(int glyphId, CancellationToken cancellationToken = default) =>
-        _colorGlyphs?.HasColorGlyph(glyphId) == true && !_colorGlyphs.HasPaintGraph(glyphId) || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
+        ColorGlyphs?.HasColorGlyph(glyphId) == true && !ColorGlyphs.HasPaintGraph(glyphId) || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
 
     internal bool NeedsArtworkBudget(int glyph) =>
-        _colorGlyphs?.HasPaintGraph(glyph) == true || _svgGlyphs?.HasDocument(glyph) == true;
+        ColorGlyphs?.HasPaintGraph(glyph) == true || _svgGlyphs?.HasDocument(glyph) == true;
 
-    internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
+    internal bool HasPaintedColorGlyphs => ColorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
 
     /// <summary>Whether a character of the text is painted from color artwork, which keeps its own colors.</summary>
     internal bool ContainsPaintedColorGlyph(string text, CancellationToken cancellationToken = default) {
         if (!HasPaintedColorGlyphs) return false;
         for (int index = 0; index < text.Length;) {
             int glyph = ReadMappedGlyph(text, ref index, out _);
-            if (glyph > 0 && (_colorGlyphs?.HasColorGlyph(glyph) == true || IsPaintedColorGlyph(glyph, cancellationToken))) return true;
+            if (glyph > 0 && (ColorGlyphs?.HasColorGlyph(glyph) == true || IsPaintedColorGlyph(glyph, cancellationToken))) return true;
         }
         return false;
     }
@@ -120,7 +122,7 @@ public sealed partial class OfficeTrueTypeFont {
     /// empty, so painting it as an ordinary glyph would leave a silent blank.
     /// </summary>
     internal bool ContainsUnpaintableColorGlyph(string text, CancellationToken cancellationToken = default) {
-        if (!_hasUnreadColorTable) return false;
+        if (!_hasUnreadColorTable && !_hasColorTable) return false;
         for (int index = 0; index < text.Length;) {
             int glyph = ReadMappedGlyph(text, ref index, out int scalar);
             if (!char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0) && IsUnpaintableColorGlyph(glyph, cancellationToken)) return true;
@@ -130,8 +132,8 @@ public sealed partial class OfficeTrueTypeFont {
 
     /// <summary>Whether a glyph, such as a shaped ligature, has only color artwork that cannot be painted.</summary>
     internal bool IsUnpaintableColorGlyph(int glyph, CancellationToken cancellationToken = default) =>
-        _hasUnreadColorTable && glyph > 0 && glyph < _numGlyphs && HasEmptyOutline((ushort)glyph)
-        && !IsPaintedColorGlyph(glyph, cancellationToken);
+        (_hasUnreadColorTable || _hasColorTable) && glyph > 0 && glyph < _numGlyphs && HasEmptyOutline((ushort)glyph)
+        && HasUnreadColorTable && !IsPaintedColorGlyph(glyph, cancellationToken);
 
     // The (xMin, yMin) of a glyph's outline bounding box, or null when it has no outline.
     private (int XMin, int YMin)? GetOutlineOrigin(int glyph) {
@@ -318,8 +320,8 @@ public sealed partial class OfficeTrueTypeFont {
     internal bool TryGetGlyphColorLayers(int glyphId, string? palette, OfficeColor foreground, int maximumPointCount,
         CancellationToken cancellationToken, out List<(List<List<OfficePoint>> Contours, OfficeColor Color, bool Foreground)> layers, bool flattenGraph = false) {
         layers = new List<(List<List<OfficePoint>> Contours, OfficeColor Color, bool Foreground)>();
-        if (_colorGlyphs == null || glyphId <= 0 || glyphId >= _numGlyphs
-            || !_colorGlyphs.TryGetLayers(glyphId, palette, foreground, out IReadOnlyList<OfficeColorGlyphLayer> resolved, flattenGraph)) return false;
+        if (ColorGlyphs == null || glyphId <= 0 || glyphId >= _numGlyphs
+            || !ColorGlyphs.TryGetLayers(glyphId, palette, foreground, out IReadOnlyList<OfficeColorGlyphLayer> resolved, flattenGraph)) return false;
         int pointCount = 0;
         OfficeTrueTypeVariations.WorkBudget? variationBudget = _variations?.CreateWorkBudget();
         foreach (OfficeColorGlyphLayer layer in resolved) {
@@ -349,7 +351,7 @@ public sealed partial class OfficeTrueTypeFont {
 
     private bool TryGetColorLayers(int glyphId, string? palette, OfficeColor foreground, out IReadOnlyList<OfficeColorGlyphLayer> layers) {
         layers = Array.Empty<OfficeColorGlyphLayer>();
-        return _colorGlyphs != null && _colorGlyphs.TryGetLayers(glyphId, palette, foreground, out layers);
+        return ColorGlyphs != null && ColorGlyphs.TryGetLayers(glyphId, palette, foreground, out layers);
     }
 
     // Output coordinates are y down with the baseline at glyphBaseline; the PNG box is in font units, y up.

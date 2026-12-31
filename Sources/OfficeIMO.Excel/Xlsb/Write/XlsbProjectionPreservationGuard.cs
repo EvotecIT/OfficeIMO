@@ -66,7 +66,7 @@ internal sealed class XlsbProjectionPreservationGuard {
             .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => IsRewrittenWorkbookPart(pair.Part.Kind)))
             .Select(pair => pair.Part)
             .Concat(richValues.IsCarried ? richValues.Written : Enumerable.Empty<ExcelPartRef>())
-            .Where(part => richValues.Written.Contains(part) || part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.Pivot
+            .Where(part => richValues.Written.Contains(part) || part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.Pivot or ExcelPartKind.Slicers or ExcelPartKind.Timeline
                 || IsRewrittenWorkbookPart(part.Kind)));
         while (queue.Count > 0) {
             ExcelPartRef part = queue.Dequeue();
@@ -77,7 +77,7 @@ internal sealed class XlsbProjectionPreservationGuard {
     }
 
     private static bool IsRewrittenWorkbookPart(ExcelPartKind kind) => kind is ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook
-        or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.Chartsheet or ExcelPartKind.Theme or ExcelPartKind.VbaProject;
+        or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.SlicerCache or ExcelPartKind.TimelineCache or ExcelPartKind.Chartsheet or ExcelPartKind.Theme or ExcelPartKind.VbaProject;
 
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
@@ -102,7 +102,7 @@ internal sealed class XlsbProjectionPreservationGuard {
             // The save adds what cells with a dynamic array or an error such as #SPILL! need to the source's metadata.
             if (!richValues.IsCarried && richValues.Written.Contains(part)) continue;
             // Parts that the native writers compare directly to their source.
-            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table || rewritten.Contains(part)
+            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table or ExcelPartKind.PrinterSettings || rewritten.Contains(part)
                 || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;
             bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5249,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML documents with long numbered lists or thousands of wrapping flex items render in time and memory that grow with their number. 20,000 wrapping cards allocated 90 GB before and now allocate 3.6 GB."
+}

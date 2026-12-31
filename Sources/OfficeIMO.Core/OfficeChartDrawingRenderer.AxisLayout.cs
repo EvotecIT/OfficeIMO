@@ -80,14 +80,19 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> valueTicks,
         OfficeChartLayout layout,
         bool percentDefault,
-        bool horizontalValueAxis) {
+        bool horizontalValueAxis,
+        double chartWidth,
+        double minimumWidth = MinimumValueAxisLabelWidth) {
         if (horizontalValueAxis) {
-            return Math.Max(MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout),
+            // The names beside a funnel may take a share of its width.
+            if (layout.PlotDetails?.FitsLabelsInBars == true)
+                return Math.Max(minimumWidth, Math.Min(chartWidth * FunnelNameShare, MeasureWidestCategory(snapshot.Data.Categories, layout)) + AxisLabelHorizontalPadding);
+            return Math.Max(MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout, minimumWidth),
                 GetCategoryLevels(snapshot, layout) is { Joined: true } levels
-                    ? MeasureCategoryAxisLabelBandWidth(levels.Outer.SelectMany(level => level.Select(group => group.Name)).ToArray(), layout) : 0D);
+                    ? MeasureCategoryAxisLabelBandWidth(levels.Outer.SelectMany(level => level.Select(group => group.Name)).ToArray(), layout, minimumWidth) : 0D);
         }
 
-        return MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: false);
+        return MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: false, minimumWidth);
     }
 
     private static double GetHorizontalValueAxisLabelWidth(
@@ -123,7 +128,10 @@ public static partial class OfficeChartDrawingRenderer {
         return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding, minimumWidth);
     }
 
-    private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout) {
+    private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout, double minimumWidth = MinimumValueAxisLabelWidth) =>
+        ClampAxisLabelWidth(MeasureWidestCategory(categories, layout) + AxisLabelHorizontalPadding, minimumWidth);
+
+    private static double MeasureWidestCategory(IReadOnlyList<string> categories, OfficeChartLayout layout) {
         double widest = 0D;
         int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
         for (int i = 0; i < categories.Count; i += stride) {
@@ -137,7 +145,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
-        return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding);
+        return widest;
     }
 
     private static double MeasureAxisLabelWidth(string? label, OfficeChartLayout layout) {

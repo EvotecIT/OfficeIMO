@@ -181,6 +181,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void MarkFormulaCellsForRecalculation() {
+            _calculatedVolatileFormulas = null;
             foreach (ExcelFormulaCellRecord cell in FormulaModel.FormulaCells()) cell.SetCalculateCell(true);
         }
 
@@ -288,7 +289,7 @@ namespace OfficeIMO.Excel {
                             _excelDocument.ShowExternalWorkbookReferences(formula),
                             GetFormulaCachedText(cell),
                             packageRequestsRecalculation
-                                || cell.CalculateCell == true
+                                || IsMarkedStale(cell)
                                 || _excelDocument.HasFormulaInputMutationsAfterFormulaBaseline(sheetKey, cellReference)
                                 || evaluateSupport && HasFormulaDependencyMutationsAfterBaseline(cellReference, dependencies),
                             supported,

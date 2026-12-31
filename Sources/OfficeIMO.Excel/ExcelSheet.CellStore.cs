@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel {
                     : string.Empty);
                 return true;
             }
-            if (cell.Type == ExcelStoredCellType.String) {
+            if (cell.IsEscapedText) {
                 value = (T)(object)Utilities.ExcelSanitizer.DecodeXString(cached);
                 return true;
             }
@@ -73,6 +73,7 @@ namespace OfficeIMO.Excel {
                         : string.Empty;
                     return new ExcelCellData(ExcelCellDataKind.Text, shared, cachedText: shared);
                 case ExcelStoredCellType.String:
+                case ExcelStoredCellType.InlineString:
                     string decoded = Utilities.ExcelSanitizer.DecodeXString(cached);
                     return new ExcelCellData(ExcelCellDataKind.Text, decoded, cachedText: decoded);
             }

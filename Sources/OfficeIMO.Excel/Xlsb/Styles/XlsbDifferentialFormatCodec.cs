@@ -74,10 +74,14 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
             }
             if (properties.Count > ushort.MaxValue) Require(false, "more properties than XFProps can count");
-            // Excel writes the properties by type, with the number format code after its id.
+            // Excel writes the properties by type, with the font behind its color and the number format code after its id.
             properties = properties
                 .Select((property, index) => (property, index))
-                .OrderBy(item => item.property.Type == NumberFormatCode ? NumberFormatId + 0.5 : item.property.Type)
+                .OrderBy(item => item.property.Type switch {
+                    >= FontName and <= FontScheme => TextColor + item.property.Type / 100D,
+                    NumberFormatCode => NumberFormatId + 0.5,
+                    _ => item.property.Type
+                })
                 .ThenBy(item => item.index)
                 .Select(item => item.property)
                 .ToList();
@@ -166,8 +170,12 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
         private static void AddFill(List<(ushort, byte[])> properties, OfficeXmlNode fill) {
             OfficeXmlNode[] fillChildren = ContentChildren(fill).ToArray();
+            if (fillChildren.Length == 1 && fillChildren[0].Is(Spreadsheet, "gradientFill") && !fill.HasAttributes) {
+                AddGradient(properties, fillChildren[0]);
+                return;
+            }
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(fill, Array.Empty<string>()) == null
-                && fillChildren.Length == 1 && fillChildren[0].Is(Spreadsheet, "patternFill"), "a gradient or extended fill");
+                && fillChildren.Length == 1 && fillChildren[0].Is(Spreadsheet, "patternFill"), "an extended fill");
             OfficeXmlNode pattern = fillChildren[0];
             OfficeXmlNode[] colors = ContentChildren(pattern).ToArray();
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(pattern, new[] { "patternType" }) == null
@@ -182,6 +190,31 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             if (foreground.Exists) properties.Add((ForegroundColor, Color(foreground)));
             OfficeXmlNode background = colors.FirstOrDefault(child => child.Is(Spreadsheet, "bgColor"));
             if (background.Exists) properties.Add((BackgroundColor, Color(background)));
+        }
+
+        // XFPropGradient and XFPropGradientStop (MS-XLSB 2.5.162 and 2.5.163).
+        private static void AddGradient(List<(ushort, byte[])> properties, OfficeXmlNode gradient) {
+            string type = gradient.Attribute("type") ?? "linear";
+            OfficeXmlNode[] stops = ContentChildren(gradient).ToArray();
+            Require(XlsbWorkbookMarkup.UnsupportedAttribute(gradient, XlsbStylesheetMarkup.GradientNumbers.Concat(new[] { "type" }).ToArray()) == null
+                && type is "linear" or "path" && stops.All(static stop => stop.Is(Spreadsheet, "stop")), "an extended gradient fill");
+            using (var data = new MemoryStream(44)) {
+                XlsbPayloadWriter.WriteUInt32(data, type == "path" ? 1U : 0U);
+                foreach (string name in XlsbStylesheetMarkup.GradientNumbers) XlsbPayloadWriter.WriteDouble(data, Number(gradient, name));
+                properties.Add((GradientFill, data.ToArray()));
+            }
+            for (int index = 0; index < stops.Length; index++) {
+                OfficeXmlNode color = Child(stops[index], "color");
+                Require(XlsbWorkbookMarkup.UnsupportedAttribute(stops[index], new[] { "position" }) == null && color.Exists && ContentChildren(stops[index]).Count() == 1, "gradient stop content");
+                using var data = new MemoryStream(18);
+                XlsbPayloadWriter.WriteUInt16(data, unchecked((ushort)index));
+                XlsbPayloadWriter.WriteDouble(data, Number(stops[index], "position"));
+                byte[] encoded = Color(color);
+                data.Write(encoded, 0, encoded.Length);
+                properties.Add((GradientStop, data.ToArray()));
+            }
+
+            static double Number(OfficeXmlNode node, string name) => node.Attribute(name) is { } value ? OfficeRoundTripText.ParseXmlDouble(value) : 0D;
         }
 
         private static void AddAlignment(List<(ushort, byte[])> properties, OfficeXmlNode alignment) {
@@ -256,9 +289,10 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 Require(XlsbWorkbookMarkup.UnsupportedAttribute(side, new[] { "style" }) == null
                     && colors.All(item => item.Is(Spreadsheet, "color")), "border side content");
                 using var data = new MemoryStream(10);
-                byte[] color = Color(colors.FirstOrDefault());
-                data.Write(color, 0, color.Length);
                 string? style = side.Attribute("style");
+                // Excel gives a side without a line the text color of the theme.
+                byte[] color = colors.Length == 0 && (style is null or "none") ? Color(TextColorOf(side)) : Color(colors.FirstOrDefault());
+                data.Write(color, 0, color.Length);
                 byte code = XlsbStylesheetMarkup.BorderStyleCode(style);
                 Require(style is null or "none" || style == XlsbStylesheetMarkup.BorderStyle(code), $"border style '{style}'");
                 XlsbPayloadWriter.WriteUInt16(data, code);
@@ -277,6 +311,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             OfficeXmlNode font = default;
             OfficeXmlNode numberFormat = default;
             OfficeXmlNode pattern = default;
+            OfficeXmlNode gradient = default;
             OfficeXmlNode alignment = default;
             OfficeXmlNode protection = default;
             OfficeXmlNode border = default;
@@ -296,6 +331,19 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         }
                         break;
                     }
+                    case GradientFill: {
+                        OfficeXmlNode fill = Ensure(format, ref gradient, "gradientFill");
+                        if (data.ReadUInt32() == 1U) fill.SetAttribute("type", "path");
+                        foreach (string name in XlsbStylesheetMarkup.GradientNumbers) if (data.ReadDouble() is not 0D and var number) fill.SetDoubleAttribute(name, number);
+                        break;
+                    }
+                    case GradientStop when gradient.Exists: {
+                        data.Skip(2);
+                        OfficeXmlNode stop = Add(gradient, "stop");
+                        stop.SetDoubleAttribute("position", data.ReadDouble());
+                        XlsbStylesheetMarkup.WriteColor(Add(stop, "color"), XlsbStylesheetReader.ReadColor(data));
+                        break;
+                    }
                     case TextColor: {
                         XlsbColor color = XlsbStylesheetReader.ReadColor(data);
                         if (color.Type != XlsbColorNotSet) SetColor(Ensure(format, ref font, "font"), "color", color);
@@ -304,8 +352,11 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     case >= TopBorder and <= HorizontalBorder: {
                         int sideIndex = type - TopBorder;
                         OfficeXmlNode side = GetOrAdd(Ensure(format, ref border, "border"), BorderSides[sideIndex]);
-                        (borderColors ??= new XlsbColor?[BorderSides.Length])[sideIndex] = XlsbStylesheetReader.ReadColor(data);
-                        side.SetAttribute("style", XlsbStylesheetMarkup.BorderStyle((byte)data.ReadUInt16()));
+                        XlsbColor sideColor = XlsbStylesheetReader.ReadColor(data);
+                        string? style = XlsbStylesheetMarkup.BorderStyle((byte)data.ReadUInt16());
+                        side.SetAttribute("style", style);
+                        // Excel writes a color for a side without a line, which SpreadsheetML leaves out.
+                        (borderColors ??= new XlsbColor?[BorderSides.Length])[sideIndex] = style is null or "none" ? null : sideColor;
                         break;
                     }
                     case DiagonalUp: Ensure(format, ref border, "border").SetBooleanAttribute("diagonalUp", data.ReadByte() != 0); break;
@@ -353,7 +404,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 if (!numberFormat.HasAttribute("formatCode")) numberFormat.SetAttribute("formatCode", string.Empty);
                 format.Append(numberFormat);
             }
-            if (pattern.Exists) Add(format, "fill").Append(pattern);
+            // Excel also writes the automatic pattern colors next to a gradient.
+            if (gradient.Exists) Add(format, "fill").Append(gradient);
+            else if (pattern.Exists) Add(format, "fill").Append(pattern);
             if (alignment.Exists) format.Append(alignment);
             if (protection.Exists) format.Append(protection);
             if (border.Exists) {
@@ -394,6 +447,12 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 foreach (string attribute in ColorAttributes) target.SetAttribute(attribute, null);
             }
             XlsbStylesheetMarkup.WriteColor(target, color);
+        }
+
+        private static OfficeXmlNode TextColorOf(OfficeXmlNode side) {
+            OfficeXmlNode color = side.CreateElement(Spreadsheet, "color");
+            color.SetUInt32Attribute("theme", 1);
+            return color;
         }
 
         // XFPropColor xclrType 4 (MS-XLSB 2.5.161): the color is not set.

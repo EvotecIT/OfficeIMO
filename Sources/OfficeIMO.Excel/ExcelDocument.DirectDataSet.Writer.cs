@@ -22,7 +22,6 @@ namespace OfficeIMO.Excel {
 #if NET7_0_OR_GREATER
             private static readonly DateTime NineteenHundredFastDateSerialMinimum = new DateTime(1900, 3, 1);
             private static readonly DateTime NineteenFourFastDateSerialMinimum = new DateTime(1904, 1, 1);
-            private static readonly string[] FiveDigitDayMinuteFractionSuffixes = CreateFiveDigitDayMinuteFractionSuffixes();
             private static readonly ulong[] DecimalPowers = [
                 1UL,
                 10UL,

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5225,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Formulas such as SUM(UNIQUE(A1:A9)) in XLSB workbooks keep the whole array that FILTER, SORT, SEQUENCE, TAKE, VSTACK, XLOOKUP, IFS, SWITCH, LET, a LAMBDA and similar functions give to another function, and SUM(IFS(...)) and SUM(SWITCH(...)) with a range as the result are calculated instead of giving #VALUE!. Workbooks saved by 4.1.0 can hold only the first item of such an array once Excel calculates them again, so save them again from their source."
+}

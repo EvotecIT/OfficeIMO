@@ -42,6 +42,9 @@ internal sealed partial class OfficeRasterCanvas {
         return null;
     }
 
+    internal string FitTextToWidth(string text, double size, double availableWidth, string? fontFamily, OfficeFontStyle style) =>
+        FitRasterText(text, size, availableWidth, fontFamily, style, featureSettings: null, OfficeTextDirection.Auto);
+
     // Every candidate can select a different face, including its appended ellipsis.
     // Resolve coverage and metrics again before choosing the final painted string.
     // Returns the text when it fits, otherwise the longest prefix that fits with an ellipsis,

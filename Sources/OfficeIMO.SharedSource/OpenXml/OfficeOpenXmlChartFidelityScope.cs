@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal;
@@ -10,11 +11,13 @@ internal sealed class OfficeOpenXmlChartFidelityScope : IDisposable {
     [ThreadStatic] private static OfficeOpenXmlChartFidelityScope? _current;
     private readonly OfficeOpenXmlChartFidelityScope? _previous;
     private readonly List<string> _approximations = new();
+    private readonly Dictionary<(OfficeXmlTree Tree, string Id), OfficeChartPicture?> _pictures;
     private bool _disposed;
 
     private OfficeOpenXmlChartFidelityScope(OfficeChartFidelity fidelity) {
         Fidelity = fidelity;
         _previous = _current;
+        _pictures = _previous?._pictures ?? new();
         _current = this;
     }
 
@@ -31,6 +34,13 @@ internal sealed class OfficeOpenXmlChartFidelityScope : IDisposable {
 
     /// <summary>Whether a chart is being projected for rendering, as opposed to a caller only reading its data.</summary>
     internal static bool IsProjecting => _current != null;
+
+    /// <summary>A picture of a chart that is being drawn, loaded at its first use. Callers that only read chart data get none.</summary>
+    internal static OfficeChartPicture? GetPicture(OfficeXmlTree tree, string id, Func<OfficeChartPicture?> load) {
+        if (_current is not { } scope) return null;
+        if (!scope._pictures.TryGetValue((tree, id), out OfficeChartPicture? picture)) scope._pictures[(tree, id)] = picture = load();
+        return picture;
+    }
 
     /// <summary>
     /// Accepts an approximation in best-effort mode and records it; strict mode throws

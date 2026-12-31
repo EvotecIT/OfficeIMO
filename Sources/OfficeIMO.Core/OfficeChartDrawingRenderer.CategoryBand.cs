@@ -43,7 +43,7 @@ public static partial class OfficeChartDrawingRenderer {
         return Math.Max(0D, extra);
     }
 
-    /// <summary>The room that nested names or date labels need beyond plain labels, on either side of the plot.</summary>
+    /// <summary>The room that nested, long or date names need beyond plain labels, on either side of the plot.</summary>
     private static double GetExtraLabelBand(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double plotWidth) {
         double extra = 0D;
         bool labelsShown = layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels;
@@ -53,6 +53,7 @@ public static partial class OfficeChartDrawingRenderer {
             else if (GetCategoryLevels(snapshot, layout) is { } levels)
                 extra = levels.Joined ? levels.Outer.Count * GetLabelLineHeight(layout)
                     : GetLevelRows(snapshot, layout, levels, plotWidth).Sum(row => row.Height) - PlainLabelBand;
+            else if (CreateNameLayout(snapshot, layout, plotWidth) is { } names) extra = names.Height - GetLabelLineHeight(layout);
         }
         return Math.Max(0D, extra);
     }
@@ -188,10 +189,10 @@ public static partial class OfficeChartDrawingRenderer {
         double determinant = 2D - 2D * cos;
         // Without a turn there is no point that moves the box.
         if (determinant < 1E-9D) {
-            drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height);
+            AddLabelText(drawing, text, left, top, width, height, font, color, OfficeAlignment.Center, height);
             return;
         }
-        drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height, rotationDegrees: degrees,
+        AddLabelText(drawing, text, left, top, width, height, font, color, OfficeAlignment.Center, height, rotationDegrees: degrees,
             rotationCenterX: ((1D - cos) * x - sin * y) / determinant,
             rotationCenterY: (sin * x + (1D - cos) * y) / determinant);
     }

@@ -33,7 +33,7 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeChartSpacePoint normal = ThreeDSpace.GetNormal(points);
             if (normal.Dot(OfficeChartSpacePoint.Subtract(center, points[0])) < 0D) normal = normal.Scale(-1D);
             // A wall without a fill of its own shows the chart behind it.
-            bool filled = look.FillColor.HasValue || look.FillGradient != null || look.Hatch != null;
+            bool filled = look.FillColor.HasValue || look.HasDrawnFill;
             if (space.Camera.Faces(points[0], normal))
                 space.Paint(points, normal, OfficeColor.Transparent, look, filled);
         }

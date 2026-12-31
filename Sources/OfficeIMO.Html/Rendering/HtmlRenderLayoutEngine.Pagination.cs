@@ -179,7 +179,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         canForceFragment: y <= ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D
                             && _pageFloatPlan.ReservedHeight(pages.Count + 1, "top") <= 0D
                             && _pageFloatPlan.ReservedHeight(pages.Count + 1, "bottom") <= 0D,
-                        consumedBoundaries: consumedBoundaries, includeProjectedBoundaries: true);
+                        consumedBoundaries: consumedBoundaries, includeProjectedBoundaries: true,
+                        startsPage: y <= ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D);
                     if (plan == null) {
                         CommitPage(pages, visuals, pageGeometry, currentPageName);
                         BeginPage(currentPageName);
@@ -196,20 +197,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     var fragmentVisuals = new List<HtmlRenderVisual>();
 
                     ReportSharedTableRepetitionLoss(block, fragmentEnd);
-                    if (repeatContinuation) {
-                        foreach (HtmlRenderVisual visual in continuationGroup!.Visuals) {
-                            fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
-                        }
-                        y += continuationHeight;
-                    }
-
                     // An empty authored page owns no source paint or assignments.
                     // In particular it cannot copy a collapsed table boundary or
                     // a terminal navigation anchor from the following fragment.
                     bool consumesSource = fragmentEnd > blockOffset + 0.0001D;
+                    bool placedContinuation = false, placedTrailing = false;
                     IReadOnlyList<HtmlRenderVisual> fragment = consumesSource
-                        ? SliceBlockVisuals(block, blockOffset, fragmentEnd, ResolvePagedBackgroundWindow(blockOffset, plan))
+                        ? SliceBlockVisuals(block, blockOffset, fragmentEnd, plan, out placedContinuation, out placedTrailing)
                         : Array.Empty<HtmlRenderVisual>();
+                    if (repeatContinuation) {
+                        if (!placedContinuation) foreach (HtmlRenderVisual visual in continuationGroup!.Visuals) {
+                            fragmentVisuals.Add(visual.Translate(0D, y + plan.EdgesAbove, fragmentVisuals.Count));
+                        }
+                        y += continuationHeight;
+                    }
+                    y += plan.EdgesAbove;
+
                     foreach (HtmlRenderVisual visual in fragment) {
                         fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
                     }
@@ -218,17 +221,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     blockOffset = fragmentEnd;
                     bool finishedTableFooter = false;
                     if (repeatTrailing) {
-                        foreach (HtmlRenderVisual visual in trailingGroup!.Visuals) {
+                        if (!placedTrailing) foreach (HtmlRenderVisual visual in trailingGroup!.Visuals) {
                             fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
                         }
                         y += trailingHeight;
-                        if (blockOffset >= trailingGroup.ContentEndsAt - 0.0001D) {
+                        if (blockOffset >= trailingGroup!.ContentEndsAt - 0.0001D) {
                             blockOffset = trailingGroup.SourceEndsAt;
                             finishedTableFooter = true;
                         }
                     }
 
-                    AddTranslatedVisuals(visuals, repeatContinuation || repeatTrailing
+                    AddTranslatedVisuals(visuals, repeatContinuation && !placedContinuation || repeatTrailing && !placedTrailing
                         ? OrderRepeatedTableFragmentPaint(fragmentVisuals) : fragmentVisuals,
                         pageGeometry.Margins.Left, 0D, block);
 
@@ -342,6 +345,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);
         // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
         if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
+        finished = CompleteBoxDecorations(finished);
         return new HtmlRenderDocument(HtmlRenderMode.Paged, finished, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 

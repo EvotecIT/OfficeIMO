@@ -415,6 +415,8 @@ namespace OfficeIMO.Excel {
             }
 
             string normalized = partName.TrimStart('/');
+            // Every package has this name, and the general encoding below is costly on first use.
+            if (normalized == "[Content_Types].xml") return "%5BContent_Types%5D.xml";
             return OpenXmlPartName.IsCanonicalPath(normalized) ? normalized : EncodePartName(partName, normalized);
         }
 

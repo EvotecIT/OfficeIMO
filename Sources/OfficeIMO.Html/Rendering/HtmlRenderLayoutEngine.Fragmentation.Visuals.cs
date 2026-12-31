@@ -4,7 +4,7 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<HtmlRenderVisual> SliceBlockVisuals(HtmlRenderFlowBlock block, double start, double end, PagedBackgroundWindow? backgroundWindow = null) {
-        return SliceVisuals(block.Visuals, start, end, includeEndAnchor: end >= block.PagedPaintExtent - 0.0001D,
+        return SliceVisuals(SliceCandidates(block, start, end), start, end, includeEndAnchor: end >= block.PagedPaintExtent - 0.0001D,
             backgroundWindow: backgroundWindow);
     }
 
@@ -14,7 +14,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in SliceCandidates(sourceVisuals, owner, start, end)) {
             int firstFragment = fragment.Count;
             try {
-                double visualTop = visual.LayoutY;
+                double visualTop = SliceTop(visual);
+                if (visual.BoxDecoration is { } decoration) {
+                    if (_boxDivision is not { } division) {
+                        // Other slices keep the paint of the whole box.
+                        if (visual is HtmlRenderLayoutBox) continue;
+                    } else if (visual is HtmlRenderLayoutBox box) {
+                        double boxBottom = visualTop + visual.LayoutHeight;
+                        if (Math.Min(end, boxBottom) <= Math.Max(start, visualTop) + 0.0001D) continue;
+                        if (visualTop >= start - 0.0001D && boxBottom <= end + 0.0001D) fragment.Add(visual.Translate(0D, -start, fragment.Count));
+                        else DivideBoxDecoration(box, division, fragment);
+                        continue;
+                    } else if (division.Divided.Contains(decoration)) continue;
+                }
                 if (visual is HtmlRenderLogicalTextGroup { IsFlowAnchor: true }) {
                     // Interior points belong to the following fragment; the
                     // terminal point belongs to the final fragment exactly once.
@@ -121,6 +133,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             semanticGroup.StructureElementKey, altText: semanticGroup.AltText, mathMlSource: semanticGroup.MathMlSource, logicalOrder: semanticGroup.LogicalOrder, listStyleType: semanticGroup.ListStyleType,
                             tableRowGroup: semanticGroup.TableRowGroup));
                     }
+                    if (_boxDivision != null && IsTableFormattingGroup(semanticGroup)) _boxDivision.PlaceRepeatedGroups(semanticGroup, fragment);
                     continue;
                 }
 
@@ -186,14 +199,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double relativeOffset = effectGroup.RelativePaintOffsetY;
                     HtmlRenderTransformedBox? transformedBox = effectGroup.TransformedBox?.Slice(
                         start + relativeOffset, Math.Min(end, visualBottom) + relativeOffset);
-                    bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation);
+                    bool dividesBeforeMoving = transformedBox?.DividesBeforeMoving == true;
+                    bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation) && !dividesBeforeMoving;
                     if (!translated) verticalTranslation = 0D;
                     double childStart = translated ? start - verticalTranslation : start;
                     double childEnd = translated ? end - verticalTranslation : end;
                     // No other page can show what a moved box had before its first or after its last part.
                     if (verticalTranslation < 0D && start <= visualTop + 0.0001D) childStart = start;
                     if (verticalTranslation > 0D && includeEndAnchor) childEnd = Math.Max(childEnd, visualBottom);
-                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(effectGroup.Visuals, childStart, childEnd, includeEndAnchor, owner: effectGroup);
+                    BoxDivision? division = _boxDivision;
+                    bool fillsPage = childStart == start && childEnd == end && (division != null || effectGroup.Transform.Equals(OfficeTransform.Identity));
+                    // A moved box is divided where the move has put it, so its parts have no edges of their own.
+                    if (childStart != start || childEnd != end) _boxDivision = null;
+                    IReadOnlyList<HtmlRenderVisual> children;
+                    double above, below;
+                    try {
+                        children = SliceDividedVisuals(effectGroup.Visuals, childStart, childEnd, includeEndAnchor,
+                            fillsPage ? backgroundWindow : null, effectGroup, out above, out below);
+                        if (fillsPage) below = Math.Max(below, BackgroundSlack(visualBottom));
+                    } finally {
+                        _boxDivision = division;
+                    }
                     if (children.Count > 0) {
                         if (Math.Abs(childStart - start) > 0.0001D) {
                             // Child fragments are rebased to their pre-transform window;
@@ -207,8 +233,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             .Then(effectGroup.Transform)
                             .Then(OfficeTransform.Translate(0D, translatedY));
                         if (transformedBox != null) {
-                            _dividesTransformedBox = true;
-                            transformedBox = transformedBox.Translate(0D, -start);
+                            _dividesTransformedBox |= !dividesBeforeMoving;
+                            transformedBox = transformedBox.Translate(0D, -start).Extend(above, below);
                             (transform, HtmlRenderGroup3D? plane) = transformedBox.Resolve(transformedBox.X, transformedBox.Y, transformedBox.Height);
                             // The children were chosen for the move of the whole box, which a percentage makes differ from that of its part.
                             if (translated) {
@@ -222,15 +248,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         }
                         fragment.Add(new HtmlRenderEffectGroup(
                             effectGroup.X,
-                            transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset,
+                            (transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset) - above,
                             effectGroup.Width,
-                            Math.Max(0.01D, intersectionBottom - intersectionTop),
+                            Math.Max(0.01D, intersectionBottom - intersectionTop + above + below),
                             transform,
                             effectGroup.Opacity,
                             children,
                             fragment.Count,
                             effectGroup.Source,
-                            Math.Max(start, effectGroup.LayoutY) - start,
+                            Math.Max(start, effectGroup.LayoutY) - start - above,
                             effects).WithTransformedBox(transformedBox));
                     }
                     continue;
@@ -248,13 +274,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (visual is HtmlRenderPathClipGroup pathClip) {
                     // Keep one source occurrence of text and flow anchors while
                     // retaining the authored path in its original coordinates.
-                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(pathClip.Visuals, start, end, includeEndAnchor, owner: pathClip);
+                    IReadOnlyList<HtmlRenderVisual> children = SliceDividedVisuals(pathClip.Visuals, start, end, includeEndAnchor,
+                        backgroundWindow, pathClip, out double above, out double below);
+                    below = Math.Max(below, BackgroundSlack(visualBottom));
+                    if (children.Count > 0 && _boxDivision is { } division && pathClip.ClonedPath is { } cloned) {
+                        (double partTop, double partBottom) = division.PartOf(cloned.X, cloned.Y, cloned.X + cloned.Width, cloned.Y + cloned.Height);
+                        if (cloned.Resolve(Math.Max(0.01D, partBottom - partTop)) is { } partPath) {
+                            fragment.Add(new HtmlRenderPathClipGroup(cloned.X + partPath.X, partTop + partPath.Y + pathClip.Y - pathClip.LayoutY, partPath.ClipPath, children,
+                                fragment.Count, pathClip.Source, partTop + partPath.Y) {
+                                ClonedPath = division.RetainsParts ? cloned with { Y = partTop, Height = partBottom - partTop } : null
+                            });
+                            continue;
+                        }
+                    }
                     if (children.Count > 0) {
                         var slicedPath = new HtmlRenderPathClipGroup(pathClip.ClipX, pathClip.ClipY - start,
                             pathClip.ClipPath, children, 0, pathClip.Source, pathClip.LayoutY - start);
-                        double clipY = intersectionTop - start;
+                        double clipY = intersectionTop - start - above;
                         fragment.Add(new HtmlRenderClipGroup(pathClip.X, clipY, pathClip.Width,
-                            Math.Max(0.01D, intersectionBottom - intersectionTop),
+                            Math.Max(0.01D, intersectionBottom - intersectionTop + above + below),
                             clipHorizontal: false, clipVertical: true, new[] { slicedPath },
                             fragment.Count, pathClip.Source, clipY));
                     }
@@ -280,11 +318,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.VisualFragmentUnsupported, "A visual crossing a forced page boundary could not be represented safely in the current fragment.", OfficeDiagnosticSeverity.Warning, visual.Source, visual.Kind.ToString());
             } finally {
                 for (int index = firstFragment; index < fragment.Count; index++) {
+                    HtmlRenderBoxDecoration? part = fragment[index].BoxDecoration;
                     visual.CopyStackingContextTo(fragment[index]);
+                    if (visual.BoxDecoration != null) fragment[index].BoxDecoration = _boxDivision == null ? null
+                        : visual is HtmlRenderLayoutBox ? part : visual.BoxDecoration;
                 }
             }
         }
 
+        return fragment;
+
+        // Backgrounds of a box that continues on the next page also fill the space below the last line.
+        double BackgroundSlack(double bottom) => backgroundWindow is { } window && bottom > end + 0.0001D
+            ? Math.Max(0D, window.ResolveEnd(bottom) - end) : 0D;
+    }
+
+    /// <summary>Slices the children of a container and measures what its part paints above and below its source range.</summary>
+    private IReadOnlyList<HtmlRenderVisual> SliceDividedVisuals(IReadOnlyList<HtmlRenderVisual> visuals, double start, double end,
+        bool includeEndAnchor, PagedBackgroundWindow? backgroundWindow, HtmlRenderVisual owner, out double above, out double below) {
+        BoxDivision? division = _boxDivision;
+        double outerAbove = division?.Above ?? 0D, outerBelow = division?.Below ?? 0D;
+        if (division != null) division.Above = division.Below = 0D;
+        IReadOnlyList<HtmlRenderVisual> fragment = SliceVisuals(visuals, start, end, includeEndAnchor, backgroundWindow, owner);
+        above = division?.Above ?? 0D;
+        below = division?.Below ?? 0D;
+        if (division != null) {
+            division.Above = Math.Max(outerAbove, above);
+            division.Below = Math.Max(outerBelow, below);
+        }
         return fragment;
     }
 

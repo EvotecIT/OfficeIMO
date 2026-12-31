@@ -34,19 +34,44 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Keeps constrained entry controls with their following-flow allocation before root blocks paginate separately.</summary>
     private bool RequiresConstrainedEntryProjectionSurface(IReadOnlyList<HtmlRenderFlowBlock> children) {
+        HashSet<IElement>? constrainedOwners = null;
         foreach (HtmlRenderFlowBlock child in children) {
             CheckCancellation();
             ChargeLayoutOperations(1L + child.ForcedBreaks.Count, "constrained root-entry source selection");
             if (child.OwnerElement is not { } owner || !child.ForcedBreaks.Any(item =>
                 item.Target == HtmlPageBreakTarget.Page && !item.ChangesPageName
                     && item.Edge == HtmlRenderBreakEdge.Interior && Math.Abs(item.Offset) <= 0.0001D)) continue;
-            ChargeLayoutOperations(_constrainedOverflowElements.Count, "constrained root-entry owner selection");
-            foreach (IElement constrained in _constrainedOverflowElements) {
-                CheckCancellation();
-                if (ContainsElementOrSelf(owner, constrained)) return true;
-            }
+            if ((constrainedOwners ??= ResolveConstrainedOwners()).Contains(owner)) return true;
         }
         return false;
+    }
+
+    /// <summary>The constrained elements and all their ancestors.</summary>
+    private HashSet<IElement> ResolveConstrainedOwners() {
+        var owners = new HashSet<IElement>();
+        foreach (IElement constrained in _constrainedOverflowElements) {
+            for (IElement? element = constrained; element != null && owners.Add(element); element = element.ParentElement) {
+                CheckCancellation();
+                ChargeLayoutOperation("constrained root-entry owner selection");
+            }
+        }
+        return owners;
+    }
+
+    /// <summary>An element and its descendants in document order.</summary>
+    private IEnumerable<IElement> EnumerateElements(IElement owner, string source) {
+        var pending = new Stack<IElement>();
+        pending.Push(owner);
+        while (pending.Count > 0) {
+            CheckCancellation();
+            ChargeLayoutOperation(source);
+            IElement element = pending.Pop();
+            yield return element;
+            INodeList nodes = element.ChildNodes;
+            for (int index = nodes.Length - 1; index >= 0; index--) {
+                if (nodes[index] is IElement child) pending.Push(child);
+            }
+        }
     }
 
     private static bool HasOrdinaryFragmentSource(HtmlRenderVisual visual) => !visual.IsOutOfFlowPaint
@@ -77,8 +102,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || (block.Height <= available + 0.0001D && !block.ForcedBreaks.Any(item => IsForcedPageBreak(item.Target)))
             || _projectedConstrainedOwners.Contains(owner)) return false;
         CheckCancellation();
-        ChargeLayoutOperations(_constrainedOverflowElements.Count, "constrained source owner selection");
-        IElement[] targets = _constrainedOverflowElements.Where(element => ContainsElementOrSelf(owner, element)).ToArray();
+        IElement[] targets = _constrainedOverflowElements.Count == 0 ? Array.Empty<IElement>()
+            : EnumerateElements(owner, "constrained source owner selection").Where(_constrainedOverflowElements.Contains).ToArray();
         // Floats that moved to the next page already have their place. Only content that overflows its box is worth another layout.
         if (targets.Length == 0 || onlyPaintOverflow && !targets.Any(_constrainedPaintOverflowElements.Contains)) return false;
         IElement root = PaginationRoot(owner);
@@ -107,8 +132,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             for (IElement? parent = target.ParentElement; parent != null; parent = parent.ParentElement) {
                 CheckCancellation();
                 ChargeLayoutOperation("constrained source ancestor ownership");
-                targetAncestors.Add(parent);
-                if (ReferenceEquals(parent, owner)) break;
+                if (!targetAncestors.Add(parent) || ReferenceEquals(parent, owner)) break;
             }
         }
         var context = new ConstrainedSourceProjection(targetAncestors, geometry, pageNumber, pageHeight,
@@ -116,13 +140,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
         HtmlRenderBoxStyle style = isRoot ? rootStyle : _styleResolver.Resolve(owner, geometry.ContentWidth, rootStyle);
-        ChargeLayoutOperations(_normalFlowPlacements.Count + _layoutStyles.Count + _inlineFloatOverhangs.Count,
-            "constrained projection fallback state");
-        KeyValuePair<IElement, NormalFlowPlacement>[] placements = _normalFlowPlacements.ToArray();
-        KeyValuePair<IElement, HtmlRenderBoxStyle>[] styles = _layoutStyles.ToArray();
-        KeyValuePair<IElement, double>[] floatOverhangs = _inlineFloatOverhangs.ToArray();
-        int semanticOrder = _nextSemanticNodeId;
-        int logicalOrder = _nextLogicalTextOrder;
+        StartRecordingLayoutState();
+        LayoutStateCheckpoint original = CaptureLayoutState();
         bool accepted = false;
         _constrainedSourceProjection = context;
         try {
@@ -141,25 +160,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         } finally {
             _constrainedSourceProjection = null;
-            if (!accepted) {
-                _normalFlowPlacements.Clear();
-                foreach (KeyValuePair<IElement, NormalFlowPlacement> item in placements) {
-                    CheckCancellation();
-                    _normalFlowPlacements.Add(item.Key, item.Value);
-                }
-                _layoutStyles.Clear();
-                foreach (KeyValuePair<IElement, HtmlRenderBoxStyle> item in styles) {
-                    CheckCancellation();
-                    _layoutStyles.Add(item.Key, item.Value);
-                }
-                _inlineFloatOverhangs.Clear();
-                foreach (KeyValuePair<IElement, double> item in floatOverhangs) {
-                    CheckCancellation();
-                    _inlineFloatOverhangs.Add(item.Key, item.Value);
-                }
-                _nextSemanticNodeId = semanticOrder;
-                _nextLogicalTextOrder = logicalOrder;
-            }
+            if (!accepted) RollBackLayoutState(original);
+            StopRecordingLayoutState();
         }
     }
 
@@ -169,23 +171,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             OfficeDiagnosticSeverity.Warning, block.Source, reason);
 
     private string? ResolveConstrainedProjectionBoundary(IElement owner) {
-        foreach (KeyValuePair<IElement, HtmlRenderBoxStyle> item in _layoutStyles) {
-            CheckCancellation();
-            ChargeLayoutOperation("constrained projection formatting boundary");
-            if (!ContainsElementOrSelf(owner, item.Key)) continue;
-            HtmlRenderBoxStyle style = item.Value;
+        bool positioned = false;
+        foreach (IElement element in EnumerateElements(owner, "constrained projection formatting boundary")) {
+            positioned |= !IsRootWrapper(element)
+                && (_registeredAbsoluteElements.Contains(element) || _registeredFixedElements.Contains(element));
+            if (!_layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? style)) continue;
+            // The content is placed before its box adds the edges that every part repeats.
+            if (style.BoxDecorationBreak == "clone" && style.VerticalInsets > 0D) return "cloned-box-decoration-source-owner";
             if (style.WritingMode != "horizontal-tb" || HasMultiColumnLayout(style)
                 || style.Display is "flex" or "inline-flex" or "grid" or "inline-grid" or "table" or "inline-table"
-                || style.FloatSide != "none" || (ShouldExtractOutOfFlow(style) && !IsRootWrapper(item.Key))
+                || style.FloatSide != "none" || (ShouldExtractOutOfFlow(style) && !IsRootWrapper(element))
                 || style.UsedTransform != "none" || style.UsedIndividualScale != "none")
                 return "independent-formatting-or-positioned-source-owner";
         }
-        foreach (IElement element in _registeredAbsoluteElements.Concat(_registeredFixedElements)) {
-            CheckCancellation();
-            ChargeLayoutOperation("constrained projection positioned ownership");
-            if (!IsRootWrapper(element) && ContainsElementOrSelf(owner, element)) return "positioned-source-owner";
-        }
-        return null;
+        return positioned ? "positioned-source-owner" : null;
 
         // The root itself is rebuilt by LayoutRootElement. Nested positioned
         // boxes still own independent paint and cannot share this projection.
@@ -206,26 +205,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ConstrainedSourceProjection? context = _constrainedSourceProjection;
         if (context == null || context.FailedReason != null || source.PagedPaintExtent <= 0.0001D) return source;
         double available = boundary.RemainingHeight;
-        double pageOffset = 0D;
-        if (available <= 0.0001D) {
-            pageOffset = Math.Floor(-available / context.PageHeight) + 1D;
-            available += pageOffset * context.PageHeight;
-        }
-        if (pageOffset < 0D || pageOffset >= _options.MaxPages) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
-        }
-        int pageNumber = context.PageNumber + (int)pageOffset;
+        int pageNumber = context.PageNumber + SkipPages(ref available, context.PageHeight);
+        // Every page is planned against the source, so a gap costs nothing until all of them are inserted together.
+        // Shift is what the gaps so far move the rest of the content down.
         HtmlRenderFlowBlock projected = source;
+        HtmlRenderFlowBlock? paged = null;
+        var gaps = new List<PagedSourceGap>();
+        Dictionary<object, int>? realizedBoundaries = null;
+        Dictionary<INode, INode>? childEntries = null;
+        double shift = 0D;
         var consumedBoundaries = new HashSet<object>();
         double cursor = 0D;
         while (cursor < projected.PagedPaintExtent - 0.0001D) {
             CheckCancellation();
             ChargeLayoutOperation("constrained ordinary source fragment");
-            if (pageNumber > _options.MaxPages)
-                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
-            HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(pageNumber, context.PageName, _options);
-            if (!SamePageGeometry(context.Geometry, geometry)
-                || Math.Abs(context.PageHeight - ResolvePageBodyContentHeight(pageNumber, geometry)) > 0.0001D) {
+            if (!IsProjectedPage(context, pageNumber)) {
                 context.FailedReason = "different-page-geometry-or-reserved-body-space";
                 return source;
             }
@@ -236,38 +230,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     || forcedBreak!.IsAfter && !forcedBreak.Projected);
             ChargeLayoutOperations(inspectedBreaks, "constrained authored-boundary cursor");
             if (remaining <= available + 0.0001D && !hasForcedBoundary) break;
-            HtmlRenderFlowBlock paged = projected.ForPagination();
-            bool movesOwnKeep = cursor <= 0.0001D && source.AvoidBreakInside
+            paged ??= projected.ForPagination();
+            bool atStart = cursor + shift <= 0.0001D;
+            bool movesOwnKeep = atStart && source.AvoidBreakInside
                 && !hasForcedBoundary
                 && source.PagedPaintExtent <= context.PageHeight + 0.0001D
                 && remaining > available + 0.0001D;
-            PagedBlockFragment? plan = movesOwnKeep ? null
-                : PlanPagedFragment(paged, cursor, available, context.PageHeight,
-                    canForceFragment: available >= context.PageHeight - 0.0001D, consumedBoundaries: consumedBoundaries);
-            if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null) {
+            if (!TryCutOrdinaryPage(context, paged, cursor, available, atStart, movesOwnKeep, consumedBoundaries, out OrdinaryPageCut page)) {
                 context.FailedReason = "forced-or-repeated-source-fragment";
                 return source;
             }
-            double cut = plan?.End ?? cursor;
-            object? projectedForcedBoundary = plan?.AuthoredBreak?.Boundary;
-            OrdinaryFlowBoundary? overlapBoundary = projectedForcedBoundary is OrdinaryFlowBoundary { PrecedingPaintOverhang: true } owned
-                ? owned : null;
-            bool initialEmptyRun = cursor <= 0.0001D && cut <= 0.0001D
-                && plan?.AuthoredBreak is { Target: HtmlPageBreakTarget.Page, Edge: HtmlRenderBreakEdge.Interior,
-                    IsAfter: true, AdvancesFollowingFlow: false };
-            bool terminalOwnedAfter = overlapBoundary is { FollowingSourceEntry: null }
-                && plan?.AuthoredBreak is { Target: HtmlPageBreakTarget.Page, Edge: HtmlRenderBreakEdge.Trailing, IsAfter: true };
-            double gap = available - (cut - cursor);
+            double cut = page.Cut;
+            double gap = page.Gap;
+            object? projectedForcedBoundary = page.Boundary;
             if (gap > 0.0001D) {
                 context.NeedsProjection = true;
                 if (context.UnsupportedBoundary != null) {
                     context.FailedReason = context.UnsupportedBoundary;
                     return source;
                 }
-                if (terminalOwnedAfter) {
+                if (page.TerminalOwnedAfter) {
                     // No following child needs translation. Keep the terminal
                     // source's paint and line facts at their owned positions;
                     // only its after boundary advances following normal flow.
+                    InsertGaps(ref cursor);
+                    paged = null;
                     double destination = cursor + available;
                     ChargeLayoutOperations(projected.ForcedBreaks.Count, "constrained terminal after-boundary projection");
                     projected = projected.WithVisuals(projected.Visuals,
@@ -277,34 +264,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             return ReferenceEquals(item.Boundary, projectedForcedBoundary) ? item.ProjectAt(destination) : item;
                         }));
                     cut = destination;
-                } else if (cursor <= 0.0001D && cut <= 0.0001D && !initialEmptyRun && overlapBoundary == null) {
+                } else if (page.MovesEntry) {
                     // No content entered this box. The gap belongs before the
                     // complete CSS box and therefore advances its following flow.
                     entryGap += gap;
                 } else {
-                    if (!initialEmptyRun && childSources != null && (allowsInteriorRelayout || overlapBoundary != null)) {
-                        foreach (FlowPaintLayer child in childSources) {
-                            CheckCancellation();
-                            ChargeLayoutOperation("constrained interior child-entry ownership");
-                            if ((child.Block.SourceEntryNode ?? child.Block.OwnerElement) is { } entry
-                                && child.Block.PagedPaintExtent > 0.0001D
-                                && (overlapBoundary != null ? ReferenceEquals(entry, overlapBoundary.FollowingSourceEntry)
-                                    : Math.Abs(child.Y - cut) <= 0.0001D)) {
-                                interiorGap = new ConstrainedInteriorGap(entry, gap);
-                                return source;
-                            }
-                        }
+                    // Once a gap is inside the content, the children no longer stand where they were laid out.
+                    if (!page.InitialEmptyRun && childSources != null && (page.Overlap != null || allowsInteriorRelayout && shift == 0D)
+                        && FindChildEntry(page.Overlap, cut) is { } entry) {
+                        interiorGap = new ConstrainedInteriorGap(entry, gap);
+                        return source;
                     }
-                    double advance = cut < projected.Height - 0.0001D ? gap : 0D;
-                    projected = InsertPagedSourceBreakGap(projected, cut, gap, false, advance,
-                        plan == null ? null : ResolvePagedBackgroundWindow(cursor, plan), projectedForcedBoundary, initialEmptyRun);
-                    cut += gap;
+                    gaps.Add(new PagedSourceGap(cut, gap, cut < projected.Height - 0.0001D ? gap : 0D,
+                        page.Plan == null ? null : ResolvePagedBackgroundWindow(cursor, page.Plan), projectedForcedBoundary, page.InitialEmptyRun));
+                    shift += gap;
+                    // The breaks of an initial empty run have left their place, so the next page is planned without them.
+                    if (page.InitialEmptyRun) InsertGaps(ref cut);
                 }
                 context.Changed = true;
             } else if (projectedForcedBoundary != null) {
-                projected = projected.WithVisuals(projected.Visuals, forcedBreaks: projected.ForcedBreaks.Select(item =>
-                    ReferenceEquals(item.Boundary, projectedForcedBoundary)
-                        ? item.ProjectAt(item.Offset) : item));
+                (realizedBoundaries ??= new Dictionary<object, int>())[projectedForcedBoundary] = gaps.Count;
                 context.Changed = true;
             }
             if (projectedForcedBoundary != null) consumedBoundaries.Add(projectedForcedBoundary);
@@ -312,6 +291,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             available = context.PageHeight;
             pageNumber++;
         }
+        InsertGaps(ref cursor);
         foreach (HtmlRenderForcedBreak item in projected.ForcedBreaks) {
             CheckCancellation();
             ChargeLayoutOperation("constrained authored following-flow boundary");
@@ -319,7 +299,90 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 forcedFollowingMinimum = Math.Max(forcedFollowingMinimum, item.Offset);
         }
         return projected;
+
+        void InsertGaps(ref double position) {
+            if (gaps.Count > 0 || realizedBoundaries != null) projected = InsertPagedSourceGaps(projected, gaps, false, realizedBoundaries);
+            position += shift;
+            shift = 0D;
+            gaps.Clear();
+            realizedBoundaries = null;
+            paged = null;
+        }
+
+        INode? FindChildEntry(OrdinaryFlowBoundary? boundary, double cut) {
+            if (boundary != null) {
+                if (boundary.FollowingSourceEntry is not { } following) return null;
+                if (childEntries == null) {
+                    childEntries = new Dictionary<INode, INode>();
+                    foreach (FlowPaintLayer child in childSources!) {
+                        ChargeLayoutOperation("constrained interior child-entry ownership");
+                        if (EntryOf(child) is { } node) childEntries[node] = node;
+                    }
+                }
+                return childEntries.TryGetValue(following, out INode? found) ? found : null;
+            }
+            foreach (FlowPaintLayer child in childSources!) {
+                CheckCancellation();
+                ChargeLayoutOperation("constrained interior child-entry ownership");
+                if (Math.Abs(child.Y - cut) <= 0.0001D && EntryOf(child) is { } node) return node;
+            }
+            return null;
+        }
+
+        static INode? EntryOf(FlowPaintLayer child) => child.Block.PagedPaintExtent > 0.0001D
+            ? child.Block.SourceEntryNode ?? child.Block.OwnerElement : null;
     }
+
+    /// <summary>Skips the pages before a source that starts further down, and returns their number.</summary>
+    private int SkipPages(ref double available, double pageHeight) {
+        if (available > 0.0001D) return 0;
+        double pages = Math.Floor(-available / pageHeight) + 1D;
+        available += pages * pageHeight;
+        if (!(pages < _options.MaxPages))
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
+        return (int)pages;
+    }
+
+    /// <summary>Whether a page has the size and the reserved space that the projection was started with.</summary>
+    private bool IsProjectedPage(ConstrainedSourceProjection context, int pageNumber) {
+        if (pageNumber > _options.MaxPages)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
+        HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(pageNumber, context.PageName, _options);
+        return SamePageGeometry(context.Geometry, geometry)
+            && Math.Abs(context.PageHeight - ResolvePageBodyContentHeight(pageNumber, geometry)) <= 0.0001D;
+    }
+
+    /// <summary>Finds where a page of an ordinary source ends. False means that its fragment is forced or repeats table rows.</summary>
+    private bool TryCutOrdinaryPage(ConstrainedSourceProjection context, HtmlRenderFlowBlock paged, double cursor, double available,
+        bool atStart, bool movesOwnKeep, ISet<object> consumedBoundaries, out OrdinaryPageCut page) {
+        page = default;
+        PagedBlockFragment? plan = movesOwnKeep ? null
+            : PlanPagedFragment(paged, cursor, available, context.PageHeight,
+                canForceFragment: available >= context.PageHeight - 0.0001D, consumedBoundaries: consumedBoundaries);
+        if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null) return false;
+        double cut = plan?.End ?? cursor;
+        HtmlRenderForcedBreak? authored = plan?.AuthoredBreak;
+        OrdinaryFlowBoundary? overlap = authored?.Boundary is OrdinaryFlowBoundary { PrecedingPaintOverhang: true } owned ? owned : null;
+        bool atEntry = atStart && cut <= 0.0001D;
+        bool initialEmptyRun = atEntry && authored is { Target: HtmlPageBreakTarget.Page, Edge: HtmlRenderBreakEdge.Interior,
+            IsAfter: true, AdvancesFollowingFlow: false };
+        bool terminalOwnedAfter = overlap is { FollowingSourceEntry: null }
+            && authored is { Target: HtmlPageBreakTarget.Page, Edge: HtmlRenderBreakEdge.Trailing, IsAfter: true };
+        page = new OrdinaryPageCut(plan, cut, available - (cut - cursor), authored?.Boundary, overlap, initialEmptyRun, terminalOwnedAfter,
+            MovesEntry: atEntry && !initialEmptyRun && overlap == null);
+        return true;
+    }
+
+    /// <param name="Plan">The fragment of the page, or null when the whole content moves.</param>
+    /// <param name="Cut">The source offset where the page ends.</param>
+    /// <param name="Gap">The space that is left on the page.</param>
+    /// <param name="Boundary">The authored break that ends the page.</param>
+    /// <param name="Overlap">That break, when content before it paints past it.</param>
+    /// <param name="InitialEmptyRun">Whether the page ends in empty content at the start.</param>
+    /// <param name="TerminalOwnedAfter">Whether the break follows the last content.</param>
+    /// <param name="MovesEntry">Whether no content fits, so the space belongs before the box.</param>
+    private readonly record struct OrdinaryPageCut(PagedBlockFragment? Plan, double Cut, double Gap, object? Boundary,
+        OrdinaryFlowBoundary? Overlap, bool InitialEmptyRun, bool TerminalOwnedAfter, bool MovesEntry);
 
     private sealed class ConstrainedSourceProjection {
         internal ConstrainedSourceProjection(HashSet<IElement> targetAncestors, HtmlCssPageGeometry geometry,

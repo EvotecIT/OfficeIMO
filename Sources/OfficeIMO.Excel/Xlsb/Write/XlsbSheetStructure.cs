@@ -47,10 +47,10 @@ internal sealed class XlsbSheetStructure {
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
         ExternalLinks = XlsbExternalLinkTable.Create(document, source);
-        References = new XlsbReferenceMap(document, source, Bindings, Kept);
+        References = new XlsbReferenceMap(document, source, Bindings, Kept, ExternalLinks);
         SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks, References);
         Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, Kept, SourceFormulas);
-        Changed = Names.HasRemoved || References.TableColumns.Count != 0 || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
+        Changed = Names.HasRemoved || References.TableColumns.Count != 0 || References.ExternalNames.Count != 0 || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();
         foreach (var binding in Bindings.Where(binding => binding.Original != null))
@@ -59,6 +59,12 @@ internal sealed class XlsbSheetStructure {
 
     /// <summary>Assigns each source name its position among the names that stay.</summary>
     internal void BindNames() => References.BindNames(_source.DefinedNames.Count, Names.Removes);
+
+    /// <summary>The numbers of the tabs in the file, by the name of the sheet's part in the document. Loaded sheets keep theirs.</summary>
+    internal IReadOnlyDictionary<string, uint> TabIds() {
+        uint next = _source.Sheets.Select(static sheet => sheet.TabId).DefaultIfEmpty().Max();
+        return Bindings.ToDictionary(static binding => binding.Part.Name, binding => binding.Original == null ? checked(++next) : _source.Sheets[binding.Original.NativeIndex].TabId, StringComparer.Ordinal);
+    }
 
     internal int Map(int oldIndex) => Bindings.FirstOrDefault(binding => binding.Original?.NativeIndex == oldIndex)?.Index ?? -1;
 
@@ -69,7 +75,7 @@ internal sealed class XlsbSheetStructure {
         var types = XDocument.Load(new MemoryStream(contentTypeBytes));
         var ids = new HashSet<string>(relationships.Root!.Elements().Select(element => (string?)element.Attribute("Id") ?? string.Empty), StringComparer.Ordinal);
         var paths = new HashSet<string>(existingNames, StringComparer.OrdinalIgnoreCase);
-        uint tabId = _source.Sheets.Select(sheet => sheet.TabId).DefaultIfEmpty().Max();
+        IReadOnlyDictionary<string, uint> tabIds = TabIds();
         string directory = workbookPartName.Substring(0, Math.Max(0, workbookPartName.LastIndexOf('/') + 1));
         var bundles = new List<byte[]>();
         foreach (var binding in Bindings) {
@@ -82,7 +88,7 @@ internal sealed class XlsbSheetStructure {
                 do { path = directory + (chartSheet ? "chartsheets/sheet" : "worksheets/sheet") + index++ + ".bin"; } while (!paths.Add(path));
                 PartNames.Add(binding.Part.Name, path);
                 index = 1; do { relationshipId = "rId" + index++; } while (!ids.Add(relationshipId));
-                nativeId = checked(++tabId);
+                nativeId = tabIds[binding.Part.Name];
                 relationships.Root!.Add(new XElement(Relationships + "Relationship", new XAttribute("Id", relationshipId),
                     new XAttribute("Type", chartSheet ? XlsbChartSheetWriter.RelationshipType : "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"),
                     new XAttribute("Target", path.Substring(directory.Length))));

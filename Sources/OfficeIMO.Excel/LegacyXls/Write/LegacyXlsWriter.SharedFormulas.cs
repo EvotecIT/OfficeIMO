@@ -28,35 +28,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             /// Collects the sheet's shared formulas. One BIFF8 can't hold is left out, so its cells keep their cached results;
             /// one that spans more cells than a BIFF8 shared formula is written as a formula in each cell.
             /// </summary>
-            internal static LegacyXlsSharedFormulaTable Create(OfficeXmlNode sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            internal static LegacyXlsSharedFormulaTable Create(ExcelWorksheetGrid sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 string sheetName = sheet.Name;
                 var definitions = new Dictionary<uint, LegacyXlsSharedFormulaDefinition>();
                 var omitted = new HashSet<uint>();
-                if (sheetData.IsNone) {
-                    return new LegacyXlsSharedFormulaTable(definitions);
-                }
-
-                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
-                    uint rowIndex = row.UInt32Attribute("r") ?? 0U;
+                foreach (ExcelGridRow row in sheetData.Rows) {
+                    // Only markup has a shared formula.
+                    if (row.MarkupCells.Count == 0) continue;
+                    uint rowIndex = row.RowIndex ?? 0U;
                     int sequentialColumn = 1;
-                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
-                        OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
+                    foreach (ExcelSavedCell cell in ExcelSavedCell.Read(row)) {
+                        ReadCellPosition(cell, rowIndex, sequentialColumn, out uint effectiveRow, out int effectiveColumn);
+                        sequentialColumn = effectiveColumn + 1;
+                        OfficeXmlNode formula = cell.Formula;
                         if (formula.Attribute("t") != "shared") {
-                            if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
-                                ParseCellReference(cell.Attribute("r")!, out _, out sequentialColumn);
-                            }
-
-                            sequentialColumn++;
                             continue;
                         }
 
-                        uint effectiveRow = rowIndex;
-                        int effectiveColumn = sequentialColumn;
-                        if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
-                            ParseCellReference(cell.Attribute("r")!, out effectiveRow, out effectiveColumn);
-                        }
-
-                        sequentialColumn = effectiveColumn + 1;
                         string formulaText = ReadCellScalarText(formula);
                         uint? index = formula.UInt32Attribute("si");
                         if (effectiveRow == 0 || effectiveColumn <= 0 || !index.HasValue || string.IsNullOrWhiteSpace(formulaText)) {
@@ -126,6 +114,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 AnchorColumn = anchorColumn;
                 FormulaText = formulaText;
                 Payload = payload;
+                References = payload.Length == 0 ? ExcelFormulaReferenceRewriter.FindReferences(formulaText) : null;
             }
 
             internal ushort AnchorRow { get; }
@@ -134,7 +123,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             internal string FormulaText { get; }
 
+            /// <summary>Empty when BIFF8 can't share the formula, so every cell gets its own.</summary>
             internal byte[] Payload { get; }
+
+            /// <summary>The references to move for each cell of a formula that isn't shared.</summary>
+            internal IReadOnlyList<ExcelFormulaReferenceCandidate>? References { get; }
         }
 
     }

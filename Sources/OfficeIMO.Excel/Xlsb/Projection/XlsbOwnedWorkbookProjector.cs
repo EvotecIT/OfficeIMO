@@ -83,6 +83,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbOwnedWorksheetMarkup.WriteHeaderPictures(layout, source, nameInPackage, related);
                     XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
                     XlsbOwnedWorksheetMarkup.WriteFeatures(layout, source, "extLst");
+                    WriteFilterControls(package, nameInPackage, layout, source.FilterControls, native, () => XlsbWorksheetMarkup.Append(layout, "extLst"));
                     foreach (XlsbCell cell in source.Cells) {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (cell.Kind == XlsbCellValueKind.Text && cell.Value is string { Length: > 0 } text
@@ -103,6 +104,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 else if (source.State == 2) sheet.SetAttribute("state", "veryHidden");
             }
 
+            WriteFilterControls(package, WorkbookPart, workbook, native.FilterControls, native, () => XlsbWorkbookMarkup.Add(workbook, "extLst"));
             XlsbDefinedNameProjector.Apply(workbook, native.DefinedNames);
             if (native.CalculationProperties != null) XlsbCalculationPropertiesProjector.Apply(workbook, native.CalculationProperties);
             if (native.ThemePartName != null) related.ReplaceTheme(WorkbookPart, ThemePart, native.ThemePartName);
@@ -192,6 +194,21 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 package.AddRelationship(partName, XlsbPivotCacheCodec.DefinitionRelationshipType, OfficeOpcPartNames.GetRelativeTarget(partName, caches[table.Cache.PartName]), id: table.CacheRelationshipId);
                 package.AddRelationship(worksheet, XlsbPivotTableCodec.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(worksheet, partName), id: table.RelationshipId);
                 native.ProjectionPartUris[table.PartName] = partName;
+            }
+        }
+
+        private static void WriteFilterControls(OfficeOpcEditablePackage package, string owner, OfficeXmlNode root,
+            IReadOnlyCollection<XlsbFilterControlPart> controls, XlsbWorkbook native, Func<OfficeXmlNode> addExtensionList) {
+            foreach (var group in controls.GroupBy(static control => control.Kind)) {
+                group.Key.WriteMarkup(root, group.Select(control => {
+                    int number = 1;
+                    string partName;
+                    do partName = "/" + control.Kind.PartNamePrefix + (number++).ToString(CultureInfo.InvariantCulture) + ".xml";
+                    while (package.PartExists(partName));
+                    package.CreateBinaryPart(partName, control.Kind.ProjectedContentType, control.Definition);
+                    native.ProjectionPartUris[control.PartName] = partName;
+                    return package.AddRelationship(owner, control.Kind.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(owner, partName));
+                }).ToArray(), addExtensionList);
             }
         }
 

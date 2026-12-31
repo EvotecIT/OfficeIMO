@@ -44,6 +44,11 @@ public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
     /// <summary>Writes three components even when every pixel is grey, for callers whose container declares a three-component image.</summary>
     internal bool KeepColorComponents { get; set; }
 
+    /// <summary>
+    /// Writes a baseline CMYK file. The pixels hold 255 minus cyan, magenta and yellow, then black, and are stored as YCCK.
+    /// </summary>
+    internal bool FourInks { get; set; }
+
     internal long RetainedManagedBytes { get; set; }
 
     internal OfficeJpegEncodeOptions WithAdditionalRetainedManagedBytes(long bytes) {
@@ -57,6 +62,7 @@ public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
             WriteJfifHeader = WriteJfifHeader,
             Background = Background,
             KeepColorComponents = KeepColorComponents,
+            FourInks = FourInks,
             DpiX = DpiX,
             DpiY = DpiY,
             RetainedManagedBytes = checked(RetainedManagedBytes + bytes)

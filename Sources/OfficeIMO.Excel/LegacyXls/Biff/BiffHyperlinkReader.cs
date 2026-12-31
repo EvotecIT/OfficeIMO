@@ -55,13 +55,17 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             string? target = null;
+            bool isFile = false;
             if ((flags & HasMoniker) != 0) {
                 if ((flags & MonikerSavedAsString) != 0) {
                     if (!TryReadHyperlinkString(payload, ref offset, out target)) {
                         return false;
                     }
-                } else if (!TryReadMoniker(payload, ref offset, out target)) {
-                    return false;
+                } else {
+                    isFile = offset + 16 <= payload.Length && HasClsid(payload, offset, FileMonikerClsid);
+                    if (!TryReadMoniker(payload, ref offset, out target)) {
+                        return false;
+                    }
                 }
             }
 
@@ -106,8 +110,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 lastColumn + 1,
                 OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(hyperlinkTarget),
                 string.IsNullOrWhiteSpace(displayName) ? null : OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(displayName!),
-                isExternal);
+                isExternal).WithRelationshipTarget(OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(
+                    !isExternal ? "#" + Escape(hyperlinkTarget)
+                    : !isFile ? hyperlinkTarget
+                    : Escape(target!).Replace("#", "%23").Replace(" ", "%20") + (string.IsNullOrWhiteSpace(location) ? string.Empty : "#" + Escape(location!).Replace(" ", "%20"))));
             return true;
+
+            static string Escape(string text) => text.Replace("%", "%25");
         }
 
         private static string NormalizeInternalLocation(string location) {
@@ -125,15 +134,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             uint characterCount = BiffRecordReader.ReadUInt32(payload, offset);
             offset += 4;
-            if (characterCount == 0 || characterCount > int.MaxValue / 2) {
+            if (characterCount == 0 || characterCount > (payload.Length - offset) / 2) {
                 return false;
             }
 
-            int byteCount = checked((int)characterCount * 2);
-            if (offset + byteCount > payload.Length) {
-                return false;
-            }
-
+            int byteCount = (int)characterCount * 2;
             value = Encoding.Unicode.GetString(payload, offset, byteCount).TrimEnd('\0');
             offset += byteCount;
             return true;

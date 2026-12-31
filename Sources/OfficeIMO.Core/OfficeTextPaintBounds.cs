@@ -5,4 +5,5 @@ internal readonly struct OfficeTextPaintBounds {
     internal OfficeTextPaintBounds(double top, double bottom) { Top = top; Bottom = bottom; }
     internal double Top { get; }
     internal double Bottom { get; }
+    internal OfficeTextPaintBounds Scale(double scale) => new(Top * scale, Bottom * scale);
 }

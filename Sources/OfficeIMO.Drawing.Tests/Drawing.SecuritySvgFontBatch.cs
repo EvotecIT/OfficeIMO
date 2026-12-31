@@ -69,22 +69,6 @@ public partial class DrawingTests {
         Assert.Equal(0L, budget.Pixels);
     }
 
-    [Fact]
-    public void UnsupportedTransformedVerticalTextDoesNotRetainAnUnusedLayerCharge() {
-        var source = new OfficeDrawing(20, 20).AddVerticalText("A", 0, 0, 10, 10,
-            new OfficeFontInfo("Missing vertical font", 8));
-        var drawing = new OfficeDrawing(20, 20).AddDrawing(source, 0, 0,
-            new OfficeImageFrameTransform(90, 10, 10));
-        var budget = new OfficeRasterTransformedTextBudget();
-
-        OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-            MaxRasterPixels = 400, TransformedTextBudget = budget
-        });
-
-        Assert.Equal(0L, budget.Pixels);
-        Assert.Equal(0L, budget.IntermediatePixels);
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

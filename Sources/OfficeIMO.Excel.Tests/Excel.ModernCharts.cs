@@ -179,9 +179,10 @@ namespace OfficeIMO.Tests {
 
         /// <summary>Excel stores nested names as one range of several columns.</summary>
         [Theory]
-        [InlineData("Regions!$A$1:$B$3")]
-        [InlineData("Regions!$B$3:$A$1")]
-        public void Test_ModernCharts_NestedNamesAreReadFromTheirCells(string names) {
+        [InlineData(OfficeChartType.Treemap, "Regions!$A$1:$B$3")]
+        [InlineData(OfficeChartType.Treemap, "Regions!$B$3:$A$1")]
+        [InlineData(OfficeChartType.Pareto, "Regions!$A$1:$B$3")]
+        public void Test_ModernCharts_NestedNamesAreReadFromTheirCells(OfficeChartType type, string names) {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Regions");
@@ -189,7 +190,7 @@ namespace OfficeIMO.Tests {
                 for (int row = 0; row < rows.Length; row++)
                     for (int column = 0; column < 3; column++)
                         if (rows[row][column] is { } value) sheet.CellValue(row + 1, column + 1, value);
-                sheet.AddChart(OfficeChartType.Treemap, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Amount", new[] { 1D }) }), new ExcelChartOptions { Row = 6 });
+                sheet.AddChart(type, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Amount", new[] { 1D }) }), new ExcelChartOptions { Row = 6 });
                 bytes = document.ToBytes();
             }
             string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels"));
@@ -207,6 +208,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Tea", "_x0041_", "Rice" }, snapshot.Data.Categories);
             Assert.Equal(new[] { 40D, 25D, 22D }, snapshot.Data.Series.Single().Values);
             Assert.Equal(new[] { (0, "North"), (2, "_x0042_") }, snapshot.Layout.PlotDetails!.CategoryLevels!.Outer.Single().Select(group => (group.Start, group.Name)));
+            if (type == OfficeChartType.Pareto) {
+                // Excel adds up the outer names and does not repeat them for the empty cells below.
+                string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+                Assert.Contains(">North<", svg);
+                Assert.DoesNotContain(">Tea<", svg);
+            }
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 

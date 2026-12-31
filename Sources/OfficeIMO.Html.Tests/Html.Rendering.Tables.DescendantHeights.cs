@@ -251,16 +251,19 @@ public sealed class HtmlTableCellHeightDescendantTests {
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
     }
 
-    [Fact]
-    public void RowspanPercentageContentKeepsAnExplicitStrictLossBoundary() {
-        HtmlRenderDocument rendered = Render("<table style='height:200px'><tr><td rowspan='2'><div id='fill' style='height:100%;background:lime'>Paid</div></td><td>A</td></tr>"
+    [Theory]
+    [InlineData("height:200px", "", 200D)]
+    [InlineData("height:200px", "height:50%", 100D)]
+    [InlineData("height:auto", "height:160px", 160D)]
+    public void PercentageContentFillsTheRowsThatItsCellSpans(string table, string size, double expected) {
+        bool cellHeight = table == "height:auto";
+        HtmlRenderDocument rendered = Render("<table style='" + table + "'><tr><td rowspan='2' style='" + (cellHeight ? size : string.Empty)
+            + "'><div id='fill' style='height:100%;" + (cellHeight ? string.Empty : size) + ";background:lime'>Paid</div></td><td>A</td></tr>"
             + "<tr><td>B</td></tr></table>" + Following);
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, x => x.Code == HtmlRenderDiagnosticCodes.TableValueUnsupported);
 
-        Assert.Equal("div#fill", diagnostic.Source);
-        Assert.Contains("rowspan", diagnostic.Detail);
-        Assert.Equal(200D, Shape(rendered, "div#following").Y, 3);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
+        Assert.Equal(expected, Shape(rendered, "div#fill").Height, 3);
+        Assert.Equal(cellHeight ? 160D : 200D, Shape(rendered, "div#following").Y, 3);
+        HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
     [Fact]
@@ -286,18 +289,14 @@ public sealed class HtmlTableCellHeightDescendantTests {
     }
 
     [Theory]
-    [InlineData("height:var(--share)", "25%")]
-    [InlineData("height:calc(25% + 1px - 1px)", "calc(25% + 1px - 1px)")]
-    public void EffectiveRowGroupPercentagesReportTheirUnimplementedAllocation(string sizing, string effective) {
-        HtmlRenderDocument rendered = Render("<table style='height:200px;--share:25%'><tbody id='group' style='" + sizing
-            + "'><tr><td>Paid</td></tr><tr><td>Due</td></tr></tbody><tbody><tr><td>Other</td></tr></tbody></table>" + Following);
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, x => x.Code == HtmlRenderDiagnosticCodes.TableValueUnsupported);
+    [InlineData("height:var(--share)")]
+    [InlineData("height:calc(25% + 1px - 1px)")]
+    public void EffectiveRowGroupPercentagesTakeTheirShareOfTheTable(string sizing) {
+        HtmlRenderDocument rendered = Render("<table style='height:200px;--share:25%'><tbody style='" + sizing
+            + "'><tr><td>Paid</td></tr><tr><td>Due</td></tr></tbody><tbody><tr><td style='background:lime' id='other'>Other</td></tr></tbody></table>" + Following);
 
-        Assert.Equal("tbody#group", diagnostic.Source);
-        Assert.Contains("height=" + effective, diagnostic.Detail);
-        Assert.Contains("row-group", diagnostic.Detail);
-        Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
+        Assert.Equal(50D, Shape(rendered, "td#other").Y, 3);
+        HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
     [Theory]
@@ -401,9 +400,9 @@ public sealed class HtmlTableCellHeightDescendantTests {
         foreach (int i in Enumerable.Range(1, 4)) {
             var fragments = Visuals(rendered).OfType<HtmlRenderShape>().Where(x => x.Source == "div#fill" + i).ToArray();
             Assert.NotEmpty(fragments);
-            Assert.All(fragments, shape => Assert.Equal(80D, shape.Height, 3));
+            Assert.All(fragments, shape => Assert.Equal(90D, shape.Height, 3));
         }
-        Assert.Equal(220D, Shape(rendered, "div#following").Y, 3);
+        Assert.Equal(200D, Shape(rendered, "div#following").Y, 3);
         string text = OfficeIMO.Pdf.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText();
         foreach (string token in new[] { "Header", "Footer", "Item1", "Item2", "Item3", "Item4", "Following" }) Assert.Contains(token, text);
         result.Output.ThrowIfLoss();

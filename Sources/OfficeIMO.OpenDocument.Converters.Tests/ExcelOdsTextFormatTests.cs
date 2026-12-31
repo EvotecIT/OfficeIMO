@@ -63,6 +63,33 @@ public sealed class ExcelOdsTextFormatTests {
     }
 
     [Fact]
+    public void TextStoredInsideTheCellsReachesOdsDecodedAndWithItsSpaces() {
+        (string Markup, string Text)[] cells = {
+            ("<t>line_x000A_break</t>", "line\nbreak"),
+            ("<t>_x005F_x000A_ literal</t>", "_x000A_ literal"),
+            ("<t xml:space=\"preserve\">  both ends  </t>", "  both ends  "),
+            ("<t/>", string.Empty),
+            ("<t>" + new string('n', 32_800) + "</t>", new string('n', 32_800))
+        };
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data");
+        var package = new MemoryStream();
+        created.Save(package);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            archive.GetEntry("xl/worksheets/sheet1.xml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open());
+            writer.Write("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>" + string.Concat(cells.Select(static (cell, index) =>
+                $"<row r=\"{index + 1}\"><c r=\"A{index + 1}\" t=\"inlineStr\"><is>{cell.Markup}</is></c></row>")) + "</sheetData></worksheet>");
+        }
+
+        package.Position = 0;
+        using ExcelDocument source = ExcelDocument.Load(package);
+        OdsDocument target = OdsDocument.Load(new MemoryStream(source.ConvertToOdsWithEvidence().Value.ToBytes()));
+
+        Assert.Equal(cells.Select(static cell => cell.Text), Enumerable.Range(0, cells.Length).Select(row => target.Sheets[0].Cell(row, 0).Text));
+    }
+
+    [Fact]
     public void CellLanguageFileNamesAndTurnedShapesReachExcelAndPdf() {
         OdsDocument created = OdsDocument.Create();
         created.AddSheet("Data");

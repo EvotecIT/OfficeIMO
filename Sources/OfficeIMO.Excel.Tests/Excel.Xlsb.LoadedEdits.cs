@@ -44,6 +44,20 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         sheet.PageSetup.Orientation = OfficePageOrientation.Portrait;
         sheet.Unprotect();
         AssertSavesSameContent(document);
+
+        // Excel writes 10 00 with gridlines off, and 08 00 after a file without the 0x10 bit made it print them.
+        const int brtPrintOptions = 477;
+        sheet.PageSetup.HorizontalCentered = true;
+        byte[] centered = Save(document);
+        Assert.Equal("11-00", PrintOptions(centered));
+        foreach (string flags in new[] { "10-00", "08-00", "1F-00" }) {
+            byte[] payload = flags.Split('-').Select(static part => Convert.ToByte(part, 16)).ToArray();
+            using ExcelDocument read = Load(Rewrite(centered, Worksheet, (record, write) => write(record.Type, record.Type == brtPrintOptions ? payload : record.Data)));
+            using ExcelDocument converted = Load(ToXlsx(read));
+            Assert.Equal(flags, PrintOptions(Save(converted)));
+        }
+
+        static string PrintOptions(byte[] workbook) => BitConverter.ToString(Assert.Single(Records(workbook, Worksheet), static record => record.Type == brtPrintOptions).Data);
     }
 
     [Fact]
@@ -164,7 +178,7 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     }
 
     [Fact]
-    public void Protection_with_a_hashed_password_can_be_removed_but_not_changed() {
+    public void Protection_with_a_salted_password_can_be_changed_and_an_unreadable_one_only_removed() {
         using ExcelDocument created = Load(CreateSource());
         created["Data"].Protect();
         // BrtSheetProtectionIso precedes the classic record that older readers use.
@@ -172,9 +186,31 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
             if (record.Type == 535) write(678, new byte[80]);
             write(record.Type, record.Data);
         });
-        using ExcelDocument changed = Load(source);
-        changed["Data"].Protect(new ExcelSheetProtectionOptions { AllowSort = true });
-        Assert.Contains("password", Assert.Throws<OfficeConversionException>(() => Save(changed)).Message);
+        using ExcelDocument unreadable = Load(source);
+        unreadable["Data"].Protect(new ExcelSheetProtectionOptions { AllowSort = true });
+        Assert.Contains("password", Assert.Throws<OfficeConversionException>(() => Save(unreadable)).Message);
+
+        // Newer versions of Excel store a salted hash for both.
+        created.ProtectWorkbook();
+        byte[] salted = PackageEntries.RewriteXml(PackageEntries.RewriteXml(ToXlsx(created), "xl/workbook.xml", static root => root.Descendants()
+            .Single(static node => node.Name.LocalName == "workbookProtection").Add(XElement.Parse($"<a {Hash}/>").Attributes().Select(static item =>
+                new XAttribute("workbook" + char.ToUpperInvariant(item.Name.LocalName[0]) + item.Name.LocalName.Substring(1), item.Value)))),
+            Worksheet.Replace(".bin", ".xml"), static root => root.Descendants().Single(static node => node.Name.LocalName == "sheetProtection").Add(XElement.Parse($"<a {Hash}/>").Attributes()));
+        foreach ((string part, string name) in new[] { ("xl/workbook.xml", "workbookProtection"), (Worksheet.Replace(".bin", ".xml"), "sheetProtection") }) {
+            // Settings that are off by default are left out of one of the two.
+            Assert.Equal(Attributes(salted, part, name).Where(static item => !item.EndsWith("=0", StringComparison.Ordinal)),
+                Attributes(ToXlsx(Load(Save(Load(salted)))), part, name).Where(static item => !item.EndsWith("=0", StringComparison.Ordinal)));
+        }
+        using ExcelDocument changed = Load(Save(Load(salted)));
+        changed["Data"].Protect(new ExcelSheetProtectionOptions { AllowSort = true, Password = "secret" });
+        changed.UnprotectWorkbook();
+        string[] protection = Attributes(ToXlsx(Load(AssertSavesSameContent(changed))), Worksheet.Replace(".bin", ".xml"), "sheetProtection");
+        Assert.Contains("sort=0", protection);
+        // The password that was set replaces the salted one.
+        Assert.DoesNotContain(protection, static item => item.StartsWith("hashValue", StringComparison.Ordinal));
+
+        static string[] Attributes(byte[] workbook, string part, string name) => PackageEntries.ReadXml(workbook, part).Descendants().Single(node => node.Name.LocalName == name)
+            .Attributes().Where(static item => !item.IsNamespaceDeclaration).Select(static item => item.Name.LocalName + "=" + item.Value).OrderBy(static item => item, StringComparer.Ordinal).ToArray();
 
         using ExcelDocument removed = Load(source);
         removed["Data"].Unprotect();
@@ -185,10 +221,8 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     public void A_name_can_go_with_the_unreadable_formula_that_used_it() {
         using ExcelDocument created = Load(CreateSource());
         created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$A$2", created["Data"], save: false);
-        created["Data"].Cell(9, 1).Formula("Rate*2");
-        // The sheet's own name now hides the one that the formula uses, so the formula has no text.
-        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+        created["Data"].Cell(9, 1).Formula("Rate*ABS(2)");
+        byte[] source = HideFormulas(Save(created), Worksheet);
 
         using ExcelDocument kept = Load(source);
         Assert.Null(kept["Data"].GetFormulaText(9, 1));
@@ -222,11 +256,10 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     public void Cells_do_not_move_while_a_formula_that_could_not_be_read_would_lose_its_place() {
         using ExcelDocument created = Load(CreateSource());
         created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Data"], save: false);
         created["Data"].Cell(8, 1).Value(2D);
-        created["Data"].Cell(9, 1).Formula("Rate*2");
+        created["Data"].Cell(9, 1).Formula("Rate*ABS(2)");
         created.Calculate();
-        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+        byte[] source = HideFormulas(Save(created), Worksheet);
 
         // A number that moves to the place of a replaced formula and equals its result stays a number.
         using ExcelDocument replaced = Load(source);
@@ -387,17 +420,18 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
     }
 
     [Fact]
-    public void A_table_column_stays_while_a_formula_that_could_not_be_read_or_a_slicer_uses_it() {
+    public void A_removed_table_column_leaves_a_broken_reference_in_a_formula_that_could_not_be_read_and_stays_for_a_slicer() {
         using ExcelDocument created = CreateTableSource();
         created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Report"], save: false);
-        created["Report"].Cell(1, 1).Formula("Rate*SUM(Prices[Gross])");
+        created["Report"].Cell(1, 1).Formula("ABS(Rate)*SUM(Prices[Gross])+SUM(Prices[[Tax]:[Gross]])");
         byte[] plain = Save(created);
-        byte[] unread = PackageEntries.Replace(plain, Workbook, ReplaceName(PackageEntries.ReadBytes(plain, Workbook), "Ratx", "Rate"));
-        using ExcelDocument document = Load(unread);
+        using ExcelDocument document = Load(HideFormulas(plain, "xl/worksheets/sheet2.bin"));
         Assert.Null(document["Report"].GetFormulaText(1, 1));
         document["Data"].Table("Prices").Resize("A1:C3");
-        Assert.Contains("'Gross'", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
+        // With the function corrected, the formula can be read again. An area keeps the columns that are left, as in Excel.
+        byte[] saved = Save(document);
+        using ExcelDocument read = Load(HideFormulas(saved, "xl/worksheets/sheet2.bin", hide: false));
+        Assert.EndsWith("*SUM(#REF!)+SUM(Prices[[Tax]:[Tax]])", read["Report"].GetFormulaText(1, 1));
 
         // BrtBeginTableSlicerCache: a blank header, then the ids of the column and the table.
         static byte[] Slicer(byte column) => new byte[] { 0x9D, 0x10, 16, 0, 0, 0, 0, column, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
@@ -498,11 +532,15 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         return XlsbRecordReader.ReadAll(input);
     }
 
-    private static byte[] ReplaceName(byte[] part, string from, string to) {
-        byte[] search = Encoding.Unicode.GetBytes(from), replacement = Encoding.Unicode.GetBytes(to);
-        int index = Enumerable.Range(0, part.Length - search.Length).First(start => search.SequenceEqual(part.Skip(start).Take(search.Length)));
-        replacement.CopyTo(part, index);
-        return part;
+    /// <summary>Turns ABS into a function that no version of Excel has, so that its formulas can't be read, or back.</summary>
+    private static byte[] HideFormulas(byte[] workbook, string sheet, bool hide = true) {
+        byte[] part = PackageEntries.ReadBytes(workbook, sheet);
+        byte[] from = { 0x41, 24, 0 }, to = { 0x41, 0xFF, 0x0F }; // PtgFunc and the function number
+        if (!hide) (from, to) = (to, from);
+        int[] places = Enumerable.Range(0, part.Length - 2).Where(start => part[start] == from[0] && part[start + 1] == from[1] && part[start + 2] == from[2]).ToArray();
+        Assert.NotEmpty(places);
+        foreach (int place in places) to.CopyTo(part, place);
+        return PackageEntries.Replace(workbook, sheet, part);
     }
 
     // Records that only an .xlsb file can hold are left out.

@@ -19,8 +19,8 @@ namespace OfficeIMO.Excel {
 #endif
 
             /// <summary>
-            /// Proves full well-formedness for the common, unprefixed SpreadsheetML shape.
-            /// Richer XML constructs fall back to XmlReader validation rather than weakening it.
+            /// Proves full well-formedness for the common SpreadsheetML shapes: no element prefix, or one prefix that the
+            /// root binds and every element uses. Richer XML constructs fall back to XmlReader validation rather than weakening it.
             /// </summary>
             // The JIT compiles a method that combines stackalloc with loops fully optimized on its first
             // call, which costs several milliseconds on a cold read. These wrappers allocate the scratch
@@ -41,17 +41,21 @@ namespace OfficeIMO.Excel {
                 Span<int> namespacePrefixStarts, Span<int> namespacePrefixLengths,
                 Span<int> namespaceUriStarts, Span<int> namespaceUriLengths) {
                 ct.ThrowIfCancellationRequested();
-                // Prefixed envelopes retain XmlReader namespace and markup proof.
-                if (!_sheetDataSupportsFastValidation || _worksheetPrefixLength != 0) {
+                if (!_sheetDataSupportsFastValidation) {
                     return false;
                 }
 #if NET8_0_OR_GREATER
+                bool prefixed = _worksheetPrefixLength != 0;
+                if (prefixed && (_windowedPart || !IsIndexedBodyProven(ct))) {
+                    return false;
+                }
                 if (!IsCanonicalTextValid(_length, ct)) {
                     return false;
                 }
                 ct.ThrowIfCancellationRequested();
 #else
-                if (!IsCanonicalTextValidDownLevel(ct)) {
+                const bool prefixed = false;
+                if (_worksheetPrefixLength != 0 || !IsCanonicalTextValidDownLevel(ct)) {
                     return false;
                 }
 #endif
@@ -62,7 +66,7 @@ namespace OfficeIMO.Excel {
                 bool rootSeen = false;
                 bool rootClosed = false;
                 ct.ThrowIfCancellationRequested();
-                if (!HasOnlyRootDefaultNamespace()) {
+                if (!prefixed && !HasOnlyRootDefaultNamespace()) {
                     return false;
                 }
                 ct.ThrowIfCancellationRequested();
@@ -96,7 +100,8 @@ namespace OfficeIMO.Excel {
                     }
                     if (marker == (byte)'!'
                         || !TryParseTag(tagStart, _length, out Utf8Tag tag)
-                        || !IsValidUnprefixedXmlName(tag.NameStart, tag.NameEnd)) {
+                        || prefixed && !IsIndexedTag(tag)
+                        || !IsValidUnprefixedXmlName(prefixed ? tag.LocalNameStart : tag.NameStart, tag.NameEnd)) {
                         return false;
                     }
 
@@ -137,12 +142,18 @@ namespace OfficeIMO.Excel {
                         }
                     } else {
                         if (!rootSeen) {
-                            if (!AsciiEquals(tag.NameStart, nameLength, "worksheet")
-                                || !declaresSpreadsheetNamespace) {
+                            if (!LocalNameEquals(tag, "worksheet")
+                                || (prefixed
+                                    ? declaresDefaultNamespace && !declaresSpreadsheetNamespace
+                                        || !BindsWorksheetPrefix(namespacePrefixCount, namespacePrefixStarts, namespacePrefixLengths,
+                                            namespaceUriStarts, namespaceUriLengths)
+                                    : !declaresSpreadsheetNamespace)) {
                                 return false;
                             }
                             rootSeen = true;
-                        } else if (rootClosed || declaresDefaultNamespace) {
+                        } else if (rootClosed || declaresDefaultNamespace
+                                   // The namespace check refuses these anywhere but directly under the root.
+                                   || prefixed && depth != 1 && (LocalNameEquals(tag, "sheetData") || LocalNameEquals(tag, "dimension"))) {
                             return false;
                         }
 
@@ -164,6 +175,16 @@ namespace OfficeIMO.Excel {
                 return rootSeen && rootClosed && depth == 0;
             }
 
+            /// <summary>Whether the root declares the element prefix as SpreadsheetML; no other element may declare one.</summary>
+            private bool BindsWorksheetPrefix(int count, Span<int> prefixStarts, Span<int> prefixLengths, Span<int> uriStarts, Span<int> uriLengths) {
+                for (int index = 0; index < count; index++) {
+                    if (ByteRangesEqual(prefixStarts[index], prefixLengths[index], _worksheetPrefixStart, _worksheetPrefixLength - 1)) {
+                        return AsciiEquals(uriStarts[index], uriLengths[index], SpreadsheetNamespace)
+                            || AsciiEquals(uriStarts[index], uriLengths[index], StrictSpreadsheetNamespace);
+                    }
+                }
+                return false;
+            }
 
             private bool TrySkipCanonicalXmlDeclaration(int start, out int nextPosition) {
                 nextPosition = start;
@@ -240,7 +261,8 @@ namespace OfficeIMO.Excel {
                                && !sawStandalone
                                && AsciiEquals(nameStart, nameLength, "encoding")) {
                         if (!AsciiEqualsIgnoreCase(valueStart, valueLength, "utf-8")
-                            && !AsciiEqualsIgnoreCase(valueStart, valueLength, "utf8")) {
+                            // XmlReader refuses this spelling, and it decides about prefixed sheets.
+                            && (_worksheetPrefixLength != 0 || !AsciiEqualsIgnoreCase(valueStart, valueLength, "utf8"))) {
                             return false;
                         }
                         sawEncoding = true;

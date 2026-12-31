@@ -84,6 +84,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // In a tree of its own, because the worksheet would keep it as long as it is open.
             OfficeXmlNode collection = OfficeXmlNode.None.CreateElement(XlsbFutureRecord.Excel2010, "conditionalFormatting", "x14");
             CopyAttributes(rule.Parent, collection, "sqref");
+            collection.SetAttribute("pivot", null); // The pivot table can't name a rule in this form.
             OfficeXmlNode target = XlsbFutureRecord.Append2010(collection, "cfRule");
             CopyAttributes(rule, target, "dxfId");
             // Excel gives each of these rules an id. The priority is unique on the sheet, so the same workbook always gets the same ids.

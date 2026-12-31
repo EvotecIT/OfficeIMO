@@ -25,6 +25,7 @@ public abstract partial class HtmlRenderVisual {
         internal HtmlRenderStackingContext? StackingContext;
         internal double RelativePaintOffsetY;
         internal object? BoxPaintOwner;
+        internal HtmlRenderBoxDecoration? BoxDecoration;
 
         internal LayoutContext Copy() => (LayoutContext)MemberwiseClone();
     }

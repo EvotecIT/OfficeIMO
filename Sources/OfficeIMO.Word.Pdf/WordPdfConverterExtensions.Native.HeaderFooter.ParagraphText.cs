@@ -210,7 +210,7 @@ namespace OfficeIMO.Word.Pdf {
             if (numberedTextBox != null && GetNativeTextBoxParagraphs(numberedTextBox).Any(inner => inner.IsListItem)) {
                 zoneOverride = MapNativeTextBoxHeaderFooterZone(numberedTextBox.HorizontalAlignment);
             } else if (numberedTextBox != null && numberedTextBox.AnchorNode().Exists &&
-                numberedTextBox.DrawingNode().FirstDescendantSkippingExtLst(WordXml.Wpg, "wgp").Exists) {
+                IsNativeShapeGroupDrawing(numberedTextBox.DrawingNode())) {
                 // A grouped page-number block is positioned by its anchor, not by the paragraph.
                 zoneOverride = MapNativeTextBoxHeaderFooterZone(numberedTextBox.HorizontalAlignment);
             }

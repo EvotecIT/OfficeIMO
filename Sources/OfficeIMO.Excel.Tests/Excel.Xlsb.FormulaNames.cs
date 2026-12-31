@@ -66,12 +66,9 @@ public sealed class ExcelXlsbFormulaNameTests {
         Assert.Equal("'New Rates'!Rate", reloaded["Data"].GetFormulaText(3, 2));
     }
 
-    // The published description has no form for these: a newer function it doesn't list, and a name that isn't defined.
-    [Theory]
-    [InlineData("_xlfn.NOSUCHFUNCTION(1)")]
-    [InlineData("NoSuchName+1")]
-    public void An_unknown_newer_function_or_name_is_still_reported(string formula) {
-        using ExcelDocument document = Load(CreateSource(formula));
+    [Fact]
+    public void An_unknown_newer_function_is_still_reported() {
+        using ExcelDocument document = Load(CreateSource("_xlfn.NOSUCHFUNCTION(1)"));
 
         var refusal = Assert.Throws<OfficeConversionException>(() => ToXlsb(document));
         Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-formula");

@@ -21,7 +21,8 @@ internal static partial class OfficeTiffCodec {
         OfficeRasterDecodeOptions options,
         TiffValidationBudget? validationBudget,
         bool retainPixels,
-        out byte[] source, out TiffJpegColorTransform? jpegColor) {
+        out byte[] source, out TiffJpegColorTransform? jpegColor,
+        bool returnsSamples = false) {
         source = Array.Empty<byte>();
         jpegColor = null;
         if (compression == 6 || compression == 7) return TryDecodeJpegSegments(encodedBytes, entries, littleEndian, width, height,
@@ -39,9 +40,12 @@ internal static partial class OfficeTiffCodec {
                         entries.ContainsKey(322) || entries.ContainsKey(323);
         if (hasStrips == hasTiles) return false;
 
-        int sourceLength = OfficeRasterGuards.EnsureByteCount(
-            (long)width * height * samples * sampleBytes,
-            "TIFF decoded source pixels exceed the managed limit.");
+        long sampleLength = (long)width * height * samples * sampleBytes;
+        if (sampleLength > OfficeRasterGuards.MaxRasterBytes) return false;
+        int sourceLength = (int)sampleLength;
+
+        // The pixel limit bounds the raster that is returned; the working-memory limit covers what decoding adds to it.
+        int workingSourceLength = returnsSamples ? 0 : sourceLength;
 
         if (hasStrips) {
             if (!TryReadRowsPerStrip(encodedBytes, entries, littleEndian, height, out int rowsPerStrip) ||
@@ -54,16 +58,11 @@ internal static partial class OfficeTiffCodec {
             int predictorRowBytes = predictor == 3 ? checked(width * segmentSamples * sampleBytes) : 0;
             int scratchLength = retainPixels && planarConfiguration == 1 ? 0 : maximumDecodedSegment;
             long segmentMetadataBytes = checked((long)segmentCount * 2L * sizeof(int));
-            int finalRgbaLength = retainPixels
-                ? OfficeRasterGuards.EnsureByteCount(
-                    (long)width * height * 4L,
-                    "TIFF RGBA output exceeds the managed limit.")
-                : 0;
             if (!IsTiffDecodeWorkingSetWithinLimit(
                     encodedBytes.LongLength,
-                    sourceLength,
+                    workingSourceLength,
                     scratchLength,
-                    finalRgbaLength,
+                    finalRgbaLength: 0,
                     segmentMetadataBytes,
                     retainPixels,
                     compression,
@@ -90,9 +89,9 @@ internal static partial class OfficeTiffCodec {
             }
             if (!IsTiffDecodeWorkingSetWithinLimit(
                     encodedBytes.LongLength,
-                    sourceLength,
+                    workingSourceLength,
                     scratchLength,
-                    finalRgbaLength,
+                    finalRgbaLength: 0,
                     segmentMetadataBytes,
                     retainPixels,
                     compression,
@@ -145,16 +144,11 @@ internal static partial class OfficeTiffCodec {
             "TIFF decoded tile exceeds the managed limit.");
         int tilePredictorRowBytes = predictor == 3 ? checked(tileWidth * tileSamples * sampleBytes) : 0;
         long tileMetadataBytes = checked((long)tileSegmentCount * 2L * sizeof(int));
-        int tileFinalRgbaLength = retainPixels
-            ? OfficeRasterGuards.EnsureByteCount(
-                (long)width * height * 4L,
-                "TIFF RGBA output exceeds the managed limit.")
-            : 0;
         if (!IsTiffDecodeWorkingSetWithinLimit(
                 encodedBytes.LongLength,
-                sourceLength,
+                workingSourceLength,
                 tileByteLength,
-                tileFinalRgbaLength,
+                finalRgbaLength: 0,
                 tileMetadataBytes,
                 retainPixels,
                 compression,
@@ -176,9 +170,9 @@ internal static partial class OfficeTiffCodec {
         }
         if (!IsTiffDecodeWorkingSetWithinLimit(
                 encodedBytes.LongLength,
-                sourceLength,
+                workingSourceLength,
                 tileByteLength,
-                tileFinalRgbaLength,
+                finalRgbaLength: 0,
                 tileMetadataBytes,
                 retainPixels,
                 compression,

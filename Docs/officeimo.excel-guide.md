@@ -214,7 +214,7 @@ foreach (ExcelChart chart in book.Sheets.SelectMany(sheet => sheet.Charts)) {
 }
 ```
 
-`OfficeChartImageExportOptions` is shared with Word and PowerPoint charts; set `Format`, `Width` and `Height` on it, or leave the size unset to keep the chart's anchor size. `SaveAsImage(pathOrStream, options)` writes the image and returns an `OfficeConversionReport`. A chart the shared renderer cannot draw throws `NotSupportedException` with the reason, and `TryGetOfficeSnapshot` checks first without throwing.
+`OfficeChartImageExportOptions` is shared with Word and PowerPoint charts; set `Format`, `Width` and `Height` on it, or leave the size unset to keep the chart's anchor size. Text and lines keep the size they have in Excel, also in images of a range or sheet; for more pixels, raise `Scale` and leave the width and height unset. `SaveAsImage(pathOrStream, options)` writes the image and returns an `OfficeConversionReport`. A chart the shared renderer cannot draw throws `NotSupportedException` with the reason, and `TryGetOfficeSnapshot` checks first without throwing.
 
 ## Validate package signatures from a stream
 
@@ -833,11 +833,12 @@ sheet can be added and changed as well. An editable range for named Windows user
 is kept, and saving is refused when the ranges of its sheet were changed.
 
 A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
-links to other workbooks, sparklines, threaded comments, pictures in cells,
-linked data types, VBA project, custom XML
+links to other workbooks, slicers and timelines with their styles, sparklines,
+threaded comments, pictures in cells, linked data types, VBA project, custom XML
 parts, printer settings, header and footer pictures, dynamic arrays, custom table
 styles, sort orders and window position. Tables, drawings and comments can be
-added to a workbook loaded from XLSB. Slicers, timelines, chart sheets, embedded
+added to a workbook loaded from XLSB, and its slicers and timelines can be added,
+changed and removed. Slicers of OLAP cubes, embedded
 objects and pivot tables on OLAP or external data cannot be written yet: the save
 is refused with a list of them, or leaves them out and reports each one with
 `LossPolicy = OfficeLossPolicy.Report`.
@@ -2233,7 +2234,8 @@ for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E
 Write them with `SetArrayFormula` or `SetDynamicArrayFormula`. In an ordinary formula Excel
 takes one cell where a function or operator expects one value: `SUM(LEN(C1:C5))` in row 2
 measures `C2`, and a formula outside rows 1 to 5 gives `#VALUE!`. `Calculate` follows the same
-rule. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
+rule, also inside `LET` and `LAMBDA`: `SUM(LET(x,A1:A5,x*2))` doubles one cell, which Excel shows
+as `@x*2`. A `LAMBDA` saved as a name calculates every element. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
 `MMULT`, `FREQUENCY`, `CORREL` and `LOOKUP`, calculate every element in an ordinary formula
 too. An `IF` in between still tests one cell and hands on the whole branch it selects, so
 `SUMPRODUCT(IF(A1:A5>2,A1:A5))` in row 3 adds all five cells. Ordinary formulas whose result

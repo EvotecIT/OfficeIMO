@@ -23,24 +23,10 @@ namespace OfficeIMO.Excel {
             /// </summary>
             private Stream? TryCreateWorksheetXmlEnvelope(CancellationToken ct) {
 #if NET8_0_OR_GREATER
-                const int maximumEnvelopeBytes = 64 * 1024;
-                int prefixLength = _sheetDataContentStart;
-                int sheetDataTagLength = 11 + _worksheetPrefixLength;
-                if (_sheetDataSupportsFastValidation
-                    && prefixLength >= sheetDataTagLength
-                    && _sheetDataEndTagStart >= prefixLength
-                    && _sheetDataEndTagStart <= _length
-                    && IsSheetDataEndTagAt(_sheetDataEndTagStart)
-                    && prefixLength <= maximumEnvelopeBytes
-                    && _length - _sheetDataEndTagStart <= maximumEnvelopeBytes - prefixLength
-                    && (_worksheetPrefixLength == 0
-                        ? MatchesUtf8(prefixLength - sheetDataTagLength, "<sheetData>"u8)
-                        : MatchesPrefixedCompactTag(prefixLength - sheetDataTagLength, "<sheetData>"u8))
-                    && !_indexedBodyHasPrefixedAttributes
-                    && IsCanonicalTextValid(_length, ct)
-                    // Every body element uses this prefix and has no local binding.
-                    // XmlReader validates its inherited binding in the intact envelope.
-                    && (_worksheetPrefixLength != 0 || HasOnlyRootDefaultNamespace())) {
+                // Every body element uses this prefix and has no local binding.
+                // XmlReader validates its inherited binding in the intact envelope.
+                if (IsIndexedBodyProven(ct) && (_worksheetPrefixLength != 0 || HasOnlyRootDefaultNamespace())) {
+                    int prefixLength = _sheetDataContentStart;
                     int suffixLength = _length - _sheetDataEndTagStart;
                     byte[] envelope = new byte[prefixLength + suffixLength];
                     _buffer!.AsSpan(0, prefixLength).CopyTo(envelope);
@@ -52,6 +38,28 @@ namespace OfficeIMO.Excel {
             }
 
 #if NET8_0_OR_GREATER
+            /// <summary>
+            /// Whether the row indexer and the character check proved everything between the sheetData tags, which leaves
+            /// only the markup around it to check.
+            /// </summary>
+            private bool IsIndexedBodyProven(CancellationToken ct) {
+                const int maximumEnvelopeBytes = 64 * 1024;
+                int prefixLength = _sheetDataContentStart;
+                int sheetDataTagLength = 11 + _worksheetPrefixLength;
+                return _sheetDataSupportsFastValidation
+                    && prefixLength >= sheetDataTagLength
+                    && _sheetDataEndTagStart >= prefixLength
+                    && _sheetDataEndTagStart <= _length
+                    && IsSheetDataEndTagAt(_sheetDataEndTagStart)
+                    && prefixLength <= maximumEnvelopeBytes
+                    && _length - _sheetDataEndTagStart <= maximumEnvelopeBytes - prefixLength
+                    && (_worksheetPrefixLength == 0
+                        ? MatchesUtf8(prefixLength - sheetDataTagLength, "<sheetData>"u8)
+                        : MatchesPrefixedCompactTag(prefixLength - sheetDataTagLength, "<sheetData>"u8))
+                    && !_indexedBodyHasPrefixedAttributes
+                    && IsCanonicalTextValid(_length, ct);
+            }
+
             // A window move or delivery restart can leave the recorded offset pointing at other bytes.
             private bool IsSheetDataEndTagAt(int position) =>
                 position + 12 + _worksheetPrefixLength <= _length

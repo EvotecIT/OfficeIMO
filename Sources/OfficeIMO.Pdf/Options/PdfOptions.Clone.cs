@@ -64,6 +64,7 @@ public sealed partial class PdfCreateOptions {
             WordJustificationOverflowEms = WordJustificationOverflowEms,
             RulesEndingSpaces = RulesEndingSpaces,
             PageNumberTexts = PageNumberTexts,
+            PageMarkNavigation = PageMarkNavigation,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageNumberInDashes = PageNumberInDashes,

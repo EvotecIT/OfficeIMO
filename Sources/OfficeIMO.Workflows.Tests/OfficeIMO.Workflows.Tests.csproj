@@ -32,6 +32,7 @@
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbr" Link="Fixtures/harbour.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip" Link="Fixtures/harbour.fb2.zip" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../OfficeIMO.TestAssets/ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />
+    <None Include="../OfficeIMO.TestAssets/Documents/Html/Qualification/AvifFullHeaders/avif-main8-fullheader-420-full.avif" Link="Fixtures/Heic/basic.avif" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.TestAssets/Images/Heic/basic-8bit-srgb.heic" Link="Fixtures/Heic/basic-8bit-srgb.heic" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf" Link="Fixtures/SourceSerif4-Regular.otf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Drawing.Tests/TestAssets/ThaiLao/NotoSansThai-Regular.ttf" Link="Fixtures/NotoSansThai-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />

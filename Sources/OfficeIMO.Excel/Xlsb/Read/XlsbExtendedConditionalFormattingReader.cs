@@ -83,6 +83,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             // Excel leaves the text out of a rule that has none.
             string? text = cursor.Remaining == 0 ? null : XlsbBinaryValueReader.ReadNullableWideString(cursor, 255, _owner.Options);
             bool extends = priority == -1;
+            // In a pivot table, Excel leaves the template out of a rule that extends an ordinary data bar.
+            if (extends && type == Ordinary.TypeDataBar && template == 0U) template = Ordinary.TemplateDataBar;
 
             OfficeXmlNode rule = XlsbFutureRecord.Append2010(collection, "cfRule");
             if (!XlsbWorksheetConditionalFormattingReader.Project(rule, type, template, parameter, flags, text, sizes) || sizes[2] != 0

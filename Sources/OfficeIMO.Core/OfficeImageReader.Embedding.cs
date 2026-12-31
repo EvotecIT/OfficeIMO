@@ -27,7 +27,7 @@ public static partial class OfficeImageReader {
             throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeRasterDecodeOptions.MaxEncodedBytes), effective.MaxEncodedBytes, encodedBytes.Length,
                 "The image exceeds the encoded-byte limit.");
         if (!TryIdentifyByContent(encodedBytes, null, effective.CancellationToken, out info))
-            throw new InvalidDataException("The image is malformed or unsupported.");
+            throw new InvalidDataException(DescribeHeifFailure(encodedBytes, effective.CancellationToken) ?? "The image is malformed or unsupported.");
         if (info.Format != OfficeImageFormat.Heic) return encodedBytes;
         if (!OfficeImagePngConverter.TryConvertToPng(encodedBytes, effective, out byte[] png, out var diagnostic)) {
             if (diagnostic.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None)

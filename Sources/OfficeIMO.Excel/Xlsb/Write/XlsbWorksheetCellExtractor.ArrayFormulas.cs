@@ -5,19 +5,15 @@ namespace OfficeIMO.Excel.Xlsb.Write;
 
 internal static partial class XlsbWorksheetCellExtractor {
     /// <summary>Writes one array declaration and native group references for every declared member.</summary>
-    private static List<XlsbWriteCell> ApplyArrayFormulaGroups(ExcelDocument document, ExcelSheet sheet, OfficeXmlNode sheetData,
+    private static List<XlsbWriteCell> ApplyArrayFormulaGroups(ExcelDocument document, ExcelSheet sheet, ExcelWorksheetGrid grid,
         List<XlsbWriteCell> cells, IXlsbFormulaEncodingContext? formulas, uint dynamicArrayIndex) {
-        IEnumerable<CellMarkup> ReadCells() {
-            foreach (OfficeXmlNode row in WorksheetChildren(sheetData, "row")) {
-                foreach (OfficeXmlNode cell in WorksheetChildren(row, "c")) yield return new CellMarkup(cell);
-            }
-        }
-        var arrays = ReadCells().Where(cell => cell.Formula.Attribute("t") == "array").ToArray();
+        var arrays = ExcelWorksheetScan.FormulaCellsBesideStoredFormulas(grid).Select(static cell => new CellMarkup(new ExcelSavedCell(cell.Markup)))
+            .Where(cell => cell.Formula.Attribute("t") == "array").ToArray();
         if (arrays.Length == 0) return cells;
         ExcelCellMetadataIndex? metadata = document.FormulaWorkbookModel.CellMetadata;
         var result = cells.ToDictionary(cell => (cell.Row, cell.Column));
         var occupied = new HashSet<(int, int)>();
-        var memberIndex = new ExcelCellRangeIndex<CellMarkup>(ReadCells()
+        var memberIndex = new ExcelCellRangeIndex<CellMarkup>(ExcelSavedCell.Read(grid).Select(static cell => new CellMarkup(cell))
             .Where(cell => cell.Reference != null).Select(cell => {
                 var position = ExcelA1.ParseCellRef(cell.Reference!);
                 return (position.Row, position.Col, position.Row, position.Col, cell);
@@ -39,7 +35,7 @@ internal static partial class XlsbWorksheetCellExtractor {
             var address = ExcelA1.ParseCellRef(anchor.Reference!);
             if (address.Row != top || address.Col != left || bottom > 1_048_576 || right > 16_384)
                 throw new NotSupportedException("The native XLSB array owner must be the top-left cell of a valid worksheet range.");
-            var arrayState = XlsbWorkbookMarkup.ReadUInt32(anchor.Node, "cm") is uint metadataIndex ? metadata?.DynamicArray(metadataIndex) : null;
+            var arrayState = XlsbWorkbookMarkup.ReadUInt32(anchor.Source.Markup, "cm") is uint metadataIndex ? metadata?.DynamicArray(metadataIndex) : null;
             bool dynamic = arrayState?.Dynamic == true;
             if (dynamic && arrayState!.Value.Collapsed) throw new NotSupportedException("Native XLSB generation does not support a collapsed dynamic array.");
             if (dynamic && dynamicArrayIndex == 0U)

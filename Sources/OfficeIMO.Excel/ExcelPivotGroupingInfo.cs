@@ -31,6 +31,12 @@ namespace OfficeIMO.Excel {
             ParentFieldIndex = parentFieldIndex;
         }
 
+        /// <summary>The items of the source field with the position of their group in <see cref="GroupItems"/>; null unless the items were grouped by hand.</summary>
+        internal IReadOnlyList<KeyValuePair<string, int>>? HandPickedMembers { get; set; }
+
+        /// <summary>The names that the pivot table shows for <see cref="GroupItems"/>, which differ after a group was renamed.</summary>
+        internal IReadOnlyList<string> GroupCaptions { get; set; } = Array.Empty<string>();
+
         /// <summary>Gets the source field name.</summary>
         public string FieldName { get; }
 

@@ -11,16 +11,15 @@ internal static partial class LegacyXlsWriter {
             }
 
             /// <summary>Collects the sheet's array formulas and data tables. One BIFF8 can't hold is left out, so its cells keep their cached results.</summary>
-            internal static LegacyXlsArrayFormulaTable Create(OfficeXmlNode sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            internal static LegacyXlsArrayFormulaTable Create(ExcelWorksheetGrid sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 var definitions = new List<LegacyXlsArrayFormulaDefinition>();
                 if (!HasArrayFormula(sheetData)) {
                     return new LegacyXlsArrayFormulaTable(definitions);
                 }
 
-                Dictionary<ulong, OfficeXmlNode> cellsByAddress = BuildCellAddressMap(sheetData);
-                foreach (KeyValuePair<ulong, OfficeXmlNode> entry in cellsByAddress) {
-                    OfficeXmlNode cell = entry.Value;
-                    OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
+                Dictionary<ulong, ExcelSavedCell> cellsByAddress = BuildCellAddressMap(sheetData);
+                foreach (KeyValuePair<ulong, ExcelSavedCell> entry in cellsByAddress) {
+                    OfficeXmlNode formula = entry.Value.Formula;
                     bool dataTable = formula.Attribute("t") == "dataTable";
                     if (!dataTable && formula.Attribute("t") != "array") {
                         continue;
@@ -125,10 +124,11 @@ internal static partial class LegacyXlsWriter {
                 return false;
             }
 
-            private static bool HasArrayFormula(OfficeXmlNode sheetData) {
-                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
-                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
-                        if (cell.Child(ViewNamespace, "f").Attribute("t") is "array" or "dataTable") {
+            private static bool HasArrayFormula(ExcelWorksheetGrid sheetData) {
+                foreach (ExcelGridRow row in sheetData.Rows) {
+                    // A stored formula is an ordinary one.
+                    foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
+                        if (cell.Markup.Child(ViewNamespace, "f").Attribute("t") is "array" or "dataTable") {
                             return true;
                         }
                     }
@@ -136,18 +136,13 @@ internal static partial class LegacyXlsWriter {
                 return false;
             }
 
-            private static Dictionary<ulong, OfficeXmlNode> BuildCellAddressMap(OfficeXmlNode sheetData) {
-                var cells = new Dictionary<ulong, OfficeXmlNode>();
-                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
-                    uint rowIndex = row.UInt32Attribute("r") ?? 0U;
+            private static Dictionary<ulong, ExcelSavedCell> BuildCellAddressMap(ExcelWorksheetGrid sheetData) {
+                var cells = new Dictionary<ulong, ExcelSavedCell>();
+                foreach (ExcelGridRow row in sheetData.Rows) {
+                    uint rowIndex = row.RowIndex ?? 0U;
                     int sequentialColumn = 1;
-                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
-                        uint effectiveRow = rowIndex;
-                        int effectiveColumn = sequentialColumn;
-                        if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
-                            ParseCellReference(cell.Attribute("r")!, out effectiveRow, out effectiveColumn);
-                        }
-
+                    foreach (ExcelSavedCell cell in ExcelSavedCell.Read(row)) {
+                        ReadCellPosition(cell, rowIndex, sequentialColumn, out uint effectiveRow, out int effectiveColumn);
                         if (effectiveRow > 0 && effectiveColumn > 0 && effectiveRow <= 65536U && effectiveColumn <= 256) {
                             cells[EncodeCellKey(checked((ushort)(effectiveRow - 1U)), checked((ushort)(effectiveColumn - 1)))] = cell;
                         }
@@ -159,16 +154,16 @@ internal static partial class LegacyXlsWriter {
                 return cells;
             }
 
-            private static string? UnsupportedArrayFormulaCells(IReadOnlyDictionary<ulong, OfficeXmlNode> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
+            private static string? UnsupportedArrayFormulaCells(IReadOnlyDictionary<ulong, ExcelSavedCell> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
                 for (int row = definition.FirstRow; row <= definition.LastRow; row++) {
                     for (int column = definition.FirstColumn; column <= definition.LastColumn; column++) {
                         ushort currentRow = checked((ushort)row);
                         ushort currentColumn = checked((ushort)column);
-                        if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out OfficeXmlNode cell)) {
+                        if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out ExcelSavedCell cell)) {
                             return $"Native XLS saving requires every member of {definition.Kind} range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.";
                         }
 
-                        if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.Child(ViewNamespace, "f").Exists) {
+                        if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.Formula.Exists) {
                             return $"Native XLS saving does not support non-anchor formulas inside {definition.Kind} range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.";
                         }
                     }

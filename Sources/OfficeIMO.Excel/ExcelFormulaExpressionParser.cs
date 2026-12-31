@@ -131,6 +131,22 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>Splits calls of a returned lambda, as in Adder(1)(2), into the first call and the arguments of those after it.</summary>
+        internal static bool TryParseReturnedLambdaCalls(string formula, out string first, out List<string> calls) {
+            first = string.Empty;
+            calls = new List<string>();
+            // After a space, the parenthesis is an intersection.
+            if (formula.IndexOf(")(", StringComparison.Ordinal) < 0
+                || !TryParseFunctionCallCore(formula, out _, allowTrailing: true, out int end) || formula[end - 1] != ')') return false;
+            first = formula.Substring(0, end);
+            while (end < formula.Length && formula[end] == '(') {
+                if (!TryReadCallArguments(formula, ref end, out int start, out int length)) return false;
+                calls.Add(formula.Substring(start, length));
+            }
+            SkipWhitespace(formula, ref end);
+            return calls.Count > 0 && end == formula.Length;
+        }
+
         private static bool TryParseFunctionCallCore(string formula, out ExcelFormulaFunctionCallSyntax? call,
             bool allowTrailing, out int end) {
             call = null;

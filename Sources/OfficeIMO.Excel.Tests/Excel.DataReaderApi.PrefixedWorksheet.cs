@@ -186,6 +186,35 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData("<x:cols><x:col min=\"1\" max=\"1\"></x:cols>")]
+    [InlineData("<x:sheetViews><x:sheetView></x:sheetViews></x:sheetView>")]
+    [InlineData("<x:sheetPr codeName=\"a\" codeName=\"b\"/>")]
+    [InlineData("<x:sheetPr xmlns:a=\"urn:a\" xmlns:b=\"urn:a\" a:n=\"1\" b:n=\"2\"/>")]
+    [InlineData("<x:sheetPr r:id=\"rId1\"/>")]
+    [InlineData("<y:sheetPr/>")]
+    [InlineData("<x:sheetPr codeName=\"&unknown;\"/>")]
+    [InlineData("<x:sheetPr codeName=\"&#1;\"/>")]
+    [InlineData("<x:sheetPr codeName=\"\u0001\"/>")]
+    [InlineData("<x:sheetPr codeName=\"<\"/>")]
+    [InlineData("<x:1sheetPr/>")]
+    [InlineData("<!DOCTYPE x:worksheet>")]
+    public void DataReader_PrefixedWorksheetRejectsMalformedMarkupAroundTheRows(string markup) {
+        string path = CreateCompactFastPathWorkbook();
+        try {
+            // Compact rows, because others would leave the whole sheet to the XML reader.
+            const string xml = "<x:worksheet xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><x:dimension ref=\"A1:A2\"/>"
+                + "<x:sheetData><x:row r=\"1\"><x:c r=\"A1\" t=\"inlineStr\"><x:is><x:t>Value</x:t></x:is></x:c></x:row>"
+                + "<x:row r=\"2\"><x:c r=\"A2\"><x:v>42</x:v></x:c></x:row></x:sheetData></x:worksheet>";
+            foreach (string next in new[] { "<x:dimension", "</x:worksheet>" }) {
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.Replace(next, markup + next)));
+                Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void OpenReader_ParallelPrefixedRangePreservesTextAfterSchemaReplay() {
         string path = CreateCompactFastPathWorkbook();

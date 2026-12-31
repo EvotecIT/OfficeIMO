@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeRasterCanvas {
-    private static IReadOnlyList<List<OfficePoint>> TransformTextContours(IReadOnlyList<List<OfficePoint>> contours, double bottom, bool italic, double rotationRadians, double rotationCenterX, double rotationCenterY, bool flipHorizontal, bool flipVertical) {
+    private static IReadOnlyList<List<OfficePoint>> TransformTextContours(IReadOnlyList<List<OfficePoint>> contours, double baseline, bool italic, double rotationRadians, double rotationCenterX, double rotationCenterY, bool flipHorizontal, bool flipVertical) {
         if ((!italic && Math.Abs(rotationRadians) < TextRotationEpsilon && !flipHorizontal && !flipVertical) || contours.Count == 0) {
             return contours;
         }
@@ -10,7 +10,7 @@ internal sealed partial class OfficeRasterCanvas {
         foreach (List<OfficePoint> contour in contours) {
             List<OfficePoint> points = new(contour.Count);
             foreach (OfficePoint point in contour) {
-                points.Add(TransformTextPoint(point, bottom, italic, rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical));
+                points.Add(TransformTextPoint(point, baseline, italic, rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical));
             }
 
             transformed.Add(points);
@@ -19,7 +19,7 @@ internal sealed partial class OfficeRasterCanvas {
         return transformed;
     }
 
-    private static IReadOnlyList<List<OfficePoint>> TransformTextContours(IReadOnlyList<List<OfficePoint>> contours, double bottom, bool italic, OfficeTransform transform) {
+    private static IReadOnlyList<List<OfficePoint>> TransformTextContours(IReadOnlyList<List<OfficePoint>> contours, double baseline, bool italic, OfficeTransform transform) {
         if ((!italic && transform == OfficeTransform.Identity) || contours.Count == 0) {
             return contours;
         }
@@ -28,7 +28,7 @@ internal sealed partial class OfficeRasterCanvas {
         foreach (List<OfficePoint> contour in contours) {
             List<OfficePoint> points = new(contour.Count);
             foreach (OfficePoint point in contour) {
-                OfficePoint skewed = italic ? new OfficePoint(point.X + ((bottom - point.Y) * ItalicShear), point.Y) : point;
+                OfficePoint skewed = italic ? new OfficePoint(point.X + ((baseline - point.Y) * ItalicShear), point.Y) : point;
                 points.Add(transform.TransformPoint(skewed));
             }
 
@@ -38,12 +38,12 @@ internal sealed partial class OfficeRasterCanvas {
         return transformed;
     }
 
-    private static OfficePoint TransformTextPoint(OfficePoint point, double bottom, bool italic, double rotationRadians, double rotationCenterX, double rotationCenterY, bool flipHorizontal, bool flipVertical) {
+    private static OfficePoint TransformTextPoint(OfficePoint point, double baseline, bool italic, double rotationRadians, double rotationCenterX, double rotationCenterY, bool flipHorizontal, bool flipVertical) {
         if (!italic && Math.Abs(rotationRadians) < TextRotationEpsilon && !flipHorizontal && !flipVertical) {
             return point;
         }
 
-        OfficePoint skewed = italic ? new OfficePoint(point.X + ((bottom - point.Y) * ItalicShear), point.Y) : point;
+        OfficePoint skewed = italic ? new OfficePoint(point.X + ((baseline - point.Y) * ItalicShear), point.Y) : point;
         return TransformFramePoint(skewed, rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
     }
 
@@ -62,8 +62,8 @@ internal sealed partial class OfficeRasterCanvas {
             : OfficeGeometry.RotatePoint(transformed, centerX, centerY, rotationRadians);
     }
 
-    private static OfficePoint TransformAffineTextPoint(OfficePoint point, double bottom, bool italic, OfficeTransform transform) {
-        OfficePoint skewed = italic ? new OfficePoint(point.X + ((bottom - point.Y) * ItalicShear), point.Y) : point;
+    private static OfficePoint TransformAffineTextPoint(OfficePoint point, double baseline, bool italic, OfficeTransform transform) {
+        OfficePoint skewed = italic ? new OfficePoint(point.X + ((baseline - point.Y) * ItalicShear), point.Y) : point;
         return transform.TransformPoint(skewed);
     }
 

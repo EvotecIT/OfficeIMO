@@ -11,6 +11,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <param name="canForceFragment">Allows repeat suppression and forced fragmentation when the caller cannot move to a page with more room.</param>
     /// <param name="consumedBoundaries">Optional cursor retaining distinct authored boundaries at the same offset.</param>
     /// <param name="includeProjectedBoundaries">Includes physical boundaries whose source projection already accounts for page-entry spacing.</param>
+    /// <param name="startsPage">Whether the fragment begins at the top of a page, where cloned boxes repeat their edges.</param>
+    /// <param name="repeatsEdges">Whether cloned boxes repeat their edges. A page without room for them divides the boxes without.</param>
     /// <returns>Null when no safe progress fits and the caller should start another page.</returns>
     /// <remarks>The returned end covers body source only; the caller consumes the original footer after painting its final repetition.</remarks>
     private PagedBlockFragment? PlanPagedFragment(
@@ -20,16 +22,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double fullPageHeight,
         bool canForceFragment,
         ISet<object>? consumedBoundaries = null,
-        bool includeProjectedBoundaries = false) {
+        bool includeProjectedBoundaries = false,
+        bool startsPage = true,
+        bool repeatsEdges = true) {
         CheckCancellation();
-        ChargeLayoutOperations((long)block.ContinuationGroups.Count + block.TrailingGroups.Count,
-            "page fragment repeat-group planning");
-        HtmlRenderContinuationGroup? continuationGroup = block.ContinuationGroups.FirstOrDefault(group => group.AppliesAt(start));
+        ChargeLayoutOperation("page fragment planning");
+        DividedBoxes? boxes = repeatsEdges ? ResolveDividedBoxes(block) : null;
+        double pageAvailable = rawAvailable;
+        double edgesAbove = boxes != null && startsPage && start > 0.0001D ? boxes.Above(start) : 0D;
+        rawAvailable -= edgesAbove;
+        Func<double, double>? edgesBelow = boxes == null ? null : boxes.BelowContent;
+        HtmlRenderContinuationGroup? continuationGroup = HtmlRenderFragmentIndex.ContinuationGroups(block, start).FirstOrDefault(group => group.AppliesAt(start));
         bool repeatContinuation = start > 0.0001D && continuationGroup != null && continuationGroup.Visuals.Count > 0 && continuationGroup.Height > 0D;
         double continuationHeight = repeatContinuation ? continuationGroup!.Height : 0D;
-        HtmlRenderTrailingGroup? trailingGroup = ResolveTrailingGroup(block, start, Math.Max(0D, rawAvailable - continuationHeight), fullPageHeight, out double fragmentLimit);
+        HtmlRenderTrailingGroup? trailingGroup = ResolveTrailingGroup(block, start, Math.Max(0D, rawAvailable - continuationHeight), fullPageHeight, out double fragmentLimit, edgesBelow);
         bool repeatTrailing = trailingGroup != null && trailingGroup.Visuals.Count > 0 && trailingGroup.Height > 0D;
+        if (repeatTrailing && trailingGroup!.Tail > 0.0001D) {
+            // The end of the surrounding boxes needs room only on the page with the last rows.
+            HtmlRenderTrailingGroup repeated = trailingGroup.WithoutTail();
+            double end = FindFragmentEnd(block, start, rawAvailable - continuationHeight - repeated.Height, fragmentLimit, fullPageHeight,
+                repeated, edgesBelow: edgesBelow);
+            if (end > start + 0.0001D && end < repeated.ContentEndsAt - 0.0001D) trailingGroup = repeated;
+        }
         double trailingHeight = repeatTrailing ? trailingGroup!.Height : 0D;
+        // The height of the last footer already includes the end of the boxes that close after it.
+        Func<double, double>? edgesBelowRows = edgesBelow == null || !repeatTrailing || trailingGroup!.Tail <= 0.0001D ? edgesBelow
+            : offset => boxes!.BelowContent(offset >= trailingGroup.ContentEndsAt - 0.0001D ? Math.Max(offset, trailingGroup.SourceEndsAt) : offset);
         double available = rawAvailable - continuationHeight - trailingHeight;
         bool suppressedHeader = false;
         bool suppressedFooter = false;
@@ -43,14 +61,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A separate empty source boundary advances the physical page without
         // consuming table rows or repeating their header/footer on a blank page.
         if (includeProjectedBoundaries && hasForcedBreak && forcedBreak!.Offset <= start + 0.0001D)
-            return new PagedBlockFragment(null, null, start, rawAvailable, false, false, false, forcedBreak);
+            return new PagedBlockFragment(null, null, start, rawAvailable, false, false, false, forcedBreak) { EdgesAbove = edgesAbove };
         bool forcedBreakFits = hasForcedBreak
             && forcedBreak!.Offset <= fragmentLimit + 0.0001D
-            && forcedBreak.Offset <= start + available + 0.0001D;
+            && forcedBreak.Offset + (boxes?.Below(forcedBreak.Offset) ?? 0D) <= start + available + 0.0001D;
+        // Content before an authored break that has no room for cloned edges does not make the page continue past the break.
+        if (boxes != null && hasForcedBreak && !forcedBreakFits) fragmentLimit = Math.Min(fragmentLimit, forcedBreak!.Offset);
         double fragmentEnd = forcedBreakFits
             ? forcedBreak!.Offset
             : available > 0.0001D
-                ? FindFragmentEnd(block, start, available, fragmentLimit, fullPageHeight, repeatTrailing ? trailingGroup : null)
+                ? FindFragmentEnd(block, start, available, fragmentLimit, fullPageHeight, repeatTrailing ? trailingGroup : null, edgesBelow: edgesBelowRows)
                 : start;
         if (fragmentEnd <= start + 0.0001D && !forcedBreakFits) {
             if (!canForceFragment) return null;
@@ -61,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (originalContinuation) {
                 double candidateAvailable = rawAvailable - trailingHeight;
                 double candidateEnd = candidateAvailable > 0.0001D
-                    ? FindFragmentEnd(block, start, candidateAvailable, fragmentLimit, fullPageHeight, repeatTrailing ? trailingGroup : null)
+                    ? FindFragmentEnd(block, start, candidateAvailable, fragmentLimit, fullPageHeight, repeatTrailing ? trailingGroup : null, edgesBelow: edgesBelowRows)
                     : start;
                 if (candidateEnd > start + 0.0001D) {
                     repeatContinuation = false;
@@ -75,7 +95,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!foundFallback && originalTrailing) {
                 double candidateAvailable = rawAvailable - (originalContinuation ? continuationGroup!.Height : 0D);
                 double candidateEnd = candidateAvailable > 0.0001D
-                    ? FindFragmentEnd(block, start, candidateAvailable, fragmentLimit, fullPageHeight)
+                    ? FindFragmentEnd(block, start, candidateAvailable, fragmentLimit, fullPageHeight, edgesBelow: edgesBelow)
                     : start;
                 if (candidateEnd > start + 0.0001D) {
                     repeatContinuation = originalContinuation;
@@ -89,7 +109,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             if (!foundFallback && originalContinuation && originalTrailing) {
-                double candidateEnd = FindFragmentEnd(block, start, rawAvailable, fragmentLimit, fullPageHeight);
+                double candidateEnd = FindFragmentEnd(block, start, rawAvailable, fragmentLimit, fullPageHeight, edgesBelow: edgesBelow);
                 if (candidateEnd > start + 0.0001D) {
                     repeatContinuation = false;
                     continuationHeight = 0D;
@@ -104,6 +124,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (foundFallback) {
                 suppressedHeader = originalContinuation && !repeatContinuation;
                 suppressedFooter = originalTrailing && !repeatTrailing;
+            } else if (boxes != null && (edgesAbove > 0D || boxes.Clones)) {
+                return PlanPagedFragment(block, start, pageAvailable, fullPageHeight, canForceFragment, consumedBoundaries,
+                    includeProjectedBoundaries, startsPage, repeatsEdges: false);
             } else {
                 repeatContinuation = false;
                 continuationHeight = 0D;
@@ -115,6 +138,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
 
+        forcedBreakFits |= boxes != null && hasForcedBreak && Math.Abs(forcedBreak!.Offset - fragmentEnd) <= 0.0001D;
+
+        // Boxes around a table continue past its last footer, so the original footer stays between their edges.
+        if (boxes != null && repeatTrailing && fragmentEnd >= trailingGroup!.ContentEndsAt - 0.0001D
+            && !(forcedBreakFits && forcedBreak!.Offset < trailingGroup.SourceEndsAt - 0.0001D)) {
+            double following = HtmlRenderFragmentIndex.NextTrailingStart(block, trailingGroup.SourceEndsAt - 0.0001D) ?? block.Height;
+            if (hasForcedBreak && forcedBreak!.Offset > trailingGroup.SourceEndsAt - 0.0001D) following = Math.Min(following, forcedBreak.Offset);
+            double end = FindFragmentEnd(block, start, available + trailingHeight, following, fullPageHeight, edgesBelow: edgesBelow);
+            bool reachesFollowingTable = end < block.Height - 0.0001D && end >= following - 0.0001D
+                && !(hasForcedBreak && Math.Abs(forcedBreak!.Offset - end) <= 0.0001D);
+            if (end >= trailingGroup.SourceEndsAt - 0.0001D && !reachesFollowingTable) {
+                fragmentEnd = end;
+                available += trailingHeight;
+                repeatTrailing = false;
+                forcedBreakFits = hasForcedBreak && Math.Abs(forcedBreak!.Offset - end) <= 0.0001D;
+            }
+        }
+
+        if (repeatTrailing && fragmentEnd < trailingGroup!.ContentEndsAt - 0.0001D) {
+            available += trailingGroup.Tail;
+            trailingGroup = trailingGroup.WithoutTail();
+        }
+
         return new PagedBlockFragment(
             repeatContinuation ? continuationGroup : null,
             repeatTrailing ? trailingGroup : null,
@@ -123,7 +169,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             suppressedHeader,
             suppressedFooter,
             forced,
-            forcedBreakFits ? forcedBreak : null);
+            forcedBreakFits ? forcedBreak : null) { EdgesAbove = edgesAbove, RepeatsEdges = boxes != null, StartsPage = startsPage };
     }
 
     /// <summary>Reports the fallback losses of a fragment after its page plan has been accepted.</summary>
@@ -150,6 +196,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool SuppressedFooter,
         bool Forced,
         HtmlRenderForcedBreak? AuthoredBreak) {
+        /// <summary>Room above the fragment for the repeated edges of cloned boxes.</summary>
+        internal double EdgesAbove { get; init; }
+        internal bool RepeatsEdges { get; init; }
+        internal bool StartsPage { get; init; } = true;
         internal double HeaderHeight => Header?.Height ?? 0D;
         internal double FooterHeight => Footer?.Height ?? 0D;
     }

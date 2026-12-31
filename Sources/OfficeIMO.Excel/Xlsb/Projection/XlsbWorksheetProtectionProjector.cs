@@ -1,9 +1,9 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
-    /// <summary>Projects and compares classic XLSB worksheet protection.</summary>
+    /// <summary>Projects and compares XLSB worksheet protection.</summary>
     internal static class XlsbWorksheetProtectionProjector {
         internal const string ElementName = "sheetProtection";
 
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         };
 
         private static readonly string[] SupportedAttributes = Permissions.Select(permission => permission.Name)
-            .Concat(new[] { "password", "sheet" }).ToArray();
+            .Concat(new[] { "password", "sheet" }).Concat(ExcelProtectionHash.StrongHashAttributes).ToArray();
 
         internal static void Apply(ExcelSheet sheet, XlsbWorksheetProtection? source) {
             if (source != null) Apply(XlsbWorksheetMarkup.Root(sheet), source);
@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             OfficeXmlNode protection = XlsbWorksheetMarkup.Append(worksheet, ElementName);
             protection.SetBooleanAttribute("sheet", source.IsProtected);
             foreach (var permission in Permissions) protection.SetBooleanAttribute(permission.Name, !permission.Allow(source));
-            if (source.Password != 0) protection.SetAttribute("password", source.Password.ToString("X4", CultureInfo.InvariantCulture));
+            source.Password.Apply(protection, "password");
         }
 
         internal static bool Matches(OfficeXmlNode worksheet, XlsbWorksheetProtection? expected) {
@@ -49,8 +49,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         private static bool MatchesElement(OfficeXmlNode actual, XlsbWorksheetProtection expected) {
             if (actual.FirstChild.Exists || UnsupportedAttribute(actual) != null
-                || !XlsbWorkbookProtectionProjector.TryParsePassword(actual.Attribute("password"), out ushort password)
-                || password != expected.Password || IsProtected(actual) != expected.IsProtected) return false;
+                || XlsbPasswordHash.TryFromMarkup(actual, "password") != expected.Password || IsProtected(actual) != expected.IsProtected) return false;
             foreach (var permission in Permissions) {
                 if (IsAllowed(actual, permission.Name, permission.LockedByDefault) != permission.Allow(expected)) return false;
             }

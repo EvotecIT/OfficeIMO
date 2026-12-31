@@ -210,14 +210,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void InspectWorksheetCells(ExcelSheet sheet,
             LegacyXlsWriter.SharedStringLookup sharedStrings, LegacyXlsFontTable fontTable) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode data = LegacyXlsWriter.ReadWorksheetGrid(sheet);
-            foreach (OfficeXmlNode row in data.Children(spreadsheet, "row")) {
-                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
-                    ValidateCellScalars(sheet, cell);
-                    if (!LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out string? reason)) {
-                        Omit(sheet, Codes.RichText, reason ?? "rich-text cells");
-                    }
+            foreach (ExcelSavedCell cell in ExcelSavedCell.Read(sheet.GetWorksheetGridIncludingPendingCells())) {
+                if (!cell.IsStored) ValidateCellScalars(sheet, cell.Markup);
+                if (!LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out string? reason)) {
+                    Omit(sheet, Codes.RichText, reason ?? "rich-text cells");
                 }
             }
         }
@@ -229,7 +225,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 if (scalar.NamespaceId != spreadsheet || scalar.LocalName is not ("v" or "f")) continue;
                 if (!HasUnsupportedMarkup(scalar)) continue;
                 string kind = scalar.LocalName == "v" ? "value" : "formula";
-                string address = LegacyXlsWriter.ReadCellReference(cell) ?? "an implicit cell address";
+                string address = cell.Attribute("r") ?? "an implicit cell address";
                 Omit(sheet, Codes.CellMarkup, $"child markup in the cell {kind} at {address}");
             }
 
@@ -629,7 +625,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (!HasPart(worksheetPart, ExcelPartKind.WorksheetComments)
-                && LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()) {
+                && LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()
+                && !LegacyXlsFormControlSource.HoldsOnlyControls(sheet)) {
                 yield return "legacy VML drawings or shapes";
             }
 
@@ -644,11 +641,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "embedded OLE objects or packages";
             }
 
-            if (HasPart(worksheetPart, ExcelPartKind.ControlProperties)
-                || HasPartWithRelationship(worksheetPart, ControlRelationship)
+            // A form control is written from its shape in the VML drawing. ActiveX controls have parts of their own.
+            if (HasPartWithRelationship(worksheetPart, ControlRelationship)
                 || HasPartWithRelationship(worksheetPart, ControlBinaryRelationship)
-                || worksheet.Child(Main, "controls").Exists) {
-                yield return "form controls";
+                || LegacyXlsFormControlSource.Read(sheet) is var controls && (worksheetPart.PartsOfKind(ExcelPartKind.ControlProperties).Count() > controls.Items.Count || controls.HasUnmatchedControls)) {
+                yield return "form controls without a shape or ActiveX controls";
             }
 
             if (HasPart(worksheetPart, ExcelPartKind.Slicers)

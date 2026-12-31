@@ -137,7 +137,7 @@ public static partial class OfficeChartDrawingRenderer {
                 GetSeriesStrokeWidth(series, 1.8D), GetSeriesStrokeDashStyle(series));
         if (series.ShowMarkers && series.MarkerShape != OfficeChartMarkerShape.None)
             AddMarker(drawing, (series with { MarkerSize = OfficeLength.Points(0.6D * fontSize) }).WithLineDetails(series.LineDetails?.WithoutMarkerShadow()), new OfficePoint(x + width / 2D, centerY), 4D,
-                GetUniformPointColor(series) ?? color, 1D);
+                GetUniformPointColor(series) ?? color, 1D, key: true);
     }
 
     // The fill of a series' own markers is stored as one colour for all of its points.

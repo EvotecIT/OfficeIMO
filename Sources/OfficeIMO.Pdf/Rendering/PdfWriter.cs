@@ -138,7 +138,7 @@ internal static partial class PdfWriter {
             cancellationToken.ThrowIfCancellationRequested();
             CoalescePositionedRadioButtonFields(page.FormFields);
         }
-        ValidateNamedDestinationLinks(layout.Pages, missingDestination, resolveMissingDestination, cancellationToken);
+        ValidateNamedDestinationLinks(layout.Pages, missingDestination, resolveMissingDestination, opts.PageMarkNavigation, cancellationToken);
         ValidateUriActionLinks(layout.Pages, opts);
         ValidateGeneratedFormFieldNames(layout.Pages);
         System.Collections.Generic.Dictionary<string, string> positionedRadioValues = ResolvePositionedRadioButtonValues(
@@ -2378,7 +2378,7 @@ internal static partial class PdfWriter {
     }
 
     private static void ValidateNamedDestinationLinks(IReadOnlyList<LayoutResult.Page> pages, Action<int, string>? missingDestination,
-        Func<string, string?>? resolveMissingDestination, CancellationToken cancellationToken) {
+        Func<string, string?>? resolveMissingDestination, PdfPageMarkNavigation? navigation, CancellationToken cancellationToken) {
         var destinations = new HashSet<string>(StringComparer.Ordinal);
         foreach (var page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2394,8 +2394,15 @@ internal static partial class PdfWriter {
         }
 
         if (missingDestination == null) {
+            var missingMarks = new HashSet<string>(StringComparer.Ordinal);
             foreach (var page in pages) {
                 cancellationToken.ThrowIfCancellationRequested();
+                // The text of a page mark can turn out to be on no page.
+                if (navigation != null) page.Annotations.RemoveAll(annotation => {
+                    if (annotation.DestinationName is not { } name || destinations.Contains(name) || !navigation.HasDestination(name)) return false;
+                    if (missingMarks.Add(name)) navigation.MissingDestination?.Invoke(name);
+                    return true;
+                });
                 foreach (var annotation in page.Annotations) {
                     string? name = annotation.DestinationName;
                     if (!string.IsNullOrWhiteSpace(name) && !destinations.Contains(name!))

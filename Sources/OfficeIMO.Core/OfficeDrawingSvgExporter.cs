@@ -142,7 +142,8 @@ internal static partial class OfficeDrawingSvgExporter {
                     string? imageClipPathId = drawingImage.Projection.HasCrop
                         ? idPrefix + "officeimo-image-clip-" + (++clipPathId).ToString(CultureInfo.InvariantCulture)
                         : null;
-                    AppendImage(sb, drawingImage, imageClipPathId, imageCodec, cancellationToken);
+                    if (drawingImage.IsRepeated) AppendRepeatedImage(sb, drawingImage, imageCodec, idPrefix, tilingExpansionBudget, cancellationToken);
+                    else AppendImage(sb, drawingImage, imageClipPathId, imageCodec, cancellationToken);
                     break;
                 case OfficeDrawingImagePattern imagePattern:
                     AppendImagePattern(sb, imagePattern, imageCodec, idPrefix, ref clipPathId, cancellationToken);

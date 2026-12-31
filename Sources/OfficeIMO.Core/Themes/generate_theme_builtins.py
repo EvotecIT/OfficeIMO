@@ -60,7 +60,11 @@ lines = ['// Generated from Build/Visual/themes.json by generate_theme_builtins.
          'public sealed partial class OfficeTheme {']
 for t in themes:
     lines += ['    /// <summary>Gets ' + DOCS[t['name']] + '.</summary>',
-              '    public static OfficeTheme ' + t['name'] + ' { get; } = Create' + t['name'] + '();']
+              '    public static OfficeTheme ' + t['name'] + ' => ' + t['name'] + 'Theme.Instance;']
+# A nested class per theme, so that using one theme does not create the others.
+for t in themes:
+    lines += ['', '    private static class ' + t['name'] + 'Theme {',
+              '        internal static readonly OfficeTheme Instance = Create' + t['name'] + '();', '    }']
 for t in themes:
     p, f, ts, tb, ch, sp, ex, de = (t[k] for k in ('palette', 'fonts', 'typeScale', 'tableStyle', 'chartStyle', 'spacing', 'extensions', 'derived'))
     tx = ex['table']

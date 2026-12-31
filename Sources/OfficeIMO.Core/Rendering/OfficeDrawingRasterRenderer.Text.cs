@@ -71,7 +71,7 @@ internal static partial class OfficeDrawingRasterRenderer {
     }
 
     private static void RenderPositionedTextLines(OfficeRasterCanvas canvas, OfficeDrawingText text, double scale,
-        double x, double y, double width, double height) {
+        double x, double y, double width, double height, string? paintedText = null) {
         using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping, text.UnsynthesizedStyles);
         OfficeTransform? glyph = text.GlyphTransform;
         if (glyph.HasValue && text.HasFrameTransform) glyph = glyph.Value.Then(text.CreateFrameTransform().CreateDestinationTransform());
@@ -91,7 +91,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         double sourceSize = Math.Max(.1D, text.Font.Size * scale);
         double size = sourceSize * text.BaselineScale;
         double lineHeight = (text.LineHeight ?? text.Font.Size * 1.2D) * scale;
-        string[] lines = text.RasterText.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        string[] lines = (paintedText ?? text.RasterText).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         for (int index = 0; index < lines.Length; index++) {
             double offset = index * lineHeight;
             if (offset >= height) break;
@@ -108,7 +108,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
     }
 
-    private static bool TryRenderTransformedVerticalText(
+    private static void RenderTransformedVerticalText(
         OfficeRasterCanvas canvas,
         OfficeDrawingText text,
         double scale,
@@ -120,12 +120,11 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeImageFrameTransform frame = new OfficeImageFrameTransform(text.RotationDegrees,
             text.RotationCenterX * scale, text.RotationCenterY * scale, text.FlipHorizontal, text.FlipVertical);
         if (canvas.CapturesTextOutlines) {
-            bool captured = false;
-            canvas.CapturePlacedTextOutlines(CreateVerticalTextPlacement(text, scale, contentX, contentY), () => captured =
-                canvas.TryDrawVerticalText(text.RasterText, 0D, 0D, contentWidth, contentHeight, text.Color ?? OfficeColor.Black,
+            canvas.CapturePlacedTextOutlines(CreateVerticalTextPlacement(text, scale, contentX, contentY), () =>
+                canvas.DrawVerticalText(text.RasterText, 0D, 0D, contentWidth, contentHeight, text.Color ?? OfficeColor.Black,
                     text.Font.Size * scale, text.Font.Style, text.Font.FamilyName, text.FeatureSettings, text.FontPalette,
                     text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor));
-            return captured;
+            return;
         }
         (double axisX, double axisY) = GetTextLayerAxisScales(frame, canvas);
         double pixelWidth = Math.Max(1D, Math.Ceiling(contentWidth * axisX));
@@ -133,19 +132,13 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeTransform transform = OfficeTransform.Scale(1D / axisX, 1D / axisY)
             .Then(CreateVerticalTextPlacement(text, scale, contentX, contentY));
         if (!double.IsInfinity(pixelWidth) && !double.IsInfinity(pixelHeight) &&
-            !canvas.IntersectsVisibleSurface(transform, pixelWidth, pixelHeight)) {
-            // Unsupported vertical positioning still reaches the stacked fallback,
-            // whose ink may overhang the frame that was just culled.
-            return (text.Color ?? OfficeColor.Black).A == 0 || canvas.CanDrawVerticalText(text.RasterText,
-                text.Font.Size * scale, text.Font.Style, text.Font.FamilyName, text.FeatureSettings);
-        }
+            !canvas.IntersectsVisibleSurface(transform, pixelWidth, pixelHeight)) return;
         _ = OfficeRasterExportPlanner.Resolve(pixelWidth, pixelHeight, OfficeImageExportFormat.Png,
             new OfficeImageExportOptions {
                 MaxRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels),
                 RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             });
-        long layerPixels = checked((long)pixelWidth * (long)pixelHeight);
-        canvas.ChargeTransformedTextIntermediatePixels(layerPixels, maximumRasterPixels);
+        canvas.ChargeTransformedTextIntermediatePixels(checked((long)pixelWidth * (long)pixelHeight), maximumRasterPixels);
         OfficeRasterImage layer = OfficeRasterImage.CreateTransient((int)pixelWidth, (int)pixelHeight, background: null);
         var local = new OfficeRasterCanvas(layer, font: canvas.OutlineFont, fonts: canvas.Fonts,
             textShapingProvider: canvas.TextShapingProvider, textShapingLanguage: canvas.TextShapingLanguage,
@@ -158,7 +151,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         local.ShareTransformedTextBudget(canvas.TransformedTextBudget);
         local.PreservePaintedGlyphOrder = canvas.PreservePaintedGlyphOrder;
         using (local.PushClipRectangle(0D, 0D, contentWidth, contentHeight)) {
-            if (!local.TryDrawVerticalText(
+            local.DrawVerticalText(
                 text.RasterText,
                 0D,
                 0D,
@@ -172,15 +165,11 @@ internal static partial class OfficeDrawingRasterRenderer {
                 text.FontPalette,
                 text.UnderlineStyle,
                 text.StrikethroughStyle,
-                text.DecorationColor)) {
-                canvas.ReleaseTransformedTextIntermediatePixels(layerPixels);
-                return false;
-            }
+                text.DecorationColor);
         }
 
         canvas.DrawAffineImage(layer, transform, 1D, OfficeBlendMode.Normal, interpolate: true);
         layer.ReleaseTransientPixels();
-        return true;
     }
 
     private static (double X, double Y) GetTextLayerAxisScales(OfficeImageFrameTransform frame, OfficeRasterCanvas canvas) {
@@ -222,38 +211,14 @@ internal static partial class OfficeDrawingRasterRenderer {
 
         if (text.TextDirection == OfficeTextDirection.TopToBottom) {
             if (text.HasFrameTransform) {
-                if (TryRenderTransformedVerticalText(
-                    canvas,
-                    text,
-                    scale,
-                    contentX,
-                    contentY,
-                    contentWidth,
-                    contentHeight,
-                    maximumRasterPixels)) {
-                    return;
-                }
-            } else {
-                using (canvas.PushClipRectangle(contentX, contentY, contentWidth, contentHeight)) {
-                    if (canvas.TryDrawVerticalText(
-                        text.RasterText,
-                        contentX,
-                        contentY,
-                        contentWidth,
-                        contentHeight,
-                        text.Color ?? OfficeColor.Black,
-                        text.Font.Size * scale,
-                        text.Font.Style,
-                        text.Font.FamilyName,
-                        text.FeatureSettings,
-                        text.FontPalette,
-                        text.UnderlineStyle,
-                        text.StrikethroughStyle,
-                        text.DecorationColor)) {
-                        return;
-                    }
-                }
+                RenderTransformedVerticalText(canvas, text, scale, contentX, contentY, contentWidth, contentHeight, maximumRasterPixels);
+                return;
             }
+            using (canvas.PushClipRectangle(contentX, contentY, contentWidth, contentHeight))
+                canvas.DrawVerticalText(text.RasterText, contentX, contentY, contentWidth, contentHeight, text.Color ?? OfficeColor.Black,
+                    text.Font.Size * scale, text.Font.Style, text.Font.FamilyName, text.FeatureSettings, text.FontPalette,
+                    text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor);
+            return;
         }
 
         if (text.GlyphTransform.HasValue && !text.WrapText && !text.ShrinkToFit && !text.StackedText &&
@@ -268,81 +233,34 @@ internal static partial class OfficeDrawingRasterRenderer {
             return;
         }
 
-        bool supportsLegacyFastPath = Math.Abs(text.BaselineScale - 1D) < 0.000001D && Math.Abs(text.BaselineOffset) < 0.000001D &&
-            text.UnderlineStyle == OfficeTextDecorationStyle.None &&
-            text.StrikethroughStyle == OfficeTextDecorationStyle.None;
-        bool supportsPositionedPath = !text.WrapText && !text.ShrinkToFit && !text.StackedText && !text.HasFrameTransform && text.VerticalAlignment == OfficeTextVerticalAlignment.Top && !text.HasPadding;
-        if ((text.TextAdvanceWidth.HasValue || text.OutlineStrokeColor.HasValue ||
-             text.OverflowBehavior == OfficeTextOverflowBehavior.Clip ||
-             text.BaselineScale != 1D || text.BaselineOffset != 0D ||
-             !text.FeatureSettings.IsDefault ||
-             !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase)) && supportsPositionedPath) {
-            RenderPositionedTextLines(canvas, text, scale, contentX, contentY, contentWidth, contentHeight);
-            return;
+        bool unwrapped = !text.WrapText && !text.ShrinkToFit && !text.StackedText && !text.HasPadding &&
+            text.VerticalAlignment == OfficeTextVerticalAlignment.Top;
+        if (unwrapped && !text.HasFrameTransform) {
+            if (text.TextAdvanceWidth.HasValue || text.OutlineStrokeColor.HasValue ||
+                text.OverflowBehavior == OfficeTextOverflowBehavior.Clip ||
+                text.BaselineScale != 1D || text.BaselineOffset != 0D ||
+                !text.FeatureSettings.IsDefault ||
+                !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase)) {
+                RenderPositionedTextLines(canvas, text, scale, contentX, contentY, contentWidth, contentHeight);
+                return;
+            }
+
+            if (text.UnderlineStyle == OfficeTextDecorationStyle.None && text.StrikethroughStyle == OfficeTextDecorationStyle.None &&
+                text.RasterText.IndexOfAny(new[] { '\r', '\n' }) < 0) {
+                RenderPositionedTextLines(canvas, text, scale, contentX, contentY, contentWidth, contentHeight,
+                    OfficeDrawingTextLayout.ShortenToFrame(text, text.RasterText, canvas, scale));
+                return;
+            }
         }
 
-        if (supportsLegacyFastPath && supportsPositionedPath && text.RasterText.IndexOfAny(new[] { '\r', '\n' }) < 0) {
-            canvas.DrawBaselineText(
-                text.RasterText,
-                contentX,
-                contentY,
-                contentWidth,
-                contentHeight,
-                text.Color ?? OfficeColor.Black,
-                text.Font.Size * scale,
-                text.DirectionalAlignment,
-                text.Font.Style,
-                text.Font.FamilyName);
-            return;
-        }
-
-        double sourceFontSize = Math.Max(.1D, text.Font.Size * scale);
-        double fontSize = sourceFontSize * text.BaselineScale;
-        double baselineOffset = text.BaselineOffset * scale;
-        OfficeTextParagraphIndent paragraphIndent = text.ParagraphIndent.Scale(scale);
-        double lineHeightFactor = OfficeDrawingTextLayout.ResolveLineHeightFactor(text.LineHeight * scale, fontSize);
-        double minimumFontSize = Math.Min(6D * scale, fontSize);
-        Func<string?, double, double> measure = (value, size) => canvas.MeasureText(value, size, text.Font.FamilyName, text.Font.Style);
-        OfficeTextBlockLayout layout = text.StackedText
-            ? OfficeTextLayoutEngine.LayoutStackedTextBlockCore(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                text.ShrinkToFit,
-                (value, size) => canvas.MeasureTextPaintBounds(value, size, text.Font.FamilyName, text.Font.Style))
-            : text.ShrinkToFit && text.WrapText
-            ? OfficeTextLayoutEngine.FitWrappedTextCore(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                paragraphIndent,
-                (value, size) => canvas.MeasureTextPaintBounds(value, size, text.Font.FamilyName, text.Font.Style))
-            : OfficeTextLayoutEngine.LayoutTextBlock(
-                text.RasterText,
-                fontSize,
-                contentWidth,
-                contentHeight,
-                lineHeightFactor,
-                minimumFontSize,
-                measure,
-                wrap: text.WrapText,
-                forceSingleLine: false,
-                shrinkToFit: text.ShrinkToFit,
-                overflowBehavior: text.OverflowBehavior,
-                paragraphIndent: paragraphIndent);
+        OfficeTextBlockLayout layout = (unwrapped
+            ? OfficeDrawingTextLayout.CreateUnwrapped(text, canvas, scale)
+            : OfficeDrawingTextLayout.CreateWithRasterMetrics(text, contentWidth / scale, contentHeight / scale, canvas, scale)).Scale(scale);
         OfficeTextBlockRenderer.DrawRasterTextBlock(
             canvas,
             layout,
             contentX,
-            contentY + baselineOffset,
+            contentY + text.BaselineOffset * scale,
             contentWidth,
             contentHeight,
             text.Color ?? OfficeColor.Black,
@@ -354,6 +272,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             text.RotationDegrees,
             text.RotationCenterX * scale,
             text.RotationCenterY * scale,
+            centerLineInLineHeight: !unwrapped,
             strikethrough: (text.Font.Style & OfficeFontStyle.Strikethrough) == OfficeFontStyle.Strikethrough,
             fontFamily: text.Font.FamilyName,
             flipHorizontal: text.FlipHorizontal,

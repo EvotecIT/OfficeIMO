@@ -52,6 +52,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal XlsbWorkbook Workbook => _source;
 
+        /// <summary>The content of a part as it was loaded, or null when there is none.</summary>
+        internal byte[]? ReadSource(string name) => _readSource(name);
+
         internal bool IsUnedited(ExcelPartRef part) => _guard.MatchesCapturedGraph(part);
 
         /// <summary>The bytes to write for a part that goes back under its source name, or null when it was edited.</summary>
@@ -212,7 +215,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (relationships == null) yield break;
             using var input = new MemoryStream(relationships, writable: false);
             foreach (XElement element in XDocument.Load(input).Root!.Elements()) {
-                if ((string?)element.Attribute("TargetMode") == "External" || (string?)element.Attribute("Target") is not string target) continue;
+                if ((string?)element.Attribute("TargetMode") == "External" || (string?)element.Attribute("Target") is not string target
+                    || Package.XlsbPackageRelationship.IsPlace(target)) continue;
                 yield return ((string?)element.Attribute("Id") ?? string.Empty, XlsbPackagePartReader.ResolveTarget(owner, target));
             }
         }

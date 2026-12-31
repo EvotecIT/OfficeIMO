@@ -137,8 +137,9 @@ public static partial class OfficeChartDrawingRenderer {
             plot = new ChartPlotBounds(left, placedTop, placedWidth, placedHeight);
         }
         if (plot.Width > 0D && plot.Height > 0D) {
+            AddAreaFill(drawing, style.PlotAreaFill, plot.Left, plot.Top, plot.Width, plot.Height);
             if (style.PlotAreaBackgroundColor.HasValue || style.PlotAreaBorderColor.HasValue)
-                AddShape(drawing, OfficeShape.Rectangle(plot.Width, plot.Height), plot.Left, plot.Top, style.PlotAreaBackgroundColor, style.PlotAreaBorderColor,
+                AddShape(drawing, OfficeShape.Rectangle(plot.Width, plot.Height), plot.Left, plot.Top, style.PlotAreaFill == null ? style.PlotAreaBackgroundColor : null, style.PlotAreaBorderColor,
                     style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth?.ToPoints() ?? 0.75D : 0D, style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
             // The labels of every series stay above all tiles and rings, also above the outlines of neighbouring ones.
             var texts = new List<Action>();

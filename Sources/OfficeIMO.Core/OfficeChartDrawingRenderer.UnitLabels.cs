@@ -67,7 +67,7 @@ public static partial class OfficeChartDrawingRenderer {
             double boxLeft = Math.Min(bandLeft, drawing.Width - length), boxTop = Math.Min(top, drawing.Height - band);
             double centerX = block.Degrees < 0 ? (bandLeft + boxLeft + length + top - boxTop) / 2D : (bandLeft + boxLeft + band + boxTop - top) / 2D;
             double centerY = block.Degrees < 0 ? top + boxLeft + length - centerX : top - boxLeft + centerX;
-            drawing.AddText(block.Lines[index], boxLeft, boxTop, length, band,
+            AddLabelText(drawing, block.Lines[index], boxLeft, boxTop, length, band,
                 new OfficeFontInfo(string.IsNullOrWhiteSpace(block.Label.FontFamily) ? style.FontFamily : block.Label.FontFamily!, block.Label.FontSize, block.Label.FontStyle),
                 block.Label.Color, OfficeAlignment.Center, band,
                 rotationDegrees: block.Degrees, rotationCenterX: centerX, rotationCenterY: centerY);

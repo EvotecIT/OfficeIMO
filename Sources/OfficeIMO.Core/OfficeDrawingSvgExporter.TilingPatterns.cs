@@ -44,6 +44,9 @@ internal static partial class OfficeDrawingSvgExporter {
 
     private sealed class SvgTilingExpansionBudget {
         private readonly System.Collections.Generic.Stack<long> _tileScopes = new System.Collections.Generic.Stack<long>();
+        /// <summary>The ids of the repeated images that are already stored.</summary>
+        internal Dictionary<(byte[] Bytes, bool Interpolate), string> Images { get; } = new(new RepeatedImageComparer());
+
         private long _maximum;
         private long _count;
 

@@ -50,6 +50,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
             series.Add(current.WithStackedSteps(current.Values, starts, current.Values, OfficeChartType.ColumnStacked) with { SeriesStyle = null, PointStyles = styles });
         }
+        layout = layout with { PlotDetails = layout.PlotDetails! with { NameHeight = snapshot.Height.ToPoints() } };
         return new OfficeChartSnapshot(OfficeChartType.ColumnStacked, new OfficeChartData(snapshot.Data.Categories, series)) {
             Name = snapshot.Name, Title = snapshot.Title, Width = snapshot.Width, Height = snapshot.Height, Style = snapshot.Style, Layout = layout
         };

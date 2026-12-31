@@ -30,6 +30,10 @@ internal static partial class OfficeSvgImageRenderer {
                 Math.Min(32, info.Container.CanvasHeight), info.Diagnostic);
             return true;
         }
+        if (fallback != null && OfficeImageReader.DescribeHeifFailure(bytes, cancellationToken) != null) {
+            fallback.AddDecodeOmissionDiagnostic(info.Diagnostic!);
+            return false;
+        }
         if (OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Heic ||
             !OfficeRasterImageDecoder.CanUseUninspectedCallerCodec(bytes, options, info) || imageCodec == null)
             return false;

@@ -1,0 +1,113 @@
+Sheet,Chart,Axis,MinimumScale,MaximumScale,MajorUnit
+Bubble scale,Scale 30,Y,0,100,10
+Bubble scale,Scale 30,X,0,10,2
+Bubble scale,Scale 100,Y,0,100,10
+Bubble scale,Scale 100,X,0,10,2
+Bubble scale,Scale 200,Y,0,100,10
+Bubble scale,Scale 200,X,0,10,2
+Bubble scale,Scale 300,Y,0,100,10
+Bubble scale,Scale 300,X,0,10,2
+Bubble frame,No title,Y,0,100,10
+Bubble frame,No title,X,0,10,2
+Bubble frame,Legend below,Y,0,100,20
+Bubble frame,Legend below,X,0,10,2
+Bubble frame,"Two series, size as width",Y,0,100,10
+Bubble frame,"Two series, size as width",X,0,10,2
+Bubble frame,Stored plot area,Y,0,100,10
+Bubble frame,Stored plot area,X,0,10,5
+Bubble frame size,Square,Y,0,100,10
+Bubble frame size,Square,X,0,10,5
+Bubble frame size,Wide,Y,0,100,20
+Bubble frame size,Wide,X,0,10,1
+Bubble frame size,Tall,Y,0,100,10
+Bubble frame size,Tall,X,0,10,5
+Bubble frame size,Large,Y,0,100,10
+Bubble frame size,Large,X,0,10,1
+Bubble axis limits,Automatic,Y,0,90,10
+Bubble axis limits,Automatic,X,0,10,2
+Bubble axis limits,Far from zero,Y,995,1025,5
+Bubble axis limits,Far from zero,X,98,110,2
+Bubble axis limits,Logarithmic X,Y,0,70,10
+Bubble axis limits,Logarithmic X,X,1,197495,10
+Bubble axis limits,Negative size shown,Y,0,90,10
+Bubble axis limits,Negative size shown,X,0,10,2
+Bubble labels,Value,Y,0,100,10
+Bubble labels,Value,X,0,10,2
+Bubble labels,"Name, X, Y and size",Y,0,100,10
+Bubble labels,"Name, X, Y and size",X,0,10,2
+Bubble labels,"Size in the middle, legend key",Y,0,100,10
+Bubble labels,"Size in the middle, legend key",X,0,10,2
+Bubble labels,"Above, 14 points",Y,0,100,10
+Bubble labels,"Above, 14 points",X,0,10,2
+Bubble label texts,Longer and longer names,Y,0,100,10
+Bubble label texts,Longer and longer names,X,0,10,2
+Bubble label texts,Names without spaces,Y,0,100,10
+Bubble label texts,Names without spaces,X,0,10,2
+Bubble label texts,"Longer names, wide",Y,0,100,10
+Bubble label texts,"Longer names, wide",X,0,10,1
+Legends of points 1,"Columns, colours by point",Y,0,8,1
+Legends of points 1,"Columns, one point with a colour",Y,0,8,1
+Legends of points 1,"Two series, colours by point",Y,0,8,1
+Legends of points 1,"Line, colours by point",Y,0,8,1
+Legends of points 2,"Bars, colours by point",Y,0,8,1
+Legends of points 2,"Bubbles, colours by point",Y,0,90,10
+Legends of points 2,"Bubbles, colours by point",X,0,10,2
+Legends of points 2,"Radar, colours by point",Y,0,8,2
+Legends of points 3,"Scatter, colours by point",Y,0,5,1
+Legends of points 3,"Scatter, colours by point",X,0,5,1
+Legends of points 3,"Area, colours by point",Y,0,8,1
+Legends of points 3,"Columns, colours by point, legend at the right",Y,0,8,1
+Logarithms below 1,Columns 0.02 0.5 20,Y,0.01,100,10
+Logarithms below 1,Columns 0.002 0.01 0.05,Y,0.001,1,10
+Logarithms below 1,Line 0.02 0.5 20,Y,0.01,100,10
+Logarithms below 1,Areas 0.02 0.5 20,Y,0.01,100,10
+"Logarithms below 1, more",Bars 0.02 0.5 20,Y,0.01,100,10
+"Logarithms below 1, more","Scatter, both axes",Y,0.001,1,10
+"Logarithms below 1, more","Scatter, both axes",X,0.01,100,10
+"Logarithms below 1, more",Stack across 1,Y,0.1,100,10
+"Logarithms below 1, more",Stack below 1,Y,0.01,1,10
+"Logarithms, limits",Columns 0.3 0.6 0.9,Y,0.1,1,10
+"Logarithms, limits",Base 2,Y,0.25,32,2
+"Logarithms, limits",Minimum 0.001,Y,0.001,100,10
+"Logarithms, limits",Columns 3 60 400,Y,1,1000,10
+Limits of columns 1,Columns 91 93 95 92,Y,89,96,1
+Limits of columns 1,Columns 84 100 90 95,Y,75,105,5
+Limits of columns 1,Columns 83 100 90 95,Y,0,120,20
+Limits of columns 1,Columns 1000 1010 1005 1002,Y,994,1012,2
+Limits of columns 2,Columns -91 -93 -95 -92,Y,-96,-89,1
+Limits of columns 2,Columns 5 5 5 5,Y,0,6,1
+Limits of columns 2,Columns 1000000 1020000 1015000 1005000,Y,990000,1025000,5000
+Limits of columns 2,Columns 0.5 0.51 0.505 0.502,Y,0.494,0.512,0.002
+Limits of lines,Line 91 93 95 92,Y,89,96,1
+Limits of lines,Line 84 100 90 95,Y,75,105,5
+Limits of lines,Line 83 100 90 95,Y,0,120,20
+Limits of lines,Line -91 -93 -95 -92,Y,-96,-89,1
+Limits of other charts,Area 91 93 95 92,Y,89,96,1
+Limits of other charts,Bars 91 93 95 92,Y,89,96,1
+Limits of other charts,Scatter 91 93 95 92,Y,90.5,95.5,0.5
+Limits of other charts,Scatter 91 93 95 92,X,90,96,1
+Limits of other charts,"Stacked columns, close totals",Y,87,97,1
+Steps by height 1,Height 100,Y,0,20,20
+Steps by height 1,Height 130,Y,0,20,5
+Steps by height 1,Height 160,Y,0,20,5
+Steps by height 1,Height 190,Y,0,18,2
+Steps by height 2,Height 250,Y,0,18,2
+Steps by height 2,Height 460,Y,0,18,2
+Steps by width,Width 160,Y,0,20,10
+Steps by width,Width 210,Y,0,20,5
+Steps by width,Width 270,Y,0,20,5
+Steps by width,"Minimum 3, maximum None, unit None",Y,3,19,2
+Steps by width,"Minimum None, maximum 17, unit None",Y,-3,17,5
+Steps by width,"Minimum 3, maximum None, unit 5",Y,3,18,5
+"Radar, automatic",Short names,Y,0,8,2
+"Radar, automatic",Long names,Y,0,8,2
+"Radar, automatic",Twelve names,Y,0,8,2
+"Radar, automatic","Long names, legend",Y,0,8,2
+"Radar, outer plot area","Outer, short names",Y,0,8,2
+"Radar, outer plot area","Outer, long names",Y,0,8,2
+"Radar, outer plot area","Outer, twelve names",Y,0,8,2
+"Radar, outer plot area","Outer, three names",Y,0,8,2
+"Radar, plot area","Inner, long names",Y,0,8,2
+"Radar, plot area","Outer, high",Y,0,8,2
+"Radar, plot area","Outer, flat",Y,0,10,5
+"Radar, plot area","Outer, 14 points",Y,0,8,2

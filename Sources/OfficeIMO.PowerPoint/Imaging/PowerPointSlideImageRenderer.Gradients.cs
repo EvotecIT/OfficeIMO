@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint {
                 } else {
                     fill = default;
                     fill.Stops = stops;
-                    fill.Painted = Place(CreateRectangularGradient(stops, left, top, right, bottom, area.Width, area.Height), area, width, height);
+                    fill.Painted = Place(CreateImageDrawing(OfficeRectangularGradient.CreateImage(stops, left, top, right, bottom), "image/png", area.Width, area.Height), area, width, height);
                     return fill;
                 }
 
@@ -66,32 +66,6 @@ namespace OfficeIMO.PowerPoint {
 
             void ReportTurnedGradient() => AddUnsupportedShapeDiagnostic(context.Diagnostics, shape,
                 "Rendered a PowerPoint gradient turned with its shape instead of keeping its own direction.", OfficeConversionLossKind.Approximation);
-        }
-
-        /// <summary>Draws a gradient that runs from an inner rectangle to the edges, which no vector gradient describes.</summary>
-        private static OfficeDrawing CreateRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, double left, double top, double right, double bottom, double width, double height) {
-            const int size = 256;
-            var image = new OfficeRasterImage(size, size);
-            for (int y = 0; y < size; y++) {
-                double down = Distance((y + 0.5D) / size, top, bottom);
-                for (int x = 0; x < size; x++) image.SetPixel(x, y, ColorAt(Math.Max(down, Distance((x + 0.5D) / size, left, right))));
-            }
-            return CreateImageDrawing(image.ToBytes(OfficeImageExportFormat.Png), "image/png", width, height);
-
-            static double Distance(double position, double before, double after) =>
-                position < before ? (before - position) / before : position > 1D - after ? (position - 1D + after) / after : 0D;
-
-            OfficeColor ColorAt(double position) {
-                for (int i = 1; i < stops.Count; i++) {
-                    if (position > stops[i].Offset && i < stops.Count - 1) continue;
-                    double span = stops[i].Offset - stops[i - 1].Offset;
-                    double share = span <= 0D ? 1D : Math.Max(0D, Math.Min(1D, (position - stops[i - 1].Offset) / span));
-                    OfficeColor from = stops[i - 1].Color, to = stops[i].Color;
-                    byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) * share);
-                    return OfficeColor.FromRgba(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B), Mix(from.A, to.A));
-                }
-                return stops[stops.Count - 1].Color;
-            }
         }
 
         /// <summary>Reads the stops of a gradient and adds those that show its colors change as PowerPoint does.</summary>

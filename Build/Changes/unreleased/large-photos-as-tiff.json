@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Photos of up to 50 megapixels save as TIFF at full size and load again. LZW and Deflate stopped at about 10 megapixels and the other compressions at 128 MiB. A picture that PackBits would store in more than 128 MiB is written with Deflate unless you set a compression, and the default size limit for a TIFF picture grows with its pixels.",
+  "pr": 5238
+}
