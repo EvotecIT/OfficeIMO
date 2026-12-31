@@ -75,8 +75,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode references in ExcelSheet.DataConsolidationCollections(worksheet).ToList()) {
                 bool changed = false;
                 foreach (OfficeXmlNode source in ExcelSheet.CompatibleRangeChildren(references, "dataRef").ToList()) {
-                    if (!string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
-                        || !string.Equals(source.Attribute("sheet"), editedSheetName, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!ExcelSheet.IsDataConsolidationSource(source, editedSheetName)) continue;
                     changed |= RemapMutationMetadataReference(source, "ref", transform);
                 }
                 if (changed) UpdateMutationMetadataCount(references, spreadsheet, "dataRef");
