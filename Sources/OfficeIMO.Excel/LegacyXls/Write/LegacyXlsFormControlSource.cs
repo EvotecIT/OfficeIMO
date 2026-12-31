@@ -116,11 +116,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             // The parts of the text with the elements that format them.
-            private IEnumerable<(XElement? Font, bool Bold, bool Italic)> Formats => _shape.Elements(V + "textbox").DescendantNodes().OfType<XText>().Where(static text => !string.IsNullOrWhiteSpace(text.Value))
-                .Select(static text => ((XElement?)text.Ancestors("font").FirstOrDefault(), text.Ancestors("b").Any(), text.Ancestors("i").Any()));
+            private IEnumerable<(XElement? Font, bool Bold, bool Italic, bool Underline, bool Strike)> Formats => _shape.Elements(V + "textbox").DescendantNodes().OfType<XText>().Where(static text => !string.IsNullOrWhiteSpace(text.Value))
+                .Select(static text => ((XElement?)text.Ancestors("font").FirstOrDefault(), text.Ancestors("b").Any(), text.Ancestors("i").Any(), text.Ancestors("u").Any(), text.Ancestors("s").Concat(text.Ancestors("strike")).Any()));
 
-            /// <summary>Whether parts of the text differ in their font, size, color, or in being bold or italic.</summary>
-            internal bool HasMixedText => Formats.Select(static part => ((string?)part.Font?.Attribute("face"), (string?)part.Font?.Attribute("size"), (string?)part.Font?.Attribute("color"), part.Bold, part.Italic)).Distinct().Skip(1).Any();
+            /// <summary>Whether parts of the text differ in their font, size, color, or in being bold, italic, underlined or struck through.</summary>
+            internal bool HasMixedText => Formats.Select(static part => ((string?)part.Font?.Attribute("face"), (string?)part.Font?.Attribute("size"), (string?)part.Font?.Attribute("color"), part.Bold, part.Italic, part.Underline, part.Strike)).Distinct().Skip(1).Any();
 
             /// <summary>The settings of the common object data: locked, disabled, printed, and with an automatic fill and line.</summary>
             internal ushort ObjectFlags => (ushort)((Flag("Locked", true) ? 0x0001 : 0) | (Flag("Disabled", false) ? 0x0080 : 0) | (Flag("PrintObject", true) ? 0x0010 : 0)
@@ -132,14 +132,34 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Text("TextHAlign") switch { "Center" => 2, "Right" => 3, "Justify" => 4, "Distributed" => 7, _ => 1 },
                 Text("TextVAlign") switch { "Center" => 2, "Bottom" => 3, "Justify" => 4, "Distributed" => 7, _ => 1 });
 
-            /// <summary>The first font of the text: its name, size in points, color, and whether it is bold and italic.</summary>
-            internal (string? Name, double? Size, string? Color, bool Bold, bool Italic) Font {
+            /// <summary>The first font of the text: its name, size in points, color, and whether it is bold, italic, underlined and struck through.</summary>
+            internal (string? Name, double? Size, string? Color, bool Bold, bool Italic, bool Underline, bool Strike) Font {
                 get {
-                    (XElement? font, bool bold, bool italic) = Formats.FirstOrDefault();
+                    (XElement? font, bool bold, bool italic, bool underline, bool strike) = Formats.FirstOrDefault();
                     double? size = double.TryParse((string?)font?.Attribute("size"), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value is > 0D and < 10000D ? value / 20D : null;
-                    return ((string?)font?.Attribute("face"), size, (string?)font?.Attribute("color"), bold, italic);
+                    return ((string?)font?.Attribute("face"), size, ParseColor((string?)font?.Attribute("color")), bold, italic, underline, strike);
                 }
             }
+
+            /// <summary>The color of the fill, or null when the control has none of its own.</summary>
+            internal string? FillColor => IsOff("filled") ? null : ParseColor((string?)_shape.Attribute("fillcolor"));
+
+            /// <summary>The color of the outline, or null when the control has none of its own.</summary>
+            internal string? LineColor => IsOff("stroked") ? null : ParseColor((string?)_shape.Attribute("strokecolor"));
+
+            /// <summary>The width of the outline in points.</summary>
+            internal double LineWidth => (string?)_shape.Attribute("strokeweight") is { } width && width.EndsWith("pt", StringComparison.OrdinalIgnoreCase)
+                && double.TryParse(width.Substring(0, width.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double points) && points is > 0D and < 1584D ? points : 0.75D;
+
+            /// <summary>Whether the fill or outline is more than one color that can be read.</summary>
+            internal bool HasOtherPaint => !IsOff("filled") && (_shape.Attribute("fillcolor") != null && FillColor == null || _shape.Elements(V + "fill").Attributes("type").Any(static type => type.Value != "solid"))
+                || !IsOff("stroked") && (_shape.Attribute("strokecolor") != null && LineColor == null || _shape.Elements(V + "stroke").Attributes("dashstyle").Any(static style => style.Value != "solid"));
+
+            private bool IsOff(string name) => (string?)_shape.Attribute(name) is { } value && (value.StartsWith("f", StringComparison.OrdinalIgnoreCase) || value == "0");
+
+            // Excel writes the place in its palette after a color, as in "#ff0 [13]".
+            private static string? ParseColor(string? value) =>
+                value != null && OfficeColor.TryParse(value.Split('[')[0].Trim(), out OfficeColor color) ? $"{color.R:X2}{color.G:X2}{color.B:X2}" : null;
 
             /// <summary>The cells the control covers, with offsets in pixels, or null when its drawing doesn't say.</summary>
             internal int[]? Anchor {

@@ -90,23 +90,35 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         private void ReadPart(ushort part, byte[] record, int start, int length, FormulaReader readFormula) {
             int Number(int offset) => unchecked((short)BiffRecordReader.ReadUInt16(record, start + offset));
+            int needed = part switch {
+                CheckData when IsCheck => 12,
+                CheckValue when IsCheck => 8,
+                RadioRing when Type == RadioType => 4,
+                GroupBoxData when Type == GroupBoxType => 6,
+                BarData => 20,
+                _ => 0
+            };
+            if (length < needed) {
+                IsIncomplete = true;
+                return;
+            }
             switch (part) {
-                case CheckData when IsCheck && length >= 12:
+                case CheckData when IsCheck:
                     IsFlat = (Number(10) & 1) != 0;
                     break;
-                case CheckValue when IsCheck && length >= 8:
+                case CheckValue when IsCheck:
                     Checked = Number(0) is 1 or 2 ? Number(0) : 0;
                     Accelerator = BiffRecordReader.ReadUInt16(record, start + 2);
                     IsFlat = (Number(6) & 1) != 0;
                     break;
-                case RadioRing when Type == RadioType && length >= 4:
+                case RadioRing when Type == RadioType:
                     IsFirstRadio = Number(2) != 0;
                     break;
-                case GroupBoxData when Type == GroupBoxType && length >= 6:
+                case GroupBoxData when Type == GroupBoxType:
                     Accelerator = BiffRecordReader.ReadUInt16(record, start);
                     IsFlat = (Number(4) & 1) != 0;
                     break;
-                case BarData when length >= 20:
+                case BarData:
                     (Value, Minimum, Maximum, Increment, Page, BarWidth) = (Number(4), Number(6), Number(8), Number(10), Number(12), Number(16));
                     IsHorizontal = Number(14) != 0;
                     if (IsBar) IsFlat = (Number(18) & 8) != 0;

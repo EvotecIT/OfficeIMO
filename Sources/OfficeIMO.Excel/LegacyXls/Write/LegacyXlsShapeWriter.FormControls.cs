@@ -52,20 +52,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode shape = _sheet.WorksheetMetadataRoot.New(Xdr, "sp"), nonVisual = shape.New(Xdr, "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr");
             names.Attr("name", source.Name).Attr("descr", source.Description);
             shape.Attr("fLocksText", source.IsTextLocked);
+            shape.With(nonVisual.With(names));
+            if (source.Control.IsCheck) {
+                if (source.HasOtherPaint) Approximate("fills and outlines of form controls other than plain ones");
+                OfficeXmlNode look = shape.New(Xdr, "spPr"), line = look.New(A, "ln"), paint = look.New(A, "solidFill"), linePaint = line.New(A, "solidFill");
+                if (source.FillColor is { } fillColor) look.With(paint.With(paint.NewVal(A, "srgbClr", fillColor)));
+                if (source.LineColor is { } lineColor) look.With(line.Attr("w", (int)Math.Round(source.LineWidth * 12700D)).With(linePaint.With(linePaint.NewVal(A, "srgbClr", lineColor))));
+                shape.With(look);
+            }
             if (source.Control.HasText) {
                 if (source.HasMixedText) Approximate("several formats in the text of one form control");
                 OfficeXmlNode body = shape.New(Xdr, "txBody"), frame = body.New(A, "bodyPr"), paragraph = body.New(A, "p"), properties = paragraph.New(A, "pPr"), run = paragraph.New(A, "r"), format = run.New(A, "rPr");
                 (int horizontal, int vertical) = source.Alignment;
                 frame.SetAttribute("anchor", vertical switch { 2 => "ctr", 3 => "b", 4 => "just", 7 => "dist", _ => "t" });
                 properties.SetAttribute("algn", horizontal switch { 2 => "ctr", 3 => "r", 4 => "just", 7 => "dist", _ => "l" });
-                (string? name, double? size, string? color, bool bold, bool italic) = source.Font;
-                format.Attr("sz", (int)Math.Round((size ?? 8D) * 100D)).Attr("b", bold).Attr("i", italic);
-                string rgb = color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(Uri.IsHexDigit) ? color.Substring(1) : "000000";
+                (string? name, double? size, string? color, bool bold, bool italic, bool underline, bool strike) = source.Font;
+                format.Attr("sz", (int)Math.Round((size ?? 8D) * 100D)).Attr("b", bold).Attr("i", italic).Attr("u", underline ? "sng" : null).Attr("strike", strike ? "sngStrike" : null);
                 OfficeXmlNode fill = format.New(A, "solidFill");
-                format.With(fill.With(fill.NewVal(A, "srgbClr", rgb)), format.New(A, "latin").Attr("typeface", name ?? "Segoe UI"));
+                format.With(fill.With(fill.NewVal(A, "srgbClr", color ?? "000000")), format.New(A, "latin").Attr("typeface", name ?? "Segoe UI"));
                 shape.With(body.With(frame, paragraph.With(properties, run.With(format, run.NewText(A, "t", source.Label)))));
             }
-            return shape.With(nonVisual.With(names));
+            return shape;
         }
 
         private void WriteControl(OfficeXmlNode element, ExcelPartRef part, Placement placement, LegacyXlsShapeAnchor anchor, LegacyXlsFormControlSource.Item source) {

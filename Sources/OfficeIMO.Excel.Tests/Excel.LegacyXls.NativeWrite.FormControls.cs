@@ -44,10 +44,19 @@ namespace OfficeIMO.Tests {
 
             byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
 
-            // Bytes of the option button's object that only Excel's own record has.
-            byte[] own = { 0x0a, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x11, 0x83 };
-            Find(original, own);
-            Find(saved, own);
+            List<byte[]> own = Objects(original);
+            Assert.Equal(17, own.Count);
+            Assert.Equal(own, Objects(saved));
+
+            // An object record starts with the common object data, which is 18 bytes long.
+            static List<byte[]> Objects(byte[] file) {
+                var records = new List<byte[]>();
+                for (int offset = 0; offset + 8 < file.Length; offset++) {
+                    if (file[offset] != 0x5d || file[offset + 1] != 0 || file[offset + 4] != 0x15 || file[offset + 5] != 0 || file[offset + 6] != 0x12 || file[offset + 7] != 0) continue;
+                    records.Add(file.AsSpan(offset, 4 + file[offset + 2] + (file[offset + 3] << 8)).ToArray());
+                }
+                return records;
+            }
         }
 
         [Fact]
@@ -95,11 +104,13 @@ namespace OfficeIMO.Tests {
             });
             source.DuplicateSheet(source.Sheets[0], "Second");
             // The copy has the state of its controls in parts of its own.
-            Assert.Equal(new[] { 17, 17 }, new[] { "sheet1.xml", "sheet3.xml" }.Select(name => {
-                byte[] copied = source.ToBytes();
-                string[] parts = Part(copied, "worksheets/_rels/" + name + ".rels").Elements().Where(item => ((string)item.Attribute("Type")!).EndsWith("/ctrlProp", StringComparison.Ordinal)).Select(item => (string)item.Attribute("Id")!).ToArray();
-                return Part(copied, "worksheets/" + name).Descendants(Main + "control").Count(control => parts.Contains((string?)control.Attribute(Relationships + "id")));
-            }));
+            byte[] copied = source.ToBytes();
+            string[][] states = new[] { "sheet1.xml", "sheet3.xml" }.Select(name => {
+                XElement relationships = Part(copied, "worksheets/_rels/" + name + ".rels");
+                return Part(copied, "worksheets/" + name).Descendants(Main + "control").Select(control => Path.GetFileName((string)relationships.Elements().Single(item => (string?)item.Attribute("Id") == (string?)control.Attribute(Relationships + "id")).Attribute("Target")!)).ToArray();
+            }).ToArray();
+            Assert.Equal(34, states.SelectMany(sheet => sheet).Distinct().Count());
+            Assert.Equal(states[0].Select(name => Part(copied, "ctrlProps/" + name).ToString()), states[1].Select(name => Part(copied, "ctrlProps/" + name).ToString()));
             foreach (ExcelSheet sheet in source.Sheets) sheet.SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
 
             using ExcelDocument loaded = SaveAsXls(source);
@@ -153,7 +164,10 @@ namespace OfficeIMO.Tests {
                     new XElement(v + "shape", new XAttribute("id", name), new XAttribute(XName.Get("spid", "urn:schemas-microsoft-com:office:office"), "_x0000_s" + (2000 + name.Length)), new XElement(x + "ClientData", new XAttribute("ObjectType", type), new XElement(x + "Anchor", anchor), content));
                 XElement button = Shape("Two", "Button", "250, 0, 1, 0, 300, 0, 4, 0");
                 button.AddFirst(new XElement(v + "textbox", new XElement("div", new XElement("font", "First line")), new XElement("div", new XElement("b", "Second"))));
-                vml.Add(button, Shape("Long", "List", "2, 0, 1, 0, 4, 0, 6, 0", new XElement(x + "ListItem", new string('a', 256))));
+                XElement check = Shape("Check", "Checkbox", "2, 0, 8, 0, 4, 0, 9, 0");
+                check.Add(new XAttribute("fillcolor", "#ff0 [13]"), new XAttribute("strokecolor", "red"), new XAttribute("strokeweight", "1.5pt"));
+                check.AddFirst(new XElement(v + "textbox", new XElement("div", new XElement("font", new XElement("u", new XElement("s", "Done"))))));
+                vml.Add(button, check, Shape("Long", "List", "2, 0, 1, 0, 4, 0, 6, 0", new XElement(x + "ListItem", new string('a', 256))));
             });
 
             var messages = new List<string>();
@@ -161,6 +175,10 @@ namespace OfficeIMO.Tests {
 
             string report = string.Join(" ", messages);
             Assert.All(new[] { "several formats", "column IV", "more than 255 characters" }, part => Assert.Contains(part, report, StringComparison.Ordinal));
+            XElement shape = Part(saved.ToBytes(), "drawings/drawing1.xml").Descendants(Xdr + "sp").Single(item => (string?)item.Descendants(Xdr + "cNvPr").Single().Attribute("name") == "Check");
+            Assert.Equal(new[] { "FFFF00", "FF0000" }, shape.Element(Xdr + "spPr")!.Descendants(A + "srgbClr").Select(color => ((string)color.Attribute("val")!).ToUpperInvariant()));
+            Assert.Equal("19050", (string?)shape.Descendants(A + "ln").Single().Attribute("w"));
+            Assert.Equal(("sng", "sngStrike"), ((string?)shape.Descendants(A + "rPr").First().Attribute("u"), (string?)shape.Descendants(A + "rPr").First().Attribute("strike")));
             Assert.Equal(new[] { "First line", "Second" }, Part(saved.ToBytes(), ".vml").Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == "Two").Descendants("div").Select(line => line.Value.Trim()));
         }
 
