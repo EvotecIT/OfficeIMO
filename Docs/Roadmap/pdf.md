@@ -20,7 +20,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Reading and extraction
 
-- **Faster structured reading**: Reduce time and memory for structured reading, page selection, merging, splitting, saving, repeated region edits and rendering on independent files, with equal accuracy and limits. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
+- **Faster structured reading**: Reduce the memory that structured reads of long documents keep, and the time and memory of merging, repeated region edits and rendering on independent files, with equal accuracy and limits. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
 - **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.

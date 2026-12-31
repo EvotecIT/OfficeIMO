@@ -4,9 +4,9 @@ namespace OfficeIMO.Drawing;
 /// Shared dependency-free decoder for raster image bytes that can be painted by <see cref="OfficeRasterCanvas"/>.
 /// </summary>
 /// <remarks>
-/// AVIF and HEIC pictures are converted from their CICP values, and like PNG, JPEG, WebP, TIFF and JPEG XR pictures
+/// AVIF and HEIC pictures are converted from their CICP values, and like PNG, JPEG, WebP, TIFF, BMP, GIF, JPEG 2000 and JPEG XR pictures
 /// from an embedded ICC profile, to sRGB. Profiles are not applied when <see cref="OfficeRasterDecodeOptions.KeepSourceColors"/> is set, which the public
-/// load methods do to keep the profile with its colors. A profile that cannot be applied leaves the stored values and is reported. PNG gamma and chromaticities are not applied.
+/// load methods do to keep the profile with its colors. A profile that cannot be applied leaves the stored values and is reported. The gamma and chromaticities of a PNG without one count as its profile.
 /// </remarks>
 internal static partial class OfficeRasterImageDecoder {
     /// <summary>

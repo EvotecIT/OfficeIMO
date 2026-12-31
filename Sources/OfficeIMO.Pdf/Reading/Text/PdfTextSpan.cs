@@ -432,7 +432,7 @@ public sealed partial class PdfTextSpan {
         CharacterAdvances = Snapshot(characterAdvances, adoptEvidenceArrays);
         GlyphCharacterLengths = SnapshotGlyphCharacterLengths(glyphCharacterLengths, adoptEvidenceArrays);
         // Glyph codes are fresh per decoded glyph and never written after decoding, so spans share them.
-        GlyphBytes = Snapshot(glyphBytes, adoptEvidenceArrays);
+        GlyphBytes = glyphBytes is null ? null : (IReadOnlyList<byte[]>?)PdfGlyphCodes.TryPack(glyphBytes) ?? Snapshot(glyphBytes, adoptEvidenceArrays);
         GlyphPaintedAdvances = Snapshot(glyphPaintedAdvances, adoptEvidenceArrays);
         long directionBits = BitConverter.DoubleToInt64Bits(characterAdvanceDirection);
         if (directionBits == 0L) _characterAdvanceDirection = 0;

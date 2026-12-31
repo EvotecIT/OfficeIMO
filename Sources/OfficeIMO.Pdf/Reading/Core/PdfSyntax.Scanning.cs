@@ -548,6 +548,9 @@ internal static partial class PdfSyntax {
             int objectLimit = i + 1 < objectMatches.Count
                 ? objectMatches[i + 1].Index
                 : text.Length;
+            // Most objects are dictionaries, arrays, strings or names, which are never a plain number.
+            int valueStart = SkipWhitespaceAndComments(text, bodyStart, objectLimit, cancellationToken);
+            if (valueStart < objectLimit && text[valueStart] is '<' or '[' or '(' or '/') continue;
             int endObject = IndexOfKeywordOutsideLiteralString(text, "endobj", bodyStart, objectLimit, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             int bodyLength = endObject - bodyStart;

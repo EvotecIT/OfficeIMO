@@ -25,13 +25,20 @@ internal static class PdfPageParallelReader {
         IReadOnlyList<PdfReadPage> pages,
         int degree,
         Func<PdfReadPage, CancellationToken, T> read,
+        CancellationToken cancellationToken) =>
+        Read(pages.Count, degree, (index, token) => read(pages[index], token), cancellationToken);
+
+    /// <summary>Reads <paramref name="count"/> page selections by their position, which is also the order of the results.</summary>
+    internal static T[] Read<T>(
+        int count,
+        int degree,
+        Func<int, CancellationToken, T> read,
         CancellationToken cancellationToken) {
-        int count = pages.Count;
         var results = new T[count];
         if (degree <= 1 || count < MinimumPagesForParallelRead) {
             for (int index = 0; index < count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                results[index] = read(pages[index], cancellationToken);
+                results[index] = read(index, cancellationToken);
             }
             return results;
         }
@@ -49,7 +56,7 @@ internal static class PdfPageParallelReader {
                 if (index >= count || index > Volatile.Read(ref firstFailure)) return;
                 try {
                     cancellationToken.ThrowIfCancellationRequested();
-                    results[index] = read(pages[index], cancellationToken);
+                    results[index] = read(index, cancellationToken);
                     done[index] = true;
                 } catch (OfficeLimitExceededException exception) when (
                     PdfReadLimit.IsCallStackExhaustion(exception) && Environment.CurrentManagedThreadId != callingThread) {
@@ -81,7 +88,7 @@ internal static class PdfPageParallelReader {
             failures[index]?.Throw();
             if (done[index]) continue;
             cancellationToken.ThrowIfCancellationRequested();
-            results[index] = read(pages[index], cancellationToken);
+            results[index] = read(index, cancellationToken);
         }
         return results;
     }

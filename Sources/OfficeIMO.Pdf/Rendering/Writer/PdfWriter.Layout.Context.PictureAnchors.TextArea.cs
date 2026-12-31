@@ -5,6 +5,9 @@ internal static partial class PdfWriter {
         /// <summary>The height of the line that holds the anchor of each picture that would run past the text area where it is set.</summary>
         private readonly Dictionary<PictureAnchorKey, double> pictureLineHeights = new();
 
+        /// <summary>Balanced columns end where their text does, but a picture has the height of the page's text area.</summary>
+        private double PictureAreaBottom => ((columnBalanceMeasurementScope ?? activeColumnFlow)?.ParentOptions ?? currentOpts).MarginBottom.ToPoints();
+
         /// <summary>
         /// Since Word 2013 layout, a body picture that text wraps around stays in the height of the text area. One that would run
         /// past its end is raised at most to the end of the line it is anchored to. Where that is not enough, the line goes to the
@@ -21,7 +24,7 @@ internal static partial class PdfWriter {
                 if (candidate is not PdfCanvasAnchoredImageItem item || !KeepsPictureInTextArea(item)) continue;
                 (_, double down, _, double height) = GetAnchoredItemBox(item);
                 double top = lineTop + (item.Position.FirstLineY ? 0D : GetParagraphCanvasSpaceAbove(canvas, lineTop, spaceBefore)) - item.Position.Y - down;
-                if (top - height < currentOpts.MarginBottom.ToPoints()) (low ??= new()).Add(item);
+                if (top - height < PictureAreaBottom) (low ??= new()).Add(item);
             }
             return low;
         }
@@ -33,7 +36,7 @@ internal static partial class PdfWriter {
             foreach (PdfCanvasItem candidate in canvas.Items) {
                 if (candidate is PdfCanvasAnchoredImageItem item && KeepsPictureInTextArea(item) &&
                     pictureAnchors.Working.TryGetValue(GetPictureAnchorKey(item), out PictureAnchorPlacement? picture) && picture.Page == PicturePage &&
-                    picture.Top - picture.Height < currentOpts.MarginBottom.ToPoints() - .01D)
+                    picture.Top - picture.Height < PictureAreaBottom - .01D)
                     depth = Math.Max(depth, lineTop - picture.Top + picture.Height);
             }
             return depth;

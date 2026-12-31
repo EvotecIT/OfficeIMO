@@ -230,12 +230,7 @@ public static partial class OfficeImageReader {
             case OfficeImageFormat.Jpeg2000:
             case OfficeImageFormat.Jpeg2000Codestream:
                 cancellationToken.ThrowIfCancellationRequested();
-                return OfficeJpeg2000Header.TryValidateOpaquePayload(
-                    data,
-                    cancellationToken,
-                    out _,
-                    out _,
-                    out _);
+                return OfficeJpeg2000Header.TryIdentify(data, requireCompleteCodestream: true, cancellationToken, out _, out _);
             default:
                 cancellationToken.ThrowIfCancellationRequested();
                 return true;
@@ -320,10 +315,10 @@ public static partial class OfficeImageReader {
         CancellationToken cancellationToken,
         out OfficeImageInfo info) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
-        if (!OfficeJpeg2000Header.TryGetOpaqueDimensions(
+        if (!OfficeJpeg2000Header.TryIdentify(
                 data,
+                requireCompleteCodestream: false,
                 cancellationToken,
-                out _,
                 out int width,
                 out int height)) {
             return false;

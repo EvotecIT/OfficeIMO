@@ -85,13 +85,15 @@ public sealed class XpsImageColorTests {
     [InlineData(XpsFormat.OpenXps, "CMYK-jpg-associated.jpg")]
     [InlineData(XpsFormat.Xps, "CMYK-tif-associated.tif")]
     [InlineData(XpsFormat.OpenXps, "CMYK-tif-associated.tif")]
-    public void UnprofiledCmykImagesRejectUnqualifiedDeviceColorApproximation(XpsFormat format, string file) {
+    public void UnprofiledCmykImagesHaveTheColorsOfOtherPictures(XpsFormat format, string file) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
-        string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
+        byte[] encoded = File.ReadAllBytes(Path.Combine(Images, file));
+        string source = document.AddResource("Images/source" + Path.GetExtension(file), encoded, Type(file));
         var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
-        Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
-        Assert.Throws<NotSupportedException>(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Empty(page.ToSvg().Diagnostics);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(encoded, out OfficeRasterImage? picture));
+        Assert.Equal(picture!.GetPixel(picture.Width / 2, picture.Height / 2), Raster(page).GetPixel(8, 8));
+        Assert.NotEmpty(document.ToPdf().ToBytes());
     }
 
     [Fact]
