@@ -243,6 +243,8 @@ public sealed class PdfOcrScanProcessingTests {
 
     [Theory]
     [InlineData(true, 0.9D, 100, 200)]
+    // What Tesseract reports for many pages that it turns correctly.
+    [InlineData(true, 0.25D, 100, 200)]
     [InlineData(true, 0.1D, 200, 100)]
     [InlineData(false, 0.9D, 200, 100)]
     public async Task OrientationUsesProviderEvidenceAndRetainsSourceWhenUnavailable(bool supported, double confidence, int width, int height) {

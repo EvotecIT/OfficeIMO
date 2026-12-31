@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf.Ocr", "OfficeIMO.Reader.Ocr", "OfficeIMO.Reader.Pdf", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "Text recognition gets scans and photos upright: in the Reader for PDF pages that turn their scan and for PNG files with a recorded orientation, and for JPEG, PNG, TIFF and WebP images recognized on their own. Word positions still refer to the stored image or the page."
+}

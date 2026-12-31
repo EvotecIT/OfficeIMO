@@ -31,8 +31,14 @@ public sealed class PdfOcrMergeOptions {
     /// <summary>Provider-specific scalar options forwarded to the OCR engine.</summary>
     public IReadOnlyDictionary<string, string> ProviderOptions { get; set; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
-    /// <summary>OCR render DPI.</summary>
-    public double Dpi { get; set; } = 150D;
+    private double? _dpi;
+    /// <summary>
+    /// DPI for rendering the pages. Until it is set, the DPI follows the scan that fills a page: at least 150, and at most
+    /// what gives the page as many pixels as an A4 page at 300 DPI. A value set here is used as it is, also when it is 150.
+    /// </summary>
+    public double Dpi { get => _dpi ?? DefaultDpi; set => _dpi = value; }
+    internal const double DefaultDpi = 150D;
+    internal bool UsesScanResolution => _dpi is null;
     /// <summary>Optional shared raster decoder for source encodings such as JPEG 2000.</summary>
     public OfficeIMO.Drawing.IOfficeRasterImageCodec? ImageCodec { get; set; }
     /// <summary>Optional shared scan-cleanup settings. Null preserves the rendered samples.</summary>
@@ -44,8 +50,11 @@ public sealed class PdfOcrMergeOptions {
     public IReadOnlyList<PdfOcrPageRegion> Regions { get; set; } = Array.Empty<PdfOcrPageRegion>();
     /// <summary>Requests provider orientation evidence before cleanup. Unsupported or inconclusive detection retains the source orientation.</summary>
     public bool DetectOrientation { get; set; }
-    /// <summary>Minimum normalized provider orientation confidence required to rotate the OCR image.</summary>
-    public double MinOrientationConfidence { get; set; } = 0.75D;
+    /// <summary>
+    /// Minimum normalized provider orientation confidence required to rotate the OCR image. The default suits Tesseract, which
+    /// reports far less than its full score for most pages that it turns correctly. Raise it when a wrongly turned page costs more than a missed one.
+    /// </summary>
+    public double MinOrientationConfidence { get; set; } = 0.2D;
     /// <summary>Minimum accepted provider confidence from 0 through 1.</summary>
     public double MinConfidence { get; set; } = 0.5D;
     /// <summary>Overlap ratio at which OCR words duplicating native text are removed.</summary>
@@ -98,7 +107,7 @@ public sealed class PdfOcrMergeOptions {
             ProviderOptions = ProviderOptions == null
                 ? new Dictionary<string, string>(StringComparer.Ordinal)
                 : ProviderOptions.ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal),
-            Dpi = Dpi,
+            _dpi = _dpi,
             ImageCodec = ImageCodec,
             ScanProcessing = ScanProcessing?.Clone(),
             Perspective = Perspective?.Clone(),
