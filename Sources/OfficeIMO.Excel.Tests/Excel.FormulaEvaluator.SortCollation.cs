@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
                 sheet.TryGetCachedFormulaValue(1, 2, out string? ascending);
                 sheet.TryGetCachedFormulaValue(2, 2, out string? descending);
                 Assert.Equal(expected, ascending);
-                Assert.Equal(expected == null ? null : string.Join(";", expected.Split(';').Reverse()), descending);
+                Assert.Equal(expected == null ? null : string.Join(";", Enumerable.Reverse(expected.Split(';'))), descending);
             } finally {
                 CultureInfo.CurrentCulture = previous;
             }
