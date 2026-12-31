@@ -1,5 +1,6 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Reader.Core", "OfficeIMO.Reader.Pdf", "OfficeIMO.Reader.Ocr"],
-  "description": "Reading PDF files with many pages and applying OCR results to them no longer searches the content of the whole document again for every page."
+  "description": "Reading PDF files with many pages and applying OCR results to them no longer searches the content of the whole document again for every page.",
+  "pr": 5269
 }
