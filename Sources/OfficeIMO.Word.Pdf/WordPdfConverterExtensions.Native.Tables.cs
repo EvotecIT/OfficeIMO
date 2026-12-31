@@ -146,6 +146,7 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeTableConditionalPaddings(table, layout, tableStyleDefaults, style);
             ApplyNativeTableLayoutOptions(table, layout, style, contentWidth, tableStyleDefaults);
             style.CellPaddingFromBorderInterior = !usesConfiguredDefaultStyle && style.CellSpacing.ToPoints() <= 0D;
+            style.UsesWord2013TableLayout = UsesModernNativeWordLayout(table.Document);
             if (style.CellPaddingFromBorderInterior && style.Position == null && style.ConsumesVerticalFlow) {
                 style.BorderFrame = new PdfCore.PdfTableBorderFrame {
                     ReserveCellBorderOutsets = true, StaysOnPage = nativeDefaults.RunningContentContext != null

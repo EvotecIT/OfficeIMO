@@ -89,4 +89,37 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((1, 1, 1), (PageOf(pdf, "F1"), PageOf(pdf, "F30"), PageOf(pdf, "T1")));
         Assert.True(Below(pdf.GetPage(1), "T1") > Below(pdf.GetPage(1), "F30"));
     }
+
+    // Below repeated header rows, Word 2013 layout starts the rest of a split row without room for the header's bottom line,
+    // unless the row has a top line itself. Earlier layouts always leave that room.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2013, false, 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, true, 3D)]
+    [InlineData(WordCompatibilityMode.Word2010, false, 3D)]
+    public void SaveAsPdf_RestOfASplitRowStartsRightBelowTheRepeatedHeader(WordCompatibilityMode mode, bool top, double room) {
+        string Lined(bool above) => $"<w:tcBorders>{(above ? "<w:top w:val=\"single\" w:sz=\"24\"/>" : null)}<w:bottom w:val=\"single\" w:sz=\"24\"/></w:tcBorders>";
+        string header = Row(Cell(300D, Exact("HEAD", 20D), Lined(true))).Replace("<w:tr>", "<w:tr><w:trPr><w:tblHeader/></w:trPr>");
+        using PdfPigDocument pdf = RenderIn(mode, Table(300D, header + Row(Cell(300D, Lines("L", 50), Lined(top)))) + Exact("END", 20D));
+        Page page = pdf.GetPage(2);
+        string first = page.GetWords().Where(word => word.Text.StartsWith("L", StringComparison.Ordinal)).OrderByDescending(word => word.BoundingBox.Bottom).First().Text;
+        // The grid of the table runs through the middle of the line, so half of it stays with the header.
+        Assert.InRange(Below(page, first) - Below(page, "HEAD") - 20D, room - 0.1D, room + 1.6D);
+    }
+
+    // A paragraph of a merged cell ends on a page only where the space after it also fits there. Two rows of the merged cell,
+    // 40 points, stand on the first page; Word 2013 layout then moves the lines that widow control keeps together.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2013, 3D, 1, 1)]
+    [InlineData(WordCompatibilityMode.Word2013, 8D, 2, 2)]
+    [InlineData(WordCompatibilityMode.Word2010, 3D, 1, 1)]
+    [InlineData(WordCompatibilityMode.Word2010, 8D, 1, 2)]
+    public void SaveAsPdf_MergedCellParagraphNeedsRoomForTheSpaceAfterIt(WordCompatibilityMode mode, double after, int firstPage, int lastPage) {
+        string text = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"" + Twips(after) + "\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>" +
+            "<w:r><w:t>M1</w:t><w:br/><w:t>M2</w:t><w:br/><w:t>M3</w:t></w:r></w:p>";
+        string rows = string.Concat(Enumerable.Range(1, 4).Select(row => Row(Cell(100D, row == 1 ? text : "<w:p/>",
+            row == 1 ? "<w:vMerge w:val=\"restart\"/>" : "<w:vMerge/>") + Cell(200D, Exact("S" + row, 20D)))));
+        using PdfPigDocument pdf = RenderIn(mode, Exact("TOP", 720D) + Table(300D, rows) + Exact("END", 20D));
+        Assert.Equal((1, 2), (PageOf(pdf, "S2"), PageOf(pdf, "S3")));
+        Assert.Equal((firstPage, lastPage), (PageOf(pdf, "M1"), PageOf(pdf, "M3")));
+    }
 }

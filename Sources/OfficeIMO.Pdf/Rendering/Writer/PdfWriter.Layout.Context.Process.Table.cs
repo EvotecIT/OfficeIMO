@@ -786,7 +786,7 @@ internal static partial class PdfWriter {
                     NewPage(preserveEmptyPage: preserve, forcePhysicalPage: forcePhysicalPage);
                     tableFrameHasBodyContent = false;
                     LeaveSplitFragment();
-                    PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex);
+                    PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex, startLine);
                     bool paddingChanged = !ReferenceEquals(style, continuationStyle);
                     style = continuationStyle;
                     ReflowTableForCurrentFrame(rowIndex, startLine, paddingChanged);
