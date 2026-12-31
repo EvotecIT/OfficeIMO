@@ -54,7 +54,8 @@ namespace OfficeIMO.Excel {
             FormulaLexicalScope? previous = _formulaLexicalScope;
             try {
                 return TryEnterLetScope(arguments, 0, out string calculation)
-                    && TryResolveFormulaArgument(calculation, out result);
+                    && (t_formulaArrayMode == FormulaArrayMode.Ordinary && TryIntersectRange(calculation, out result, out bool isRange) | isRange
+                        ? !result.IsUnresolvedFormula : TryResolveFormulaArgument(calculation, out result));
             } finally {
                 _formulaLexicalScope = previous;
             }

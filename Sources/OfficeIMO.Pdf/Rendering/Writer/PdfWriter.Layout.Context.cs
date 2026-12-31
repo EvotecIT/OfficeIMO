@@ -146,6 +146,7 @@ internal static partial class PdfWriter {
                 if (forceRunningPage) EnsurePage();
                 FlushPage(forceRunningPage || pageDirty || HasCurrentPageNonContentObjects());
                 FinishFootnoteContinuations();
+                KeepFirstPageMarkNavigation(pages);
 
                 var result = new LayoutResult(pageContents) { UsedBold = usedBold, UsedItalic = usedItalic, UsedBoldItalic = usedBoldItalic, SvgForms = svgForms };
                 foreach (var p in pages) result.Pages.Add(p);
