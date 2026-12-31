@@ -266,9 +266,16 @@ namespace OfficeIMO.Excel {
             Func<ExcelFormulaReferenceCandidate, string> rewriter) {
             ArgumentNullException.ThrowIfNull(formula);
             ArgumentNullException.ThrowIfNull(rewriter);
-            IReadOnlyList<ExcelFormulaReferenceCandidate> references = FindReferences(formula);
+            return RewriteReferences(formula, FindReferences(formula), rewriter);
+        }
+
+        /// <summary>Rewrites the references that <see cref="FindReferences"/> found in the formula.</summary>
+        internal static string RewriteReferences(
+            string formula,
+            IReadOnlyList<ExcelFormulaReferenceCandidate> references,
+            Func<ExcelFormulaReferenceCandidate, string> rewriter) {
             if (references.Count == 0) return formula;
-            var builder = new StringBuilder(formula.Length);
+            var builder = new StringBuilder(formula.Length + references.Count * 8);
             int cursor = 0;
             foreach (ExcelFormulaReferenceCandidate reference in references) {
                 builder.Append(formula, cursor, reference.Index - cursor);
