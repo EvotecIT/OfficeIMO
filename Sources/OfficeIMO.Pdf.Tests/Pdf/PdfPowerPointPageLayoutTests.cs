@@ -86,8 +86,8 @@ public sealed class PdfPowerPointPageLayoutTests {
         };
         string[] right = { "The next column is narrower, has its own", "box and starts beside the first one, not in", "the middle of its sentences." };
         var content = new StringBuilder("0 g BT /F1 10 Tf 70 Tz ");
-        for (int index = 0; index < left.Length; index++) content.Append(CultureInfo.InvariantCulture, $"1 0 0 1 20 {170 - index * 12 - (index > 2 ? 8 : 0)} Tm ({left[index]}) Tj ");
-        for (int index = 0; index < right.Length; index++) content.Append(CultureInfo.InvariantCulture, $"1 0 0 1 165 {170 - index * 12} Tm ({right[index]}) Tj ");
+        for (int index = 0; index < left.Length; index++) content.Append(FormattableString.Invariant($"1 0 0 1 20 {170 - index * 12 - (index > 2 ? 8 : 0)} Tm ({left[index]}) Tj "));
+        for (int index = 0; index < right.Length; index++) content.Append(FormattableString.Invariant($"1 0 0 1 165 {170 - index * 12} Tm ({right[index]}) Tj "));
         using PowerPointDocument deck = Convert(Build(content.Append("ET").ToString(), string.Empty));
 
         PowerPointTextBox[] boxes = Assert.Single(deck.Slides).TextBoxes.ToArray();
