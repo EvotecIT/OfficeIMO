@@ -34,8 +34,25 @@ public sealed partial class WordPdfWordLayoutTests {
         PdfWord[] left = words.Where(word => word.BoundingBox.Left < gap).ToArray(), right = words.Where(word => word.BoundingBox.Left > gap).ToArray();
         string[] Read(IEnumerable<PdfWord> column) => column.OrderByDescending(word => Math.Round(word.Letters[0].StartBaseLine.Y)).ThenBy(word => word.BoundingBox.Left).Select(word => word.Text).ToArray();
         Assert.Equal(text.Append("LAST"), Read(left).Concat(Read(right)));
-        int lines = LineCount(left);
-        Assert.InRange(LineCount(right), lines - 2, lines);
+        // How far apart the columns end depends on the font, but with one line less the text would not fit.
+        double[] widths = left.Concat(right).OrderBy(word => Array.IndexOf(text, word.Text) is >= 0 and int index ? index : text.Length)
+            .Select(word => word.Letters.Last().EndBaseLine.X - word.Letters[0].StartBaseLine.X).ToArray();
+        PdfWord[] line = left.Where(word => word.Text is "w1" or "w2").OrderBy(word => word.BoundingBox.Left).ToArray();
+        double space = line[1].Letters[0].StartBaseLine.X - line[0].Letters.Last().EndBaseLine.X;
+        int height = Math.Max(LineCount(left), LineCount(right));
+        Assert.True(Fits(height));
+        Assert.False(Fits(height - 1));
+
+        // The last word is a paragraph of its own.
+        bool Fits(int lines) {
+            int next = 0;
+            for (int row = 0; row < lines * 2; row++) {
+                double width = row < lines ? first : second, used = -space;
+                if (next == text.Length) return true;
+                while (next < text.Length && used + space + widths[next] <= width + 0.02D) used += space + widths[next++];
+            }
+            return false;
+        }
         Assert.Equal(20D, words.Min(word => word.Letters[0].StartBaseLine.Y) - Baseline(page, "AFTER"), 0.6D);
     }
 

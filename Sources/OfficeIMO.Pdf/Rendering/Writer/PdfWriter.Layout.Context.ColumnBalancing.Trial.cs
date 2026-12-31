@@ -51,7 +51,8 @@ internal static partial class PdfWriter {
                 var before = own.Select(key => pictures.Working.TryGetValue(key, out PictureAnchorPlacement? placed) ? placed : null).ToArray();
                 if (TryLayOutColumns(content, prefix, scope, frame, height, pictures, out List<(double Left, double Right, double Bottom)> left) is not { } used) return null;
                 PictureAnchorPlacement?[] after = own.Select(key => pictures.Working.TryGetValue(key, out PictureAnchorPlacement? placed) ? placed : null).ToArray();
-                if (own.Length > 0 && pass < MaximumColumnTrialPasses && !before.SequenceEqual(after)) {
+                // Called by name: on .NET Framework the extension call takes the span version, which fails on a picture without a place.
+                if (own.Length > 0 && pass < MaximumColumnTrialPasses && !Enumerable.SequenceEqual(before, after)) {
                     pictures = new PictureAnchorState(pictures.Working);
                     continue;
                 }
