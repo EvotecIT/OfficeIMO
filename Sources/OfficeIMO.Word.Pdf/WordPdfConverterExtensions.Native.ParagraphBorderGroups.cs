@@ -160,7 +160,9 @@ public static partial class WordPdfConverterExtensions {
         paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => GetNativeInlinePictureFrame(drawing).Exists);
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph) ||
+            // Empty paragraphs with the same top border show it once, above the first of them.
+            HasNativeOnlyTopParagraphBorder(GetNativeEffectiveParagraphBorders(paragraph)) && !IsSectionMarkOnly(source) && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) &&
         // A heading's single line above or below is a rule of its own, not the edge of a frame.
         (GetHeadingLevel(paragraph) == 0 || WordDocumentTraversal.GetListInfo(paragraph) != null ||
             GetNativeEffectiveParagraphBorders(paragraph) is var borders && !HasNativeOnlyTopParagraphBorder(borders) && !HasNativeOnlyBottomParagraphBorder(borders)) &&
