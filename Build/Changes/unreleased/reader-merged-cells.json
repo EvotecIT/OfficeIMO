@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5254,
   "packages": [
     "OfficeIMO.Reader.Core",
     "OfficeIMO.Reader.Word",
@@ -15,5 +16,5 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Pdf.Word"
   ],
-  "description": "`ReaderTable.MergedCells` lists the merged cells of Word, Excel, PowerPoint, PDF, HTML, OpenDocument, RTF, Publisher and iWork tables, with their row and column spans. `ToExtractionDocument` creates table cells with those spans. PDF tables with drawn borders also report the spans in `PdfLogicalTableCell`, and PDF to Word conversion merges those cells."
+  "description": "`ReaderTable.MergedCells` lists the merged cells of Word, Excel, PowerPoint, PDF, HTML, OpenDocument, RTF, Publisher and iWork tables, with their row and column spans, and `ToExtractionDocument` creates table cells with those spans. PDF tables with drawn borders also report the spans in `PdfLogicalTableCell`, and PDF to Word conversion merges those cells."
 }

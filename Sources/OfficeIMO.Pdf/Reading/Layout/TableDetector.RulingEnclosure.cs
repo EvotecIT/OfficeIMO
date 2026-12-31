@@ -10,14 +10,14 @@ internal static partial class TableDetector {
     /// lack such a divider.
     /// </summary>
     private static int[]? FindEnclosedCells(double[] x, double[] y, List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals,
-        List<PdfTextSpan>?[] cells, bool inSeries, PdfUnderstandingPageContext context, out bool separateBoxes) {
+        List<PdfTextSpan>?[] cells, bool inSeries, PdfUnderstandingPageContext context, out bool separateBoxes, out bool[] closed) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         LatticeSide[] uprights = MeasureUprights(x, y, verticals, context), levels = MeasureLevels(x, y, horizontals, context);
         CloseCutRow(levels, 0, rowCount, columnCount);
         CloseCutRow(levels, rowCount * columnCount, rowCount, columnCount);
         int[] regions = FindDrawnCells(uprights, levels, rowCount, columnCount, context);
         separateBoxes = false;
-        if (!ClosesFilledCells(regions, uprights, levels, cells, rowCount, columnCount, context)) return null;
+        if (!ClosesFilledCells(regions, uprights, levels, cells, rowCount, columnCount, context, out closed)) return null;
         separateBoxes = !inSeries && !DividesRows(y, uprights, regions, cells, columnCount, context);
         return separateBoxes ? null : regions;
     }
@@ -154,28 +154,20 @@ internal static partial class TableDetector {
     }
 
     /// <summary>The drawn cells that take up several of the kept rows or columns.</summary>
-    private static List<PdfTableCellSpan> FindCellSpans(int[] regions, int columnCount, List<int> keptRows, List<int> keptColumns,
+    private static List<PdfTableCellSpan> FindCellSpans(int[] regions, bool[] closed, int columnCount, List<int> keptRows, List<int> keptColumns,
         PdfUnderstandingPageContext context) {
-        var sizes = new Dictionary<int, (int Cells, int LastRow, int FirstColumn, int LastColumn)>();
+        // The last cell of a closed region is its bottom right one.
+        var last = new Dictionary<int, int>();
         for (int cell = 0; cell < regions.Length; cell++) {
             context.ConsumeWork();
-            int row = cell / columnCount, column = cell % columnCount;
-            if (cell == regions[cell]) sizes[cell] = (1, row, column, column);
-            else {
-                var size = sizes[regions[cell]];
-                sizes[regions[cell]] = (size.Cells + 1, row, Math.Min(size.FirstColumn, column), Math.Max(size.LastColumn, column));
-            }
+            if (cell != regions[cell] && closed[regions[cell]]) last[regions[cell]] = cell;
         }
         var spans = new List<PdfTableCellSpan>();
-        foreach (KeyValuePair<int, (int Cells, int LastRow, int FirstColumn, int LastColumn)> region in sizes) {
+        foreach (KeyValuePair<int, int> region in last) {
             context.ConsumeWork();
-            if (region.Value.Cells == 1) continue;
-            int firstRow = region.Key / columnCount, firstColumn = region.Key % columnCount;
-            // An open stretch of blank cells need not be a rectangle.
-            if (region.Value.FirstColumn != firstColumn ||
-                region.Value.Cells != (region.Value.LastRow - firstRow + 1) * (region.Value.LastColumn - firstColumn + 1)) continue;
-            int row = FirstFrom(keptRows, firstRow), column = FirstFrom(keptColumns, firstColumn);
-            int rowSpan = FirstFrom(keptRows, region.Value.LastRow + 1) - row, columnSpan = FirstFrom(keptColumns, region.Value.LastColumn + 1) - column;
+            int row = FirstFrom(keptRows, region.Key / columnCount), column = FirstFrom(keptColumns, region.Key % columnCount);
+            int rowSpan = FirstFrom(keptRows, region.Value / columnCount + 1) - row;
+            int columnSpan = FirstFrom(keptColumns, region.Value % columnCount + 1) - column;
             if (rowSpan > 0 && columnSpan > 0 && (rowSpan > 1 || columnSpan > 1)) spans.Add(new PdfTableCellSpan(row, column, rowSpan, columnSpan));
         }
         return spans;
@@ -448,12 +440,14 @@ internal static partial class TableDetector {
     /// a table whose heading starts above its second column has none around its corner.
     /// </summary>
     private static bool ClosesFilledCells(int[] regions, LatticeSide[] uprights, LatticeSide[] levels, List<PdfTextSpan>?[] cells,
-        int rowCount, int columnCount, PdfUnderstandingPageContext context) {
+        int rowCount, int columnCount, PdfUnderstandingPageContext context, out bool[] closed) {
+        closed = new bool[regions.Length];
         var filled = new bool[regions.Length];
         var last = new int[regions.Length];
         var size = new int[regions.Length];
         for (int cell = 0; cell < regions.Length; cell++) {
             int region = regions[cell];
+            closed[region] = true;
             filled[region] |= cells[cell] is not null;
             last[region] = cell;
             size[region]++;
@@ -461,15 +455,18 @@ internal static partial class TableDetector {
         context.ConsumeWork(regions.Length);
         for (int cell = 0; cell < regions.Length; cell++) {
             int region = regions[cell];
-            if (!filled[region]) continue;
+            if (!closed[region]) continue;
             int row = cell / columnCount, column = cell % columnCount;
             int top = region / columnCount, left = region % columnCount, bottom = last[region] / columnCount, right = last[region] % columnCount;
-            if (column < left || column > right || (bottom - top + 1) * (right - left + 1) != size[region]) return false;
             int upright = row * (columnCount + 1) + column;
-            if (uprights[upright] != (column == left ? LatticeSide.Drawn : LatticeSide.Open) ||
+            if (column < left || column > right || (bottom - top + 1) * (right - left + 1) != size[region] ||
+                uprights[upright] != (column == left ? LatticeSide.Drawn : LatticeSide.Open) ||
                 uprights[upright + 1] != (column == right ? LatticeSide.Drawn : LatticeSide.Open) ||
                 levels[cell] != (row == top ? LatticeSide.Drawn : LatticeSide.Open) ||
-                levels[cell + columnCount] != (row == bottom ? LatticeSide.Drawn : LatticeSide.Open)) return false;
+                levels[cell + columnCount] != (row == bottom ? LatticeSide.Drawn : LatticeSide.Open)) {
+                if (filled[region]) return false;
+                closed[region] = false;
+            }
         }
         return true;
     }

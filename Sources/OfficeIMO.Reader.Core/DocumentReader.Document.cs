@@ -201,7 +201,7 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
+    internal static string? BuildChunkDocumentMarkdown(IReadOnlyList<ReaderChunk> chunks) {
         return JoinChunkMarkdown(
             chunks,
             static (chunk, _) => chunk.ContinuesPreviousChunk && chunk.Markdown == string.Empty
@@ -482,9 +482,12 @@ internal static partial class DocumentReaderEngine {
         } else if (lower.Contains("unsupported")) {
             code = "unsupported-content";
             category = OfficeDocumentDiagnosticCategory.Content;
-        } else if (lower.Contains("truncat") || lower.Contains("split due to maxchars")) {
+        } else if (lower.Contains("truncat")) {
             code = "content-truncated";
             category = OfficeDocumentDiagnosticCategory.Content;
+        } else if (IsLosslessSplit(lower)) {
+            // Every character is in one of the parts, so nothing is missing from the result.
+            code = "content-split";
         } else if (lower.Contains("read error") || lower.Contains("i/o") || lower.Contains("could not be read")) {
             code = "read-failed";
             category = OfficeDocumentDiagnosticCategory.Input;
@@ -503,6 +506,10 @@ internal static partial class DocumentReaderEngine {
             Location = location
         };
     }
+
+    private static bool IsLosslessSplit(string lowerCaseWarning) =>
+        lowerCaseWarning.Contains("split due to maxchars") || lowerCaseWarning.Contains("split due to readeroptions.maxchars")
+        || lowerCaseWarning.Contains("split at readeroptions.maxchars");
 
     private static void AddDetectionDiagnostic(
         List<OfficeDocumentDiagnostic> diagnostics,

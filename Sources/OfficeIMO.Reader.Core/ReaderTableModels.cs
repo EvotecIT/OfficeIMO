@@ -141,6 +141,32 @@ public sealed class ReaderTable {
     public IReadOnlyList<string> Columns { get; set; } = Array.Empty<string>();
 
     /// <summary>
+    /// Zero-based indexes of the <see cref="Columns"/> without a name in the source, whose names the reader made up. Null when
+    /// the names tell it themselves: then exactly the columns with a blank name or the generated name of their position, such as
+    /// "Column 2" or "Column2" for the second one, have no name in the source.
+    /// </summary>
+    public IReadOnlyList<int>? GeneratedColumns { get; set; }
+
+    /// <summary>Whether a column has no name in the source.</summary>
+    internal bool HasGeneratedName(int column) => GeneratedColumns?.Contains(column)
+        ?? LooksGenerated(Columns[column], column);
+
+    /// <summary>The value of <see cref="GeneratedColumns"/> for column names that are partly or wholly from the source.</summary>
+    internal static IReadOnlyList<int>? FindGeneratedColumns(IReadOnlyList<string> columns, Func<int, bool> hasSourceName) {
+        bool namesTell = true;
+        var generated = new List<int>();
+        for (int column = 0; column < columns.Count; column++) {
+            bool isGenerated = !hasSourceName(column);
+            if (isGenerated) generated.Add(column);
+            namesTell &= isGenerated == LooksGenerated(columns[column], column);
+        }
+        return namesTell ? null : generated.ToArray();
+    }
+
+    private static bool LooksGenerated(string? name, int column) =>
+        string.IsNullOrWhiteSpace(name) || ReaderTableMergedCells.IsGeneratedColumnName(name, column);
+
+    /// <summary>
     /// Inferred column profiles aligned to <see cref="Columns"/>.
     /// </summary>
     public IReadOnlyList<ReaderTableColumnProfile> ColumnProfiles { get; set; } = Array.Empty<ReaderTableColumnProfile>();

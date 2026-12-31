@@ -37,7 +37,10 @@ internal static class LatexReaderTextSplitter {
                 }
             }
             string markdown = Render(segments, ends, segmentIndex, offset, end, cancellationToken);
-            parts.Add(new LatexReaderPart(text.Substring(offset, end - offset), markdown));
+            // The next part follows directly when a word is cut. A code block or label still has to end its line.
+            if (DocumentReaderEngine.IsInsideWord(text, end) && (IsBlockAt(segments, ends, segmentIndex, end - 1) || IsBlockAt(segments, ends, segmentIndex, end)))
+                markdown += "\n\n";
+            parts.Add(new LatexReaderPart(text.Substring(offset, end - offset), markdown, DocumentReaderEngine.IsInsideWord(text, offset)));
             offset = end;
         }
         return parts;
@@ -70,6 +73,11 @@ internal static class LatexReaderTextSplitter {
         return markdown.ToString().Trim('\r', '\n');
     }
 
+    private static bool IsBlockAt(IReadOnlyList<LatexTextSegment> segments, int[] ends, int first, int position) {
+        while (ends[first] <= position) first++;
+        return segments[first].IsAnchor || segments[first].Language != null;
+    }
+
     private static void FlushPlain(StringBuilder markdown, StringBuilder plain) {
         if (plain.Length == 0) return;
         markdown.Append(MarkdownEscaper.EscapeLiteralText(plain.ToString()));
@@ -79,7 +87,8 @@ internal static class LatexReaderTextSplitter {
 }
 
 internal sealed class LatexReaderPart {
-    internal LatexReaderPart(string text, string markdown) { Text = text; Markdown = markdown; }
+    internal LatexReaderPart(string text, string markdown, bool continues = false) { Text = text; Markdown = markdown; Continues = continues; }
     internal string Text { get; }
     internal string Markdown { get; }
+    internal bool Continues { get; }
 }

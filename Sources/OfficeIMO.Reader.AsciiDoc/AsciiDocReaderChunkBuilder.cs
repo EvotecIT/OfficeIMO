@@ -34,8 +34,7 @@ internal static class AsciiDocReaderChunkBuilder {
             string markdown = markdownDocument.ToMarkdown().TrimEnd();
             if (markdown.Length == 0 && block is AsciiDocAttributeEntry) markdown = block.OriginalText.TrimEnd('\r', '\n');
 
-            IReadOnlyList<string> parts = Split(text.Length == 0 ? markdown : text, readerOptions.MaxChars);
-            if (parts.Count == 0) parts = new[] { string.Empty };
+            IReadOnlyList<(string Text, bool Continues)> parts = Split(text.Length == 0 ? markdown : text, readerOptions.MaxChars);
             for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
                 IReadOnlyList<string>? warnings = options.IncludeDiagnostics
                     ? BuildWarnings(result.Diagnostics, ((AsciiDocToMarkdownReport)markdownReport).NativeDiagnostics, block, parts.Count > 1)
@@ -53,8 +52,9 @@ internal static class AsciiDocReaderChunkBuilder {
                         SourceBlockKind = GetBlockKind(block),
                         BlockAnchor = "asciidoc-block-" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     },
-                    Text = parts[partIndex],
-                    Markdown = parts.Count == 1 ? markdown : parts[partIndex],
+                    Text = parts[partIndex].Text,
+                    Markdown = parts.Count == 1 ? markdown : parts[partIndex].Text,
+                    ContinuesPreviousChunk = parts[partIndex].Continues,
                     Diagnostics = new ReaderChunkDiagnostics { SourceKind = "asciidoc" },
                     Warnings = warnings
                 };
@@ -82,8 +82,7 @@ internal static class AsciiDocReaderChunkBuilder {
             .Select(context => GetPlainText(context.Block, context.Attributes, options, cancellationToken))
             .Where(value => value.Length > 0));
         string markdown = markdownDocument.ToMarkdown().TrimEnd();
-        IReadOnlyList<string> parts = Split(text.Length == 0 ? markdown : text, readerOptions.MaxChars);
-        if (parts.Count == 0) parts = new[] { string.Empty };
+        IReadOnlyList<(string Text, bool Continues)> parts = Split(text.Length == 0 ? markdown : text, readerOptions.MaxChars);
 
         for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -99,8 +98,9 @@ internal static class AsciiDocReaderChunkBuilder {
                     SourceBlockKind = "document",
                     BlockAnchor = "asciidoc-document"
                 },
-                Text = parts[partIndex],
-                Markdown = parts.Count == 1 ? markdown : parts[partIndex],
+                Text = parts[partIndex].Text,
+                Markdown = parts.Count == 1 ? markdown : parts[partIndex].Text,
+                ContinuesPreviousChunk = parts[partIndex].Continues,
                 Diagnostics = new ReaderChunkDiagnostics { SourceKind = "asciidoc" },
                 Warnings = options.IncludeDiagnostics
                     ? BuildWarnings(result.Diagnostics, ((AsciiDocToMarkdownReport)markdownReport).NativeDiagnostics, null, parts.Count > 1)
@@ -186,25 +186,10 @@ internal static class AsciiDocReaderChunkBuilder {
         return warnings.Count == 0 ? null : warnings;
     }
 
-    private static IReadOnlyList<string> Split(string value, int maxChars) {
-        if (value.Length == 0) return Array.Empty<string>();
-        if (maxChars <= 0 || value.Length <= maxChars) return new[] { value };
-        var parts = new List<string>();
-        int offset = 0;
-        while (offset < value.Length) {
-            int length = Math.Min(maxChars, value.Length - offset);
-            int end = offset + length;
-            if (end < value.Length) {
-                int breakAt = value.LastIndexOf('\n', end - 1, length);
-                if (breakAt <= offset) breakAt = value.LastIndexOf(' ', end - 1, length);
-                if (breakAt > offset) length = breakAt - offset;
-            }
-            parts.Add(value.Substring(offset, length).Trim());
-            offset += length;
-            while (offset < value.Length && char.IsWhiteSpace(value[offset])) offset++;
-        }
-        return parts;
-    }
+    private static IReadOnlyList<(string Text, bool Continues)> Split(string value, int maxChars) =>
+        value.Length == 0 ? new[] { (string.Empty, false) }
+        : maxChars <= 0 || value.Length <= maxChars ? new[] { (value, false) }
+        : DocumentReaderEngine.SplitAdapterLines(value, maxChars);
 
     private static string BuildId(int blockIndex, int partIndex, int partCount) =>
         partCount <= 1

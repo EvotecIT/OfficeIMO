@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core"
+  ],
+  "description": "XML files whose root name only starts with `html`, such as `htmlReport`, are read as XML instead of HTML."
+}

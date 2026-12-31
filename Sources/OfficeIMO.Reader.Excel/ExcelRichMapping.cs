@@ -258,15 +258,18 @@ internal static class ExcelRichMapping {
             ExcelTableInfo table = plan.Table;
             int startColumn = plan.Range.StartColumn;
             int columnCount = plan.Range.EndColumn - startColumn + 1;
-            IReadOnlyList<string> columns = Enumerable.Range(0, columnCount)
+            string?[] sourceColumns = Enumerable.Range(0, columnCount)
                 .Select(index => {
                     int tableColumnIndex = startColumn + index - table.StartColumn;
                     return tableColumnIndex >= 0
                         && tableColumnIndex < table.Columns.Count
                         && !string.IsNullOrWhiteSpace(table.Columns[tableColumnIndex].Name)
                             ? table.Columns[tableColumnIndex].Name
-                            : GetExcelCellText(plan.Cells, table.StartRow, startColumn + index, "Column " + (index + 1).ToString(CultureInfo.InvariantCulture), display);
+                            : GetExcelCellText(plan.Cells, table.StartRow, startColumn + index, string.Empty, display);
                 })
+                .ToArray();
+            IReadOnlyList<string> columns = sourceColumns
+                .Select((name, index) => string.IsNullOrEmpty(name) ? "Column " + (index + 1).ToString(CultureInfo.InvariantCulture) : name!)
                 .ToArray();
             // Blank rows at the end only use what the rows of all tables leave.
             int trailingRows = Math.Min(plan.TrailingRows, maxRows - plan.EmittedRows);
@@ -295,6 +298,7 @@ internal static class ExcelRichMapping {
                     TableIndex = tables.Count
                 },
                 Columns = columns,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => !string.IsNullOrEmpty(sourceColumns[column])),
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                 Rows = rows,
                 TotalRowCount = plan.TotalRows,

@@ -178,9 +178,11 @@ internal static partial class EmailReaderProjection {
         }
     }
 
+    private const string AttachmentFailedCode = "EMAIL_ATTACHMENT_READER_FAILED";
+
     private static void AttachmentFailure(Projection projection, ReaderChunk attachmentChunk, string attachmentPath, Exception exception) {
         projection.AttachmentFailed++;
-        AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
+        AttachmentOutcome(projection, attachmentChunk, attachmentPath, AttachmentFailedCode,
             exception.InnerException is OfficeLimitExceededException limit
                 ? "The attachment exceeds a read limit: " + limit.Message
                 : exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
