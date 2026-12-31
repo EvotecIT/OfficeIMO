@@ -349,6 +349,7 @@ internal static partial class PdfWriter {
         AppendMarkedContentBegin(sb, structureType, markedContentId);
         bool textMarkedContentOpen = markedContentId.HasValue;
         int? textStructElementIndex = FindStructElementIndex(structurePage, markedContentId, structureType);
+        PageStructElement? anchorStructure = textStructElementIndex is { } anchored ? structurePage!.StructElements[anchored] : null;
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .BeginText()
             .GridOrigin(columnLeft)
@@ -409,7 +410,7 @@ internal static partial class PdfWriter {
                 if (s.IsLineBoxStrut && s.Text.Length == 0 && s.LeadingAdvance == 0D) {
                     if (s.LayoutAnchor != null) {
                         var (above, below) = GetRichLineBand(lines[li], s, EffectiveRichFontSize(s.FontSize, s.Baseline), opts);
-                        AddLayoutAnchorRectangle(annots, s.LayoutAnchor, lineXOrigin + xCursor, lineY - below, lineXOrigin + xCursor, lineY + above, lineInterval);
+                        AddLayoutAnchorRectangle(annots, s.LayoutAnchor, lineXOrigin + xCursor, lineY - below, lineXOrigin + xCursor, lineY + above, lineInterval, anchorStructure);
                     }
                     continue;
                 }
@@ -593,7 +594,7 @@ internal static partial class PdfWriter {
                         }
                         if (s.LayoutAnchor != null)
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
-                                pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints(), lineInterval);
+                                pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints(), lineInterval, anchorStructure);
                     }
                     if (s.InlineElement is PdfInlineBox && (s.Underline || s.Strike)) {
                         // The gap between a list label and its text is ruled where the label is.
@@ -726,7 +727,7 @@ internal static partial class PdfWriter {
                         x1 = lineXOrigin + leadingGapStartX;
                         x2 = x1 + leadingGapAdvance;
                     }
-                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, lineY - below, x2, lineY + above, lineInterval);
+                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, lineY - below, x2, lineY + above, lineInterval, anchorStructure);
                 }
                 // The logical space before this word is on its right.
                 if (visualRtl != null && s.LeadingSpace) {
@@ -948,8 +949,11 @@ internal static partial class PdfWriter {
         // Optional breaks and other non-painting runs retain their logical text,
         // but have no clickable area. Do not serialize or merge empty rectangles.
         if (x2 <= x1 || y2 <= y1) { return; }
-        if (annots.Count > 0) {
-            LinkAnnotation previous = annots[annots.Count - 1];
+        // The anchor rectangles of a linked run lie between the parts of its link.
+        int last = annots.Count - 1;
+        while (last >= 0 && annots[last].LayoutAnchor != null) last--;
+        if (last >= 0) {
+            LinkAnnotation previous = annots[last];
             double gap = x1 - previous.X2;
             bool sameTarget =
                 string.Equals(previous.Uri, uri, System.StringComparison.Ordinal) &&
@@ -969,7 +973,7 @@ internal static partial class PdfWriter {
                     return;
                 }
 
-                annots[annots.Count - 1] = new LinkAnnotation {
+                annots[last] = new LinkAnnotation {
                     X1 = previous.X1,
                     Y1 = Math.Min(previous.Y1, y1),
                     X2 = Math.Max(previous.X2, x2),
@@ -1003,7 +1007,7 @@ internal static partial class PdfWriter {
     /// Records where an anchored run was laid out. The rectangle travels with the page's link
     /// annotations so clipping and transforms apply to it, and the page moves it to its anchor list.
     /// </summary>
-    private static void AddLayoutAnchorRectangle(System.Collections.Generic.List<LinkAnnotation> annots, string anchor, double x1, double y1, double x2, double y2, (double Top, double Bottom) line) {
+    private static void AddLayoutAnchorRectangle(System.Collections.Generic.List<LinkAnnotation> annots, string anchor, double x1, double y1, double x2, double y2, (double Top, double Bottom) line, PageStructElement? structure) {
         if (y2 <= y1) return;
         for (int index = annots.Count - 1; index >= 0; index--) {
             LinkAnnotation previous = annots[index];
@@ -1015,7 +1019,7 @@ internal static partial class PdfWriter {
             }
             break;
         }
-        annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = Math.Max(x1, x2), Y2 = y2, LayoutAnchor = anchor, LineAbove = line.Top - y2, LineBelow = y1 - line.Bottom });
+        annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = Math.Max(x1, x2), Y2 = y2, LayoutAnchor = anchor, LineAbove = line.Top - y2, LineBelow = y1 - line.Bottom, StructureParentElement = structure });
     }
 
     private static bool TryMergeLinkStructureElements(LayoutResult.Page structurePage, int targetStructElementIndex, int mergedStructElementIndex) {
