@@ -51,7 +51,7 @@ Columns:
 | Bulleted and numbered lists | Yes | Yes | Yes | Yes | `AddList` with built-in styles, `AddItem` with list levels. |
 | Custom list definitions | Yes | Yes | Yes | Yes | `AddCustomList`, `AddCustomBulletList`, `WordListLevel`. |
 | Restart and start values | Yes | Yes | Yes | Yes | Restart rules across parent levels and explicit start numbers. |
-| Picture bullets | Yes | Partial | No | Yes | `AddPictureBulletList`; the bullet image can't be read or replaced. |
+| Picture bullets | Yes | Partial | No | Yes | `AddPictureBulletList`; the bullet image can't be read or replaced. PDF, HTML and image output draw it at the size Word does. |
 | Remove and clone lists | n/a | n/a | Yes | Yes | `WordList.Remove`, `Clone`. |
 
 ## Sections and page layout

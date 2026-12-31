@@ -225,15 +225,7 @@ namespace OfficeIMO.Word.Pdf {
             using IDisposable listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, resolvedMarkers);
             Dictionary<WordParagraph, (int Level, string Marker)> listMarkers = resolvedMarkers.ToDictionary(
                 pair => pair.Key, pair => (pair.Value.Level, pair.Value.Marker), resolvedMarkers.Comparer);
-            if (options != null) {
-                IEnumerable<WordDocumentTraversal.ResolvedListMarker> renderedMarkers = resolvedMarkers
-                    .Where(pair => IsNativeRenderedListStoryParagraph(document, pair.Key))
-                    .Select(pair => pair.Value);
-                foreach (int pictureBulletId in WordDocumentTraversal.GetPictureBulletFallbackIds(renderedMarkers)) {
-                    AddNativeExportWarning(options, "native-picture-bullet-text-fallback", "list marker",
-                        "Picture bullet " + pictureBulletId.ToString(CultureInfo.InvariantCulture) + " is represented by a portable text bullet in PDF output.");
-                }
-            }
+            nativeFontMap.PictureBullets = PrepareNativePictureBullets(document, resolvedMarkers, options);
             PdfCore.PdfDocument pdf = PdfCore.PdfDocument.CreateForImportedLayout(CreateNativeOptions(
                     document,
                     options,

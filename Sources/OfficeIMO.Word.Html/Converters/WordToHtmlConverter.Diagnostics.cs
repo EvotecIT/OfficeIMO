@@ -177,14 +177,6 @@ namespace OfficeIMO.Word.Html {
             WordDocument document, WordHtmlExportOptions options, ExportInspection inspection) {
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document);
-            IEnumerable<WordDocumentTraversal.ResolvedListMarker> renderedMarkers = options.IncludeHeadersAndFooters
-                ? resolvedMarkers.Values
-                : resolvedMarkers.Where(pair => pair.Key.Node().Ancestors().Any(ancestor => ancestor.IsW("body"))).Select(pair => pair.Value);
-            foreach (int pictureBulletId in WordDocumentTraversal.GetPictureBulletFallbackIds(renderedMarkers)) {
-                AddExportDiagnostic(options, "picture-bullet-text-fallback",
-                    "Picture bullet " + pictureBulletId + " is represented by a text bullet in HTML output.",
-                    OfficeConversionLossKind.Approximation);
-            }
             if (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment &&
                 (options.IncludeCustomProperties || options.AdditionalMetaTags.Count > 0 || options.AdditionalLinkTags.Count > 0)) {
                 AddExportDiagnostic(options, "document-head-metadata-omitted-for-fragment",

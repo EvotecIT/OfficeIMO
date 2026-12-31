@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html"],
+  "description": "PDF, HTML and image output of Word documents show the picture of a picture bullet at the size and position Word draws it. It was a text bullet with a warning; now only a picture that can't be read is.",
+  "pr": 5243
+}

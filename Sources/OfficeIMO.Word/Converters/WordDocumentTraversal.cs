@@ -426,10 +426,7 @@ namespace OfficeIMO.Word {
             return new ListMarkerRenderScope(result, UseResolvedListMarkers(document, resolved, result));
         }
 
-        internal static IReadOnlyList<int> GetPictureBulletFallbackIds(WordDocument document) =>
-            GetPictureBulletFallbackIds(BuildResolvedListMarkers(document).Values);
-
-        internal static IReadOnlyList<int> GetPictureBulletFallbackIds(IEnumerable<ResolvedListMarker> markers) =>
+        internal static IReadOnlyList<int> GetPictureBulletIds(IEnumerable<ResolvedListMarker> markers) =>
             markers.Select(marker => marker.PictureBulletId)
                 .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToArray();
 
