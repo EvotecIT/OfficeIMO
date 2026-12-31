@@ -14,5 +14,10 @@ namespace OfficeIMO.Excel.Xlsb.Package {
         internal string Target { get; }
 
         internal bool IsExternal { get; }
+
+        /// <summary>Whether the target is a part of the package. A shape can link to a place in the workbook, such as <c>#Sheet1!A1</c>.</summary>
+        internal bool IsPart => !IsExternal && !IsPlace(Target);
+
+        internal static bool IsPlace(string target) => target.StartsWith("#", StringComparison.Ordinal);
     }
 }

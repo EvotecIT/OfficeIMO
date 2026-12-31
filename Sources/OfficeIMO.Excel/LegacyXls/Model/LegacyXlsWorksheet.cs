@@ -13,6 +13,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the places kept for charts inside groups, by the offset of the object record of each chart.</summary>
         internal Dictionary<int, OfficeIMO.OpenXml.Internal.OfficeXmlNode> GroupedCharts { get; } = new();
 
+        /// <summary>The drawing properties of the charts outside groups, such as their name and link, by the offset of their object record.</summary>
+        internal Dictionary<int, OfficeIMO.Drawing.Binary.OfficeArtProperty[]> ChartProperties { get; } = new();
+
         /// <summary>Gets the groups of the sheet and the offsets of their drawing records.</summary>
         internal List<(OfficeIMO.OpenXml.Internal.OfficeXmlNode Node, int Offset)> ProjectedGroups { get; } = new();
 
