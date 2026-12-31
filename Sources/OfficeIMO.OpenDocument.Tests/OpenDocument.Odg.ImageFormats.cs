@@ -80,9 +80,9 @@ public sealed class OpenDocumentOdgImageFormatTests {
 
     [Fact]
     public void PartlyDrawnMetafileIsProjectedAndItsMissingContentReported() {
-        // A rectangle, and an inverted region that the converter does not draw, before the end record.
-        byte[] emf = Resource(OfficeImageFormat.Emf), rectangle = Record(43, 2, 2, 18, 8), inverted = Record(73, 2, 2, 18, 8, 0);
-        byte[] bytes = emf.Take(88).Concat(rectangle).Concat(inverted).Concat(emf.Skip(88)).ToArray();
+        // A rectangle, and a flood fill that the converter does not draw, before the end record.
+        byte[] emf = Resource(OfficeImageFormat.Emf), rectangle = Record(43, 2, 2, 18, 8), flood = Record(53, 3, 3, 0, 0);
+        byte[] bytes = emf.Take(88).Concat(rectangle).Concat(flood).Concat(emf.Skip(88)).ToArray();
         var document = Drawing();
         var frame = document.Pages[0].Shapes.AddImage(Png, new OfficeRect(P(10), P(10), P(20), P(10)), new OdfImageOptions { FileName = "partial.png", Name = "Partial" });
         frame.Element.Element(OdfNamespaces.Draw + "image")!.SetAttributeValue(OdfNamespaces.XLink + "href", AddResource(document, bytes, OfficeImageFormat.Emf));
@@ -93,7 +93,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
         OdfConversionMapping missing = Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "shape:Partial:metafile-content");
         Assert.Equal(OdfConversionMappingStatus.Unsupported, missing.Status);
-        Assert.Contains("INVERTRGN", missing.Message);
+        Assert.Contains("EXTFLOODFILL", missing.Message);
 
         static byte[] Record(int type, params int[] values) =>
             new[] { type, 8 + values.Length * 4 }.Concat(values).SelectMany(BitConverter.GetBytes).ToArray();

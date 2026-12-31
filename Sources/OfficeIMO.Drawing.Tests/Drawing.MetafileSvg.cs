@@ -62,18 +62,18 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileSvgConverterReportsDrawingRecordsItCannotDraw() {
         var rectangle = EmfRecord(43, 100, 200, 500, 600);              // RECTANGLE
-        var invert = EmfRecord(73, 0, 0, 100, 100, 0);                  // INVERTRGN
+        var fill = EmfRecord(53, 5, 5, 0, 0);                           // EXTFLOODFILL
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle }), out _, out bool emfComplete));
         Assert.True(emfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, invert }), out _, out bool emfWithInvertComplete));
-        Assert.False(emfWithInvertComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, fill }), out _, out bool emfWithFillComplete));
+        Assert.False(emfWithFillComplete);
 
         var polygon = WmfRecord(0x0324, 3, 0, 0, 400, 0, 200, 200);      // POLYGON
-        var invertRegion = WmfRecord(0x012A, 0);                         // INVERTREGION
+        var floodFill = WmfRecord(0x0419, 5, 5, 0, 0);                    // FLOODFILL
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon }), out _, out bool wmfComplete));
         Assert.True(wmfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, invertRegion }), out _, out bool wmfWithInvertComplete));
-        Assert.False(wmfWithInvertComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, floodFill }), out _, out bool wmfWithFillComplete));
+        Assert.False(wmfWithFillComplete);
     }
 
     [Fact]

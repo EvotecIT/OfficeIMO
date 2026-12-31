@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "EMF and WMF pictures show gradients drawn with XOR, EMF+ path gradients and arrowheads, and device-dependent and palette bitmaps, as vectors in SVG and PDF. Pictures with curved clips are drawn faster, so more large ones fit the work limit.",
+  "pr": 5281
+}

@@ -101,9 +101,6 @@ internal sealed partial class OfficeRasterCanvas {
         return new ClipScope(this, previous);
     }
 
-    private bool IsPixelInsideClip(int x, int y) =>
-        _clipRegion == null || _clipRegion.Contains(x, y);
-
     /// <summary>
     /// Anti-aliases clips: rectangles by their exact pixel-area overlap and polygons through an area-coverage
     /// mask built with the shared scanline filler.
@@ -114,8 +111,7 @@ internal sealed partial class OfficeRasterCanvas {
     private double GetClipCoverage(int x, int y) {
         if (_clipRegion == null) return 1D;
         if (AntialiasedClipping) return _clipRegion.Coverage(this, x, y);
-        if (_clipRegion.EdgeCount > 0) _clipWorkBudget.Charge(_clipRegion.EdgeCount);
-        return _clipRegion.Contains(x, y) ? 1D : 0D;
+        return _clipRegion.Contains(x, y, _clipWorkBudget) ? 1D : 0D;
     }
 
     /// <summary>
@@ -212,17 +208,20 @@ internal sealed partial class OfficeRasterCanvas {
         private readonly IReadOnlyList<IReadOnlyList<OfficePoint>>? _contours;
         private readonly OfficeFillRule _fillRule;
         private readonly OfficeRasterClipRegion? _previous;
-        internal long EdgeCount { get; }
+        // The edges that cross the pixel row tested last. Pixels are painted row by row, so few of them search all edges.
+        private OfficePoint[] _rowEdges = Array.Empty<OfficePoint>();
+        private int _rowPoints, _row = -1;
+        private readonly long _edgeCount;
 
         private OfficeRasterClipRegion(OfficeRasterClipRectangle? rectangle, IReadOnlyList<IReadOnlyList<OfficePoint>>? contours, OfficeFillRule fillRule, OfficeRasterClipRegion? previous) {
             _rectangle = rectangle;
             _contours = contours;
             _fillRule = fillRule;
             _previous = previous;
-            long edges = previous?.EdgeCount ?? 0;
+            long edges = 0;
             if (contours != null) foreach (IReadOnlyList<OfficePoint> contour in contours)
                 if (contour.Count >= 3) edges = checked(edges + contour.Count);
-            EdgeCount = edges;
+            _edgeCount = edges;
         }
 
         internal static OfficeRasterClipRegion Rectangle(OfficeRasterClipRectangle rectangle, OfficeRasterClipRegion? previous) {
@@ -344,36 +343,45 @@ internal sealed partial class OfficeRasterCanvas {
             }
         }
 
-        internal bool Contains(int x, int y) {
-            if (_previous != null && !_previous.Contains(x, y)) {
-                return false;
-            }
+        internal bool Contains(int x, int y, ClipWorkBudget budget) {
+            if (_previous != null && !_previous.Contains(x, y, budget)) return false;
+            if (_rectangle.HasValue) return _rectangle.Value.Contains(x, y);
+            if (_edgeCount == 0) return false;
 
-            if (_rectangle.HasValue) {
-                return _rectangle.Value.Contains(x, y);
-            }
-
-            if (_contours == null || _contours.Count == 0) {
-                return false;
-            }
-
-            double sampleX = x + 0.5D;
-            double sampleY = y + 0.5D;
+            double sampleX = x + 0.5D, sampleY = y + 0.5D;
+            if (_row != y) FindRowEdges(y, sampleY, budget);
+            budget.Charge(_rowPoints / 2);
             int winding = 0;
-            for (int i = 0; i < _contours.Count; i++) {
-                IReadOnlyList<OfficePoint> contour = _contours[i];
-                if (contour.Count < 3) {
-                    continue;
-                }
-
-                if (_fillRule == OfficeFillRule.NonZero) {
-                    winding += GetWindingNumber(contour, sampleX, sampleY);
-                } else if (ContainsPoint(contour, sampleX, sampleY)) {
-                    winding++;
+            for (int index = 0; index < _rowPoints; index += 2) {
+                OfficePoint start = _rowEdges[index], end = _rowEdges[index + 1];
+                if (_fillRule != OfficeFillRule.NonZero) {
+                    if (sampleX < (start.X - end.X) * (sampleY - end.Y) / (start.Y - end.Y) + end.X) winding++;
+                } else if (start.Y <= sampleY) {
+                    if (IsLeft(start, end, sampleX, sampleY) > 0D) winding++;
+                } else if (IsLeft(start, end, sampleX, sampleY) < 0D) {
+                    winding--;
                 }
             }
-
             return _fillRule == OfficeFillRule.NonZero ? winding != 0 : (winding & 1) == 1;
+        }
+
+        private void FindRowEdges(int row, double y, ClipWorkBudget budget) {
+            budget.Charge(_edgeCount);
+            _row = row;
+            _rowPoints = 0;
+            foreach (IReadOnlyList<OfficePoint> contour in _contours!) {
+                if (contour.Count < 3) continue;
+                OfficePoint start = contour[contour.Count - 1];
+                for (int index = 0; index < contour.Count; index++) {
+                    OfficePoint end = contour[index];
+                    if (start.Y > y != end.Y > y) {
+                        if (_rowPoints == _rowEdges.Length) Array.Resize(ref _rowEdges, Math.Max(16, _rowEdges.Length * 2));
+                        _rowEdges[_rowPoints++] = start;
+                        _rowEdges[_rowPoints++] = end;
+                    }
+                    start = end;
+                }
+            }
         }
     }
 
