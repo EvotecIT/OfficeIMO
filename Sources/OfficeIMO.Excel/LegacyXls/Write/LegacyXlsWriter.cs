@@ -920,7 +920,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                 formulaText = sharedDefinition.FormulaText;
                 if (sharedDefinition.Payload.Length == 0) {
-                    formulaText = sheet.TranslateSharedFormula(formulaText, row - sharedDefinition.AnchorRow, column - sharedDefinition.AnchorColumn);
+                    formulaText = sheet.TranslateSharedFormula(formulaText, row - sharedDefinition.AnchorRow, column - sharedDefinition.AnchorColumn,
+                        references: sharedDefinition.References);
                     isSharedFormula = false;
                 } else {
                     sharedFormulaPayload = sharedDefinition.AnchorRow == row && sharedDefinition.AnchorColumn == column
@@ -939,7 +940,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             byte[] tokens = Array.Empty<byte>();
             byte[] formulaExtraData = Array.Empty<byte>();
             string? reason = null;
-            if (!isDataTable && !LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out tokens, out formulaExtraData, out reason)) {
+            // The cells of a shared formula only point to it, and the table of shared formulas has encoded it already.
+            if (!isDataTable && !isSharedFormula && !LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out tokens, out formulaExtraData, out reason)) {
                 return OmitFormula($"Native XLS saving does not yet support formula '{formulaText}' at {address}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
             }
 
