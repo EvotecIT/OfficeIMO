@@ -182,6 +182,23 @@ public sealed class HtmlCoreTests {
     }
 
     [Fact]
+    public async Task HtmlConversionDocument_LegacyBytesUseACharsetDeclaredAfterTheFirstKilobyte() {
+        // The Cyrillic title stands before the declaration, and the ones in the comment and the script are not declarations.
+        byte[] html = Encoding.ASCII.GetBytes("<html><head><title>").Concat(new byte[] { 0xCF, 0xF0 }).Concat(Encoding.ASCII.GetBytes(
+            "</title><!-- <meta charset='windows-1252'> " + new string('x', 20000) + "--><script>'<meta charset=\"windows-1252\">'</script>"
+            + "<meta charset='windows-1251'></head><body><p>")).Concat(new byte[] { 0xCF, 0xF0, 0xE8 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new MemoryStream(html)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html)),
+            HtmlConversionDocument.Load(new ForwardOnlyStream(html))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "\u041F\u0440\u0438"));
+    }
+
+    [Fact]
     public async Task HtmlConversionDocument_LoadAsyncSniffsUndeclaredBytesWithoutSynchronousReads() {
         byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(Encoding.UTF8.GetBytes("café")).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
 
