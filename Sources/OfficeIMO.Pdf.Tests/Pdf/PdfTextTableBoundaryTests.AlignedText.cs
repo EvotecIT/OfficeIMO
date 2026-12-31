@@ -37,15 +37,15 @@ public sealed partial class PdfTextTableBoundaryTests {
     [Fact]
     public void ListWithWrappedMeaningsIsOneTable() {
         (string Name, string[] Lines)[] entries = {
-            ("AB", new[] { "First meaning" }), ("CDE", new[] { "Second meaning" }), ("FG", new[] { "Third meaning" }), ("HI", new[] { "Fourth meaning" }),
-            ("JKL", new[] { "A longer meaning that needs all of the room", "it has and then goes on below" }),
+            ("AB", new[] { "First meaning" }), ("CDE", new[] { "A longer meaning that needs all of the room", "it has and then goes on below", "until the text comes to its end" }), ("FG", new[] { "Third meaning" }), ("HI", new[] { "Fourth meaning" }),
+            ("JKL", new[] { "Another one that is too long for the line it", "starts on and wraps to the next" }),
             ("MN", new[] { "Sixth meaning" }), ("OP", new[] { "Seventh meaning" }), ("QRS", new[] { "Eighth meaning" }), ("TU", new[] { "Ninth meaning" })
         };
         var content = new StringBuilder();
         double y = 700;
         foreach ((string name, string[] lines) in entries) {
             Text(content, 76, y, name);
-            foreach (string line in lines) { Text(content, 160, y, line); y -= 11.5; }
+            foreach (string line in lines) { Text(content, 140, y, line); y -= 11.5; }
             y -= 4.5;
         }
 
@@ -73,14 +73,42 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void WrappedNamesAboveRowsOfFiguresAreOneHeader() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 760D, 40D }) Fill(content, 60, y, 492, 0.5);
+        foreach (double y in new[] { 700D, 570D }) Fill(content, 72, y, 468, 0.5);
+        Row(content, 686, "Usual rate", "Rate with the new", "Power");
+        Row(content, 673, "of events", "way of working", "");
+        for (int row = 0; row < 5; row++) Row(content, 654 - row * 19, (24 + row * 6) + "%", (16 + row * 4) + "%", (78 + row * 3) + "%");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(6, table.Rows.Count);
+        Assert.Equal(new[] { "Usual rate of events", "Rate with the new way of working", "Power" }, table.Rows[0]);
+    }
+
+    [Fact]
     public void TextPanelsBesideEachOtherAreNoTable() {
-        string[] left = { "The first group plans the", "work of the year and says", "who takes part in it", "and what it may cost", "before anything begins" };
-        string[] right = { "The second group looks at", "what was done and writes", "down what should change", "so that the next plan", "starts from what it found" };
+        string[] left = { "First group", "plans the work", "of the year and", "says who takes", "part in it and", "what it costs" };
+        string[] right = { "Second group", "looks at what", "was done and", "writes down what", "should change in", "the next plan" };
         var content = new StringBuilder();
         for (int line = 0; line < left.Length; line++) {
             Text(content, 76, 700 - line * 12, left[line]);
-            Text(content, 330, 700 - line * 12, right[line]);
+            Text(content, 190, 700 - line * 12, right[line]);
         }
+
+        Assert.Empty(Assert.Single(Read(content.ToString())).Tables);
+    }
+
+    [Fact]
+    public void NestedHeadingsAreNoTable() {
+        var content = new StringBuilder();
+        Text(content, 76, 700, "9");
+        Text(content, 130, 700, "Watching the water");
+        Text(content, 76, 675, "9.1");
+        Text(content, 130, 675, "High levels");
+        Text(content, 76, 650, "9.1.1");
+        Text(content, 130, 650, "What counts as high");
 
         Assert.Empty(Assert.Single(Read(content.ToString())).Tables);
     }
@@ -118,8 +146,8 @@ public sealed partial class PdfTextTableBoundaryTests {
             Text(content, 76, 700 - step * 20, (160 - step * 20).ToString(System.Globalization.CultureInfo.InvariantCulture));
             Text(content, 400, 700 - step * 20, (8 - step).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".0");
         }
-        Text(content, 100, 670, "People");
-        Text(content, 330, 650, "Change");
+        Text(content, 100, 700, "People");
+        Text(content, 100, 680, "Change");
 
         Assert.Empty(Assert.Single(Read(content.ToString())).Tables);
     }

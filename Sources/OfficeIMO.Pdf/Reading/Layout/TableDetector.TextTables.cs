@@ -61,7 +61,7 @@ internal static partial class TableDetector {
         if (list is not null) body = list;
         context.ConsumeWork(body.Sum(static line => (long)line.Words.Count) * x.Length);
         bool headed = HasBoldHeader(table.SourceRuns, inside[0]);
-        if ((x.Length == 3 && !headed && HoldsTooLittle(body, x) || SetsTextsSideBySide(body, x)) && !HoldsRowRules(body, x, candidates)) return false;
+        if ((x.Length == 3 && !headed && (HoldsTooLittle(body, x) || NumbersHeadings(body, x)) || SetsTextsSideBySide(body, x)) && !HoldsRowRules(body, x, candidates)) return false;
         if (list is not null && ReadList(list, x, candidates) is { } read) {
             read.Kind = table.Kind;
             whole = read;
@@ -110,8 +110,8 @@ internal static partial class TableDetector {
         for (int index = last + 1; index < page.Count && page[index - 1].Y - page[index].Y <= pitch && Fits(page[index]); index++) {
             if (page[index].GetCells(x)[1] is not null) bottom = index;
         }
-        // A title above the list runs across its columns.
-        while (top < bottom && page[top].Crosses(x[1])) top++;
+        // A title above the list runs across its columns or stands in the middle.
+        while (top < bottom && (page[top].Crosses(x[1]) || !HasBoth(page[top]) && !Fits(page[top]))) top++;
         while (top < bottom && page[bottom].Crosses(x[1])) bottom--;
         return page.GetRange(top, bottom - top + 1);
 
@@ -155,6 +155,20 @@ internal static partial class TableDetector {
             if (IsFigure(value.Text)) figures++;
         }
         return figures * 2 < rows && (rows < 3 || rows == 3 && !IsSpaced(lines));
+    }
+
+    // Headings below each other, as 2, 2.1 and 2.1.1: each number goes on from the one above.
+    private static bool NumbersHeadings(List<RegionLine> lines, double[] x) {
+        string? above = null;
+        int nested = 0;
+        foreach (RegionLine line in lines) {
+            if (line.GetCells(x)[0] is not { } cell) continue;
+            string number = cell.Text.Trim().TrimEnd('.');
+            if (number.Length == 0 || !char.IsDigit(number[0]) || above is not null && !number.StartsWith(above + ".", StringComparison.Ordinal)) return false;
+            if (above is not null) nested++;
+            above = number;
+        }
+        return nested > 0;
     }
 
     private static bool HasBoldHeader(IReadOnlyList<PdfTextSpan> runs, RegionLine first) {
