@@ -72,8 +72,8 @@ public static partial class OfficeDocumentReadResultJson {
         EnsureDiagnosticContracts(result.Diagnostics);
 
         EnsureAcyclicNestedResults(result, new HashSet<OfficeDocumentReadResult>(), 0);
-        ReaderJsonSerializerContext context = CreateContext(indented, propertyNameCaseInsensitive: false);
-        return JsonSerializer.Serialize(NormalizeForSerialization(result, schemaId, schemaVersion), context.OfficeDocumentReadResult);
+        return JsonSerializer.Serialize(NormalizeForSerialization(result, schemaId, schemaVersion),
+            ReaderJsonSerializerContext.GetTypeInfo<OfficeDocumentReadResult>(CreateOptions(indented, propertyNameCaseInsensitive: false)));
     }
 
     /// <summary>
@@ -105,8 +105,8 @@ public static partial class OfficeDocumentReadResultJson {
         OfficeDocumentReadResultSchema.EnsureSupported(schemaId, schemaVersion);
         ValidateTransportEnvelope(root);
 
-        ReaderJsonSerializerContext context = CreateContext(indented: false, propertyNameCaseInsensitive: true);
-        OfficeDocumentReadResult? result = JsonSerializer.Deserialize(json, context.OfficeDocumentReadResult);
+        OfficeDocumentReadResult? result = JsonSerializer.Deserialize(json,
+            ReaderJsonSerializerContext.GetTypeInfo<OfficeDocumentReadResult>(CreateOptions(indented: false, propertyNameCaseInsensitive: true)));
         if (result == null) {
             throw new JsonException("The document read result payload produced a null result.");
         }
@@ -118,14 +118,14 @@ public static partial class OfficeDocumentReadResultJson {
         return result;
     }
 
-    private static ReaderJsonSerializerContext CreateContext(bool indented, bool propertyNameCaseInsensitive) {
-        return new ReaderJsonSerializerContext(new JsonSerializerOptions {
+    private static JsonSerializerOptions CreateOptions(bool indented, bool propertyNameCaseInsensitive) {
+        return new JsonSerializerOptions {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNameCaseInsensitive = propertyNameCaseInsensitive,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             WriteIndented = indented,
             Converters = { ReaderJsonNumberConverter.Instance }
-        });
+        };
     }
 
     private static OfficeDocumentReadResult NormalizeForSerialization(
@@ -514,8 +514,18 @@ public static partial class OfficeDocumentReadResultJson {
             columnProfiles = ProjectCollection(table.ColumnProfiles, ProjectColumnProfile),
             diagnostics = ProjectTableDiagnostics(table.Diagnostics),
             rows = ProjectRows(table.Rows),
+            mergedCells = table.MergedCells.Count == 0 ? null : ProjectCollection(table.MergedCells, ProjectMergedCell),
             totalRowCount = table.TotalRowCount,
             truncated = table.Truncated
+        };
+    }
+
+    private static object ProjectMergedCell(ReaderTableMergedCell cell) {
+        return new {
+            rowIndex = cell.RowIndex,
+            columnIndex = cell.ColumnIndex,
+            rowSpan = cell.RowSpan,
+            columnSpan = cell.ColumnSpan
         };
     }
 

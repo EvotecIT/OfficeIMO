@@ -95,8 +95,8 @@ table-story chunk. `EnumerateTables()` returns each source table once across the
 views, including after JSON transport. Column names use `Column 1`, `Column 2`,
 and so on; the first source row remains data. Merged cell text occupies its first
 row/column and covered positions are empty, with
-`PUB_READER_TABLE_SPANS_FLATTENED` approximation evidence. The native spans and
-styled paragraphs remain in `PublisherPage.Tables`.
+`PUB_READER_TABLE_SPANS_FLATTENED` approximation evidence. The spans are in
+`ReaderTable.MergedCells`, and the styled paragraphs remain in `PublisherPage.Tables`.
 
 Master-owned tables are extracted once without a physical-page citation. Their
 `TableIndex` values are document-wide ordinals, so table export filenames stay

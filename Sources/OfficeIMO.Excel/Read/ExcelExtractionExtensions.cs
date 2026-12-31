@@ -76,6 +76,7 @@ internal static class ExcelExtractionExtensions {
             : blankRows.ToString("N0", CultureInfo.InvariantCulture) + " rows in long blank stretches of the sheet were left out.";
         var headers = new List<string>(width);
         bool headersResolved = false;
+        int headerRow = 0;
 
         int chunkIndex = 0;
         foreach (var chunk in sheet.ReadRowRuns(selected.Runs, selected.StoredInOrder, c1, c2, extract.ChunkRows, cancellationToken)) {
@@ -91,6 +92,7 @@ internal static class ExcelExtractionExtensions {
                 // A blank header row need not be stored, and the first chunk then starts below it.
                 if (extract.HasHeaderRow && chunk.StartRow == r1 && chunk.Rows.Length > 0) {
                     headers.Clear();
+                    headerRow = r1;
                     var hdrRow = chunk.Rows[0];
                     for (int c = 0; c < chunk.ColCount; c++) headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
                 } else {
@@ -128,6 +130,9 @@ internal static class ExcelExtractionExtensions {
                     Title = title,
                     Columns = columns,
                     Rows = rowList,
+                    FirstRow = chunk.StartRow + startRowOffset,
+                    HeaderRow = headerRow,
+                    FirstColumn = c1,
                     TotalRowCount = totalRows,
                     Truncated = truncated
                 };
@@ -154,6 +159,9 @@ internal static class ExcelExtractionExtensions {
                     Title = title,
                     Columns = columns,
                     Rows = partRows,
+                    FirstRow = firstSourceRow + partStart,
+                    HeaderRow = headerRow,
+                    FirstColumn = c1,
                     // The last part also accounts for rows MaxTableRows dropped from the block.
                     TotalRowCount = lastPart ? partRows.Count + (totalRows - rowList.Count) : partRows.Count,
                     Truncated = truncated && lastPart

@@ -323,6 +323,7 @@ internal static partial class RtfReaderAdapter {
         table.ColumnProfiles = ReaderTableProfiler.CreateProfiles(table.Columns, table.Rows);
         if (maxRows <= 0 || table.Rows.Count <= maxRows) return;
         table.Rows = table.Rows.Take(maxRows).ToArray();
+        table.MergedCells = ReaderTableMergedCells.Slice(table.MergedCells, 0, maxRows);
         table.Truncated = true;
         table.ColumnProfiles = ReaderTableProfiler.CreateProfiles(table.Columns, table.Rows);
     }

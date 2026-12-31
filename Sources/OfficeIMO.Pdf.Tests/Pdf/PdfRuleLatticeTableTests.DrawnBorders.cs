@@ -1,5 +1,8 @@
 using System.Text;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Word;
 using Xunit;
 
 namespace OfficeIMO.Pdf.Tests;
@@ -153,6 +156,7 @@ public sealed partial class PdfRuleLatticeTableTests {
         string note = Paragraph(content, 75, 645, 50);
 
         Assert.Equal(new[] { new[] { "Visit", "Start", "End" }, new[] { "", "Day 1", "Day 9" }, new[] { note, "", "" } }, DrawnGrid(content));
+        Assert.Equal(3, Assert.Single(Read(content, "Courier").Tables).Cells.Single(cell => cell.Text == note).ColumnSpan);
     }
 
     [Fact]
@@ -200,6 +204,7 @@ public sealed partial class PdfRuleLatticeTableTests {
         }
 
         Assert.Equal(CellTexts(3), DrawnGrid(content));
+        Assert.DoesNotContain(Assert.Single(Read(content, "Courier").Tables).Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
     }
 
     [Fact]
@@ -213,6 +218,63 @@ public sealed partial class PdfRuleLatticeTableTests {
         for (int row = 0; row < 3; row++) { Write(content, 105, GridY[row] - 14, "Name " + row); Write(content, 205, GridY[row] - 14, "Value " + row); }
 
         Assert.Equal(new[] { new[] { "Quarter", "Name 0", "Value 0" }, new[] { "", "Name 1", "Value 1" }, new[] { "", "Name 2", "Value 2" } }, DrawnGrid(content));
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
+        PdfLogicalTableCell label = Assert.Single(table.Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
+        Assert.Equal((0, 0, 3, 1), (label.RowIndex, label.ColumnIndex, label.RowSpan, label.ColumnSpan));
+        Assert.Equal(2, table.Cells.Count(static cell => cell.IsCoveredBySpan));
+    }
+
+    [Fact]
+    public void MergedCellsDrawnOnThePageAreMergedInWord() {
+        StringBuilder content = MergedGrid("Planned visits");
+        Read(content, "Courier", tagged: false, out PdfDocumentReadResult read);
+
+        using OfficeIMO.Word.WordDocument word = read.ConvertToWordWithEvidence().Value;
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
+        TableCell[][] rows = Assert.Single(package.MainDocumentPart!.Document!.Body!.Elements<Table>()).Elements<TableRow>()
+            .Select(static row => row.Elements<TableCell>().ToArray()).ToArray();
+
+        TableCell wide = Assert.Single(rows.SelectMany(static row => row), static cell => cell.TableCellProperties?.GridSpan?.Val?.Value == 2);
+        Assert.Equal("Planned visits", wide.InnerText);
+        TableCell tall = rows[1][0];
+        Assert.Equal(("North", MergedCellValues.Restart), (tall.InnerText, tall.TableCellProperties!.VerticalMerge!.Val!.Value));
+        Assert.Equal(new[] { "", "Day 3", "Day 12" }, rows[rows.Length - 1].Select(static cell => cell.InnerText));
+        Assert.Equal(MergedCellValues.Continue, rows[rows.Length - 1][0].TableCellProperties!.VerticalMerge!.Val!.Value);
+    }
+
+    [Theory]
+    [InlineData("Planned visits", false)]
+    // Nothing is set in the wide cell, but its borders still close it.
+    [InlineData("", false)]
+    [InlineData("Planned visits", true)]
+    public void DrawnMergedCellsStayWithTheirTextInEitherReadingDirection(string wide, bool rightToLeft) {
+        PdfLogicalTable table = Assert.Single(Read(MergedGrid(wide), "Courier", tagged: false, out _,
+            direction: rightToLeft ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight).Tables);
+
+        Assert.Equal(rightToLeft
+            ? new[] { new[] { wide, "", "Site" }, new[] { "Day 9", "Day 1", "North" }, new[] { "Day 12", "Day 3", "" } }
+            : new[] { new[] { "Site", wide, "" }, new[] { "North", "Day 1", "Day 9" }, new[] { "", "Day 3", "Day 12" } },
+            table.Rows.Select(static row => row.ToArray()));
+        Assert.Equal(rightToLeft ? new[] { (0, 0, 1, 2), (1, 2, 2, 1) } : new[] { (0, 1, 1, 2), (1, 0, 2, 1) },
+            table.Cells.Where(static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1)
+                .Select(static cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)));
+    }
+
+    // The text alone gives the same rows and columns as the borders.
+    [Fact]
+    public void MergedCellIsKeptWhereTextAndBordersGiveTheSameTable() {
+        double[] y = { 700, 680, 660, 640, 620 };
+        var content = new StringBuilder();
+        foreach (double border in GridX) Line(content, border, y[0], border, y[4]);
+        for (int boundary = 0; boundary < y.Length; boundary++) Line(content, boundary == 2 ? GridX[1] : GridX[0], y[boundary], GridX[3], y[boundary]);
+        for (int row = 0; row < 4; row++) for (int column = 0; column < 3; column++) {
+            if (row != 2 || column > 0) Write(content, GridX[column] + 3, y[row] - 14, "R" + row + "C" + column);
+        }
+
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
+
+        PdfLogicalTableCell tall = Assert.Single(table.Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1);
+        Assert.Equal(("R1C0", 1, 0, 2, 1), (tall.Text, tall.RowIndex, tall.ColumnIndex, tall.RowSpan, tall.ColumnSpan));
     }
 
     [Fact]
@@ -242,6 +304,24 @@ public sealed partial class PdfRuleLatticeTableTests {
         Write(content, GridX[0] + 3 + step, GridY[0] - 14, "l");
 
         Assert.Equal(expected, DrawnGrid(content).First()[0]);
+    }
+
+    // A heading over two columns and a label beside two rows.
+    private static StringBuilder MergedGrid(string wide) {
+        double[] y = { 700, 680, 660, 640 };
+        var content = new StringBuilder();
+        foreach (double boundary in new[] { y[0], y[1], y[3] }) Line(content, GridX[0], boundary, GridX[3], boundary);
+        Line(content, GridX[1], y[2], GridX[3], y[2]);
+        foreach (double border in new[] { GridX[0], GridX[1], GridX[3] }) Line(content, border, y[0], border, y[3]);
+        Line(content, GridX[2], y[1], GridX[2], y[3]);
+        Write(content, 75, 686, "Site");
+        Write(content, 175, 686, wide);
+        Write(content, 75, 666, "North");
+        Write(content, 175, 666, "Day 1");
+        Write(content, 275, 666, "Day 9");
+        Write(content, 175, 646, "Day 3");
+        Write(content, 275, 646, "Day 12");
+        return content;
     }
 
     private static void AssertDrawnGrid(StringBuilder content) {

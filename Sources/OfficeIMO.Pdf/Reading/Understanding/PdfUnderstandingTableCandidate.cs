@@ -162,7 +162,7 @@ public sealed class PdfUnderstandingTableCandidate {
         IReadOnlyList<PdfTextSpan> nativeRuns, Action<long> consumeWork, Action cancellationCheck) =>
         new PdfUnderstandingTableCandidate(DetectionKind, visualBounds.Top, visualBounds.Bottom,
             columns, Rows, sourceLines, SourceKind, PdfTableCoordinateSpace.VisualTopLeft, visualBounds,
-            Confidence, Evidence, consumeWork, cancellationCheck, nativeRuns, LeadingCaption) { TaggedSegment = TaggedSegment };
+            Confidence, Evidence, consumeWork, cancellationCheck, nativeRuns, LeadingCaption) { TaggedSegment = TaggedSegment, DrawnCellSpans = DrawnCellSpans };
 
     internal static PdfUnderstandingTableCandidate FromStructured(
         PdfStructuredTable table,
@@ -199,7 +199,7 @@ public sealed class PdfUnderstandingTableCandidate {
             consumeWork,
             cancellationCheck,
             table.SourceRuns,
-            table.LeadingCaption);
+            table.LeadingCaption) { DrawnCellSpans = table.GetCellSpans() };
     }
 
     internal static PdfUnderstandingTableCandidate FromTagged(
@@ -304,17 +304,22 @@ public sealed class PdfUnderstandingTableCandidate {
             }
             table.MutableRows.Add(cells);
         }
+        table.SetCellSpans(DrawnCellSpans);
         return table;
     }
 
     /// <summary>Tagged table and page segment this candidate was rebuilt from; null for geometric candidates.</summary>
     internal PdfTaggedTableSegment? TaggedSegment { get; set; }
 
+    /// <summary>Merged cells that the rules of the page draw.</summary>
+    internal IReadOnlyList<PdfTableCellSpan> DrawnCellSpans { get; init; } = Array.Empty<PdfTableCellSpan>();
+
     /// <summary>A separate instance for another occurrence of the same page in a page selection.</summary>
     internal PdfUnderstandingTableCandidate CopyForOccurrence(Action<long> consumeWork, Action cancellationCheck) =>
         new PdfUnderstandingTableCandidate(DetectionKind, YTop, YBottom, Columns, Rows, SourceLines, SourceKind,
             CoordinateSpace, _visualBounds, Confidence, Evidence, consumeWork, cancellationCheck, NativeSourceRuns, LeadingCaption) {
-            TaggedSegment = TaggedSegment
+            TaggedSegment = TaggedSegment,
+            DrawnCellSpans = DrawnCellSpans
         };
 
     internal PdfUnderstandingTableCandidate WithAdditionalEvidence(
@@ -336,7 +341,7 @@ public sealed class PdfUnderstandingTableCandidate {
             Evidence.Concat(new[] { evidence }),
             null,
             null,
-            NativeSourceRuns) { TaggedSegment = TaggedSegment };
+            NativeSourceRuns) { TaggedSegment = TaggedSegment, DrawnCellSpans = DrawnCellSpans };
     }
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

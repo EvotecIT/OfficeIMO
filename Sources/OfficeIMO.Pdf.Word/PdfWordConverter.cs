@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Pdf.Word {
             MergeSpannedCells(table, sourceTable, data, headerRowIncluded);
         }
 
-        /// <summary>Merges cells that tagged-PDF RowSpan or ColSpan joined in the source table.</summary>
+        /// <summary>Merges cells that structure tags or the drawn rules joined in the source table.</summary>
         private static void MergeSpannedCells(
             WordTable table,
             PdfCore.PdfLogicalTable sourceTable,

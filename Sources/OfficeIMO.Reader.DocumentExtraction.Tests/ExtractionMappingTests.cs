@@ -390,6 +390,37 @@ public sealed class ExtractionMappingTests {
     }
 
     [Fact]
+    public void MergedCellsLeaveTheCoveredPositionsWithoutACell() {
+        var table = new ReaderTable {
+            Columns = new[] { "Region", "Column 2" },
+            Rows = new[] { new[] { "North", "10" }, new[] { "", "20" }, new[] { "South", "30" } },
+            Location = new ReaderLocation { BlockIndex = 0 },
+            MergedCells = new[] {
+                new ReaderTableMergedCell { RowIndex = -1, ColumnSpan = 2 },
+                new ReaderTableMergedCell { RowIndex = 0, RowSpan = 2 },
+                // These overlap the cell above, cover text and lie outside the table.
+                new ReaderTableMergedCell { RowIndex = 1, RowSpan = 2 },
+                new ReaderTableMergedCell { RowIndex = 2, ColumnSpan = 2 },
+                new ReaderTableMergedCell { RowIndex = 7, ColumnIndex = -3, RowSpan = int.MaxValue, ColumnSpan = int.MaxValue }
+            }
+        };
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Word);
+        result.Tables = new[] { table };
+
+        var element = Assert.IsType<ExtractionDocumentTableElement>(Assert.Single(result.ToExtractionDocument("doc").EnumerateContent()));
+
+        Assert.Equal((1, 2), (element.Cells[0, 0]!.RowSpan, element.Cells[0, 0]!.ColumnSpan));
+        Assert.Equal("columnHeader", element.Cells[0, 0]!.Role);
+        Assert.Null(element.Cells[0, 1]);
+        Assert.Equal((2, 1), (element.Cells[1, 0]!.RowSpan, element.Cells[1, 0]!.ColumnSpan));
+        Assert.Equal("North", Text(element.Cells[1, 0]!.Content!));
+        Assert.Null(element.Cells[2, 0]);
+        Assert.Equal("20", Text(element.Cells[2, 1]!.Content!));
+        Assert.Equal((1, 1), (element.Cells[3, 0]!.RowSpan, element.Cells[3, 0]!.ColumnSpan));
+        Assert.Equal("30", Text(element.Cells[3, 1]!.Content!));
+    }
+
+    [Fact]
     public void IdenticalTablesInDifferentContainersAreBothKept() {
         static ReaderTable Copy(ReaderLocation location) => new ReaderTable {
             Columns = new[] { "Name" }, Rows = new IReadOnlyList<string>[] { new[] { "Bolt" } }, Location = location

@@ -81,6 +81,8 @@ internal static partial class OpenDocumentReaderAdapter {
         }
         return new ReaderTable {
             Title = table.Name, Kind = "odp-table", Columns = columns, Rows = rows,
+            MergedCells = ReaderTableMergedCells.Create(selectedRows.SelectMany(static (row, rowIndex) =>
+                row.Cells.Take(MaxTableColumns).Select((cell, column) => (rowIndex, column, cell.RowSpan, cell.ColumnSpan))), 0, columns, rows),
             TotalRowCount = sourceRows.Count,
             Truncated = rowsTruncated || columnsTruncated,
             Location = new ReaderLocation { Path = sourceName, Slide = slideIndex + 1, TableIndex = tableIndex, SourceBlockKind = "table" }

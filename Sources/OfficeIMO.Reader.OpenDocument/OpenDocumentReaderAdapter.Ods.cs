@@ -81,6 +81,10 @@ internal static partial class OpenDocumentReaderAdapter {
         bool rowLimitReached = false;
         bool cellLimitReached = false;
         var rows = new List<IReadOnlyList<string>>();
+        // Long blank stretches are left out, so the position of a row in the table is not its distance from the first one.
+        int headerRows = headers == null ? 0 : 1;
+        var sheetRows = new List<long>();
+        if (headers != null) sheetRows.Add(headerRow);
         for (long row = dataStart, nextRun = dataStart; row < dataEnd; row++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (row >= nextRun) {
@@ -97,7 +101,20 @@ internal static partial class OpenDocumentReaderAdapter {
             if (rowLimitReached || cellLimitReached) break;
             var cells = new string[columnCount];
             for (int column = 0; column < columnCount; column++) cells[column] = ReadCell(row, column);
+            sheetRows.Add(row);
             rows.Add(cells);
+        }
+        IReadOnlyList<ReaderTableMergedCell> mergedCells = Array.Empty<ReaderTableMergedCell>();
+        if (options.Projection != ReaderProjection.Text) {
+            var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
+            foreach ((int tableRow, long column, long rowSpan, long columnSpan) in sheet.ReadMergedCells(range, sheetRows)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (column - range.FirstColumn >= columnCount) continue;
+                long row = sheetRows[tableRow];
+                int end = sheetRows.BinarySearch(rowSpan > long.MaxValue - row ? long.MaxValue : row + rowSpan);
+                spans.Add((tableRow, (int)(column - range.FirstColumn), (end < 0 ? ~end : end) - tableRow, (int)Math.Min(columnSpan, columnCount)));
+            }
+            mergedCells = ReaderTableMergedCells.Create(spans, headerRows, columns, rows);
         }
         string a1Range = ToA1(range.FirstRow, range.FirstColumn) + ":" + ToA1(range.LastRow, range.LastColumn);
         var location = new ReaderLocation {
@@ -105,7 +122,7 @@ internal static partial class OpenDocumentReaderAdapter {
             Sheet = sheet.Name, A1Range = a1Range
         };
         var table = new ReaderTable {
-            Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows,
+            Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows, MergedCells = mergedCells,
             TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
             Truncated = rowLimitReached || cellLimitReached || sourceColumns > columnCount,
             Location = location

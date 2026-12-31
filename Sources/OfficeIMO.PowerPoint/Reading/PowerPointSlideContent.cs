@@ -252,6 +252,10 @@ namespace OfficeIMO.PowerPoint {
             Paragraphs = paragraphs;
         }
 
+        // Read for tables of a loaded presentation only.
+        internal int RowSpan { get; init; } = 1;
+        internal int ColumnSpan { get; init; } = 1;
+
         /// <summary>Cell paragraphs.</summary>
         public IReadOnlyList<PowerPointParagraphContent> Paragraphs { get; }
 

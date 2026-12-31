@@ -50,6 +50,8 @@ internal sealed partial class PublisherReadProjection {
             var table = new ReaderTable {
                 Title = "Publisher table " + native.Id.ToString(CultureInfo.InvariantCulture), Kind = "publisher-table",
                 Location = location, Columns = columns, Rows = rows,
+                MergedCells = ReaderTableMergedCells.Create(native.Cells.Select(static cell =>
+                    (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)), 0, columns, rows),
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                 TotalRowCount = native.RowCount, Truncated = rowCount < native.RowCount
             };
@@ -62,7 +64,7 @@ internal sealed partial class PublisherReadProjection {
                 pageTables.Add(table);
             }
             if (merged) TableDiagnostic("PUB_READER_TABLE_SPANS_FLATTENED",
-                "Reader rows retain each merged cell's text at its first row and column. Covered positions are empty; the native spans remain in PublisherPage.Tables.",
+                "Rows, text and Markdown show each merged cell's text at its first row and column and leave the others it covers empty. ReaderTable.MergedCells lists the merged cells.",
                 OfficeConversionLossKind.Approximation, location);
             if (table.Truncated) TableDiagnostic("PUB_READER_TABLE_ROWS_TRUNCATED",
                 "Reader table rows were truncated by MaxTableRows. Complete source text remains in the table story block and chunks.",

@@ -13,8 +13,7 @@ public static class OfficeDocumentStructuredExtractionJson {
             throw new InvalidOperationException(
                 $"Structured extraction schema '{result.SchemaId}' version {result.SchemaVersion} is not supported.");
         }
-        var context = new ReaderJsonSerializerContext(CreateOptions(indented));
-        return JsonSerializer.Serialize(result, context.OfficeDocumentStructuredExtractionResult);
+        return JsonSerializer.Serialize(result, ReaderJsonSerializerContext.GetTypeInfo<OfficeDocumentStructuredExtractionResult>(CreateOptions(indented)));
     }
 
     private static JsonSerializerOptions CreateOptions(bool indented) {

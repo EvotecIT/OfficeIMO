@@ -69,6 +69,40 @@ public sealed partial class OdsSheet {
         }
     }
 
+    /// <summary>Lists the merged cells that begin in some rows of a range, with the zero-based column of each.</summary>
+    /// <param name="range">Range whose columns are read.</param>
+    /// <param name="rows">Zero-based sheet rows in ascending order. The result names a row by its index in this list.</param>
+    internal IEnumerable<(int RowIndex, long Column, long RowSpan, long ColumnSpan)> ReadMergedCells(OdsUsedRange range, IReadOnlyList<long> rows) {
+        long rowStart = 0;
+        int firstIndex = 0;
+        foreach (XElement row in RowElements()) {
+            if (firstIndex == rows.Count) yield break;
+            long rowEnd = checked(rowStart + OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated"));
+            int endIndex = firstIndex;
+            while (endIndex < rows.Count && rows[endIndex] < rowEnd) endIndex++;
+            long columnStart = 0;
+            foreach (XElement cell in endIndex > firstIndex ? CellElements(row) : Enumerable.Empty<XElement>()) {
+                if (columnStart > range.LastColumn) break;
+                long columnEnd = checked(columnStart + OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated"));
+                // A repeated cell cannot be merged with the ones next to it, so only its first position counts.
+                if (columnStart >= range.FirstColumn && cell.HasAttributes) {
+                    long rowSpan = ReadSpan(cell, "number-rows-spanned"), columnSpan = ReadSpan(cell, "number-columns-spanned");
+                    // Every repetition of the row has the merged cells of its own.
+                    for (int index = firstIndex; index < endIndex && (rowSpan > 1 || columnSpan > 1); index++) {
+                        yield return (index, columnStart, rowSpan, columnSpan);
+                    }
+                }
+                columnStart = columnEnd;
+            }
+            firstIndex = endIndex;
+            rowStart = rowEnd;
+        }
+
+        static long ReadSpan(XElement cell, string name) =>
+            long.TryParse((string?)cell.Attribute(OdfNamespaces.Table + name), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long span) && span > 0 ? span : 1;
+    }
+
     /// <summary>
     /// Counts the rows from <paramref name="rowIndex"/> that are blank, or the repeats of its row when it has a value.
     /// Rows after the last stored one are blank without end.

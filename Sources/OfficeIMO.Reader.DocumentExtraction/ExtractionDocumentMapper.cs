@@ -406,16 +406,33 @@ internal sealed partial class ExtractionDocumentMapper {
         AddLocationProperties(payload, effective);
         AddSources(element.Sources, effective, TableRegion(table));
 
+        // The positions a merged cell covers belong to it and get no cell of their own.
+        var taken = new HashSet<(int Row, int Column)>();
+        foreach (ReaderTableMergedCell merged in ReaderTableMergedCells.Validate(table)) {
+            if (merged.RowIndex < 0 && !hasHeader) continue;
+            IReadOnlyList<string>? cells = merged.RowIndex < 0 ? table.Columns : table.Rows[merged.RowIndex];
+            string? text = cells != null && merged.ColumnIndex < cells.Count ? cells[merged.ColumnIndex] : null;
+            if (merged.RowIndex < 0 && IsFallbackColumnName(text, merged.ColumnIndex)) text = null;
+            element.Cells[headerRows + merged.RowIndex, merged.ColumnIndex] =
+                CreateCell(text, merged.RowIndex < 0 ? ColumnHeaderRole : null, merged.RowSpan, merged.ColumnSpan);
+            for (int row = 0; row < merged.RowSpan; row++) {
+                for (int column = 0; column < merged.ColumnSpan; column++) taken.Add((headerRows + merged.RowIndex + row, merged.ColumnIndex + column));
+            }
+        }
         for (int column = 0; hasHeader && column < table.Columns.Count; column++) {
             string name = table.Columns[column];
-            element.Cells[0, column] = CreateCell(IsFallbackColumnName(name, column) ? null : name, ColumnHeaderRole);
+            if (!taken.Contains((0, column))) {
+                element.Cells[0, column] = CreateCell(IsFallbackColumnName(name, column) ? null : name, ColumnHeaderRole);
+            }
         }
         for (int row = 0; row < table.Rows.Count; row++) {
             _cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<string>? cells = table.Rows[row];
             if (cells == null) continue;
             for (int column = 0; column < cells.Count; column++) {
-                element.Cells[headerRows + row, column] = CreateCell(cells[column], null);
+                if (!taken.Contains((headerRows + row, column))) {
+                    element.Cells[headerRows + row, column] = CreateCell(cells[column], null);
+                }
             }
         }
 
@@ -468,9 +485,9 @@ internal sealed partial class ExtractionDocumentMapper {
     private static bool IsFallbackColumnName(string? name, int index) =>
         string.Equals(name, "Column " + (index + 1).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
-    private static ExtractionDocumentTableCell CreateCell(string? text, string? role) {
-        if (string.IsNullOrEmpty(text)) return new ExtractionDocumentTableCell(1, 1, role);
-        return new ExtractionDocumentTableCell(new ExtractionDocumentTextElement(new TextContent(text), null), 1, 1, role);
+    private static ExtractionDocumentTableCell CreateCell(string? text, string? role, int rowSpan = 1, int columnSpan = 1) {
+        if (string.IsNullOrEmpty(text)) return new ExtractionDocumentTableCell(rowSpan, columnSpan, role);
+        return new ExtractionDocumentTableCell(new ExtractionDocumentTextElement(new TextContent(text), null), rowSpan, columnSpan, role);
     }
 
     private void AddImage(OfficeDocumentAsset asset, ExtractionDocumentSection section, ReaderLocation? position = null, string? blockText = null) {
