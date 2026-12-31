@@ -1,6 +1,6 @@
 {
   "kind": "changed",
-  "pr": 5292,
+  "pr": 5295,
   "packages": ["OfficeIMO.PowerPoint", "OfficeIMO.Excel", "OfficeIMO.Word", "OfficeIMO.PowerPoint.Pdf", "OfficeIMO.Excel.Pdf", "OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html"],
   "description": "SmartArt from Office is laid out by the layout definition in the file when a label or its size was changed or the file has no stored drawing, so PDF, image and HTML output keeps the look of the layout, with text in the size that fits. This covers processes, lists, cycles, matrices and relationships; hierarchies, organization charts and pyramids work as before. Word diagrams created with version 4.1 or before no longer show their items over each other in Word after a label is changed."
 }
