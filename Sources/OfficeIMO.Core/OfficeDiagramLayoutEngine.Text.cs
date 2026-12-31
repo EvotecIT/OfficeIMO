@@ -6,7 +6,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private const double MinimumFontSize = 5D;
     // Office sets the text of the items below an item smaller, and all lines at nine tenths of the usual distance.
     private const double LowerLevelSize = 0.78D;
-    private const double LineHeight = 1.09D;
+    private const double LineHeight = 1.0986D;
+    // A word that only just fits by our widths would be broken in Office.
+    private const double WidthMargin = 1.002D;
     // What a margin without a constraint is, as a share of the size of the text.
     private const double MissingMargin = 0.56D;
     private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -280,7 +282,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             _font = OfficeTrueTypeFont.LoadFontFamilyOrNull(_fontFamily);
         }
         // Without the font the widths are an estimate.
-        if (_font != null) return string.IsNullOrEmpty(text) ? 0D : _font.Measure(text!, size);
+        if (_font != null) return string.IsNullOrEmpty(text) ? 0D : _font.Measure(text!, size) * WidthMargin;
         return _measurer.MeasureWidth(text, _measurer.DefaultStyle) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi * size / MaximumFontSize;
     }
 
