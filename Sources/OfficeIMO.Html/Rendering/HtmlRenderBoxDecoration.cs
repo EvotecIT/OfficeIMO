@@ -6,11 +6,12 @@ namespace OfficeIMO.Html;
 /// </summary>
 internal sealed class HtmlRenderBoxDecoration {
     internal HtmlRenderBoxDecoration(Func<double, double, double, double, IReadOnlyList<HtmlRenderVisual>> paint,
-        bool clone, double insetTop, double insetBottom) {
+        bool clone, double insetTop, double insetBottom, HashSet<string>? reported = null) {
         Paint = paint;
         Clone = clone;
         InsetTop = insetTop;
         InsetBottom = insetBottom;
+        Reported = reported ?? new HashSet<string>(StringComparer.Ordinal);
     }
 
     /// <summary>Paints the decoration for a border box at a position and size. Null once the pages are complete.</summary>
@@ -25,8 +26,11 @@ internal sealed class HtmlRenderBoxDecoration {
     /// <summary>Border and padding that each part of a cloned box repeats below its content.</summary>
     internal double InsetBottom { get; }
 
+    /// <summary>What painting the box and its parts has reported, so that further parts do not repeat it.</summary>
+    internal HashSet<string> Reported { get; }
+
     /// <summary>The decoration of one part, which another page can divide again.</summary>
-    internal HtmlRenderBoxDecoration ForPart() => new(Paint!, Clone, InsetTop, InsetBottom);
+    internal HtmlRenderBoxDecoration ForPart() => new(Paint!, Clone, InsetTop, InsetBottom, Reported);
 
     // The delegate refers to the layout engine, which finished pages must not keep alive.
     internal void Release() => Paint = null;

@@ -14,7 +14,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in SliceCandidates(sourceVisuals, owner, start, end)) {
             int firstFragment = fragment.Count;
             try {
-                double visualTop = visual.LayoutY;
+                double visualTop = SliceTop(visual);
                 if (visual.BoxDecoration is { } decoration) {
                     if (_boxDivision is not { } division) {
                         // Other slices keep the paint of the whole box.
@@ -280,8 +280,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (children.Count > 0 && _boxDivision is { } division && pathClip.ClonedPath is { } cloned) {
                         (double partTop, double partBottom) = division.PartOf(cloned.X, cloned.Y, cloned.X + cloned.Width, cloned.Y + cloned.Height);
                         if (cloned.Resolve(Math.Max(0.01D, partBottom - partTop)) is { } partPath) {
-                            fragment.Add(new HtmlRenderPathClipGroup(cloned.X + partPath.X, partTop + partPath.Y, partPath.ClipPath, children,
-                                fragment.Count, pathClip.Source) {
+                            fragment.Add(new HtmlRenderPathClipGroup(cloned.X + partPath.X, partTop + partPath.Y + pathClip.Y - pathClip.LayoutY, partPath.ClipPath, children,
+                                fragment.Count, pathClip.Source, partTop + partPath.Y) {
                                 ClonedPath = division.RetainsParts ? cloned with { Y = partTop, Height = partBottom - partTop } : null
                             });
                             continue;

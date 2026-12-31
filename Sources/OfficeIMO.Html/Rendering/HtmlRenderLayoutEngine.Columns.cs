@@ -293,6 +293,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             double start = 0D;
+            bool withoutEdges = false;
             while (start < child.Height - 0.0001D) {
                 CheckCancellation();
                 ChargeLayoutOperation("column body fragmentation");
@@ -316,7 +317,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 // Cloned boxes repeat their edges in each column that has room for more than these.
-                DividedBoxes? boxes = cloned[childIndex];
+                DividedBoxes? boxes = withoutEdges ? null : cloned[childIndex];
                 double edgesAbove = start > 0.0001D ? boxes?.Above(start) ?? 0D : 0D;
                 if (edgesAbove + (boxes?.Below(start) ?? 0D) >= available - 0.0001D) {
                     boxes = null;
@@ -325,12 +326,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 y += edgesAbove;
                 available -= edgesAbove;
                 double childStart = childSourceStart;
-                Func<double, double>? edgesBelow = boxes == null ? null : offset => boxes.Below(offset - childStart);
+                Func<double, double>? edgesBelow = boxes == null ? null : offset => boxes.BelowContent(offset - childStart);
                 double sourceStart = childSourceStart + start;
                 double maximumEnd = childSourceStart + child.Height;
                 double nextForced = NextForcedColumnBoundary();
                 bool forcedEnd = nextForced <= maximumEnd + 0.0001D
-                    && nextForced + (edgesBelow?.Invoke(nextForced) ?? 0D) <= sourceStart + available + 0.0001D;
+                    && nextForced + (boxes?.Below(nextForced - childStart) ?? 0D) <= sourceStart + available + 0.0001D;
                 bool freshColumn = y - edgesAbove <= (floats?.Top(column) ?? 0D) + 0.0001D
                     && columnHeight >= freshHeight - 0.0001D;
                 if (balanceVisibleOverflow && !forcedEnd && !freshColumn && start <= 0.0001D
@@ -374,6 +375,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         y = floats?.Top(column) ?? 0D;
                         continue;
                     }
+                    if (end <= start + 0.0001D && boxes is { Clones: true }) {
+                        // Not even one line fits between the edges.
+                        y -= edgesAbove;
+                        withoutEdges = true;
+                        continue;
+                    }
                     if (end <= start + 0.0001D) end = FindNextColumnBreak(child, start);
                     if (childSourceStart + end >= nextForced - 0.0001D) {
                         end = nextForced - childSourceStart;
@@ -408,6 +415,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double height = Math.Max(0.01D, end - start);
                 fragments.Add(new MultiColumnFragment(child, start, end, column, y,
                     backgroundWindowEnd: start + available, repeatsEdges: boxes != null));
+                withoutEdges = false;
                 double edges = boxes?.Below(end) ?? 0D;
                 balanceExtent = Math.Max(balanceExtent, y + (start <= 0.0001D
                     && end >= child.Height - 0.0001D ? childContentExtent : height + edges));

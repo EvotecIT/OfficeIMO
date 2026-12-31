@@ -32,7 +32,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double pageAvailable = rawAvailable;
         double edgesAbove = boxes != null && startsPage && start > 0.0001D ? boxes.Above(start) : 0D;
         rawAvailable -= edgesAbove;
-        Func<double, double>? edgesBelow = boxes == null ? null : boxes.Below;
+        Func<double, double>? edgesBelow = boxes == null ? null : boxes.BelowContent;
         HtmlRenderContinuationGroup? continuationGroup = block.ContinuationGroups.FirstOrDefault(group => group.AppliesAt(start));
         bool repeatContinuation = start > 0.0001D && continuationGroup != null && continuationGroup.Visuals.Count > 0 && continuationGroup.Height > 0D;
         double continuationHeight = repeatContinuation ? continuationGroup!.Height : 0D;
@@ -48,7 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double trailingHeight = repeatTrailing ? trailingGroup!.Height : 0D;
         // The height of the last footer already includes the end of the boxes that close after it.
         Func<double, double>? edgesBelowRows = edgesBelow == null || !repeatTrailing || trailingGroup!.Tail <= 0.0001D ? edgesBelow
-            : offset => boxes!.Below(offset >= trailingGroup.ContentEndsAt - 0.0001D ? Math.Max(offset, trailingGroup.SourceEndsAt) : offset);
+            : offset => boxes!.BelowContent(offset >= trailingGroup.ContentEndsAt - 0.0001D ? Math.Max(offset, trailingGroup.SourceEndsAt) : offset);
         double available = rawAvailable - continuationHeight - trailingHeight;
         bool suppressedHeader = false;
         bool suppressedFooter = false;
@@ -65,7 +65,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return new PagedBlockFragment(null, null, start, rawAvailable, false, false, false, forcedBreak) { EdgesAbove = edgesAbove };
         bool forcedBreakFits = hasForcedBreak
             && forcedBreak!.Offset <= fragmentLimit + 0.0001D
-            && forcedBreak.Offset + (edgesBelow?.Invoke(forcedBreak.Offset) ?? 0D) <= start + available + 0.0001D;
+            && forcedBreak.Offset + (boxes?.Below(forcedBreak.Offset) ?? 0D) <= start + available + 0.0001D;
+        // Content before an authored break that has no room for cloned edges does not make the page continue past the break.
+        if (boxes != null && hasForcedBreak && !forcedBreakFits) fragmentLimit = Math.Min(fragmentLimit, forcedBreak!.Offset);
         double fragmentEnd = forcedBreakFits
             ? forcedBreak!.Offset
             : available > 0.0001D
@@ -137,8 +139,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
 
+        forcedBreakFits |= boxes != null && hasForcedBreak && Math.Abs(forcedBreak!.Offset - fragmentEnd) <= 0.0001D;
+
         // Boxes around a table continue past its last footer, so the original footer stays between their edges.
-        if (boxes != null && repeatTrailing && fragmentEnd >= trailingGroup!.ContentEndsAt - 0.0001D) {
+        if (boxes != null && repeatTrailing && fragmentEnd >= trailingGroup!.ContentEndsAt - 0.0001D
+            && !(forcedBreakFits && forcedBreak!.Offset < trailingGroup.SourceEndsAt - 0.0001D)) {
             double following = block.TrailingGroups.Where(group => group.StartsAt > trailingGroup.SourceEndsAt - 0.0001D)
                 .Select(group => group.StartsAt).DefaultIfEmpty(block.Height).Min();
             if (hasForcedBreak && forcedBreak!.Offset > trailingGroup.SourceEndsAt - 0.0001D) following = Math.Min(following, forcedBreak.Offset);

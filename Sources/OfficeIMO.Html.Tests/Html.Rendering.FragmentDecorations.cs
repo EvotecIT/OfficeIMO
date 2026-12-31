@@ -111,4 +111,65 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(!clipsEachPart, pages[1].GetPixel(100, 15) == OfficeColor.Lime);
         Assert.Equal(OfficeColor.Lime, pages[1].GetPixel(100, 50));
     }
+
+    [Fact]
+    public void HtmlPages_ClonedClipPathShowsPartsOutsideTheShapeOfTheWholeBox() {
+        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("#box{clip-path:inset(40% 0);border:0;padding:0;box-decoration-break:clone}",
+            "<div id='box'>" + DividedBoxLines + DividedBoxLines + DividedBoxLines + "<p></p></div>");
+
+        Assert.Equal(5, pages.Count);
+        foreach (OfficeRasterImage page in pages) {
+            Assert.NotEqual(OfficeColor.Lime, page.GetPixel(100, 30));
+            Assert.Equal(OfficeColor.Lime, page.GetPixel(100, 50));
+            Assert.NotEqual(OfficeColor.Lime, page.GetPixel(100, 70));
+        }
+    }
+
+    [Fact]
+    public void HtmlPages_ClonedEdgesWithoutRoomDoNotCoverContent() {
+        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("#box{box-decoration-break:clone}#box div{height:90px;background:blue;break-inside:avoid}",
+            "<div id='box'><div></div><div></div></div>");
+
+        // A block of 90 fits beside one edge of 10, not beside two.
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(OfficeColor.Red, pages[0].GetPixel(100, 2));
+        Assert.Equal(OfficeColor.Blue, pages[0].GetPixel(100, 97));
+        Assert.Equal(OfficeColor.Blue, pages[1].GetPixel(100, 2));
+        Assert.Equal(OfficeColor.Red, pages[1].GetPixel(100, 97));
+    }
+
+    [Fact]
+    public void HtmlColumns_ClonedEdgesWithoutRoomForContentAreLeftOut() {
+        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("section{height:60px;columns:2;column-gap:0;column-fill:auto}"
+            + "#box{border-width:16px 5px;box-decoration-break:clone}#box div{height:25px;background:blue;break-inside:avoid}",
+            "<section><div id='box'><div></div><div></div></div></section>");
+
+        // The edges of 21 above and below leave 18 of the column, less than one block.
+        OfficeRasterImage page = Assert.Single(pages);
+        Assert.Equal(OfficeColor.Red, page.GetPixel(50, 8));
+        Assert.Equal(OfficeColor.Blue, page.GetPixel(50, 35));
+        Assert.Equal(OfficeColor.Blue, page.GetPixel(150, 10));
+        Assert.Equal(OfficeColor.Red, page.GetPixel(150, 40));
+    }
+
+    [Fact]
+    public void HtmlPages_ClonedItemsInOneGridCellShareTheRoomForTheirEdges() {
+        const string item = "<div class='item'>" + DividedBoxLines + "</div>";
+        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("main{display:grid}.item{grid-area:1/1;border:10px solid red;box-decoration-break:clone}",
+            "<main>" + item + item + "</main>");
+
+        Assert.Equal(2, pages.Count);
+    }
+
+    [Fact]
+    public void HtmlPages_ClonedPartReportsWhatOnlyItsOwnPaintCannotShow() {
+        // The whole box uses every tile of the limit, so the repeated paint of its parts exceeds it.
+        Assert.Empty(TileLimits("slice"));
+        Assert.Single(TileLimits("clone"));
+
+        static IEnumerable<OfficeDiagnostic> TileLimits(string decoration) => HtmlRenderTestDriver.Render("<style>@page{size:100px 100px;margin:0}"
+            + "body{margin:0}div{height:200px;box-decoration-break:" + decoration + ";background:linear-gradient(red,blue) 0 0/10px 10px}</style><div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0D), MaxBackgroundImageTiles = 200 })
+            .Diagnostics.Where(diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageTileLimitExceeded);
+    }
 }

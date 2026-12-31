@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (HtmlRenderBreakRange range in block.SafeBreakRanges) {
                 Add(range.Start);
                 Add(Math.Min(limit, range.End));
-                if (edgesBelow != null) Add(limit - edgesBelow(Math.Min(limit, range.End)));
+                if (edgesBelow != null && range.End > start && range.Start < limit) Add(limit - edgesBelow(Math.Min(limit, range.End)));
             }
             // Keeps and paragraph constraints can reject the available limit.
             // Their endpoints are the only additional positions where that

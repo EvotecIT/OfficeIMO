@@ -25,17 +25,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && (style.BorderRadius != "0" || style.BoxShadowLayerCount > 0 || style.HasDeclaredBackgroundImage
                     || style.Opacity < 1D || style.ClipPath != "none"));
         if (divides) visuals.Add(new HtmlRenderLayoutBox(x, y, width, height, start, HtmlRenderStyleResolver.DescribeSource(element)));
+        int reported = _diagnostics.Count;
         AddBoxPaint(visuals, style, x, y, width, height, element);
         if (!divides) return;
         if (!clone && !visuals.Skip(start + 1).Any(visual => visual is not HtmlRenderLayoutBox)) {
             visuals.RemoveAt(start);
             return;
         }
-        KeepDecoration(visuals, start, HtmlRenderPaintPhase.BlockBackground, new HtmlRenderBoxDecoration((partX, partY, partWidth, partHeight) => {
+        var decoration = new HtmlRenderBoxDecoration((partX, partY, partWidth, partHeight) => {
             var part = new List<HtmlRenderVisual>();
             AddBoxPaint(part, style, partX, partY, partWidth, partHeight, element);
             return part;
-        }, clone, clone ? style.BorderTopWidth + style.PaddingTop : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D));
+        }, clone, clone ? style.BorderTopWidth + style.PaddingTop : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D);
+        _diagnostics.RemoveRepeats(reported, decoration.Reported);
+        KeepDecoration(visuals, start, HtmlRenderPaintPhase.BlockBackground, decoration);
     }
 
     /// <summary>Paints the outline of a box, which surrounds each of its parts.</summary>
@@ -66,7 +69,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private IReadOnlyList<HtmlRenderVisual> PaintBoxPart(HtmlRenderBoxDecoration decoration, double x, double y, double width, double height) {
-        // The whole box has already reported what its decoration cannot show.
         int reported = _diagnostics.Count;
         bool outer = _paintsBoxPart;
         _paintsBoxPart = true;
@@ -74,7 +76,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return decoration.Paint!(x, y, width, height);
         } finally {
             _paintsBoxPart = outer;
-            _diagnostics.KeepFirst(reported);
+            _diagnostics.RemoveRepeats(reported, decoration.Reported);
         }
     }
 
@@ -153,11 +155,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (bottom <= top + 0.0001D) return;
         division.Cover(top, bottom);
         bool startsHere = sourceTop >= -0.0001D, endsHere = box.LayoutY + box.LayoutHeight <= division.End + 0.0001D;
-        double y = top, height = bottom - top;
-        if (!decoration.Clone) {
-            if (!startsHere) y = top + sourceTop;
-            height = (endsHere ? bottom : bottom + sourceBottom - (division.End - division.Start)) - y;
-        }
+        // Without room for its edges, a part of a cloned box continues at the break like that of a sliced one.
+        bool hasEdges = decoration.InsetTop + decoration.InsetBottom > 0D;
+        bool cutsTop = !startsHere && (!decoration.Clone || hasEdges && !division.EdgesAbove);
+        bool cutsBottom = !endsHere && (!decoration.Clone || hasEdges && !division.EdgesBelow);
+        double y = cutsTop ? top + sourceTop : top;
+        double height = (cutsBottom ? bottom + sourceBottom - (division.End - division.Start) : bottom) - y;
         HtmlRenderBoxDecoration part = division.RetainsParts ? decoration.ForPart() : decoration;
         double painted = box.Y - box.LayoutY;
         int first = fragment.Count;
@@ -169,9 +172,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // The box that measures print overflow is divided on its own.
             if (visual is HtmlRenderLayoutBox) continue;
             HtmlRenderVisual placed = visual;
-            if (!decoration.Clone) {
-                double visibleTop = startsHere ? visual.Y : Math.Max(top, visual.Y);
-                double visibleBottom = endsHere ? visual.Y + visual.Height : Math.Min(bottom, visual.Y + visual.Height);
+            if (cutsTop || cutsBottom) {
+                double visibleTop = cutsTop ? Math.Max(top, visual.Y) : visual.Y;
+                double visibleBottom = cutsBottom ? Math.Min(bottom, visual.Y + visual.Height) : visual.Y + visual.Height;
                 if (visibleBottom <= visibleTop + 0.0001D) continue;
                 if (visibleTop > visual.Y + 0.0001D || visibleBottom < visual.Y + visual.Height - 0.0001D)
                     placed = CreateVerticallyClippedVisualFragment(visual, 0D, visibleTop, visibleBottom, fragment.Count);
@@ -186,21 +189,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private readonly record struct DividedBox(double Left, double Top, double Right, double Bottom, double InsetTop, double InsetBottom) {
         internal bool Contains(double left, double top, double right, double bottom) =>
-            Top <= top + 0.0001D && Bottom >= bottom - 0.0001D && Left <= left + 0.0001D && Right >= right - 0.0001D;
+            // Boxes in the same place, such as items of one grid cell, paint their edges in the same room.
+            !IsAt(left, top, right, bottom)
+            && Top <= top + 0.0001D && Bottom >= bottom - 0.0001D && Left <= left + 0.0001D && Right >= right - 0.0001D;
+
+        private bool IsAt(double left, double top, double right, double bottom) =>
+            Math.Abs(Left - left) <= 0.0001D && Math.Abs(Top - top) <= 0.0001D
+            && Math.Abs(Right - right) <= 0.0001D && Math.Abs(Bottom - bottom) <= 0.0001D;
     }
 
     /// <summary>The cloned boxes of a flow, for the room that their repeated edges take at a break.</summary>
     private sealed class DividedBoxes {
         private readonly DividedBox[] _boxes;
         private readonly double[] _maximumBottoms;
+        private readonly int _leaves;
 
         internal DividedBoxes(IEnumerable<DividedBox> cloned, bool any) {
             Any = any;
             // Outer boxes come before the boxes inside them.
             _boxes = cloned.OrderBy(box => box.Top).ThenByDescending(box => box.Bottom).ToArray();
-            _maximumBottoms = new double[_boxes.Length];
-            for (int index = 0; index < _boxes.Length; index++)
-                _maximumBottoms[index] = Math.Max(index == 0 ? double.NegativeInfinity : _maximumBottoms[index - 1], _boxes[index].Bottom);
+            // A binary tree over the boxes. Each node has the lowest bottom beneath it, so a lookup skips the boxes that have ended.
+            _leaves = 1;
+            while (_leaves < _boxes.Length) _leaves *= 2;
+            _maximumBottoms = new double[_boxes.Length == 0 ? 0 : 2 * _leaves];
+            for (int node = _maximumBottoms.Length - 1; node > 0; node--)
+                _maximumBottoms[node] = node < _leaves ? Math.Max(_maximumBottoms[2 * node], _maximumBottoms[2 * node + 1])
+                    : node - _leaves < _boxes.Length ? _boxes[node - _leaves].Bottom : double.NegativeInfinity;
         }
 
         internal bool Any { get; }
@@ -216,30 +230,43 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 else high = middle;
             }
             List<DividedBox>? open = null;
-            for (int index = low - 1; index >= 0 && _maximumBottoms[index] > offset + 0.0001D; index--)
-                if (_boxes[index].Bottom > offset + 0.0001D) (open ??= new List<DividedBox>()).Add(_boxes[index]);
-            open?.Reverse();
+            Visit(1, 0, _leaves);
             return open ?? (IReadOnlyList<DividedBox>)Array.Empty<DividedBox>();
+
+            void Visit(int node, int first, int count) {
+                if (first >= low || _maximumBottoms[node] <= offset + 0.0001D) return;
+                if (count == 1) {
+                    (open ??= new List<DividedBox>()).Add(_boxes[first]);
+                    return;
+                }
+                Visit(2 * node, first, count / 2);
+                Visit(2 * node + 1, first + count / 2, count / 2);
+            }
         }
 
         internal double Above(double offset) => Depth(At(offset), above: true);
         internal double Below(double offset) => Depth(At(offset), above: false);
 
+        /// <summary>The room for the edges below a break, without end where a box would show its top edge and no content.</summary>
+        internal double BelowContent(double offset) {
+            IReadOnlyList<DividedBox> open = At(offset);
+            foreach (DividedBox box in open) if (offset <= box.Top + box.InsetTop + 0.0001D) return double.PositiveInfinity;
+            return Depth(open, above: false);
+        }
+
         /// <summary>The room for the edges of nested boxes. Boxes beside each other share theirs.</summary>
         internal static double Depth(IReadOnlyList<DividedBox> open, bool above) {
             double depth = 0D;
-            for (int index = 0; index < open.Count; index++) {
-                DividedBox box = open[index];
-                depth = Math.Max(depth, Around(open, index, box.Left, box.Top, box.Right, box.Bottom, above) + (above ? box.InsetTop : box.InsetBottom));
-            }
+            foreach (DividedBox box in open)
+                depth = Math.Max(depth, Around(open, box.Left, box.Top, box.Right, box.Bottom, above) + (above ? box.InsetTop : box.InsetBottom));
             return depth;
         }
 
-        /// <summary>The edges of the first boxes that surround a rectangle.</summary>
-        internal static double Around(IReadOnlyList<DividedBox> open, int count, double left, double top, double right, double bottom, bool above) {
+        /// <summary>The edges of the boxes that surround a rectangle.</summary>
+        internal static double Around(IReadOnlyList<DividedBox> open, double left, double top, double right, double bottom, bool above) {
             double depth = 0D;
-            for (int index = 0; index < Math.Min(count, open.Count); index++)
-                if (open[index].Contains(left, top, right, bottom)) depth += above ? open[index].InsetTop : open[index].InsetBottom;
+            foreach (DividedBox box in open)
+                if (box.Contains(left, top, right, bottom)) depth += above ? box.InsetTop : box.InsetBottom;
             return depth;
         }
     }
@@ -260,6 +287,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal BoxDivision(DividedBoxes? boxes, double start, double end, double areaEnd, bool edgesAbove, bool edgesBelow) {
             _start = Start = start;
             End = end;
+            EdgesAbove = edgesAbove;
+            EdgesBelow = edgesBelow;
             _areaBottom = Math.Max(end, areaEnd) - start;
             _above = edgesAbove && boxes != null ? boxes.At(start) : Array.Empty<DividedBox>();
             _below = edgesBelow && boxes != null ? boxes.At(end) : Array.Empty<DividedBox>();
@@ -267,6 +296,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         internal double Start { get; }
         internal double End { get; }
+        internal bool EdgesAbove { get; }
+        internal bool EdgesBelow { get; }
         /// <summary>Column parts stay divisible, because a page can still end within them.</summary>
         internal bool RetainsParts { get; init; }
         internal HashSet<HtmlRenderBoxDecoration> Divided { get; } = new();
@@ -306,26 +337,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal (double Top, double Bottom) PartOf(double left, double top, double right, double bottom) {
             double partTop = top - _start, partBottom = bottom - _start;
             if (top < _start - 0.0001D) {
-                partTop = -TotalAbove + Surrounding(_above, above: true)
+                partTop = -TotalAbove + DividedBoxes.Around(_above, left, top, right, bottom, above: true)
                     + (IsInHeadedTable(top, bottom) ? PageHeader!.Height : 0D);
             }
             if (bottom > End + 0.0001D) {
-                double around = Surrounding(_below, above: false);
+                double around = DividedBoxes.Around(_below, left, top, right, bottom, above: false);
                 // Rows end above their footer; other boxes continue to the end of the page.
                 partBottom = IsInFootedTable(top, bottom)
                     ? End - _start + EdgesWithinTable(above: false)
-                        - (around - DividedBoxes.Around(_below.Where(box => !IsInFootedTable(box.Top, box.Bottom)).ToArray(), int.MaxValue, left, top, right, bottom, above: false))
+                        - (around - DividedBoxes.Around(_below.Where(box => !IsInFootedTable(box.Top, box.Bottom)).ToArray(), left, top, right, bottom, above: false))
                     : _areaBottom - around;
             }
             return (partTop, partBottom);
-
-            double Surrounding(IReadOnlyList<DividedBox> open, bool above) {
-                int count = 0;
-                // A box does not surround itself, nor the boxes that come before it with the same edges.
-                while (count < open.Count && !(open[count].Left == left && Math.Abs(open[count].Top - top) <= 0.0001D
-                    && Math.Abs(open[count].Bottom - bottom) <= 0.0001D && open[count].Right == right)) count++;
-                return DividedBoxes.Around(open, count, left, top, right, bottom, above);
-            }
         }
 
         /// <summary>Adds the repeated groups of a sliced table directly above and below its rows.</summary>

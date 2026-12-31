@@ -115,10 +115,14 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
         _diagnostics.Clear();
     }
 
-    /// <summary>Removes the diagnostics that were added after the first ones.</summary>
-    internal void KeepFirst(int count) {
-        EnsureMutable();
-        if (_diagnostics.Count > count) _diagnostics.RemoveRange(count, _diagnostics.Count - count);
+    /// <summary>Notes the diagnostics from an index onwards and removes those that were noted before.</summary>
+    internal void RemoveRepeats(int first, ISet<string> noted) {
+        for (int index = first; index < _diagnostics.Count; index++) {
+            HtmlDiagnostic diagnostic = _diagnostics[index];
+            if (noted.Add(diagnostic.Code + "\n" + diagnostic.Message)) continue;
+            EnsureMutable();
+            _diagnostics.RemoveAt(index--);
+        }
     }
 
     /// <summary>

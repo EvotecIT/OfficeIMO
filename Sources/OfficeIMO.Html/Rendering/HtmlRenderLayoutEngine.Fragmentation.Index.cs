@@ -14,11 +14,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // their visible children continue across printed pages.
         if (visual is HtmlRenderSemanticGroup or HtmlRenderLayoutRegion or HtmlRenderClipGroup { ClipVertical: false }) {
             visualBottom = Math.Max(visualBottom, ChildScrollBottom(visual)!.Value);
+        } else if (visual is HtmlRenderPathClipGroup { ClonedPath: { } cloned }) {
+            // Each part has a path of its own, so the whole box can show.
+            visualBottom = Math.Max(visualBottom, cloned.Y + cloned.Height);
         } else if (visual is HtmlRenderEffectGroup effectOverflow) {
             visualBottom = Math.Max(visualBottom, Math.Max(0D, ScrollBottom(effectOverflow)));
         }
         return visualBottom;
     }
+
+    /// <summary>The top of a visual for page slicing.</summary>
+    private static double SliceTop(HtmlRenderVisual visual) =>
+        visual is HtmlRenderPathClipGroup { ClonedPath: { } cloned } ? Math.Min(visual.LayoutY, cloned.Y) : visual.LayoutY;
 
     /// <summary>
     /// The children a page slice must examine, in source order. A container with many children, such as a table
@@ -55,7 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var boundaries = new List<(double Y, int Index)>();
             for (int index = 0; index < count; index++) {
                 HtmlRenderVisual visual = source[index];
-                tops[index] = visual.LayoutY;
+                tops[index] = SliceTop(visual);
                 _bottoms[index] = SliceBottom(visual);
                 heights[index] = Math.Max(0D, _bottoms[index] - tops[index]);
                 // A resumed fragment keeps a collapsed rule that starts at its top, even without overlap.
