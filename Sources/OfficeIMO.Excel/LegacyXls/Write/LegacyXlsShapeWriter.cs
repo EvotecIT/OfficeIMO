@@ -225,10 +225,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     .Any(name => locks.BooleanAttribute(name) == true)) Approximate("locks of single shapes other than the one for the aspect ratio");
         }
 
-        private void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names, ExcelPartRef part) {
+        private void AddNames(OfficeArtPropertyTableWriter table, OfficeXmlNode names, ExcelPartRef part, bool? isHidden = null) {
             table.AddText(0x0380, names.Attribute("name"));
             table.AddText(0x0381, names.Attribute("descr") is { Length: > 0 } text ? text : names.Attribute("title"));
-            table.Add(LegacyXlsDrawingLinks.DisplayFlags, (names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U) | _links.Add(table, names, part));
+            table.Add(LegacyXlsDrawingLinks.DisplayFlags, (isHidden ?? names.BooleanAttribute("hidden") == true ? 0x00020002U : 0x00020000U) | _links.Add(table, names, part));
         }
 
         private void ReportLostDetails(OfficeXmlNode names) {

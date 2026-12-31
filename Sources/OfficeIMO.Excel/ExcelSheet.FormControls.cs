@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
@@ -10,6 +11,9 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const string Drawing2010Namespace = "http://schemas.microsoft.com/office/drawing/2010/main";
+
+        // The number of the control that was added last, so that adding many of them doesn't count the shapes again each time.
+        private int _lastFormControlShapeId;
 
         /// <summary>What a form control has besides its state: its name, how it follows its cells, and the settings of its object.</summary>
         internal sealed record ImportedFormControl(LegacyXlsFormControl Control, string? Name, string? Description, bool IsHidden, bool IsLocked, bool IsPrinted, bool IsDisabled,
@@ -29,7 +33,7 @@ namespace OfficeIMO.Excel {
             int id = NextFormControlShapeId(root);
             string shapeId = "_x0000_s" + id.ToString(CultureInfo.InvariantCulture);
             string name = string.IsNullOrEmpty(source.Name) ? control.Title + " " + (id % 1024).ToString(CultureInfo.InvariantCulture) : source.Name!;
-            root.Add(CreateFormControlVml(source, shape, name, shapeId, root.Elements().Count()));
+            root.Add(CreateFormControlVml(source, shape, name, shapeId, id % 1024));
             KeepVmlDocument(vmlPart, document);
             Persistence.CommentVmlShapes = null;
 
@@ -47,27 +51,27 @@ namespace OfficeIMO.Excel {
             anchor.Remove();
             shape = AppendChoice(drawingPart.Root, default, "a14", Drawing2010Namespace, hasFallback: true).Append(anchor).Child(Xdr, "sp");
 
-            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this), state = worksheet.AddNewPart(ExcelPartKind.ControlProperties);
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this), state = worksheet.AddNewPart(ExcelPartKind.ControlProperties, "rIdControl" + id.ToString(CultureInfo.InvariantCulture));
             using (Stream stream = state.OpenWrite()) CreateFormControlState(control, source.IsTextLocked).Save(stream);
-            AppendFormControlReference(source, name, id, worksheet.GetIdOfPart(state)!);
+            AppendFormControlReference(source, name, id, "rIdControl" + id.ToString(CultureInfo.InvariantCulture));
             return shape;
         }
 
         // Shape numbers come in blocks of 1,024 for each drawing, and the drawing lists the blocks it uses.
         private int NextFormControlShapeId(XElement root) {
             XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office";
-            int highest = root.Descendants(v + "shape").Select(static item => TryGetVmlShapeId(item, out int number) ? number : 0).DefaultIfEmpty().Max();
+            int highest = _lastFormControlShapeId != 0 ? _lastFormControlShapeId : root.Descendants(v + "shape").Select(static item => TryGetVmlShapeId(item, out int number) ? number : 0).DefaultIfEmpty().Max();
             if (highest == 0) highest = 1024 * (_excelDocument.Sheets.ToList().IndexOf(this) + 1);
             string block = (++highest / 1024).ToString(CultureInfo.InvariantCulture);
             XAttribute? blocks = root.Elements(office + "shapelayout").Elements(office + "idmap").Attributes("data").FirstOrDefault();
             if (blocks != null && !blocks.Value.Split(',').Contains(block)) blocks.Value = root.Elements(v + "shape").Any() ? blocks.Value + "," + block : block;
-            if (!root.Elements(v + "shapetype").Any(static type => (string?)type.Attribute("id") == "_x0000_t201")) {
+            if (_lastFormControlShapeId == 0 && !root.Elements(v + "shapetype").Any(static type => (string?)type.Attribute("id") == "_x0000_t201")) {
                 root.Add(new XElement(v + "shapetype", new XAttribute("id", "_x0000_t201"), new XAttribute("coordsize", "21600,21600"), new XAttribute(office + "spt", "201"),
                     new XAttribute("path", "m,l,21600r21600,l21600,xe"), new XElement(v + "stroke", new XAttribute("joinstyle", "miter")),
                     new XElement(v + "path", new XAttribute("shadowok", "f"), new XAttribute(office + "extrusionok", "f"), new XAttribute("strokeok", "f"), new XAttribute("fillok", "f"), new XAttribute(office + "connecttype", "rect")),
                     new XElement(office + "lock", new XAttribute(v + "ext", "edit"), new XAttribute("shapetype", "t"))));
             }
-            return highest;
+            return _lastFormControlShapeId = highest;
         }
 
         private static XElement CreateFormControlVml(ImportedFormControl source, OfficeXmlNode drawing, string name, string shapeId, int order) {

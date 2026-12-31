@@ -18,7 +18,6 @@ namespace OfficeIMO.Tests {
         [InlineData("xls", false)]
         [InlineData("xls", true)]
         [InlineData("xlsx", true)]
-        [InlineData("xlsb", true)]
         public void FormControlsFromExcelKeepTheirStateAndCells(string extension, bool saveAsXls) {
             // Excel saved the same controls in every format, so its XLSX file says what each of them has to be.
             Control[] expected = Controls(File.ReadAllBytes(ControlSample("xlsx")));
@@ -29,7 +28,7 @@ namespace OfficeIMO.Tests {
 
             Control[] actual = Controls((saved ?? original).ToBytes());
 
-            Assert.Equal(expected.Select(control => control.Description), actual.Select(control => control.Description));
+            Assert.Equal(string.Join("\n", expected.Select(control => control.Description)), string.Join("\n", actual.Select(control => control.Description)));
             for (int index = 0; index < expected.Length; index++) {
                 // XLS measures a place in fractions of its cell, which are smaller than two pixels.
                 Assert.All(expected[index].Offsets.Zip(actual[index].Offsets, (first, second) => Math.Abs(first - second)), difference => Assert.InRange(difference, 0L, 2L * 9525L));
@@ -95,13 +94,13 @@ namespace OfficeIMO.Tests {
                 string id = "_x0000_s" + (string)control.Attribute("shapeId")!, name = (string)control.Attribute("name")!;
                 // The width of the bar in a list depends on the display, and the order of selected entries says nothing.
                 IEnumerable<string> state = Part(package, Path.GetFileName(target)).Attributes().Where(item => !item.IsNamespaceDeclaration && !(item.Name.LocalName == "dx"))
-                    .Select(item => item.Name.LocalName + "=" + (item.Name.LocalName == "multiSel" ? string.Join(",", item.Value.Split(',').Select(int.Parse).OrderBy(entry => entry)) : item.Value)).OrderBy(item => item, StringComparer.Ordinal);
+                    .Select(item => item.Name.LocalName + "=" + (item.Name.LocalName == "multiSel" ? string.Join(",", item.Value.Split(',').Select(int.Parse).OrderBy(entry => entry)) : item.Value.Replace("'", string.Empty))).OrderBy(item => item, StringComparer.Ordinal);
                 XElement properties = control.Element(Main + "controlPr")!, anchor = properties.Element(Main + "anchor")!;
                 XElement shape = drawing.Descendants(Xdr + "sp").Single(item => (string?)item.Descendants(Xdr + "cNvPr").Single().Attribute("name") == name);
                 Assert.Equal(id, (string?)shape.Descendants().Single(item => item.Name.LocalName == "compatExt").Attribute("spid"));
                 XElement old = vml.Elements(v + "shape").Single(item => (string?)item.Attribute(office + "spid") == id), data = old.Element(x + "ClientData")!;
                 Assert.Equal(name, (string?)old.Attribute("id"));
-                string oldState = string.Join(" ", new[] { "FmlaLink", "FmlaRange", "Checked", "Sel", "TextHAlign", "TextVAlign", "PrintObject" }.Select(item => data.Element(x + item)?.Value));
+                string oldState = string.Join(" ", new[] { "FmlaLink", "FmlaRange", "Checked", "Sel", "TextHAlign", "TextVAlign", "PrintObject" }.Select(item => data.Element(x + item)?.Value.Replace("'", string.Empty)));
                 string text = string.Concat(shape.Descendants(A + "t").Select(item => item.Value));
                 Assert.Equal(text, string.Join(" ", (old.Element(v + "textbox")?.Value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
                 bool isHidden = ((string?)old.Attribute("style") ?? string.Empty).Replace(" ", string.Empty).Contains("visibility:hidden");

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -91,6 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal string ShapeId { get; }
             internal string? Name { get; }
             internal LegacyXlsFormControl Control { get; }
+            internal string? Description => (string?)_shape.Attribute("alt");
             internal bool IsHidden => ((string?)_shape.Attribute("style") ?? string.Empty).Replace(" ", string.Empty).IndexOf("visibility:hidden", StringComparison.OrdinalIgnoreCase) >= 0;
             internal bool HasMacro => !string.IsNullOrWhiteSpace(Text("FmlaMacro")) || !string.IsNullOrWhiteSpace(_properties.Attribute("fmlaMacro"));
             internal string Label => string.Concat(_shape.Elements(V + "textbox").Nodes().OfType<XElement>().Select(static line => Collapse(line.Value)));
@@ -130,17 +132,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal int Placement => Flag("MoveWithCells", false) ? 3 : Flag("SizeWithCells", false) ? 2 : 0;
 
             private LegacyXlsFormControl ReadControl(ushort type) {
-                string? State(string vml, string property) => _properties.Attribute(property) is { } own ? own : Text(vml);
+                // The part of a control has its whole state, and what it doesn't state has its default.
+                string? State(string vml, string property) => _properties.Exists ? _properties.Attribute(property) : Text(vml);
                 int Number(string vml, string property, int missing) =>
                     int.TryParse(State(vml, property), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) ? Math.Max(short.MinValue, Math.Min(short.MaxValue, value)) : missing;
-                bool Setting(string vml, string property) => _properties.BooleanAttribute(property) ?? Flag(vml, false);
+                bool Setting(string vml, string property) => _properties.Exists ? _properties.BooleanAttribute(property) == true : Flag(vml, false);
                 static string? Formula(string? value) => string.IsNullOrWhiteSpace(value) ? null : value!.Trim().TrimStart('=');
 
                 var control = new LegacyXlsFormControl(type) {
-                    Accelerator = Number("Accel", "accel", 0),
+                    Accelerator = int.TryParse(Text("Accel"), NumberStyles.None, CultureInfo.InvariantCulture, out int key) && key <= ushort.MaxValue ? key : 0, // Only the VML drawing has it.
                     LinkedCell = Formula(State("FmlaLink", "fmlaLink")),
                     ListRange = Formula(State("FmlaRange", "fmlaRange")),
-                    IsFlat = Setting("NoThreeD", "noThreeD") || Flag("NoThreeD2", false),
+                    IsFlat = Setting("NoThreeD", "noThreeD") || Setting("NoThreeD2", "noThreeD2"),
                     IsFirstRadio = Setting("FirstButton", "firstButton"),
                     IsHorizontal = Setting("Horiz", "horiz"),
                     Checked = (_properties.Exists ? _properties.Attribute("checked") : Text("Checked")) switch { "1" or "Checked" => 1, "2" or "Mixed" => 2, _ => 0 },

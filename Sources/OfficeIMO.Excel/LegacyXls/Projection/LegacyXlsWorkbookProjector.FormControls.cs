@@ -1,8 +1,10 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 

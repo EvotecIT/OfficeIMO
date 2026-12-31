@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 using ShapeRecordSet = OfficeIMO.Excel.LegacyXls.Write.LegacyXlsPictureWriter.ShapeRecordSet;
@@ -48,7 +49,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         // What the DrawingML drawing would say about a control.
         private OfficeXmlNode CreateShape(LegacyXlsFormControlSource.Item source) {
             OfficeXmlNode shape = _sheet.WorksheetMetadataRoot.New(Xdr, "sp"), nonVisual = shape.New(Xdr, "nvSpPr"), names = nonVisual.New(Xdr, "cNvPr");
-            names.Attr("name", source.Name).Attr("hidden", source.IsHidden ? true : (bool?)null);
+            names.Attr("name", source.Name).Attr("descr", source.Description);
             shape.Attr("fLocksText", source.IsTextLocked);
             if (source.Control.HasText) {
                 OfficeXmlNode body = shape.New(Xdr, "txBody"), frame = body.New(A, "bodyPr"), paragraph = body.New(A, "p"), properties = paragraph.New(A, "pPr"), run = paragraph.New(A, "r"), format = run.New(A, "rPr");
@@ -88,7 +89,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             else if (control.IsCheck) Add((0x01c0, 0x08000041U), (0x01cb, 1U), (0x01ff, 0x00080000U));
             else if (!control.IsBar && control.Type != LegacyXlsFormControl.ButtonType) Add((0x01c0, 0x08000040U), (0x01ff, 0x00080008U));
             if (!control.IsBar && control.Type != LegacyXlsFormControl.ButtonType) table.Add(0x023f, 0x00020000U);
-            AddNames(table, names, part);
+            // The DrawingML shape of a control is always hidden, because Excel shows the one of the VML drawing.
+            AddNames(table, names, part, source.IsHidden);
 
             _placedControls.Add((_records.Count, source, anchor));
             _records.Add(new ShapeRecordSet(BuildContainer(placement, HostControl, HasAnchor | HasShapeType, NextObjectId(), table, text != null), Array.Empty<byte>(), text: text));
