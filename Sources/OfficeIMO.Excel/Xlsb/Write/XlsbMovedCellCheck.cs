@@ -38,6 +38,7 @@ internal static class XlsbMovedCellCheck {
 
     /// <summary>Checks the content of one loaded worksheet, whether its own cells moved or those of another one.</summary>
     internal static void CheckWorksheet(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook, XlsbCellTextRuns textRuns, byte[] part, Func<string, byte[]> readPart) {
+        if (source.UnreadAnalysis.Contains(XlsbWorksheetAnalysisCodec.Consolidation)) CheckConsolidatedSheets(document, sheet, workbook, part);
         if (!document.HasMovedXlsbCells(sheet: null)) return;
         bool moved = document.HasMovedXlsbCells(sheet);
         var kept = new List<string>();
@@ -68,6 +69,17 @@ internal static class XlsbMovedCellCheck {
         if (kept.Count == 0) return;
         XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.Layout, sheet,
             $"Native XLSB rewriting cannot move cells while worksheet '{sheet.Name}' holds {string.Join(", ", kept.Distinct())} kept as native records, which would refer to the wrong cells.");
+    }
+
+    // The sources of a consolidation name their worksheets.
+    private static void CheckConsolidatedSheets(ExcelDocument document, ExcelSheet sheet, XlsbWorkbook workbook, byte[] part) {
+        string[] sources = ReadRecords(part).Where(static record => record.Type == XlsbWorksheetAnalysisCodec.BrtDRef).Select(static record => Encoding.Unicode.GetString(record.Data)
+            + Encoding.Unicode.GetString(record.Data, Math.Min(1, record.Data.Length), Math.Max(0, record.Data.Length - 1))).ToArray();
+        if (sources.Length == 0) return;
+        var names = new HashSet<string>(document.Sheets.Select(static item => item.Name), StringComparer.OrdinalIgnoreCase);
+        XlsbSheet? missing = workbook.Sheets.FirstOrDefault(item => !names.Contains(item.Name) && sources.Any(text => text.IndexOf(item.Name, StringComparison.OrdinalIgnoreCase) >= 0));
+        if (missing != null) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DataConsolidation, sheet,
+            $"Native XLSB rewriting cannot rename or remove worksheet '{missing.Name}' while worksheet '{sheet.Name}' holds a consolidation kept as native records, which names it.");
     }
 
     /// <summary>Checks the defined names and parts that belong to the workbook.</summary>

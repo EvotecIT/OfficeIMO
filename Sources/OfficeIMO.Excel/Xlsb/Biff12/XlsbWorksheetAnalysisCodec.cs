@@ -12,10 +12,11 @@ namespace OfficeIMO.Excel.Xlsb.Biff12;
 /// </summary>
 internal sealed class XlsbWorksheetAnalysisCodec {
     internal const string Scenarios = "scenarios", Consolidation = "dataConsolidate", CellWatches = "cellWatches";
-    private const int BrtBeginSct = 502, BrtEndSct = 503, BrtSlc = 504, BrtBeginDRefs = 497, BrtEndDRefs = 498, BrtDRef = 499, BrtCellWatch = 607;
+    private const int BrtBeginSct = 502, BrtEndSct = 503, BrtSlc = 504, BrtBeginDRefs = 497, BrtEndDRefs = 498, BrtCellWatch = 607;
+    internal const int BrtDRef = 499;
     private const ushort NoScenario = 0xFFFF;
     private const uint NoResultCells = 0xFFFFFFFFU;
-    private const int MaximumScenarios = 32_767, MaximumCells = 32, MaximumTextLength = 255;
+    private const int MaximumScenarios = 32_767, MaximumCells = 32, MaximumTextLength = 255, MaximumUserLength = 54;
     private const string BuiltInPrefix = "_xlnm.";
 
     private static readonly string[] Functions = { "average", "countNums", "count", "max", "min", "product", "stdDev", "stdDevp", "sum", "var", "varp" };
@@ -119,11 +120,13 @@ internal sealed class XlsbWorksheetAnalysisCodec {
             fields.WriteUnsigned(NoResultCells, 4);
         } else {
             using var payload = new MemoryStream();
+            long cells = 0;
             foreach (string part in fields.Attribute("sqref")!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
                 if (!XlsbPayloadWriter.TryParseRange(part, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) throw fields.Unsupported("sqref");
+                cells += (lastRow - firstRow + 1L) * (lastColumn - firstColumn + 1L);
                 XlsbPayloadWriter.WriteRfX(payload, firstRow, firstColumn, lastRow, lastColumn);
             }
-            if (payload.Length > MaximumCells * 16) throw fields.Unsupported("sqref");
+            if (cells > MaximumCells) throw new NotSupportedException($"The scenarios of a worksheet in an XLSB file can have {MaximumCells} result cells, and these have {cells}.");
             fields.WriteUnsigned((uint)(payload.Length / 16), 4);
             fields.WriteBytes(payload.ToArray());
         }
@@ -146,7 +149,7 @@ internal sealed class XlsbWorksheetAnalysisCodec {
         fields.RequiredText("name");
         ShortText(fields, "comment");
         fields.OptionalText("comment");
-        ShortText(fields, "user");
+        ShortText(fields, "user", MaximumUserLength);
         if (fields.Reading) {
             string user = fields.ReadText();
             if (user.Length != 0) fields.SetText("user", user);
@@ -230,8 +233,8 @@ internal sealed class XlsbWorksheetAnalysisCodec {
         fields.WriteUnsigned((uint)firstColumn - 1U, 4);
     }
 
-    private static void ShortText(XlsbRecordFields fields, string name) {
-        if (!fields.Reading && fields.Attribute(name) is string text && Utilities.ExcelSanitizer.DecodeXString(text).Length > MaximumTextLength)
-            throw new NotSupportedException($"The '{name}' of a scenario can have {MaximumTextLength} characters in an XLSB file.");
+    private static void ShortText(XlsbRecordFields fields, string name, int maximum = MaximumTextLength) {
+        if (!fields.Reading && fields.Attribute(name) is string text && Utilities.ExcelSanitizer.DecodeXString(text).Length > maximum)
+            throw new NotSupportedException($"The '{name}' of a scenario can have {maximum} characters in an XLSB file.");
     }
 }

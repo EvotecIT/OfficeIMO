@@ -182,11 +182,16 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         Assert.Equal(new[] { "C5", "C3", "B1", "B1:C4" }, References(deleted));
         Assert.Equal("0", (string?)PackageEntries.ReadXml(ToXlsx(Load(deleted)), Worksheet.Replace(".bin", ".xml")).Descendants(main + "scenarios").Single().Attribute("current"));
 
-        // A renamed worksheet stays the source of the consolidation.
-        reloaded["Data"].Name = "Input";
-        reloaded["Input"].InsertRows(1);
+        // A renamed worksheet stays the source of the consolidation, with a name that needs an escape too.
+        reloaded["Data"].Name = "_x0041_";
+        reloaded["_x0041_"].InsertRows(1);
         XElement range = PackageEntries.ReadXml(ToXlsx(Load(Save(reloaded))), "xl/worksheets/sheet2.xml").Descendants(main + "dataRef").First();
-        Assert.Equal("Input!B2:C5", (string?)range.Attribute("sheet") + "!" + (string?)range.Attribute("ref"));
+        Assert.Equal("_x005F_x0041_!B2:C5", (string?)range.Attribute("sheet") + "!" + (string?)range.Attribute("ref"));
+
+        // Scenarios have up to 32 result cells.
+        using ExcelDocument full = Load(Save(Load(PackageEntries.RewriteXml(xlsx, Worksheet.Replace(".bin", ".xml"), root => root.Descendants(main + "scenarios").Single().SetAttributeValue("sqref", "B5:B36")))));
+        full["Data"].InsertRows(6);
+        Assert.Contains("32 result cells", Assert.Throws<OfficeConversionException>(() => Save(full)).Message);
 
         XElement Scenario(string name, params (string Cell, string Value)[] inputs) => new(main + "scenario", new XAttribute("name", name), new XAttribute("locked", 1),
             new XAttribute("count", inputs.Length), new XAttribute("user", "Analyst"), new XAttribute("comment", "Estimate"),
@@ -367,6 +372,19 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         Assert.Contains("published", Refusal(AddRecords(plain, Worksheet, 554, 555)));
         Assert.Null(Refusal(AddRecords(plain, Other, 554, 555)));
         Assert.Contains("consolidation", Refusal(AddRecords(plain, Other, 495, 496)));
+        using (ExcelDocument renamed = Load(Rewrite(plain, Other, static (record, write) => {
+            if (record.Type == 130) {
+                write(495, Array.Empty<byte>());
+                write(499, new byte[19].Concat(Encoding.Unicode.GetBytes("Data")).ToArray());
+                write(496, Array.Empty<byte>());
+            }
+            write(record.Type, record.Data);
+        }))) {
+            renamed["Other"].Cell(5, 1).Value("kept");
+            Save(renamed);
+            renamed["Data"].Name = "Input";
+            Assert.Contains("consolidation", Assert.Throws<OfficeConversionException>(() => Save(renamed)).Message);
+        }
         Assert.Contains("newer Excel version", Refusal(AddRecords(plain, Other, 35, 4000, 36)));
 
         // BrtBeginECParam starts with the source of the value: 1 is a constant and 2 a cell.
