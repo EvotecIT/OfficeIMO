@@ -10,7 +10,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && _options.Mode == HtmlRenderMode.Paged && _options.HonorCssPageRules
         && !_pageRules.HasPageSpecificRules;
 
-    private HtmlRenderDocument CompletePrintLayout(HtmlRenderDocument rendered) {
+    /// <summary>Completes the pages, or returns null when they have to be laid out again to fit the paper.</summary>
+    private HtmlRenderDocument? CompletePrintLayout(HtmlRenderDocument rendered) {
         if (!CapturePrintLayoutBoxes) return rendered;
         double contentWidth = _options.PageWidth - _options.Margins.Left - _options.Margins.Right;
         // A print-fit pass expands percentage-positioned boxes with the layout
@@ -64,11 +65,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return width;
         }
 
-        HtmlRenderDocument FitAgain() {
+        HtmlRenderDocument? FitAgain() {
             ++_printFitPasses;
             _printFitRatio = overflowWidth / contentWidth;
             ResetLayoutPassState();
-            return RenderSinglePass();
+            return null;
         }
     }
 

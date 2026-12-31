@@ -15,6 +15,8 @@ internal sealed class HtmlRenderFragmentIndex {
     private Spans? _avoidBreakRanges;
     private Spans? _lineBreakGroups;
     private Spans? _inlineBreakProgress;
+    private Spans? _continuationGroups;
+    private Spans? _trailingGroups;
 
     /// <summary>The ranges that touch an interval, in no particular order.</summary>
     internal static IReadOnlyList<HtmlRenderAvoidBreakRange> AvoidBreakRanges(HtmlRenderFlowBlock block, double start, double end) =>
@@ -40,11 +42,31 @@ internal sealed class HtmlRenderFragmentIndex {
                 index => (block.InlineBreakProgress[index].Offset, block.InlineBreakProgress[index].Offset)))
                 .Select(block.InlineBreakProgress, offset, offset, inSourceOrder: true);
 
+    /// <summary>The repeated table headers whose rows touch an offset, in source order.</summary>
+    internal static IReadOnlyList<HtmlRenderContinuationGroup> ContinuationGroups(HtmlRenderFlowBlock block, double offset) =>
+        block.ContinuationGroups.Count < IndexedCount ? block.ContinuationGroups
+            : (Of(block)._continuationGroups ??= new Spans(block.ContinuationGroups.Count,
+                index => (block.ContinuationGroups[index].StartsAfter, block.ContinuationGroups[index].EndsAt)))
+                .Select(block.ContinuationGroups, offset, offset, inSourceOrder: true);
+
+    /// <summary>The repeated table footers whose rows touch an interval, in source order.</summary>
+    internal static IReadOnlyList<HtmlRenderTrailingGroup> TrailingGroups(HtmlRenderFlowBlock block, double start, double end) =>
+        block.TrailingGroups.Count < IndexedCount ? block.TrailingGroups
+            : TrailingSpans(block).Select(block.TrailingGroups, start, end, inSourceOrder: true);
+
+    /// <summary>The first start of rows with a repeated footer after an offset, or null.</summary>
+    internal static double? NextTrailingStart(HtmlRenderFlowBlock block, double offset) =>
+        block.TrailingGroups.Count == 0 ? null : TrailingSpans(block).NextStart(offset);
+
+    private static Spans TrailingSpans(HtmlRenderFlowBlock block) =>
+        Of(block)._trailingGroups ??= new Spans(block.TrailingGroups.Count,
+            index => (block.TrailingGroups[index].StartsAt, block.TrailingGroups[index].ContentEndsAt));
+
     private static HtmlRenderFragmentIndex Of(HtmlRenderFlowBlock block) =>
         Indexes.GetValue(block, _ => new HtmlRenderFragmentIndex());
 
     /// <summary>Intervals sorted by their start, with the furthest end reached by each of them and those before it.</summary>
-    private sealed class Spans {
+    internal sealed class Spans {
         private readonly int[] _order;
         private readonly double[] _starts;
         private readonly double[] _ends;
@@ -67,21 +89,36 @@ internal sealed class HtmlRenderFragmentIndex {
         }
 
         internal IReadOnlyList<T> Select<T>(IReadOnlyList<T> source, double start, double end, bool inSourceOrder = false) {
-            int low = 0;
-            int high = _starts.Length;
-            while (low < high) {
-                int middle = low + ((high - low) >> 1);
-                if (_starts[middle] <= end + Tolerance) low = middle + 1;
-                else high = middle;
-            }
             var selected = new List<int>();
-            for (int position = low - 1; position >= 0 && _furthestEnds[position] >= start - Tolerance; position--) {
-                if (_ends[_order[position]] >= start - Tolerance) selected.Add(_order[position]);
-            }
+            AddTouching(start, end, selected);
             if (inSourceOrder) selected.Sort();
             var items = new List<T>(selected.Count);
             foreach (int index in selected) items.Add(source[index]);
             return items;
+        }
+
+        /// <summary>Adds the positions in the source of the intervals that touch another one.</summary>
+        internal void AddTouching(double start, double end, List<int> selected) {
+            for (int position = CountStartsUpTo(end + Tolerance) - 1;
+                position >= 0 && _furthestEnds[position] >= start - Tolerance; position--) {
+                if (_ends[_order[position]] >= start - Tolerance) selected.Add(_order[position]);
+            }
+        }
+
+        internal double? NextStart(double offset) {
+            int position = CountStartsUpTo(offset);
+            return position < _starts.Length ? _starts[position] : null;
+        }
+
+        private int CountStartsUpTo(double offset) {
+            int low = 0;
+            int high = _starts.Length;
+            while (low < high) {
+                int middle = low + ((high - low) >> 1);
+                if (_starts[middle] <= offset) low = middle + 1;
+                else high = middle;
+            }
+            return low;
         }
     }
 }

@@ -156,13 +156,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static HtmlRenderTrailingGroup? ResolveTrailingGroup(HtmlRenderFlowBlock block, double start, double available, double fullPageHeight, out double fragmentLimit,
         Func<double, double>? edgesBelow = null) {
-        HtmlRenderTrailingGroup? active = block.TrailingGroups.FirstOrDefault(group => group.AppliesAt(start));
+        HtmlRenderTrailingGroup? active = HtmlRenderFragmentIndex.TrailingGroups(block, start, start).FirstOrDefault(group => group.AppliesAt(start));
         if (active != null) {
             fragmentLimit = active.ContentEndsAt;
             return active;
         }
 
-        HtmlRenderTrailingGroup? upcoming = block.TrailingGroups
+        HtmlRenderTrailingGroup? upcoming = HtmlRenderFragmentIndex.TrailingGroups(block, start, start + available)
             .Where(group => group.StartsAt > start + 0.0001D && group.StartsAt < start + available - 0.0001D)
             .OrderBy(group => group.StartsAt)
             .FirstOrDefault();
