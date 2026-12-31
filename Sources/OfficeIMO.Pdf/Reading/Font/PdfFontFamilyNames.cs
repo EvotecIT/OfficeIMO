@@ -45,7 +45,14 @@ internal static class PdfFontFamilyNames {
         ["DejaVuSans"] = "DejaVu Sans",
         ["DejaVuSerif"] = "DejaVu Serif",
         ["DejaVuSansMono"] = "DejaVu Sans Mono",
-        ["TimesNewRomanPS"] = "Times New Roman"
+        ["TimesNewRomanPS"] = "Times New Roman",
+        // TeX embeds these clones, which share the metrics of the fonts that Office installs.
+        ["NimbusRomNo9L"] = "Times New Roman",
+        ["NimbusSanL"] = "Arial",
+        ["NimbusMonL"] = "Courier New",
+        ["TeXGyreTermes"] = "Times New Roman",
+        ["TeXGyreHeros"] = "Arial",
+        ["TeXGyreCursor"] = "Courier New"
     };
 
     internal static string? ToFamilyName(string? baseFont) {
@@ -80,7 +87,21 @@ internal static class PdfFontFamilyNames {
         if (value.Length == 0) return null;
         string compact = value.Replace(" ", string.Empty);
         if (KnownFamilies.TryGetValue(compact, out string? known)) return known;
+        if (GetComputerModernSubstitute(compact) is { } substitute) return substitute;
         return value.Any(static ch => ch == ' ') ? value : SplitCamelCase(value);
+    }
+
+    // "CMR10" and its relatives are the default fonts of TeX, which Office does not have.
+    private static string? GetComputerModernSubstitute(string name) {
+        string letters = name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+        if (letters.Length == name.Length) return null;
+        return letters switch {
+            "CMR" or "CMBX" or "CMTI" or "CMBXTI" or "CMSL" or "CMMI" or "CMCSC" => "Times New Roman",
+            "CMSS" or "CMSSBX" or "CMSSI" => "Arial",
+            "CMTT" => "Courier New",
+            "CMSY" or "CMEX" => "Cambria Math",
+            _ => null
+        };
     }
 
     private static bool IsStyleSuffix(string value) {

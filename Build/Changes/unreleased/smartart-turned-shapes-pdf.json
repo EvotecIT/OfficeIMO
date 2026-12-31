@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5295,
+  "packages": ["OfficeIMO.PowerPoint.Pdf"],
+  "description": "Exporting a presentation to PDF no longer stops at a SmartArt diagram with a turned shape near the top or left edge of the slide."
+}

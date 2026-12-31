@@ -69,6 +69,7 @@
     <ItemGroup>
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlNode.cs" Link="SharedSource\OpenXml\OfficeXmlNode.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeSmartArtDrawing.cs" Link="SharedSource\OpenXml\OfficeSmartArtDrawing.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeSmartArtDrawing.Layout.cs" Link="SharedSource\OpenXml\OfficeSmartArtDrawing.Layout.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingGeometryReader.cs" Link="SharedSource\OpenXml\OfficeDrawingGeometryReader.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeMathText.cs" Link="SharedSource\OpenXml\OfficeMathText.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartXml.cs" Link="SharedSource\OpenXml\OfficeChartXml.cs" />

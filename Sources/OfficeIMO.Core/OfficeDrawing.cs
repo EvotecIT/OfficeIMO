@@ -699,6 +699,8 @@ public sealed partial class OfficeDrawing {
             }
             for (int added = firstAddedElement; added < _elements.Count; added++) {
                 _elements[added].SourceElementIds = element.SourceElementIds;
+                _elements[added].SourcePaintOrder = element.SourcePaintOrder;
+                _elements[added].SourceTextKey = element.SourceTextKey;
             }
         }
 
@@ -1075,6 +1077,8 @@ public sealed partial class OfficeDrawing {
         for (int i = 0; i < _elements.Count; i++) {
             OfficeDrawingElement element = _elements[i].CloneElement();
             element.SourceElementIds = _elements[i].SourceElementIds;
+            element.SourcePaintOrder = _elements[i].SourcePaintOrder;
+            element.SourceTextKey = _elements[i].SourceTextKey;
             clone._elements.Add(element);
             if (_behindContentElements.Contains(_elements[i])) {
                 clone._behindContentElements.Add(element);

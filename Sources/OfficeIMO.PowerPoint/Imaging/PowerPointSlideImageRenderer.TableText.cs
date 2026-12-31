@@ -13,12 +13,16 @@ internal static partial class PowerPointSlideImageRenderer {
         string text = ResolvePowerPointDisplayText(cell);
         (double left, double top, double right, double bottom) = ResolveTableCellMargins(cell, mapping);
         double textWidth = cellWidth - left - right;
-        if (string.IsNullOrEmpty(text) || textWidth <= 0D) return 0D;
+        if (textWidth <= 0D) return 0D;
 
         // Letters that reach below the last line do not make the row higher.
         double height = 0D;
         List<PowerPointParagraph> paragraphs = cell.Paragraphs.ToList();
-        if (ShouldRenderTableCellParagraphFlow(paragraphs)) {
+        if (string.IsNullOrEmpty(text) && paragraphs.Count == 1) {
+            // An empty cell is as high as a line in the size of its paragraph mark.
+            double size = ResolveTableCellParagraphFont(cell, textStyles, paragraphs[0], mapping).Size;
+            height = ResolveTableCellParagraphLineHeight(paragraphs[0], size, mapping);
+        } else if (ShouldRenderTableCellParagraphFlow(paragraphs)) {
             foreach (PowerPointParagraphDrawing paragraph in CreateTableCellParagraphDrawings(cell, textStyles, paragraphs,
                 new PowerPointParagraphNumberingState(), textWidth, mapping, colorScheme, measure)) height += paragraph.TotalHeight;
         } else {
@@ -144,8 +148,9 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode>? textStyles = null) {
         paragraph ??= cell.Paragraphs.FirstOrDefault();
         if (paragraph == null) return default;
+        // PowerPoint drops the runs without text of a cell, so their style doesn't count.
         return run == null
-            ? PowerPointEffectiveRunStyleResolver.ResolveParagraph(paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell), textStyles)
+            ? PowerPointEffectiveRunStyleResolver.ResolveParagraph(paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell), textStyles, ignoresEmptyRuns: true)
             : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell), textStyles);
     }
 

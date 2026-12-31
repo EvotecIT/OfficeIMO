@@ -1268,7 +1268,7 @@ internal static partial class ResourceResolver {
                     value = char.ConvertFromUtf32(symbolic);
                     return true;
                 }
-                return TryDecodeAccentedLetterGlyphName(glyphName, out value);
+                return TryDecodeCyrillicGlyphName(glyphName, out value) || TryDecodeAccentedLetterGlyphName(glyphName, out value);
         }
     }
 
@@ -1304,6 +1304,35 @@ internal static partial class ResourceResolver {
         return false;
 
         static bool IsAsciiLetter(char value) => value is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+    }
+
+    // The glyph list numbers the Cyrillic letters "afii10017" to "afii10193" in the order of their code pages.
+    private static bool TryDecodeCyrillicGlyphName(string glyphName, out string? value) {
+        value = null;
+        if (glyphName.Length != 9 || !glyphName.StartsWith("afii10", System.StringComparison.Ordinal)) return false;
+        int number = 0;
+        for (int index = 6; index < 9; index++) {
+            if (glyphName[index] is < '0' or > '9') return false;
+            number = number * 10 + glyphName[index] - '0';
+        }
+        int letter = number switch {
+            23 => 0x0401,
+            >= 17 and <= 49 => 0x0410 + number - (number < 23 ? 17 : 18),
+            50 => 0x0490,
+            >= 51 and <= 61 => 0x0402 + number - 51,
+            62 => 0x040E,
+            71 => 0x0451,
+            >= 65 and <= 97 => 0x0430 + number - (number < 71 ? 65 : 66),
+            98 => 0x0491,
+            >= 99 and <= 109 => 0x0452 + number - 99,
+            110 => 0x045E,
+            145 => 0x040F,
+            193 => 0x045F,
+            _ => 0
+        };
+        if (letter == 0) return false;
+        value = ((char)letter).ToString();
+        return true;
     }
 
     private static bool TryDecodeCompositeGlyphName(string glyphName, out string? value) {

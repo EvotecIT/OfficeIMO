@@ -72,34 +72,27 @@ public static partial class PdfPowerPointConverterExtensions {
                 tablesByPage.TryGetValue(pageIndex, out IReadOnlyList<PdfCore.PdfLogicalTableExtraction>? pageTables)
                     ? pageTables
                     : Array.Empty<PdfCore.PdfLogicalTableExtraction>();
-            Dictionary<PdfCore.PdfLogicalTable, EditableBounds> tableBoundsByTable = GetEditableTableBounds(page, tables, placement, drawing, cancellationToken);
-            List<EditableBounds> tableBounds = tableBoundsByTable.Values.ToList();
-            int remainingObjects = options.MaxEditableObjectsPerPage;
+            CellShape[] cells = tables.Count == 0 ? Array.Empty<CellShape>() : GetCellShapes(page, drawing, placement, links, cancellationToken);
+            EditableBounds[] cellShapes = cells.Select(static cell => cell.Bounds).ToArray();
+            tables = tables.Where(table => !StandsOnSeparatePanels(page, table.Table, placement, cellShapes)).ToArray();
+            Dictionary<PdfCore.PdfLogicalTable, EditableBounds> tableBoundsByTable = GetEditableTableBounds(page, tables, placement, cellShapes, cancellationToken);
+            IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts = page.GetOmittedArtifactLines();
+            Dictionary<PdfCore.PdfLogicalTable, NativeTable> nativeTables = CreatePageTables(
+                page, tables, presentation, slide, placement, tableBoundsByTable, cells, options, cancellationToken, out TableLines tableLines);
+            tables = tables.Where(table => nativeTables.ContainsKey(table.Table)).ToArray();
+            List<EditableBounds> tableBounds = tables.Select(table => tableBoundsByTable[table.Table]).ToList();
+            IReadOnlyList<EditableText> texts = PlanEditableTextBlocks(page, placement, tableLines, artifacts, cancellationToken, out int omittedText);
+            var collector = new GraphicsCollector(page, placement, tableBounds, artifacts, links, cancellationToken);
+            foreach (PdfCore.PdfLogicalImage image in page.Images) CollectImagePlacements(page, image, collector, warnings);
+            collector.Collect(drawing);
 
-            EditableImportCount shapeImport = drawing == null
-                ? new EditableImportCount(
-                    0,
-                    page.VectorPrimitiveCount,
-                    false)
-                : ImportEditableShapes(drawing, slide, placement, tableBounds, remainingObjects, cancellationToken);
-            remainingObjects -= shapeImport.Imported;
-            EditableImportCount imageImport = ImportEditableImages(
-                page,
-                slide,
-                placement,
-                remainingObjects,
-                warnings,
-                cancellationToken);
-            remainingObjects -= imageImport.Imported;
-            EditableImportCount textImport = ImportEditableTextBlocks(
-                page,
-                slide,
-                placement,
-                tables,
-                links,
-                remainingObjects,
-                cancellationToken);
-            remainingObjects -= textImport.Imported;
+            // Words matter more than decoration when a page holds more than the limit.
+            int limit = options.MaxEditableObjectsPerPage;
+            int textLimit = Math.Min(texts.Count, limit);
+            int graphicsLimit = Math.Max(0, limit - textLimit - tables.Count);
+            EditableStack stack = WriteStack(presentation, slide, page, collector.Graphics, texts.Take(textLimit).ToArray(), graphicsLimit, placement, links, warnings, cancellationToken);
+            omittedText += texts.Count - textLimit + collector.UnreadableText;
+            int remainingObjects = limit - textLimit - stack.Shapes - stack.Images;
             EditableTableImportCount tableImport = ImportEditableTables(
                 pageIndex,
                 page,
@@ -108,28 +101,30 @@ public static partial class PdfPowerPointConverterExtensions {
                 slide,
                 slideIndex,
                 placement,
-                tableBoundsByTable,
+                nativeTables,
+                links,
                 options,
                 tableEntries,
                 remainingObjects,
                 cancellationToken);
 
             int omittedVectors = Math.Max(
-                shapeImport.Omitted,
-                Math.Max(0, page.UnrepresentedVectorPrimitiveCount - shapeImport.Imported));
+                stack.OmittedShapes,
+                Math.Max(0, page.UnrepresentedVectorPrimitiveCount - stack.Shapes - stack.KeptElements - collector.Settled));
             editablePages.Add(new PdfPowerPointEditablePageEntry(
                 page.PageNumber,
                 slideIndex,
-                textImport.Imported,
+                textLimit,
                 tableImport.PrimarySlideCount,
-                shapeImport.Imported,
-                imageImport.Imported,
-                textImport.Omitted,
+                stack.Shapes,
+                stack.Images,
+                omittedText,
                 tableImport.Omitted,
                 omittedVectors,
-                imageImport.Omitted));
+                stack.OmittedImages));
             PdfPowerPointConversionReport.AddSkippedBorderWarnings(warnings, new[] { page });
-            if (page.OmittedArtifactTextSpanCount > 0) {
+            int omittedArtifactSpans = page.OmittedArtifactTextSpanCount - artifacts.Sum(static line => line.Spans.Count);
+            if (omittedArtifactSpans > 0) {
                 warnings.Add(new PdfCore.PdfConversionWarning(
                     "OfficeIMO.Pdf.PowerPoint",
                     "pdf-artifact-text-omitted",
@@ -140,17 +135,33 @@ public static partial class PdfPowerPointConverterExtensions {
                     details: new Dictionary<string, string> {
                         ["pageNumber"] = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         ["construct"] = "Artifact text",
-                        ["Count"] = page.OmittedArtifactTextSpanCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["Count"] = omittedArtifactSpans.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         ["Disposition"] = "Omitted"
+                    }));
+            }
+            if (tableLines.LooseTables > 0) {
+                string number = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                warnings.Add(new PdfCore.PdfConversionWarning(
+                    "OfficeIMO.Pdf.PowerPoint",
+                    "pdf-table-placed-as-text",
+                    "PDF page " + number,
+                    "The rows of a table could not be told apart, so its text was placed line by line as on the page.",
+                    OfficeDiagnosticSeverity.Information,
+                    OfficeConversionLossKind.Approximation,
+                    details: new Dictionary<string, string> {
+                        ["pageNumber"] = number,
+                        ["construct"] = "Tables",
+                        ["Count"] = tableLines.LooseTables.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["Disposition"] = "Simplified"
                     }));
             }
             AddEditablePageWarnings(
                 warnings,
                 page.PageNumber,
-                textImport.Omitted,
+                omittedText,
                 omittedVectors,
-                imageImport.Omitted,
-                shapeImport.LimitReached || imageImport.LimitReached || textImport.LimitReached || tableImport.LimitReached);
+                stack.OmittedImages,
+                stack.LimitReached || textLimit < texts.Count || tableImport.LimitReached);
             if (sourceDocument != null) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AddEditableRendererWarnings(
@@ -221,92 +232,9 @@ public static partial class PdfPowerPointConverterExtensions {
             scale);
     }
 
-    private static EditableImportCount ImportEditableShapes(
-        OfficeDrawing drawing,
-        PptCore.PowerPointSlide slide,
-        EditablePagePlacement placement,
-        IReadOnlyList<EditableBounds> tableBounds,
-        int limit,
-        CancellationToken cancellationToken) {
-        int imported = 0;
-        int omitted = 0;
-        bool limitReached = false;
-        foreach (OfficeDrawingShape drawingShape in drawing.Elements.OfType<OfficeDrawingShape>()) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (imported >= limit) {
-                omitted++;
-                limitReached = true;
-                continue;
-            }
-            // Table bounds are in slide coordinates; compare the shape after the same page-to-slide mapping.
-            EditableBounds slideBounds = placement.Map(
-                drawingShape.X,
-                drawingShape.Y,
-                drawingShape.Shape.Width,
-                drawingShape.Shape.Height);
-            if (tableBounds.Any(bounds => bounds.Inflate(2D * placement.Scale).ContainsCenterOf(slideBounds) ||
-                    bounds.OverlapFractionOf(slideBounds) >= 0.6D)) {
-                // Cell fills and rules are carried by the native table.
-                continue;
-            }
-            if (!TryAddEditableShape(slide, drawingShape, placement)) {
-                omitted++;
-                continue;
-            }
-            imported++;
-        }
-        return new EditableImportCount(imported, omitted, limitReached);
-    }
-
-    private static bool TryAddEditableShape(
-        PptCore.PowerPointSlide slide,
-        OfficeDrawingShape drawingShape,
-        EditablePagePlacement placement) {
-        OfficeShape source = drawingShape.Shape;
-        if (source.Transform.HasValue && source.Transform.Value != OfficeTransform.Identity ||
-            source.ClipPath != null ||
-            source.FillGradient != null ||
-            source.FillRadialGradient != null ||
-            source.StrokeGradient != null ||
-            source.StrokeRadialGradient != null) {
-            return false;
-        }
-
-        double left = placement.MapX(drawingShape.X);
-        double top = placement.MapY(drawingShape.Y);
-        double width = Math.Max(0.01D, source.Width * placement.Scale);
-        double height = Math.Max(0.01D, source.Height * placement.Scale);
-        PptCore.PowerPointAutoShape target;
-        switch (source.Kind) {
-            case OfficeShapeKind.Rectangle:
-                target = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-                break;
-            case OfficeShapeKind.RoundedRectangle:
-                target = slide.AddShape(OfficePresetShapeType.RoundRectangle, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-                break;
-            case OfficeShapeKind.Ellipse:
-                target = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-                break;
-            case OfficeShapeKind.Line when source.Points.Count >= 2:
-                OfficePoint start = source.Points[0];
-                OfficePoint end = source.Points[source.Points.Count - 1];
-                target = slide.AddLine(
-                    OfficeIMO.OfficeLength.Points(placement.MapX(drawingShape.X + start.X)),
-                    OfficeIMO.OfficeLength.Points(placement.MapY(drawingShape.Y + start.Y)),
-                    OfficeIMO.OfficeLength.Points(placement.MapX(drawingShape.X + end.X)),
-                    OfficeIMO.OfficeLength.Points(placement.MapY(drawingShape.Y + end.Y)));
-                break;
-            default:
-                return false;
-        }
-
-        ApplyEditableShapeStyle(target, source);
-        return true;
-    }
-
     private const double MaximumOutlineWidth = 1584D;
 
-    private static void ApplyEditableShapeStyle(PptCore.PowerPointShape target, OfficeShape source) {
+    private static void ApplyEditableShapeStyle(PptCore.PowerPointShape target, OfficeShape source, double scale) {
         if (source.Kind != OfficeShapeKind.Line) {
             target.FillColor = source.FillColor.HasValue
                 ? OfficeColorTransforms.ModulateAlpha(source.FillColor.Value, source.FillOpacity ?? 1D)
@@ -316,7 +244,7 @@ public static partial class PdfPowerPointConverterExtensions {
             ? OfficeColorTransforms.ModulateAlpha(source.StrokeColor.Value, source.StrokeOpacity ?? 1D)
             : OfficeColor.Transparent;
         // A PDF can draw a line wider than DrawingML allows, for example to paint a whole page with one stroke.
-        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Min(MaximumOutlineWidth, Math.Max(0D, source.StrokeWidth)));
+        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Min(MaximumOutlineWidth, Math.Max(0D, source.StrokeWidth * scale)));
         target.StrokeDashStyle = source.StrokeDashStyle switch {
             OfficeStrokeDashStyle.Dash => OfficeStrokeDashStyle.Dash,
             OfficeStrokeDashStyle.Dot => OfficeStrokeDashStyle.Dot,
@@ -324,99 +252,6 @@ public static partial class PdfPowerPointConverterExtensions {
             OfficeStrokeDashStyle.DashDotDot => OfficeStrokeDashStyle.LongDashDotDot,
             _ => OfficeStrokeDashStyle.Solid
         };
-    }
-
-    private static EditableImportCount ImportEditableImages(
-        PdfCore.PdfLogicalPage page,
-        PptCore.PowerPointSlide slide,
-        EditablePagePlacement placement,
-        int limit,
-        ICollection<PdfCore.PdfConversionWarning> warnings,
-        CancellationToken cancellationToken) {
-        int imported = 0;
-        int omitted = 0;
-        bool limitReached = false;
-        for (int imageIndex = 0; imageIndex < page.Images.Count; imageIndex++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            PdfCore.PdfLogicalImage image = page.Images[imageIndex];
-            OfficeImageFormat format = ResolveImageFormat(image.SourceImage);
-            bool payloadSupported = image.SourceImage.IsImageFile &&
-                !image.SourceImage.IsImageMask &&
-                format != OfficeImageFormat.Unknown;
-            bool unsupportedPayloadCounted = false;
-            if (image.Placements.Count == 0) {
-                AddEditableImagePlacementWarning(
-                    warnings,
-                    image,
-                    PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement: null));
-                continue;
-            }
-            for (int placementIndex = 0; placementIndex < image.Placements.Count; placementIndex++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                PdfCore.PdfImagePlacement sourcePlacement = image.Placements[placementIndex];
-                PdfCore.PdfImagePlacementImportAssessment assessment =
-                    PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, sourcePlacement);
-                if (!assessment.CanImport) {
-                    AddEditableImagePlacementWarning(warnings, image, assessment);
-                }
-                if (assessment.IsSuppressed) {
-                    continue;
-                }
-                if (!payloadSupported) {
-                    if (!unsupportedPayloadCounted) {
-                        omitted++;
-                        unsupportedPayloadCounted = true;
-                    }
-                    continue;
-                }
-                if (!assessment.CanImport || !sourcePlacement.IsAxisAligned || imported >= limit) {
-                    omitted++;
-                    limitReached |= imported >= limit;
-                    continue;
-                }
-                if (!PdfCore.PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(
-                        image, assessment, out byte[] imageBytes, out _, out _)) {
-                    AddEditableImagePlacementWarning(warnings, image, new PdfCore.PdfImagePlacementImportAssessment(
-                        PdfCore.PdfImagePlacementImportDisposition.OmitClippedPixels, assessment.Opacity, assessment.BlendMode));
-                    omitted++;
-                    continue;
-                }
-                OfficeImageFormat imageFormat = assessment.Crop == null ? format : OfficeImageFormat.Png;
-                (double visibleX, double visibleY, double visibleWidth, double visibleHeight) =
-                    assessment.GetVisibleBounds(sourcePlacement);
-                PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(
-                    visibleX,
-                    visibleY,
-                    visibleX + visibleWidth,
-                    visibleY + visibleHeight);
-                EditableBounds bounds = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
-                double pageRotation = NormalizeRotation(page.RotationDegrees);
-                if (pageRotation is 90D or 270D) {
-                    bounds = bounds.SwapDimensionsAroundCenter();
-                }
-                using var stream = new MemoryStream(imageBytes, writable: false);
-                PptCore.PowerPointImage picture = slide.AddImage(
-                    stream,
-                    OfficeIMO.OfficeLength.Points(bounds.Left),
-                    OfficeIMO.OfficeLength.Points(bounds.Top),
-                    OfficeIMO.OfficeLength.Points(bounds.Width),
-                    OfficeIMO.OfficeLength.Points(bounds.Height));
-                // Preserve the PDF frame independently of the image's intrinsic pixel ratio.
-                picture.Resize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
-                picture.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
-                if (pageRotation > 0.01D) {
-                    picture.Rotation = pageRotation;
-                }
-                picture.HorizontalFlip = sourcePlacement.A < 0D;
-                picture.VerticalFlip = sourcePlacement.D < 0D;
-                if (assessment.HasNonDefaultOpacity) {
-                    picture.FillOpacity = (100D - assessment.MappedTransparencyPercent) / 100D;
-                }
-                AddEditableImagePlacementWarning(warnings, image, assessment);
-                imported++;
-            }
-        }
-        return new EditableImportCount(imported, omitted, limitReached);
     }
 
     private static void AddEditableImagePlacementWarning(
@@ -534,88 +369,6 @@ public static partial class PdfPowerPointConverterExtensions {
             details: details));
     }
 
-    private static EditableImportCount ImportEditableTextBlocks(
-        PdfCore.PdfLogicalPage page,
-        PptCore.PowerPointSlide slide,
-        EditablePagePlacement placement,
-        IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
-        SlideLinks links,
-        int limit,
-        CancellationToken cancellationToken) {
-        int imported = 0;
-        int omitted = 0;
-        bool limitReached = false;
-        Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, cancellationToken);
-        for (int blockIndex = 0; blockIndex < page.TextBlocks.Count; blockIndex++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            PdfCore.PdfLogicalTextBlock block = page.TextBlocks[blockIndex];
-            IReadOnlyList<PdfCore.PdfLogicalTextRun>? partialRuns = null;
-            if (!CanReconstructEditableTextBlock(block, page)) {
-                // Keep the runs that can be projected (for example the letters next to a colour emoji glyph)
-                // instead of dropping the whole line; the omission is still reported.
-                omitted++;
-                partialRuns = block.Runs
-                    .Where(run => run.SourceSpan != null && run.SourceSpan.CanProjectCompleteText(page) && !string.IsNullOrWhiteSpace(run.Text))
-                    .ToArray();
-                if (partialRuns.Count == 0) continue;
-            }
-            if (IsTextInsideTable(block, page, tables, cancellationToken)) continue;
-            if (groups.TryGetValue(block, out TextGroup? group) && group.Written) continue;
-            if (imported >= limit) {
-                omitted++;
-                limitReached = true;
-                continue;
-            }
-            if (group != null) {
-                WriteTextGroup(slide, page, group, placement, links, cancellationToken);
-                group.Written = true;
-                imported++;
-                continue;
-            }
-            double fontSize = Math.Max(1D, block.FontSize);
-            PdfCore.PdfVisualBounds visual = block.VisualBounds is PdfCore.PdfLogicalVisualBounds direct
-                ? new PdfCore.PdfVisualBounds(direct.Left, direct.Top, direct.Right, direct.Bottom)
-                : page.TransformBoundsToVisual(
-                    block.XStart,
-                    block.BaselineY - fontSize * 0.3D,
-                    Math.Max(block.XStart + 1D, block.XEnd),
-                    block.BaselineY + fontSize * 0.9D);
-            EditableBounds bounds = placement.Map(
-                visual.Left,
-                visual.Top,
-                Math.Max(visual.Width, fontSize),
-                Math.Max(visual.Height, fontSize * 1.2D));
-            double sourceRotation = block.Spans.Count > 0 ? block.Spans[0].RotationDegrees : 0D;
-            // PDF text angles are counterclockwise in y-up space; page and PowerPoint rotation are clockwise.
-            double visualRotation = NormalizeRotation(page.RotationDegrees - sourceRotation);
-            if (Math.Abs(visualRotation - 90D) < 0.01D || Math.Abs(visualRotation - 270D) < 0.01D) {
-                bounds = bounds.SwapDimensionsAroundCenter();
-            }
-            // A source line remains one line when substitution changes its measured width.
-            double widenedWidth = bounds.Width * 1.08D + fontSize * placement.Scale;
-            PptCore.PowerPointTextBox textBox = slide.AddTextBox(string.Empty,
-                OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
-                OfficeLength.Points(widenedWidth), OfficeLength.Points(bounds.Height));
-            textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
-            textBox.DisableTextWrapping();
-            textBox.FillColor = OfficeColor.White;
-            textBox.FillOpacity = 0D;
-            textBox.StrokeColor = OfficeColor.White;
-            textBox.StrokeOpacity = 0D;
-            double typographyScale = GetEditableTypographyScale(page, placement.Scale);
-            if (partialRuns == null && page.Links.Count > 0 &&
-                PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links) is { Count: > 0 } segments &&
-                segments.Any(static segment => segment.Link != null)) {
-                WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links);
-            } else ApplyEditableTextRuns(textBox, block, typographyScale, cancellationToken, partialRuns);
-            if (Math.Abs(visualRotation) > 0.01D) {
-                textBox.Rotation = visualRotation;
-            }
-            imported++;
-        }
-        return new EditableImportCount(imported, omitted, limitReached);
-    }
-
     private static bool CanReconstructEditableTextBlock(
         PdfCore.PdfLogicalTextBlock block,
         PdfCore.PdfLogicalPage page) =>
@@ -623,12 +376,13 @@ public static partial class PdfPowerPointConverterExtensions {
             ? block.VisualBounds != null && block.VisualBounds.Left >= 0D && block.VisualBounds.Top >= 0D &&
                 block.VisualBounds.Right <= page.GetVisualPageSize().Width &&
                 block.VisualBounds.Bottom <= page.GetVisualPageSize().Height
-            : block.Spans.All(span => span.CanProjectCompleteText(page));
+            : block.Spans.All(span => span.CanProjectReadableText(page));
 
     private static void ApplyEditableTextRuns(
         PptCore.PowerPointTextBox textBox,
         PdfCore.PdfLogicalTextBlock block,
         double scale,
+        SlideLinks links,
         CancellationToken cancellationToken,
         IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
@@ -642,11 +396,13 @@ public static partial class PdfPowerPointConverterExtensions {
 
         paragraph.Text = sourceRuns[0].Text;
         ApplyEditableTextRunStyle(paragraph.Runs[0], sourceRuns[0], block.FontSize, scale);
+        links.ApplyDrawnLine(paragraph.Runs[0], sourceRuns[0]);
         for (int runIndex = 1; runIndex < sourceRuns.Count; runIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfCore.PdfLogicalTextRun sourceRun = sourceRuns[runIndex];
             PptCore.PowerPointTextRun targetRun = paragraph.AddText(sourceRun.Text);
             ApplyEditableTextRunStyle(targetRun, sourceRun, block.FontSize, scale);
+            links.ApplyDrawnLine(targetRun, sourceRun);
         }
     }
 
@@ -659,9 +415,69 @@ public static partial class PdfPowerPointConverterExtensions {
             source.FontSize > 0D ? source.FontSize : fallbackFontSize,
             scale));
         target.FontFamily = ResolvePowerPointFontFamily(source.BaseFont);
-        target.Bold = source.Bold;
-        target.Italic = source.Italic;
+        (bool bold, bool italic) = PdfCore.PdfFontStyleEvidence.GetNamedStyle(source.BaseFont);
+        target.Bold = source.Bold || bold;
+        target.Italic = source.Italic || italic;
         if (source.Color.HasValue) target.Color = source.Color.Value;
+    }
+
+    /// <summary>Writes the tables of a page that a slide can hold. The lines of the others are placed one by one.</summary>
+    private static Dictionary<PdfCore.PdfLogicalTable, NativeTable> CreatePageTables(
+        PdfCore.PdfLogicalPage page,
+        IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
+        PptCore.PowerPointDocument presentation,
+        PptCore.PowerPointSlide slide,
+        EditablePagePlacement placement,
+        IReadOnlyDictionary<PdfCore.PdfLogicalTable, EditableBounds> tableBounds,
+        CellShape[] cells,
+        PdfPowerPointExportOptions options,
+        CancellationToken cancellationToken,
+        out TableLines tableLines) {
+        var created = new Dictionary<PdfCore.PdfLogicalTable, NativeTable>();
+        tableLines = new TableLines();
+        foreach (PdfCore.PdfLogicalTableExtraction extraction in tables) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfCore.PdfLogicalTable source = extraction.Table;
+            if (created.ContainsKey(source)) continue;
+            bool headerRowIncluded = options.IncludeColumnHeaderRows && HasSourceHeaderRow(extraction.Data);
+            TableSegment segment = extraction.Data.Columns.Count == 0 ? default : BuildTableSegments(extraction.Data, options, cancellationToken).FirstOrDefault();
+            if (!TryReadTableLines(page, source, out List<PdfCore.PdfLogicalTextBlock> lines) || segment.ColumnCount <= 0 ||
+                segment.RowCount + (headerRowIncluded ? 1 : 0) <= 0) {
+                tableLines.Release(lines);
+                continue;
+            }
+            EditableBounds bounds = tableBounds[source];
+            PptCore.PowerPointTable table = CreateEditableTable(slide, page, extraction, segment, headerRowIncluded, bounds, placement, isContinuation: false, options, cancellationToken);
+            ApplySourceGrid(table, page, source, segment, bounds, cells, placement);
+            double room = GetTableRoom(page, lines, bounds, placement, presentation.SlideSize.Height.ToPoints());
+            if (!FitTable(table, bounds.Height + 2D * placement.Scale, room, out double shrink)) {
+                slide.RemoveShape(table);
+                tableLines.Release(lines);
+                continue;
+            }
+            created.Add(source, new NativeTable(table, lines, shrink, room));
+            tableLines.Add(lines);
+        }
+        return created;
+    }
+
+    private static PptCore.PowerPointTable CreateEditableTable(
+        PptCore.PowerPointSlide slide,
+        PdfCore.PdfLogicalPage page,
+        PdfCore.PdfLogicalTableExtraction extraction,
+        TableSegment segment,
+        bool headerRowIncluded,
+        EditableBounds bounds,
+        EditablePagePlacement placement,
+        bool isContinuation,
+        PdfPowerPointExportOptions options,
+        CancellationToken cancellationToken) {
+        PptCore.PowerPointTable table = slide.AddTableAt(segment.RowCount + (headerRowIncluded ? 1 : 0), segment.ColumnCount,
+            OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), OfficeLength.Points(Math.Max(1D, bounds.Width)), OfficeLength.Points(Math.Max(1D, bounds.Height)));
+        table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
+        PopulateTable(table, extraction.Table, extraction.Data, segment, headerRowIncluded, options, cancellationToken);
+        ApplyEditableTableTypography(table, page, extraction.Table, GetEditableTypographyScale(page, placement.Scale), isContinuation, cancellationToken);
+        return table;
     }
 
     private static EditableTableImportCount ImportEditableTables(
@@ -672,7 +488,8 @@ public static partial class PdfPowerPointConverterExtensions {
         PptCore.PowerPointSlide primarySlide,
         int primarySlideIndex,
         EditablePagePlacement placement,
-        IReadOnlyDictionary<PdfCore.PdfLogicalTable, EditableBounds> tableBounds,
+        Dictionary<PdfCore.PdfLogicalTable, NativeTable> nativeTables,
+        SlideLinks links,
         PdfPowerPointExportOptions options,
         ICollection<PdfPowerPointTableImportEntry> entries,
         int remainingObjects,
@@ -691,29 +508,25 @@ public static partial class PdfPowerPointConverterExtensions {
                 TableSegment segment = segments[segmentIndex];
                 int rowCount = segment.RowCount + (headerRowIncluded ? 1 : 0);
                 if (rowCount <= 0 || segment.ColumnCount <= 0) continue;
+                bool primary = segmentIndex == 0;
                 if (remainingObjects <= 0) {
                     omitted++;
+                    if (primary) primarySlide.RemoveShape(nativeTables[extraction.Table].Table);
                     continue;
                 }
-                bool primary = segmentIndex == 0;
                 PptCore.PowerPointSlide slide = primary ? primarySlide : presentation.AddSlide();
                 int slideIndex = primary ? primarySlideIndex : presentation.Slides.Count - 1;
                 if (!primary && options.IncludeSourceTitles) {
                     slide.AddTitle(BuildTitle(extraction, segmentIndex, segments.Count));
                 }
-                EditableBounds bounds = primary
-                    ? (tableBounds.TryGetValue(extraction.Table, out EditableBounds sourceBounds) ? sourceBounds : MapTableBounds(page, extraction.Table, placement))
-                    : GetContinuationTableBounds(presentation, options);
-                PptCore.PowerPointTable table = slide.AddTableAt(rowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Left)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Top)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Width))), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Height))));
-                table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
-                PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
-                ApplyEditableTableTypography(
-                    table,
-                    page,
-                    extraction.Table,
-                    GetEditableTypographyScale(page, placement.Scale),
-                    isContinuation: !primary,
-                    cancellationToken);
+                if (primary) {
+                    NativeTable native = nativeTables[extraction.Table];
+                    native.Table.BringToFront();
+                    if (segments.Count == 1) {
+                        ApplySourceCellText(native.Table, page, extraction.Table, native.Lines, GetEditableTypographyScale(page, placement.Scale) * native.Shrink, links, cancellationToken);
+                        ShrinkTableToRoom(native.Table, native.Room);
+                    }
+                } else CreateEditableTable(slide, page, extraction, segment, headerRowIncluded, GetContinuationTableBounds(presentation, options), placement, isContinuation: true, options, cancellationToken);
                 entries.Add(new PdfPowerPointTableImportEntry(
                     pageIndex,
                     extraction.PageNumber,
@@ -749,19 +562,50 @@ public static partial class PdfPowerPointConverterExtensions {
         return new EditableBounds(left, top, width, height);
     }
 
+    /// <summary>A rectangle or a rule that the page draws, which can be a cell or an edge of a table.</summary>
+    private readonly record struct CellShape(EditableBounds Bounds, bool IsWhite);
+
+    private static CellShape[] GetCellShapes(PdfCore.PdfLogicalPage page, OfficeDrawing? drawing, EditablePagePlacement placement, SlideLinks links, CancellationToken cancellationToken) {
+        var collector = new GraphicsCollector(page, placement, Array.Empty<EditableBounds>(), Array.Empty<PdfCore.PdfLogicalTextBlock>(), links, cancellationToken) { KeepsRegions = false };
+        collector.Collect(drawing);
+        return collector.Graphics.Where(static graphic => graphic.Shape?.Shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.Line)
+            .Select(static graphic => new CellShape(graphic.Bounds, graphic.Shape!.Shape is { Kind: OfficeShapeKind.Rectangle, FillColor: { A: byte.MaxValue, R: >= 250, G: >= 250, B: >= 250 } } shape && (shape.FillOpacity ?? 1D) >= 1D))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Whether lines that look like a table are text on panels side by side: a filled shape or a picture that holds only
+    /// some of the columns goes on well above or below the rows.
+    /// </summary>
+    private static bool StandsOnSeparatePanels(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTable table, EditablePagePlacement placement, EditableBounds[] shapes) {
+        if (table.Columns.Count < 2 || page.RotationDegrees != 0 || string.Equals(table.DetectionKind, "tagged-structure", StringComparison.Ordinal)) return false;
+        EditableBounds text = MapTableTextBounds(page, table, placement);
+        IEnumerable<EditableBounds> pictures = page.Images.SelectMany(static image => image.Placements)
+            .Select(image => page.TransformBoundsToVisual(image.X, image.Y, image.X + image.Width, image.Y + image.Height))
+            .Select(visual => placement.Map(visual.Left, visual.Top, visual.Width, visual.Height));
+        foreach (EditableBounds panel in shapes.Concat(pictures)) {
+            double above = text.Top - panel.Top, below = panel.Top + panel.Height - text.Top - text.Height;
+            if (panel.Width < 1D || panel.Top > text.Top + text.Height || panel.Top + panel.Height < text.Top || Math.Max(above, below) < text.Height * 0.5D) continue;
+            int held = 0, free = 0;
+            foreach (PdfCore.PdfLogicalTableColumn column in table.Columns) {
+                PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(column.From, table.YBottom, Math.Max(column.From + 0.01D, column.To), Math.Max(table.YBottom + 0.01D, table.YTop));
+                EditableBounds bounds = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
+                double overlap = Math.Min(bounds.Left + bounds.Width, panel.Left + panel.Width) - Math.Max(bounds.Left, panel.Left);
+                if (overlap >= bounds.Width * 0.8D) held++;
+                else if (overlap <= bounds.Width * 0.2D) free++;
+            }
+            if (held > 0 && free > 0) return true;
+        }
+        return false;
+    }
+
     private static Dictionary<PdfCore.PdfLogicalTable, EditableBounds> GetEditableTableBounds(
         PdfCore.PdfLogicalPage page,
         IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
         EditablePagePlacement placement,
-        OfficeDrawing? drawing,
+        EditableBounds[] cellShapes,
         CancellationToken cancellationToken) {
         var bounds = new Dictionary<PdfCore.PdfLogicalTable, EditableBounds>();
-        EditableBounds[] cellShapes = drawing == null
-            ? Array.Empty<EditableBounds>()
-            : drawing.Elements.OfType<OfficeDrawingShape>()
-                .Where(static shape => shape.Shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.Line)
-                .Select(shape => placement.Map(shape.X, shape.Y, shape.Shape.Width, shape.Shape.Height))
-                .ToArray();
         for (int i = 0; i < tables.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (tables[i].Table.Columns.Count > 0 && !bounds.ContainsKey(tables[i].Table)) {
@@ -788,6 +632,10 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static EditableBounds GrowToCellShapesCore(EditableBounds bounds, EditableBounds[] shapes, double scale) {
         double tolerance = 2D * scale;
+        EditableBounds text = bounds;
+        // A panel beside the table that is as tall as all its rows is not a cell.
+        shapes = shapes.Where(shape => shape.Height < text.Height * 0.8D || shape.Width <= tolerance ||
+            Math.Min(shape.Left + shape.Width, text.Left + text.Width) - Math.Max(shape.Left, text.Left) > shape.Width * 0.5D).ToArray();
         for (int pass = 0; pass < 8; pass++) {
             double left = bounds.Left, top = bounds.Top, right = bounds.Left + bounds.Width, bottom = bounds.Top + bounds.Height;
             foreach (EditableBounds shape in shapes) {
@@ -846,71 +694,6 @@ public static partial class PdfPowerPointConverterExtensions {
             right,
             table.YTop);
         return placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
-    }
-
-    private static bool IsTextInsideTable(
-        PdfCore.PdfLogicalTextBlock block,
-        PdfCore.PdfLogicalPage page,
-        IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
-        CancellationToken cancellationToken) {
-        for (int i = 0; i < tables.Count; i++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            PdfCore.PdfLogicalTable table = tables[i].Table;
-            // Text inside the table area that the table did not recover (a row the detector missed) is still
-            // imported as a text box rather than silently dropped.
-            if (!IsTextRepresentedByTable(block, table) && !AreWordsRepresentedByTable(block, page, table)) continue;
-            if (block.VisualBounds is PdfCore.PdfLogicalVisualBounds blockBounds &&
-                table.VisualBounds is PdfCore.PdfLogicalVisualBounds tableBounds) {
-                double centerX = (blockBounds.Left + blockBounds.Right) / 2D;
-                double centerY = (blockBounds.Top + blockBounds.Bottom) / 2D;
-                if (centerX >= tableBounds.Left && centerX <= tableBounds.Right &&
-                    centerY >= tableBounds.Top && centerY <= tableBounds.Bottom) return true;
-                continue;
-            }
-            if (IsTextInsideTableBounds(block, page, table)) return true;
-        }
-        return false;
-    }
-
-    private static bool IsTextRepresentedByTable(PdfCore.PdfLogicalTextBlock block, PdfCore.PdfLogicalTable table) {
-        string text = NormalizeCellText(block.Text);
-        if (text.Length == 0) return true;
-        foreach (IReadOnlyList<string> row in table.Rows) {
-            foreach (string cell in row) {
-                string normalized = NormalizeCellText(cell);
-                if (normalized.Length > 0 && (ContainsOrdinal(normalized, text) || ContainsOrdinal(text, normalized))) return true;
-            }
-        }
-        return false;
-    }
-
-    // A printed line that runs across several wrapped cells matches no single cell. Its words count as recovered
-    // only when the table holds every occurrence of them that the page prints inside the table area.
-    private static bool AreWordsRepresentedByTable(
-        PdfCore.PdfLogicalTextBlock block,
-        PdfCore.PdfLogicalPage page,
-        PdfCore.PdfLogicalTable table) {
-        if (!IsTextInsideTableBounds(block, page, table)) return false;
-        var wanted = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (string word in SplitWords(block.Text)) wanted[word] = 0;
-        if (wanted.Count == 0) return false;
-        foreach (string word in table.Rows.SelectMany(static row => row).SelectMany(SplitWords)) {
-            if (wanted.TryGetValue(word, out int count)) wanted[word] = count + 1;
-        }
-        foreach (string word in page.TextBlocks.Where(line => IsTextInsideTableBounds(line, page, table)).SelectMany(static line => SplitWords(line.Text))) {
-            if (wanted.TryGetValue(word, out int count)) wanted[word] = count - 1;
-        }
-        return wanted.Values.All(static count => count >= 0);
-
-        static string[] SplitWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-    }
-
-    private static bool ContainsOrdinal(string value, string candidate) {
-#if NETSTANDARD2_0 || NETFRAMEWORK
-        return value.IndexOf(candidate, StringComparison.Ordinal) >= 0;
-#else
-        return value.Contains(candidate, StringComparison.Ordinal);
-#endif
     }
 
     private static string NormalizeCellText(string? value) =>
@@ -1098,8 +881,6 @@ public static partial class PdfPowerPointConverterExtensions {
         return normalized < 0D ? normalized + 360D : normalized;
     }
 
-    private readonly record struct EditableImportCount(int Imported, int Omitted, bool LimitReached);
-
     private readonly record struct EditableTableImportCount(int PrimarySlideCount, int Omitted, bool LimitReached);
 
     private readonly record struct EditablePagePlacement(double Left, double Top, double Scale) {
@@ -1117,6 +898,11 @@ public static partial class PdfPowerPointConverterExtensions {
             Width);
 
         internal EditableBounds Inflate(double amount) => new(Left - amount, Top - amount, Width + amount * 2D, Height + amount * 2D);
+
+        internal EditableBounds Union(EditableBounds other) {
+            double left = Math.Min(Left, other.Left), top = Math.Min(Top, other.Top);
+            return new(left, top, Math.Max(Left + Width, other.Left + other.Width) - left, Math.Max(Top + Height, other.Top + other.Height) - top);
+        }
 
         internal double OverlapFractionOf(EditableBounds candidate) {
             double width = Math.Min(Left + Width, candidate.Left + candidate.Width) - Math.Max(Left, candidate.Left);

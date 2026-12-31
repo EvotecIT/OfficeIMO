@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
             cell.NoFill ? OfficeColor.Transparent
                 : OfficeXmlThemeColors.ResolveColor(cell.Element.Child(D, "tcPr").Child(D, "solidFill"), colorScheme, colorMap: colorMap)
                 ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme, colorMap)
-                ?? OfficeColor.White;
+                ?? OfficeColor.Transparent;
 
         internal static OfficeColor ResolveTableCellFillColorForExport(
             PowerPointTable table, PowerPointTableCell cell, int row, int column) =>
