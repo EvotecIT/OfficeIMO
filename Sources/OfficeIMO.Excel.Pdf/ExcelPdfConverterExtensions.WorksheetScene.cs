@@ -319,8 +319,8 @@ namespace OfficeIMO.Excel.Pdf {
             chunk.RowIndexes.Select(row => GetExportedRowHeightPoints(plan, row)).ToList();
 
         private static double GetExportedColumnWidthPoints(WorksheetPdfExportPlan plan, int exportedColumn) {
-            string?[,]? references = plan.ExportData.CellReferences;
-            int rows = references == null ? 0 : Math.Min(plan.ExportedRows, references.GetLength(0));
+            SheetCellReferences? references = plan.ExportData.CellReferences;
+            int rows = references == null ? 0 : Math.Min(plan.ExportedRows, references.RowCount);
             int sourceColumn = references == null ? 0 : GetOriginalColumnNumber(references, exportedColumn, rows);
             if (sourceColumn <= 0) {
                 sourceColumn = plan.Geometry.FirstColumn + exportedColumn;
@@ -330,13 +330,8 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double GetExportedRowHeightPoints(WorksheetPdfExportPlan plan, int exportedRow) {
-            string?[,]? references = plan.ExportData.CellReferences;
-            int sourceRow = references == null ? 0 : GetOriginalRowNumber(references, exportedRow);
-            if (sourceRow <= 0) {
-                sourceRow = plan.Geometry.FirstRow + exportedRow;
-            }
-
-            return GetWorksheetRowHeightPoints(plan.Geometry, sourceRow);
+            SheetCellReferences? references = plan.ExportData.CellReferences;
+            return GetWorksheetRowHeightPoints(plan.Geometry, references?.SourceRow(exportedRow) ?? plan.Geometry.FirstRow + exportedRow);
         }
 
         private static double GetWorksheetColumnWidthPoints(WorksheetGeometryData geometry, int sourceColumn) {
@@ -667,7 +662,7 @@ namespace OfficeIMO.Excel.Pdf {
             double objectTop = 0D) {
             x = 0D;
             y = 0D;
-            string?[,]? references = plan.ExportData.CellReferences;
+            SheetCellReferences? references = plan.ExportData.CellReferences;
             if (references == null || chunk.RowIndexes.Count == 0 || chunk.ColumnCount <= 0) {
                 if (plan.HasTable ||
                     sourceRow < plan.Geometry.FirstRow ||
@@ -708,7 +703,7 @@ namespace OfficeIMO.Excel.Pdf {
                     return false;
                 }
 
-                int lastExportedRow = Math.Min(plan.ExportedRows, references.GetLength(0)) - 1;
+                int lastExportedRow = Math.Min(plan.ExportedRows, references.RowCount) - 1;
                 int lastSourceRow = GetLastOriginalRowNumber(references, lastExportedRow);
                 if (sourceRow < plan.Geometry.FirstRow && IsInitialWorksheetRowChunk(plan, chunk)) {
                     // Virtual leading space belongs to canvas geometry, not a dense cell range.
@@ -724,7 +719,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            int localColumn = Array.IndexOf(chunk.GetSourceColumns(references, Math.Min(plan.ExportedRows, references.GetLength(0))), sourceColumn);
+            int localColumn = Array.IndexOf(chunk.GetSourceColumns(references, Math.Min(plan.ExportedRows, references.RowCount)), sourceColumn);
 
             if (localColumn >= 0) {
                 for (int index = 0; index < localColumn; index++) {
@@ -746,7 +741,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             if (objectLeft < 0D && !IsLastWorksheetColumnChunk(plan, chunk)) {
                 int lastColumn = GetOriginalColumnNumber(references, chunk.StartColumn + chunk.ColumnCount - 1,
-                    Math.Min(plan.ExportedRows, references.GetLength(0)));
+                    Math.Min(plan.ExportedRows, references.RowCount));
                 if (lastColumn <= 0 || sourceColumn <= lastColumn) return false;
                 double gap = 0D;
                 for (int column = lastColumn + 1; column < sourceColumn; column++) {
@@ -757,11 +752,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return true;
             }
 
-            int lastExportedColumn = references.GetLength(1) - 1;
+            int lastExportedColumn = references.ColumnCount - 1;
             int lastSourceColumn = GetLastOriginalColumnNumber(
                 references,
                 lastExportedColumn,
-                Math.Min(plan.ExportedRows, references.GetLength(0)));
+                Math.Min(plan.ExportedRows, references.RowCount));
             if (plan.ClipToExportRange ||
                 lastSourceColumn <= 0 ||
                 sourceColumn <= lastSourceColumn ||
@@ -787,7 +782,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static bool TryGetEarlierRowBandOffset(
             WorksheetPdfExportPlan plan,
             TableChunk chunk,
-            string?[,] references,
+            SheetCellReferences references,
             IReadOnlyList<double> rowHeights,
             int sourceRow,
             double objectBottom,
@@ -811,14 +806,14 @@ namespace OfficeIMO.Excel.Pdf {
         private static bool TryGetEarlierColumnBandOffset(
             WorksheetPdfExportPlan plan,
             TableChunk chunk,
-            string?[,] references,
+            SheetCellReferences references,
             IReadOnlyList<double> columnWidths,
             int sourceColumn,
             double objectRight,
             out double x) {
             x = 0D;
             if (chunk.StartColumn <= 0 || chunk.ColumnCount <= 0) return false;
-            int rows = Math.Min(plan.ExportedRows, references.GetLength(0));
+            int rows = Math.Min(plan.ExportedRows, references.RowCount);
             int firstBodySourceColumn = GetOriginalColumnNumber(references, chunk.StartColumn, rows);
             if (firstBodySourceColumn <= 0 || sourceColumn >= firstBodySourceColumn || sourceColumn < plan.Geometry.FirstColumn) return false;
             double titleWidth = GetChunkTitleColumnWidth(chunk, columnWidths);
@@ -854,26 +849,14 @@ namespace OfficeIMO.Excel.Pdf {
             return plan.ExportedRows <= headerRows || chunk.RowIndexes.Contains(headerRows);
         }
 
-        private static int GetLastOriginalRowNumber(string?[,] references, int startRow) {
-            for (int row = Math.Min(startRow, references.GetLength(0) - 1); row >= 0; row--) {
-                int sourceRow = GetOriginalRowNumber(references, row);
-                if (sourceRow > 0) {
-                    return sourceRow;
-                }
-            }
-
-            return 0;
+        private static int GetLastOriginalRowNumber(SheetCellReferences references, int startRow) {
+            int row = Math.Min(startRow, references.RowCount - 1);
+            return row >= 0 ? references.SourceRow(row) : 0;
         }
 
-        private static int GetLastOriginalColumnNumber(string?[,] references, int startColumn, int rows) {
-            for (int column = Math.Min(startColumn, references.GetLength(1) - 1); column >= 0; column--) {
-                int sourceColumn = GetOriginalColumnNumber(references, column, rows);
-                if (sourceColumn > 0) {
-                    return sourceColumn;
-                }
-            }
-
-            return 0;
+        private static int GetLastOriginalColumnNumber(SheetCellReferences references, int startColumn, int rows) {
+            int column = Math.Min(startColumn, references.ColumnCount - 1);
+            return column >= 0 ? GetOriginalColumnNumber(references, column, rows) : 0;
         }
 
         private readonly struct WorksheetSceneBounds {

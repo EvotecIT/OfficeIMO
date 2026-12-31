@@ -393,9 +393,11 @@ namespace OfficeIMO.Excel.Pdf {
                 ExcelSheetPageSetup? pageSetup = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.PageSetup : null;
                 // Finding the used cells loads the sheet's rows, after which its settings are read without parsing every cell again.
                 IReadOnlyList<string> exportRanges = GetExportRanges(sheet, workbookSheet, options);
+                // A large sheet is read with buffers of its own size. The export goes on for long after that, without them.
+                ExcelArrayPool.ReleaseIdle();
                 ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) || options.Uses(ExcelPdfWorksheetFeatures.HeaderFooterImages)) ? metadataSheet?.GetHeaderFooter() : null;
                 // Cell-anchored omissions are reported only for the cells the export covers.
-                var omissionCells = new HashSet<string>(StringComparer.Ordinal);
+                var omissionCells = new ExportedCellSet();
                 bool wholeSheetExported = false;
                 var materializedRanges = new List<string>(exportRanges.Count);
                 var admittedRanges = new List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)>(exportRanges.Count);
@@ -448,18 +450,20 @@ namespace OfficeIMO.Excel.Pdf {
                             "The bounded worksheet path preserved values, direct cell styles, and built-in Excel table styles without materializing the full worksheet. Print settings, repeated titles, merges, hyperlinks, conditional formatting, row and column sizing, and worksheet media were not inspected.");
                     }
 
-                    ISet<string>? exportedCellReferences = CreateExportedCellReferenceSet(exportData.CellReferences, exportedRows);
                     bool limitedToRange = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) || options.MaxRowsPerSheet.HasValue;
                     bool hasHiddenCells = !limitedToRange && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken);
-                    if ((limitedToRange || hasHiddenCells) && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
-                    else wholeSheetExported = true;
+                    ExportedCellSet? exportedCells = null;
+                    if ((limitedToRange || hasHiddenCells) && exportData.CellReferences != null) {
+                        omissionCells.Add(exportData.CellReferences, exportedRows);
+                        if (limitedToRange) (exportedCells = new ExportedCellSet()).Add(exportData.CellReferences, exportedRows);
+                    } else wholeSheetExported = true;
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
                     if (drawingGeometry != null && FitsRowsToText(options)) geometry.AutomaticRowHeight = row => drawingGeometry.Value.AutomaticRowHeight?.Invoke(row) ?? 0D;
                     // A drawing in hidden rows or columns alone is left out; one that reaches visible cells is drawn over those.
                     // Drawings beside the used cells stay, which only a print area or a row limit leaves out.
                     var filter = new WorksheetDrawingFilter(metadataSheet != null && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)
                             && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? drawingGeometry!.Value : null,
-                        metadataSheet?.DefaultRowsHidden == true, limitedToRange ? exportedCellReferences : null);
+                        metadataSheet?.DefaultRowsHidden == true, exportedCells);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
                         : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry, drawingGeometry!);
@@ -498,6 +502,7 @@ namespace OfficeIMO.Excel.Pdf {
                         });
                 }
                 if (!boundedRead) ReportWorksheetContentOmissions(workbookSheet, options, sheetName, wholeSheetExported ? null : omissionCells);
+                ExcelArrayPool.ReleaseIdle();
             }
 
             return plans;
@@ -547,13 +552,13 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            string?[,]? cellReferences = exportData.CellReferences;
+            SheetCellReferences? cellReferences = exportData.CellReferences;
             if (cellReferences == null || exportData.StructuredTables.Count == 0) {
                 return false;
             }
 
-            for (int row = 0; row < cellReferences.GetLength(0); row++) {
-                for (int column = 0; column < cellReferences.GetLength(1); column++) {
+            for (int row = 0; row < cellReferences.RowCount; row++) {
+                for (int column = 0; column < cellReferences.ColumnCount; column++) {
                     if (GetStructuredTableCellVisual(exportData.StructuredTables, cellReferences, row, column) != null) {
                         return true;
                     }
@@ -628,23 +633,19 @@ namespace OfficeIMO.Excel.Pdf {
 
             var destinations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (WorksheetPdfExportPlan plan in exportPlans) {
-                string?[,]? references = plan.ExportData.CellReferences;
+                SheetCellReferences? references = plan.ExportData.CellReferences;
                 if (references == null) {
                     continue;
                 }
 
-                int rows = Math.Min(plan.ExportedRows, references.GetLength(0));
-                int columns = references.GetLength(1);
+                int rows = Math.Min(plan.ExportedRows, references.RowCount);
+                int columns = references.ColumnCount;
                 for (int row = 0; row < rows; row++) {
                     for (int column = 0; column < columns; column++) {
-                        string? cellReference = references[row, column];
-                        if (string.IsNullOrWhiteSpace(cellReference)) {
-                            continue;
-                        }
-
-                        string key = CreateCellDestinationKey(plan.SheetName, cellReference!);
+                        string cellReference = references[row, column];
+                        string key = CreateCellDestinationKey(plan.SheetName, cellReference);
                         if (targetCells.Contains(key) && !destinations.ContainsKey(key)) {
-                            destinations[key] = CreateCellBookmarkName(plan.BookmarkName, cellReference!);
+                            destinations[key] = CreateCellBookmarkName(plan.BookmarkName, cellReference);
                         }
                     }
                 }

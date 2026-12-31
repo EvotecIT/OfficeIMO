@@ -125,10 +125,10 @@ namespace OfficeIMO.Excel.Pdf {
                 .Where(value => !plan.ClipToExportRange || value >= first && value < last)
                 .Distinct().OrderBy(value => value).ToArray();
             var result = new List<double>();
-            string?[,]? references = plan.ExportData.CellReferences;
-            int rows = references == null ? 0 : Math.Min(plan.ExportedRows, references.GetLength(0));
+            SheetCellReferences? references = plan.ExportData.CellReferences;
+            int rows = references == null ? 0 : Math.Min(plan.ExportedRows, references.RowCount);
             int sourceRow = references != null && chunk.RowIndexes.Count > 0
-                ? GetOriginalRowNumber(references, chunk.RowIndexes[Math.Min(chunk.HeaderRowCount, chunk.RowIndexes.Count - 1)])
+                ? references.SourceRow(chunk.RowIndexes[Math.Min(chunk.HeaderRowCount, chunk.RowIndexes.Count - 1)])
                 : plan.Geometry.FirstRow;
             int sourceColumn = references != null && chunk.ColumnCount > 0
                 ? GetOriginalColumnNumber(references, chunk.StartColumn, rows) : plan.Geometry.FirstColumn;
