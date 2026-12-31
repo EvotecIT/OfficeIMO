@@ -804,8 +804,9 @@ SVG and raster output take line breaks, line heights and baselines from one layo
 so text drawn with the same registered fonts stands in the same place in an SVG and in an image of
 any `Scale`. Text without wrapping, padding or vertical alignment starts one font size above its first
 baseline and breaks only at its own line breaks, also when it is rotated, mirrored or underlined.
-A line that is wider than its frame is shortened with an ellipsis in both, or clipped with
-`OfficeTextOverflowBehavior.Clip`. The SVG keeps the whole text in `aria-label`.
+A single line that is wider than its frame is shortened with an ellipsis in both, and the SVG keeps
+the whole text in `aria-label`. Text with line breaks of its own stays whole, and so does text with
+`OfficeTextOverflowBehavior.Clip`: add it inside a clipped drawing to hide what lies outside the frame.
 
 EM QUAD (`U+2001`) and EM SPACE (`U+2003`) retain their font's mapped
 advances. When these scalars are missing, `OfficeFontFaceCollection` tries eligible

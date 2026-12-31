@@ -59,7 +59,7 @@ internal static partial class OfficeDrawingTextLayout {
     internal static string ShortenToFrame(OfficeDrawingText text, string line, OfficeRasterCanvas textMetrics, double outputScale = 1D) {
         if (text.OverflowBehavior != OfficeTextOverflowBehavior.Ellipsis || text.TextAdvanceWidth.HasValue || text.GlyphTransform.HasValue ||
             text.OutlineStrokeColor.HasValue || text.BaselineScale != 1D || text.BaselineOffset != 0D || !text.FeatureSettings.IsDefault ||
-            line.IndexOfAny(LineBreaks) >= 0) return line;
+            !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase) || line.IndexOfAny(LineBreaks) >= 0) return line;
         // A frame of exactly the measured width holds its text at every output scale.
         double size = (text.Font.Size > 0D ? text.Font.Size : 10D) * outputScale;
         return textMetrics.FitTextToWidth(line, size, text.Width * outputScale * (1D + 1E-9D), text.Font.FamilyName, text.Font.Style);
@@ -80,7 +80,7 @@ internal static partial class OfficeDrawingTextLayout {
         IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(text.RasterText, fontSize, measure);
         if (lines.Count == 1) {
             string shortened = ShortenToFrame(text, lines[0].Text, textMetrics, outputScale);
-            if (shortened.Length != lines[0].Text.Length) lines = new[] { new OfficeTextLine(shortened, measure(shortened, fontSize)) };
+            if (!string.Equals(shortened, lines[0].Text, StringComparison.Ordinal)) lines = new[] { new OfficeTextLine(shortened, measure(shortened, fontSize)) };
         }
         double width = 0D;
         foreach (OfficeTextLine line in lines) width = Math.Max(width, line.Width);

@@ -522,14 +522,21 @@ public static partial class OfficeChartDrawingRenderer {
         layout = WithValueAxisText(layout, horizontal: true);
         double defaultWidth = labelWidth;
         List<double> ticks = GetValueAxisLabelTicks(range, layout.HorizontalAxisMajorUnit).ToList();
-        double step = plotWidth;
-        for (int i = 1; i < ticks.Count; i++)
-            step = Math.Min(step, Math.Abs(ToPlotX(ticks[i], range.Min, range.Max, plotLeft, plotWidth) - ToPlotX(ticks[i - 1], range.Min, range.Max, plotLeft, plotWidth)));
-        foreach (double tick in ticks) {
-            double x = ToPlotX(tick, range.Min, range.Max, plotLeft, plotWidth);
-            string label = FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor);
-            // A long number, such as one of a logarithmic axis, may use the room up to the next label.
-            labelWidth = Math.Max(defaultWidth, Math.Min(MeasureAxisLabelWidth(label, layout) + 4D, step - 2D));
+        string[] labels = ticks.Select(tick => FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor)).ToArray();
+        // A long number, such as one of a logarithmic axis, may use the free room up to its neighbours. The first and the last label
+        // of the plot start and end at their tick, so they reach further to the other side.
+        double[] widths = labels.Select(label => MeasureAxisLabelWidth(label, layout) + 4D).ToArray();
+        double Reach(int index, bool right) => ticks[index] <= range.Min ? right ? widths[index] - 2D : 2D
+            : ticks[index] >= range.Max ? right ? 2D : widths[index] - 2D : widths[index] / 2D;
+        for (int i = 1; i < ticks.Count; i++) {
+            double distance = Math.Abs(ToPlotX(ticks[i], range.Min, range.Max, plotLeft, plotWidth) - ToPlotX(ticks[i - 1], range.Min, range.Max, plotLeft, plotWidth));
+            if (Reach(i - 1, right: true) + Reach(i, right: false) <= distance) continue;
+            widths[i - 1] = Math.Min(widths[i - 1], defaultWidth);
+            widths[i] = Math.Min(widths[i], defaultWidth);
+        }
+        for (int i = 0; i < ticks.Count; i++) {
+            double tick = ticks[i], x = ToPlotX(tick, range.Min, range.Max, plotLeft, plotWidth);
+            labelWidth = Math.Max(defaultWidth, widths[i]);
             OfficeAlignment alignment = tick <= range.Min
                 ? OfficeAlignment.Left
                 : tick >= range.Max
@@ -540,7 +547,7 @@ public static partial class OfficeChartDrawingRenderer {
                 : tick >= range.Max
                     ? Math.Max(0D, x - labelWidth + 2D)
                     : Math.Max(0D, x - labelWidth / 2D);
-            AddChartText(drawing, label, textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, labels[i], textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
         double unitWidth = Math.Max(58D, GetUnitLabelWidth(layout.HorizontalAxisDisplayUnitLabel, layout)), unitRow = GetUnitRowHeight(layout.AxisLabelFontSize.ToPoints());
@@ -691,6 +698,15 @@ public static partial class OfficeChartDrawingRenderer {
             stride = EnsureLabelStride(stride, circumferenceStep, layout.RadarCategoryLabelWidth.ToPoints() * 0.7D);
         }
 
+        // Names may use the drawing, or the outer plot area that also has to hold them.
+        double leftLimit = 0D, rightLimit = drawing.Width;
+        if (layout.PlotAreaLayout is { Target: OfficeChartLayoutTarget.Outer } plotArea) {
+            double reserved = 2D * (radius + RadarCategoryLabelOffset) + layout.RadarCategoryLabelWidth.ToPoints();
+            double half = plotArea.Resolve(horizontal: true, drawing.Width, centerX - reserved / 2D, reserved).Size / 2D;
+            leftLimit = Math.Max(leftLimit, centerX - half);
+            rightLimit = Math.Min(rightLimit, centerX + half);
+        }
+
         for (int i = 0; i < categories.Count; i += stride) {
             string label = layout.PlotDetails?.OfficeAxisSteps == true ? FormatCategoryAxisLabel(categories[i], layout, i) : categories[i];
             if (string.IsNullOrWhiteSpace(label)) {
@@ -710,9 +726,13 @@ public static partial class OfficeChartDrawingRenderer {
             // A longer name reaches further out from the web, as in Office.
             double extra = MeasureAxisLabelWidth(label, layout) + 1D - labelWidth;
             if (extra > 0D) {
-                double before = alignment == OfficeAlignment.Left ? 0D : Math.Min(Math.Max(0D, x), alignment == OfficeAlignment.Right ? extra : extra / 2D);
-                x -= before;
-                labelWidth += alignment == OfficeAlignment.Right ? before : extra;
+                double left = alignment == OfficeAlignment.Left ? 0D : alignment == OfficeAlignment.Right ? extra : extra / 2D;
+                double right = Math.Min(extra - left, Math.Max(0D, rightLimit - x - labelWidth));
+                left = Math.Min(left, Math.Max(0D, x - leftLimit));
+                // A centred name keeps its middle.
+                if (alignment == OfficeAlignment.Center) left = right = Math.Min(left, right);
+                x -= left;
+                labelWidth += left + right;
             }
             AddChartText(drawing, label, x, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }

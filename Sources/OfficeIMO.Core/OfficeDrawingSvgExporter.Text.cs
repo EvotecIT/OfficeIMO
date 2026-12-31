@@ -156,7 +156,8 @@ internal static partial class OfficeDrawingSvgExporter {
             ResolveSvgTextFill(text),
             text.Font.FamilyName ?? "Arial",
             fontSize,
-            text.Alignment,
+            // Shortened text can lose the letters that decide its direction, so the side is the one of the whole text.
+            physicalAlignment,
             text.Font.IsBold,
             text.Font.IsItalic,
             (text.Font.Style & OfficeFontStyle.Underline) == OfficeFontStyle.Underline,

@@ -465,7 +465,7 @@ public sealed class DrawingChartRadialLayoutTests {
     [Fact]
     public void OuterRadarRectangleHoldsItsSideCategoryLabels() {
         // A square 144 pt rectangle at (60, 28.8); the left and right labels are the widest reach.
-        string[] compass = { "North", "East", "South", "West" };
+        string[] compass = { "North", "12/01/2024", "South", "12/10/2024" };
         var square = new OfficeChartManualLayout(0.125D, 0.1D, 0.3D, 0.5D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(compass, new[] { new OfficeSeries("Values", new[] { 3d, 2d, 4d, 1d }) })) {
             Width = global::OfficeIMO.OfficeLength.Points(480),
@@ -595,6 +595,22 @@ public sealed class DrawingChartRadialLayoutTests {
     private static IEnumerable<OfficePoint> PolygonPoints(OfficeDrawing drawing) => drawing.Shapes
         .Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon || ChartSliceGeometry.IsSlice(shape))
         .SelectMany(shape => ChartSliceGeometry.Vertices(shape.Shape).Select(point => new OfficePoint(shape.X + point.X, shape.Y + point.Y)));
+
+    [Fact]
+    public void LongNumbersOfAHorizontalAxisDoNotOverlap() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered,
+            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 250_000_000D }) })) {
+            Width = OfficeLength.Points(400), Height = OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false, AxisLabelFontSize = OfficeLength.Points(20D), HorizontalAxisNumberFormat = "0",
+                HorizontalAxisMinimum = 100_000_000D, HorizontalAxisMaximum = 300_000_000D, HorizontalAxisMajorUnit = 100_000_000D
+            }
+        });
+
+        OfficeDrawingText[] labels = Labels(drawing, new[] { "100000000", "200000000", "300000000" }).OrderBy(label => label.X).ToArray();
+        Assert.Equal(3, labels.Length);
+        for (int i = 1; i < labels.Length; i++) Assert.True(labels[i - 1].X + labels[i - 1].Width <= labels[i].X + Edge);
+    }
 
     private static IEnumerable<OfficeDrawingText> Labels(OfficeDrawing drawing, IEnumerable<string> texts) {
         OfficeDrawingText[] labels = drawing.Elements.OfType<OfficeDrawingText>().Where(text => texts.Contains(text.Text)).ToArray();

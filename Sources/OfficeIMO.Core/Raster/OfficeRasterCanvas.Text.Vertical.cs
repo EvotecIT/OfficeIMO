@@ -26,17 +26,17 @@ internal sealed partial class OfficeRasterCanvas {
                 continue;
             }
             double advance = MeasurePositionedText(part, size, fontFamily, style, featureSettings, OfficeTextDirection.Auto);
-            if (advance > 0D) {
-                void Paint(double left, double baseline) => DrawPositionedText(part, left, baseline - size, advance, 2D * size, color, size,
-                    OfficeAlignment.Left, style & ~lines, fontFamily, advance, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None,
-                    null, featureSettings, fontPalette, baselineFontSize: size);
-                if (upright) {
-                    // The baseline of an East Asian em box is 0.12 em above its bottom.
-                    Paint(centerX - advance / 2D, position + 0.88D * size);
-                } else {
-                    var turn = new OfficeTransform(0D, 1D, -1D, 0D, centerX - middle, position);
-                    using (PushPositionedGlyphTransform(_positionedGlyphTransform.HasValue ? turn.Then(_positionedGlyphTransform.Value) : turn)) Paint(0D, 0D);
-                }
+            // Combining marks on their own have ink but no advance.
+            double painted = advance > 0D ? advance : size;
+            void Paint(double left, double baseline) => DrawPositionedText(part, left, baseline - size, painted, 2D * size,
+                color, size, OfficeAlignment.Left, style & ~lines, fontFamily, painted, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None,
+                null, featureSettings, fontPalette, baselineFontSize: size);
+            if (upright) {
+                // The baseline of an East Asian em box is 0.12 em above its bottom.
+                Paint(centerX - advance / 2D, position + 0.88D * size);
+            } else {
+                var turn = new OfficeTransform(0D, 1D, -1D, 0D, centerX - middle, position);
+                using (PushPositionedGlyphTransform(_positionedGlyphTransform.HasValue ? turn.Then(_positionedGlyphTransform.Value) : turn)) Paint(0D, 0D);
             }
             substituted |= upright && NeedsVerticalForm(part);
             position += upright ? size : advance;

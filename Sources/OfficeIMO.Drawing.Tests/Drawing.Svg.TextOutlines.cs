@@ -123,6 +123,31 @@ public sealed class DrawingSvgTextOutlinesTests {
         Assert.Equal(Pixels("A   B\nAB  C"), Pixels("A\tB\nAB\tC"));
     }
 
+    [Theory]
+    [InlineData("WWWW", OfficeAlignment.Left, 90D, null, "W...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.Start, 0D, null, "123...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.End, 0D, null, "123...")]
+    [InlineData("WWWW", OfficeAlignment.Left, 0D, "dark", "WWWW")]
+    public void ShortenedTextIsTheSameInBothOutputs(string text, OfficeAlignment alignment, double rotation, string? palette, string expected) {
+        OfficeDrawing drawing = CreateDrawing();
+        drawing.AddStyledText(text, 90, 20, expected.StartsWith("1", StringComparison.Ordinal) ? 46 : 44, 40, new OfficeFontInfo(Latin, 20), OfficeColor.Navy, alignment, null,
+            OfficeTextVerticalAlignment.Top, rotation, null, null, false, false, false, false, false, null, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, 0, 1D, 0D,
+            fontPalette: palette);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+        Assert.Equal(expected, Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text").Value);
+        AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Fact]
+    public void AccentsOnTheirOwnAreDrawnInVerticalText() {
+        OfficeDrawing drawing = CreateDrawing().AddFont("Accents", Font("SourceSansPro-Regular.otf"));
+        drawing.AddVerticalText("\u0301", 100, 40, 40, 100, new OfficeFontInfo("Accents", 60), OfficeColor.Black);
+
+        Assert.Contains(Render(drawing, 1D).GetPixels(), value => value == 0);
+    }
+
     [Fact]
     public void LinesWithTheirOwnBreaksKeepTheLayoutLimits() {
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: CreateDrawing().Fonts);
