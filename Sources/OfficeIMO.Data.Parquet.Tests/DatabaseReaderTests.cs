@@ -30,14 +30,21 @@ public sealed class DatabaseReaderTests {
         using (DbDataReader rows = Query(database, "SELECT Id, Amount FROM Orders"))
         using (var writer = CsvDocument.CreateWriter(numbers, new CsvWriterOptions { NewLine = "\n" })) writer.WriteDataReader(rows);
         using var xlsx = new MemoryStream();
-        using (DbDataReader rows = Query(database, "SELECT Amount FROM Orders"))
+        using (DbDataReader rows = Query(database, "SELECT Id, Amount, Note, Data FROM Orders"))
         using (var writer = ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { LeaveOpen = true })) writer.WriteTable("Orders", rows);
 
         Assert.Equal("Id,Amount,Note,Data\n1,5,a,AQI=\n2,5.25,7,\n3,n/a,/w==,\n4,,,Aw==\n", Text(csv));
         Assert.Equal("Id,Amount\n1,5\n2,5.25\n3,n/a\n4,\n", Text(numbers));
         xlsx.Position = 0;
         using var sheet = ExcelDocument.OpenReader(xlsx);
-        Assert.Equal(new object[] { 5d, 5.25d, "n/a", DBNull.Value }, Column(sheet));
+        var cells = new List<object>();
+        while (sheet.Read()) for (int column = 0; column < sheet.FieldCount; column++) cells.Add(sheet.GetValue(column));
+        Assert.Equal(new object[] {
+            1d, 5d, "a", "AQI=",
+            2d, 5.25d, 7d, DBNull.Value,
+            3d, "n/a", "/w==", "",
+            4d, DBNull.Value, DBNull.Value, "Aw=="
+        }, cells);
     }
 
     [Fact]
