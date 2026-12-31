@@ -158,14 +158,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 LoadWord69(compoundFile, wordDocumentStream, options, cancellationToken);
                 return;
             }
+            if (LegacyDocFib.IsEncrypted(wordDocumentStream)) {
+                AddError("doc-encrypted", "Password-protected binary .doc files are detected but are not imported by the dependency-free reader.");
+                return;
+            }
             LegacyDocFib fib;
             if (!LegacyDocFib.TryRead(wordDocumentStream, out fib, out string? fibError)) {
                 AddError("doc-fib-invalid", fibError ?? "The WordDocument stream does not contain a supported File Information Block.");
-                return;
-            }
-
-            if (fib.IsEncrypted) {
-                AddError("doc-encrypted", "Password-protected binary .doc files are detected but are not imported by the dependency-free reader.");
                 return;
             }
 

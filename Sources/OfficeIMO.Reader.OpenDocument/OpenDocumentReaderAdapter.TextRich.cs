@@ -9,12 +9,15 @@ internal static partial class OpenDocumentReaderAdapter {
         var resourceBudget = new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters));
         var projected = new HashSet<XElement>();
         ILookup<int?, ReaderChunk>? chunks = null;
+        int blockIndex = 0;
         ProjectStory(document.ContentBlocks, "body", null, false);
+        // Headers and footers follow the text of the document, so their numbers continue after its last chunk.
+        foreach (ReaderChunk chunk in result.Chunks) blockIndex = Math.Max(blockIndex, (chunk.Location.BlockIndex ?? -1) + 1);
         foreach (OdtHeaderFooter story in document.HeaderFooters) {
             token.ThrowIfCancellationRequested();
             ProjectStory(story.ContentBlocks, story.Kind, story.MasterPageName, true);
             if (story.IsDisplayed) ProjectRemainder(story.Element, "paragraph",
-                new ReaderLocation { Path = path, SourceBlockKind = story.Kind, BlockAnchor = "styles.xml#" + story.MasterPageName + "/" + story.Kind });
+                new ReaderLocation { Path = path, SourceBlockIndex = blockIndex++, SourceBlockKind = story.Kind, BlockAnchor = "styles.xml#" + story.MasterPageName + "/" + story.Kind });
         }
         // Text boxes, tables in notes and other text that the typed views of a story leave out.
         void ProjectRemainder(XElement story, string kind, ReaderLocation location, bool isNote = false) {
@@ -27,10 +30,9 @@ internal static partial class OpenDocumentReaderAdapter {
             item.Source.Ancestors(OdfNamespaces.Table + "table").Any() &&
             !item.Source.Ancestors(OdfNamespaces.Text + "note").Any();
         void ProjectStory(IEnumerable<OdtContentBlock> source, string story, string? anchor, bool retainText) {
-            int index = 0;
             foreach (OdtContentBlock block in source) {
                 token.ThrowIfCancellationRequested();
-                var location = new ReaderLocation { Path = path, SourceBlockIndex = index++,
+                var location = new ReaderLocation { Path = path, SourceBlockIndex = blockIndex++,
                     SourceBlockKind = story == "body" ? block.Kind.ToString().ToLowerInvariant() : story,
                     BlockAnchor = anchor == null ? null : "styles.xml#" + anchor + "/" + story };
                 if (block.Paragraph != null) ProjectParagraph(block.Paragraph, location, retainText);

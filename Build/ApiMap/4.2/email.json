@@ -1,0 +1,26 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "id": "email",
+  "title": "OfficeIMO.Email",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Reader.Email"
+  ],
+  "entries": [
+    {
+      "id": "email-content-lines-tolerant",
+      "title": "Contact and calendar files with invalid lines open",
+      "action": "behavior",
+      "old": [
+        "VCardDocument.Load",
+        "IcsDocument.Load"
+      ],
+      "new": [
+        "ContentLineLoadOptions.StrictParsing",
+        "ContentLineLoadOptions.OnReport"
+      ],
+      "replacement": "`VCardDocument` and `IcsDocument` keep the valid entries of a file with invalid lines or unfinished entries instead of throwing `InvalidDataException`. `ContentLineLoadOptions.OnReport` gets the first 100 problems with their line numbers and the count of the others. Set `StrictParsing = true` to refuse such files as before, for example when you use loading to validate them."
+    }
+  ]
+}

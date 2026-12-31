@@ -90,6 +90,55 @@ public sealed class ReaderDetectionTests {
     }
 
     [Fact]
+    public async Task DocumentReader_ReadDocument_ReadsABinaryDocumentWithATextExtensionAsWhatItIs() {
+        using var package = new MemoryStream();
+        using (WordDocument document = WordDocument.Create(package)) {
+            document.AddParagraph("Mislabeled words");
+            document.Save();
+        }
+        OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
+
+        foreach (OfficeDocumentReadResult result in new[] {
+            reader.ReadDocument(package.ToArray(), "report.txt"),
+            await reader.ReadDocumentAsync(package.ToArray(), "report.csv")
+        }) {
+            Assert.Equal(ReaderInputKind.Word, result.Kind);
+            Assert.Contains("Mislabeled words", result.GetText());
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "input-kind-mismatch");
+        }
+        Assert.Contains(reader.Enumerate(package.ToArray(), "report.csv"), chunk => chunk.Text.Contains("Mislabeled words"));
+        // A stream is read from its beginning, wherever the caller left it.
+        package.Position = package.Length;
+        Assert.Contains(reader.Enumerate(package, "report.txt"), chunk => chunk.Text.Contains("Mislabeled words"));
+        Assert.Equal(package.Length, package.Position);
+        Assert.Equal(ReaderInputKind.Text, reader.ReadDocument(Encoding.ASCII.GetBytes("%PDF- is how a PDF file starts."), "notes.txt").Kind);
+        // The same words also start a picture file.
+        Assert.Equal(ReaderInputKind.Text, reader.ReadDocument(Encoding.ASCII.GetBytes("GIF89a is a picture format."), "notes.txt").Kind);
+    }
+
+    [Theory]
+    [InlineData("xl/workbook.bin", "", ReaderInputKind.Excel)]
+    [InlineData("index.xml", "<?xml version=\"1.0\"?><ls:document xmlns:ls=\"http://developer.apple.com/namespaces/ls\"/>", ReaderInputKind.IWork)]
+    [InlineData("index.xml", "<document/>", ReaderInputKind.Zip)]
+    [InlineData(null, "<?xml version=\"1.0\"?><FictionBook xmlns=\"http://www.gribuser.ru/xml/fictionbook/2.0\"><body/></FictionBook>", ReaderInputKind.Fb2)]
+    [InlineData(null, "<?xml version=\"1.0\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><body/></html>", ReaderInputKind.Html)]
+    [InlineData(null, "<?xml version=\"1.0\"?><html><body/></html>", ReaderInputKind.Xml)]
+    public async Task DocumentReader_Detect_RecognizesFormatsByTheirPackageEntryOrRootElement(string? entryName, string content, ReaderInputKind expected) {
+        byte[] bytes = Encoding.UTF8.GetBytes(content);
+        if (entryName != null) {
+            using var package = new MemoryStream();
+            using (var zip = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true)) {
+                using Stream entry = zip.CreateEntry(entryName).Open();
+                entry.Write(bytes, 0, bytes.Length);
+            }
+            bytes = package.ToArray();
+        }
+
+        Assert.Equal(expected, OfficeIMO.Reader.Tests.ReaderTestReaders.All.Detect(bytes, "upload").Kind);
+        Assert.Equal(expected, (await OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectAsync(bytes, "upload")).Kind);
+    }
+
+    [Fact]
     public async Task OfficeDocumentReader_DetectAsync_UsesAsyncReadsForNonSeekableStream() {
         using var stream = new AsyncOnlyNonSeekableStream(Encoding.ASCII.GetBytes("%PDF-1.7\nbody"));
 

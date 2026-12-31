@@ -19,7 +19,7 @@ internal sealed partial class OlmStoreReader {
         if (zoneText != null) {
             try {
                 _cancellationToken.ThrowIfCancellationRequested();
-                IcsDocument calendar = IcsDocument.Parse(zoneText);
+                IcsDocument calendar = IcsDocument.Parse(zoneText, ContentLineLoadOptions.StrictDefaults);
                 ContentLineComponent[] zones = calendar.GetComponents("VTIMEZONE").ToArray();
                 if (calendar.Calendars.Count != 1 || zones.Length != 1)
                     throw new InvalidDataException("The OLM timezone source requires one calendar and one VTIMEZONE.");

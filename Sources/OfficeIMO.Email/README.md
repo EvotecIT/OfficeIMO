@@ -1000,6 +1000,22 @@ IReadOnlyList<EmailDiagnostic> contactIssues = contacts.Validate();
 contacts.Save("updated.vcf");
 ```
 
+Lines that do not follow the format are left out and the other entries are kept. The report given to
+`ContentLineLoadOptions.OnReport` names such lines by their numbers, up to 100 places, and counts the rest. Set
+`StrictParsing = true` to refuse the whole file instead. This example prints what was left out:
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Email;
+
+var options = new ContentLineLoadOptions {
+    OnReport = report => {
+        foreach (OfficeDiagnostic finding in report.Diagnostics) Console.WriteLine(finding.Message);
+    }
+};
+using VCardDocument imported = VCardDocument.Load("export.vcf", options);
+```
+
 iCalendar temporal helpers retain `DATE`, floating, UTC, and `TZID`-local forms without resolving identifiers through
 the host operating system. RRULE helpers parse and update known recurrence parts while retaining unknown parts.
 Files are read as UTF-8, or as UTF-16 with a byte order mark; a `CHARSET` parameter of a vCard 2.1 property counts for that

@@ -320,66 +320,36 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 && TryReadNestedFieldResult(characters, start, characters.Count, out resultStart, out _, out end);
         }
 
-        internal static bool TryReadDisplayField(
-            IReadOnlyList<LegacyDocTextCharacter> characters,
-            int startIndex,
-            out int resultStartIndex,
-            out int resultEndIndex,
-            out int fieldEndIndex) {
+        private const int MaxNestedInstructionDepth = 64;
+
+        /// <summary>
+        /// Finds where the visible part of any field starts: after the separator that belongs to it, or at its end mark when it has
+        /// no result. Nested fields and paragraph marks may stand in the instruction. The caller reads the result like other text.
+        /// </summary>
+        internal static bool TrySkipInstruction(IReadOnlyList<LegacyDocTextCharacter> characters, int startIndex, out int resultStartIndex) {
             resultStartIndex = -1;
-            resultEndIndex = -1;
-            fieldEndIndex = -1;
-
-            if (startIndex < 0
-                || startIndex >= characters.Count
-                || characters[startIndex].Character != Begin) {
-                return false;
-            }
-
-            int separatorIndex = -1;
-            int endIndex = -1;
+            if (characters[startIndex].Character != Begin) return false;
+            int nestedDepth = 0;
             for (int index = startIndex + 1; index < characters.Count; index++) {
-                char character = characters[index].Character;
-                if (character == Separator) {
-                    separatorIndex = index;
-                    break;
-                }
-
-                if (character == End) {
-                    endIndex = index;
-                    break;
-                }
-
-                if (character == Begin || IsBodyBoundary(character)) {
-                    return false;
-                }
-            }
-
-            if (endIndex >= 0) {
-                resultStartIndex = endIndex;
-                resultEndIndex = endIndex;
-                fieldEndIndex = endIndex;
-                return true;
-            }
-
-            if (separatorIndex < 0) {
-                return false;
-            }
-
-            for (int index = separatorIndex + 1; index < characters.Count; index++) {
-                char character = characters[index].Character;
-                if (character == End) {
-                    resultStartIndex = separatorIndex + 1;
-                    resultEndIndex = index;
-                    fieldEndIndex = index;
-                    return true;
-                }
-
-                if (character == Begin || character == Separator || IsBodyBoundary(character) || !IsSupportedResultCharacter(character)) {
-                    return false;
+                switch (characters[index].Character) {
+                    case Begin:
+                        // The limit also bounds the work for a file that opens fields and never closes them.
+                        if (++nestedDepth > MaxNestedInstructionDepth) return false;
+                        break;
+                    case End when nestedDepth > 0:
+                        nestedDepth--;
+                        break;
+                    case End:
+                        resultStartIndex = index;
+                        return true;
+                    case Separator when nestedDepth == 0:
+                        resultStartIndex = index + 1;
+                        return true;
+                    case '\a':
+                        // A cell mark means that the marks do not match, and skipping it would break the table.
+                        return false;
                 }
             }
-
             return false;
         }
 

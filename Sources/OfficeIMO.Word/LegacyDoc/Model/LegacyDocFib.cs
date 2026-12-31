@@ -64,7 +64,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         private LegacyDocFib(
             ushort nFib,
-            bool isEncrypted,
             bool isFastSaved,
             bool hasPictures,
             int quickSaveCount,
@@ -127,7 +126,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             int fcPlcfFldEdn,
             int lcbPlcfFldEdn) {
             NFib = nFib;
-            IsEncrypted = isEncrypted;
             IsFastSaved = isFastSaved;
             HasPictures = hasPictures;
             QuickSaveCount = quickSaveCount;
@@ -193,8 +191,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         }
 
         internal ushort NFib { get; }
-
-        internal bool IsEncrypted { get; }
 
         internal bool IsFastSaved { get; }
 
@@ -314,6 +310,15 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         internal int FcPlcfFldEdn { get; }
 
         internal int LcbPlcfFldEdn { get; }
+
+        /// <summary>
+        /// Whether the file says that it is encrypted. Only the start of the stream stays readable then, so this has to be known
+        /// before the lengths and offsets that follow are read.
+        /// </summary>
+        internal static bool IsEncrypted(byte[] wordDocumentStream) =>
+            wordDocumentStream.Length >= FlagsOffset + 2
+            && ReadUInt16(wordDocumentStream, 0) == WordDocumentMagic
+            && (ReadUInt16(wordDocumentStream, FlagsOffset) & EncryptedFlag) != 0;
 
         internal static bool TryRead(byte[] wordDocumentStream, out LegacyDocFib fib, out string? error) {
             fib = default;
@@ -448,7 +453,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             fib = new LegacyDocFib(
                 nFib,
-                (flags & EncryptedFlag) != 0,
                 (flags & FastSavedFlag) != 0,
                 (flags & HasPicturesFlag) != 0,
                 (flags & QuickSaveCountMask) >> 4,
