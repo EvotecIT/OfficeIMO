@@ -39,9 +39,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private sealed class InlineFloatContext {
         private readonly double _width;
-        private readonly List<InlineFloatPlacement> _placements;
+        private readonly FloatPlacements _placements;
         private readonly double _originX, _originY;
-        private readonly IReadOnlyList<HtmlFloatExclusion> _inheritedFloats;
+        private readonly HtmlFloatExclusionHistory _inheritedFloats;
         private readonly List<HtmlFloatExclusion> _originatingPageExclusions;
         private readonly Action<long> _chargeScannedFloats;
         internal IReadOnlyList<HtmlFloatExclusion> OriginatingPageExclusions => _originatingPageExclusions
@@ -59,6 +59,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal PagedFloatBoundary? PageBoundary { get; private set; }
         /// <summary>Where the current line was requested, before earlier floats moved it down.</summary>
         internal double LineStart { get; set; }
+        /// <summary>The highest place below that start with room for text, as long as the current line is empty.</summary>
+        internal double EmptyLineTop { get; set; }
         internal bool HasWaitingFloats => _waitingFloats?.Count > 0;
 
         /// <summary>Collects the floats of one run of lines in the given list.</summary>
@@ -78,11 +80,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         internal bool IndentAtRight;
 
-        internal InlineFloatContext(double width, Action<long> chargeScannedFloats, IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null)
-            : this(width, new List<InlineFloatPlacement>(), 0D, 0D,
-                inheritedFloats ?? Array.Empty<HtmlFloatExclusion>(), new List<HtmlFloatExclusion>(), chargeScannedFloats) { }
+        internal InlineFloatContext(double width, Action<long> chargeScannedFloats, HtmlFloatExclusionHistory? inheritedFloats = null)
+            : this(width, new FloatPlacements(), 0D, 0D,
+                inheritedFloats ?? new HtmlFloatExclusionHistory(), new List<HtmlFloatExclusion>(), chargeScannedFloats) { }
 
-        private InlineFloatContext(double width, List<InlineFloatPlacement> placements, double originX, double originY, IReadOnlyList<HtmlFloatExclusion> inheritedFloats,
+        private InlineFloatContext(double width, FloatPlacements placements, double originX, double originY, HtmlFloatExclusionHistory inheritedFloats,
             List<HtmlFloatExclusion> originatingPageExclusions, Action<long> chargeScannedFloats) {
             _width = Math.Max(1D, width);
             _placements = placements;
@@ -94,9 +96,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal bool HasFloats => _placements.Count > 0 || _inheritedFloats.Count > 0 || _originatingPageExclusions.Count > 0;
-        internal IReadOnlyList<InlineFloatPlacement> GetFragmentPlacements(double contentY) => _placements
-            .Select(item => new InlineFloatPlacement(item.Run, item.X - _originX,
-                item.Y - _originY + contentY, item.Width, item.Height)).ToArray();
+
+        /// <summary>The floats that reach into or below a block whose content starts at a position in it, in its own coordinates.</summary>
+        internal IReadOnlyList<InlineFloatPlacement> GetFragmentPlacements(double contentY, out bool hasFloatsAbove) {
+            var fragment = new List<InlineFloatPlacement>();
+            // The tolerance keeps the floats that end where the block starts.
+            foreach (InlineFloatPlacement item in _placements.Below(_originY - contentY - 0.001D, _placements.Count, _chargeScannedFloats))
+                fragment.Add(new InlineFloatPlacement(item.Run, item.X - _originX, item.Y - _originY + contentY, item.Width, item.Height));
+            fragment.Reverse();
+            hasFloatsAbove = fragment.Count < _placements.Count;
+            return fragment;
+        }
+
         internal InlineFloatContext At(double width, double x, double y) =>
             new InlineFloatContext(width, _placements, _originX + x, _originY + y, _inheritedFloats, _originatingPageExclusions,
                 _chargeScannedFloats);
@@ -107,34 +118,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         /// <summary>Moves the floats placed since a captured state along with the box that contains them.</summary>
         internal void ShiftPlacements(int first, double offset) {
-            for (int index = first; index < _placements.Count; index++) {
-                InlineFloatPlacement item = _placements[index];
-                _placements[index] = new InlineFloatPlacement(item.Run, item.X, item.Y + offset, item.Width, item.Height);
-            }
+            InlineFloatPlacement[] moved = _placements.CopyFrom(first);
+            _placements.RemoveFrom(first);
+            foreach (InlineFloatPlacement item in moved)
+                _placements.Add(new InlineFloatPlacement(item.Run, item.X, item.Y + offset, item.Width, item.Height));
         }
 
         /// <summary>Whether a float placed before the given one reaches below a position in this box.</summary>
-        internal bool HasFloatsBelow(double y, int before) {
-            _chargeScannedFloats((long)before + _inheritedFloats.Count);
-            for (int index = 0; index < before; index++) if (_placements[index].Bottom > _originY + y + 0.0001D) return true;
-            return _inheritedFloats.Any(item => item.Bottom > _originY + y + 0.0001D);
-        }
+        internal bool HasFloatsBelow(double y, int before) =>
+            Math.Max(_placements.FurthestBottom("both", before), _inheritedFloats.FurthestBottom("both")) > _originY + y + 0.0001D;
 
         /// <summary>Discards only the effects appended by an abandoned child layout.</summary>
         internal void RestorePlacementState((int Placements, int Exclusions) state) {
-            _placements.RemoveRange(state.Placements, _placements.Count - state.Placements);
+            _placements.RemoveFrom(state.Placements);
             _originatingPageExclusions.RemoveRange(state.Exclusions, _originatingPageExclusions.Count - state.Exclusions);
         }
 
         private void Register(InlineFloatPlacement placement) => _placements.Add(
             new InlineFloatPlacement(placement.Run, placement.X + _originX, placement.Y + _originY, placement.Width, placement.Height));
 
-        internal double Bottom {
-            get {
-                _chargeScannedFloats(_placements.Count);
-                return _placements.Count == 0 ? 0D : Math.Max(0D, _placements.Max(item => item.Bottom) - _originY);
-            }
-        }
+        internal double Bottom => Math.Max(0D, _placements.FurthestBottom("both", _placements.Count) - _originY);
 
         internal static double OuterWidth(HtmlInlineRun run) => run.FloatOuterWidth ?? Math.Max(0.01D, run.FloatingBlock!.Width);
 
@@ -168,8 +171,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private double LastFloatTop {
             get {
                 double top = _placements.Count > 0 ? _placements[_placements.Count - 1].Y : double.NegativeInfinity;
-                foreach (HtmlFloatExclusion exclusion in _inheritedFloats) top = Math.Max(top, exclusion.Y);
-                return top - _originY;
+                return Math.Max(top, _inheritedFloats.LowestTop) - _originY;
             }
         }
 
@@ -185,18 +187,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal InlineFloatBand ResolveBand(double y, double height) {
-            _chargeScannedFloats((long)_placements.Count + _inheritedFloats.Count + _originatingPageExclusions.Count);
+            _chargeScannedFloats(_originatingPageExclusions.Count);
             double left = 0D;
             double right = _width;
             double bottom = y + Math.Max(0.01D, height);
-            foreach (HtmlFloatExclusion exclusion in _inheritedFloats.Concat(_originatingPageExclusions)) {
+            foreach (HtmlFloatExclusion exclusion in _inheritedFloats.Between(y + _originY, bottom + _originY, _chargeScannedFloats)
+                .Concat(_originatingPageExclusions)) {
                 if (exclusion.Width <= 0.01D) continue;
                 if (exclusion.Y >= bottom + _originY - 0.0001D || exclusion.Bottom <= y + _originY + 0.0001D) continue;
                 if (exclusion.Right <= _originX || exclusion.X >= _originX + _width) continue;
                 if (exclusion.Side == "right") right = Math.Max(0D, Math.Min(right, exclusion.X - _originX));
                 else left = Math.Min(_width, Math.Max(left, exclusion.Right - _originX));
             }
-            foreach (InlineFloatPlacement placement in _placements) {
+            foreach (InlineFloatPlacement placement in _placements.Between(y + _originY, bottom + _originY, _chargeScannedFloats)) {
                 // Negative margins can leave a float without any width; it takes no room from the content.
                 if (placement.Width <= 0.01D) continue;
                 if (placement.Y >= bottom + _originY - 0.0001D || placement.Bottom <= y + _originY + 0.0001D) continue;
@@ -207,15 +210,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return new InlineFloatBand(left, Math.Max(left, right));
         }
 
+        private double NextPlacementBottomAfter(double y) {
+            double next = double.PositiveInfinity;
+            foreach (InlineFloatPlacement placement in _placements.Between(y, y, _chargeScannedFloats)) next = Math.Min(next, placement.Bottom);
+            // A float that starts below the nearest bottom ends below it as well.
+            for (int index = _placements.CountStartingBefore(y);
+                index < _placements.Count && _placements[index].Y < next; index++) {
+                _chargeScannedFloats(1L);
+                if (_placements[index].Bottom > y) next = Math.Min(next, _placements[index].Bottom);
+            }
+            return next;
+        }
+
         internal double NextBottomAfter(double y) {
-            _chargeScannedFloats((long)_placements.Count + _inheritedFloats.Count + _originatingPageExclusions.Count);
-            return _placements.Select(item => item.Bottom)
-            .Concat(_inheritedFloats.Select(item => item.Bottom))
-            .Concat(_originatingPageExclusions.Select(item => item.Bottom))
-            .Where(bottom => bottom > y + _originY + 0.0001D)
-            .Select(bottom => bottom - _originY)
-            .DefaultIfEmpty(y)
-            .Min();
+            double next = NextPlacementBottomAfter(y + _originY + 0.0001D);
+            _chargeScannedFloats(_originatingPageExclusions.Count);
+            foreach (HtmlFloatExclusion exclusion in _inheritedFloats.Between(y + _originY, next, _chargeScannedFloats)
+                .Concat(_originatingPageExclusions)) {
+                if (exclusion.Bottom > y + _originY + 0.0001D) next = Math.Min(next, exclusion.Bottom);
+            }
+            return double.IsPositiveInfinity(next) ? y : next - _originY;
         }
 
         internal double Clearance(string clearSide) => Clearance(clearSide, 0, out _);
@@ -224,18 +238,71 @@ internal sealed partial class HtmlRenderLayoutEngine {
             localBottom = 0D;
             if (clearSide == "none") return 0D;
 
-            _chargeScannedFloats(_placements.Count + _inheritedFloats.Count + _originatingPageExclusions.Count);
-            double bottom = 0D;
-            for (int i = 0; i < _placements.Count; i++) {
-                InlineFloatPlacement item = _placements[i];
-                if (clearSide != "both" && item.Run.FloatSide != clearSide) continue;
-                bottom = Math.Max(bottom, item.Bottom - _originY);
-                if (i >= firstLocalFloat) localBottom = Math.Max(localBottom, item.Bottom - _originY);
+            _chargeScannedFloats(_originatingPageExclusions.Count);
+            double furthest = _placements.FurthestBottom(clearSide, _placements.Count);
+            double bottom = Math.Max(0D, furthest - _originY);
+            if (furthest > _placements.FurthestBottom(clearSide, firstLocalFloat)) {
+                localBottom = bottom;
+            } else {
+                // An earlier float reaches as far as the local ones, which then need their own answer.
+                _chargeScannedFloats(Math.Max(0, _placements.Count - firstLocalFloat));
+                for (int index = firstLocalFloat; index < _placements.Count; index++) {
+                    InlineFloatPlacement item = _placements[index];
+                    if (clearSide == "both" || item.Run.FloatSide == clearSide) localBottom = Math.Max(localBottom, item.Bottom - _originY);
+                }
             }
-            foreach (HtmlFloatExclusion item in _inheritedFloats.Concat(_originatingPageExclusions)) {
+            bottom = Math.Max(bottom, _inheritedFloats.FurthestBottom(clearSide) - _originY);
+            foreach (HtmlFloatExclusion item in _originatingPageExclusions) {
                 if (clearSide == "both" || item.Side == clearSide) bottom = Math.Max(bottom, item.Bottom - _originY);
             }
             return bottom;
+        }
+
+        /// <summary>The floats of one formatting context in the order they were placed, with how far down they reach so far.</summary>
+        private sealed class FloatPlacements {
+            private readonly List<InlineFloatPlacement> _items = new();
+            private readonly HtmlFloatReach _reach = new();
+            // Every float starts at or below the one before it, unless a box with floats moved up after they were placed.
+            private bool _ordered = true;
+
+            internal int Count => _items.Count;
+            internal InlineFloatPlacement this[int index] => _items[index];
+
+            internal void Add(InlineFloatPlacement item) {
+                _ordered = _items.Count == 0 || _ordered && item.Y >= _items[_items.Count - 1].Y;
+                _items.Add(item);
+                _reach.Add(item.Run.FloatSide, item.Y, item.Bottom);
+            }
+
+            internal InlineFloatPlacement[] CopyFrom(int index) => _items.GetRange(index, _items.Count - index).ToArray();
+
+            internal void RemoveFrom(int index) {
+                _items.RemoveRange(index, _items.Count - index);
+                _reach.RemoveFrom(index);
+            }
+
+            /// <summary>The number of leading floats that hold all floats starting above a position.</summary>
+            internal int CountStartingBefore(double y) {
+                if (!_ordered) return _items.Count;
+                int low = 0;
+                int high = _items.Count;
+                while (low < high) {
+                    int middle = low + ((high - low) >> 1);
+                    if (_items[middle].Y < y) low = middle + 1;
+                    else high = middle;
+                }
+                return low;
+            }
+
+            /// <summary>The floats that start above an end and reach below a start, without those far above and below them.</summary>
+            internal IEnumerable<InlineFloatPlacement> Between(double start, double end, Action<long> charge) =>
+                Below(start, CountStartingBefore(end), charge);
+
+            internal IEnumerable<InlineFloatPlacement> Below(double position, int count, Action<long> charge) {
+                foreach (int index in _reach.Below(position, count, charge)) yield return _items[index];
+            }
+
+            internal double FurthestBottom(string side, int count) => _reach.FurthestBottom(side, count);
         }
     }
 

@@ -77,7 +77,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (measured.Count == 0) return ResolveNaturalGridRows(rowTracks, items, rowGap, declaredContentHeight);
 
-        var ordinary = items.Where(item => !measured.Any(entry => ReferenceEquals(entry.Item, item))).ToList();
+        var subgrids = new HashSet<GridItem>(measured.Select(entry => entry.Item));
+        var ordinary = items.Where(item => !subgrids.Contains(item)).ToList();
         List<double> sizes = ResolveNaturalGridRows(rowTracks, ordinary, rowGap, declaredContentHeight);
         foreach ((GridItem item, double[] rows) in measured) {
             for (int index = 0; index < rows.Length && index < item.RowSpan && item.Row + index < sizes.Count; index++) {

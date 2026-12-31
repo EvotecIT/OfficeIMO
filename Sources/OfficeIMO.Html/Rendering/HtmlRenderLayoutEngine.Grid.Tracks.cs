@@ -195,15 +195,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style,
         string source,
         string axis) {
-        if (count > _options.MaxGridTracks) {
-            throw HtmlDomLimit.Exceeded(
-                HtmlRenderDiagnosticCodes.GridTrackLimitExceeded,
-                "Implicit grid track expansion exceeded the configured maximum.",
-                nameof(HtmlRenderOptions.MaxGridTracks),
-                count,
-                _options.MaxGridTracks);
-        }
-
         List<GridTrack> pattern = ParseGridTracks(implicitValue, reference, percentageReferenceIsDefinite, style, source, axis);
         if (pattern.Count == 0) pattern.Add(GridTrack.Auto("auto"));
         int patternIndex = 0;
@@ -321,10 +312,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 return;
             }
 
-            foreach (int index in frozen) {
-                remaining = Math.Max(0D, remaining - sizes[index]);
-                flexible.Remove(index);
-            }
+            foreach (int index in frozen) remaining = Math.Max(0D, remaining - sizes[index]);
+            flexible.RemoveAll(new HashSet<int>(frozen).Contains);
         }
     }
 

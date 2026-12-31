@@ -10,7 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderFlowBlock LayoutElement(IElement element, double containingWidth,
         HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, int depth,
         IElement? continuationTarget = null, int continuationLogicalCharacters = 0,
-        PagedFloatBoundary? pageBoundary = null, IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        PagedFloatBoundary? pageBoundary = null, HtmlFloatExclusionHistory? inheritedFloats = null,
         ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? surroundingFloats = null) {
         ConstrainedSourceProjection? context = _constrainedSourceProjection;
         double entryGap = TakeConstrainedScheduledEntryGap(element);

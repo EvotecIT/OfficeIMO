@@ -180,7 +180,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && !style.AspectRatio.HasValue
         && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
 
-    private double FlushInlineNodes(ICollection<HtmlRenderFlowBlock> blocks, List<INode> nodes, double width, HtmlRenderBoxStyle style, IElement sourceElement, int depth, out bool hasInFlowLineBoxes, PagedFloatBoundary? pageBoundary = null, ICollection<HtmlFloatExclusion>? activeFloats = null, ICollection<HtmlFloatExclusion>? emittedFloats = null, double flowOffset = 0D, InlineFloatContext? floatContext = null) {
+    private double FlushInlineNodes(ICollection<HtmlRenderFlowBlock> blocks, List<INode> nodes, double width, HtmlRenderBoxStyle style, IElement sourceElement, int depth, out bool hasInFlowLineBoxes, PagedFloatBoundary? pageBoundary = null, HtmlFloatExclusionHistory? activeFloats = null, ICollection<HtmlFloatExclusion>? emittedFloats = null, double flowOffset = 0D, InlineFloatContext? floatContext = null) {
         hasInFlowLineBoxes = false;
         if (nodes.Count == 0) return 0D;
         INode sourceEntry = nodes[0];
@@ -190,7 +190,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
         HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker, null,
             pageBoundary: pageBoundary?.Shift(entryGap),
-            inheritedFloats: activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -physicalFlowOffset)).ToArray() : null,
+            inheritedFloats: activeFloats?.Count > 0 ? new HtmlFloatExclusionHistory(activeFloats, 0D, -physicalFlowOffset) : null,
             applyTextIndent: blocks.Count == 0, floatContext: physicalFloats);
         if (activeFloats != null) {
             foreach (HtmlFloatExclusion exclusion in inline.FloatExclusions) {
@@ -399,7 +399,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (markerContent == null && parent == null) markerContent = "• ";
         bool ordered = parent != null && string.Equals(parent.TagName, "ol", StringComparison.OrdinalIgnoreCase);
         string listStyle = style.ListStyleType.Length == 0 ? HtmlListSemantics.ResolveDefaultMarkerStyle(element) : style.ListStyleType;
-        int ordinal = HtmlListSemantics.TryResolveOrdinal(element, out int resolvedOrdinal) ? resolvedOrdinal : 1;
+        int ordinal = _counterStyles.TryResolveListOrdinal(element, out int resolvedOrdinal) ? resolvedOrdinal : 1;
         if (markerContent == null) {
             markerContent = _counterStyles.FormatListMarker(ordinal, listStyle, ordered, out bool markerLimited);
             if (markerLimited) ReportCounterRepresentationLimit(element, listStyle);

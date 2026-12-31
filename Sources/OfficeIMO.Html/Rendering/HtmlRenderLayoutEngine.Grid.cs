@@ -227,8 +227,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             positionedRunningStringAssignments);
         AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
+        var itemsInRow = new int[rowCount];
+        var spansRowStart = new bool[rowCount];
+        foreach (GridItem item in items) {
+            for (int row = item.Row; row < item.Row + item.RowSpan; row++) {
+                itemsInRow[row]++;
+                spansRowStart[row] |= row > item.Row;
+            }
+        }
         IEnumerable<double> rowBreakOffsets = Enumerable.Range(1, Math.Max(0, rowCount - 1))
-            .Where(boundary => !items.Any(item => item.Row < boundary && item.Row + item.RowSpan > boundary))
+            .Where(boundary => !spansRowStart[boundary])
             .Select(boundary => contentY + rows.Positions[boundary]);
         // Every participating item must permit an interior cut. Restricting cuts
         // to rows with one item forces oversized shared rows through arbitrary
@@ -238,7 +246,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Select(offset => contentY + rows.Positions[item.Row] + item.OffsetY + offset));
         IEnumerable<double> breakOffsets = rowBreakOffsets.Concat(itemBreakOffsets).Distinct().OrderBy(offset => offset);
         if (_options.Mode == HtmlRenderMode.Paged)
-            breakOffsets = FilterSafeGridBreaks(breakOffsets, items, rows.Positions, contentY);
+            breakOffsets = FilterSafeParallelBreaks(breakOffsets,
+                items.Select(item => (item.Block!, rows.Positions[item.Row], item.OffsetY)), contentY, "grid shared-row fragmentation");
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = items.SelectMany(item =>
             item.Block!.LineBreakGroups.Select(group => group.Translate(
                 contentY + rows.Positions[item.Row] + item.OffsetY).WithInteriorBreaks()));
@@ -256,10 +265,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak);
         itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
         // An item alone in its row can repeat its table header and footer without moving a neighbor.
-        GridItem[] repeatingItems = items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
+        var repeatingItems = new HashSet<GridItem>(items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
             && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
-            && items.All(other => ReferenceEquals(other, item)
-                || other.Row + other.RowSpan <= item.Row || other.Row > item.Row)).ToArray();
+            && itemsInRow[item.Row] == 1));
+        var repeatingBlocks = new HashSet<HtmlRenderFlowBlock>(repeatingItems.Select(item => item.Block!));
         RecordRowFragmentation(element, ignoredBreak, items.All(item => repeatingItems.Contains(item)
             || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), parallelTables, rowCount, outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
@@ -271,7 +280,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // cursor. Keep those table arrangements on their discrete fallback.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers
             .Where(layer => (layer.Block.ContinuationGroups.Count > 0 || layer.Block.TrailingGroups.Count > 0)
-                && !repeatingItems.Any(item => ReferenceEquals(item.Block, layer.Block)))
+                && !repeatingBlocks.Contains(layer.Block))
             .Select(layer => new HtmlRenderBreakRange(layer.Y, layer.Y + layer.Block.PagedPaintExtent)));
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
         block = new HtmlRenderFlowBlock(
@@ -427,12 +436,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double previousRowGap = _activeSubgridRowGap;
         try {
             _activeSubgridOwner = item.Item.Element;
-            _activeSubgridColumnSizes = columns.Sizes.Skip(item.Column).Take(item.ColumnSpan).ToList();
+            _activeSubgridColumnSizes = SliceGridTracks(columns.Sizes, item.Column, item.ColumnSpan);
             _activeSubgridColumnLineNames = columnLineNames
                 .Where(pair => pair.Value >= item.Column && pair.Value <= item.Column + item.ColumnSpan)
                 .ToDictionary(pair => pair.Key, pair => pair.Value - item.Column, StringComparer.Ordinal);
             _activeSubgridColumnGap = columns.Between;
-            _activeSubgridRowSizes = rows?.Sizes.Skip(item.Row).Take(item.RowSpan).ToList();
+            _activeSubgridRowSizes = rows == null ? null : SliceGridTracks(rows.Sizes, item.Row, item.RowSpan);
             _activeSubgridRowLineNames = rowLineNames == null
                 ? null
                 : rowLineNames.Where(pair => pair.Value >= item.Row && pair.Value <= item.Row + item.RowSpan)
@@ -464,6 +473,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : Math.Max(0D, style.ExplicitHeight.Value);
     }
 
+    /// <summary>Reads the tracks of one item directly, because Skip walks all earlier rows on some frameworks.</summary>
+    private static T[] SliceGridTracks<T>(IReadOnlyList<T> tracks, int start, int count) {
+        var slice = new T[Math.Max(0, Math.Min(count, tracks.Count - start))];
+        for (int index = 0; index < slice.Length; index++) slice[index] = tracks[start + index];
+        return slice;
+    }
+
     private static List<double> ResolveNaturalGridRows(
         IReadOnlyList<GridTrack> tracks,
         IReadOnlyList<GridItem> items,
@@ -472,15 +488,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var sizes = tracks.Select(track => track.Kind == GridTrackKind.Fixed ? Math.Max(track.Value, track.Minimum) : track.Minimum).ToList();
         foreach (GridItem item in items.OrderBy(item => item.RowSpan)) {
             double required = item.Block!.UnfragmentedHeight ?? item.Block.Height;
-            double current = sizes.Skip(item.Row).Take(item.RowSpan).Sum() + gap * Math.Max(0, item.RowSpan - 1);
+            double current = SliceGridTracks(sizes, item.Row, item.RowSpan).Sum() + gap * Math.Max(0, item.RowSpan - 1);
             double deficit = Math.Max(0D, required - current);
             if (deficit <= 0D) continue;
             List<int> flexible = Enumerable.Range(item.Row, item.RowSpan).Where(index => tracks[index].Kind != GridTrackKind.Fixed).ToList();
             if (flexible.Count == 0) continue;
             if (item.RowSpan > 1 && flexible.Any(index => tracks[index].Kind == GridTrackKind.Fraction)) {
                 // Rows in fractions take the height of an item that spans them, in proportion.
-                double[] spanned = sizes.Skip(item.Row).Take(item.RowSpan).ToArray();
-                DistributeGridFractions(tracks.Skip(item.Row).Take(item.RowSpan).ToArray(), spanned, required - gap * (item.RowSpan - 1));
+                double[] spanned = SliceGridTracks(sizes, item.Row, item.RowSpan);
+                DistributeGridFractions(SliceGridTracks(tracks, item.Row, item.RowSpan), spanned, required - gap * (item.RowSpan - 1));
                 for (int index = 0; index < spanned.Length; index++) sizes[item.Row + index] = spanned[index];
                 deficit = Math.Max(0D, required - spanned.Sum() - gap * (item.RowSpan - 1));
             }

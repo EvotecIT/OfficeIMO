@@ -112,7 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle paragraphStyle,
         IElement? formattingContainer,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         InlinePaintCapture? paintCapture = null,
         InlineFloatContext? sharedContext = null) {
         var context = sharedContext ?? new InlineFloatContext(width,
@@ -161,9 +161,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // An empty line may already have moved below earlier floats, which a float with negative margins need not do.
                 double floatY = line.HasFlowContent ? y : context.LineStart;
                 if (!PlaceFlowFloat(run, floatY, context)) continue;
-                y = floatY;
-                InlineFloatBand band = line.HasFlowContent
-                    ? context.ResolveBand(y, defaultLineHeight) : context.ResolveUsableBand(ref y, defaultLineHeight);
+                InlineFloatBand band;
+                if (line.HasFlowContent) {
+                    band = context.ResolveBand(y, defaultLineHeight);
+                } else {
+                    // Another float only takes room away, so an empty line never returns above the place it had.
+                    y = context.EmptyLineTop;
+                    band = context.ResolveUsableBand(ref y, defaultLineHeight);
+                    context.EmptyLineTop = y;
+                }
                 line.Place(band.Left, y, band.Width);
                 continue;
             }
@@ -546,6 +552,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static InlineLine CreateFloatLine(InlineFloatContext context, ref double y, double lineHeight, HtmlRenderBoxStyle? paragraphStyle = null) {
         context.LineStart = y;
         InlineFloatBand band = context.ResolveUsableBand(ref y, lineHeight);
+        context.EmptyLineTop = y;
         var line = new InlineLine { ParagraphStyle = paragraphStyle };
         line.Place(band.Left, y, band.Width);
         line.Indent(context.FirstLineIndent, context.IndentAtRight);

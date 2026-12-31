@@ -11,7 +11,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? floatContext = null,
         OrdinaryChildPager? pager = null) =>
         BuildChildBlocks(
@@ -39,7 +39,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         ICollection<HtmlFloatExclusion>? emittedFloats = null, InlineFloatContext? floatContext = null,
         double? placedLeadingFloatMargin = null, OrdinaryChildPager? pager = null) {
         EnsureDepth(depth, container);
@@ -62,16 +62,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double flowHeight = blocks.Sum(block => block.NormalFlowAdvance);
         var adjoiningMargins = new AdjoiningMarginState();
         var inlineNodes = new List<INode>();
-        int inheritedFloatCount = inheritedFloats?.Count ?? 0;
         double? leadingFloatMargin = placedLeadingFloatMargin;
         if (leadingFloatMargin == null && continuationChild == null
             && _leadingFloatMargins.TryGetValue(container, out var known) && known.Width == width && nodes.Contains(known.Child))
             leadingFloatMargin = known.Margin;
         double leadingFloatShift = leadingFloatMargin ?? 0D;
         double leadingExclusionShift = 0D;
-        List<HtmlFloatExclusion>? activeFloats = pageBoundary.HasValue || emittedFloats != null
-            ? inheritedFloats == null ? new List<HtmlFloatExclusion>() : new List<HtmlFloatExclusion>(inheritedFloats)
-            : null;
+        HtmlFloatExclusionHistory? activeFloats = pageBoundary.HasValue || emittedFloats != null
+            ? new HtmlFloatExclusionHistory(inheritedFloats) : null;
         // The floats before the first paragraph stand at the edge of this box, which the paragraph's margin moves down.
         void ShiftLeadingFloats(double margin) {
             floatContext.ShiftPlacements(firstLocalFloat, margin - leadingFloatShift);
@@ -79,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double offset = margin - leadingExclusionShift;
             if (Math.Abs(offset) <= 0.0001D) return;
             leadingExclusionShift = margin;
-            for (int index = inheritedFloatCount; index < activeFloats?.Count; index++) activeFloats[index] = activeFloats[index].Shift(0D, offset);
+            activeFloats?.MoveOwn(offset);
             if (emittedFloats is not List<HtmlFloatExclusion> emitted) return;
             for (int index = 0; index < emitted.Count; index++) emitted[index] = emitted[index].Shift(0D, offset);
         }
@@ -143,7 +141,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             INode node = entry.Node!;
             CheckCancellation();
-            ChargeLayoutOperations(activeFloats?.Count ?? 0, "active float exclusion history");
             // Later negative margins can return normal flow to an earlier float
             // band. Keep the exclusions; their consumers filter intersections at
             // the current position rather than assuming this cursor is monotone.
@@ -206,7 +203,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         carriesContinuation ? continuationTarget : null,
                         carriesContinuation ? continuationLogicalCharacters : 0,
                         pageBoundary?.Shift(flowHeight),
-                        activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -flowHeight)).ToArray() : null,
+                        activeFloats?.Count > 0 ? new HtmlFloatExclusionHistory(activeFloats, 0D, -flowHeight) : null,
                         flattenedFloats, floatContext.At(width, 0D, flowHeight));
                     if (flattenedFloats != null) {
                         foreach (HtmlFloatExclusion exclusion in flattenedFloats) {
@@ -338,9 +335,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             carriesContinuation ? continuationTarget : null,
                             carriesContinuation ? continuationLogicalCharacters : 0,
                             pageBoundary?.Shift(flowHeight - anticipatedMarginAdjustment),
-                            activeFloats?.Count > 0 && !EstablishesFloatContainingBlock(childStyle) ? activeFloats.Select(item => item.Shift(
+                            activeFloats?.Count > 0 && !EstablishesFloatContainingBlock(childStyle) ? new HtmlFloatExclusionHistory(activeFloats,
                                 -childStyle.MarginLeft - childStyle.BorderLeftWidth - childStyle.PaddingLeft,
-                                -flowHeight + anticipatedMarginAdjustment - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop)).ToArray() : null,
+                                -flowHeight + anticipatedMarginAdjustment - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop) : null,
                             childFloats, floatContext.At(width, 0D, flowHeight - anticipatedMarginAdjustment));
                     }
                     _marginOverlaps.TryGetValue(element, out double expectedOverlap);
@@ -505,6 +502,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             current = current.ParentElement;
         }
         return current?.ParentElement != null && ReferenceEquals(current.ParentElement, container) ? current : null;
+    }
+
+    /// <summary>Lets a set of elements also tell which elements contain one of them.</summary>
+    private static void AddElementAndAncestors(HashSet<IElement> elements, IElement element) {
+        for (IElement? current = element; current != null && elements.Add(current); current = current.ParentElement) { }
     }
 
     private static bool ContainsElementOrSelf(IElement candidate, IElement? target) {

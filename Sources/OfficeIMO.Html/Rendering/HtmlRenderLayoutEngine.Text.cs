@@ -15,7 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? generatedContentOwner,
         int skipLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         bool applyTextIndent = true, InlineFloatContext? floatContext = null,
         bool includeGeneratedBefore = true, bool includeGeneratedAfter = true) {
         var runs = new List<HtmlInlineRun>();
