@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Pdf"
+  ],
+  "description": "A scanned PDF page whose words are already in the file as hidden text is no longer reported as needing OCR."
+}

@@ -1,4 +1,6 @@
+using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Ocr;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Pdf;
 using OfficeIMO.Tests.Pdf;
@@ -92,6 +94,30 @@ public sealed class ReaderMixedPdfOcrTests {
         Assert.Equal(Assert.Single(result.Assets).Id, candidate.AssetId);
         Assert.Equal(150, candidate.Region!.X, precision: 3);
         Assert.Equal(125, candidate.Region.Width, precision: 3);
+    }
+
+    [Theory]
+    [InlineData("Invoice number 4711 total due 1200", false)]
+    // A few hidden characters are not the text of the picture.
+    [InlineData("4711", true)]
+    public async Task AScanWhoseWordsAreInTheFileIsNotOfferedAgain(string recognized, bool offered) {
+        byte[] scan = PdfDocument.Create().Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), 400, 300).ToBytes();
+        var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult {
+            Spans = recognized.Split(' ').Select((word, index) => new OcrTextSpan {
+                Level = OcrTextSpanLevel.Word, Text = word, Confidence = 1D, CoordinateUnit = OcrCoordinateUnit.Normalized,
+                Region = new OcrRegion { X = .2 + index * .1, Y = .2, Width = .09, Height = .02 }
+            }).ToArray()
+        }), new OcrEngineCapabilities { SupportsWordSpans = true, SupportsConfidence = true });
+        byte[] searchable = (await PdfDocument.Load(scan).PrepareSearchableOcrAsync(engine)).ApplyAll().Document.ToBytes();
+
+        foreach (bool includeMixed in new[] { true, false }) {
+            OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder()
+                .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = includeMixed }).Build().ReadDocument(searchable, "searchable.pdf");
+
+            Assert.Contains("4711", result.GetText());
+            Assert.Equal(offered && includeMixed ? 1 : 0, result.OcrCandidates.Count);
+            Assert.Equal(offered, result.Diagnostics.Any(diagnostic => diagnostic.Code is "ocr-needed" or "ocr-mixed-pages-not-offered"));
+        }
     }
 
     [Fact]
