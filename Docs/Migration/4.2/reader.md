@@ -4,6 +4,14 @@
 
 Changes from OfficeIMO 4.1.0 for `OfficeIMO.Reader.Core`, `OfficeIMO.Reader.Word`, `OfficeIMO.Reader.Excel`, `OfficeIMO.Reader.PowerPoint`, `OfficeIMO.Reader.Archives`, `OfficeIMO.Reader.Email`, `OfficeIMO.Reader.Ocr`. [All 4.2 changes](README.md)
 
+## Slides return the lists they show
+
+Slide paragraphs that take a bullet or number from their shape, layout or slide master are read as list items. They were plain paragraphs before. This applies to the reader and to `PowerPointSlideReader`, so code that matches the Markdown or block kinds of slides sees `list-item` blocks and list markers in more places.
+
+## Chart sheets are read at their place among the sheets
+
+A chart sheet gives a chunk with the words of its chart instead of a warning that it was not read. The chunk has the source block kind `sheet-chart`. Skip that kind if you only want the cells of worksheets.
+
 ## Large batches keep their results
 
 `ReadDocumentsAsync` no longer stops at the first file it cannot read. It reads every file and then throws `ReaderBatchReadException`; `Outcomes` holds the finished results and the failures, and `InnerException` is the first failure. Catch it where you caught the file's own exception. Batches and folders have no file limit unless you set `MaxDocuments` or `MaxFiles`, and a file over a size or nesting limit fails alone. Set these limits yourself, or use `ReaderOptions.CreateSafeIngestion()`, when others choose the files.
