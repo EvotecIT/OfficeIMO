@@ -133,8 +133,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _engine.ValidateSurface(window.Geometry.Width, window.Geometry.Height);
                 Assignments(_pages.Count);
                 _engine.CommitPage(_pages, _engine.CreatePageVisuals(window.Geometry.Width, window.Geometry.Height, window.Geometry), window.Geometry, window.Name);
-                // The boxes have assigned the running strings of this page already.
+                // The boxes have a list for this page already. The fixed boxes on the page add theirs.
+                List<HtmlCssRunningStringAssignment> committed = _engine._pageRunningStringAssignments[_engine._pageRunningStringAssignments.Count - 1];
                 _engine._pageRunningStringAssignments.RemoveAt(_engine._pageRunningStringAssignments.Count - 1);
+                Assignments(_pages.Count - 1).AddRange(committed);
                 _scenes[_pages.Count - 1].InsertRange(0, _pages[_pages.Count - 1].Scene);
             }
             for (int page = 0; page < _pages.Count; page++) _pages[page] = _pages[page].WithScene(_scenes[page]);
@@ -153,6 +155,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 _pages[page] = _pages[page].WithRunningStrings(context);
             }
+            // Pages that are added later start with the values of the last page.
+            _engine._currentRunningStringPage = new HtmlCssRunningStringPageContext(values);
         }
 
         private List<HtmlCssRunningStringAssignment> Assignments(int page) {

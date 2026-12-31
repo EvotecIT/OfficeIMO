@@ -117,6 +117,17 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { "Now One", "Now Two" }, text.Where(item => item.Text.Text.StartsWith("Now", StringComparison.Ordinal)).OrderBy(item => item.Page).Select(item => item.Text.Text));
     }
 
+    /// <summary>A page that only a positioned box or a relative offset needs starts with the running strings of the page before it.</summary>
+    [Theory]
+    [InlineData("<h2 style='position:fixed;top:0'>Fixed</h2><div style='position:absolute;top:40px'><h2>Box</h2>{lines}</div>", "Now Box", "Now Fixed")]
+    [InlineData("<h2 style='position:absolute;top:40px'>Box</h2><p style='position:relative;top:200px'>Moved</p>", "Now Box", "Now Box")]
+    public void HtmlPositionedBoxes_KeepRunningStringsOnAddedPages(string content, string first, string second) {
+        var text = RenderFragments("<style>@page{size:400px 200px;margin:30px 0 0;@top-left{content:'Now ' string(chapter,last)}}h2{string-set:chapter content();margin:0;font:inherit}</style>"
+            + content.Replace("{lines}", string.Concat(Enumerable.Range(0, 8).Select(index => "<p>L" + index + "</p>"))));
+
+        Assert.Equal(new[] { first, second }, text.Where(item => item.Text.Text.StartsWith("Now", StringComparison.Ordinal)).OrderBy(item => item.Page).Select(item => item.Text.Text));
+    }
+
     /// <summary>A cell that hides its overflow also clips the boxes that take their place from it.</summary>
     [Fact]
     public void HtmlTableCells_ClipTheirPositionedBoxes() {
