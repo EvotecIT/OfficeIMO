@@ -304,6 +304,30 @@ public partial class Excel {
         Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
     }
 
+    // Excel prints a wide and a narrow area of a sheet, and their headers, at the scale the wide one needs to fit. That was
+    // measured for areas that are too wide; areas that are too high follow the same rule.
+    [Theory]
+    [InlineData("A1:X20,A1:L20", 0U)]
+    [InlineData("A1:L20,A1:X20", 1U)]
+    [InlineData("A1:B20,A1:B120", 1U)]
+    public void SaveAsPdf_ExcelWorkbook_PrintsAllAreasOfASheetAtOneScale(string areas, uint pagesHigh) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Areas" });
+        ExcelSheet sheet = document.Sheets[0];
+        for (int column = 1; column <= 24; column++) sheet.Cell(1, column).Value("C" + column);
+        sheet.Cell(120, 1).Value("End");
+        sheet.PageSetup.PrintArea = areas;
+        sheet.PageSetup.FitToWidth = 1;
+        sheet.PageSetup.FitToHeight = pagesHigh;
+        sheet.PageSetup.Header.Left.Text = "Side";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        double[] sizes = pdf.GetPages().SelectMany(page => page.GetWords().Where(word => word.Text is "Side" or "C1")).Select(word => word.Letters[0].PointSize).ToArray();
+        Assert.Equal(4, sizes.Length);
+        Assert.InRange(sizes[0], 3D, 8D);
+        Assert.All(sizes, size => Assert.Equal(sizes[0], size, 1));
+    }
+
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Maps_Worksheet_First_And_Even_HeaderFooter_Text_Zones() {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfHeaderFooterVariants.xlsx");

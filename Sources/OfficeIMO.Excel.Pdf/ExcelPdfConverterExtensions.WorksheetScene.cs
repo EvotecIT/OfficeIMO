@@ -32,12 +32,12 @@ namespace OfficeIMO.Excel.Pdf {
             pdf.Page(page => {
                 ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                 var repeatedTitles = new RepeatedTitleAllowance(options);
-                double firstScale = ResolveWorksheetPlanScale(firstPlan, repeatedTitles, firstPlan.ExportData.Values.GetLength(1), availableWidth, availableHeight);
-                ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup, firstScale);
+                // Excel prints all areas of a sheet, and its header and footer, at the smallest scale that one of them needs.
+                double worksheetScale = plans.Min(area => ResolveWorksheetPlanScale(area, repeatedTitles, area.ExportData.Values.GetLength(1), availableWidth, availableHeight));
+                ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup, worksheetScale);
                 for (int areaIndex = 0; areaIndex < plans.Count; areaIndex++) {
                     WorksheetPdfExportPlan plan = plans[areaIndex];
                     int columns = plan.ExportData.Values.GetLength(1);
-                    double worksheetScale = areaIndex == 0 ? firstScale : ResolveWorksheetPlanScale(plan, repeatedTitles, columns, availableWidth, availableHeight);
                     IReadOnlyList<TableChunk> chunks = plan.HasTable
                         ? CreateWorksheetSceneChunks(plan, options, repeatedTitles, columns, availableWidth, availableHeight, worksheetScale)
                         : new[] { new TableChunk(Array.Empty<int>(), 0, 0, 0) };
