@@ -309,6 +309,8 @@ namespace OfficeIMO.Excel {
                 protection.SetBooleanAttribute("lockStructure", opts.ProtectStructure);
                 protection.SetBooleanAttribute("lockWindows", opts.ProtectWindows);
                 protection.SetAttribute("workbookPassword", hash);
+                // The new password replaces the salted hash of the one before.
+                foreach (string name in new[] { "workbookAlgorithmName", "workbookHashValue", "workbookSaltValue", "workbookSpinCount" }) protection.SetAttribute(name, null);
                 return true;
             }, preserveCalculationChain: true);
         }

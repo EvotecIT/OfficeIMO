@@ -46,8 +46,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return table;
         }
 
-        /// <summary>The loaded link that a number in a formula stands for now, or null when it's another link or none.</summary>
-        internal XlsbExternalLink? SourceOf(int number) => number <= _links.Count ? _links[number - 1].Source : null;
+        /// <summary>Whether a number in a formula still stands for the loaded link, with its sheets and names where they were.</summary>
+        internal bool IsUnmoved(int number, XlsbExternalLink source) => number <= _links.Count && _links[number - 1] is var link
+            && link.Source == source && link.SheetPositions == null && link.NamePositions == null;
+
+        /// <summary>What became of a loaded link, or null for a removed one.</summary>
+        internal Link? Find(XlsbExternalLink? source) => source == null ? null : _links.Find(link => link.Source == source);
 
         /// <summary>Resolves <c>[1]Sheet1</c> or <c>[1]First:Last</c>.</summary>
         internal bool TryFindSheets(string qualifier, out Link? link, out int first, out int last, out string? reason) {
@@ -131,6 +135,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             internal IReadOnlyList<(string Name, int Sheet)> Names { get; set; } = Array.Empty<(string, int)>();
 
+            /// <summary>Where the sheets of the loaded link are now, or -1 for a removed one; null while all are where they were.</summary>
+            internal int[]? SheetPositions { get; private set; }
+
+            /// <summary>The same for the names of the loaded link.</summary>
+            internal int[]? NamePositions { get; private set; }
+
+            internal int MapSheet(int loaded) => SheetPositions == null || loaded < 0 ? loaded : loaded < SheetPositions.Length ? SheetPositions[loaded] : -1;
+
             internal void Encode() {
                 OfficeXmlNode root = _part.Exists ? _part.Root : default;
                 if (root.IsNone) throw new NotSupportedException("An external reference of the workbook has no link part.");
@@ -141,16 +153,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (_part.Parts.Any()) throw new NotSupportedException("Native XLSB generation does not support an external link with parts of its own.");
                 string? target = link.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (target != null && _part.GetExternalRelationship(target) == null) throw new NotSupportedException("An external link has no target.");
-                // Unedited formulas keep the positions of the sheets and names they were loaded with.
-                if (Source != null && (!SheetNames.Take(Source.SheetNames.Count).SequenceEqual(Source.SheetNames) || !Names.Take(Source.Names.Count).SequenceEqual(Source.Names))) {
-                    // A link to another file in the place of a removed one is a new link.
-                    if (target != null && !Source.Relationships.Any(relationship => relationship.Id == target
-                        && relationship.Target == ExcelPartRef.TargetText(_part.GetExternalRelationship(target)!.Value.Target))) {
-                        Source = null;
-                        return;
-                    }
-                    throw new NotSupportedException("Native XLSB rewriting cannot remove or reorder the sheets and names of an external link. Save that change as .xlsx.");
+                if (Source == null) return;
+                // Formulas refer to the sheets and names by position.
+                int[]? sheets = Moves(Source.SheetNames.Select(name => SheetNameLookup.IndexOf(SheetNames, name)));
+                List<(string Name, string? Sheet)> names = Names.Select(name => (name.Name, SheetName(SheetNames, name.Sheet))).ToList();
+                int[]? positions = Moves(Source.Names.Select(name => names.IndexOf((name.Name, SheetName(Source.SheetNames, name.Sheet)))));
+                // A link to another file in the place of a removed one is a new link.
+                if ((sheets != null || positions != null) && target != null && !Source.Relationships.Any(relationship => relationship.Id == target
+                    && relationship.Target == ExcelPartRef.TargetText(_part.GetExternalRelationship(target)!.Value.Target))) {
+                    Source = null;
+                    return;
                 }
+                SheetPositions = sheets;
+                NamePositions = positions;
+
+                static string? SheetName(IReadOnlyList<string> sheets, int index) => index >= 0 && index < sheets.Count ? sheets[index] : null;
+                static int[]? Moves(IEnumerable<int> positions) => positions.ToArray() is var moved && moved.Where(static (position, index) => position != index).Any() ? moved : null;
             }
 
             internal string AddPart(XlsbWorksheetPackageParts parts, string name) {

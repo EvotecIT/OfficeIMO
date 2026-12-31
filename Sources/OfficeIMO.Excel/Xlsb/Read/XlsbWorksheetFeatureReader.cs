@@ -160,7 +160,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             const int BrtLegacyDrawing = 551;
             if (record.Type != BrtLegacyDrawing) return false;
             Sheet.HasOtherLegacyDrawing = true;
-            if (!Sheet.Relationships.Values.Any(item => item.Type == XlsbCommentRelationships.Comments && !item.IsExternal)) return false;
+            if (!Sheet.Relationships.Values.Any(item => item.Type == XlsbCommentRelationships.Comments && !item.IsExternal)) {
+                try {
+                    var other = new XlsbBinaryCursor(record.Data);
+                    string otherId = other.ReadWideString(255);
+                    if (other.Remaining == 0 && Sheet.Relationships.TryGetValue(otherId, out var target) && !target.IsExternal && target.Type == XlsbCommentRelationships.VmlDrawing)
+                        Sheet.OtherLegacyDrawingId = otherId;
+                } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                }
+                return false;
+            }
             var cursor = new XlsbBinaryCursor(record.Data);
             string id = cursor.ReadWideString(255);
             if (cursor.Remaining != 0) throw new InvalidDataException($"BrtLegacyDrawing in '{PartName}' has an unexpected payload.");

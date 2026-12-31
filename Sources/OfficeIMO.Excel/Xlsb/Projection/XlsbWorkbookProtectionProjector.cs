@@ -1,10 +1,14 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using System.Globalization;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
-    /// <summary>Projects and compares classic XLSB workbook protection.</summary>
+    /// <summary>Projects and compares XLSB workbook protection.</summary>
     internal static class XlsbWorkbookProtectionProjector {
         internal const string ElementName = "workbookProtection";
+        internal const string WorkbookPrefix = "workbook", RevisionsPrefix = "revisions";
+        private static readonly string[] SupportedAttributes = new[] { "workbookPassword", "revisionsPassword", "lockStructure", "lockWindows", "lockRevision" }
+            .Concat(XlsbPasswordHash.AttributesFor(WorkbookPrefix)).Concat(XlsbPasswordHash.AttributesFor(RevisionsPrefix)).ToArray();
 
         internal static void Apply(OfficeXmlNode workbook, XlsbWorkbookProtection source) {
             if (source.IsEmpty) return;
@@ -13,12 +17,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             protection.SetBooleanAttribute("lockStructure", source.LockStructure);
             protection.SetBooleanAttribute("lockWindows", source.LockWindows);
             protection.SetBooleanAttribute("lockRevision", source.LockRevision);
-            if (source.WorkbookPassword != 0) {
-                protection.SetAttribute("workbookPassword", source.WorkbookPassword.ToString("X4", CultureInfo.InvariantCulture));
-            }
-            if (source.RevisionsPassword != 0) {
-                protection.SetAttribute("revisionsPassword", source.RevisionsPassword.ToString("X4", CultureInfo.InvariantCulture));
-            }
+            source.WorkbookPassword.Apply(protection, "workbookPassword", WorkbookPrefix);
+            source.RevisionsPassword.Apply(protection, "revisionsPassword", RevisionsPrefix);
         }
 
         internal static bool Matches(OfficeXmlNode actual, XlsbWorkbookProtection? expected) {
@@ -26,10 +26,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (actual.IsNone || expected == null) return actual.IsNone && expected == null;
             if (actual.FirstChild.Exists || UnsupportedAttribute(actual) != null) return false;
 
-            return TryParsePassword(actual.Attribute("workbookPassword"), out ushort workbookPassword)
-                && TryParsePassword(actual.Attribute("revisionsPassword"), out ushort revisionsPassword)
-                && workbookPassword == expected.WorkbookPassword
-                && revisionsPassword == expected.RevisionsPassword
+            return XlsbPasswordHash.TryFromMarkup(actual, "workbookPassword", WorkbookPrefix) == expected.WorkbookPassword
+                && XlsbPasswordHash.TryFromMarkup(actual, "revisionsPassword", RevisionsPrefix) == expected.RevisionsPassword
                 && ReadLock(actual, "lockStructure") == expected.LockStructure
                 && ReadLock(actual, "lockWindows") == expected.LockWindows
                 && ReadLock(actual, "lockRevision") == expected.LockRevision;
@@ -44,14 +42,6 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 || (value!.Length <= 4 && ushort.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out password));
         }
 
-        internal static string? UnsupportedAttribute(OfficeXmlNode protection) {
-            foreach (OfficeXmlAttribute attribute in protection.Attributes()) {
-                if (attribute.NamespaceUri.Length != 0 || attribute.LocalName is not
-                    ("workbookPassword" or "revisionsPassword" or "lockStructure" or "lockWindows" or "lockRevision")) {
-                    return attribute.LocalName;
-                }
-            }
-            return null;
-        }
+        internal static string? UnsupportedAttribute(OfficeXmlNode protection) => XlsbWorkbookMarkup.UnsupportedAttribute(protection, SupportedAttributes);
     }
 }

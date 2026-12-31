@@ -47,10 +47,10 @@ internal sealed class XlsbSheetStructure {
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
         ExternalLinks = XlsbExternalLinkTable.Create(document, source);
-        References = new XlsbReferenceMap(document, source, Bindings, Kept);
+        References = new XlsbReferenceMap(document, source, Bindings, Kept, ExternalLinks);
         SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks, References);
         Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, Kept, SourceFormulas);
-        Changed = Names.HasRemoved || References.TableColumns.Count != 0 || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
+        Changed = Names.HasRemoved || References.TableColumns.Count != 0 || References.ExternalNames.Count != 0 || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();
         foreach (var binding in Bindings.Where(binding => binding.Original != null))

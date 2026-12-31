@@ -177,6 +177,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal XlsbWorkbookProtection? WorkbookProtection { get; set; }
 
+        /// <summary>The record with salted password hashes in front of the protection, when the workbook has one.</summary>
+        internal XlsbWorkbookProtection? StrongProtection { get; set; }
+
+        /// <summary>Whether the protection has salted password hashes that could not be read or don't belong to it.</summary>
+        internal bool HasUnreadableProtection => StrongProtection != null && !ReferenceEquals(StrongProtection, WorkbookProtection);
+
         internal XlsbStylesheet? Stylesheet { get; set; }
 
         internal string? StylesheetPartName { get; set; }

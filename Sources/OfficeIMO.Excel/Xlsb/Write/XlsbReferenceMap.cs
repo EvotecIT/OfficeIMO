@@ -7,17 +7,21 @@ using OfficeIMO.Excel.Xlsb.Projection;
 namespace OfficeIMO.Excel.Xlsb.Write;
 
 /// <summary>
-/// Where the defined names and table columns of the loaded workbook are in the saved one. Native formulas refer to both by
-/// position, so formulas that keep their records have to follow them.
+/// Where the defined names, the table columns and the names of other workbooks that the loaded workbook refers to are in the
+/// saved one. Native formulas refer to them by position, so formulas that keep their records have to follow them.
 /// </summary>
 internal sealed class XlsbReferenceMap {
-    private const byte PtgList = 0x18, ListToken = 0x19;
+    private const byte PtgList = 0x18, ListToken = 0x19, InvalidArea = 0x10;
 
     /// <param name="document">The workbook being saved.</param>
     /// <param name="source">The workbook as it was loaded.</param>
     /// <param name="bindings">The sheets of the workbook being saved.</param>
     /// <param name="kept">Edited content that stays as it was loaded.</param>
-    internal XlsbReferenceMap(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, XlsbKeptContent kept) {
+    /// <param name="links">The links to other workbooks that the save writes.</param>
+    internal XlsbReferenceMap(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, XlsbKeptContent kept, XlsbExternalLinkTable links) {
+        for (int index = 0; index < source.ExternalSheetReferences.Count; index++) {
+            if (links.Find(source.FindExternalLink(source.ExternalSheetReferences[index]))?.NamePositions is { } positions) ExternalNames.Add(index, positions);
+        }
         foreach (ExcelLegacySheetBindings.Binding binding in bindings) {
             if (binding.Original == null || source.Sheets[binding.Original.NativeIndex] is not { Tables.Count: > 0 } loaded || kept.Contains(binding.Name, XlsbWriteLoss.Codes.Table)) continue;
             foreach (var (part, table) in XlsbWorksheetTableProjector.Pair(document.Sheets.First(sheet => sheet.Name == binding.Name), loaded)) Add(table, part.Root);
@@ -32,11 +36,14 @@ internal sealed class XlsbReferenceMap {
     /// <summary>The new position of every loaded column, or -1 for a removed one, by the id of each table whose loaded columns moved.</summary>
     internal Dictionary<uint, int[]> TableColumns { get; } = new();
 
+    /// <summary>The new position of every name of a changed link, or -1 for a removed one, by the external-sheet entry that formulas use.</summary>
+    internal Dictionary<int, int[]> ExternalNames { get; } = new();
+
     /// <summary>The tables with removed or renamed columns and the loaded names of those columns.</summary>
     internal List<(string Table, string[] Columns)> ChangedColumnNames { get; } = new();
 
     /// <summary>Whether any kept formula can need a change.</summary>
-    internal bool HasMoves => _movesNames || TableColumns.Count != 0;
+    internal bool HasMoves => _movesNames || TableColumns.Count != 0 || ExternalNames.Count != 0;
 
     /// <summary>Assigns each of the loaded names its position among the names that stay.</summary>
     internal void BindNames(int count, Func<int, bool> removes) {
@@ -66,16 +73,21 @@ internal sealed class XlsbReferenceMap {
     private static List<OfficeXmlNode> Columns(OfficeXmlNode table) => XlsbWorksheetMarkup.Child(table, "tableColumns")
         .Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn").ToList();
 
-    /// <summary>Points the names and table columns in a kept formula to their new positions.</summary>
+    /// <summary>Points the names, table columns and names of other workbooks in a kept formula to their new positions.</summary>
     internal void Rewrite(byte[] bytes, int start, int length) {
         if (_movesNames) XlsbFormulaTokenScanner.RewriteNames(bytes, start, length, Names);
+        if (ExternalNames.Count != 0) XlsbFormulaTokenScanner.RewriteExternalNames(bytes, start, length, ExternalNames);
         if (TableColumns.Count == 0) return;
         XlsbFormulaTokenScanner.Visit(bytes, start, length, (_, token, operand) => {
             if (!TryReadColumns(bytes, token, operand, out uint table, out int first, out int last) || !TableColumns.TryGetValue(table, out int[]? moved)
                 || last >= moved.Length || first > last) return;
-            // The table writer refuses to remove a column that a kept formula uses, so what is left here gets replaced.
-            int from = moved[first], to = moved[last];
-            if (from < 0 || to < 0) return;
+            // An area keeps the columns that are left. Without any, the reference becomes #REF!, as in Excel.
+            int[] left = moved.Skip(first).Take(last - first + 1).Where(static position => position >= 0).ToArray();
+            if (left.Length == 0) {
+                bytes[operand + 4] |= InvalidArea;
+                return;
+            }
+            int from = left[0], to = left[left.Length - 1];
             WriteUInt16(bytes, operand + 9, from);
             WriteUInt16(bytes, operand + 11, to);
         });

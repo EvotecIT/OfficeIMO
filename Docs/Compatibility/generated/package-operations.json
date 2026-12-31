@@ -5390,7 +5390,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:modern-to-legacy",
@@ -5404,7 +5404,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:modern-to-legacy",
@@ -5642,7 +5642,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:modern-to-legacy",
@@ -7910,7 +7910,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:new-legacy-write",
@@ -7924,7 +7924,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:new-legacy-write",
@@ -8162,7 +8162,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:new-legacy-write",
@@ -8344,7 +8344,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-import",
@@ -8358,7 +8358,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-import",
@@ -8596,7 +8596,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-import",
@@ -8778,7 +8778,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-edit",
@@ -8792,7 +8792,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-edit",
@@ -9030,7 +9030,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-edit",
@@ -9212,7 +9212,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-preserve",
@@ -9226,7 +9226,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-preserve",
@@ -9464,7 +9464,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-preserve",
@@ -9646,7 +9646,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-to-modern",
@@ -9660,7 +9660,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-to-modern",
@@ -9898,7 +9898,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-to-modern",

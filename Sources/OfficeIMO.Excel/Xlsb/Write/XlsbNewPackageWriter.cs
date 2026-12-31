@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookView, null,
                 () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), Math.Max(sheets.Count, XlsbTabOrder.Read(document).Count())));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
-                () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
+                () => XlsbWorkbookProtectionWriter.Write(Stream.Null, workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WriteReservation, null, () => XlsbWriteReservation.FromMarkup(workbook));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                 () => XlsbDefinedNameWriter.ValidateCollection(workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName)));

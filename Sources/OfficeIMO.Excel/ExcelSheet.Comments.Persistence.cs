@@ -1,6 +1,8 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
+using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Excel {
@@ -31,6 +33,46 @@ namespace OfficeIMO.Excel {
                 throw new InvalidDataException($"The notes of worksheet '{sheetName}' cannot be changed, because the drawing with their shapes cannot be read. "
                     + "The drawing was left as it is.", exception);
             }
+        }
+
+        /// <summary>Adds the shapes of notes to a drawing with other objects, which stay as they are.</summary>
+        /// <param name="drawing">The drawing with the other objects.</param>
+        /// <param name="notes">The drawing whose notes to add.</param>
+        /// <param name="sheetName">The worksheet, for messages.</param>
+        internal static byte[] AddNoteShapes(byte[] drawing, byte[] notes, string sheetName) {
+            XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office", excel = "urn:schemas-microsoft-com:office:excel";
+            XDocument document = Read(drawing);
+            XElement root = document.Root!, source = Read(notes).Root!;
+            int next = root.Descendants().Select(static shape => TryGetVmlShapeId(shape, out int id) ? id : 0).DefaultIfEmpty().Max();
+            foreach (XElement type in source.Elements(v + "shapetype")) {
+                if (!root.Descendants(v + "shapetype").Any(existing => (string?)existing.Attribute("id") == (string?)type.Attribute("id"))) root.Add(type);
+            }
+            // Shape ids come in blocks of 1024, and the drawing lists the blocks it uses.
+            XAttribute? blocks = root.Elements(office + "shapelayout").Elements(office + "idmap").Attributes("data").FirstOrDefault();
+            if (next == 0) next = 1024 * (int.TryParse(blocks?.Value.Split(',')[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int first) && first is > 0 and < 1_000_000 ? first : 1);
+            foreach (XElement shape in source.Elements(v + "shape").Where(shape => (string?)shape.Element(excel + "ClientData")?.Attribute("ObjectType") == "Note")) {
+                var copy = new XElement(shape);
+                copy.SetAttributeValue("id", "_x0000_s" + (++next).ToString(CultureInfo.InvariantCulture));
+                copy.SetAttributeValue(office + "spid", null);
+                root.Add(copy);
+                string block = (next / 1024).ToString(CultureInfo.InvariantCulture);
+                if (blocks != null && !blocks.Value.Split(',').Contains(block)) blocks.Value += "," + block;
+            }
+            using var output = new MemoryStream();
+            var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), OmitXmlDeclaration = document.Declaration == null };
+            using (XmlWriter writer = XmlWriter.Create(output, settings)) document.Save(writer);
+            return output.ToArray();
+
+            XDocument Read(byte[] content) => ReadCommentVmlDocument(() => new MemoryStream(content, writable: false), sheetName);
+        }
+
+        /// <summary>The number of a shape. A control has its name as the id, and the number in <c>o:spid</c>.</summary>
+        private static bool TryGetVmlShapeId(XElement shape, out int id) {
+            const string prefix = "_x0000_s";
+            id = 0;
+            string? value = (string?)shape.Attribute(XName.Get("spid", "urn:schemas-microsoft-com:office:office")) ?? (string?)shape.Attribute("id");
+            return value != null && value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(value.Substring(prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
         }
 
         /// <summary>Fails before an edit changes notes whose shapes it could not change.</summary>
@@ -175,7 +217,7 @@ namespace OfficeIMO.Excel {
                     }
                     shapes.Add(shape);
                 }
-                if (TryGetShapeId(shape, out int id)) {
+                if (TryGetVmlShapeId(shape, out int id)) {
                     _idCounts[id] = _idCounts.TryGetValue(id, out int count) ? count + 1 : 1;
                     if (id > _maxId) _maxId = id;
                 }
@@ -188,7 +230,7 @@ namespace OfficeIMO.Excel {
                 bool recomputeMax = false;
                 foreach (XElement shape in shapes) {
                     shape.Remove();
-                    if (!TryGetShapeId(shape, out int id) || !_idCounts.TryGetValue(id, out int count)) continue;
+                    if (!TryGetVmlShapeId(shape, out int id) || !_idCounts.TryGetValue(id, out int count)) continue;
                     if (count > 1) {
                         _idCounts[id] = count - 1;
                     } else {
@@ -224,14 +266,6 @@ namespace OfficeIMO.Excel {
 
                 public int GetHashCode((string Row, string Column) key) =>
                     StringComparer.OrdinalIgnoreCase.GetHashCode(key.Row) * 31 + StringComparer.OrdinalIgnoreCase.GetHashCode(key.Column);
-            }
-
-            private static bool TryGetShapeId(XElement shape, out int id) {
-                id = 0;
-                string? value = shape.Attribute("id")?.Value;
-                return value != null
-                    && value.StartsWith("_x0000_s", StringComparison.OrdinalIgnoreCase)
-                    && int.TryParse(value.Substring("_x0000_s".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
             }
         }
     }
