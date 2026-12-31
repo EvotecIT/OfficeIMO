@@ -118,7 +118,7 @@ Attribution: each paper below is © its authors, published by the Association fo
 
 ## United States government works
 
-Sources: the National Institute of Standards and Technology and the National Archives and Records Administration.
+Sources: the National Institute of Standards and Technology, the National Archives and Records Administration, the Internal Revenue Service, the Supreme Court and the Government Publishing Office.
 
 License: works of the United States government are in the public domain in the United States ([17 U.S.C. § 105](https://www.usa.gov/government-copyright)). No attribution is required; the source is recorded for provenance.
 
@@ -127,6 +127,10 @@ License: works of the United States government are in the public domain in the U
 | `nist-sp800-63-3.pdf` | [source](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf) | `915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a` | Microsoft Word via Acrobat PDFMaker 17 |
 | `nist-cswp-29.pdf` | [source](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf) | `3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c` | Microsoft Word via Acrobat PDFMaker 23 |
 | `nara-jfk-104-10003-10041.pdf` | [source](https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10003-10041.pdf) | `c3c7e7b44e6f65e08d4e73950b74428f40d26e7ead49e945f003f6b8f0903e48` | Aspose.PDF for .NET 23.2.0 scan |
+| `irs-pub1-russian.pdf` | [source](https://www.irs.gov/pub/irs-pdf/p1ru.pdf) | `ea92fca226b2e6b7905c7af1300fa27b866d632c715a20cc7cd8f812d1d0b9fc` | Adobe InDesign 15.1 via Adobe PDF Library 15.0 |
+| `irs-fw4-2026-traditional-chinese.pdf` | [source](https://www.irs.gov/pub/irs-pdf/fw4zht.pdf) | `8ae91ef2967eede8c01efd63cf954fee6a7603968a037400cc9a9532f0573b92` | Adobe LiveCycle Designer 6.5 |
+| `scotus-22-451-slip-opinion.pdf` | [source](https://www.supremecourt.gov/opinions/23pdf/22-451_7m58.pdf) | `12f5ea075004886774c25e7831ea1608fd0f831f0113e83bb0e85811c0a4bb6e` | PScript5 via Acrobat Distiller 23.0 |
+| `govinfo-118-hr-25.pdf` | [source](https://www.govinfo.gov/content/pkg/BILLS-118hr25ih/pdf/BILLS-118hr25ih.pdf) | `dcd0ccda4ed40ea3210c25e6edfd1f0994f55a817402ab6a4832f433a7a019df` | GPO typesetting via Acrobat Distiller 22.0 and iText Core 7.2.3 |
 
 ## RFC Editor
 

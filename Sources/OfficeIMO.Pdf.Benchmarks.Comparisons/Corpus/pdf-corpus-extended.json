@@ -1187,6 +1187,111 @@
         "cjk",
         "tables"
       ]
+    },
+    {
+      "id": "irs-pub1-russian",
+      "sourceKind": "download",
+      "url": "https://www.irs.gov/pub/irs-pdf/p1ru.pdf",
+      "sourcePath": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/irs-pub1-russian.pdf",
+      "sha256": "ea92fca226b2e6b7905c7af1300fa27b866d632c715a20cc7cd8f812d1d0b9fc",
+      "producer": "Adobe InDesign 15.1 via Adobe PDF Library 15.0",
+      "license": "United States government work",
+      "licenseUrl": "https://www.usa.gov/government-copyright",
+      "tier": "medium",
+      "expectedPages": 2,
+      "minimumTokenRecall": 0.9,
+      "features": [
+        "indesign",
+        "tagged",
+        "cyrillic",
+        "two-columns",
+        "object-streams",
+        "linearized"
+      ],
+      "expectedText": [
+        "Декларация прав налогоплательщиков",
+        "Право на информированность",
+        "Право на качественное обслуживание"
+      ]
+    },
+    {
+      "id": "irs-fw4-2026-traditional-chinese",
+      "sourceKind": "download",
+      "url": "https://www.irs.gov/pub/irs-pdf/fw4zht.pdf",
+      "sourcePath": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/irs-fw4-2026-traditional-chinese.pdf",
+      "sha256": "8ae91ef2967eede8c01efd63cf954fee6a7603968a037400cc9a9532f0573b92",
+      "producer": "Adobe LiveCycle Designer 6.5",
+      "license": "United States government work",
+      "licenseUrl": "https://www.usa.gov/government-copyright",
+      "tier": "medium",
+      "expectedPages": 5,
+      "minimumTokenRecall": 0.9,
+      "features": [
+        "designer",
+        "tagged",
+        "cjk",
+        "acroform",
+        "tables",
+        "object-streams",
+        "linearized"
+      ],
+      "expectedText": [
+        "員工的預扣額證明",
+        "社會安全號碼",
+        "已婚聯合申報"
+      ]
+    },
+    {
+      "id": "scotus-22-451-slip-opinion",
+      "sourceKind": "download",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/22-451_7m58.pdf",
+      "sourcePath": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/scotus-22-451-slip-opinion.pdf",
+      "sha256": "12f5ea075004886774c25e7831ea1608fd0f831f0113e83bb0e85811c0a4bb6e",
+      "producer": "PScript5 via Acrobat Distiller 23.0",
+      "license": "United States government work",
+      "licenseUrl": "https://www.usa.gov/government-copyright",
+      "tier": "large",
+      "expectedPages": 114,
+      "minimumTokenRecall": 0.9,
+      "features": [
+        "distiller",
+        "tagged",
+        "footnotes",
+        "running-headers",
+        "object-streams",
+        "linearized"
+      ],
+      "expectedText": [
+        "LOPER BRIGHT ENTERPRISES",
+        "No. 22–451",
+        "CHIEF JUSTICE ROBERTS",
+        "Skidmore"
+      ]
+    },
+    {
+      "id": "govinfo-118-hr-25",
+      "sourceKind": "download",
+      "url": "https://www.govinfo.gov/content/pkg/BILLS-118hr25ih/pdf/BILLS-118hr25ih.pdf",
+      "sourcePath": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/govinfo-118-hr-25.pdf",
+      "sha256": "dcd0ccda4ed40ea3210c25e6edfd1f0994f55a817402ab6a4832f433a7a019df",
+      "producer": "GPO typesetting via Acrobat Distiller 22.0 and iText Core 7.2.3",
+      "license": "United States government work",
+      "licenseUrl": "https://www.usa.gov/government-copyright",
+      "tier": "large",
+      "expectedPages": 132,
+      "minimumTokenRecall": 0.9,
+      "features": [
+        "distiller",
+        "numbered-lines",
+        "running-headers",
+        "signature"
+      ],
+      "expectedText": [
+        "To promote freedom, fairness, and economic opportunity",
+        "H. R. 25",
+        "SEC. 101",
+        "Internal Revenue Service"
+      ]
     }
   ]
 }
