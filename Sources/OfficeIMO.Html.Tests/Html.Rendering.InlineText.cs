@@ -104,12 +104,14 @@ public sealed partial class HtmlRenderingTests {
     }
 
     // The room of a box that only holds a direction mark stays beside the text.
-    [Fact]
-    public void HtmlRender_InlineText_RightToLeftBoxWithoutVisibleTextKeepsItsRoom() {
-        double Left(string box) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<p dir='rtl' style='width:200px'>" + box + "\u05e9\u05dc\u05d5\u05dd</p>",
+    [Theory]
+    [InlineData("{0}\u05e9\u05dc\u05d5\u05dd", 20D)]
+    [InlineData("\u05e9\u05dc\u05d5\u05dd{0}", 0D)]
+    public void HtmlRender_InlineText_RightToLeftBoxWithoutVisibleTextKeepsItsRoom(string text, double moved) {
+        double Left(string box) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<p dir='rtl' style='width:200px'>" + string.Format(text, box) + "</p>",
             TableGeometryOptions()).Pages[0].Scene).OfType<HtmlRenderText>().Min(word => word.X);
 
-        Assert.Equal(20D, Left("\u200e") - Left("<span style='padding:0 10px'>\u200e</span>"), 3);
+        Assert.Equal(moved, Left("\u200e") - Left("<span style='padding:0 10px'>\u200e</span>"), 3);
     }
 
     // Text painted out of source order is joined again for copying and searching.
