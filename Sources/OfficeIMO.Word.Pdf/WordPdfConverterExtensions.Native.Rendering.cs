@@ -160,6 +160,7 @@ namespace OfficeIMO.Word.Pdf {
             if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
                 DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
             PdfCore.PdfCanvasBlock? textBoxCanvas = null;
+            var inlineBoxes = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             int groupedImageCount = 0;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt", ref groupedImageCount,
@@ -170,14 +171,19 @@ namespace OfficeIMO.Word.Pdf {
                 smartArtDrawings.Clear();
                 if (TryRenderNativePlacedRunningTextBoxParagraph(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, nextParagraph)) return;
+                inlineBoxes = CreateNativeInlineBodyTextBoxes(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
+                    nativeDefaults, nativeFontMap, ref groupedImageCount);
                 if (!TryPrepareNativeBodyTextBoxCanvas(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
-                        nativeDefaults, nativeFontMap, ref groupedImageCount, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
+                        nativeDefaults, nativeFontMap, inlineBoxes, ref groupedImageCount, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
                     RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
                     return;
                 }
                 runs = ownRuns;
             }
+            // The words in a box that stands in a line belong to the box, not to the paragraph.
+            List<WordParagraph> lineRuns = runs;
+            if (inlineBoxes.Count > 0) runs = runs.Where(run => !TryGetNativeInlineTextBox(inlineBoxes, run, out _, out _)).ToList();
 
             global::OfficeIMO.OfficeAlignment objectAlign = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
@@ -194,7 +200,8 @@ namespace OfficeIMO.Word.Pdf {
                 : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph, inlineFields: true) ?? string.Empty;
-            bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph) ||
+            if (inlineBoxes.Count > 0) content = string.Concat(runs.Select(run => run.Text));
+            bool hasRenderableRuns = inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) ||
                 !IsNativeHiddenTextRun(run, paragraph) && HasNativeNoteContent(run, footnoteNumbersById, nativeDefaults));
             bool shouldRenderDirectContent = ShouldRenderNativeDirectText(paragraph, runs, content);
             string renderContent = hasRenderableRuns || shouldRenderDirectContent ? content : string.Empty;
@@ -212,7 +219,7 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
-                runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text)),
+                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text))),
                 () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap), nativeFontMap);
             if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
@@ -269,7 +276,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineImage in CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options,
                 textOutsideRuns ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap), groupedImageCount))
                 inlineImages[inlineImage.Key] = inlineImage.Value;
-            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects) inlineImages[inlineObject.Key] = inlineObject.Value;
+            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects.Concat(inlineBoxes)) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
@@ -279,7 +286,7 @@ namespace OfficeIMO.Word.Pdf {
                 objectOnly ? 0D : 2D, 0D, objectSpacing);
             if (objectSpacing?.Complete() == true) needsAnchorLine = false;
 
-            if (!needsAnchorLine && marker == null &&
+            if (!needsAnchorLine && marker == null && inlineBoxes.Count == 0 &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
                 !HasNativeMatchingRuleAfter(paragraph, GetNativeEffectiveParagraphBorders(paragraph)) &&
@@ -325,6 +332,7 @@ namespace OfficeIMO.Word.Pdf {
             // A heading style without visible heading text still needs ordinary
             // paragraph flow for its pictures and other inline content.
             bool renderHeading = !string.IsNullOrWhiteSpace(headingText);
+            runs = lineRuns;
             if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
                 KeepNativeAnchorsAboveLeadingSpace(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
@@ -931,9 +939,10 @@ namespace OfficeIMO.Word.Pdf {
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> found)) {
                         List<PdfCore.PdfTextRun> inlineObjects = StyleNativeInlinePictures(found, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, drawnObjects: true);
-                        if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
+                        if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run) && !TryGetNativeInlineTextBox(inlineImages, run, out _, out _)) objectsAfterText = inlineObjects;
                         else builder.AddRuns(inlineObjects);
-                        if (string.IsNullOrEmpty(run.Text)) continue;
+                        // The words in a text box are drawn with the box.
+                        if (string.IsNullOrEmpty(run.Text) || TryGetNativeInlineTextBox(inlineImages, run, out _, out _)) continue;
                     }
                     if (run.IsImage && run.Image != null) {
                         if (inlineImages != null) {
