@@ -179,6 +179,8 @@ internal static partial class TableDetector {
         for (int index = 1; index < inside.Count; index++) {
             if (!StartsPart(index) && (parts[index] <= headerPart || rowParts[parts[index]])) starts[index] = false;
         }
+        int names = headerPart < 0 ? CountHeaderLines(inside, x) : 0;
+        for (int index = 1; index < names; index++) starts[index] = false;
         var y = new List<double> { top };
         var rows = new List<List<RegionLine>>();
         for (int index = 0; index < inside.Count; index++) {
@@ -197,6 +199,21 @@ internal static partial class TableDetector {
         }
         if (rows.Count < 2) return null;
         return BuildFromRows(rows, x, y, candidates);
+    }
+
+    // Without a rule below them, the lines of wrapped names are closer together than the rows of figures that follow.
+    private static int CountHeaderLines(List<RegionLine> lines, double[] x) {
+        int count = lines.FindIndex(line => line.GetCells(x).Any(static cell => cell is { } value && IsFigure(value.Text)));
+        if (count < 2 || count > 4 || lines.Count - count < 3) return 0;
+        double pitch = lines[count - 1].Y - lines[count].Y;
+        for (int index = 0; index < count; index++) {
+            if (lines[index].GetCells(x).Count(static cell => cell is not null) < 2 || index > 0 && lines[index - 1].Y - lines[index].Y > pitch * 0.9D) return 0;
+        }
+        for (int index = count; index < lines.Count; index++) {
+            NumberPiece?[] cells = lines[index].GetCells(x);
+            if (cells.Count(static cell => cell is { } value && IsFigure(value.Text)) * 2 < cells.Count(static cell => cell is not null)) return 0;
+        }
+        return count;
     }
 
     /// <summary>Builds the table as if rules parted its rows and columns, except where a text runs across a column.</summary>
