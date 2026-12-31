@@ -37,12 +37,8 @@ public sealed class PdfFormOcrReview {
     /// <summary>Renders a captured source page for reviewing the value and its original geometry.</summary>
     public PdfPageRenderResult RenderPage(int pageNumber, CancellationToken cancellationToken = default) {
         if (!Ocr.Pages.Any(page => page.PageNumber == pageNumber)) throw new ArgumentOutOfRangeException(nameof(pageNumber));
-        return PdfPageImageRenderer.RenderPages(_sourceBytes, new PdfImageExportOptions {
-            Scale = _options.Dpi / 96D, Format = global::OfficeIMO.OfficeImageExportFormat.Png,
-            PageSelector = OfficePageSelector.From(pageNumber),
-            MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
-            MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage, ImageCodec = _options.ImageCodec
-        }, _source.ReadOptions, cancellationToken).Single();
+        PdfReadDocument document = PdfReadDocument.Open(_sourceBytes, _source.ReadOptions, cancellationToken);
+        return PdfOcr.RenderOcrPage(document, pageNumber, PdfOcr.CreateRenderOptions(document.Pages[pageNumber - 1], _options, cancellationToken), cancellationToken);
     }
 
     /// <summary>Validates a reviewed correction using the canonical field metadata assessment.</summary>

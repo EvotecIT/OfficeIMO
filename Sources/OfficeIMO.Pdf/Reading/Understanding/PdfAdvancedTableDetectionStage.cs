@@ -81,10 +81,12 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             try {
                 using (context.UseBorderBudget()) {
                     List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(candidates);
+                    int grids = lattices.Count;
+                    lattices.AddRange(TableDetector.RecoverRowRuledTables(candidates));
                     HashSet<PdfTextSpan>? gridRuns = CollectGridRuns(lattices, context);
-                    foreach (PdfStructuredTable lattice in lattices) {
+                    for (int index = 0; index < lattices.Count; index++) {
                         context.ConsumeWork();
-                        ReconcileLattice(merged, lattice, allowAdjacentProse: lattices.Count == 1, gridRuns, context);
+                        ReconcileLattice(merged, lattices[index], allowAdjacentProse: lattices.Count == 1, rowRuled: index >= grids, gridRuns, context);
                     }
                 }
                 tables = merged;
@@ -92,6 +94,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 context.SkippedTableBorders = true;
             }
         }
+        JoinLeaderRows(tables, nativeLines, context);
+        TableDetector.AttachGroupHeadings(tables, nativeLines, context);
         result.Capacity = tables.Count;
         List<PdfUnderstandingWord>? ownedWords = null;
         HashSet<PdfTextSpan>? ownedRuns = null;
@@ -174,7 +178,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                     0.9D));
             } else if (context.InferTableHeaderFromColumnTypes &&
                 !string.Equals(table.Kind, "leaders", StringComparison.Ordinal) &&
-                PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(table.Rows, table.Columns.Count)) {
+                PdfLogicalTableAnalysis.CountTypedColumnHeaderRows(table.Rows, table.Columns.Count) > 0) {
                 evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
             }
             result.Add(PdfUnderstandingTableCandidate.FromStructured(
@@ -184,6 +188,37 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 evidence,
                 context.ConsumeWorkCallback,
                 context.CancellationCheck));
+        }
+    }
+
+    /// <summary>Joins rows with dot leaders that follow each other and end at one margin. Each was read as a table of its own.</summary>
+    private static void JoinLeaderRows(List<PdfStructuredTable> tables, List<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
+        PdfStructuredTable? above = null;
+        for (int index = 0; index < tables.Count; index++) {
+            context.ConsumeWork();
+            PdfStructuredTable table = tables[index];
+            if (table.Kind != "leaders" || table.Columns.Count != 2 || table.SourceRuns.Count == 0) continue;
+            if (above is null || !Follows(above, table)) {
+                above = table;
+                continue;
+            }
+            above.YBottom = table.YBottom;
+            above.MutableRows.AddRange(table.Rows);
+            for (int column = 0; column < 2; column++) {
+                above.MutableColumns[column].From = Math.Min(above.Columns[column].From, table.Columns[column].From);
+                above.MutableColumns[column].To = Math.Max(above.Columns[column].To, table.Columns[column].To);
+            }
+            above.SourceRuns = above.SourceRuns.Concat(table.SourceRuns).Distinct().ToArray();
+            tables.RemoveAt(index--);
+        }
+
+        bool Follows(PdfStructuredTable first, PdfStructuredTable second) {
+            double size = second.SourceRuns.Max(static run => run.FontSize);
+            double gap = first.YBottom - second.YTop;
+            if (gap <= 0D || gap > size * 3D || Math.Abs(first.Columns[1].To - second.Columns[1].To) > size) return false;
+            context.ConsumeWork(lines.Count);
+            return !lines.Exists(line => line.Y < first.YBottom - 0.5D && line.Y > second.YTop + 0.5D &&
+                line.XStart < second.Columns[1].To && line.XEnd > second.Columns[0].From);
         }
     }
 
@@ -231,17 +266,17 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     /// A grid that overlaps a closed-grid table or another grid is left out instead.
     /// </summary>
     private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
-        bool allowAdjacentProse, HashSet<PdfTextSpan>? gridRuns, PdfUnderstandingPageContext context) {
+        bool allowAdjacentProse, bool rowRuled, HashSet<PdfTextSpan>? gridRuns, PdfUnderstandingPageContext context) {
         HashSet<PdfTextSpan> latticeRuns = t_reconciledGridRuns ??= new HashSet<PdfTextSpan>();
         try {
-            ReconcileLattice(tables, lattice, allowAdjacentProse, latticeRuns, gridRuns, context);
+            ReconcileLattice(tables, lattice, allowAdjacentProse, rowRuled, latticeRuns, gridRuns, context);
         } finally {
             latticeRuns.Clear();
         }
     }
 
     private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
-        bool allowAdjacentProse, HashSet<PdfTextSpan> latticeRuns, HashSet<PdfTextSpan>? gridRuns, PdfUnderstandingPageContext context) {
+        bool allowAdjacentProse, bool rowRuled, HashSet<PdfTextSpan> latticeRuns, HashSet<PdfTextSpan>? gridRuns, PdfUnderstandingPageContext context) {
         foreach (PdfTextSpan run in lattice.SourceRuns) {
             context.ConsumeWork();
             latticeRuns.Add(run);
@@ -258,6 +293,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             if (table.Kind is "closed-ruling-cells" or "ruling-lattice") return;
             covered.Add(table);
         }
+        // Rules between the rows say nothing of the columns, so a table that tells more of them apart stands.
+        if (rowRuled && covered.Exists(table => table.Columns.Count > lattice.Columns.Count)) return;
         if (covered.Count == 1 && HasEquivalentGridProjection(covered[0], lattice, latticeRuns.Count, context)) {
             covered[0].SetCellSpans(lattice.GetCellSpans());
             return;
@@ -292,7 +329,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 // Neither are the captions or notes of several grids side by side, which share a line.
                 if (!owned && lattice.HasClosedCells && CountOutsideColumns(line) < 2 && !IsFigureOutsideRows(table, lattice, line) &&
                     !(columnBeside ??= HasColumnBeside(table, lattice, latticeRuns, gridRuns, context))) continue;
-                if (!owned && line.Spans.Count > 0 && ++outsideRows >= 2) return;
+                if (!owned && line.Spans.Count > 0 && ++outsideRows >= (rowRuled ? 1 : 2)) return;
             }
 
             int CountOutsideColumns(TextLayoutEngine.TextLine line) {

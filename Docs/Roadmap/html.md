@@ -13,10 +13,10 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 ## Sizing and text layout
 
 - **Intrinsic sizes**: Extend content-based widths and heights to table wrappers, flex and grid boxes, images and percentage `fit-content()` values. Keep the CSS meaning of nested limits and cyclic percentages, and let strict conversion reject what remains unsupported.
-- **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in right-to-left and vertical text, with percentage insets, generated leaders and mixed fonts, without changing word breaks.
+- **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in vertical text, around generated leaders, in lines that mix fonts or hold inline blocks in another font, and beside boxes in right-to-left lines whose text is all left-to-right.
 - **Positioned content in split vertical text**: Place an absolutely positioned child without insets at its position in the text when a block splits the vertical inline element around it.
-- **First lines and floats**: Apply `::first-line` to the right words and leave the right space for floats in lines that mix emphasis, inline boxes and emergency breaks.
-- **Baselines with inline boxes**: Match browser baselines in lines that contain inline boxes, mixed scripts or very short line heights, compared with the same fonts.
+- **First lines and floats**: Keep the exact words in `::first-line` when a float has to wait below the first line, and in blocks whose first line belongs to a nested block. Style the first line only once when a paragraph continues on a page of another width.
+- **Baselines with inline boxes**: Match browser line heights in lines that mix scripts or fonts, and place inline boxes with `text-top`, `text-bottom` or `middle` by the font of their parent.
 - **Percentages inside shrink-to-fit boxes**: Keep content minimums, column priorities and caption widths for nested tables and cyclic percentages inside content-sized boxes, with the same result in PDF and images.
 - **Shared text details**: Measure right-to-left overrides the way they are drawn, and fit negative glyph advances to the layout width. Compare each with browsers using the same embedded fonts.
 - **More hyphenation languages**: Add `hyphens:auto` for languages beyond US English and German. Each language needs redistributable patterns with a known source, and checks of the actual breaks, long words and page boundaries.
@@ -28,7 +28,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
-- **Column breaks and spanning blocks**: Honor page and column breaks in nested, floating and flex or grid column regions, and continue balanced columns that overflow without approximation.
+- **Column breaks and spanning blocks**: Honor page breaks inside columns, and page and column breaks in nested, floating and flex or grid column regions. Keep the whole top margin of a paragraph that a break moves to a new column. Continue every one of several hundred page-crossing column blocks in a single wrapper; today later ones keep an unbroken layout and are reported.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Clip paths around spanning headings**: Apply the `clip-path` of a box in columns when a heading inside it spans all columns.
 - **Side-by-side blocks beyond simple rows**: Repeat table headers and follow page breaks in each block of wrapped, reversed, spanning and nested flex or grid rows, and carry over intrinsic block sizes and aspect ratios.

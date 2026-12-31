@@ -3,6 +3,13 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html {
 
     internal sealed partial class HtmlRenderLayoutEngine {
+        /// <summary>The used style of a block of the root flow that is laid out again on its own.</summary>
+        private HtmlRenderBoxStyle ResolveTopLevelBlockStyle(IElement element, double containingWidth, HtmlRenderBoxStyle rootStyle) {
+            HtmlRenderBoxStyle style = _styleResolver.Resolve(element, containingWidth, rootStyle);
+            // The margins of a box with an intrinsic width follow from that width, which layout resolves first.
+            return style.HasIntrinsicWidths ? style : ResolveNormalFlowHorizontalAutoMargins(element, style, containingWidth);
+        }
+
         private HtmlRenderBoxStyle ResolveNormalFlowHorizontalAutoMargins(IElement element, HtmlRenderBoxStyle style, double containingWidth) {
             if (!style.MarginLeftAuto && !style.MarginRightAuto) return style;
             if (element.LocalName.Equals("table", StringComparison.OrdinalIgnoreCase) && !style.ExplicitWidth.HasValue) {

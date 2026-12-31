@@ -84,7 +84,7 @@ public static partial class WordPdfConverterExtensions {
         private readonly Dictionary<OfficeXmlNode, int> _bookmarkMarks = new();
 
         /// <summary>Text of a run, or one of its page and column breaks.</summary>
-        private readonly record struct RunPiece(OfficeXmlNode Run, string Text, int Break = -1, bool EndsPage = false) {
+        private readonly record struct RunPiece(OfficeXmlNode Run, string Text, int Break = -1, bool EndsPage = false, string? FieldState = null) {
             internal bool IsBreak => Break >= 0;
         }
 
@@ -248,7 +248,7 @@ public static partial class WordPdfConverterExtensions {
                 if (IsNativeHiddenTextRun(run, view)) continue;
                 OfficeXmlNode node = sources.TryGetValue(run.RunNode(), out OfficeXmlNode source) ? source : run.RunNode();
                 if (IsNativeFormFieldState(run)) {
-                    pieces.Add(new RunPiece(node, string.Empty));
+                    pieces.Add(new RunPiece(node, string.Empty, FieldState: run.Text));
                     continue;
                 }
                 var text = new StringBuilder();

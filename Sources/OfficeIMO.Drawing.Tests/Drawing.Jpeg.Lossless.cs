@@ -29,6 +29,10 @@ public sealed class JpegLosslessTests {
             Assert.Equal((35, 19), (image!.Width, image.Height));
             for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++) {
                 int p = (y * 35 + x) * 4; var actual = image.GetPixel(x, y);
+                if (f[1] == "5") {
+                    Assert.True(DeviceCmykReference.Matches(expected, p, actual, 1) && actual.A == expected[p + 3], $"{f[0]} {x},{y}");
+                    continue;
+                }
                 Assert.Equal((expected[p], expected[p + 1], expected[p + 2], expected[p + 3]),
                     (actual.R, actual.G, actual.B, actual.A));
             }

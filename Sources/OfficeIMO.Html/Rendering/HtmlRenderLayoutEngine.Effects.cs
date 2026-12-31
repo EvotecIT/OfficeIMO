@@ -379,10 +379,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var backgroundsAndBorders = new List<HtmlRenderVisual>();
         var outlines = new List<HtmlRenderVisual>();
         bool clone = string.Equals(style.BoxDecorationBreak, "clone", StringComparison.Ordinal);
-        for (int index = 0; index < bounds.Fragments.Count; index++) {
-            InlineFragmentRect fragment = bounds.Fragments[index];
+        IReadOnlyList<InlineFragmentRect> fragments = OrderFragmentsFromStart(style, bounds.Fragments);
+        for (int index = 0; index < fragments.Count; index++) {
+            InlineFragmentRect fragment = fragments[index];
             bool includeStartEdge = clone || index == 0 && !bounds.IsContinuation;
-            bool includeEndEdge = clone || index == bounds.Fragments.Count - 1;
+            bool includeEndEdge = clone || index == fragments.Count - 1;
             HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, includeStartEdge, includeEndEdge);
             InlineFragmentRect borderBox = ExpandInlineFragmentToBorderBox(
                 fragment, fragmentStyle, includeStartEdge, includeEndEdge);
@@ -411,8 +412,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style,
         bool includeStartEdge,
         bool includeEndEdge) {
-        double leftInset = includeStartEdge ? style.BorderLeftWidth + style.PaddingLeft : 0D;
-        double rightInset = includeEndEdge ? style.BorderRightWidth + style.PaddingRight : 0D;
+        (bool includeLeft, bool includeRight) = ResolvePhysicalInlineEdges(style, includeStartEdge, includeEndEdge);
+        double leftInset = includeLeft ? style.BorderLeftWidth + style.PaddingLeft : 0D;
+        double rightInset = includeRight ? style.BorderRightWidth + style.PaddingRight : 0D;
         double topInset = style.BorderTopWidth + style.PaddingTop;
         double bottomInset = style.BorderBottomWidth + style.PaddingBottom;
         return new InlineFragmentRect(
@@ -431,24 +433,36 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    // Reordering can split a box on one line. In a right-to-left box, the part furthest to the right comes first.
+    private static IReadOnlyList<InlineFragmentRect> OrderFragmentsFromStart(HtmlRenderBoxStyle style, IReadOnlyList<InlineFragmentRect> fragments) =>
+        fragments.Count < 2 || style.Direction != "rtl" || style.WritingMode != "horizontal-tb" ? fragments
+            // A relative offset moves the paint of a part, not the line it belongs to.
+            : fragments.GroupBy(static fragment => Math.Round(fragment.Y - fragment.RelativePaintOffsetY, 2))
+                .SelectMany(static line => line.OrderByDescending(static fragment => fragment.X)).ToArray();
+
+    // A right-to-left inline box starts with its right edge and ends with its left one.
+    private static (bool Left, bool Right) ResolvePhysicalInlineEdges(HtmlRenderBoxStyle style, bool start, bool end) =>
+        style.Direction == "rtl" && style.WritingMode == "horizontal-tb" ? (end, start) : (start, end);
+
     private static HtmlRenderBoxStyle CreateInlineFragmentPaintStyle(
         HtmlRenderBoxStyle source,
         bool includeStartEdge,
         bool includeEndEdge) {
         HtmlRenderBoxStyle style = source.Clone();
-        HtmlRenderBorderSide left = includeStartEdge
+        (bool includeLeft, bool includeRight) = ResolvePhysicalInlineEdges(source, includeStartEdge, includeEndEdge);
+        HtmlRenderBorderSide left = includeLeft
             ? source.Borders.Left
             : source.Borders.Left.WithStyle("none");
-        HtmlRenderBorderSide right = includeEndEdge
+        HtmlRenderBorderSide right = includeRight
             ? source.Borders.Right
             : source.Borders.Right.WithStyle("none");
         style.Borders = new HtmlRenderBorderEdges(source.Borders.Top, right, source.Borders.Bottom, left);
-        if (!includeStartEdge) {
+        if (!includeLeft) {
             style.PaddingLeft = 0D;
             style.BorderTopLeftRadius = "0";
             style.BorderBottomLeftRadius = "0";
         }
-        if (!includeEndEdge) {
+        if (!includeRight) {
             style.PaddingRight = 0D;
             style.BorderTopRightRadius = "0";
             style.BorderBottomRightRadius = "0";

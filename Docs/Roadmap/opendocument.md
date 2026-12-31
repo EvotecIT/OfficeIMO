@@ -8,6 +8,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **ODT backgrounds**: Keep tiled pictures behind pages, the backgrounds of sections, and page colors that change within a document.
 - **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, follow page styles that alternate over several pages, start endnotes on a page of their own, and move a picture that does not fit to the next page.
 - **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, the width of nested and narrow tables, and the remaining symbol-font bullets.
+- **ODS filters**: Carry the filters of Excel worksheets and tables to ODS, and those of ODS files to Excel.
 - **ODS number formats**: Write Excel formats that use the digits of a language to ODS.
 - **ODS charts**: Convert surface, filled radar, Gantt and add-in charts, stock charts combined with volume columns, and charts with dates among their numbers.
 - **Presentations to PDF**: Close the remaining text differences of ODP files, such as titles without a style, line height and list indents. Draw charts from their data instead of their words, text and shape shadows, outlined text, 3-D scenes and media poster frames.

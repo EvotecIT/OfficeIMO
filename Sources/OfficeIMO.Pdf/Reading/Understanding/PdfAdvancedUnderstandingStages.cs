@@ -358,8 +358,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             context.ThrowIfCancellationRequested();
             Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText =
                 context.InspectionTextRecovery is { } recovery ? recovery.RecordUnmappableText : null;
+            List<(double Y, int Letters)>? artifacts = null;
             // Each call decodes fresh spans that nothing else holds, so they take the page font size in place.
-            IReadOnlyList<PdfTextSpan> source = context.Page.GetTextSpans(context.CancellationToken, onUnmappableText);
+            IReadOnlyList<PdfTextSpan> source = context.Page.GetTextSpans(context.CancellationToken, onUnmappableText, RecordArtifactText);
             var runs = new PdfTextSpan[source.Count];
             for (int index = 0; index < runs.Length; index++) {
                 context.ConsumeWork();
@@ -368,7 +369,25 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 runs[index] = run;
             }
             MarkScannedPageText(context, runs);
+            if (artifacts is not null) context.SkippedBodyLetters = CountBodyLetters(context, artifacts, runs);
             return Array.AsReadOnly(runs);
+
+            void RecordArtifactText(double y, string text) {
+                int letters = text.Count(char.IsLetter);
+                if (letters > 0) (artifacts ??= new List<(double, int)>()).Add((y, letters));
+            }
+        }
+
+        /// <summary>The letters marked as artifacts that stand between lines of the page's text, where no running header or footer is.</summary>
+        private static int CountBodyLetters(PdfUnderstandingPageContext context, List<(double Y, int Letters)> artifacts, PdfTextSpan[] runs) {
+            context.ConsumeWork(artifacts.Count + runs.Length);
+            double top = double.MinValue, bottom = double.MaxValue;
+            foreach (PdfTextSpan run in runs) {
+                if (string.IsNullOrWhiteSpace(run.Text) || Math.Abs(run.RotationDegrees) > 0.5D) continue;
+                top = Math.Max(top, run.Y);
+                bottom = Math.Min(bottom, run.Y);
+            }
+            return artifacts.Where(item => item.Y < top - 1D && item.Y > bottom + 1D).Sum(static item => item.Letters);
         }
 
         // Scanning software writes the words it recognized as hidden text over or under a picture of the page.
@@ -596,6 +615,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
     }
 
+    private static bool IsBold(PdfUnderstandingLine line) {
+        foreach (PdfUnderstandingWord word in line.Words) {
+            foreach (PdfTextSpan run in word.SourceRuns) {
+                if (!run.Bold && !string.IsNullOrWhiteSpace(run.Text)) return false;
+            }
+        }
+        return true;
+    }
+
     private sealed partial class AdvancedPageSegmentationStage : IPdfPageSegmentationStage {
         public IReadOnlyList<PdfUnderstandingRegion> Segment(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines) {
             lines = BuildSegmentationLines(context, lines);
@@ -607,7 +635,6 @@ internal static partial class PdfAdvancedUnderstandingStages {
             AddAlignedRowRegions(context, lines, remaining, columnKeys, regions);
             double pageMedianFontSize = GetLowerMedianFontSize(remaining.Select(index => lines[index]));
             int[] parent = Enumerable.Range(0, lines.Count).ToArray();
-            double maximumVerticalGap = lines.Count == 0 ? 0D : lines.Max(static line => line.FontSize) * 2.2D;
             int[] candidates = CopyAndSort(
                 context,
                 remaining.ToArray(),
@@ -617,6 +644,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     int x = lines[left].XStart.CompareTo(lines[right].XStart);
                     return x != 0 ? x : left.CompareTo(right);
                 });
+            double linePitch = GetWrappedLinePitch(context, candidates.Select(index => lines[index]).ToArray(), pageMedianFontSize);
+            double neighborReach = Math.Max(2.2D, linePitch * 1.1D);
+            double maximumVerticalGap = lines.Count == 0 ? 0D : lines.Max(static line => line.FontSize) * neighborReach;
             for (int leftPosition = 0; leftPosition < candidates.Length; leftPosition++) {
                 int leftIndex = candidates[leftPosition];
                 for (int rightPosition = leftPosition + 1; rightPosition < candidates.Length; rightPosition++) {
@@ -625,7 +655,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (verticalGap > maximumVerticalGap) break;
                     context.ConsumeWork();
                     if (columnKeys[leftIndex] == columnKeys[rightIndex] &&
-                        AreSpatialNeighbors(lines[leftIndex], lines[rightIndex])) Union(parent, leftIndex, rightIndex);
+                        AreSpatialNeighbors(lines[leftIndex], lines[rightIndex], neighborReach)) Union(parent, leftIndex, rightIndex);
                 }
             }
             foreach (IGrouping<int, int> component in candidates.GroupBy(index => Find(parent, index))) {
@@ -643,7 +673,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         return baseline != 0 ? baseline : left.XStart.CompareTo(right.XStart);
                     });
                 foreach (PdfUnderstandingLine[] column in SplitSideBySideColumns(context, ordered, depth: 0)) {
-                    AddStructuralSubregions(context, column, lines, pageMedianFontSize, regions);
+                    AddStructuralSubregions(context, column, lines, pageMedianFontSize, linePitch, regions);
                 }
             }
             return regions.Count == 0 ? Array.Empty<PdfUnderstandingRegion>() : regions.AsReadOnly();
@@ -792,8 +822,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
             PdfUnderstandingLine[] component,
             IReadOnlyList<PdfUnderstandingLine> pageLines,
             double pageMedianFontSize,
+            double linePitch,
             List<PdfUnderstandingRegion> regions) {
             double columnWidth = GetBodyColumnWidth(context, component, pageLines, pageMedianFontSize);
+            // Lines this short do not show where the text wraps.
+            double columnRight = columnWidth < pageMedianFontSize * 15D ? 0D : columnWidth +
+                component.Where(line => !IsTypographicallyProminent(line, pageMedianFontSize)).Min(static line => line.XStart);
             var current = new List<PdfUnderstandingLine>();
             for (int lineIndex = 0; lineIndex < component.Length; lineIndex++) {
                 context.ConsumeWork();
@@ -805,7 +839,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     PdfUnderstandingLine previous = current[current.Count - 1];
                     bool currentIsHeading = IsTypographicallyProminent(first, pageMedianFontSize);
                     bool currentIsListItem = ContentStructureExtractor.IsListItemText(first.Text.Trim());
-                    bool continuesListItem = currentIsListItem && IsWrappedListContinuation(first, previous, line);
+                    bool continuesListItem = currentIsListItem && IsWrappedListContinuation(first, previous, line, columnRight, linePitch);
                     bool continuesHeading = currentIsHeading && startsHeading && !startsListItem &&
                         IsWrappedHeadingContinuation(current, line);
                     if (continuesHeading) {
@@ -814,7 +848,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     }
                     if (startsHeading || startsListItem || currentIsHeading ||
                         HasMaterialFontTransition(previous, line) ||
-                        (!currentIsListItem && StartsParagraphBoundary(current, line, columnWidth)) ||
+                        (!currentIsListItem && StartsParagraphBoundary(current, line, columnWidth, columnRight, linePitch)) ||
                         (currentIsListItem && !continuesListItem)) {
                         AddRegion(current, regions);
                         current = new List<PdfUnderstandingLine>();
@@ -853,7 +887,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
         private static bool StartsParagraphBoundary(
             List<PdfUnderstandingLine> current,
             PdfUnderstandingLine candidate,
-            double columnWidth) {
+            double columnWidth,
+            double columnRight,
+            double linePitch) {
             if (HasExplicitParagraphBreak(candidate)) return true;
             if (current.Count == 0) return false;
 
@@ -865,15 +901,24 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (verticalGap <= 0D) return false;
             double em = Math.Max(1D, Math.Max(previous.FontSize, candidate.FontSize));
             double indentation = em * 0.75D;
+            bool wraps = columnRight > 0D && WrapsInto(previous, candidate, columnRight);
+            // A bold line that ends before the side of the text is a heading above it, not the start of the paragraph.
+            if (columnRight > 0D && !wraps && AdvancedSemanticClassificationStage.HasLetter(previous.Text) && AdvancedSemanticClassificationStage.HasLetter(candidate.Text) &&
+                IsBold(previous) != IsBold(candidate)) return true;
+            if (linePitch > 0D && verticalGap >= em * linePitch * 1.3D && verticalGap >= em * (linePitch + 0.2D)) return true;
             if (current.Count == 1) {
-                if (verticalGap >= em * 1.75D) return true;
-                return verticalGap >= em * 1.15D &&
-                    Math.Abs(candidate.XStart - previous.XStart) >= indentation;
+                if (verticalGap >= em * Math.Max(1.75D, linePitch * 1.12D)) return true;
+                double shift = candidate.XStart - previous.XStart;
+                if (verticalGap < em * 1.15D || Math.Abs(shift) < indentation) return false;
+                // The first line of a paragraph is often indented, and that of an entry in a list of sources hangs out.
+                // Either way it fills its line, and only an entry can end there with a sentence.
+                return !wraps || Math.Abs(shift) > em * 6D ||
+                    shift > 0D && ContentStructureExtractor.EndsWithSentenceTerminal(previous.Text);
             }
 
             double previousGap = current[current.Count - 2].BaselineY - previous.BaselineY;
             if (previousGap > 0D &&
-                verticalGap >= Math.Max(em * 1.5D, previousGap * 1.45D)) return true;
+                verticalGap >= Math.Max(em * Math.Max(1.5D, linePitch * 1.12D), previousGap * 1.45D)) return true;
 
             if (verticalGap < em * 1.15D) return false;
             bool startsIndentedLine = candidate.XStart - previous.XStart >= indentation &&
@@ -933,6 +978,63 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return previousWidth + wordSpace + (nextWord.XEnd - nextWord.XStart) <= columnWidth;
         }
 
+        /// <summary>Whether the line is full: the first word of the next line had no room left in it.</summary>
+        private static bool WrapsInto(PdfUnderstandingLine line, PdfUnderstandingLine next, double columnRight) {
+            PdfUnderstandingWord word = next.Words[0];
+            return line.XEnd + line.FontSize * 0.25D + word.XEnd - word.XStart > columnRight - line.FontSize * 0.5D;
+        }
+
+        /// <summary>
+        /// The distance between the lines of wrapped body text, in font sizes, or zero when the page does not show one.
+        /// Only full lines count, so a list of short lines set apart does not pass for widely spaced text.
+        /// </summary>
+        private static double GetWrappedLinePitch(PdfUnderstandingPageContext context, PdfUnderstandingLine[] lines, double bodyFontSize) {
+            const int MinimumPairs = 4;
+            const double MaximumPitch = 3.2D;
+            var pitches = new List<double>();
+            for (int index = 0; index < lines.Length; index++) {
+                PdfUnderstandingLine line = lines[index];
+                if (line.FontSize <= 0D || Math.Abs(line.FontSize - bodyFontSize) > bodyFontSize * 0.1D || Math.Abs(line.RotationDegrees) > 2D) continue;
+                PdfUnderstandingLine? next = null;
+                double right = line.XEnd;
+                // Three lines on either side show how far the lines of this column reach.
+                int seen = 0;
+                for (int below = index + 1; below < lines.Length && seen < 3 && line.BaselineY - lines[below].BaselineY <= line.FontSize * MaximumPitch * 3D; below++) {
+                    context.ConsumeWork();
+                    if (!Shares(line, lines[below])) continue;
+                    next ??= lines[below];
+                    right = Math.Max(right, lines[below].XEnd);
+                    seen++;
+                }
+                if (next is null) continue;
+                seen = 0;
+                for (int above = index - 1; above >= 0 && seen < 3 && lines[above].BaselineY - line.BaselineY <= line.FontSize * MaximumPitch * 3D; above--) {
+                    context.ConsumeWork();
+                    if (!Shares(line, lines[above])) continue;
+                    right = Math.Max(right, lines[above].XEnd);
+                    seen++;
+                }
+                double pitch = (line.BaselineY - next.BaselineY) / line.FontSize;
+                if (pitch is > 0.8D and <= MaximumPitch && right - line.XStart >= line.FontSize * 12D && WrapsInto(line, next, right)) pitches.Add(pitch);
+            }
+            if (pitches.Count < MinimumPairs) return 0D;
+            // The most common distance, allowing for rounding.
+            pitches.Sort();
+            context.ConsumeWork(pitches.Count);
+            int best = 0, bestStart = 0;
+            for (int start = 0, end = 0; start < pitches.Count; start++) {
+                while (end < pitches.Count && pitches[end] <= pitches[start] + 0.08D) end++;
+                if (end - start <= best) continue;
+                best = end - start;
+                bestStart = start;
+            }
+            return best >= MinimumPairs && best * 2 >= pitches.Count ? pitches[bestStart + best / 2] : 0D;
+
+            bool Shares(PdfUnderstandingLine first, PdfUnderstandingLine second) =>
+                Math.Abs(first.FontSize - second.FontSize) <= bodyFontSize * 0.05D && first.BaselineY - second.BaselineY is not (> -1D and < 1D) &&
+                Math.Min(first.XEnd, second.XEnd) - Math.Max(first.XStart, second.XStart) >= Math.Min(first.XEnd - first.XStart, second.XEnd - second.XStart) * 0.5D;
+        }
+
         private static bool HasProviderHierarchyBoundary(
             PdfUnderstandingLine previous,
             PdfUnderstandingLine candidate) {
@@ -958,16 +1060,21 @@ internal static partial class PdfAdvancedUnderstandingStages {
         private static bool IsWrappedListContinuation(
             PdfUnderstandingLine first,
             PdfUnderstandingLine previous,
-            PdfUnderstandingLine candidate) {
+            PdfUnderstandingLine candidate,
+            double columnRight,
+            double linePitch) {
             if (ContentStructureExtractor.IsListItemText(candidate.Text.Trim())) return false;
             double indentation = candidate.XStart - first.XStart;
             double minimumIndentation = Math.Max(1.5D, Math.Min(first.FontSize, candidate.FontSize) * 0.25D);
             double verticalGap = previous.BaselineY - candidate.BaselineY;
-            double maximumVerticalGap = Math.Max(first.FontSize, candidate.FontSize) * 1.8D;
+            double maximumVerticalGap = Math.Max(first.FontSize, candidate.FontSize) * Math.Max(1.8D, linePitch * 1.12D);
             double fontRatio = first.FontSize <= 0D || candidate.FontSize <= 0D
                 ? 1D
                 : Math.Max(first.FontSize, candidate.FontSize) / Math.Min(first.FontSize, candidate.FontSize);
-            return indentation >= minimumIndentation &&
+            // An item set without a hanging indent goes on at the margin after a full line in the middle of a sentence.
+            bool continuesAtMargin = columnRight > 0D && WrapsInto(previous, candidate, columnRight) &&
+                !ContentStructureExtractor.EndsWithSentenceTerminal(previous.Text);
+            return (indentation >= minimumIndentation || continuesAtMargin) &&
                    verticalGap >= 0D &&
                    verticalGap <= maximumVerticalGap &&
                    fontRatio <= 1.2D;
@@ -1105,10 +1212,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (leftRoot != rightRoot) parent[rightRoot] = leftRoot;
         }
 
-        private static bool AreSpatialNeighbors(PdfUnderstandingLine left, PdfUnderstandingLine right) {
+        private static bool AreSpatialNeighbors(PdfUnderstandingLine left, PdfUnderstandingLine right, double reach) {
             if (AngularDistance(left.RotationDegrees, right.RotationDegrees) > 4D) return false;
             double verticalGap = Math.Abs(left.BaselineY - right.BaselineY);
-            double allowedVertical = Math.Max(left.FontSize, right.FontSize) * 2.2D;
+            double allowedVertical = Math.Max(left.FontSize, right.FontSize) * reach;
             double horizontalGap = left.XEnd < right.XStart ? right.XStart - left.XEnd : right.XEnd < left.XStart ? left.XStart - right.XEnd : 0D;
             double allowedHorizontal = Math.Max(18D, Math.Max(left.FontSize, right.FontSize) * 2D);
             bool overlapsHorizontally = left.XStart <= right.XEnd + allowedHorizontal && right.XStart <= left.XEnd + allowedHorizontal;
@@ -1142,12 +1249,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (IsAdjacentTableCaption(context, region, regionIndex, pageRegions)) return (PdfUnderstandingSemanticKind.Caption, 0.78D, "semantic.table-caption-geometry", "A compact line is immediately adjacent to and aligned with a validated table.");
             if (PdfImageRegionDetectionStage.IsAdjacentImageCaption(context, region)) return (PdfUnderstandingSemanticKind.Caption, 0.8D, "semantic.figure-caption-geometry", "A compact region is immediately adjacent to and aligned with a positioned image.");
             if (IsNumberedHeading(region, text, largest, median)) return (PdfUnderstandingSemanticKind.Heading, 0.84D, "semantic.numbered-heading", "A single short numbered line is set materially larger than the body text.");
+            bool isBoldLead = IsBoldLead(context, region, regionIndex, pageRegions, text);
+            if (isBoldLead && char.IsDigit(text[0])) return (PdfUnderstandingSemanticKind.Heading, 0.75D, "semantic.bold-lead", "A short bold line introduces the text below it.");
             if (ContentStructureExtractor.IsListItemText(text)) return (PdfUnderstandingSemanticKind.ListItem, 0.9D, "semantic-list-marker", "The region begins with a bullet or numbered marker.");
             // Figures such as KPI values, totals and page numbers are often set large, but text without any letters
             // cannot introduce a section.
             if (!HasLetter(text)) return (PdfUnderstandingSemanticKind.Paragraph, 0.7D, "semantic.non-textual-prominent-value", "Large or prominent text without letters is a value, not a heading.");
             if (IsLocalTypographicLead(context, region, regionIndex, pageRegions)) return (PdfUnderstandingSemanticKind.Heading, 0.8D, "semantic.local-font-transition", "A compact line is materially larger than the nearby aligned content it introduces.");
             if (median > 0D && largest >= median * 1.2D) return (PdfUnderstandingSemanticKind.Heading, 0.82D, "semantic.large-font", "The region font is materially larger than the page median.");
+            if (isBoldLead) return (PdfUnderstandingSemanticKind.Heading, 0.75D, "semantic.bold-lead", "A short bold line introduces the text below it.");
             if (IsCenteredSpanningBand(context, region, regionIndex, pageRegions)) return (PdfUnderstandingSemanticKind.Heading, 0.76D, "semantic.centered-spanning-band", "A compact centered line forms a band above or below two separated content columns.");
             return (PdfUnderstandingSemanticKind.Paragraph, 0.72D, "semantic.body-region", "No stronger business-document semantic signal was found.");
         }
@@ -1308,6 +1418,43 @@ internal static partial class PdfAdvancedUnderstandingStages {
             }
         }
 
+        /// <summary>
+        /// Whether a short region is all bold and stands above text that is not, on a page whose text is mostly not bold:
+        /// a heading in the size of the body. Bold table cells, totals and labels have no such text right below them.
+        /// </summary>
+        private static bool IsBoldLead(PdfUnderstandingPageContext context, PdfUnderstandingRegion candidate, int candidateIndex,
+            ClassificationRegions pageRegions, string text) {
+            const int MaximumLength = 160;
+            if (candidate.Lines.Count > 2 || PdfUnicodeScalarAnalysis.CountScalars(text) > MaximumLength || !HasLetter(text) ||
+                ContentStructureExtractor.EndsWithSentenceTerminal(text) && !EndsWithQuestion(text) || EndsWithSeparator(text) ||
+                !candidate.Lines.All(IsBold) || pageRegions.BoldShare > 0.4D) return false;
+            PdfVisualBounds bounds = pageRegions.GetBounds(candidateIndex);
+            double size = candidate.Lines[0].FontSize;
+            int nearest = -1;
+            double nearestGap = size * 5D;
+            for (int index = 0; index < pageRegions.Count; index++) {
+                context.ConsumeWork();
+                if (index == candidateIndex) continue;
+                PdfVisualBounds other = pageRegions.GetBounds(index);
+                // A cell or a label has something beside it.
+                if (Math.Min(other.Bottom, bounds.Bottom) - Math.Max(other.Top, bounds.Top) > size * 0.3D) return false;
+                double gap = other.Top - bounds.Bottom;
+                if (gap < -1D || gap >= nearestGap || other.Left > bounds.Left + size * 4D || other.Right <= bounds.Left) continue;
+                nearest = index;
+                nearestGap = gap;
+            }
+            if (nearest < 0) return false;
+            if (pageRegions.IsTable[nearest]) return true;
+            PdfUnderstandingLine first = pageRegions.Regions[nearest].Lines[0];
+            // One heading can follow another.
+            return !IsBold(first) && HasLetter(pageRegions.Regions[nearest].Text) || first.FontSize < size * 0.95D;
+        }
+
+        private static bool EndsWithQuestion(string text) => text.TrimEnd() is { Length: > 0 } trimmed && trimmed[trimmed.Length - 1] is '?' or '\u061F' or '\uFF1F';
+
+        private static bool EndsWithSeparator(string text) => text.TrimEnd() is { Length: > 0 } trimmed &&
+            trimmed[trimmed.Length - 1] is ',' or ';' or '\u060C' or '\u061B' or '\uFF0C' or '\uFF1B';
+
         private static bool IsCenteredSpanningBand(
             PdfUnderstandingPageContext context,
             PdfUnderstandingRegion candidate,
@@ -1322,6 +1469,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (candidateWidth <= 0D || candidateWidth > pageWidth * 0.65D ||
                 candidateBounds.Left > pageCenter || candidateBounds.Right < pageCenter ||
                 Math.Abs(candidateCenter - pageCenter) > Math.Max(12D, pageWidth * 0.12D)) return false;
+            // The last line of a paragraph can end near the middle of the page. A centred line starts inside the text and ends as far
+            // from its right side as it starts from its left one.
+            string text = candidate.Text.Trim();
+            if (EndsWithSeparator(text) || text[text.Length - 1] is '.' or '\u3002' || char.IsLower(text[0])) return false;
+            (double textLeft, double textRight) = pageRegions.GetTextSides();
+            double fontSize = candidate.Lines[0].FontSize;
+            double leftSpace = candidateBounds.Left - textLeft, rightSpace = textRight - candidateBounds.Right;
+            if (textRight > textLeft && (leftSpace < fontSize * 1.5D || Math.Abs(leftSpace - rightSpace) > Math.Max(fontSize * 3D, (textRight - textLeft) * 0.08D))) return false;
 
             bool hasLeftColumn = false;
             bool hasRightColumn = false;
@@ -1367,6 +1522,40 @@ internal static partial class PdfAdvancedUnderstandingStages {
             internal int Count => Regions.Count;
             internal bool[] IsTable { get; }
             internal int[] TableIndices { get; }
+
+            private (double Left, double Right)? _textSides;
+            private double? _boldShare;
+
+            /// <summary>The left and right side of the page's text, from its regions of several lines; equal when it has none.</summary>
+            internal (double Left, double Right) GetTextSides() {
+                if (_textSides is { } known) return known;
+                double left = double.MaxValue, right = double.MinValue;
+                for (int index = 0; index < Count; index++) {
+                    if (Regions[index].Lines.Count < 2) continue;
+                    PdfVisualBounds bounds = GetBounds(index);
+                    left = Math.Min(left, bounds.Left);
+                    right = Math.Max(right, bounds.Right);
+                }
+                _textSides = right > left ? (left, right) : (0D, 0D);
+                return _textSides.Value;
+            }
+
+            /// <summary>The part of the page's text outside its tables that is bold.</summary>
+            internal double BoldShare {
+                get {
+                    if (_boldShare is double known) return known;
+                    long bold = 0, all = 0;
+                    for (int index = 0; index < Count; index++) {
+                        if (IsTable[index]) continue;
+                        foreach (PdfUnderstandingLine line in Regions[index].Lines) {
+                            all += line.Text.Length;
+                            if (IsBold(line)) bold += line.Text.Length;
+                        }
+                    }
+                    _boldShare = all == 0 ? 0D : (double)bold / all;
+                    return _boldShare.Value;
+                }
+            }
 
             internal PdfVisualBounds GetBounds(int index) {
                 if (!_hasBounds[index]) {
@@ -1435,6 +1624,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         internal BaselineGroup(double angle, double normal) { Angle = angle; Normal = normal; }
         internal double Angle { get; }
         internal double Normal { get; set; }
+        internal bool IsProviderLine { get; init; }
         internal List<PdfUnderstandingWord> Words { get; } = new();
         // Words ordered along the baseline, computed once after grouping, and the work that ordering cost.
         internal PdfUnderstandingWord[]? AlongOrdered { get; set; }

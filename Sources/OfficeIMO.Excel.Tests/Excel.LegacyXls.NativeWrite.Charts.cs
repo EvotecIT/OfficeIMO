@@ -8,6 +8,7 @@ using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Projection;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -127,7 +128,7 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using ExcelDocument document = EditPart(created, "charts/chart", chart => chart.Descendants(C + "lineChart").Single().Elements(C + "ser").Last().AddAfterSelf(
             new XElement(C + "dropLines", Look("112233", 28575)), new XElement(C + "hiLowLines", Look("445566", 28575)),
             new XElement(C + "upDownBars", new XElement(C + "gapWidth", new XAttribute("val", 80)),
-                new XElement(C + "upBars", Fill("00AA00")), new XElement(C + "downBars"))));
+                new XElement(C + "upBars", Fill("00AA00", 28575)), new XElement(C + "downBars", Look("BB0000", 28575)))));
 
         XElement group = Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "lineChart").Single();
         // Each bar has a block of its own for its exact border.
@@ -137,12 +138,12 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "dropLines", "hiLowLines", "upDownBars" }, group.Elements().Select(item => item.Name.LocalName).Where(name => name.EndsWith("Lines") || name.EndsWith("Bars")));
         Assert.Equal(new[] { "112233", "445566" }, new[] { "dropLines", "hiLowLines" }.Select(name => Color(group.Element(C + name)!)));
         XElement bars = group.Element(C + "upDownBars")!;
-        // Bars without a look of their own get the color that the style of the chart gives them.
+        // Bars without a fill of their own get the color that the style of the chart gives them.
         Assert.Equal(new[] { "00AA00", "464951" }, new[] { "upBars", "downBars" }.Select(name => Color(bars.Element(C + name)!)));
         Assert.Equal(new[] { "80" }, Values(bars, "gapWidth"));
 
         static XElement Look(string color, int width) => new(C + "spPr", new XElement(A + "ln", new XAttribute("w", width), Solid(color)));
-        static XElement Fill(string color) => new(C + "spPr", Solid(color));
+        static XElement Fill(string color, int width) => new(C + "spPr", Solid(color), new XElement(A + "ln", new XAttribute("w", width), Solid("000000")));
         static XElement Solid(string color) => new(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", color)));
     }
 
@@ -512,11 +513,15 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         using var package = new ZipArchive(new MemoryStream(reopened.ToBytes()));
         using Stream stream = package.Entries.Single(entry => entry.FullName.Contains("drawings/drawing") && !entry.FullName.Contains("_rels")).Open();
         XElement anchor = XElement.Load(stream).Elements().Single();
-        XElement size = anchor.Element(xdr + "ext")!;
+        Assert.Equal(placement, anchor.Attribute("editAs")!.Value);
+        var geometry = ExcelPartRef.Worksheet(reopened.Sheets.Single()).CreateWorksheetGeometry();
+        long X(XElement corner) => ExcelDrawingAnchorGeometry.ColumnStartEmu(geometry, (int)corner.Element(xdr + "col")!) + (long)corner.Element(xdr + "colOff")!;
+        long Y(XElement corner) => ExcelDrawingAnchorGeometry.RowStartEmu(geometry, (int)corner.Element(xdr + "row")!) + (long)corner.Element(xdr + "rowOff")!;
+        XElement from = anchor.Element(xdr + "from")!, to = anchor.Element(xdr + "to")!;
         // About five default columns and ten default rows, unless the chart has a size of its own.
         int tolerance = width == 0 ? 500000 : 20000;
-        Assert.InRange((long)size.Attribute("cx")! - (width == 0 ? 3048000 : width), -tolerance, tolerance);
-        Assert.InRange((long)size.Attribute("cy")! - (height == 0 ? 1905000 : height), -tolerance, tolerance);
+        Assert.InRange(X(to) - X(from) - (width == 0 ? 3048000 : width), -tolerance, tolerance);
+        Assert.InRange(Y(to) - Y(from) - (height == 0 ? 1905000 : height), -tolerance, tolerance);
     }
 
     [Fact]

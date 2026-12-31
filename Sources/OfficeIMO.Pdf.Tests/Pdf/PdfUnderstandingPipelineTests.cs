@@ -2,6 +2,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Pdf;
+using OfficeIMO.Rtf.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -1648,9 +1649,11 @@ public partial class PdfUnderstandingPipelineTests {
             span.ParentObjectNumber);
     }
 
-    [Fact]
-    public void StructuredRead_StopsTaggedAncestorCyclesWithoutLeakingARole() {
-        PdfDocumentReadResult result = PdfDocument.Load(CreateCyclicTaggedStructurePdf()).Read();
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StructuredRead_StopsTaggedAncestorCyclesWithoutLeakingARole(bool named) {
+        PdfDocumentReadResult result = PdfDocument.Load(WithElementTypes(CreateCyclicTaggedStructurePdf(), named)).Read();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         PdfUnderstandingSemanticElement element = Assert.Single(
@@ -2267,6 +2270,8 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.All(page.TextBlocks.Where(static block =>
                 block.Text is "Wrapped tagged" or "heading title"),
             static block => Assert.Equal(PdfLogicalElementKind.Heading, block.Kind));
+        using OfficeIMO.Rtf.RtfDocument rtf = result.ToRtf();
+        Assert.Equal("Wrapped tagged heading title", Assert.Single(rtf.Paragraphs, static paragraph => paragraph.ToPlainText().Contains("tagged")).ToPlainText());
         Assert.Equal(2, heading.Level);
         Assert.Contains(heading.Evidence, static evidence => evidence.Code == "semantic-tagged-pdf-role");
         Assert.NotEmpty(result.Sections);

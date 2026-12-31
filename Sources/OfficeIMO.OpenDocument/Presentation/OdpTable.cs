@@ -188,8 +188,10 @@ public sealed partial class OdpTableCell {
     internal static XElement CreateElement() => new XElement(OdfNamespaces.Table + "table-cell", new XElement(OdfNamespaces.Text + "p"));
     internal void SetSpans(int rows, int columns) {
         EnsureMaterialized();
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", rows > 1 ? rows : (int?)null);
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", columns > 1 ? columns : (int?)null); Dirty();
+        // Excel ignores a merge that gives only one of the two counts.
+        bool spans = rows > 1 || columns > 1;
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", spans ? rows : (int?)null);
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", spans ? columns : (int?)null); Dirty();
     }
     internal void ReplaceWithCoveredCell() { EnsureMaterialized(); var covered = new XElement(OdfNamespaces.Table + "covered-table-cell"); _element.ReplaceWith(covered); _element = covered; Dirty(); }
     private int ReadSpan(XName name) {

@@ -9,6 +9,8 @@ public static partial class PdfLogicalMarkdownExtensions {
         private readonly List<(string Text, byte[]? Image)> _parts = new();
         private long _length;
 
+        internal long Length => _length;
+
         /// <summary>Adds a block without the white space around it, so the output never ends with white space.</summary>
         internal void AppendBlock(string markdown, bool tight = false, bool preserveIndent = false, byte[]? embeddedImage = null) {
             if (string.IsNullOrWhiteSpace(markdown)) {

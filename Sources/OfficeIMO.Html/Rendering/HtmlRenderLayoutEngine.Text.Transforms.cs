@@ -135,7 +135,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<object> _reportedSyntheticSmallCaps = new HashSet<object>();
 
     private static HtmlRenderBoxStyle CreateSyntheticSmallCapsStyle(HtmlRenderBoxStyle style) =>
-        HtmlRenderStyleOrigin.Adjust(style, static small => small.Font = small.Font.WithSize(small.Font.Size * SyntheticSmallCapsScale));
+        HtmlRenderStyleOrigin.Adjust(style, static small => {
+            // Browsers use whole pixels for the reduced size, which decides how many words fit a line.
+            double size = small.Font.Size * SyntheticSmallCapsScale;
+            small.Font = small.Font.WithSize(size < 1D ? size : Math.Floor(size + 0.5D));
+        });
 
     // Synthesized pieces keep their source case as logical text, so extraction returns what the author wrote.
     private static int SynthesizeSmallCaps(IList<HtmlInlineRun> runs, int index, HtmlInlineRun run, bool capitals, bool split) {

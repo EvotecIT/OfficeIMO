@@ -156,6 +156,7 @@ internal static partial class ReaderHierarchicalChunker {
             Summary = source.Summary,
             Location = source.Location == null ? null : CloneLocation(source.Location),
             Columns = source.Columns,
+            GeneratedColumns = source.GeneratedColumns,
             ColumnProfiles = source.ColumnProfiles.Count == 0
                 ? Array.Empty<ReaderTableColumnProfile>()
                 : ReaderTableProfiler.CreateProfiles(source.Columns, rows),

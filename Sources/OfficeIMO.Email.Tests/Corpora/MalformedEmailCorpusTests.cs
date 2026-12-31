@@ -57,12 +57,10 @@ public sealed class MalformedEmailCorpusTests {
                         return "bounded-result";
                 case "ics":
                     using (var stream = new MemoryStream(bytes, false))
-                        return IcsDocument.Load(stream, cancellationToken: token).Validate().Count > 0
-                            ? "validation-result" : "bounded-result";
+                        return ContentLineResult(options => IcsDocument.Load(stream, options, token).Validate().Count);
                 case "vcf":
                     using (var stream = new MemoryStream(bytes, false))
-                        return VCardDocument.Load(stream, cancellationToken: token).Validate().Count > 0
-                            ? "validation-result" : "bounded-result";
+                        return ContentLineResult(options => VCardDocument.Load(stream, options, token).Validate().Count);
                 default: throw new InvalidDataException("Unknown corpus format: " + format);
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is EndOfStreamException ||
@@ -70,6 +68,12 @@ public sealed class MalformedEmailCorpusTests {
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }) {
             return "diagnostic-or-rejection";
         }
+    }
+
+    private static string ContentLineResult(Func<ContentLineLoadOptions, int> load) {
+        OfficeConversionReport? report = null;
+        int issues = load(new ContentLineLoadOptions { OnReport = value => report = value });
+        return report?.Diagnostics.Count > 0 ? "diagnostic-or-rejection" : issues > 0 ? "validation-result" : "bounded-result";
     }
 
     private static string Hash(byte[] bytes) { using SHA256 hash = SHA256.Create(); return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant(); }

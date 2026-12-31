@@ -35,9 +35,9 @@ physical dimensions are retained. Malformed, oversized or incompatible profiles
 and unsupported non-ICC color metadata are diagnosed. A usable associated profile
 takes precedence; an unusable or channel-incompatible associated profile falls back
 to a usable embedded profile. If no usable profile remains, strict conversion
-reports an error. Unprofiled CMYK JPEG/TIFF/JPEG XR images require a usable ICC profile;
-OfficeIMO does not substitute an approximate RGB conversion or a default SWOP
-profile. Profile and decode budgets still apply before fallback.
+reports an error. CMYK JPEG/TIFF/JPEG XR images without any profile show the colors
+of a typical coated offset print, as `DeviceCMYK` does on PDF pages; their true
+colors depend on the press they were made for. Profile and decode budgets still apply before fallback.
 
 Without ICC, supported integer gray/RGB images use the native sRGB sample rules.
 PNG gamma/chromaticity and JPEG/TIFF non-ICC calibration descriptions do not
@@ -129,7 +129,7 @@ centered YCbCr 1-by-1 and 2-by-2 subsampling, and local/shared table combination
 All 106,400 Core pixel comparisons agree with the independent decoder within
 3/255 per channel. Both dialects produce 320 documents and 212,800 pixel-center
 probes per route; MuPDF SVG/PDF output differs from managed rendering by at most
-2/255. CMYK XPS resources use an explicit ICC profile. GhostXPS exits successfully
+2/255. The CMYK XPS resources here use an explicit ICC profile. GhostXPS exits successfully
 but differs by up to 255 and leaves some planar/tiled cases blank. Those consumer
 differences and native Windows qualification remain open.
 
@@ -310,7 +310,7 @@ sequential/progressive, quality 30/90 and 1×1/2×1/2×2 YCCK sampling. Native
 libjpeg-turbo CMYK colorants agree within 2/255 for both chroma modes. An explicit
 CMYK ICC profile produces sRGB within 3/255 of LittleCMS. Adobe YCCK conversion
 normalizes all four colorants; direct PDF DCT decoding leaves component polarity
-to the PDF Decode array. XPS still requires an associated or embedded CMYK profile.
+to the PDF Decode array. These exports use an associated or embedded CMYK profile.
 The 128 XPS/OpenXPS exports cover 85,120 pixel-center probes per route; MuPDF
 PDF/SVG output agrees within 2/255 without warnings. GhostXPS opens all exports
 but differs by up to 223/255. This does not qualify default SWOP color, arithmetic
@@ -405,7 +405,7 @@ full-file producer acceptance. LibTIFF rejects all 54 files. Across 216 XPS/Open
 exports and 143,640 probes per route, MuPDF PDF/SVG errors reach 4/255 and 2/255
 without warnings. GhostXPS opens 204 packages with errors up to 255/255 and crashes
 on 12 twelve-bit CMYK strip exports. Wider native producer/reader acceptance remains
-open; no default CMYK interpretation is implied.
+open.
 
 Lossless arithmetic JPEG does not consume quantization or Huffman tables.
 The `JPEGTables` DAC/DRI controls reset before each image, as required by
@@ -513,7 +513,7 @@ because the native arithmetic decoder has an odd-height edge defect. Fractional
 color survives interpolation and unassociation in the Pillow/LittleCMS references.
 All 606,480 device-color pixels match within 1/255, and 478,800 DCI-P3 or explicit
 CMYK-profile pixels within 2/255, with exact alpha. Both XPS dialects exercise
-black/white compositing; CMYK requires an explicit profile. Across 312 external
+black/white compositing; the CMYK cases use an explicit profile. Across 312 external
 exports from 48 selected inputs, MuPDF PDF/SVG differs by at most 5/255 and 2/255
 over 207,480 probes per route, without warnings. Native Windows, independent
 whole-file acceptance and wider profiles remain open.
@@ -627,7 +627,7 @@ unprofiled reference pixels exactly and profiled pixels within two channel value
 The 45 paintable fixtures are placed in both dialects and checked through managed
 raster, standalone SVG and PDF readback. Their 22,230 pixel-center probes retain
 paint within one channel value in managed output and within four in MuPDF PDF/SVG
-output. Four unprofiled CMYK placements reject explicitly. Ghostscript's interpolated
+output. Four unprofiled CMYK placements have no reference colors. Ghostscript's interpolated
 PDF output differs by up to 65 on this discontinuous sample field, while disabling
 interpolation preserves pixel-center samples within one channel value. GhostXPS differs
 by up to 255 and omits some TIFF encodings. These consumer differences are retained
@@ -746,8 +746,7 @@ checks are not a broad photographic image corpus.
 Fallback checks cover malformed and channel-incompatible associated profiles with
 embedded RGB PNG/JPEG/TIFF and CMYK JPEG/TIFF profiles. They preserve the qualified
 reference colors and keep strict errors when no usable profile remains. Reusing a
-discarded image profile as ContextColor still reports its unsupported color. Both
-dialects reject unprofiled CMYK JPEG/TIFF resources explicitly.
+discarded image profile as ContextColor still reports its unsupported color.
 
 Searchable PDF projection is checked with native Unicode clusters, whitespace,
 ligatures, surrogate pairs, right-to-left advances, sideways glyphs, affine
@@ -1010,7 +1009,7 @@ decoding continues to return channel samples without color calibration.
 
 ## JPEG XR image resources
 
-Image brushes accept `image/jxr` and the legacy `image/vnd.ms-photo` content type. Core decodes single-image tagged containers with unsigned eight-bit gray/RGB/BGR/BGRA, unsigned sixteen-bit gray/RGB/RGBA, and finite sixteen/thirty-two-bit fixed-point or floating-point gray/RGB/RGBA samples, 4:4:4/4:2:2/4:2:0 chroma with defined sampling-grid centering, spatial/frequency packets, lossy/lossless quantization, overlap filtering, tiled images, reduced subbands, and straight or premultiplied alpha. Unsigned eight/sixteen-bit CMYK and CMYKDirect images require an associated or embedded four-component ICC profile. Three-to-eight-channel unsigned eight/sixteen-bit images require a matching associated or embedded ICC profile. Associated or embedded RGB/gray/CMYK/multichannel ICC profiles use the existing image color pipeline at source precision before rounding to the rendering buffer. SVG carries normalized PNG pixels, and raster/PDF conversion uses the same decoded image.
+Image brushes accept `image/jxr` and the legacy `image/vnd.ms-photo` content type. Core decodes single-image tagged containers with unsigned eight-bit gray/RGB/BGR/BGRA, unsigned sixteen-bit gray/RGB/RGBA, and finite sixteen/thirty-two-bit fixed-point or floating-point gray/RGB/RGBA samples, 4:4:4/4:2:2/4:2:0 chroma with defined sampling-grid centering, spatial/frequency packets, lossy/lossless quantization, overlap filtering, tiled images, reduced subbands, and straight or premultiplied alpha. Unsigned eight/sixteen-bit CMYK and CMYKDirect images use an associated or embedded four-component ICC profile, and typical coated offset colors without one. Three-to-eight-channel unsigned eight/sixteen-bit images require a matching associated or embedded ICC profile. Associated or embedded RGB/gray/CMYK/multichannel ICC profiles use the existing image color pipeline at source precision before rounding to the rendering buffer. SVG carries normalized PNG pixels, and raster/PDF conversion uses the same decoded image.
 
 The checked-in reference corpus covers independently encoded eight/sixteen-bit images, sample shifts, and premultiplied-alpha variants. Color and alpha retain source precision through unassociation and ICC conversion before rounding to the eight-bit rendering buffer. Without a usable ICC profile, fixed-point and floating-point samples use linear scRGB and are converted to sRGB, clipping colors outside the SDR output gamut. NaN and infinity samples are rejected without partial pixels. Focused XPS tests exercise both package dialects and raster, SVG, and PDF-reader pixels. Interleaved alpha supports the same or fewer frequency bands than the primary plane. All six reduced-alpha band combinations have unsigned eight/sixteen-bit regression coverage in both packet orders: spatial pixels match the independent ITU decoder, while frequency pixels match equivalent spatial encodings. Direct native frequency-order qualification remains open because the independent decoders fail or disagree on these mixed-band streams. Multiple image directories remain unsupported. This is a bounded rendering contract, not complete JPEG XR or OpenXPS consumer conformance.
 

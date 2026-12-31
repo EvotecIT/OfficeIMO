@@ -107,7 +107,9 @@ Console.WriteLine(result.Document.Text);
 Console.WriteLine($"Accepted OCR words: {result.AcceptedWordCount}");
 ```
 
-Every selected page is rendered to a bounded raster request. Pixel, point, and normalized provider coordinates are projected into the page's cropped and rotated visual point space. Low-confidence spans and spans overlapping native text are rejected before OCR evidence enters the same language-neutral reading-order, region, list, paragraph, heading, and table pipeline as native positioned text.
+Every selected page is rendered to a bounded raster request. Until `Dpi` is set, a page that is filled by a scan is rendered in the resolution of the scan, from 150 DPI up to the pixels of an A4 page at 300 DPI, and other pages at 150 DPI. A value you set is used as it is. Pixel, point, and normalized provider coordinates are projected into the page's cropped and rotated visual point space. Low-confidence spans and spans overlapping readable native text are rejected before OCR evidence enters the same language-neutral reading-order, region, list, paragraph, heading, and table pipeline as native positioned text. Native text without a mapping to characters, as in some old text layers, does not hide recognized words.
+
+Page diagnostics count the words that were left out for low confidence (`ocr-low-confidence`). A page that is too dense for the overlap check or the layout analysis keeps its recognized words and reports `ocr-overlap-limit` or `ocr-layout-limit`.
 
 `NativeDocument` retains the native-only parse. `Document` is the canonical native-plus-OCR parse and can be passed directly to the existing PDF-to-Word, Excel, PowerPoint, HTML, RTF, or OpenDocument adapters. Page results retain accepted words, provider/model/language evidence, rejections, and diagnostics.
 
@@ -128,7 +130,7 @@ PdfOcrMergeResult reconstructed = await pdf.ReadWithOcrAsync(engine,
     });
 ```
 
-The shared PDF stages rebuild OCR lines, columns, and aligned tables from accepted words. Mixed-direction fragments use the same logical-order resolver as native text. Dominant quarter-turn layouts are analyzed in a corrected reading frame; returned words, selection rectangles, and table bounds use the original page geometry. Explicit direction is useful for ambiguous pages; `Auto` remains the default.
+The shared PDF stages rebuild OCR lines, columns, and aligned tables from accepted words. Lines reported by the provider are the starting point and are split only at column gaps. Without line identifiers, lines follow the lean of the page. Mixed-direction fragments use the same logical-order resolver as native text. Dominant quarter-turn layouts are analyzed in a corrected reading frame; returned words, selection rectangles, and table bounds use the original page geometry. Explicit direction is useful for ambiguous pages; `Auto` remains the default.
 
 Reconstruction does not repair recognition errors or infer a figure from its caption vocabulary. A full-page scan can retain caption text without exposing a separate figure region or classified caption. Searchable output preserves the visible scan and supports subsequent line and table reconstruction from its invisible selection boxes. See the [multilingual layout corpus](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/MultilingualLayout/README.md) and [English layout qualification](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/EnglishLayout/README.md) for measured coverage and limits.
 
@@ -143,7 +145,7 @@ PdfSearchableOcrReview review = await pdf.PrepareSearchableOcrAsync(engine,
     new PdfOcrMergeOptions {
         Dpi = 300,
         DetectOrientation = true,
-        MinOrientationConfidence = 0.75,
+        MinOrientationConfidence = 0.2,
         ScanProcessing = new OfficeScanProcessingOptions {
             Deskew = true,
             NormalizeBackground = true,
@@ -159,7 +161,7 @@ foreach (PdfOcrPageMergeResult page in review.Ocr.Pages) {
 PdfSearchableOcrResult searchable = review.ApplyAll();
 ```
 
-Orientation detection uses the provider's optional orientation capability and the same timeout, cancellation, and concurrency gate as recognition. Missing or low-confidence evidence retains the source orientation and produces a diagnostic. Tesseract needs its `osd` trained data. An explicit `ClockwiseQuarterTurns` value can supply a caller-reviewed correction; it combines with any accepted provider correction.
+Orientation detection uses the provider's optional orientation capability and the same timeout, cancellation, and concurrency gate as recognition. Missing or low-confidence evidence retains the source orientation and produces a diagnostic. Tesseract needs its `osd` trained data. Deskew corrects up to 15 degrees; a page that seems to lean but was not corrected gets an `ocr-skew-uncorrected` diagnostic. An explicit `ClockwiseQuarterTurns` value can supply a caller-reviewed correction; it combines with any accepted provider correction.
 
 To correct the PDF's saved page orientation, prepare a separate whole-page review. Detection leaves the PDF unchanged. Each proposal carries the original effective rotation, a clockwise correction, provider-specific confidence, and bounded diagnostics. Open its before/after preview and choose which proposals to accept:
 

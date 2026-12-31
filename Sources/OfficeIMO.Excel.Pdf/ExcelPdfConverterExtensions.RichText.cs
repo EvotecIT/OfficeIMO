@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         /// <summary>Reads the runs of the cells with mixed formatting, by cell reference, or null when there are none.</summary>
         private static Dictionary<string, IReadOnlyList<ExcelRichTextRun>>? ReadRichTextData(ExcelSheet? workbookSheet, object?[,] values,
-            ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, Lazy<bool> sharedStringsMayHaveRuns, ExcelPdfExportOptions options) {
+            ExcelCellStyleInfo?[,]? styles, SheetCellReferences? cellReferences, Lazy<bool> sharedStringsMayHaveRuns, ExcelPdfExportOptions options) {
             if (workbookSheet == null || cellReferences == null || !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) return null;
             Dictionary<string, IReadOnlyList<ExcelRichTextRun>>? result = null;
             var cache = new Dictionary<(int Index, int Font), IReadOnlyList<ExcelRichTextRun>>();
@@ -13,13 +13,13 @@ namespace OfficeIMO.Excel.Pdf {
             for (int row = 0; row < values.GetLength(0); row++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 for (int column = 0; column < values.GetLength(1); column++) {
-                    if (values[row, column] is not string { Length: > 0 } || cellReferences[row, column] is not string reference) continue;
-                    (int Row, int Col) cell = ExcelA1.ParseCellRef(reference);
-                    IReadOnlyList<ExcelRichTextRun> runs = workbookSheet.GetDisplayRichText(cell.Row, cell.Col,
+                    if (values[row, column] is not string { Length: > 0 }) continue;
+                    (int Row, int Column) cell = cellReferences.SourceCell(row, column);
+                    IReadOnlyList<ExcelRichTextRun> runs = workbookSheet.GetDisplayRichText(cell.Row, cell.Column,
                         GetCellStyle(styles, row, column) ?? plainStyle, sharedStringsMayHaveRuns.Value, cache);
                     if (runs.Count == 0) continue;
                     result ??= new Dictionary<string, IReadOnlyList<ExcelRichTextRun>>(StringComparer.Ordinal);
-                    result[reference] = runs;
+                    result[cellReferences[row, column]] = runs;
                 }
             }
 

@@ -38,7 +38,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
 
         Assert.Equal(Enumerable.Range(0, count),
-            SizedBlockItems(rendered).Select(text => int.Parse(text.Substring(5).Split(' ')[0])).OrderBy(index => index));
+            SizedBlockItems(rendered).Select(text => int.Parse(text.Substring(5).Split(' ')[0])));
     }
 
     [Fact]

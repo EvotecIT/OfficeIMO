@@ -261,20 +261,35 @@ internal sealed partial class OfficeImoAgentService {
         };
         result.Truncated = cursor > 0 || result.OperationNextCursor.HasValue ||
             conversionCursor > 0 || result.ConversionNextCursor.HasValue;
+        void ReturnOperations(int count) {
+            if (count < operations.Count) operations.RemoveRange(count, operations.Count - count);
+            else operations.AddRange(allOperations.Skip(cursor + operations.Count).Take(count - operations.Count));
+            result.OperationReturned = count;
+            result.OperationNextCursor = cursor + count < operationTotal ? cursor + count : null;
+        }
+        void ReturnConversions(int count) {
+            if (count < conversions.Count) conversions.RemoveRange(count, conversions.Count - count);
+            else conversions.AddRange(allConversions.Skip(conversionCursor + conversions.Count).Take(count - conversions.Count));
+            result.ConversionReturned = count;
+            result.ConversionNextCursor = conversionCursor + count < conversionTotal ? conversionCursor + count : null;
+        }
+        // Leaves the most rows that fit, or one. Measuring writes the whole result, so rows are not taken off one at a time.
+        void ReturnWhatFits(int count, Action<int> returnRows) {
+            result.Truncated = true;
+            int fits = 1, tooMany = count;
+            while (tooMany - fits > 1) {
+                int middle = (fits + tooMany) / 2;
+                returnRows(middle);
+                if (AgentJson.Measure(result) > maxOutputCharacters) tooMany = middle; else fits = middle;
+            }
+            returnRows(fits);
+        }
         while (AgentJson.Measure(result) > maxOutputCharacters &&
                (operations.Count > 0 || conversions.Count > 0 || capabilities.Count > 0)) {
             if (operations.Count > 1) {
-                operations.RemoveAt(operations.Count - 1);
-                result.OperationReturned = operations.Count;
-                result.OperationNextCursor = cursor + operations.Count < operationTotal
-                    ? cursor + operations.Count
-                    : null;
+                ReturnWhatFits(operations.Count, ReturnOperations);
             } else if (conversions.Count > 1) {
-                conversions.RemoveAt(conversions.Count - 1);
-                result.ConversionReturned = conversions.Count;
-                result.ConversionNextCursor = conversionCursor + conversions.Count < conversionTotal
-                    ? conversionCursor + conversions.Count
-                    : null;
+                ReturnWhatFits(conversions.Count, ReturnConversions);
             } else if (normalizedExtension != null &&
                        capabilities.Any(capability => capability.Extensions.Count > 1)) {
                 // Keep the matching handler and the pageable operation under a tight budget.

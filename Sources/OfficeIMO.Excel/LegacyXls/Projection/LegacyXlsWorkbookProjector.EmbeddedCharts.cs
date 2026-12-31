@@ -2,6 +2,7 @@ using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
@@ -12,6 +13,7 @@ internal static partial class LegacyXlsWorkbookProjector {
         foreach (var legacy in workbook.Worksheets) {
             if (legacy.EmbeddedCharts.Count == 0) continue;
             projectedSheets.TryGetValue(legacy, out ExcelSheet? sheet);
+            ExcelWorksheetGeometryIndex? geometry = null;
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
@@ -30,6 +32,13 @@ internal static partial class LegacyXlsWorkbookProjector {
                     (OfficeXmlNode chartFrame, ExcelPartRef part) = chart.Write(sheet, workbook).DrawingLocation;
                     if (legacy.ChartProperties.TryGetValue(drawings[owner].RecordOffset, out OfficeArtProperty[]? properties))
                         ApplyNames(workbook, legacy, drawings[owner - 1].RecordOffset, part, chartFrame.Child(ExcelChartXml.Xdr, "nvGraphicFramePr").Child(ExcelChartXml.Xdr, "cNvPr"), properties);
+                    geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+                    if (TryReadAnchor(geometry, shape, default, out var from, out var to, out _)) {
+                        OfficeXmlNode loose = ExcelDrawingAnchorGeometry.FindAnchor(chartFrame);
+                        chartFrame.Remove();
+                        sheet.AppendImportedDrawing(part, chartFrame, ToWholePixels(from), ToWholePixels(to), ToPlacement(shape.Flags));
+                        loose.Remove();
+                    }
                     ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
                     int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);
@@ -82,6 +91,12 @@ internal static partial class LegacyXlsWorkbookProjector {
             workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart, "xls-chart-detail-unprojected",
                 message, sheet, offset, 0x0809, "Chart:Detail"));
         }
+    }
+
+    // The file only has fractions of a cell, which Excel rounds to pixels.
+    private static (int Column, long ColumnOffset, int Row, long RowOffset) ToWholePixels((int Column, long ColumnOffset, int Row, long RowOffset) place) {
+        static long Round(long offset) => (long)Math.Round(offset / 9525D) * 9525L;
+        return (place.Column, Round(place.ColumnOffset), place.Row, Round(place.RowOffset));
     }
 
     // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.

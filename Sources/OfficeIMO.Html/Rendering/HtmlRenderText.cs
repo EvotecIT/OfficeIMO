@@ -142,7 +142,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
 
     // Placement copies a text visual several times. Copies differ only in position and paint order, so
     // they share everything the layout resolved for the text.
-    private readonly ResolvedValues _values;
+    private ResolvedValues _values;
     private TextStyle _style;
 
     private sealed record ResolvedValues(
@@ -151,7 +151,8 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         int? SemanticFragmentOrder,
         int? LogicalTextOrder,
         double? TextAdvanceWidth,
-        double? TextPaintWidth);
+        double? TextPaintWidth,
+        bool EndsAtLineSpace = false);
 
     /// <summary>Resolved values that most text of a document repeats, such as every cell of a table.</summary>
     private sealed record TextStyle(
@@ -270,6 +271,15 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     internal int? SemanticFragmentOrder => _values.SemanticFragmentOrder;
 
     internal int? LogicalTextOrder => _values.LogicalTextOrder;
+
+    /// <summary>The text ends a line that wrapped at a space, which joined source text keeps between the words.</summary>
+    internal bool EndsAtLineSpace => _values.EndsAtLineSpace;
+
+    /// <summary>Records the space at a line's end on a visual its creator has not shared yet.</summary>
+    internal HtmlRenderText SetEndsAtLineSpace(bool endsAtSpace) {
+        if (endsAtSpace) _values = _values with { EndsAtLineSpace = true };
+        return this;
+    }
 
     /// <summary>Resolved signed glyph advance for positioned inline text, distinct from its non-negative clipping frame.</summary>
     public double? TextAdvanceWidth => _values.TextAdvanceWidth;
@@ -472,7 +482,8 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         writer.Structure(NullableFlag(_values.SemanticNodeId, 1) | NullableFlag(_values.SemanticFragmentOrder, 2)
             | NullableFlag(_values.LogicalTextOrder, 4) | NullableFlag(_values.TextAdvanceWidth, 8)
             | NullableFlag(_values.TextPaintWidth, 16) | (link.HasValue ? 32 : 0)
-            | (EstimatedFontMetrics.HasValue ? 64 : 0) | (EstimatedFontMetrics == true ? 128 : 0));
+            | (EstimatedFontMetrics.HasValue ? 64 : 0) | (EstimatedFontMetrics == true ? 128 : 0)
+            | (_values.EndsAtLineSpace ? 256 : 0));
         if (_values.SemanticNodeId is int node) writer.Id(node);
         if (_values.SemanticFragmentOrder is int fragment) writer.Id(fragment);
         if (_values.LogicalTextOrder is int order) writer.Id(order);
@@ -500,7 +511,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double? paint = (state & 16) != 0 ? reader.Number() : null;
         if ((state & 32) != 0) _linkBounds = new HtmlRenderRectangle(reader.Number(), reader.Number(), reader.Number(), reader.Number());
         if ((state & 64) != 0) EstimatedFontMetrics = (state & 128) != 0;
-        _values = new ResolvedValues((string)reader.Object()!, node, fragment, order, advance, paint);
+        _values = new ResolvedValues((string)reader.Object()!, node, fragment, order, advance, paint, (state & 256) != 0);
         _style = (TextStyle)reader.Object()!;
         WrappedLines = (IReadOnlyList<OfficeTextLine>?)reader.Object();
         PreparedShaping = (OfficePreparedTextShaping?)reader.Object();

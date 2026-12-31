@@ -320,9 +320,13 @@ internal static partial class PdfSyntax {
     internal static bool IsStructureElementReference(Dictionary<int, PdfIndirectObject> map, PdfObject value) =>
         value is PdfReference reference &&
         PdfObjectLookup.TryGet(map, reference, out var indirect) &&
-        indirect.Value is PdfDictionary element &&
-        (element.Get<PdfName>("Type")?.Name == "StructElem" ||
-            element.Get<PdfName>("Type") is null && element.Get<PdfName>("S") is not null && element.Items.ContainsKey("P"));
+        indirect.Value is PdfDictionary element && IsStructureElement(element);
+
+    /// <summary>Whether the dictionary is a structure element. The type name is optional, while the structure type and the parent reference are required.</summary>
+    internal static bool IsStructureElement(PdfDictionary dictionary) =>
+        dictionary.Get<PdfName>("Type") is { } type
+            ? type.Name == "StructElem"
+            : dictionary.Get<PdfName>("S") is not null && dictionary.Items.TryGetValue("P", out PdfObject? parent) && parent is PdfReference;
 
     private static bool IsPageDictionary(PdfObject value) {
         return value is PdfDictionary dictionary &&

@@ -123,6 +123,7 @@ internal static partial class OpenDocumentReaderAdapter {
         };
         var table = new ReaderTable {
             Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows, MergedCells = mergedCells,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, index => headers != null && headers[index].Length > 0),
             TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
             Truncated = rowLimitReached || cellLimitReached || sourceColumns > columnCount,
             Location = location

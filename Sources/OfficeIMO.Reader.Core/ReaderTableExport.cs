@@ -82,6 +82,11 @@ public static class ReaderTableExport {
             writer.WriteBoolean("truncated", table.Truncated);
             WriteDiagnostics(writer, table.Diagnostics);
             WriteStringArray(writer, "columns", BuildHeaders(table, columnCount, cancellationToken), cancellationToken);
+            if (table.GeneratedColumns != null) {
+                writer.WriteStartArray("generatedColumns");
+                foreach (int column in table.GeneratedColumns) writer.WriteNumberValue(column);
+                writer.WriteEndArray();
+            }
             WriteRows(writer, table.Rows ?? Array.Empty<IReadOnlyList<string>>(), columnCount, cancellationToken);
             WriteMergedCells(writer, table.MergedCells, cancellationToken);
             WriteColumnProfiles(writer, table.ColumnProfiles ?? Array.Empty<ReaderTableColumnProfile>(), cancellationToken);

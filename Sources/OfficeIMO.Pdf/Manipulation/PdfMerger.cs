@@ -709,7 +709,10 @@ internal static partial class PdfMerger {
         PdfFileVersion fileVersion = sources.Max(source => source.FileVersion);
         // The primary source supplies the catalog, so it also decides the file form.
         form = PdfRewriteFileForm.Resolve(sources[primarySourceIndex].Document, fileVersion);
-        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, form, cancellationToken);
+        if (!sources.Any(static source => PdfTaggedPageOrganizer.IsTagged(source.Document)))
+            return PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, form, cancellationToken);
+        // Combining the structure trees reads this file once and writes it again, so packing its objects would be wasted.
+        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, PdfFileForm.ClassicTable, cancellationToken);
         return CompleteTaggedMerge(merged, sources, primarySourceIndex, pagesId, catalogId, infoId, fileVersion, form, ref outputObjectCount, cancellationToken);
     }
 

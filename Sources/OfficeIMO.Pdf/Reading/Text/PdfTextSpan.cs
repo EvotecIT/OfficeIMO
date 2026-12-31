@@ -432,8 +432,11 @@ public sealed partial class PdfTextSpan {
         CharacterAdvances = Snapshot(characterAdvances, adoptEvidenceArrays);
         GlyphCharacterLengths = SnapshotGlyphCharacterLengths(glyphCharacterLengths, adoptEvidenceArrays);
         // Glyph codes are fresh per decoded glyph and never written after decoding, so spans share them.
-        GlyphBytes = Snapshot(glyphBytes, adoptEvidenceArrays);
-        GlyphPaintedAdvances = Snapshot(glyphPaintedAdvances, adoptEvidenceArrays);
+        GlyphBytes = glyphBytes is null ? null : (IReadOnlyList<byte[]>?)PdfGlyphCodes.TryPack(glyphBytes) ?? Snapshot(glyphBytes, adoptEvidenceArrays);
+        // Without letter or word spacing a glyph advances by exactly its painted width, so one array serves both.
+        GlyphPaintedAdvances = glyphPaintedAdvances is not null && CharacterAdvances is not null && HaveSameValues(glyphPaintedAdvances, CharacterAdvances)
+            ? CharacterAdvances
+            : Snapshot(glyphPaintedAdvances, adoptEvidenceArrays);
         long directionBits = BitConverter.DoubleToInt64Bits(characterAdvanceDirection);
         if (directionBits == 0L) _characterAdvanceDirection = 0;
         else if (directionBits == BitConverter.DoubleToInt64Bits(1D)) _characterAdvanceDirection = 1;
@@ -465,6 +468,15 @@ public sealed partial class PdfTextSpan {
 
     private static T[]? Snapshot<T>(IReadOnlyList<T>? values, bool adopt) =>
         values is null ? null : adopt && values is T[] array ? array : values.ToArray();
+
+    private static bool HaveSameValues(IReadOnlyList<double> left, IReadOnlyList<double> right) {
+        if (ReferenceEquals(left, right)) return true;
+        if (left.Count != right.Count) return false;
+        for (int index = 0; index < left.Count; index++) {
+            if (BitConverter.DoubleToInt64Bits(left[index]) != BitConverter.DoubleToInt64Bits(right[index])) return false;
+        }
+        return true;
+    }
 
     // Most glyphs decode to one character, so runs of the same length share one read-only array of ones.
     private const int MaximumSharedGlyphCharacterLengths = 256;

@@ -44,6 +44,13 @@ internal static class OfficeJpeg2000Header {
             out height);
     }
 
+    /// <summary>
+    /// Identifies the opaque subset and JP2 files whose gray, RGB or CMYK samples are described by an embedded ICC profile.
+    /// Those need color conversion, so they are never passed through as they are.
+    /// </summary>
+    internal static bool TryIdentify(byte[] bytes, bool requireCompleteCodestream, CancellationToken cancellationToken, out int width, out int height) =>
+        TryReadOpaquePayload(bytes, requireCompleteCodestream, cancellationToken, out _, out width, out height, allowProfile: true);
+
     internal static bool IsJp2Container(byte[] bytes) =>
         bytes.Length >= 12 && Read32(bytes, 0) == 12 && Read32(bytes, 4) == 0x6A502020 &&
         Read32(bytes, 8) == 0x0D0A870A;
@@ -54,7 +61,8 @@ internal static class OfficeJpeg2000Header {
         CancellationToken cancellationToken,
         out int components,
         out int width,
-        out int height) {
+        out int height,
+        bool allowProfile = false) {
         components = width = height = 0;
         cancellationToken.ThrowIfCancellationRequested();
         if (TryReadCodestream(
@@ -89,7 +97,8 @@ internal static class OfficeJpeg2000Header {
                         out expected,
                         out expectedWidth,
                         out expectedHeight,
-                        out expectedComponentPrecisions)) return false;
+                        out expectedComponentPrecisions,
+                        allowProfile)) return false;
                 header = true;
             } else if (type == 0x6A703263) { // jp2c
                 if (!header || codestream || !TryReadCodestream(
@@ -101,7 +110,8 @@ internal static class OfficeJpeg2000Header {
                         out components,
                         out width,
                         out height,
-                        out componentPrecisions)) return false;
+                        out componentPrecisions,
+                        allowInks: expected == 4)) return false;
                 codestream = true;
             } else if (type == 0x75756964) { // uuid
                 if (end - start < 16) return false;
@@ -138,7 +148,8 @@ internal static class OfficeJpeg2000Header {
         out int components,
         out int width,
         out int height,
-        out byte[] componentPrecisions) {
+        out byte[] componentPrecisions,
+        bool allowProfile) {
         components = width = height = 0;
         componentPrecisions = System.Array.Empty<byte>();
         int colorComponents = 0;
@@ -155,13 +166,16 @@ internal static class OfficeJpeg2000Header {
             if (type == 0x69686472) { // ihdr
                 if (components != 0 || boxEnd - start != 14) return false;
                 components = Read16(bytes, start + 8);
-                if (components is not (1 or 3)) return false;
+                if (components is not (1 or 3) && !(allowProfile && components == 4)) return false;
                 bitsPerComponent = bytes[start + 10];
                 if ((bitsPerComponent != 255 && (bitsPerComponent & 0x7F) > 37) ||
                     bytes[start + 11] != 7 || // Compression type is always JPEG 2000.
                     bytes[start + 12] != 0 || // The accepted opaque subset requires a known colourspace.
                     bytes[start + 13] != 0) return false; // Intellectual-property metadata is outside this opaque subset.
                 if (!TryBoundDimensions(Read32(bytes, start + 4), Read32(bytes, start), out width, out height)) return false;
+            } else if (allowProfile && type == 0x636F6C72 && boxEnd - start > 3 && bytes[start] is 2 or 3) { // colr: embedded ICC profile
+                if (colorComponents != 0) return false;
+                colorComponents = components;
             } else if (type == 0x636F6C72) { // colr: baseline enumerated Gray or sRGB only
                 if (colorComponents != 0 || boxEnd - start != 7 ||
                     bytes[start] != 1 || // Enumerated colourspace method.
@@ -197,7 +211,7 @@ internal static class OfficeJpeg2000Header {
                 return false; // Palette/channel remapping and extended headers are not pass-through safe.
             }
         }
-        if (components != colorComponents || components is not (1 or 3) ||
+        if (components != colorComponents || components == 0 ||
             (bitsPerComponent == 255) != hasBitsPerComponentBox) return false;
         if (bitsPerComponent == 255) {
             componentPrecisions = variableComponentPrecisions!;
@@ -217,7 +231,8 @@ internal static class OfficeJpeg2000Header {
         out int components,
         out int width,
         out int height,
-        out byte[] componentPrecisions) {
+        out byte[] componentPrecisions,
+        bool allowInks = false) {
         components = width = height = 0;
         componentPrecisions = System.Array.Empty<byte>();
         cancellationToken.ThrowIfCancellationRequested();
@@ -227,7 +242,7 @@ internal static class OfficeJpeg2000Header {
         if (Read16(bytes, start + 6) != 0) return false;
         components = Read16(bytes, start + 40);
         int length = Read16(bytes, start + 4);
-        if (components is not (1 or 3) || length != 38 + components * 3 || length > end - start - 4) return false;
+        if ((components is not (1 or 3) && !(allowInks && components == 4)) || length != 38 + components * 3 || length > end - start - 4) return false;
         uint right = Read32(bytes, start + 8), bottom = Read32(bytes, start + 12);
         uint left = Read32(bytes, start + 16), top = Read32(bytes, start + 20);
         uint tileWidth = Read32(bytes, start + 24), tileHeight = Read32(bytes, start + 28);

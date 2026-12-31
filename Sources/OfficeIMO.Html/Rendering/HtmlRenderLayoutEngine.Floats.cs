@@ -135,6 +135,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlineWordFitting wordFitting = CreateInlineWordFitting(runs, paragraphStyle,
             lines: lines);
 
+        bool secondLineStarted = false;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (ProcessInlineEdgeBoundary(run, line)) continue;
@@ -290,6 +291,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     previousWasCollapsibleSpace = false;
                 }
 
+                bool startsSecondLine = run.StartsSecondLine && !whitespace && !secondLineStarted;
+                // Font fallback can split the word that starts the second line; its later parts stay with it.
+                secondLineStarted |= startsSecondLine;
+                if (startsSecondLine && lines.Count == 0 && line.HasFlowContent) {
+                    CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
+                }
+
                 bool hasTabs = preserveWhitespace && normalizedToken.IndexOf('\t') >= 0;
                 double tabExpandedWidth = hasTabs ? MeasureTabExpandedText(normalizedToken, run.Style, line.PreviewContentStart(run)) : 0D;
                 string expandedToken = hasTabs ? normalizedToken.Replace("\t", string.Empty) : normalizedToken;
@@ -369,6 +377,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent && previewAdvance > line.AvailableWidth) {
+                    line.EndsAtSpace |= whitespace && !preserveWhitespace;
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
                     if (whitespace && !preserveWhitespace) continue;
                 }
@@ -519,13 +528,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool PlaceFlowFloat(HtmlInlineRun run, double y, InlineFloatContext context) {
         HtmlRenderFlowBlock block = run.FloatingBlock!;
         if (context.PageBoundary.HasValue) y = context.Locate(run, y).Y;
-        // A first letter stays with its own first line: the page break moves both, never the letter alone.
-        if (run.IsFirstLetter
-            || context.PageBoundary is not { } page || !page.ShouldDefer(y, block.Height)) {
+        if (context.PageBoundary is not { } page || !DefersFloat(run, y, page, out bool startsHere)) {
             context.Place(run, y);
             return true;
         }
-        if (StartsOnRemainingPage(block, page.RemainingHeight - y, page.PageHeight)) {
+        if (startsHere) {
             context.Place(run, y);
             _pagedFloatStartedInRelayout = true;
             return true;
@@ -541,6 +548,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         _pagedFloatDeferredInRelayout = true;
         return false;
+    }
+
+    /// <summary>Whether a float does not fit on the rest of its page. A long one can still start here.</summary>
+    private bool DefersFloat(HtmlInlineRun run, double y, PagedFloatBoundary page, out bool startsHere) {
+        HtmlRenderFlowBlock block = run.FloatingBlock!;
+        // A first letter stays with its own first line: the page break moves both, never the letter alone.
+        bool defers = !run.IsFirstLetter && page.ShouldDefer(y, block.Height);
+        startsHere = defers && StartsOnRemainingPage(block, page.RemainingHeight - y, page.PageHeight);
+        return defers;
     }
 
     // A small float moves to the next page as a whole. A long column starts here and continues there,

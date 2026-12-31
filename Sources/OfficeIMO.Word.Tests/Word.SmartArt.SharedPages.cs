@@ -475,12 +475,11 @@ public sealed class WordSmartArtSharedPageTests {
     [Fact]
     public void FloatingDiagramWithoutAKnownPlaceKeepsItsText() {
         using WordDocument document = WordDocument.Create();
-        document.Sections[0].ColumnCount = 2;
         WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
             DW.Inline inline = drawing.Inline!;
             var anchor = new DW.Anchor(new DW.SimplePosition { X = 0L, Y = 0L },
-                new DW.HorizontalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.HorizontalRelativePositionValues.Column },
+                new DW.HorizontalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.HorizontalRelativePositionValues.Character },
                 new DW.VerticalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.VerticalRelativePositionValues.Paragraph },
                 inline.Extent!.CloneNode(true), new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L }, new DW.WrapTopBottom(),
                 inline.DocProperties!.CloneNode(true), inline.GetFirstChild<DW.NonVisualGraphicFrameDrawingProperties>()?.CloneNode(true) ?? new DW.NonVisualGraphicFrameDrawingProperties(),

@@ -317,7 +317,7 @@ public sealed partial class PdfDocument {
             issue.Feature == "RedactionPlanInspectionBlocked")
             ? Array.Empty<PdfRedactionMatch>()
             : PdfRedactionVerification.FilterAppliedImageResiduals(
-                PdfRedactionPlanner.PlanForVerification(output, plan.Areas, outputReadOptions, effectiveVerification.CancellationToken).Matches,
+                PdfRedactionPlanner.PlanForVerification(output, plan.Areas, outputReadOptions, cancellationToken: effectiveVerification.CancellationToken).Matches,
                 appliedImageMatches);
         IReadOnlyList<PdfRedactionMatch> inconclusiveMatches = FindWidgetMatchesWithReachableFieldOwners(
             source,

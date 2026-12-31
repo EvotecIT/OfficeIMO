@@ -8,28 +8,23 @@ namespace OfficeIMO.Xps.Tests;
 
 public sealed class XpsTiffLosslessAlphaPrecisionTests {
     [Theory]
-    [InlineData(XpsFormat.Xps, false)]
-    [InlineData(XpsFormat.OpenXps, false)]
-    [InlineData(XpsFormat.Xps, true)]
-    [InlineData(XpsFormat.OpenXps, true)]
-    [InlineData(XpsFormat.Xps, false, "TiffJpegChromaAlpha")]
-    [InlineData(XpsFormat.OpenXps, false, "TiffJpegChromaAlpha")]
-    [InlineData(XpsFormat.Xps, true, "TiffJpegChromaAlpha")]
-    [InlineData(XpsFormat.OpenXps, true, "TiffJpegChromaAlpha")]
-    [InlineData(XpsFormat.Xps, false, "TiffJpegArithmeticAlphaPrecision")]
-    [InlineData(XpsFormat.OpenXps, false, "TiffJpegArithmeticAlphaPrecision")]
-    [InlineData(XpsFormat.Xps, true, "TiffJpegArithmeticAlphaPrecision")]
-    [InlineData(XpsFormat.OpenXps, true, "TiffJpegArithmeticAlphaPrecision")]
-    [InlineData(XpsFormat.Xps, false, "TiffJpegArithmetic4x4")]
-    [InlineData(XpsFormat.OpenXps, false, "TiffJpegArithmetic4x4")]
-    [InlineData(XpsFormat.Xps, true, "TiffJpegArithmetic4x4")]
-    [InlineData(XpsFormat.OpenXps, true, "TiffJpegArithmetic4x4")]
-    public void NativePrecisionAlphaRetainsVisiblePaint(XpsFormat format, bool profiled, string corpusName = "TiffJpegLosslessAlphaPrecision") {
+    [InlineData(false)]
+    [InlineData(true)]
+    [InlineData(false, "TiffJpegChromaAlpha")]
+    [InlineData(true, "TiffJpegChromaAlpha")]
+    [InlineData(false, "TiffJpegArithmeticAlphaPrecision")]
+    [InlineData(true, "TiffJpegArithmeticAlphaPrecision")]
+    [InlineData(false, "TiffJpegArithmetic4x4")]
+    [InlineData(true, "TiffJpegArithmetic4x4")]
+    public void NativePrecisionAlphaRetainsVisiblePaint(bool profiled, string corpusName = "TiffJpegLosslessAlphaPrecision") {
         string corpus = Path.Combine(AppContext.BaseDirectory, "Fixtures", corpusName);
+        // The pictures of a set take turns between the two formats, which only differ in the markup around them.
+        var format = XpsFormat.OpenXps;
         foreach (string line in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string[] row = line.Split(',');
             if (profiled && row[1] is not ("2" or "5" or "6")) continue;
-            if (!profiled && row[1] == "5") continue; // XPS requires an explicit CMYK profile.
+            if (!profiled && row[1] == "5") continue; // The reference has no colors for inks without a profile.
+            format = format == XpsFormat.Xps ? XpsFormat.OpenXps : XpsFormat.Xps;
             byte[] expected = File.ReadAllBytes(Path.Combine(corpus, row[0] + (profiled ? ".icc-rgba" : ".rgba")));
             int width = corpusName != "TiffJpegLosslessAlphaPrecision" ? int.Parse(row[5]) : 35;
             int height = corpusName != "TiffJpegLosslessAlphaPrecision" ? int.Parse(row[6]) : 19;

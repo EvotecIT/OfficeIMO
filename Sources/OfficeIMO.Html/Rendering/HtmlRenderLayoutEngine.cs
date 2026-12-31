@@ -155,7 +155,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _options = options;
         _diagnostics = diagnostics;
         _styleResolver = new HtmlRenderStyleResolver(computedStyles, options, diagnostics, MeasureCharacterAdvance,
-            cancellationToken);
+            cancellationToken, MeasureInlineFontBox);
         _counterStyles = HtmlCounterStyleRegistry.Parse(document, options);
         _generatedContent = HtmlGeneratedContentResolver.Resolve(document, computedStyles, diagnostics, options.MaxLayoutDepth, _counterStyles, _disclosures);
         foreach (string id in _generatedContent.TargetPageIds) _namedDestinationIds.Add(id);
@@ -927,7 +927,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return block;
         }
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = _styleResolver.Resolve(block.OwnerElement, geometry.ContentWidth, rootStyle);
+        HtmlRenderBoxStyle style = ResolveTopLevelBlockStyle(block.OwnerElement, geometry.ContentWidth, rootStyle);
         HtmlRenderFlowBlock reflowed = LayoutElement(block.OwnerElement, geometry.ContentWidth, style, rootStyle, 1);
         // The margin that the block shares with the one before it was already taken off.
         return block.LeadingFlowAdjustment > 0D && block.HasCollapsibleMargins && reflowed.HasCollapsibleMargins

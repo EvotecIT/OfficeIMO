@@ -14,11 +14,9 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
 - **Equations**: Typeset equations in headers, footers, notes and hyperlinks, which are written as linear text today, and break equations whose brackets are wider than the line.
 - **Page borders**: Draw art and compound page borders, which are plain lines today.
-- **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out.
-- **Picture wrapping**: Wrap text along the outline of tight and through pictures and on the left, right or largest side, and support child distances, rotated, grouped and effect-expanded pictures and column-dependent anchors, beyond the [supported rectangular cases](../../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout).
-- **Wrapped pictures in tables and notes**: Wrap text around pictures in table cells, text boxes, footnotes and endnotes.
+- **Balanced columns beside pictures**: Count wrapped pictures that stand over a later column when balancing the text of a section. The last column can be longer than the others today.
+- **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out, but does not balance their text at the end of a section as Word does.
 - **Text boxes in line with cell text**: Keep the paragraphs, fill, size and line height of text boxes that stand in the text of a table cell. They are [flattened and reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports) today.
-- **Generated table of contents**: List headings in table cells, custom styles with an outline level and paragraphs with a level of their own when a table of contents has no stored entries. It lists only the built-in headings today.
 - **Headers and footers**: Clip, wrap and place oversized header and footer content as Word does, and keep editable form controls and wrapped pictures there.
 - **Line breaks and pagination**: Match Word's remaining line and page breaks across fonts, compatibility settings, character distribution, lines whose width changes and automatic line height for mixed Latin and East Asian fonts. Compare against pages produced by Word, because matching fonts alone don't prove the same layout.
 - **Merged cells across pages**: Continue the text of a vertically merged cell in the right page, column and row fragment, keeping reading order, row geometry and borders.

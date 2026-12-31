@@ -157,7 +157,7 @@ public static partial class WordPdfConverterExtensions {
 
     // A picture standing in the text is content of its paragraph like a word is.
     private static bool HasNativeBorderGroupPicture(OfficeXmlNode paragraph) =>
-        paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => drawing.Child(WordXml.Wp, "inline").Exists);
+        paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => GetNativeInlinePictureFrame(drawing).Exists);
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
         paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&

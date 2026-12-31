@@ -70,17 +70,64 @@ public sealed class ContentLineCodecTests {
     [Fact]
     public void MalformedInputTokensAreReportedAsInvalidData() {
         Assert.Throws<InvalidDataException>(() => IcsDocument.Parse(
-            "BEGIN:VCAL ENDAR\r\nVERSION:2.0\r\nEND:VCAL ENDAR\r\n"));
+            "BEGIN:VCAL ENDAR\r\nVERSION:2.0\r\nEND:VCAL ENDAR\r\n", Strict));
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(
-            "BEGIN:VCARD\r\nVERSION:4.0\r\nBAD NAME:value\r\nEND:VCARD\r\n"));
+            "BEGIN:VCARD\r\nVERSION:4.0\r\nBAD NAME:value\r\nEND:VCARD\r\n", Strict));
     }
 
     [Fact]
     public void ComponentDelimitersRejectParameters() {
         Assert.Throws<InvalidDataException>(() => IcsDocument.Parse(
-            "BEGIN;X-PARAM=value:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nEND:VCALENDAR\r\n"));
+            "BEGIN;X-PARAM=value:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nEND:VCALENDAR\r\n", Strict));
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(
-            "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Test\r\nEND;X-PARAM=value:VCARD\r\n"));
+            "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Test\r\nEND;X-PARAM=value:VCARD\r\n", Strict));
+    }
+
+    [Fact]
+    public void EntriesAfterAnUnfinishedEventStandBesideItAndItsAlarmStaysInIt() {
+        using IcsDocument calendar = IcsDocument.Parse(string.Join("\r\n", "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN",
+            "BEGIN:VEVENT", "UID:1", "BEGIN:VALARM", "ACTION:DISPLAY", "BEGIN:VTODO", "UID:2", "END:VTODO", "END:VCALENDAR"));
+
+        Assert.Equal(new[] { "VEVENT", "VTODO" }, calendar.Calendars.Single().Components.Select(component => component.Name));
+        Assert.Equal("VALARM", calendar.Calendars.Single().Components[0].Components.Single().Name);
+    }
+
+    [Theory]
+    [InlineData("STANDARD", "DAYLIGHT")]
+    [InlineData("DAYLIGHT", "STANDARD")]
+    public void TheOtherTimeOfAZoneStandsBesideAnUnfinishedOne(string unfinished, string complete) {
+        using IcsDocument calendar = IcsDocument.Parse(string.Join("\r\n", "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", "BEGIN:VTIMEZONE", "TZID:Zone",
+            "BEGIN:" + unfinished, "TZOFFSETTO:+0100", "BEGIN:" + complete, "TZOFFSETTO:+0200", "END:" + complete, "END:VTIMEZONE", "END:VCALENDAR"));
+
+        Assert.Equal(new[] { unfinished, complete }, calendar.Calendars.Single().Components.Single().Components.Select(component => component.Name));
+    }
+
+    private static ContentLineLoadOptions Strict => new ContentLineLoadOptions { StrictParsing = true };
+
+    [Fact]
+    public void LinesThatDoNotFollowTheFormatAreReportedWithTheirPositionAndTheRestIsKept() {
+        OfficeConversionReport? report = null;
+        string[] lines = {
+            "BEGIN:VCARD", "VERSION:3.0", "FN:First", " name", "no delimiter", "no delimiter either", "BAD NAME:value", "NOTE:Kept",
+            // This card has no END, so the next one starts inside it.
+            "BEGIN:VCARD", "VERSION:3.0", "FN:Third", "END:VCARD", "END:VEVENT", ";broken:value"
+        };
+
+        using VCardDocument cards = VCardDocument.Parse(string.Join("\r\n", lines), new ContentLineLoadOptions { OnReport = value => report = value });
+
+        Assert.Equal(new[] { "Firstname", "Third" }, cards.Cards.Select(card => card.GetFirstProperty("FN")!.Value));
+        Assert.Equal("Kept", cards.Cards[0].GetFirstProperty("NOTE")!.Value);
+        Assert.Collection(report!.Diagnostics,
+            found => AssertFound(found, "EMAIL_CONTENT_LINE_SKIPPED", "Lines 5 to 6 "),
+            found => AssertFound(found, "EMAIL_CONTENT_LINE_SKIPPED", "Line 7 "),
+            found => AssertFound(found, "EMAIL_CONTENT_LINE_SKIPPED", "Line 13 "),
+            found => AssertFound(found, "EMAIL_CONTENT_LINE_SKIPPED", "Line 14 "),
+            found => AssertFound(found, "EMAIL_CONTENT_LINE_COMPONENT_UNTERMINATED", "line 1 "));
+
+        static void AssertFound(OfficeDiagnostic found, string code, string position) {
+            Assert.Equal(code, found.Code);
+            Assert.Contains(position, found.Message);
+        }
     }
 
     [Fact]

@@ -319,6 +319,7 @@ internal static partial class PowerPointRichMapping {
             Kind = "powerpoint-table",
             Location = tableLocation,
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, index => hasHeaderRow && GetPowerPointCellText(sourceRows[0], index, string.Empty).Length > 0),
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
             Rows = rows,
             TotalRowCount = totalRows,

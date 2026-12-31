@@ -47,7 +47,7 @@ namespace OfficeIMO.Word.Pdf {
                         IsNativeInlineVmlPicture(image.VmlShapeNode());
                     NativeInlineObjectLine line = default;
                     lines?.TryGetValue(occurrence, out line);
-                    if ((!image.DrawingNode().Child(WordXml.Wp, "inline").IsNone || inlineVml) &&
+                    if ((GetNativeInlinePictureFrame(image.DrawingNode()).Exists || inlineVml) &&
                         !occurrence.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor)) &&
                         occurrence.Ancestor(WordXml.W, "txbxContent").Equals(paragraphNode.Ancestor(WordXml.W, "txbxContent")) &&
                         TryCreateNativeFlowInlineImage(image, out PdfCore.PdfTextRun? inline, options,

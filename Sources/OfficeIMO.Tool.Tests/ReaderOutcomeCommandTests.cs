@@ -1,5 +1,8 @@
 using System.IO.Compression;
 using System.Text.Json;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.Subtitles;
+using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -21,6 +24,19 @@ public sealed class ReaderOutcomeCommandTests {
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         Assert.Contains("needs-ocr", standardError.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("needs-ocr", Encoding.UTF8.GetString(standardOutput.ToArray()), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("not a cue\n\n1\n00:00:01,000 --> 00:00:02,000\nKept\n", "partial", "subtitle-invalid-block")]
+    [InlineData("1\n00:00:01,000 --> 00:00:02,000\n{long}\n", "read", "content-split")]
+    public void OnlySubtitlesWithLostCuesAreReportedAsPartial(string subtitles, string expectedStatus, string expectedCode) {
+        subtitles = subtitles.Replace("{long}", string.Concat(Enumerable.Repeat("word ", 300)));
+
+        OfficeDocumentReadResult document = new OfficeDocumentReaderBuilder().AddSubtitleHandler().Build()
+            .ReadDocument(Encoding.UTF8.GetBytes(subtitles), "clip.srt", new ReaderOptions { MaxChars = 256 });
+
+        Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Code == expectedCode);
+        Assert.Equal(expectedStatus, ReaderToolExtraction.FromDocument(document).Status);
     }
 
     [Fact]

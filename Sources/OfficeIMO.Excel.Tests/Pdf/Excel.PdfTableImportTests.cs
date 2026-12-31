@@ -315,6 +315,7 @@ ExportTableFixture(
 logical,            workbook,
             new PdfExcelExportOptions {
                 AutoFitColumns = false,
+                TableStyle = ExcelTableStyle.TableStyleMedium2,
                 TableContinuation = new PdfLogicalTableContinuationOptions { SuppressRepeatedBodyHeaderRows = true }
             });
 

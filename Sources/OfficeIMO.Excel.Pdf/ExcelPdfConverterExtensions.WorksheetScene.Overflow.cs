@@ -74,13 +74,13 @@ namespace OfficeIMO.Excel.Pdf {
                             string slanted = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
                             double right = columnLeft[Math.Min(columns, column + (data.MergedCells?.GetSpan(row, column)?.ColumnSpan ?? 1))];
                             double reach = GetSlantedTextRight(GetAllCellTextParts(data, row, column, slanted, style), value, style!, measurer,
-                                columnLeft[column] + (GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column])?.Left ?? 0D), right);
+                                columnLeft[column] + (GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences, row, column)?.Left ?? 0D), right);
                             result.OverflowRight = Math.Max(result.OverflowRight, Math.Min(reach, columnLeft[columns] + virtualRightRoom));
                         }
                         continue;
                     }
                     if (region != null) continue;
-                    var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column]);
+                    var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences, row, column);
                     if (style?.WrapText == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
                     if (data.ConditionalFills?.Icons.ContainsKey((row, column)) == true) continue;
                     double available = columnWidths[column] - 2D * WorksheetCellPaddingX;
@@ -316,7 +316,7 @@ namespace OfficeIMO.Excel.Pdf {
                 string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem, options.Culture);
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle, tableVisual, hyperlink, span: null, sheetDestinations, cellDestinations,
                     plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily, scale, preserveWorksheetNoWrap: true, formatColor: null,
-                    parts: GetCellTextParts(data.RichText, data.CellReferences?[overflow.Row, overflow.Column], text, cellStyle));
+                    parts: data.RichText == null ? null : GetCellTextParts(data.RichText, data.CellReferences?[overflow.Row, overflow.Column], text, cellStyle));
                 global::OfficeIMO.OfficeTextVerticalAlignment verticalAlignment =
                     sceneStyle.CellVerticalAlignments != null && sceneStyle.CellVerticalAlignments.TryGetValue((overflow.Row, overflow.Column), out global::OfficeIMO.OfficeTextVerticalAlignment authored)
                         ? authored

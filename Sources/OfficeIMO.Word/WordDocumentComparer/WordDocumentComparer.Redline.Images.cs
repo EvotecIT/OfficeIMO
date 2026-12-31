@@ -229,6 +229,11 @@ namespace OfficeIMO.Word {
                 foreach (var pair in RedlinePairs(result, WordComparisonScope.Image, sourceImages.Count, targetImages.Count)) {
                     var original = sourceImages[pair.SourceIndex];
                     var edited = targetImages[pair.TargetIndex];
+                    // The picture came back with its old paragraph, so the one in the new paragraph is new with it.
+                    if (moves.Restores(original.ImageElement) && !rewrittenTargetImages.Contains(pair.TargetIndex) && !IsInTrackedRun(edited.Run) &&
+                        AncestorW(edited.Run, "p").Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && WrapImageRunAsInserted(edited, options)) {
+                        rewrittenTargetImages.Add(pair.TargetIndex);
+                    }
                     if (moves.Restores(original.ImageElement) || InsertedBoxHolder(edited.Run, moves.Runs).Exists) continue;
                     activeStories.PairPicture(original, edited);
                 }
@@ -760,8 +765,8 @@ namespace OfficeIMO.Word {
 
             if (!HasFollowingParagraph(source)) {
                 // Text in a content control or other wrapper can still follow.
-                for (OfficeXmlNode next = source.NextSibling; next.Exists; next = next.NextSibling) {
-                    if (HasDescendant(next, W, "p")) return false;
+                for (OfficeXmlNode following = source.NextSibling; following.Exists; following = following.NextSibling) {
+                    if (HasDescendant(following, W, "p")) return false;
                 }
                 // The picture ends the original, so its paragraph takes the story's last mark.
                 OfficeXmlNode last = BodyOf(targetDocument.Main).LastChild;
@@ -778,11 +783,13 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode before = default;
-            for (OfficeXmlNode next = source.NextSibling; next.Is(W, "p") && !before.Exists; next = next.NextSibling) {
+            OfficeXmlNode next = source.NextSibling;
+            for (; next.Is(W, "p") && !before.Exists; next = next.NextSibling) {
                 OfficeXmlNode place = targetForSourceParagraph(next);
                 if (place.Exists && place.IsAttached && IsBodySibling(place) && !place.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists) before = place;
             }
-            if (!before.Exists && RedlineStories.Active?.Boxes.RemovedTables.TryGetValue(source.NextSibling, out OfficeXmlNode table) == true &&
+            if (!before.Exists && next.Exists && RedlineStories.Active?.Boxes is { } boxes &&
+                (boxes.RemovedTables.TryGetValue(next, out OfficeXmlNode table) || boxes.KeptTables.TryGetValue(next, out table)) &&
                 table.IsAttached && IsBodySibling(table)) before = table;
             if (!before.Exists) before = AfterPreviousBlock();
             if (!before.Exists) return false;
@@ -813,9 +820,9 @@ namespace OfficeIMO.Word {
                     else if (previous.Is(W, "tbl")) return default;
                 }
                 if (after.IsNone) return default;
-                OfficeXmlNode next = after.NextSibling;
-                while (next.Is(W, "p") && next.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && !next.Child(W, "pPr").Child(W, "sectPr").Exists) next = next.NextSibling;
-                return next.Is(W, "p") ? next : default;
+                OfficeXmlNode below = after.NextSibling;
+                while (below.Is(W, "p") && below.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists && !below.Child(W, "pPr").Child(W, "sectPr").Exists) below = below.NextSibling;
+                return below.Is(W, "p") ? below : default;
             }
 
             static bool HasOriginalText(OfficeXmlNode paragraph) => paragraph.DescendantElements(W, "r").Any(run =>
@@ -896,7 +903,7 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode paragraph = targetParagraphs[index];
                     bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
                     if (!followsBox) {
-                        paragraph.Append(deleted);
+                        insertedBeforeImageAnchors[paragraph] = paragraph.Append(deleted);
                         return true;
                     }
 

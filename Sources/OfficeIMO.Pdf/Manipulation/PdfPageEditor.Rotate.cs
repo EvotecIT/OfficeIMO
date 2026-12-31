@@ -23,10 +23,10 @@ internal static partial class PdfPageEditor {
     private static byte[] RotatePageAttributes(byte[] pdf, int rotationDegrees, PdfLoadOptions? readOptions, int[] pageNumbers, bool relative, CancellationToken cancellationToken) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        PdfMutationPlan plan = PdfMutationPlanner.Require(pdf, PdfMutationOperation.RotatePages, readOptions, cancellationToken: cancellationToken);
+        readOptions = PdfLoadOptions.Resolve(readOptions);
+        (PdfMutationPlan plan, PdfReadDocument document) = PdfMutationPlanner.RequireDocument(pdf, PdfMutationOperation.RotatePages, readOptions, cancellationToken);
 
         int normalizedRotation = NormalizeRotation(rotationDegrees);
-        var document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         var selectedPages = pageNumbers.Length == 0
             ? Enumerable.Range(1, document.Pages.Count).ToArray()
             : pageNumbers;

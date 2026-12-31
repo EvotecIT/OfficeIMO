@@ -32,9 +32,12 @@ internal sealed partial class XpsSvgConverter {
         // malformed/unusable profile cannot silently fall through to device RGB.
         if (unusable != null) { Loss(unusable); return false; }
         var metadata = OfficeImageMetadataInspector.Inspect(bytes, format, _profileAllowance, _token);
-        // ECMA-388 permits an explicit error when no usable device profile exists.
+        // ECMA-388 permits an explicit error when no usable device profile exists. Inks have the press colors of PDF pages instead.
         if (metadata.HasDeviceMultichannel) { Loss("N-channel image requires a usable ICC profile"); return false; }
-        if (metadata.HasDeviceCmyk) { Loss("CMYK image requires a usable ICC profile"); return false; }
+        if (metadata.HasDeviceCmyk) {
+            if (OfficeRasterImageDecoder.TryDecode(bytes, ImageDecodeOptions(), out raster, out _) && raster != null) return true;
+            Loss("Unsupported image encoding or ICC channel configuration"); return false;
+        }
         if (metadata.HasColorRenderingMetadata || metadata.HasNonSrgbPngCalibration) {
             // ECMA-388 M8.30 defaults integer PNG samples to sRGB without a
             // usable ICC profile. Decode and re-encode to remove gAMA/cHRM so

@@ -78,7 +78,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             while (true) {
                 CheckCancellation();
                 ChargeLayoutOperation("column float reservation");
-                EnsureMultiColumnLimit(column + 1);
+                EnsureMultiColumnLimit(column + 1, pageBands);
                 reservations.TryGetValue(column, out double occupied);
                 double capacity = (pageBands?.Height(column) ?? height) - (notes?.Reserved(column) ?? 0D)
                     - (column == anchorColumn ? anchorHeight : 0D);

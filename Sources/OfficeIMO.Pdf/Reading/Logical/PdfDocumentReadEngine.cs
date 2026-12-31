@@ -112,7 +112,7 @@ internal static partial class PdfDocumentReadEngine {
             PdfDocumentSemanticEnricher.PrepareTaggedTables(document, pipelineOptions.MaxDocumentWorkUnits, cancellationToken);
         if (taggedTables is not null) taggedTables.InferHeaderFromColumnTypes = pipelineOptions.InferTableHeaderFromColumnTypes;
         pageAnalyses = pipeline.RunPages(document, pageNumbers, taggedTables?.Pages,
-            sharePageOperations: structured && !document.HasTaggedContent, cancellationToken);
+            sharePageOperations: structured && !document.HasTaggedContent, options.MaxDegreeOfParallelism, cancellationToken);
         if (taggedTables is not null) {
             // Pages whose tagged tables fail, or that none supplies, are known before enrichment: the reads
             // depend only on the pages' text, which the second analysis keeps, so enrichment reuses them.

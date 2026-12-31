@@ -28,12 +28,13 @@ public sealed class PdfWrappedPictureShapeTests {
 
     // Word clears a square-wrapped picture's effect extent as well as its wrap distance.
     [Theory]
-    [InlineData(0L, 225D, false)]
-    [InlineData(152400L, 237D, false)]
-    // Producers often repeat the anchor's distances on the wrapping element.
-    [InlineData(0L, 225D, true)]
-    public void SaveAsPdf_SquareWrapClearsTheEffectExtent(long effect, double expectedLeft, bool distancesOnWrap) {
-        IReadOnlyList<double> rows = RowsBeside(AddPicture(wrap: null, effect, distancesOnWrap: distancesOnWrap));
+    [InlineData(0L, 225D, "anchor")]
+    [InlineData(152400L, 237D, "anchor")]
+    // Word ignores distances on the wrapping element, and keeps text 9pt away at the sides when the anchor has none.
+    [InlineData(0L, 225D, "wrap")]
+    [InlineData(0L, 225D, "none")]
+    public void SaveAsPdf_SquareWrapClearsTheEffectExtent(long effect, double expectedLeft, string distances) {
+        IReadOnlyList<double> rows = RowsBeside(AddPicture(wrap: null, effect, distances: distances));
         Assert.True(rows.Count >= 8, "The paragraph wraps beside the picture.");
         Assert.All(rows, left => Assert.InRange(left, expectedLeft - .5D, expectedLeft + .5D));
     }
@@ -57,6 +58,119 @@ public sealed class PdfWrappedPictureShapeTests {
         IReadOnlyList<double> rows = RowsBeside(AddPicture("tight", polygon: OpenToTheRight));
         Assert.Contains(rows, left => Math.Abs(left - 126D) < .5D);
         Assert.Contains(rows, left => Math.Abs(left - 223.6D) < .5D);
+    }
+
+    // Through wrapping also fills a notch between two parts of the picture, which tight wrapping leaves empty.
+    [Theory]
+    [InlineData("tight", false)]
+    [InlineData("through", true)]
+    public void SaveAsPdf_OnlyThroughWrapFillsANotch(string kind, bool fills) {
+        long[] notch = { 0, 0, 0, 21600, 21600, 21600, 21600, 0, 16200, 0, 16200, 12960, 5400, 12960, 5400, 0 };
+        IReadOnlyList<double> rows = RowsBeside(AddPicture(kind, polygon: notch, width: 240D, font: "Arial"));
+        Assert.Equal(fills, rows.Any(left => Math.Abs(left - (Margin + 60D + Distance)) < .5D));
+        // Below the notch both start past the picture.
+        Assert.Contains(rows, left => Math.Abs(left - (Margin + 240D + Distance)) < .5D);
+    }
+
+    // A picture turned on its side is as wide for the text as it stands on the page.
+    [Fact]
+    public void SaveAsPdf_TextClearsAPictureTurnedOnItsSide() {
+        WordDocument document = AddPicture(null, width: 160D, height: 80D);
+        document.Images[0].Rotation = 90;
+        document.Images[0].VerticalPositionOffset = OfficeLength.Points(40D);
+        IReadOnlyList<double> rows = RowsBeside(document);
+        Assert.True(rows.Count >= 8, "The paragraph wraps beside the picture.");
+        // The 80pt wide picture stands 40pt from the margin.
+        Assert.All(rows, left => Assert.InRange(left, Margin + 120D + Distance - .5D, Margin + 120D + Distance + .5D));
+    }
+
+    // The page's edge limits the place that the picture takes there, not the one it had before it was turned.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("tight")]
+    public void SaveAsPdf_PictureTurnedOnItsSideStandsAtThePageEdge(string? wrap) {
+        using WordDocument document = AddPicture(wrap, polygon: Rectangle, width: 160D, height: 80D);
+        document.Images[0].Rotation = 90;
+        document.Images[0].HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        document.Images[0].HorizontalPositionOffset = OfficeLength.Points(-40D);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var picture = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        Assert.InRange(Math.Min(picture.BottomLeft.X, picture.TopRight.X), -.5D, .5D);
+    }
+
+    // Balancing measures an indented paragraph where it stands, so a picture it does not reach takes no room from it.
+    [Fact]
+    public void SaveAsPdf_ColumnsBalanceWithAShadedParagraphBesideAPicture() {
+        using WordDocument document = AddPicture(null, width: 60D, height: 160D, words: 25);
+        document.Sections[0].ColumnCount = 2;
+        document.Sections[0].ColumnsSpace = OfficeLength.Points(36D);
+        WordParagraph shaded = document.AddParagraph(string.Join(" ", Enumerable.Range(1, 90).Select(index => "shade" + index)));
+        shaded.IndentStart = OfficeLength.Points(80D);
+        shaded.ParagraphFillColor = OfficeColor.Parse("DDE8F0");
+        document.AddSection(WordSectionBreakType.Continuous).ColumnCount = 1;
+        document.AddParagraph("After");
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var words = pdf.GetPage(1).GetWords().Where(word => word.Text != "After").ToList();
+        const double middle = Margin + 216D + 18D;
+        double left = words.Where(word => word.BoundingBox.Left < middle).Min(word => word.BoundingBox.Bottom);
+        double right = words.Where(word => word.BoundingBox.Left > middle).Min(word => word.BoundingBox.Bottom);
+        Assert.InRange(Math.Abs(left - right), 0D, 30D);
+    }
+
+    // Word covers text with the corners of a turned picture when the file stores no room for them; the text stays readable here.
+    [Fact]
+    public void SaveAsPdf_CornersOfATurnedPictureCoverNoText() {
+        using WordDocument document = AddPicture(null, width: 160D, height: 80D);
+        document.Images[0].Rotation = 30;
+        document.Images[0].HorizontalPositionOffset = OfficeLength.Points(100D);
+        document.Images[0].VerticalPositionOffset = OfficeLength.Points(60D);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var page = pdf.GetPage(1);
+        // The turned picture is 178.6pt wide and 149.3pt high around the middle of its stored frame.
+        double middleX = Margin + 180D, middleY = page.Height - Margin - 100D;
+        Assert.DoesNotContain(page.GetWords(), word => word.BoundingBox.Right > middleX - 89D && word.BoundingBox.Left < middleX + 89D &&
+            word.BoundingBox.Top > middleY - 74D && word.BoundingBox.Bottom < middleY + 74D);
+    }
+
+    // A position measured from the column follows the column that the paragraph reaches.
+    [Fact]
+    public void SaveAsPdf_WrappedPictureStandsInTheColumnOfItsText() {
+        using WordDocument document = AddPicture(null, width: 60D, height: 60D, words: 40);
+        document.Sections[0].ColumnCount = 2;
+        document.Sections[0].ColumnsSpace = OfficeLength.Points(36D);
+        document.Paragraphs[0].AddParagraphBeforeSelf().AddBreak(WordBreakType.Column);
+        var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.DoesNotContain(evidence.Warnings, warning => warning.Code.Contains("anchored-image", StringComparison.Ordinal));
+        using var pdf = PdfPigDocument.Open(evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var page = pdf.GetPage(1);
+        const double column = Margin + 216D + 36D;
+        var picture = Assert.Single(page.GetImages());
+        Assert.InRange(picture.BoundingBox.Left, column - .5D, column + .5D);
+        var beside = page.GetWords().Where(word => word.BoundingBox.Bottom > picture.BoundingBox.Bottom).ToList();
+        Assert.NotEmpty(beside);
+        Assert.All(beside, word => Assert.True(word.BoundingBox.Left >= column + 60D + Distance - .5D));
+    }
+
+    // In the PDF files that Word writes, a floating picture of a text box or a note stands in its line, and the text follows it.
+    [Theory]
+    [InlineData("box")]
+    [InlineData("note")]
+    public void SaveAsPdf_FloatingPictureInATextBoxOrNoteStandsInItsLine(string story) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph inner;
+        if (story == "box") inner = document.AddTextBox("Before", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs[0];
+        else inner = document.AddParagraph("Body").AddFootnote("Before").Paragraphs!.Last();
+        AddPagePicture(inner, OfficeColor.Red, WordTextWrapping.Square, 300D, 400D, 1U);
+        inner.AddText("After");
+        var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.DoesNotContain(evidence.Warnings, warning => warning.Code.Contains("anchored-image", StringComparison.Ordinal) ||
+            warning.Code.Contains("footnote", StringComparison.Ordinal));
+        using var pdf = PdfPigDocument.Open(evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var page = Assert.Single(pdf.GetPages());
+        var picture = Assert.Single(page.GetImages()).BoundingBox;
+        double textLeft = page.Letters.Single(letter => letter.Value == "A").StartBaseLine.X, baseline = page.Letters.Single(letter => letter.Value == "A").StartBaseLine.Y;
+        Assert.InRange(picture.Bottom, baseline - 1D, baseline + 1D);
+        Assert.InRange(textLeft, picture.Right - 1D, picture.Right + 2D);
     }
 
     // When the first rows leave no room, Word resumes at the first row where a word fits beside the
@@ -142,7 +256,7 @@ public sealed class PdfWrappedPictureShapeTests {
     }
 
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
-        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false, string? font = null, int words = 120) {
+        double width = Size, double height = Size, string word = "word", string distances = "anchor", string? font = null, int words = 120) {
         WordDocument document = WordDocument.Create();
         string text = string.Join(" ", Enumerable.Range(1, words).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
@@ -159,9 +273,10 @@ public sealed class PdfWrappedPictureShapeTests {
             DW.EffectExtent extent = anchor.GetFirstChild<DW.EffectExtent>()!;
             extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = effect;
             if (wrap != null) SetPolygonWrap(anchor, wrap, polygon!);
-            if (distancesOnWrap) {
+            if (distances == "none") anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = null;
+            if (distances == "wrap") {
                 DW.WrapSquare square = anchor.GetFirstChild<DW.WrapSquare>()!;
-                square.DistanceFromLeft = square.DistanceFromRight = square.DistanceFromTop = square.DistanceFromBottom = (uint)(Distance * 12700D);
+                square.DistanceFromLeft = square.DistanceFromRight = square.DistanceFromTop = square.DistanceFromBottom = (uint)(4D * Distance * 12700D);
             }
         });
         return document;

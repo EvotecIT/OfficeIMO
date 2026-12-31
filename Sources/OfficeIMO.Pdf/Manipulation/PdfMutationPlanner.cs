@@ -46,8 +46,13 @@ internal static class PdfMutationPlanner {
         Require(pdf, operation, options, fieldNames, PdfMutationExecutionPreference.RequireFullRewrite,
             cancellationToken: cancellationToken);
 
+    /// <summary>Requires a proven full rewrite, from a preflight already made of the same bytes with the same options.</summary>
+    internal static PdfMutationPlan RequireFullRewrite(PdfDocumentPreflight preflight, byte[] pdf, PdfMutationOperation operation, PdfLoadOptions? options, CancellationToken cancellationToken) =>
+        RequireExecutable(Plan(preflight, pdf, operation, executionPreference: PdfMutationExecutionPreference.RequireFullRewrite, options: options, cancellationToken: cancellationToken));
+
     /// <summary>Allows the canonical catalog-rooted page-content rewriter to preserve an existing AcroForm graph.</summary>
-    internal static void RequireCatalogPreservingPageContentRewrite(byte[] pdf, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <returns>The preflight, so the edit does not inspect the file again.</returns>
+    internal static PdfDocumentPreflight RequireCatalogPreservingPageContentRewrite(byte[] pdf, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         Guard.NotNull(pdf, nameof(pdf));
         PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf, options, cancellationToken);
@@ -68,6 +73,7 @@ internal static class PdfMutationPlanner {
                 executionPreference: PdfMutationExecutionPreference.RequireFullRewrite,
                 options: options, cancellationToken: cancellationToken));
         }
+        return preflight;
     }
 
     /// <summary>

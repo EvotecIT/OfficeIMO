@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.Pdf {
                     TryAddNativeBodyShapeGroup(pageSize, paragraph, drawing, layout, native ? scene : null, options, style, ref imageCount)) continue;
                 // A header or footer story stacks its in-front groups over its own text, as Word does.
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
-                        out bool paragraphRelative, out double? horizontalMarginOrigin, out PdfCore.PdfVerticalMarginAnchor? verticalMargins, drawing.Child(Wp, "anchor"), allowInFrontOfText: runningStory, anchorSection) ||
+                        out bool paragraphRelative, out double? horizontalMarginOrigin, out PdfCore.PdfVerticalMarginAnchor? verticalMargins, drawing, allowInFrontOfText: runningStory, anchorSection) ||
                     !TryReadNativeRunningGroupExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion)) {
                     if (native && !scene.HasText) {
                         renderFlowObject?.Invoke(scene.Drawing);
@@ -128,9 +128,11 @@ namespace OfficeIMO.Word.Pdf {
 
                 var canvas = new PdfCore.PdfPageCanvas();
                 PdfCore.PdfAnchoredImagePosition? wrapped = null;
+                PdfCore.PdfTextColumnAnchor? column = CreateNativeTextColumnAnchor(drawing, layout, paragraph.Parent as WordSection, pageSize,
+                    paragraph.Parent is WordSection columnSection ? GetNativeMargins(columnSection, options) : default);
                 if (exclusion != null) {
                     // A wrapping group is painted from its own corner; layout places it once and keeps text out of it.
-                    wrapped = new PdfCore.PdfAnchoredImagePosition(x, y, horizontalMarginOrigin.HasValue, horizontalMarginOrigin ?? 0D, paragraphRelative, FollowsLine: FollowsNativeLine(paragraph._document, drawing, layout), VerticalMargins: verticalMargins);
+                    wrapped = new PdfCore.PdfAnchoredImagePosition(x, y, horizontalMarginOrigin.HasValue, horizontalMarginOrigin ?? 0D, paragraphRelative, FollowsLine: FollowsNativeLine(paragraph._document, drawing, layout), VerticalMargins: verticalMargins, Column: column);
                     x = y = 0D;
                 }
                 // The group may start above or left of the page; the translated child canvas accepts that signed origin.
@@ -174,7 +176,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 AddNativeGroupCanvas(style, canvas, paragraphRelative, layout.RelativeHeight, horizontalMarginOrigin,
-                    inFrontOfText: !layout.BehindDocument, lineCharacter: GetNativeAnchorLineCharacter(paragraph._document, drawing), followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins);
+                    inFrontOfText: !layout.BehindDocument, lineCharacter: GetNativeAnchorLineCharacter(paragraph._document, drawing), followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins, column: column);
             }
             return renderedFlowObject;
         }
@@ -242,12 +244,12 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AddNativeGroupCanvas(PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas canvas,
             bool paragraphRelative, long zOrder, double? horizontalMarginOrigin = null, bool inFrontOfText = false, bool fromFirstLine = false, int lineCharacter = 0, bool followsLine = false,
-            PdfCore.PdfVerticalMarginAnchor? verticalMargins = null) {
+            PdfCore.PdfVerticalMarginAnchor? verticalMargins = null, PdfCore.PdfTextColumnAnchor? column = null) {
             var combined = new PdfCore.PdfPageCanvas();
             if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
             IReadOnlyList<PdfCore.PdfCanvasItem> items = FollowNativeVerticalMargins(canvas.Items, verticalMargins);
             if (horizontalMarginOrigin.HasValue)
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) { FollowsLine = followsLine } };
+                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) { FollowsLine = followsLine, Column = column } };
             if (paragraphRelative)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine, lineCharacter) };
             items = new PdfCore.PdfCanvasItem[] { inFrontOfText
@@ -347,7 +349,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryGetNativeGroupPosition(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             WordDrawingLayoutInfo layout, WordPdfExportOptions? options, out double x, out double y,
-            out bool paragraphRelative, out double? horizontalMarginOrigin, out PdfCore.PdfVerticalMarginAnchor? verticalMargins, OfficeXmlNode anchor, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
+            out bool paragraphRelative, out double? horizontalMarginOrigin, out PdfCore.PdfVerticalMarginAnchor? verticalMargins, OfficeXmlNode drawing, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
             x = y = 0D;
             horizontalMarginOrigin = null;
             verticalMargins = null;
@@ -357,12 +359,11 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficeInsets margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D));
             WordSection? bodySection = paragraph.Parent as WordSection;
             WordSection? section = bodySection ?? anchorSection;
-            // In a single-column section the column is the space between the margins, and in a table cell it is the cell. A flowing
-            // multi-column position needs the column pagination chooses, so it keeps the established route.
+            // The layout moves the drawing from between the margins to the cell or text column it comes to stand in.
+            OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
             string? horizontal = layout.HorizontalRelativeFrom;
             if (horizontal == "column") {
-                if (section == null || !GetNativeBlockContainer(paragraph.Node()).IsW("tc") && section.Node().WChild("cols") is { IsNone: false } columns &&
-                    (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
+                if (section == null) return false;
                 horizontal = "margin";
             }
             if (horizontal is "margin" or "leftMargin" or "rightMargin" ||
@@ -426,7 +427,7 @@ namespace OfficeIMO.Word.Pdf {
             WordDrawingLayoutInfo layout, WordPdfExportOptions? options) {
             global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
             if (layout.BehindDocument && layout.WrapKind == WordDrawingWrapKind.None)
-                return TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out _, out _, out _, out _, out _, drawing.Child(Wp, "anchor"));
+                return TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out _, out _, out _, out _, out _, drawing);
             return TryResolveNativeAnchoredImageGeometry(paragraph._document, drawing, layout, section, pageSize,
                     GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _) &&
                 TryReadNativeAnchoredImageExclusion(drawing.Child(Wp, "anchor"), out _, out _);
@@ -458,7 +459,7 @@ namespace OfficeIMO.Word.Pdf {
                 var placed = new PdfCore.PdfPageCanvas();
                 placed.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D, target => target.AddItems(content.Items));
                 AddNativeGroupCanvas(style, placed, placement.ParagraphY, layout.RelativeHeight, placement.MarginX ? margins.Left.ToPoints() : null,
-                    inFrontOfText: true, placement.FirstLineY, placement.LineCharacter, placement.FollowsLine, placement.VerticalMargins);
+                    inFrontOfText: true, placement.FirstLineY, placement.LineCharacter, placement.FollowsLine, placement.VerticalMargins, placement.Column);
                 return true;
             }
             if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
@@ -468,7 +469,7 @@ namespace OfficeIMO.Word.Pdf {
             var combined = new PdfCore.PdfPageCanvas();
             if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
             combined.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(drawing, new PdfCore.PdfCanvasBlock(paint), width, height,
-                new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY, placement.FollowsLine, placement.VerticalMargins), exclusion) });
+                placement.ToPosition(margins.Left.ToPoints()), exclusion) });
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
             return true;
         }

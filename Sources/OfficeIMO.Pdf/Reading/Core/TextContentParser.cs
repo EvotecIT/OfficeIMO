@@ -11,7 +11,9 @@ internal static partial class TextContentParser {
     // and never write to them, so equal codes can share one array across runs and documents.
     private static readonly byte[]?[]?[] TwoByteGlyphCodes = new byte[]?[]?[256];
 
-    private static byte[] GetTwoByteGlyphCode(byte first, byte second) {
+    internal static byte[] GetSharedGlyphCode(byte code) => SingleByteGlyphCodes[code];
+
+    internal static byte[] GetSharedGlyphCode(byte first, byte second) {
         byte[]?[] row = System.Threading.Volatile.Read(ref TwoByteGlyphCodes[first])
             ?? System.Threading.Interlocked.CompareExchange(ref TwoByteGlyphCodes[first], new byte[]?[256], null)
             ?? TwoByteGlyphCodes[first]!;
@@ -497,7 +499,8 @@ internal static partial class TextContentParser {
         Func<string, bool>? isForm = null,
         Action<string>? operatorVisitor = null,
         List<PdfTextSpan>? output = null,
-        Func<string, bool>? isSimpleFontForResource = null) {
+        Func<string, bool>? isSimpleFontForResource = null,
+        Action<double, string>? onArtifactText = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDecodedTextCharacters);
 
@@ -1550,7 +1553,7 @@ internal static partial class TextContentParser {
                     g = new byte[step];
                     Buffer.BlockCopy(bytes, idx, g, 0, step);
                 } else if (retainGlyphAndPaintEvidence) {
-                    g = step == 1 ? SingleByteGlyphCodes[bytes[idx]] : GetTwoByteGlyphCode(bytes[idx], bytes[idx + 1]);
+                    g = step == 1 ? SingleByteGlyphCodes[bytes[idx]] : GetSharedGlyphCode(bytes[idx], bytes[idx + 1]);
                 } else if (step == 1) {
                     g = reusableSingleByteCode ??= new byte[1];
                     g[0] = bytes[idx];
@@ -1727,6 +1730,7 @@ internal static partial class TextContentParser {
                 // Hidden optional-content still advances text state but should not emit visible/logical spans.
             } else if (isArtifact) {
                 // Artifact content is visual decoration, not logical page text.
+                if (onArtifactText is not null && isVisibleText && Math.Abs(rotationDegrees) <= 0.5D) onArtifactText(dy, textOut);
             } else if (actualTextState is not null && !actualTextState.ActualTextEmitted) {
                 textOut = actualTextState.ReadAndChargeActualText(textOutputBudget);
                 actualTextState.ActualTextEmitted = true;

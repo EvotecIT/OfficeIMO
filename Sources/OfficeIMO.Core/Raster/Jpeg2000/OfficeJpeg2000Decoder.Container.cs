@@ -62,6 +62,18 @@ internal static partial class OfficeJpeg2000Decoder {
         return container;
     }
 
+    /// <summary>Reads the profile of a JP2 file. Null with <paramref name="hasProfile"/> set means that it is too large.</summary>
+    internal static byte[]? ReadIccProfile(byte[] bytes, int maximumBytes, CancellationToken token, out bool hasProfile) {
+        hasProfile = false;
+        try {
+            byte[]? profile = ReadContainer(bytes, token).Header?.IccProfile;
+            hasProfile = profile != null;
+            return profile?.Length <= maximumBytes ? profile : null;
+        } catch (Jpeg2000Exception) {
+            return null;
+        }
+    }
+
     private static bool TryReadBox(byte[] bytes, ref int offset, int limit, out uint type, out int start, out int end) {
         type = 0;
         start = end = 0;

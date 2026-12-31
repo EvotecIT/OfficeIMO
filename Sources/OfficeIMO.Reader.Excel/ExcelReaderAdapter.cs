@@ -328,6 +328,7 @@ internal static partial class ExcelReaderAdapter {
                 ReaderTable[] tables = source.Tables.Select(table => new ReaderTable {
                     Title = table.Title,
                     Columns = table.Columns,
+                    GeneratedColumns = ReaderTable.FindGeneratedColumns(table.Columns, column => table.HasHeaderValue[column]),
                     Rows = table.Rows,
                     MergedCells = MapMergedCells(merges, table),
                     TotalRowCount = table.TotalRowCount,

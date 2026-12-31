@@ -100,10 +100,4 @@ internal static partial class OfficeJpegReader {
         return (ushort)((data[offset] << 8) | data[offset + 1]);
     }
 
-    private static byte ApplyCmyk(int c, int k) {
-        var v = c + k;
-        if (v > 255) v = 255;
-        return (byte)(255 - v);
-    }
-
 }

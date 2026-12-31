@@ -237,6 +237,41 @@ public sealed class PdfCompositeCidTextTests {
         else Assert.Throws<PdfUnsupportedTextMappingException>(() => document.Read());
     }
 
+    // Comments and strings in a character map hold no mappings, whatever they look like. A string can hold parentheses and a percent sign.
+    [Theory]
+    [InlineData("3 beginbfchar % endbfchar\n<0041> % <0058>\n<0061>\n% <0042> <0058>\n<0042> <0062> <0043> <0063> endbfchar")]
+    [InlineData("3 beginbfchar <0041> <0061> <0042> <0062> <0043> <0063> endbfchar /Note (100% \\) (1 beginbfrange <0041> <0043> <0058> endbfrange)) def")]
+    [InlineData("1 beginbfrange <0041> <0043> [<0061> % <0058> ]\r<0062> <0063>] endbfrange % 1 beginbfchar <0041> <0058> endbfchar")]
+    public void CommentsAndStringsOfAToUnicodeMapAreNoMappings(string toUnicode) {
+        byte[] pdf = BuildCompositePdf("Identity-H", "Identity", "004100420043", toUnicode: toUnicode);
+
+        Assert.Equal("abc", PdfDocument.Load(pdf).Read().Text.Trim());
+    }
+
+    // Scanning software maps every code of an invisible text layer with one range. Codes with a mapping of their own keep it.
+    [Theory]
+    [InlineData("1 beginbfrange <0000> <FFFF> <0000> endbfrange", "abc")]
+    [InlineData("1 beginbfchar <0061> <0058> endbfchar 1 beginbfrange <0000> <FFFF> <0000> endbfrange 1 beginbfrange <0062> <0062> <0059> endbfrange", "XYc")]
+    public void OneRangeCanMapEveryTwoByteCode(string toUnicode, string expected) {
+        byte[] pdf = BuildCompositePdf("Identity-H", "Identity", "006100620063", toUnicode: toUnicode);
+
+        PdfDocumentReadResult read = PdfDocument.Load(pdf).Read();
+
+        Assert.Equal(expected, read.Text.Trim());
+        Assert.Empty(read.TextDecodingDiagnostics);
+    }
+
+    [Theory]
+    [InlineData("1 beginbfrange <0000> <FFFF> <0000> endbfrange", false)]
+    [InlineData("1 beginbfrange <00000000> <FFFFFFFF> <0000> endbfrange", true)]
+    public void MappingsLeftOutOfAToUnicodeMapAreReported(string range, bool reported) {
+        byte[] pdf = BuildCompositePdf("Identity-H", "Identity", "0061", toUnicode: "1 beginbfchar <0061> <0061> endbfchar " + range);
+
+        PdfFontInfo font = Assert.Single(PdfDocument.Load(pdf).Resources.Fonts().Fonts, static font => font.HasToUnicode);
+
+        Assert.Equal(reported, font.Diagnostics.Any(static item => item.Code == PdfFontInspectionDiagnosticCode.IncompleteToUnicode));
+    }
+
     [Fact]
     public void TabLeftOutOfAToUnicodeMapReadsAsASpace() {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));

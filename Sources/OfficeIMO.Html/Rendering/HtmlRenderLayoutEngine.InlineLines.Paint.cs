@@ -126,26 +126,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool lineBidiResolved = resolvedBidiLines != null;
             bool rightToLeftLine = !lineBidiResolved
                 && string.Equals(paragraphStyle.Direction, "rtl", StringComparison.Ordinal)
-                && current.Segments.Any(segment => OfficeTextElements.ContainsRightToLeft(segment.Text));
+                && (current.Segments.Any(segment => OfficeTextElements.ContainsRightToLeft(segment.Text))
+                    // Boxes without text follow the paragraph's direction too.
+                    || current.Segments.All(static segment => string.IsNullOrWhiteSpace(segment.Text)));
             double cursor = rightToLeftLine ? lineStart + lineExtent : lineStart;
-            if (lineBidiResolved) {
-                RecordReorderedGeneratedBoxes(paintLineSegments, lineStart);
-                foreach (HtmlInlineEdgeScope scope in current.Segments.SelectMany(segment => segment.Run.InlineEdgeScopes).Distinct()) {
-                    if (_reportedInlineEdgeFallbacks.Add(scope.Element)) _diagnostics.Add(ComponentName,
-                        HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
-                        "Bidi-reordered inline edge fragments retain content-based decoration geometry; exact fragment edges are not qualified.",
-                        OfficeDiagnosticSeverity.Warning, scope.GeneratedSource ?? HtmlRenderStyleResolver.DescribeSource(scope.Element),
-                        "inline-edges;bidi-fragment-geometry", OfficeConversionLossKind.Approximation);
-                }
-            } else {
-                current.RecordInlineScopePositions(lineStart, _currentInlineEdgeGeometry);
-            }
+            IReadOnlyList<InlineSegment> visualSegments = rightToLeftLine ? paintLineSegments.Reverse().ToArray() : paintLineSegments;
+            current.PlaceInlineScopes(visualSegments, lineStart, _currentInlineEdgeGeometry);
+            ReportSplitClonedInlineBoxes();
+            bool separatesNextLine = lineIndex < lines.Count - 1 && (current.EndsAtSpace || current.HasForcedBreak);
+            // The piece that is last in the source holds the separator, wherever reordering paints it.
+            HtmlInlineRun? lastTextRun = separatesNextLine
+                ? mergedLines[lineIndex].LastOrDefault(static segment => segment.Run.AtomicBlock != null
+                    ? HtmlRenderLogicalText.FindLastText(segment.Run.AtomicBlock.Visuals) != null
+                    : segment.Run.LogicalTextOrder.HasValue && segment.Text.Length > 0 && !IsWhitespaceToken(segment.Text))?.Run : null;
+            int? lastTextOrder = lastTextRun?.AtomicBlock == null ? lastTextRun?.LogicalTextOrder : null;
+            InlineSegment? lastTextSegment = lastTextOrder.HasValue
+                ? paintLineSegments.LastOrDefault(segment => segment.Run.LogicalTextOrder == lastTextOrder) : null;
             int lineVisualStart = visuals.Count;
             var lineDecorations = new List<InlineTextDecoration>();
             for (int paintIndex = 0; paintIndex < paintLineSegments.Count; paintIndex++) {
                 InlineSegment segment = paintLineSegments[paintIndex];
                 double x = rightToLeftLine
-                    ? cursor - segment.LeadingAdvance - segment.Width - segment.JustificationAdvance
+                    ? cursor - segment.TrailingAdvance - segment.Width - segment.JustificationAdvance
                     : cursor + segment.LeadingAdvance;
                 void PaintEmptyGeneratedBox() {
                     if (segment.Run.InlineEdgeScopes.Count == 0 || !segment.Run.Style.PaintVisible) return;
@@ -204,6 +206,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         AddGeneratedInlineBoxPaint(current, segment.Run, atomicY + atomicBaseline, visuals, ownedVisuals, formattingContainer);
                         // An enclosing inline-block takes the baseline of this line, not of the text inside a box on it.
                         double enclosingBaseline = segment.Run.Style.TableVerticalAlignment == "baseline" ? atomicBaseline : lineY + baseline - atomicY;
+                        HtmlRenderText? lastAtomicText = null;
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
                             if (!visual.IsOutOfFlowPaint) {
@@ -212,8 +215,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
                             }
+                            // Packed table rows would build their text again without the mark.
+                            if (ReferenceEquals(segment.Run, lastTextRun)) HtmlRenderVisual.UnpackRows(new[] { translated });
+                            if (ReferenceEquals(segment.Run, lastTextRun)
+                                && HtmlRenderLogicalText.FindLastText(new[] { translated }) is { } text
+                                && !(text.LogicalTextOrder < lastAtomicText?.LogicalTextOrder)) lastAtomicText = text;
                             AddInlineOwnedVisual(visuals, ownedVisuals, ApplyInlineElementSemantics(translated, segment.Run), segment.Run.OwnerElement, formattingContainer);
                         }
+                        lastAtomicText?.SetEndsAtLineSpace(true);
                         if (segment.Run.SemanticNodeId.HasValue
                             && !string.IsNullOrWhiteSpace(segment.Run.BookmarkAnchorText)
                             && !ContainsBookmarkAnchor(atomic.Visuals, segment.Run.SemanticNodeId.Value)) {
@@ -293,7 +302,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     IReadOnlyList<InlinePaintSegment> paintSegments = ApplyJustificationToPaint(segment,
                         ResolveInlinePaintSegments(segment, x));
                     var textVisuals = new List<HtmlRenderVisual>(paintSegments.Count);
-                    foreach (InlinePaintSegment paintSegment in paintSegments) {
+                    for (int fragmentIndex = 0; fragmentIndex < paintSegments.Count; fragmentIndex++) {
+                        InlinePaintSegment paintSegment = paintSegments[fragmentIndex];
                         // Retained glyph paths cannot delegate decoration to SVG <text>.
                         // Keep CSS decoration paint in the existing shared HTML owner.
                         bool vectorDecoration = segment.Run.Style.DecorationGeometry != null || paintSegment.PreparedShaping != null;
@@ -342,6 +352,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             { SemanticSourceOrder = segment.Run.SemanticSourceOrder }
                             .SetOutline(segment.Run.Style.TextOutline)
                             .SetUnsynthesizedStyles(segment.Run.Style.UnsynthesizedStyles)
+                            .SetEndsAtLineSpace(ReferenceEquals(segment, lastTextSegment) && fragmentIndex == paintSegments.Count - 1)
                             .WithPreparedShaping(paintSegment.PreparedShaping));
                     }
                     HtmlRenderVisual textVisual = paintSegments.Count > 1 || segment.BidiResolved ||
@@ -389,7 +400,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
             PlaceInlineTextDecorations(lineDecorations);
             RecordInlineFontDecorationGeometry(current, paragraphStyle, formattingContainer,
-                lineStart, lineY, lineHeight, baseline, emptyAtomicBaseline, lineBidiResolved, inlineBounds);
+                lineStart, lineY, lineHeight, baseline, emptyAtomicBaseline, visualSegments, inlineBounds);
 
             bool retainedMeasurementScopes = mergedLines[lineIndex].Count > 1
                 && mergedLines[lineIndex].Any(HasProviderMeasurementContext);

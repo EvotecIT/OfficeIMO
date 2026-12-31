@@ -145,7 +145,7 @@ public static class PowerPointExtractionExtensions {
                 yield return new PowerPointExtractChunk {
                     Id = BuildStableId("ppt-text", sourcePath, slideNumber) + ":" + fragment.ToString(CultureInfo.InvariantCulture),
                     Location = new PowerPointExtractLocation { Path = sourcePath, Slide = slideNumber, BlockIndex = i },
-                    Text = plain.Substring(offset, length), Markdown = null,
+                    Text = plain.Substring(offset, length), Markdown = null, ContinuesPreviousChunk = offset > 0,
                     Warnings = fragment == 0 && warnings.Count > 0 ? warnings : null
                 };
                 offset += length;
@@ -161,7 +161,7 @@ public static class PowerPointExtractionExtensions {
         }
         var id = BuildStableId("ppt-md", sourcePath, slideNumber);
         int part = 0;
-        foreach (string text in SplitMarkdown(markdown, maxChars)) {
+        foreach ((string text, bool continues) in SplitMarkdown(markdown, maxChars)) {
             cancellationToken.ThrowIfCancellationRequested();
             yield return new PowerPointExtractChunk {
                 Id = part == 0 ? id : id + ":" + part.ToString(CultureInfo.InvariantCulture),
@@ -172,6 +172,7 @@ public static class PowerPointExtractionExtensions {
                 },
                 Text = text,
                 Markdown = text,
+                ContinuesPreviousChunk = continues,
                 Warnings = part == 0 && warnings.Count > 0 ? warnings : null
             };
             part++;
@@ -182,15 +183,15 @@ public static class PowerPointExtractionExtensions {
     /// Splits a slide between lines, so no content is lost at the limit. A table that continues in the next part repeats
     /// its header there, and only a line longer than the limit is cut inside.
     /// </summary>
-    private static IEnumerable<string> SplitMarkdown(string markdown, int maxChars) {
+    private static IEnumerable<(string Text, bool Continues)> SplitMarkdown(string markdown, int maxChars) {
         if (markdown.Length <= maxChars) {
-            yield return markdown;
+            yield return (markdown, false);
             yield break;
         }
         var part = new StringBuilder();
         string? tableHeader = null;
         int separator = -1;
-        bool hasContent = false;
+        bool hasContent = false, continues = false;
         string[] lines = markdown.Split('\n');
         for (int index = 0; index < lines.Length; index++) {
             string line = lines[index];
@@ -205,9 +206,9 @@ public static class PowerPointExtractionExtensions {
             }
 
             if (hasContent && part.Length + unit > maxChars) {
-                yield return part.ToString().TrimEnd();
+                yield return (part.ToString().TrimEnd(), continues);
                 part.Clear();
-                hasContent = false;
+                hasContent = continues = false;
                 // The header is repeated only when a row still fits beside it.
                 if (tableHeader != null && index > separator && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
             }
@@ -217,15 +218,16 @@ public static class PowerPointExtractionExtensions {
             while (part.Length + line.Length - offset > maxChars) {
                 int length = maxChars - part.Length;
                 if (length < line.Length - offset && char.IsHighSurrogate(line[offset + length - 1]) && char.IsLowSurrogate(line[offset + length])) length = length == 1 ? 2 : length - 1;
-                yield return part.Append(line, offset, length).ToString();
+                yield return (part.Append(line, offset, length).ToString(), continues);
                 part.Clear();
                 offset += length;
+                continues = offset < line.Length;
             }
             if (offset == line.Length && offset > 0) continue;
             part.Append(line, offset, line.Length - offset).Append('\n');
             hasContent = true;
         }
-        if (hasContent) yield return part.ToString().TrimEnd();
+        if (hasContent) yield return (part.ToString().TrimEnd(), continues);
     }
 
     private static string NormalizeLineEndings(string value) =>

@@ -23,6 +23,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **XLS editing**: Extend [XLS support](../officeimo.excel.legacy-xls-compatibility.md#preserve-imported-biff8-workbooks) to more sheet kinds, more formula grammar and editing of imported charts. Check each addition with files from other producers and in Excel. Macros are never executed.
 - **Band colors of turned surfaces**: Count as many value axis steps as Excel for 3-D surfaces that are turned far with a strong perspective. Images show too many bands there today, and XLS files get slightly darker automatic band colors.
 - **Shapes in XLS**: Keep the connection between a connector and its shapes, glows and paragraph spacing when saving as XLS, the macros assigned to form controls, and controls inside groups. They are [reported and left out](../officeimo.excel.legacy-xls-compatibility.md#native-xls-write-capability) today. Confirm the saved shapes in Excel.
+- **Connectors in XLS**: Have Excel report a straight connector as a connector as soon as it opens the XLS file. It does so for its own files, but shows ours as a line with the same look.
 - **Encrypted XLS properties**: Confirm import of CryptoAPI-encrypted XLS files with encrypted summary properties and embedded storage saved by Excel on Windows. The [corpus procedure](../../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md#remaining-windows-encrypted-summary-check) lists the load, edit, password-change and resave checks.
 - **XML Spreadsheet 2003 column widths**: Match Excel's column widths across default fonts and screen DPI, including hidden columns and repeated conversion. The [96 DPI approximation](../../Sources/OfficeIMO.Excel/COMPATIBILITY.md) changes only with evidence measured in Excel.
 - **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the pictures that only the first page or even pages show in their header or footer.
@@ -31,13 +32,12 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **Pivot tables and OLAP slicers**: Write slicers of OLAP cubes, and pivot tables with OLAP or external sources, consolidated ranges, or calculated items that name another item by its place, such as `Month[-1]`.
 - **Formulas `.xlsb` can't store yet**: Save calls of functions from the workbook's own VBA project, which a save leaves out today. Compare them with files saved by Excel first.
-- **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
+- **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside custom views, form controls, embedded objects, smart tags, ranges published as web pages, XML-mapped cells, consolidations with sources in other workbooks, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
 
 - **Default sizes for every font**: Match Excel's default row height and column width for more fonts than the measured ones (Calibri 11 and 14, Aptos 11, Aptos Narrow 11, Arial 10, Times New Roman 12 and Segoe UI 9), and the height of lines in large fonts, which images and PDF files scale from the workbook font.
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 

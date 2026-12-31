@@ -173,6 +173,8 @@ internal sealed class HtmlInlineRun {
     // A pseudo-element split retains the whole word's break decisions and logical text.
     internal HtmlRenderLayoutEngine.HyphenationToken? PreparedHyphenation { get; set; }
     internal bool EndsFirstLine { get; set; }
+    /// <summary>Whether this text did not fit the first line in its ::first-line style.</summary>
+    internal bool StartsSecondLine { get; set; }
     internal string FirstLineHyphen { get; set; } = string.Empty;
 
     internal void CompleteTextTransform(string text) => CompleteTextTransform(text, text);
@@ -229,6 +231,7 @@ internal sealed class HtmlInlineRun {
             PreserveContextualFallback = PreserveContextualFallback,
             PreparedHyphenation = PreparedHyphenation,
             EndsFirstLine = EndsFirstLine,
+            StartsSecondLine = StartsSecondLine,
             FirstLineHyphen = FirstLineHyphen,
             InlineEdgeScopes = detachInlineAncestors ? Array.Empty<HtmlInlineEdgeScope>() : InlineEdgeScopes,
             InlineStrutStyles = detachInlineAncestors ? Array.Empty<HtmlRenderBoxStyle>() : InlineStrutStyles,

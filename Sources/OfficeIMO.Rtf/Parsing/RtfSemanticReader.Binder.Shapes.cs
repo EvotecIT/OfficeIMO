@@ -23,16 +23,29 @@ internal static partial class RtfSemanticReader {
                 }
             }
 
-            // WordArt keeps its words in a property instead of a text box.
-            if (shape.TextBoxParagraphs.Count == 0 && shape.ArtText is { } artText) {
-                foreach (string line in RtfShape.SplitArtText(artText)) {
-                    CountSemanticBlock();
-                    shape.AddTextBoxParagraph(line);
-                }
-            }
-
-            return shape.Instructions.Count > 0 || shape.Properties.Count > 0 || shape.TextBoxParagraphs.Count > 0 ? shape : null;
+            AddArtText(shape);
+            return HasShapeContent(shape) ? shape : null;
         }
+
+        /// <summary>WordArt keeps its words in a property instead of a text box.</summary>
+        private void AddArtText(RtfShape shape) {
+            if (shape.TextBoxParagraphs.Count != 0 || shape.ArtText is not { } artText) return;
+            foreach (string line in RtfShape.SplitArtText(artText)) {
+                CountSemanticBlock();
+                shape.AddTextBoxParagraph(line);
+            }
+        }
+
+        /// <summary>Reads the instructions of a shape whose group starts with something else than the shape control word.</summary>
+        private void ReadDetachedShape(RtfGroup instructions, CharacterState state, int depth) {
+            var shape = new RtfShape();
+            ReadShapeInstructionGroup(instructions, shape, state, depth);
+            AddArtText(shape);
+            if (HasShapeContent(shape)) AddShape(shape);
+        }
+
+        private static bool HasShapeContent(RtfShape shape) =>
+            shape.Instructions.Count > 0 || shape.Properties.Count > 0 || shape.TextBoxParagraphs.Count > 0;
 
         /// <summary>Reads the shapes of a group one by one. How the group arranges them stays in the syntax only.</summary>
         private void ReadShapeGroup(RtfGroup group, CharacterState state, int depth) {
@@ -145,6 +158,7 @@ internal static partial class RtfSemanticReader {
             RtfShape? savedShape = _currentShape;
             int savedCellIndex = _currentCellIndex;
             bool savedParagraphIsInTable = _currentParagraphIsInTable;
+            int savedInlineCaptureDepth = _inlineCaptureDepth;
 
             _currentShape = shape;
             _currentParagraph = new RtfParagraph();
@@ -154,6 +168,8 @@ internal static partial class RtfSemanticReader {
             _currentNote = null;
             _currentCellIndex = 0;
             _currentParagraphIsInTable = false;
+            // The text box has its own paragraphs, also when it stands in the result of a field.
+            _inlineCaptureDepth = 0;
 
             var childState = state.Clone();
             try {
@@ -192,6 +208,7 @@ internal static partial class RtfSemanticReader {
                 _currentShape = savedShape;
                 _currentCellIndex = savedCellIndex;
                 _currentParagraphIsInTable = savedParagraphIsInTable;
+                _inlineCaptureDepth = savedInlineCaptureDepth;
             }
         }
 

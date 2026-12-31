@@ -146,7 +146,7 @@ internal static class DjVuReaderAdapter {
             metadata.Add(new OfficeDocumentMetadataEntry { Id = "djvu-page-" + page.Number + "-rotation", Category = "djvu", Name = "source-rotation-degrees", Value = page.Rotation.ToString(CultureInfo.InvariantCulture), ValueType = "number", SourceObjectId = page.Id, Location = location });
             if (text.Status == DjVuTextStatus.Corrupt) diagnostics.Add(new OfficeDocumentDiagnostic {
                 Code = "djvu.text.corrupt", Message = text.Diagnostic ?? "Stored DjVu text is corrupt.", Severity = OfficeDiagnosticSeverity.Warning,
-                Category = OfficeDocumentDiagnosticCategory.Parsing, Source = "OfficeIMO.DjVu", IsRecoverable = true, Location = location });
+                Category = OfficeDocumentDiagnosticCategory.Content, Source = "OfficeIMO.DjVu", IsRecoverable = true, Location = location });
             OfficeDocumentAsset? asset = null;
             if (options.ImageMode == ReaderDjVuImageMode.AllPages || options.ImageMode == ReaderDjVuImageMode.MissingTextPages && missing) {
                 Check(assets.Count + 1L, options.MaxPageImages, nameof(ReaderDjVuOptions.MaxPageImages));
@@ -198,7 +198,7 @@ internal static class DjVuReaderAdapter {
         }
         if (document.BookmarkDiagnostic != null) diagnostics.Add(new OfficeDocumentDiagnostic { Code = "djvu.outline.corrupt",
             Message = document.BookmarkDiagnostic, Severity = OfficeDiagnosticSeverity.Warning,
-            Category = OfficeDocumentDiagnosticCategory.Parsing, Source = "OfficeIMO.DjVu", IsRecoverable = true });
+            Category = OfficeDocumentDiagnosticCategory.Content, Source = "OfficeIMO.DjVu", IsRecoverable = true });
         var result = DocumentReaderEngine.CreateRichDocumentResult(chunks, ReaderInputKind.DjVu, source,
             new[] { "officeimo.djvu.stored-text", "officeimo.djvu.pages", "officeimo.djvu.display-geometry" }, blocks, Array.Empty<ReaderTable>(), pages, assets, links);
         result.OcrCandidates = candidates.AsReadOnly(); result.Diagnostics = diagnostics.AsReadOnly(); result.Metadata = result.Metadata.Concat(metadata).ToArray();

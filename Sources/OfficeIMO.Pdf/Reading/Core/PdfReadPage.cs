@@ -351,8 +351,8 @@ public sealed partial class PdfReadPage {
     }
 
     internal IReadOnlyList<PdfTextSpan> GetTextSpans(System.Threading.CancellationToken cancellationToken,
-        Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null) {
-        return GetTextSpans(_includeArtifactText, cancellationToken, onUnmappableText: onUnmappableText);
+        Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null, Action<double, string>? onArtifactText = null) {
+        return GetTextSpans(_includeArtifactText, cancellationToken, onUnmappableText: onUnmappableText, onArtifactText: onArtifactText);
     }
 
     // Encoded redaction ranges must retain repeated and edge whitespace in glyph arrays.
@@ -413,7 +413,8 @@ public sealed partial class PdfReadPage {
         bool ignoreActualText = false,
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null,
         bool retainEditingEvidence = true,
-        bool skipUndecodableContentStreams = false) {
+        bool skipUndecodableContentStreams = false,
+        Action<double, string>? onArtifactText = null) {
         cancellationToken.ThrowIfCancellationRequested();
         _demandTextExtraction?.Invoke();
         // Spans are collected into a reused buffer and returned as an exact-size copy, so the page's list is not
@@ -422,7 +423,7 @@ public sealed partial class PdfReadPage {
         try {
             CollectPageTextSpans(spans, includeArtifactText, includeHiddenOptionalContent, preserveGlyphText,
                 requireMappedText, ignoreActualText, onUnmappableText, retainEditingEvidence, skipUndecodableContentStreams,
-                cancellationToken);
+                cancellationToken, onArtifactText);
             return new List<PdfTextSpan>(spans);
         } finally {
             ReturnSpanBuffer(spans);
@@ -455,7 +456,8 @@ public sealed partial class PdfReadPage {
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText,
         bool retainEditingEvidence,
         bool skipUndecodableContentStreams,
-        System.Threading.CancellationToken cancellationToken) {
+        System.Threading.CancellationToken cancellationToken,
+        Action<double, string>? onArtifactText = null) {
         var pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects,
             cancellationToken: System.Threading.CancellationToken.None, staysInDocument: spans is PdfTextSpan.PlainBuffer);
@@ -497,6 +499,7 @@ public sealed partial class PdfReadPage {
                 visibleColorSpaceNames: () => GetRootVisibleColorSpaceNames(content, pageResources,
                     cancellationToken.CanBeCanceled ? cancellationToken.ThrowIfCancellationRequested : null),
                 onUnmappableText: onUnmappableText,
+                onArtifactText: onArtifactText,
                 retainEditingEvidence: retainEditingEvidence,
                 operatorVisitor: rootInvokedNames is null ? null : rootInvokedNames.ObserveOperator);
             if (rootInvokedNames is not null) {
@@ -1185,7 +1188,8 @@ public sealed partial class PdfReadPage {
         int initialStrokeLineCap = 0,
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null,
         bool retainEditingEvidence = true,
-        Action<string>? operatorVisitor = null) {
+        Action<string>? operatorVisitor = null,
+        Action<double, string>? onArtifactText = null) {
         cancellationCheck?.Invoke();
         EnsureContentNestingBudget(contentNestingDepth);
         pageContentBudget ??= new PageContentBudget(this);
@@ -1399,6 +1403,7 @@ public sealed partial class PdfReadPage {
                 ignoreActualText: ignoreActualText,
                 requireMappedText: requireMappedText,
                 onUnmappableText: onUnmappableText,
+                onArtifactText: onArtifactText,
                 includeArtifactText: includeArtifactText,
                 maxOperations: _limits.MaxContentOperations,
                 maxNestingDepth: _limits.MaxContentNestingDepth,
@@ -1543,6 +1548,7 @@ public sealed partial class PdfReadPage {
                 ignoreActualText: ignoreActualText,
                     requireMappedText: requireMappedText,
                     onUnmappableText: onUnmappableText,
+                    onArtifactText: onArtifactText,
                     onCompletedDrawingScope: onCompletedDrawingScope,
                     retainEditingEvidence: retainEditingEvidence);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {

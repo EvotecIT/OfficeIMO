@@ -24,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             while (offset < entry.Block.Height - 0.0001D) {
                 CheckCancellation();
                 ChargeLayoutOperation("column note reservation");
-                EnsureMultiColumnLimit(column + 1);
+                EnsureMultiColumnLimit(column + 1, pageBands);
                 double columnHeight = pageBands?.Height(column) ?? height;
                 reserved.TryGetValue(column, out double occupied);
                 bool first = !reserved.ContainsKey(column);

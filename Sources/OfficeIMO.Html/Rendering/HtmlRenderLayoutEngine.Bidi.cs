@@ -262,7 +262,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var result = new List<IReadOnlyList<InlineSegment>>(lines.Count);
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-            result.Add(BuildResolvedInlineSegments(lines[lineIndex], orderedLines[lineIndex]));
+            result.Add(KeepControlOnlyBoxes(lines[lineIndex], BuildResolvedInlineSegments(lines[lineIndex], orderedLines[lineIndex]),
+                baseDirection == OfficeTextDirection.RightToLeft));
         }
         return result.AsReadOnly();
     }
@@ -346,11 +347,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return visibleElements;
     }
 
+    // A box that only holds direction controls shows no text, but its padding, borders and margins still take room
+    // beside the text before it in the source.
+    private static IReadOnlyList<InlineSegment> KeepControlOnlyBoxes(IReadOnlyList<InlineSegment> sources,
+        IReadOnlyList<InlineSegment> ordered, bool rightToLeft) {
+        List<InlineSegment>? result = null;
+        HtmlInlineRun? previous = null;
+        foreach (InlineSegment source in sources) {
+            if (source.Run.InlineEdgeScopes.Count > 0 && source.Text.Length > 0
+                && source.Run.InlineEdgeScopes.Any(scope => !(result ?? ordered).Any(segment => segment.Run.InlineEdgeScopes.Contains(scope)))
+                && source.Text.All(static character => OfficeTextElements.ContainsBidiControl(character.ToString()))) {
+                result ??= ordered.ToList();
+                int beside = previous == null ? -1 : rightToLeft
+                    ? result.FindIndex(segment => ReferenceEquals(segment.Run, previous))
+                    : result.FindLastIndex(segment => ReferenceEquals(segment.Run, previous));
+                result.Insert(beside >= 0 ? rightToLeft ? beside : beside + 1 : rightToLeft ? result.Count : 0,
+                    new InlineSegment(string.Empty, 0D, source.Run, string.Empty, bidiResolved: true, prepareFromRun: false));
+            }
+            previous = source.Run;
+        }
+        return result ?? ordered;
+    }
+
     private IReadOnlyList<InlineSegment> BuildResolvedInlineSegments(
         IReadOnlyList<InlineSegment> sources,
         IReadOnlyList<InlineBidiElement> ordered) {
         var result = new List<InlineSegment>();
-        var firstGroups = new InlineSegment?[sources.Count];
         var lastGroups = new InlineSegment?[sources.Count];
         var groupElements = new List<(InlineSegment Group, InlineBidiElement[] Elements)>();
         // A source boundary inside an isolated number must not change its
@@ -410,16 +432,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 prepareFromRun: false);
             result.Add(group);
             groupElements.Add((group, ordered.Skip(start).Take(end - start).ToArray()));
-            firstGroups[sourceIndex] ??= group;
             lastGroups[sourceIndex] = group;
             start = end;
         }
-        // Reordering may split a source segment into several visual groups.
-        // Its box edges belong to the two visual ends, never to every group.
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++) {
-            if (firstGroups[sourceIndex] is not InlineSegment first || lastGroups[sourceIndex] is not InlineSegment last) continue;
-            first.LeadingAdvance += sources[sourceIndex].LeadingAdvance;
-            last.TrailingAdvance += sources[sourceIndex].TrailingAdvance;
+            if (lastGroups[sourceIndex] is not InlineSegment last) continue;
             if (TransferClusterJustification(sources[sourceIndex], sourceIndex, groupElements)) continue;
             last.JustificationAdvance += sources[sourceIndex].JustificationAdvance;
             // Reordered text keeps the added space at the end of its last visual group.

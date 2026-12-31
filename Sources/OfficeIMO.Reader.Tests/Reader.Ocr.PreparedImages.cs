@@ -192,14 +192,16 @@ public sealed class ReaderOcrPreparedImageTests {
     [InlineData(6, 8, 0)]
     [InlineData(7, 8, 24)]
     [InlineData(8, 0, 24)]
-    public async Task APhotoIsRecognizedUprightAndPlacedInItsOwnPixels(int orientation, int left, int top) {
+    [InlineData(3, 24, 8, OfficeImageExportFormat.Png)]
+    [InlineData(6, 8, 0, OfficeImageExportFormat.Png)]
+    public async Task APhotoIsRecognizedUprightAndPlacedInItsOwnPixels(int orientation, int left, int top, OfficeImageExportFormat format = OfficeImageExportFormat.Jpeg) {
         var photo = new OfficeRasterImage(32, 16, OfficeColor.White);
         photo.FillRectangle(0, 0, 8, 8, OfficeColor.Black);
         var metadata = new OfficeImageMetadata();
         metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)orientation);
-        byte[] jpeg = photo.ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Metadata = metadata });
+        byte[] file = photo.ToBytes(format, new OfficeRasterEncodingOptions { Metadata = metadata });
         OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true })
-            .Build().ReadDocument(jpeg, "photo.jpg");
+            .Build().ReadDocument(file, "photo" + format.GetFileExtension());
         (int, int) sentAt = default;
         var engine = new DelegateOcrEngine("fixture", (request, _) => {
             OfficeRasterImage sent = OfficeRasterImageDecoder.Decode(request.Payload, new OfficeRasterDecodeOptions { ApplyExifOrientation = false });
@@ -216,6 +218,49 @@ public sealed class ReaderOcrPreparedImageTests {
         Assert.Equal((left, top), sentAt);
         OcrRegion region = Assert.Single(Assert.Single(result.Recognitions).Result.Spans).Region!;
         Assert.Equal((0D, 0D, 8D, 8D), (region.X, region.Y, region.Width, region.Height));
+    }
+
+    /// <summary>A scan in JPEG 2000 becomes a much larger PNG when it is read. The engine gets it as JPEG when that is too large.</summary>
+    [Fact]
+    public async Task APictureAboveTheInputLimitIsSentAsJpeg() {
+        var picture = new OfficeRasterImage(200, 200);
+        var random = new Random(1);
+        for (int y = 0; y < 200; y++) {
+            for (int x = 0; x < 200; x++) picture.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+        }
+        byte[] png = picture.ToBytes(OfficeImageExportFormat.Png);
+        OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true })
+            .Build().ReadDocument(png, "scan.png");
+        OcrRequest? sent = null;
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(new DelegateOcrEngine("fixture", (request, _) => {
+            sent = request;
+            return Task.FromResult(new OcrResult { Text = "Seen" });
+        }), new OfficeDocumentOcrExecutionOptions { MaxInputBytesPerCandidate = png.Length - 1 });
+
+        Assert.Equal(1, result.Report.RecognizedCandidateCount);
+        Assert.Equal("image/jpeg", sent!.MediaType);
+        Assert.InRange(sent.Payload.Length, 1, png.Length - 1);
+    }
+
+    /// <summary>The Reader accepts JPEG 2000 files, which few engines do.</summary>
+    [Fact]
+    public async Task AJpeg2000FileIsSentInAFormatThatTheEngineAccepts() {
+        byte[] file = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Jpeg2000", "kakadu-lossless-gray-u8-prog1-layers1-res6.jp2"));
+        int codestream = Enumerable.Range(0, file.Length - 3).First(index => file[index] == 0xFF && file[index + 1] == 0x4F && file[index + 2] == 0xFF && file[index + 3] == 0x51);
+        OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true })
+            .Build().ReadDocument(file.Skip(codestream).ToArray(), "scan.j2k");
+        OcrRequest? sent = null;
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(new DelegateOcrEngine("fixture", (request, _) => {
+            sent = request;
+            return Task.FromResult(new OcrResult { Text = "Seen" });
+        }, new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/png" } }));
+
+        Assert.Equal(1, result.Report.RecognizedCandidateCount);
+        Assert.Equal("image/png", sent!.MediaType);
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(sent.Payload);
+        Assert.Equal((source.Assets[0].Width, source.Assets[0].Height), (picture.Width, picture.Height));
     }
 
     /// <summary>Creates a file that shows a picture twice, once cropped.</summary>

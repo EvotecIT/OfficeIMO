@@ -678,7 +678,7 @@ Specialized formatting contexts, positioned or transformed sources, internal `le
 
 Ordinary horizontal LTR inline margins, padding and borders participate in intrinsic contributions and line placement. Signed margins affect the advance without producing negative paint widths. Token fitting includes opening and closing edges; wrapping, emergency breaks, tabs and ellipsis use the same advances. With `box-decoration-break:slice`, only the first and last fragments consume the outer edges. With `clone`, each fragment consumes its own padding and borders. Empty decorated spans retain their box advances.
 
-Ordinary words retain their text adjacency across inline style changes, including superscripts. A joined word moves together after preceding text, or overflows an empty line when normal wrapping supplies no break. Fitting includes empty inline box edges and available manual or automatic hyphenation prefixes, including the inserted hyphen glyph and applicable character and consecutive-line limits. Authored spaces, explicit breaks, preferred text breaks and emergency wrapping retain their respective policies. Float exclusion bands and `::first-line` styling use the same word boundaries; their combined style placement remains outside the qualified profile. Repeated `overflow-wrap` and `word-break` declarations retain source order, importance and valid-value filtering.
+Ordinary words retain their text adjacency across inline style changes, including superscripts. A joined word moves together after preceding text, or overflows an empty line when normal wrapping supplies no break. Fitting includes empty inline box edges and available manual or automatic hyphenation prefixes, including the inserted hyphen glyph and applicable character and consecutive-line limits. Authored spaces, explicit breaks, preferred text breaks and emergency wrapping retain their respective policies. Float exclusion bands and `::first-line` styling use the same word boundaries, also together. Repeated `overflow-wrap` and `word-break` declarations retain source order, importance and valid-value filtering.
 
 Legacy HTML `<nobr>` keeps its inline content together, including superscripts and text with different fonts, and contributes the whole range to minimum-content width. A nested `<wbr>` supplies a break opportunity. Author `white-space` declarations can override these defaults; explicit inheritance and resets retain their CSS meaning. For new content, use CSS `white-space: nowrap`.
 
@@ -759,8 +759,7 @@ including intermediate effect surfaces. `HtmlPdfExportOptions.MaxRasterPixels`
 also applies to managed raster fallback during PDF conversion. Encoded-byte
 limits remain separate.
 
-Raster decoding preserves encoded color channels and does not automatically apply embedded ICC or
-PNG gamma conversion. Normalize source colors explicitly when color-managed output is required.
+Pictures are converted to sRGB from their embedded ICC profile, or from the gamma and chromaticities of a PNG without one.
 
 The same managed path renders inline or block Presentation MathML as vector content. Fractions, roots, scripts, limits, fences, matrices, enclosures, and annotations retain logical text in the shared scene and searchable PDF output. Tagged PDF output retains a Formula container and its accessible description, including transformed and vertical equations. Unsupported structures use a diagnosed child-content fallback.
 

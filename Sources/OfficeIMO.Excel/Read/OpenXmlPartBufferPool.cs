@@ -26,6 +26,8 @@ namespace OfficeIMO.Excel {
         internal static ExcelReleasingArrayStore<byte> CreateLargeBufferStore() =>
             new ExcelReleasingArrayStore<byte>(32, MaximumIdleRetainedBytes);
 
+        internal static void ReleaseIdle() => LargeBuffers.ReleaseIdle();
+
         internal static byte[] Rent(int minimumLength) {
             int capacity = GetCapacity(minimumLength);
             if (capacity <= MaximumLongLivedBufferSize) {

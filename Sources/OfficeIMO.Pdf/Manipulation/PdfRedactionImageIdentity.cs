@@ -15,7 +15,7 @@ internal static class PdfRedactionImageIdentity {
         PdfStream? imageStream,
         Dictionary<int, PdfIndirectObject> objects, Func<PdfDictionary, string, bool>? includeEntry = null) {
         identity.Append(":render:")
-            .Append(placement.EffectiveOpacity.ToString("R", CultureInfo.InvariantCulture))
+            .AppendIdentityNumber(placement.EffectiveOpacity)
             .Append(':').Append((int)placement.EffectiveBlendMode)
             .Append(':').Append(placement.HasUnsupportedBlendMode ? '1' : '0')
             .Append(':').Append(placement.HasUnsupportedPaintState ? '1' : '0')
@@ -46,10 +46,10 @@ internal static class PdfRedactionImageIdentity {
 
         PdfPageClipPath clip = clipPath.Value;
         identity.Append(":clip:")
-            .Append(clip.X.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(clip.Y.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(clip.Width.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(clip.Height.ToString("R", CultureInfo.InvariantCulture)).Append(',')
+            .AppendIdentityNumber(clip.X).Append(',')
+            .AppendIdentityNumber(clip.Y).Append(',')
+            .AppendIdentityNumber(clip.Width).Append(',')
+            .AppendIdentityNumber(clip.Height).Append(',')
             .Append(clip.IsRectangle ? '1' : '0').Append(',')
             .Append((int)clip.FillRule).Append(',')
             .Append(clip.IsExact ? '1' : '0').Append(',')
@@ -58,12 +58,12 @@ internal static class PdfRedactionImageIdentity {
         for (int i = 0; i < clip.Commands.Count; i++) {
             OfficePathCommand command = clip.Commands[i];
             identity.Append(';').Append((int)command.Kind).Append(',')
-                .Append(command.Point.X.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                .Append(command.Point.Y.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                .Append(command.ControlPoint1.X.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                .Append(command.ControlPoint1.Y.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                .Append(command.ControlPoint2.X.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                .Append(command.ControlPoint2.Y.ToString("R", CultureInfo.InvariantCulture));
+                .AppendIdentityNumber(command.Point.X).Append(',')
+                .AppendIdentityNumber(command.Point.Y).Append(',')
+                .AppendIdentityNumber(command.ControlPoint1.X).Append(',')
+                .AppendIdentityNumber(command.ControlPoint1.Y).Append(',')
+                .AppendIdentityNumber(command.ControlPoint2.X).Append(',')
+                .AppendIdentityNumber(command.ControlPoint2.Y);
         }
     }
 
@@ -128,12 +128,12 @@ internal static class PdfRedactionImageIdentity {
             .Append(':').Append(pattern.BaseColorSpace.HasValue ? (int)pattern.BaseColorSpace.Value.Kind : -1);
         if (pattern.Tint.HasValue) AppendColor(identity, pattern.Tint.Value);
         Matrix2D transform = pattern.PaintTransform;
-        identity.Append(':').Append(transform.A.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(transform.B.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(transform.C.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(transform.D.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(transform.E.ToString("R", CultureInfo.InvariantCulture)).Append(',')
-            .Append(transform.F.ToString("R", CultureInfo.InvariantCulture));
+        identity.Append(':').AppendIdentityNumber(transform.A).Append(',')
+            .AppendIdentityNumber(transform.B).Append(',')
+            .AppendIdentityNumber(transform.C).Append(',')
+            .AppendIdentityNumber(transform.D).Append(',')
+            .AppendIdentityNumber(transform.E).Append(',')
+            .AppendIdentityNumber(transform.F);
 
         if (!TryGetResource(placement.EffectiveResources, "Pattern", pattern.Name, objects, out PdfObject? resource)) return;
         AppendHashedObjectGraph(identity, resource, objects, includeEntry);
@@ -156,6 +156,15 @@ internal static class PdfRedactionImageIdentity {
 
     private static bool IsBuiltInColorSpace(string name) =>
         name is "DeviceGray" or "DeviceRGB" or "DeviceCMYK" or "Pattern" or "G" or "RGB" or "CMYK" or "I";
+
+    /// <summary>Appends a number so that equal values give equal text. Identities are only compared, so the text need not be readable.</summary>
+    internal static StringBuilder AppendIdentityNumber(this StringBuilder identity, double value) =>
+        value >= 0D && value < 1E9D && value == (int)value
+            ? identity.Append((int)value)
+            : identity.Append('#').Append((ulong)BitConverter.DoubleToInt64Bits(value));
+
+    internal static StringBuilder AppendIdentityNumber(this StringBuilder identity, double? value) =>
+        value is double number ? identity.AppendIdentityNumber(number) : identity.Append("null");
 
     private static void AppendText(StringBuilder identity, char prefix, string value) =>
         identity.Append(prefix).Append(value.Length).Append(':').Append(value);

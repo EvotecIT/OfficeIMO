@@ -31,8 +31,23 @@ internal static partial class PdfWriter {
         private double ResolveBalancedColumnHeight(ColumnBalanceContent content, ColumnFlowScope scope) {
             ColumnFlowScope? previous = columnBalanceMeasurementScope;
             columnBalanceMeasurementScope = scope;
-            try { return ResolveBalancedColumnHeightCore(content, scope); }
-            finally { columnBalanceMeasurementScope = previous; }
+            double flowY = y;
+            var pictures = pictureAnchors.Working.ToArray();
+            try {
+                if (scope.HasWrappedPictures) {
+                    // The text is measured down one column after another, together with the pictures met on the way.
+                    y = scope.Top;
+                    RemoveColumnPictures(scope);
+                }
+                return ResolveBalancedColumnHeightCore(content, scope);
+            } finally {
+                columnBalanceMeasurementScope = previous;
+                y = flowY;
+                if (scope.HasWrappedPictures) {
+                    pictureAnchors.Working.Clear();
+                    foreach (var picture in pictures) pictureAnchors.Working.Add(picture.Key, picture.Value);
+                }
+            }
         }
 
         private double ResolveBalancedColumnHeightCore(ColumnBalanceContent content, ColumnFlowScope scope) {
@@ -63,6 +78,25 @@ internal static partial class PdfWriter {
             return Math.Min(available, Math.Ceiling((high + 0.001D) * 1000D) / 1000D);
         }
 
+        private static IEnumerable<PdfCanvasAnchoredImageItem> GetWrappedPictures(IEnumerable<IPdfBlock> blocks) {
+            foreach (IPdfBlock block in blocks) {
+                IEnumerable<PdfCanvasAnchoredImageItem> pictures = block switch {
+                    RichParagraphBlock paragraph => paragraph.Style?.AnchoredCanvas?.Items.OfType<PdfCanvasAnchoredImageItem>() ?? Enumerable.Empty<PdfCanvasAnchoredImageItem>(),
+                    HeadingBlock heading => heading.Style?.AnchoredCanvas?.Items.OfType<PdfCanvasAnchoredImageItem>() ?? Enumerable.Empty<PdfCanvasAnchoredImageItem>(),
+                    SemanticBlock semantic => GetWrappedPictures(semantic.Blocks),
+                    ContainerBlock container => GetWrappedPictures(container.Blocks),
+                    FlowBlock { StaticBlocks: { } inner } => GetWrappedPictures(inner),
+                    _ => Enumerable.Empty<PdfCanvasAnchoredImageItem>()
+                };
+                foreach (PdfCanvasAnchoredImageItem picture in pictures) if (picture.Exclusion != null) yield return picture;
+            }
+        }
+
+        /// <summary>Takes away the places that the columns' own pictures have, so that text is measured only beside those above it.</summary>
+        private void RemoveColumnPictures(ColumnFlowScope scope) {
+            foreach (PdfCanvasAnchoredImageItem picture in scope.WrappedPictures) pictureAnchors.Working.Remove(GetPictureAnchorKey(picture));
+        }
+
         private static bool HasContinuousColumnDecoration(IReadOnlyList<ColumnBalanceUnit> units) => units.Any(unit =>
             unit.Container is { } container && (!container.Style.RepeatFragmentDecoration || HasContinuousColumnDecoration(container.Units)) ||
             unit.Paragraph is { } paragraph && HasContinuousColumnDecoration(paragraph.Units));
@@ -80,7 +114,8 @@ internal static partial class PdfWriter {
                 double size = style?.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
                 double leading = GetParagraphLeading(style, size);
                 var frame = GetParagraphTextFrame(style, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth);
-                var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont),
+                var wrapped = scope.HasWrappedPictures ? WrapPictureParagraph(paragraph, GetTextColumn().Left + columnBalanceInset, frameWidth, size, y - GetParagraphSpacingBefore(style)) :
+                    WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont),
                     leading, frame.FirstLineWidth, frame.Width - frame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
                     GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
                 var heights = wrapped.LineHeights.ToList();

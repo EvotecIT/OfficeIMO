@@ -26,7 +26,7 @@ public sealed class OfficeScanProcessingOptions {
     /// <summary>Detects a small text-line skew and corrects it only when the confidence threshold is met.</summary>
     public bool Deskew { get; set; } = true;
     /// <summary>Largest absolute skew considered, from one through fifteen degrees.</summary>
-    public double MaximumDeskewAngleDegrees { get; set; } = 7D;
+    public double MaximumDeskewAngleDegrees { get; set; } = 15D;
     /// <summary>Minimum relative projection-score separation required to apply detected skew.</summary>
     public double MinimumDeskewConfidence { get; set; } = 0.02D;
     /// <summary>Normalizes locally estimated paper brightness while retaining darker foreground samples.</summary>

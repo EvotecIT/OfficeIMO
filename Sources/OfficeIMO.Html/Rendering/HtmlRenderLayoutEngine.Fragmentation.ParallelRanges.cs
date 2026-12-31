@@ -164,6 +164,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("parallel interval visual geometry");
             if (visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity) && !IsDividedBeforeTransform(effect)) return true;
+            if (visual is HtmlRenderSemanticGroup group && KeepsColumnSiblings) {
+                // A block that is laid out for several column regions holds the same groups each time, at other places.
+                if (!group.TryGetPendingTranslation(out IReadOnlyList<HtmlRenderVisual> source, out _)) source = group.Visuals;
+                if (!_unsupportedParallelGeometry.TryGetValue(source, out bool unsupported))
+                    _unsupportedParallelGeometry[source] = unsupported = HasUnsupportedParallelRangeGeometry(source);
+                if (unsupported) return true;
+                continue;
+            }
             if (GetGroupChildren(visual) is { } children && HasUnsupportedParallelRangeGeometry(children)) return true;
         }
         return false;

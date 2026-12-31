@@ -37,13 +37,16 @@ internal static partial class OfficeTiffCodec {
                 colorComponents[0] = c; colorComponents[1] = m;
                 colorComponents[2] = y; colorComponents[3] = k;
             }
-            // Preserve the ordinary decoder's device-CMYK approximation. XPS
-            // requires a usable CMYK ICC profile before accepting these pixels.
-            int black = QuantizeUnsigned16Component(k, scale);
-            red = scale - Math.Min(scale, QuantizeUnsigned16Component(c, scale) + black);
-            green = scale - Math.Min(scale, QuantizeUnsigned16Component(m, scale) + black);
-            blue = scale - Math.Min(scale, QuantizeUnsigned16Component(y, scale) + black);
+            ProjectInks(c, m, y, k, scale, out red, out green, out blue);
         }
+    }
+
+    // XPS requires a usable CMYK ICC profile before accepting these pixels.
+    private static void ProjectInks(double cyan, double magenta, double yellow, double black, int scale, out int red, out int green, out int blue) {
+        OfficeColorSpaceConverter.CmykToRgb(cyan, magenta, yellow, black, out double r, out double g, out double b);
+        red = QuantizeUnsigned16Component(r / 255D, scale);
+        green = QuantizeUnsigned16Component(g / 255D, scale);
+        blue = QuantizeUnsigned16Component(b / 255D, scale);
     }
 
     private static int QuantizeUnsigned16Component(double value, int scale) =>

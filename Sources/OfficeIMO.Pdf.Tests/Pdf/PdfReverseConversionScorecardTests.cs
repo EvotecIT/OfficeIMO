@@ -51,7 +51,9 @@ public sealed class PdfReverseConversionScorecardTests {
             byte[] source = File.ReadAllBytes(sourcePath);
             PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(source);
             Assert.NotEmpty(logical.Pages);
-            HashSet<string> sourceTokens = GetTokens(string.Join(" ", logical.Pages.SelectMany(static page => page.TextBlocks).Select(static block => block.Text)));
+            // The routes put a word divided at the end of a line together again.
+            HashSet<string> sourceTokens = GetTokens(string.Join(" ", logical.Pages.Select(static page =>
+                PdfCore.PdfLogicalInlineText.JoinLines(page.TextBlocks, page.TextBlocks.Select(static block => block.Text).ToArray()))));
             Assert.True(sourceTokens.Count > 0,
                 "No source tokens were extracted for scorecard producer '" + producerId + "'. Page artifacts: " +
                 string.Join(", ", logical.Pages.Select(static page =>
@@ -263,7 +265,9 @@ public sealed class PdfReverseConversionScorecardTests {
                     using SpreadsheetDocument package = SpreadsheetDocument.Open(new MemoryStream(workbook), false);
                     Assert.NotNull(package.WorkbookPart?.Workbook);
                     if (report.Entries.Count > 0) {
-                        Assert.NotEmpty(package.WorkbookPart!.WorksheetParts.SelectMany(static worksheet => worksheet.TableDefinitionParts));
+                        // Tables with merged cells or several header rows are plain cells.
+                        Assert.Equal(report.Entries.Count(static entry => entry.TableName.Length > 0),
+                            package.WorkbookPart!.WorksheetParts.Sum(static worksheet => worksheet.TableDefinitionParts.Count()));
                         AssertTokenRecall(tableTokens!, GetSpreadsheetText(package), routeConfiguration.GetProperty("minimumTableTokenRecall").GetDouble(), route);
                     }
                 }
