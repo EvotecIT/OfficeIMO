@@ -57,6 +57,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private readonly double _width, _height;
     private readonly Dictionary<OfficeDiagramLayoutNode, State> _states = new();
     private readonly List<(State Target, State Reference, double Factor, bool Upper)> _fontLimits = new();
+    private readonly Dictionary<OfficeDiagramPoint, List<(XElement Paragraph, string Text, int Work)>> _texts = new();
     private readonly string _fontFamily;
     private readonly Dictionary<State, Label> _labels = new();
 
@@ -64,7 +65,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal State(OfficeDiagramLayoutNode node) => Node = node;
         internal OfficeDiagramLayoutNode Node { get; }
         internal Dictionary<string, double> Values { get; } = new(StringComparer.Ordinal);
-        internal object FontGroup { get; set; } = new();
+        internal object FontGroup { get; private set; } = new();
+        // How large the text is compared with the size of its group.
+        internal double FontScale { get; private set; } = 1D;
+        // A text whose size was set by hand keeps it.
+        internal bool KeepsFontSize { get; private set; }
         internal double FontSize { get; set; }
         internal double X { get; set; }
         internal double Y { get; set; }
@@ -105,6 +110,12 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal double Height => PlacedHeight;
         internal double CenterX => X + Width / 2D;
         internal double CenterY => Y + Height / 2D;
+
+        internal void JoinFontGroup(object group, double scale = 1D) {
+            if (!KeepsFontSize) (FontGroup, FontScale) = (group, scale);
+        }
+
+        internal void KeepFontSize() => (FontGroup, FontScale, KeepsFontSize) = (new object(), 1D, true);
     }
 
     private OfficeDiagramLayoutEngine(OfficeDiagramModel model, OfficeDiagramLayoutNode root, double width, double height, string fontFamily) {
@@ -136,9 +147,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     }
 
     private List<OfficeDiagramLayoutShape> Layout() {
-        foreach (OfficeDiagramLayoutNode node in _nodes)
+        foreach (OfficeDiagramLayoutNode node in _nodes) {
+            _model.Charge(1 + (node.Shape?.Element(OfficeDiagramModel.Dgm + "adjLst")?.Elements().Count() ?? 0));
             if (node.Algorithm is not ("lin" or "snake" or "composite" or "cycle" or "tx" or "sp" or "conn"))
                 throw new OfficeDiagramLayoutException($"The layout definition uses the algorithm '{node.Algorithm}'.");
+        }
         FitText();
         var result = new List<OfficeDiagramLayoutShape>();
         foreach (OfficeDiagramLayoutNode node in _nodes) {
@@ -181,6 +194,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private void Evaluate() {
         for (int pass = 0; pass < MaximumPasses; pass++) {
             bool changed = false;
+            _model.Charge(_nodes.Count);
             Set(_states[_root], "w", _width);
             Set(_states[_root], "h", _height);
             _fontLimits.Clear();
@@ -234,6 +248,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         if (!IsHorizontal(type) && !IsVertical(type) || target == owner) return shrink;
         OfficeDiagramLayoutNode child = target;
         for (OfficeDiagramLayoutNode? node = target.Parent; node != null; child = node, node = node.Parent) {
+            _model.Charge(1);
             State above = _states[node];
             if (above.Shrinking == null || above.Shrinking.Contains(_states[child])) shrink *= IsHorizontal(type) ? above.ShrinkWidth : above.ShrinkHeight;
             if (node == owner) break;
@@ -251,6 +266,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private bool Apply(State state, XElement constraint) {
         string type = (string?)constraint.Attribute("type") ?? "none", operation = (string?)constraint.Attribute("op") ?? "none";
         string reference = (string?)constraint.Attribute("refType") ?? "none";
+        _model.Charge(state.Node.Algorithm == "cycle" ? 1 + state.Node.Rules.Count : 1);
         List<State> targets = Find(state, constraint, "for", "forName", "ptType");
         if (targets.Count == 0) return false;
         double factor = OfficeDiagramNumber.Read(constraint.Attribute("fact")) ?? 1D, value = 0D;
@@ -266,7 +282,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             if (isFont && followsFont) {
                 foreach (State target in targets) {
                     if (operation is "lte" or "gte") _fontLimits.Add((target, source, factor, operation == "lte"));
-                    else if (target != source) target.FontGroup = source.FontGroup;
+                    // A size that is a share of another keeps that share when the text is made to fit.
+                    else if (target.FontGroup != source.FontGroup && !source.KeepsFontSize) target.JoinFontGroup(source.FontGroup, type == reference && factor > 0D ? source.FontScale * factor : source.FontScale);
                 }
                 if (operation is "lte" or "gte") return false;
             }
@@ -283,7 +300,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         } else if (operation != "none") {
             // The targets are as large as each other, which their other constraints and the text decide.
             foreach (State target in targets) {
-                if (isFont) target.FontGroup = constraint;
+                if (isFont) target.JoinFontGroup(constraint);
                 else if (type == "h") target.SameHeight = constraint;
                 else if (type == "w") target.SameWidth = constraint;
             }
@@ -292,7 +309,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             weak = true;
         }
         // One constraint for several items gives all of them the size at which the longest text fits.
-        if (isFont && !followsFont && (operation == "equ" || targets[0] != state)) foreach (State target in targets) target.FontGroup = constraint;
+        if (isFont && !followsFont && (operation == "equ" || targets[0] != state)) foreach (State target in targets) target.JoinFontGroup(constraint);
         bool changed = false;
         int depth = state.Node.Depth;
         foreach (State target in targets) {
@@ -333,7 +350,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         };
         var result = new List<State>();
         foreach (OfficeDiagramLayoutNode node in nodes) {
-            _model.Charge(1);
+            _model.Charge(1 + (constraint.Attribute(typed) == null ? 0 : node.Presented.Count));
             if (IsNamed(node, constraint, named, typed)) result.Add(_states[node]);
         }
         return result;
@@ -354,11 +371,15 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                 if (Has("l") && Has("r")) return state.Values["r"] - state.Values["l"];
                 // A space or an arrow has no size unless the definition gives it one.
                 if (!IsItem(state)) return 0D;
-                return state.Node.Parent == null ? _width : Get(_states[state.Node.Parent], "w") * _states[state.Node.Parent].ShrinkWidth;
+                if (state.Node.Parent == null) return _width;
+                _model.Charge(1);
+                return Get(_states[state.Node.Parent], "w") * _states[state.Node.Parent].ShrinkWidth;
             case "h":
                 if (Has("t") && Has("b")) return state.Values["b"] - state.Values["t"];
                 if (!IsItem(state)) return 0D;
-                return state.Node.Parent == null ? _height : Get(_states[state.Node.Parent], "h") * _states[state.Node.Parent].ShrinkHeight;
+                if (state.Node.Parent == null) return _height;
+                _model.Charge(1);
+                return Get(_states[state.Node.Parent], "h") * _states[state.Node.Parent].ShrinkHeight;
             case "l": return Has("r") ? state.Values["r"] - Get(state, "w") : Has("ctrX") ? state.Values["ctrX"] - Get(state, "w") / 2D : 0D;
             case "t": return Has("b") ? state.Values["b"] - Get(state, "h") : Has("ctrY") ? state.Values["ctrY"] - Get(state, "h") / 2D : 0D;
             case "r": return Get(state, "l") + Get(state, "w");

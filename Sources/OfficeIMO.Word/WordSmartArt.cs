@@ -605,11 +605,17 @@ namespace OfficeIMO.Word {
         /// which names no algorithm, so that Word draws its items over each other.
         /// </summary>
         private void ReplaceReleasedLayout() {
-            if (RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "lo") is { Length: > 0 } id
-                && GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Layout) is { Root: { Exists: true } root } part
-                && !root.Descendants(Dgm, "alg").Any() && TryDetectType() is { } type && SmartArtBuiltIn.LayoutDefinition(type) is { } current) {
-                part.ReplaceContent(current);
+            WordPartView? part;
+            byte[]? current;
+            try {
+                if (RelationshipIdsNode() is not { Exists: true } ids || ids.Attribute(R, "lo") is not { Length: > 0 } id
+                    || (part = GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Layout)) is not { Root: { Exists: true } root }
+                    || root.Descendants(Dgm, "alg").Any() || TryDetectType() is not { } type || (current = SmartArtBuiltIn.LayoutDefinition(type)) == null) return;
+            } catch (Exception exception) when (IsUnreadable(exception)) {
+                // The diagram is already changed, and a layout that can't be read isn't one of those versions.
+                return;
             }
+            part.ReplaceContent(current);
         }
 
         private void EnsureDiagramWritable() {

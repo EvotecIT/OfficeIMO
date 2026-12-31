@@ -10,6 +10,7 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSmartArt {
         private const int P = OfficeXmlNamespaces.PresentationML;
         private const int D = OfficeXmlNamespaces.DrawingML;
+        private static readonly XNamespace RelationshipNamespace = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Relationships)!;
 
         /// <summary>
         /// Projects the SmartArt drawing Office caches beside the diagram data (<c>dsp:drawing</c>) into
@@ -104,25 +105,39 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // After an edit or in a frame of another size, the stored drawing gets the places and text sizes that the layout gives now.
-        private bool TryRefreshCachedDrawing(XDocument data) {
-            if (!TryFindCachedDrawingPart(data, out PowerPointPartRef part) || !TryCalculateDrawing(data, out XDocument drawing, out _)) return false;
-            WritePartXml(part, drawing);
-            return true;
-        }
-
-        private bool TryRefreshResizedDrawing() {
+        private bool TryRefreshCachedDrawing(XDocument? edited = null) {
             try {
-                return TryRefreshCachedDrawing(LoadDiagramXDocument(GetDiagramDataPart()));
-            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or FormatException or XmlException) {
-                // A damaged diagram keeps its drawing.
+                PowerPointPartRef dataPart = GetDiagramDataPart();
+                XDocument data = edited ?? LoadDiagramXDocument(dataPart);
+                if (!TryFindCachedDrawingPart(data, out PowerPointPartRef part) || !TryCalculateDrawing(data, out XDocument drawing, out _)
+                    || !TryMoveRelationships(drawing, dataPart, part)) return false;
+                WritePartXml(part, drawing);
+                return true;
+            } catch (Exception exception) when (IsUnreadable(exception)) {
+                // A diagram with a part that can't be read keeps its drawing.
                 return false;
             }
+        }
+
+        private static bool IsUnreadable(Exception exception) => exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or FormatException or XmlException;
+
+        // The links of the labels belong to the diagram data, and the drawing needs relationships of its own.
+        private static bool TryMoveRelationships(XDocument drawing, PowerPointPartRef source, PowerPointPartRef target) {
+            List<XAttribute> references = drawing.Descendants().Attributes().Where(attribute => attribute.Name.Namespace == RelationshipNamespace && attribute.Value.Length > 0).ToList();
+            var moved = new Dictionary<string, PowerPointRelationship>(StringComparer.Ordinal);
+            foreach (string id in references.Select(reference => reference.Value).Distinct(StringComparer.Ordinal)) {
+                if (!source.TryGetRelationship(id, out PowerPointRelationship relationship) || !relationship.IsExternal && relationship.TargetPart.IsNone) return false;
+                moved.Add(id, relationship);
+            }
+            Dictionary<string, string> ids = moved.ToDictionary(item => item.Key, item => target.GetOrAddRelationship(item.Value), StringComparer.Ordinal);
+            foreach (XAttribute reference in references) reference.Value = ids[reference.Value];
+            return true;
         }
 
         // Recompute absolute EMUs from the authored constraints. Scaling the previous
         // rounded extents accumulates error and loses the layout after a zero-size frame.
         internal void ResizePositionedDrawing() {
-            if (Width.ToEmus() > 0L && Height.ToEmus() > 0L && TryRefreshResizedDrawing()) return;
+            if (Width.ToEmus() > 0L && Height.ToEmus() > 0L && TryRefreshCachedDrawing()) return;
             if (!TryGetOfficeDiagramSnapshot(out var snapshot) ||
                 snapshot.Kind is not (OfficeDiagramKind.ChevronProcess or OfficeDiagramKind.VerticalProcess
                     or OfficeDiagramKind.HorizontalList)) return;

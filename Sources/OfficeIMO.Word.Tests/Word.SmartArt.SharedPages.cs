@@ -539,6 +539,22 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public void EditedDiagramWithAnUnreadableLayoutKeepsItsStoredShapes() {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        var layout = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout"));
+        WordPackageXml.Replace(layout, Encoding.UTF8.GetBytes("<dgm:layoutDef"));
+
+        smartArt.SetNodeText(0, "Edited");
+
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-persisted-layout");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Edited", pdf.GetPage(1).Text, StringComparison.Ordinal);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D));
+    }
+
     // The stored drawing can end its lines elsewhere than the node does. Any other space tells an edited label from the stored one.
     [Theory]
     [InlineData("Node0", "Node 0", null, true)]

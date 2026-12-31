@@ -37,6 +37,52 @@ public partial class DrawingTests {
     }
 
     [Theory]
+    [InlineData("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"40\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\" fact=\"0.5\"/>", "20 40 65")]
+    [InlineData("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" val=\"10\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"30\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\" op=\"gte\"/>", "30 30 65")]
+    [InlineData("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"40\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"c\" val=\"10\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"c\" op=\"lte\"/>", "10 10 10")]
+    public void DiagramLayout_KeepsTheRelationsBetweenTheSizesOfTexts(string constraints, string expected) {
+        string items = string.Concat(new[] { "a", "b", "c" }.Select((name, index) => $"<dgm:forEach axis=\"ch\" ptType=\"node\" st=\"{index + 1}\" cnt=\"1\"><dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:forEach>"));
+        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>{constraints}</dgm:constrLst>{items}</dgm:layoutNode></dgm:layoutDef>");
+
+        Assert.Equal(expected, string.Join(" ", LayOut(definition, new[] { "A", "B", "C" }, 900D, 300D).Select(shape => FormattableString.Invariant($"{shape.FontSize}"))));
+    }
+
+    [Fact]
+    public void DiagramLayout_CountsTheWorkOfInheritedSizesAndRepeatedText() {
+        const int Levels = 150;
+        string rules = string.Concat(Enumerable.Range(1, 100).Select(index => $"<dgm:rule type=\"h\" val=\"NaN\" fact=\"{index}\"/>"));
+        XElement deep = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}>" + string.Concat(Enumerable.Repeat("<dgm:layoutNode><dgm:alg type=\"composite\"/>", Levels))
+            + $"<dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:forEach axis=\"root des\" ptType=\"all node\"><dgm:layoutNode><dgm:alg type=\"tx\"/><dgm:presOf axis=\"self\"/><dgm:ruleLst>{rules}</dgm:ruleLst></dgm:layoutNode></dgm:forEach></dgm:forEach>"
+            + string.Concat(Enumerable.Repeat("</dgm:layoutNode>", Levels)) + "</dgm:layoutDef>");
+        XElement repeated = Definition("lin", "", "", "<dgm:layoutNode><dgm:alg type=\"tx\"/><dgm:presOf axis=\"root des\" ptType=\"all node\"/></dgm:layoutNode>");
+
+        foreach ((XElement definition, string text) in new[] { (deep, "Averylongwordthatneverfits"), (repeated, new string('w', 20_000)) }) {
+            Assert.False(OfficeDiagramLayoutEngine.TryLayout(DiagramData(Enumerable.Repeat(text, 100).ToArray()), definition, 100D, 100D, "Arial", out _, out string? reason));
+            Assert.Contains("too much work", reason, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void DiagramDrawing_KeepsWhatWasSetOnAShapeAndItsText() {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main", dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+        XElement data = DiagramData(new[] { "One" });
+        data.Descendants(a + "p").Single().AddFirst(XElement.Parse($"<a:pPr {DiagramNamespaces}><a:defRPr sz=\"900\" b=\"1\"/></a:pPr>"));
+        data.Element(dgm + "ptLst")!.Add(XElement.Parse($"<dgm:pt {DiagramNamespaces} modelId=\"9\" type=\"pres\"><dgm:prSet presAssocID=\"1\" presName=\"item\" custScaleX=\"100000\"/><dgm:spPr><a:solidFill><a:srgbClr val=\"123456\"/></a:solidFill></dgm:spPr></dgm:pt>"));
+        XElement styles = XElement.Parse($"<dgm:styleDef {DiagramNamespaces}><dgm:styleLbl name=\"node1\"><dgm:style><a:fillRef idx=\"0\"/></dgm:style></dgm:styleLbl></dgm:styleDef>");
+        bool Draw(out XDocument drawing, out string? reason) =>
+            OfficeDiagramLayoutDrawing.TryCreate(data, Definition("lin", "", "", ItemNode), null, styles, 300D, 100D, "Arial", null, out drawing, out reason);
+
+        Assert.True(Draw(out XDocument written, out string? why), why);
+        Assert.Equal("123456", (string?)written.Descendants(a + "solidFill").Elements(a + "srgbClr").First().Attribute("val"));
+        XElement defaults = Assert.Single(written.Descendants(a + "defRPr"));
+        Assert.Equal(("1", null), ((string?)defaults.Attribute("b"), (string?)defaults.Attribute("sz")));
+
+        data.Descendants(dgm + "prSet").Single().SetAttributeValue("custAng", "100000");
+        Assert.False(Draw(out _, out why));
+        Assert.Contains("by hand", why, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("<dgm:alg type=\"hierChild\"/>", "'hierChild'")]
     [InlineData("<dgm:alg type=\"composite\"/><dgm:choose><dgm:if func=\"later\" op=\"equ\" val=\"1\"/></dgm:choose>", "'later'")]
     [InlineData("<dgm:alg type=\"lin\"/><dgm:forEach name=\"again\" axis=\"self\"><dgm:layoutNode name=\"inner\"><dgm:forEach ref=\"again\"/></dgm:layoutNode></dgm:forEach>", "nested too deeply")]

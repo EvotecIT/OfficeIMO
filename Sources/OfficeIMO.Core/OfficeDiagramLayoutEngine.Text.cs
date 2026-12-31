@@ -20,8 +20,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal List<(double Smallest, double? Share, double Tallest, double? Wide)> Steps { get; } = new();
         internal double Largest { get; set; }
         // Once the text is as small as one rule allows, the next one starts from that size.
-        internal double LargestAt(int step) => step <= 0 || Steps.Count < 2 ? Largest : Steps[Math.Min(step, Steps.Count - 1) - 1].Smallest;
-        internal double SmallestAt(int step) => Steps.Count == 0 ? Largest : Steps[step < 0 ? Steps.Count - 1 : Math.Min(step, Steps.Count - 1)].Smallest;
+        // Both are the sizes of its group.
+        internal double LargestAt(int step) => (step <= 0 || Steps.Count < 2 ? Largest : Steps[Math.Min(step, Steps.Count - 1) - 1].Smallest) / State.FontScale;
+        internal double SmallestAt(int step) => (Steps.Count == 0 ? Largest : Steps[step < 0 ? Steps.Count - 1 : Math.Min(step, Steps.Count - 1)].Smallest) / State.FontScale;
         internal object Group { get; set; } = new();
     }
 
@@ -49,7 +50,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             if (label.State.Node.Presentation?.Attribute("custT")?.Value is "1" or "true" && label.Paragraphs.SelectMany(paragraph => paragraph.Element.Descendants(A + "rPr")).Select(run => OfficeDiagramNumber.Read(run.Attribute("sz"))).FirstOrDefault(size => size != null) is { } given) {
                 // A text whose size was set keeps it, and the others don't follow it.
                 label.Largest = Math.Max(1D, Math.Min(400D, given / 100D));
-                label.Group = label.State.FontGroup = new object();
+                label.State.KeepFontSize();
+                label.Group = label.State.FontGroup;
                 continue;
             }
             ReadRules(label);
@@ -67,13 +69,13 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                 if (group != labels && group != together) continue;
                 double own = Math.Min(together.Min(member => member.LargestAt(step)), Math.Max(size, together.Min(member => member.SmallestAt(step))));
                 foreach (object shared in together.Select(label => label.State.FontGroup).Distinct())
-                    foreach (State state in sharing[shared]) state.FontSize = own;
+                    foreach (State state in sharing[shared]) state.FontSize = own * state.FontScale;
             }
         }
         int steps = labels.Max(label => label.Steps.Count);
         bool changesSizes = labels.Any(label => label.Steps.Any(step => step.Share != null || step.Wide != null || step.Tallest > 0D)) || _states.Values.Any(state => state.FollowsText.Any(type => !IsFont(type) && !type.EndsWith("Marg", StringComparison.Ordinal)));
         if (!changesSizes) {
-            foreach (List<Label> group in groups) SetSize(group, Search(group, size => group.All(label => Fits(label, size)), AllSteps), AllSteps);
+            foreach (List<Label> group in groups) SetSize(group, Search(group, size => group.All(label => Fits(label, size * label.State.FontScale)), AllSteps), AllSteps);
         } else {
             // The sizes of the shapes depend on the text, so everything is placed again for each size that is tried.
             Dictionary<State, (double Width, double Height)>? least = null;
@@ -95,8 +97,48 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             }
             Grow(labels, step);
         }
-        foreach (var limit in _fontLimits.Where(limit => limit.Upper && limit.Reference.FontSize > 0D && limit.Target.FontSize > 0D))
-            limit.Target.FontSize = Math.Min(limit.Target.FontSize, Math.Max(1D, limit.Reference.FontSize * limit.Factor));
+        ApplyFontLimits(labels, sharing);
+    }
+
+    /// <summary>Applies the limits between the sizes of texts, which count for all texts of the same group.</summary>
+    private void ApplyFontLimits(List<Label> labels, ILookup<object, State> sharing) {
+        var limits = _fontLimits.Where(limit => limit.Factor > 0D && limit.Target.FontSize > 0D && limit.Reference.FontSize > 0D && limit.Target.FontGroup != limit.Reference.FontGroup
+            && !limit.Target.KeepsFontSize && !limit.Reference.KeepsFontSize).Distinct().ToList();
+        if (limits.Count == 0) return;
+        ILookup<object, Label> texts = labels.ToLookup(label => label.State.FontGroup);
+        void SetSize(State one, double size) {
+            foreach (State state in sharing[one.FontGroup]) {
+                _model.Charge(1);
+                state.FontSize = Math.Max(1D, size / one.FontScale * state.FontScale);
+            }
+        }
+        // Every step makes a text smaller, so the order of the limits doesn't matter.
+        void Lower(bool upperOnly) {
+            for (int pass = 0; pass < MaximumPasses; pass++) {
+                bool changed = false;
+                foreach (var limit in limits) {
+                    _model.Charge(1);
+                    double most = limit.Reference.FontSize * limit.Factor;
+                    if (limit.Upper ? limit.Target.FontSize <= Math.Max(1D, most) + 1E-6D : upperOnly || limit.Target.FontSize >= most - 1E-6D) continue;
+                    if (limit.Upper) SetSize(limit.Target, most);
+                    else SetSize(limit.Reference, limit.Target.FontSize / limit.Factor);
+                    changed = true;
+                }
+                if (!changed) return;
+            }
+        }
+        Lower(upperOnly: true);
+        // A text that is too small grows as far as it fits. After that the larger one gives way.
+        foreach (var limit in limits.Where(limit => !limit.Upper)) {
+            double size = limit.Target.FontSize, needed = limit.Reference.FontSize * limit.Factor;
+            while (size < needed - 1E-6D) {
+                double next = Math.Min(needed, Math.Floor(size) + 1D);
+                if (!texts[limit.Target.FontGroup].All(label => Fits(label, next / limit.Target.FontScale * label.State.FontScale))) break;
+                size = next;
+            }
+            if (size > limit.Target.FontSize) SetSize(limit.Target, size);
+        }
+        Lower(upperOnly: false);
     }
 
     // The largest whole size that fits.
@@ -127,10 +169,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             else return;
             label.Steps.Add((smallest, share, tallest, wide));
         }
+        _model.Charge(node.Rules.Count);
         foreach (XElement rule in node.Rules) if (((string?)rule.Attribute("for") ?? "self") == "self") Read(rule);
         foreach (OfficeDiagramLayoutNode above in Ancestors(node)) {
             foreach (XElement rule in above.Rules) {
-                _model.Charge(1);
+                _model.Charge(1 + (rule.Attribute("ptType") == null ? 0 : node.Presented.Count));
                 if ((string?)rule.Attribute("type") is not ("primFontSz" or "secFontSz") || (string?)rule.Attribute("for") is not { } scope || scope != "des" && (scope != "ch" || node.Parent != above)
                     || !IsNamed(node, rule, "forName", "ptType")) continue;
                 Read(rule);
@@ -204,9 +247,18 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         for (OfficeDiagramLayoutNode? above = node.Parent; above != null; above = above.Parent) yield return above;
     }
 
-    private static IEnumerable<(XElement Paragraph, string Text)> Text(OfficeDiagramPoint point) =>
-        point.Element.Element(OfficeDiagramModel.Dgm + "t")?.Elements(A + "p").Select(paragraph =>
-            (paragraph, string.Concat(paragraph.Descendants().Select(run => run.Name == A + "t" ? run.Value : run.Name == A + "br" ? "\n" : string.Empty)))) ?? Enumerable.Empty<(XElement, string)>();
+    // Many shapes can show the same item. Its text is read once, and every shape that repeats it counts.
+    private IEnumerable<(XElement Paragraph, string Text)> Text(OfficeDiagramPoint point) {
+        if (!_texts.TryGetValue(point, out List<(XElement Paragraph, string Text, int Work)>? paragraphs)) {
+            _texts.Add(point, paragraphs = (point.Element.Element(OfficeDiagramModel.Dgm + "t")?.Elements(A + "p") ?? Enumerable.Empty<XElement>()).Select(paragraph =>
+                (paragraph, string.Concat(paragraph.Descendants().Select(run => run.Name == A + "t" ? run.Value : run.Name == A + "br" ? "\n" : string.Empty)),
+                    paragraph.ToString(SaveOptions.DisableFormatting).Length / 8 + 1)).ToList());
+        }
+        foreach ((XElement paragraph, string text, int work) in paragraphs) {
+            _model.Charge(work);
+            yield return (paragraph, text);
+        }
+    }
 
     private double Measure(string? text, double size) {
         if (_measurer == null) {

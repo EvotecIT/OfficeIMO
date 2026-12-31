@@ -6,6 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Writes the shapes of a diagram that was laid out by its definition as the drawing that Office stores beside its data (<c>dsp:drawing</c>).</summary>
 internal sealed class OfficeDiagramLayoutDrawing {
     private const double EmusPerPoint = 12700D;
+    private const double MaximumStyleCharacters = 64D * 1024D * 1024D;
     private static readonly XNamespace Dgm = OfficeDiagramModel.Dgm;
     private static readonly XNamespace Dsp = "http://schemas.microsoft.com/office/drawing/2008/diagram";
     private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -53,6 +54,11 @@ internal sealed class OfficeDiagramLayoutDrawing {
             new XElement(Dsp + "grpSpPr"));
         var writer = new OfficeDiagramLayoutDrawing(colors, styles, resolve);
         foreach (string label in shapes.Select(StyleLabel)) writer._labels[label] = (0, writer._labels.TryGetValue(label, out var known) ? known.Count + 1 : 1);
+        // Each shape gets a copy of its colours and style.
+        if (writer._labels.Sum(label => (double)label.Value.Count * (Length(writer._colors, label.Key) + Length(writer._styles, label.Key))) > MaximumStyleCharacters) {
+            reason = "The colours and styles of the diagram are too large.";
+            return false;
+        }
         // A shape can ask for a place further back or in front than its turn.
         tree.Add(shapes.Select((shape, index) => (Order: OfficeDiagramNumber.Read(shape.Node.Shape?.Attribute("zOrderOff")) is { } offset && offset != 0D ? index + offset + Math.Sign(offset) * 0.5D : index, Element: writer.CreateShape(shape)))
             .OrderBy(item => item.Order).Select(item => item.Element));
@@ -60,10 +66,13 @@ internal sealed class OfficeDiagramLayoutDrawing {
         return true;
     }
 
+    private static int Length(Dictionary<string, XElement> definitions, string label) => definitions.TryGetValue(label, out XElement? definition) ? definition.ToString(SaveOptions.DisableFormatting).Length : 0;
+
     private static string? FindReason(XElement data, IReadOnlyList<OfficeDiagramLayoutShape> shapes) {
         foreach (XElement properties in (data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt") ?? Enumerable.Empty<XElement>()).Select(point => point.Element(Dgm + "prSet")).OfType<XElement>()) {
-            if (properties.Attributes().Any(attribute => attribute.Name.LocalName.StartsWith("cust", StringComparison.Ordinal) && attribute.Name != "custT" && attribute.Name != "custLinFactNeighborX" && attribute.Name != "custLinFactNeighborY"
-                && attribute.Value is not ("0" or "false" or "100000") || attribute.Name.LocalName.StartsWith("custLinFactNeighbor", StringComparison.Ordinal) && attribute.Value != "0"))
+            // A scale of one leaves a shape as it is, any other value of zero.
+            if (properties.Attributes().Any(attribute => attribute.Name.LocalName.StartsWith("cust", StringComparison.Ordinal) && attribute.Name != "custT" && attribute.Value is not ("0" or "false")
+                && !(attribute.Value == "100000" && attribute.Name.LocalName is "custScaleX" or "custScaleY" or "custRadScaleRad")))
                 return "A shape of the diagram was moved, turned or resized by hand.";
         }
         if (data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt").Any(point => point.Element(Dgm + "spPr")?.Descendants().Any(element => element.Attributes().Any(attribute => attribute.Name.Namespace == R)) == true) == true)
@@ -124,8 +133,9 @@ internal sealed class OfficeDiagramLayoutDrawing {
         XElement? changed = node.Presentation?.Parent?.Element(Dgm + "spPr");
         XElement? Changed(params string[] names) => changed?.Elements().FirstOrDefault(element => element.Name.Namespace == A && names.Contains(element.Name.LocalName));
         properties.Add(hidden ? Geometry("rect", null) : Changed("prstGeom", "custGeom") ?? (line ? LineGeometry(shape) : Geometry(preset, shape.Adjustments ?? Adjustments(node, preset))));
-        if (hidden || line || fillReference.Attribute("idx")?.Value == "0") properties.Add(new XElement(A + "noFill"));
+        if (hidden || line) properties.Add(new XElement(A + "noFill"));
         else if (Changed("noFill", "solidFill", "gradFill", "pattFill") is { } ownFill) properties.Add(ownFill);
+        else if (fillReference.Attribute("idx")?.Value == "0") properties.Add(new XElement(A + "noFill"));
         else if (fillReference.Attribute("idx")?.Value == "1") properties.Add(new XElement(A + "solidFill", fillReference.Elements()));
         if (hidden || lineReference.Attribute("idx")?.Value == "0" && Changed("ln") == null) properties.Add(new XElement(A + "ln", new XElement(A + "noFill")));
         else if (Changed("ln") is { } ownLine) properties.Add(ownLine);
@@ -223,6 +233,10 @@ internal sealed class OfficeDiagramLayoutDrawing {
                 new XAttribute("algn", (string?)paragraph.Element.Element(A + "pPr")?.Attribute("algn") ?? ((child ? below : first) switch { "r" => "r", "ctr" => "ctr", _ => "l" })),
                 new XElement(A + "lnSpc", Percent(90D)), new XElement(A + "spcBef", Percent(0D)), new XElement(A + "spcAft", Percent(child ? lowerSpace : 35D)),
                 child ? new XElement(A + "buChar", new XAttribute("char", "\u2022")) : new XElement(A + "buNone"));
+            if (paragraph.Element.Element(A + "pPr")?.Element(A + "defRPr") is { } defaults) {
+                properties.Add(defaults = new XElement(defaults));
+                defaults.SetAttributeValue("sz", null);
+            }
             var copy = new XElement(A + "p", properties);
             foreach (XElement run in paragraph.Element.Elements().Where(element => element.Name == A + "r" || element.Name == A + "br" || element.Name == A + "fld")) {
                 var own = new XElement(run);

@@ -194,6 +194,55 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         });
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALinkInALabelKeepsItsTargetWhenTheDrawingIsWrittenAgain(bool resize) {
+        const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        var data = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
+        var drawing = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        // The same id stands for another target in the drawing.
+        string id = data.AddExternalHyperlink(new Uri("https://example.org/label"));
+        Assert.Equal(id, drawing.AddExternalHyperlink(new Uri("https://example.org/other")));
+        XDocument xml = XDocument.Load(new MemoryStream(data.ReadBytes()));
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement run = xml.Descendants(a + "t").Single(item => item.Value == "Validate").Parent!;
+        if (run.Element(a + "rPr") == null) run.AddFirst(new XElement(a + "rPr"));
+        run.Element(a + "rPr")!.Add(new XElement(a + "hlinkClick", new XAttribute(XName.Get("id", RelationshipNamespace), id)));
+        using (var saved = new MemoryStream()) {
+            xml.Save(saved);
+            data.ReplaceBytes(saved.ToArray());
+        }
+
+        if (resize) smartArt.Width = OfficeLength.Points(smartArt.Width.ToPoints() * 0.8D);
+        else smartArt.NodeTexts[0] = "Explore";
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        PowerPointSmartArt read = reopened.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        var written = read.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        XElement link = Assert.Single(XDocument.Load(new MemoryStream(written.ReadBytes())).Descendants(a + "hlinkClick"));
+        Assert.True(written.TryGetRelationship(link.Attribute(XName.Get("id", RelationshipNamespace))!.Value, out var relationship));
+        Assert.Equal("https://example.org/label", relationship.Target);
+    }
+
+    [Theory]
+    [InlineData(PowerPointSmartArt.DiagramLayoutRelationshipType, false)]
+    [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, true)]
+    public void ALabelIsEditedAlsoWhenAnotherPartOfTheDiagramCannotBeRead(string type, bool oversized) {
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        smartArt.OwnerPartRef.RelatedPart(type).ReplaceBytes(oversized ? new byte[4 * PowerPointSmartArt.MaximumCachedDrawingCharacters + 5] : System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef"));
+
+        smartArt.NodeTexts[0] = "Explore";
+
+        Assert.Equal("Explore", smartArt.NodeTexts[0]);
+        Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
+        PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
+        Assert.Contains("Explore", slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Select(text => text.Text));
+    }
+
     private static void UseUnknownAlgorithm(PowerPointSmartArt smartArt) {
         var layout = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramLayoutRelationshipType);
         layout.ReplaceBytes(System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\"><dgm:layoutNode><dgm:alg type=\"later\"/></dgm:layoutNode></dgm:layoutDef>"));

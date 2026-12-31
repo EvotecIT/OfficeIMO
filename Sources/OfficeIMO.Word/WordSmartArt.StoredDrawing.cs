@@ -37,7 +37,12 @@ namespace OfficeIMO.Word {
                 if (stored.Exists && !adapted) return stored;
                 bool approximate = simplified;
                 simplified = false;
-                OfficeXmlNode calculated = CreateCalculatedGroup(data, dataPart, width, height, ref simplified);
+                OfficeXmlNode calculated = default;
+                try {
+                    calculated = CreateCalculatedGroup(data, dataPart, width, height, ref simplified);
+                } catch (Exception exception) when (IsUnreadable(exception)) {
+                    // A layout that can't be read leaves the older drawing.
+                }
                 if (calculated.Exists) return calculated;
                 simplified = approximate;
                 return stored;

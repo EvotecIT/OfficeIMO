@@ -26,7 +26,7 @@ namespace OfficeIMO.OpenXml.Internal {
             XElement? definition = readPart("lo");
             // The diagrams that this library creates have a renderer of their own.
             if (definition != null && definition.Element(Dgm + "sampData") == null
-                && definition.Element(Dgm + "catLst")?.Elements(Dgm + "cat").All(category => (string?)category.Attribute("pri") == "400") == true) {
+                && definition.Element(Dgm + "catLst")?.Elements(Dgm + "cat").Select(category => (string?)category.Attribute("pri")).Distinct().ToList() is { Count: 1 } priorities && priorities[0] == "400") {
                 reason = "The layout definition is one that OfficeIMO writes.";
                 return false;
             }
