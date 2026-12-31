@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "An encrypted Word 97-2003 document is reported as encrypted instead of as a damaged file header."
+}
