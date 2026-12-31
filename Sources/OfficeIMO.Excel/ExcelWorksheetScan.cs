@@ -64,8 +64,11 @@ namespace OfficeIMO.Excel {
             internal int Column => ImpliedColumn > 0 ? ImpliedColumn : Cell != null ? ExcelA1.ParseColumnIndexFromCellReferenceFast(Cell.Reference) : Compact.Column;
             internal ExcelCellValueType? ValueType => Cell != null ? Cell.ValueType : Compact.ValueType;
             internal uint? StyleIndex => Cell != null ? Cell.StyleIndex : Compact.HasStyle ? Compact.Style : null;
-            internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;
+            internal string? ValueText => Cell != null ? Cell.ValueText : HasCompactInlineText ? null : Compact.Value;
+            /// <summary>The inline string's markup, which a compact cell has none of; <see cref="HasInlineString"/> covers both.</summary>
             internal OfficeXmlNode InlineString => Cell?.InlineString ?? default;
+            internal bool HasInlineString => HasCompactInlineText || InlineString.Exists;
+            private bool HasCompactInlineText => Cell == null && Compact.Type == ExcelStoredCellType.InlineString;
             internal string? FormulaText => Cell != null ? Cell.CellFormula?.Text : Compact.FormulaText;
 
             /// <summary>A detached markup copy of the cell; a compact cell stays compact in its row.</summary>

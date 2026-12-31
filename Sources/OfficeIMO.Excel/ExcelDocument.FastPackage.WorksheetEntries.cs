@@ -189,6 +189,13 @@ namespace OfficeIMO.Excel {
             builder.Append("<c r=\"");
             ExcelA1.AppendCellReference(builder, row.EffectiveIndex, cell.Column);
             builder.Append('"');
+            if (cell.Type == ExcelStoredCellType.InlineString) {
+                if (cell.HasStyle) builder.Append(" s=\"").Append(InvariantNumberText.Get(cell.Style)).Append('"');
+                builder.Append(" t=\"inlineStr\">");
+                AppendPlainInlineString(builder, cell.Value!, cell.PreservesSpace ? "preserve" : null);
+                builder.Append("</c>");
+                return;
+            }
             AppendSimpleCellBody(builder, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, cell.FormulaText, null, default);
         }
 

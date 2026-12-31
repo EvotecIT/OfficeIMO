@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel {
 
             string? richText = dataType == ExcelCellValueType.SharedString
                 ? sharedId is int id ? GetCachedSharedStringText(id, textContext) : string.Empty
-                : dataType == ExcelCellValueType.InlineString ? ReadInlineCellText(cell.InlineString) : null;
+                : dataType == ExcelCellValueType.InlineString ? GetCellText(cell) : null;
             if (!TryPrepareAutoFitMeasurement(dataType, raw, richText, styleIndex, targetIndex, textContext, simpleTextMaxLengths, out string text)) {
                 return;
             }

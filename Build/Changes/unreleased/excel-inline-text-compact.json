@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5223,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Workbooks that store cell text inline take less memory once opened: a sheet of 100,000 rows with five text columns needs half as much, and a third as much after exporting it to PDF. Inserting a row in such a sheet and saving it takes about half the time. Saved files stay the same."
+}

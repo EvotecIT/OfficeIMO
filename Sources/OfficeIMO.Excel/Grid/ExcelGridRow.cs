@@ -669,6 +669,13 @@ namespace OfficeIMO.Excel {
                 return;
             }
             if (value.Type != ExcelStoredCellType.Absent) node.SetAttribute("t", ExcelStoredCell.TypeName(value.Type));
+            if (value.Type == ExcelStoredCellType.InlineString) {
+                OfficeXmlNode inline = node.Append(node.CreateElement(Spreadsheet, "is"));
+                OfficeXmlNode text = inline.Append(inline.CreateElement(Spreadsheet, "t"));
+                if (value.PreservesSpace) text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                if (value.Value is { Length: > 0 } content) text.SetInnerText(content);
+                return;
+            }
             if (value.HasValue) cell.ValueText = value.Value;
         }
 
