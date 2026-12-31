@@ -81,6 +81,22 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(string.Concat(First("")), string.Concat(First("<span style='float:left;width:100px;height:40px'></span>")));
     }
 
+    // Font fallback splits the word that starts the second line. It stays whole when a page break comes before it.
+    [Fact]
+    public void HtmlRender_InlineText_WordAfterTheFirstLineStaysWholeOnTheNextPage() {
+        HtmlRenderOptions options = NaturalLineOptions();
+        options.Mode = HtmlRenderMode.Paged;
+        options.HonorCssPageRules = true;
+        options.Fonts.Add("Few", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, 'A', 'B'));
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>@page{size:100px 60px;margin:0}body,p{margin:0;font:10px/20px Few,Pinned;orphans:1;widows:1}"
+            + "p::first-line{font-size:20px}</style><div style='height:40px'></div><p>AAAA AxBxA</p>", options);
+
+        Assert.Equal(2, rendered.Pages.Count);
+        HtmlRenderText[] word = EnumerateRenderVisuals(rendered.Pages[1].Scene).OfType<HtmlRenderText>().ToArray();
+        Assert.Equal("AxBxA", string.Concat(word.Select(part => part.Text)));
+        Assert.Single(word.Select(part => part.LayoutY).Distinct());
+    }
+
     [Fact]
     public void HtmlRender_InlineText_FirstLineSmallCapitalsMeasureAWordAcrossElements() {
         for (int width = 60; width <= 140; width += 5) {
