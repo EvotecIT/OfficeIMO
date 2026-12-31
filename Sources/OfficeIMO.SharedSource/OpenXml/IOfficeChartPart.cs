@@ -33,6 +33,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>Whether the chart has a relationship with this id that leads out of the file, such as to a linked workbook.</summary>
         bool IsExternalRelationship(string? id);
 
+        /// <summary>Opens the image part the chart relates to by this id, or returns null when it has none.</summary>
+        Stream? OpenImage(string id);
+
         /// <summary>Records an edit of the chart space, so the host writes it.</summary>
         void MarkEdited();
     }

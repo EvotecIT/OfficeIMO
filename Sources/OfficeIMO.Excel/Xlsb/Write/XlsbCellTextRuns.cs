@@ -24,20 +24,21 @@ internal sealed class XlsbCellTextRuns {
         new XlsbCellTextRuns(ExcelPartRef.Workbook(document).WorkbookSharedStrings.Root, sourceStylesheet);
 
     /// <summary>Reads the stored SpreadsheetML type; a value outside the schema's types throws a FormatException.</summary>
-    internal static string? ReadCellType(OfficeXmlNode cell) {
-        string? type = cell.Attribute("t");
+    internal static string? ReadCellType(ExcelSavedCell cell) {
+        string? type = cell.TypeText;
         if (type is null or "n" or "b" or "d" or "e" or "s" or "str" or "inlineStr") return type;
         throw new FormatException($"Invalid SpreadsheetML cell type '{type}'.");
     }
 
     /// <summary>Reads a cell's text using the native writer's workbook snapshot.</summary>
-    internal string ReadText(ExcelSheet sheet, OfficeXmlNode cell, string? type, string rawValue) {
+    internal string ReadText(ExcelSheet sheet, ExcelSavedCell cell, string? type, string rawValue) {
         switch (type) {
             case "s":
                 if (!ExcelSheet.TryParseCellTextSharedStringIndex(rawValue, out int index)) return string.Empty;
                 return (_sharedStringValues ??= sheet.BuildCellTextSharedStringSnapshot()).Get(index) ?? string.Empty;
             case "inlineStr":
-                OfficeXmlNode inline = cell.Child(Spreadsheet, "is");
+                if (cell.StoredInlineText is string stored) return Utilities.ExcelSanitizer.DecodeXString(stored);
+                OfficeXmlNode inline = cell.InlineString;
                 OfficeXmlNode text = inline.Child(Spreadsheet, "t");
                 if (text.Exists) return Utilities.ExcelSanitizer.DecodeXString(text.InnerText);
                 var decoded = new StringBuilder();
@@ -52,17 +53,17 @@ internal sealed class XlsbCellTextRuns {
         }
     }
 
-    internal OfficeXmlNode.ChildList ReadRuns(OfficeXmlNode cell) {
-        OfficeXmlNode inline = cell.Child(Spreadsheet, "is");
+    internal OfficeXmlNode.ChildList ReadRuns(ExcelSavedCell cell) {
+        OfficeXmlNode inline = cell.InlineString;
         if (inline.Exists) return inline.Children(Spreadsheet, "r");
         if (ReadCellType(cell) != "s"
-            || !ExcelSheet.TryParseCellTextSharedStringIndex(cell.Child(Spreadsheet, "v").InnerText, out int index)) return default;
+            || !ExcelSheet.TryParseCellTextSharedStringIndex(cell.ValueText, out int index)) return default;
         _sharedStrings ??= _sharedStringTable.Children(Spreadsheet, "si").ToList();
         return index >= 0 && index < _sharedStrings.Count ? _sharedStrings[index].Children(Spreadsheet, "r") : default;
     }
 
     /// <summary>Whether the cell text carries run formatting.</summary>
-    internal bool HasFormattedRuns(OfficeXmlNode cell) => HasFormattedRuns(ReadRuns(cell));
+    internal bool HasFormattedRuns(ExcelSavedCell cell) => HasFormattedRuns(ReadRuns(cell));
 
     internal static bool HasFormattedRuns(OfficeXmlNode.ChildList runs) {
         foreach (OfficeXmlNode run in runs) {
@@ -72,7 +73,7 @@ internal sealed class XlsbCellTextRuns {
     }
 
     /// <summary>Whether the cell's runs are the ones projected from the native source cell, so its record can be kept.</summary>
-    internal bool MatchesSource(OfficeXmlNode cell, XlsbCell source) {
+    internal bool MatchesSource(ExcelSavedCell cell, XlsbCell source) {
         OfficeXmlNode projected = XlsbWorkbookProjector.CreateRichText(source, _sourceStylesheet);
         if (projected.IsNone) return !HasFormattedRuns(cell);
         var current = ReadRuns(cell).GetEnumerator();

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5225,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Numbers with more than 15 significant digits in formulas keep all their digits when XLS and XLSB workbooks are read. They were rounded without a warning before."
+}

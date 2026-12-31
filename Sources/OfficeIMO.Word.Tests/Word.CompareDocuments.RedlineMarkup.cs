@@ -813,8 +813,10 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareStructureRedlineKeepsTheOriginalDocumentsDefaultsAndCompatibility() {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareStructureRedlineKeepsTheOriginalDocumentsDefaultsAndCompatibility(bool editedHasSettings) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_base_formatting_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.Settings.FontSize = OfficeIMO.OfficeLength.Points(10);
@@ -828,6 +830,10 @@ namespace OfficeIMO.Tests {
                 document.Settings.FontSize = OfficeIMO.OfficeLength.Points(14);
                 document.AddParagraph("Kept text and more");
                 document.Save();
+            }
+            if (!editedHasSettings) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(targetPath, true);
+                package.MainDocumentPart!.DeletePart(package.MainDocumentPart.DocumentSettingsPart!);
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_base_formatting_output.docx");

@@ -39,7 +39,8 @@ public static partial class OfficeChartDrawingRenderer {
                 };
             }
         }
-        bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
+        // Office draws a small chart at its own size.
+        bool useMinimumCanvas = options?.MinimumCanvas ?? !IsOfficeChart(snapshot.Layout);
         // A layout of the caller has no view.
         if (flattened) diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartFlattened,
             ReplacedViewNotice, snapshot.Name, OfficeConversionLossKind.Approximation));
@@ -105,12 +106,14 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout layout = WithOfficeLegendSpacing(snapshot.Layout, style, height);
         var drawing = new OfficeDrawing(width, height);
 
+        OfficeChartPointStyle? backgroundFill = style.ShowBackground ? style.BackgroundFill : null;
+        AddAreaFill(drawing, backgroundFill, 0D, 0D, width, height);
         AddShape(
             drawing,
             OfficeShape.Rectangle(width, height),
             0D,
             0D,
-            style.ShowBackground ? style.BackgroundColor : null,
+            style.ShowBackground && backgroundFill == null ? style.BackgroundColor : null,
             style.ShowBorder ? style.BorderColor : null,
             style.ShowBorder ? style.ChartBorderWidth?.ToPoints() ?? 0.75D : 0D,
             style.ChartBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
@@ -202,6 +205,8 @@ public static partial class OfficeChartDrawingRenderer {
         bool showHorizontalAxisLabels = barChart ? layout.ShowValueAxisLabels : layout.ShowCategoryAxisLabels;
         bool showVerticalAxisLabels = barChart ? layout.ShowCategoryAxisLabels : layout.ShowValueAxisLabels;
         layout = WithoutPlainUnits(WithDateSlots(snapshot, layout));
+        if (layout.PlotDetails is { NameHeight: not null } named)
+            layout = layout with { PlotDetails = named with { NameHeight = height - contentTop - topLegendHeight - bottomLegendHeight } };
         layout = WithOfficeAxisSteps(snapshot, layout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
             GetSeriesLegendWidth(legendSeries, width, layout), IsPercentStackedBarOrColumnChart(snapshot.ChartType));
         SecondaryAxisRenderContext secondaryAxis = CreateSecondaryAxisRenderContext(
@@ -273,7 +278,7 @@ public static partial class OfficeChartDrawingRenderer {
             IsPercentStackedLineChart(snapshot.ChartType) ||
             IsPercentStackedAreaChart(snapshot.ChartType);
         double verticalAxisLabelBandWidth = showVerticalAxisLabels
-            ? GetVerticalAxisLabelBandWidth(snapshot, axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults, horizontalValueAxis: barChart)
+            ? GetVerticalAxisLabelBandWidth(snapshot, axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults, horizontalValueAxis: barChart, width)
             : 28D;
         double horizontalValueAxisLabelWidth = GetHorizontalValueAxisLabelWidth(axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults);
         double horizontalAxisTopLabelHeight = showHorizontalAxisLabels &&
@@ -323,6 +328,9 @@ public static partial class OfficeChartDrawingRenderer {
         if (!barChart) verticalAxisLabelBandReserve += lowSecondaryBand;
         double plotLeft = 8D + verticalAxisTitleBand + verticalAxisLabelBandReserve + (leftLegend ? legendWidth : 0D);
         double plotRight = 12D + secondaryVerticalTitleBand + verticalAxisRightLabelWidth + (leftLegend ? 0D : legendWidth);
+        double nameOverhang = GetNameOverhang(snapshot, layout, plotLeft, Math.Max(20D, width - plotLeft - plotRight));
+        verticalAxisLabelBandReserve += nameOverhang;
+        plotLeft += nameOverhang;
         double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D;
         // Category labels need about 20 pt below the plot; a bottom legend follows them directly.
         double plotBottom = (bottomLegendHeight > 0D ? 28D : 40D) -
@@ -403,13 +411,14 @@ public static partial class OfficeChartDrawingRenderer {
         // Labels beside an axis inside the plot sit just past the axis line instead of past the plot edge.
         double horizontalAxisLabelBaseY = horizontalAxisLabelsAtAxis ? horizontalAxisY : plotBottomY;
 
+        AddAreaFill(drawing, style.PlotAreaFill, plotLeft, plotTop, plotWidth, plotHeight);
         if (style.PlotAreaBackgroundColor.HasValue || style.PlotAreaBorderColor.HasValue) {
             AddShape(
                 drawing,
                 OfficeShape.Rectangle(plotWidth, plotHeight),
                 plotLeft,
                 plotTop,
-                style.PlotAreaBackgroundColor,
+                style.PlotAreaFill == null ? style.PlotAreaBackgroundColor : null,
                 style.PlotAreaBorderColor,
                 style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth?.ToPoints() ?? 0.75D : 0D,
                 style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
@@ -425,8 +434,9 @@ public static partial class OfficeChartDrawingRenderer {
                 spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D + (verticalAxisLabelsHigh ? 0D : units.VerticalWidth));
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
                 spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
-                // Seen from behind, the labels and the unit stand on the other side, and so does their room.
-                if (!barChart && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
+                // Seen from behind, the labels and the unit stand on the other side, and so does their room. Those of an axis between the columns stay on its left.
+                bool betweenColumns = crossings.Vertical > 0D && crossings.Vertical < 1D && layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo;
+                if (!barChart && !betweenColumns && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
                     spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - labelRoom - 7D - units.VerticalWidth);
                 spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
                 if (replacesCategoryLabels) {
@@ -837,6 +847,8 @@ public static partial class OfficeChartDrawingRenderer {
                 } else if (GetCategoryLevels(snapshot, layout) is { Joined: false }) {
                     AddCategoryLevels(drawing, snapshot, plotLeft, plotWidth, horizontalAxisLabelsHigh ? plotTop : plotBottomY, horizontalAxisColor,
                         horizontalAxisLineWidth, horizontalAxisLineDashStyle, style, layout, horizontalAxisLabelsHigh);
+                } else if (CreateNameLayout(snapshot, layout, plotWidth) is { } names) {
+                    AddNames(drawing, snapshot, names, plotLeft, plotWidth, horizontalAxisLabelBaseY + 7D, plotTop, horizontalAxisLabelsHigh, style, layout);
                 } else {
                     double labelY = horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 7D;
                     Dictionary<int, int>? following = GetCategoryLevels(snapshot, layout) == null ? null
@@ -1261,7 +1273,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetMarkerDiameter(OfficeSeries series, double fallbackDiameter) =>
         series.MarkerSize.HasValue ? Math.Max(1D, series.MarkerSize.Value.ToPoints()) : fallbackDiameter;
 
-    private static void AddMarker(OfficeDrawing drawing, OfficeSeries series, OfficePoint point, double fallbackDiameter, OfficeColor color, double strokeWidth, OfficeChartPointStyle? pointStyle = null) {
+    private static void AddMarker(OfficeDrawing drawing, OfficeSeries series, OfficePoint point, double fallbackDiameter, OfficeColor color, double strokeWidth, OfficeChartPointStyle? pointStyle = null, bool key = false) {
+        if (series.LineDetails?.MarkerFill is { } markerFill) pointStyle = OfficeChartPointStyle.Inherit(pointStyle, markerFill);
         if (series.LineDetails is { } details && (details.UnfilledMarkers || details.HideMarkerOutlines))
             pointStyle = OfficeChartPointStyle.Inherit(pointStyle,
                 new OfficeChartPointStyle(noFill: details.UnfilledMarkers, showOutline: details.HideMarkerOutlines ? false : null));
@@ -1271,12 +1284,16 @@ public static partial class OfficeChartDrawingRenderer {
         if (series.LineDetails?.HideMarkerOutlines == true && pointStyle?.ShowOutline == false &&
             series.MarkerShape is OfficeChartMarkerShape.Dash or OfficeChartMarkerShape.Plus or OfficeChartMarkerShape.X) return;
         double diameter = GetMarkerDiameter(series, fallbackDiameter);
+        if (series.MarkerShape == OfficeChartMarkerShape.Picture && pointStyle?.Fill is OfficeChartPictureFill { Picture: { } picture }) {
+            AddPictureMarker(drawing, point, picture, pointStyle!, key ? diameter : null, series.MarkerOutlineColor, series.MarkerOutlineWidth?.ToPoints() ?? strokeWidth);
+            return;
+        }
         double left = point.X - diameter / 2D;
         double top = point.Y - diameter / 2D;
         OfficeColor markerStroke = pointStyle?.OutlineColor ?? series.MarkerOutlineColor ?? color;
         // Line-only markers have no area in which to draw a hatch. Use its visible
         // foreground rather than the hatch background for their strokes.
-        OfficeColor lineMarkerStroke = pointStyle?.OutlineColor ?? pointStyle?.HatchColor ??
+        OfficeColor lineMarkerStroke = pointStyle?.OutlineColor ?? (pointStyle?.Fill as OfficeChartPatternFill)?.Foreground ??
             pointStyle?.FillColor ?? series.MarkerOutlineColor ?? color;
         double markerStrokeWidth = pointStyle?.ShowOutline == false ? 0 : pointStyle?.OutlineWidth?.ToPoints() ?? series.MarkerOutlineWidth?.ToPoints() ?? strokeWidth;
         int start = drawing.Elements.Count;
@@ -1541,7 +1558,8 @@ public static partial class OfficeChartDrawingRenderer {
                     double x = Math.Min(x1, x2);
                     double w = Math.Max(1D, Math.Abs(x2 - x1));
                     if (sourceValue != 0D && (value != 0D || x1 != x2)) {
-                        AddStyledPointShape(barGeometry, OfficeShape.Rectangle(w, rowHeight), x, y, color, GetPointStyle(currentSeries, category), null, 0.75D);
+                        AddStyledPointShape(barGeometry, OfficeShape.Rectangle(w, rowHeight), x, y, color, GetPointStyle(currentSeries, category), null, 0.75D,
+                            bar: new OfficeChartBarFrame(true, x2 < x1, plotWidth / (max - min)));
                         pointRendered?.Invoke(new OfficeChartPointPlacement(x, y, w, rowHeight, currentSeries.Name,
                             categories[category], null, sourceValue));
                     }
@@ -1581,7 +1599,8 @@ public static partial class OfficeChartDrawingRenderer {
                     double y = Math.Min(y1, y2);
                     double h = Math.Max(1D, Math.Abs(y2 - y1));
                     if (marksZero || sourceValue != 0D && (value != 0D || y1 != y2)) {
-                        AddStyledPointShape(barGeometry, OfficeShape.Rectangle(barWidth, h), x, y, color, GetPointStyle(currentSeries, category), null, 0.75D);
+                        AddStyledPointShape(barGeometry, OfficeShape.Rectangle(barWidth, h), x, y, color, GetPointStyle(currentSeries, category), null, 0.75D,
+                            bar: new OfficeChartBarFrame(false, y2 < y1, plotHeight / (max - min)));
                         pointRendered?.Invoke(new OfficeChartPointPlacement(x, y, barWidth, h, currentSeries.Name,
                             categories[category], null, sourceValue));
                     }
@@ -2089,6 +2108,7 @@ public static partial class OfficeChartDrawingRenderer {
             int pointCount = Math.Min(xValues.Count, currentSeries.Values.Count);
             var points = new List<(OfficePoint Point, int SourceIndex)>(pointCount);
             var lineSegment = new List<OfficePoint>(pointCount);
+            var lineIndexes = new List<int>(pointCount);
             bool drawsLine = layout.ConnectScatterPoints && currentSeries.ConnectLine && currentSeries.SeriesStyle?.ShowOutline != false;
             void AddSegment() {
                 if (!drawsLine) return;
@@ -2101,16 +2121,24 @@ public static partial class OfficeChartDrawingRenderer {
                 }
                 bool shadowed = currentSeries.SeriesStyle?.Effects?.Shadow != null;
                 int lineStart = lineGeometry.Elements.Count;
-                AddScatterPlotLine(lineGeometry, line, currentSeries.SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle,
+                if (currentSeries.LineDetails?.VariesByPoint == true && lineSegment.Count > 1) {
+                    // Every point but the first ends a piece, which has the same number of steps in a smoothed line.
+                    int steps = (line.Count - 1) / (lineSegment.Count - 1);
+                    for (int end = 1; end < lineSegment.Count; end++)
+                        AddLine(Enumerable.Range((end - 1) * steps, steps + 1).Select(index => line[index]).ToArray(), GetPointColor(currentSeries.PointColors, lineIndexes[end], color));
+                } else AddLine(line, currentSeries.SeriesStyle?.OutlineColor ?? color);
+                AddSeriesShadow(lineGeometry, lineStart, currentSeries.SeriesStyle);
+
+                void AddLine(IReadOnlyList<OfficePoint> linePoints, OfficeColor lineColor) => AddScatterPlotLine(lineGeometry, linePoints, lineColor, strokeWidth, dashStyle,
                     clipPlot, xRange, yRange, centerBounds, smooth ? OfficeStrokeLineJoin.Round : currentSeries.SeriesStyle?.OutlineJoin ?? (shadowed ? OfficeStrokeLineJoin.Round : null),
                     currentSeries.SeriesStyle?.OutlineCap);
-                AddSeriesShadow(lineGeometry, lineStart, currentSeries.SeriesStyle);
             }
             for (int i = 0; i < pointCount; i++) {
                 if (!TryGetSeriesValue(currentSeries, i, out double yValue)) {
                     if (layout.BlankDisplay == OfficeChartBlankDisplay.Span) continue;
                     AddSegment();
                     lineSegment.Clear();
+                    lineIndexes.Clear();
                     continue;
                 }
 
@@ -2118,13 +2146,16 @@ public static partial class OfficeChartDrawingRenderer {
                 if (!IsFiniteChartValue(xValue)) {
                     AddSegment();
                     lineSegment.Clear();
+                    lineIndexes.Clear();
                     continue;
                 }
 
                 if (clipPlot && (xValue < xRange.Min || xValue > xRange.Max ||
                     yValue < yRange.Min || yValue > yRange.Max)) {
-                    if (drawsLine)
+                    if (drawsLine) {
                         lineSegment.Add(new OfficePoint(xValue, yValue));
+                        lineIndexes.Add(i);
+                    }
                     continue;
                 }
 
@@ -2140,6 +2171,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
                 if (drawsLine) {
                     lineSegment.Add(clipPlot ? new OfficePoint(xValue, yValue) : point);
+                    lineIndexes.Add(i);
                 }
             }
 
@@ -2154,7 +2186,7 @@ public static partial class OfficeChartDrawingRenderer {
                         maximumBubbleSize, maximumBubbleDiameter,
                         snapshot.BubbleSizeMode, pointColor, showNegativeBubbles, layout.PlotDetails?.SphericalBubbles == true);
                 } else if (layout.ShowMarkers && currentSeries.ShowMarkers) {
-                        AddMarker(geometry, currentSeries, point, 5D, pointColor, 1.25D, GetPointStyle(currentSeries.PointStyles, points[i].SourceIndex));
+                        AddMarker(geometry, WithPointMarker(currentSeries, points[i].SourceIndex), point, 5D, pointColor, 1.25D, GetPointStyle(currentSeries.PointStyles, points[i].SourceIndex));
                 }
 
                 int pointIndex = points[i].SourceIndex;
@@ -2232,7 +2264,11 @@ public static partial class OfficeChartDrawingRenderer {
         double valueLabelReserve = !layout.ShowValueAxisLabels ? 0D : displayUnitLabel ? 3D * valueBoxHeight + 4D : valueBoxHeight;
         double valueLabelReach = !layout.ShowValueAxisLabels ? 0D
             : RadarValueLabelInset + (displayUnitLabel ? RadarDisplayUnitLabelWidth : RadarValueLabelWidth);
-        PlaceRadialPlotArea(layout, width, height,
+        OfficeRadarFrame? frame = IsOfficeChart(layout)
+            ? CreateOfficeRadarFrame(layout, categories, width, height, contentTop, topLegendHeight, bottomLegendHeight, legendWidth) : null;
+        if (frame != null) {
+            (centerX, centerY, radius) = (frame.CenterX, frame.CenterY, frame.Radius);
+        } else PlaceRadialPlotArea(layout, width, height,
             layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + layout.RadarCategoryLabelWidth.ToPoints() : 0D,
             Math.Max(layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + labelBoxHeight : 0D, valueLabelReserve),
             ref centerX, ref centerY, ref radius, valueLabelReach);
@@ -2302,8 +2338,11 @@ public static partial class OfficeChartDrawingRenderer {
                 // Two remaining points span the gap with one unfilled line; one point has no outline.
                 if (outlinePoints.Length == 2 && series[s].ConnectLine && series[s].SeriesStyle?.ShowOutline != false)
                     AddPointLine(drawing, outlinePoints, series[s].SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle);
+            } else if (allPointsPlotted && series[s].LineDetails?.VariesByPoint == true && outlinePoints.Length == points.Length) {
+                for (int i = 0; i < points.Length && series[s].ConnectLine; i++)
+                    AddPointLine(drawing, new[] { points[i], points[(i + 1) % points.Length] }, GetPointColor(series[s].PointColors, (i + 1) % points.Length, color), strokeWidth, dashStyle);
             } else if (allPointsPlotted && (series[s].ConnectLine || layout.FillRadarSeries && layout.PlotDetails != null)) {
-                bool patterned = layout.FillRadarSeries && series[s].SeriesStyle?.Hatch != null;
+                bool patterned = layout.FillRadarSeries && series[s].SeriesStyle?.Fill != null;
                 if (patterned) AddStyledPointPolygon(drawing, outlinePoints, color, series[s].SeriesStyle!.FillOnly(), null, 0D);
                 AddPolygonShape(
                     drawing,
@@ -2330,7 +2369,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
             if (!layout.FillRadarSeries) AddSeriesShadow(drawing, outlineStart, series[s].SeriesStyle);
-            else if (series[s].SeriesStyle?.Hatch == null) AddShapeEffects(drawing, outlineStart, series[s].SeriesStyle);
+            else if (series[s].SeriesStyle?.Fill == null) AddShapeEffects(drawing, outlineStart, series[s].SeriesStyle);
 
             if (layout.ShowMarkers && series[s].ShowMarkers) {
                 for (int i = 0; i < points.Length; i++) {
@@ -2340,7 +2379,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                     OfficePoint point = points[i];
                     OfficeColor pointColor = GetPointColor(series[s].PointColors, i, color);
-                    AddMarker(drawing, series[s], point, 4D, pointColor, 1D, GetPointStyle(series[s].PointStyles, i));
+                    AddMarker(drawing, WithPointMarker(series[s], i), point, 4D, pointColor, 1D, GetPointStyle(series[s].PointStyles, i));
                 }
             }
 
@@ -2371,7 +2410,8 @@ public static partial class OfficeChartDrawingRenderer {
 
         MoveShadowsBelow(drawing, radarStart);
         if (IsOfficeChart(layout)) AddValueLabels();
-        if (layout.ShowCategoryAxisLabels) AddRadarCategoryLabels(drawing, categories, centerX, centerY, radius, style, layout);
+        if (frame != null) AddOfficeRadarNames(drawing, frame, style, layout);
+        else if (layout.ShowCategoryAxisLabels) AddRadarCategoryLabels(drawing, categories, centerX, centerY, radius, style, layout);
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
             AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop - topLegendHeight, topLegendHeight,
                 bottomLegendHeight, legendWidth, contentTop + 12D, Math.Max(20D, contentHeight - 24D), style, layout, snapshot.ChartType);
@@ -2404,8 +2444,8 @@ public static partial class OfficeChartDrawingRenderer {
                 double tick = range.Min + (range.Max - range.Min) * ring / rings;
                 double y = centerY - radius * ring / rings - labelHeight / 2D;
                 AddChartText(drawing, FormatAxisLabel(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
-                    centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, valueLayout.AxisLabelFontSize.ToPoints(),
-                    valueStyle.MutedTextColor, OfficeAlignment.Left, valueStyle,
+                    frame != null ? centerX - OfficeRadarValueDistance - RadarValueLabelWidth : centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, valueLayout.AxisLabelFontSize.ToPoints(),
+                    valueStyle.MutedTextColor, frame != null ? OfficeAlignment.Right : OfficeAlignment.Left, valueStyle,
                     valueLayout.AxisTextFontFamily, valueLayout.AxisTextFontStyle);
             }
             // The display-unit label ("Thousands") sits above the outermost ring label.

@@ -68,19 +68,24 @@ internal static partial class OfficeJpegReader {
         return TryCreateBandPlan(frame, bands, adobeTransform, highQualityChroma: true, output: null, out plan);
     }
 
-    // Eight-bit YCbCr and grayscale pictures can be rendered by bands. The output is allocated unless one is given.
+    // Eight-bit YCbCr and grayscale pictures can be rendered by bands. The output is allocated unless one is given. The rows of a reduced picture, which can also be plain
+    // RGB or the inks of a CMYK picture, are averaged one by one instead of written to an output.
     private static bool TryCreateBandPlan(JpegFrame frame, int mcuRows, int? adobeTransform, bool highQualityChroma,
-        byte[]? output, out BandPlan? plan) {
+        byte[]? output, out BandPlan? plan, OfficeReducedImageRows? reduced = null, bool inks = false) {
         plan = null;
-        if (frame.Precision != 8 || frame.ComponentCount is not (1 or 3)) return false;
+        if (frame.Precision != 8 || !(frame.ComponentCount == 4 ? inks : !inks && frame.ComponentCount is 1 or 3)) return false;
         var components = frame.Components;
-        int luma = 0, cb = -1, cr = -1;
+        int luma = 0, cb = -1, cr = -1, black = -1;
+        bool converts = frame.ComponentCount == 3;
         ChromaAxis? cbColumns = null, crColumns = null, cbRows = null, crRows = null;
-        if (frame.ComponentCount == 3) {
-            bool hasRgbComponentIds = FindComponentIndex(components, 'R') >= 0 &&
-                FindComponentIndex(components, 'G') >= 0 && FindComponentIndex(components, 'B') >= 0;
-            bool transformToRgb = adobeTransform.HasValue ? adobeTransform.Value == 1 : !hasRgbComponentIds;
-            if (!transformToRgb) return false;
+        if (frame.ComponentCount == 4) {
+            converts = adobeTransform == 2;
+            FindInkComponents(frame, converts, out luma, out cb, out cr, out black);
+        } else if (frame.ComponentCount == 3) {
+            int red = FindComponentIndex(components, 'R'), green = FindComponentIndex(components, 'G'), blue = FindComponentIndex(components, 'B');
+            bool hasRgbComponentIds = red >= 0 && green >= 0 && blue >= 0;
+            converts = adobeTransform.HasValue ? adobeTransform.Value == 1 : !hasRgbComponentIds;
+            if (!converts && reduced == null) return false;
             luma = FindComponentIndex(components, 1);
             cb = FindComponentIndex(components, 2);
             cr = FindComponentIndex(components, 3);
@@ -89,6 +94,11 @@ internal static partial class OfficeJpegReader {
                 cb = 1;
                 cr = 2;
             }
+            if (!converts) (luma, cb, cr) = hasRgbComponentIds ? (red, green, blue) : (0, 1, 2);
+        }
+        if (frame.ComponentCount > 1) {
+            // Only the chroma of a picture that is converted can have fewer samples.
+            if (black >= 0 && !IsFullSize(black) || !converts && !(IsFullSize(cb) && IsFullSize(cr))) return false;
             if (components[luma].H != frame.MaxH || components[luma].V != frame.MaxV ||
                 !TryCreateChromaAxis(components[cb].H, frame.MaxH, frame.Width, highQualityChroma, out cbColumns) ||
                 !TryCreateChromaAxis(components[cr].H, frame.MaxH, frame.Width, highQualityChroma, out crColumns) ||
@@ -99,9 +109,14 @@ internal static partial class OfficeJpegReader {
         }
 
         // Every band writes all of its rows, so the output needs no clearing.
-        output ??= OfficeRasterGuards.AllocateRgba32Uninitialized(frame.Width, frame.Height, JpegDimensionsLimitMessage);
-        plan = new BandPlan(frame, mcuRows, output, luma, cb, cr, cbColumns, crColumns, cbRows, crRows);
+        output ??= reduced != null ? new byte[frame.Width * 4]
+            : OfficeRasterGuards.AllocateRgba32Uninitialized(frame.Width, frame.Height, JpegDimensionsLimitMessage);
+        plan = new BandPlan(frame, mcuRows, output, luma, cb, cr, cbColumns, crColumns, cbRows, crRows) {
+            Reduced = reduced, Black = black, Converts = converts, InvertsInks = adobeTransform.HasValue
+        };
         return true;
+
+        bool IsFullSize(int component) => components[component].H == frame.MaxH && components[component].V == frame.MaxV;
     }
 
     private static BandRing[] CreateBandRings(ProgressiveState state) {
@@ -270,8 +285,15 @@ internal static partial class OfficeJpegReader {
     private sealed class BandPlan {
         private readonly JpegFrame _frame;
         private readonly int _mcuRows;
+        // The whole picture, or one row of a picture that is reduced.
         private readonly byte[] _output;
-        public byte[] Output => _output;
+        public byte[] Output => Reduced?.Image.PixelBuffer ?? _output;
+        public OfficeReducedImageRows? Reduced { get; set; }
+        // The black component of a CMYK picture, or -1.
+        public int Black { get; set; } = -1;
+        // False when the samples are RGB or CMYK already.
+        public bool Converts { get; set; } = true;
+        public bool InvertsInks { get; set; }
         // Component indices; a grayscale picture has no chroma.
         private readonly int _luma;
         private readonly int _cb;
@@ -319,12 +341,22 @@ internal static partial class OfficeJpegReader {
             BandRing lumaRing = rings[_luma];
             for (int y = firstRow; y < endRow; y++) {
                 lumaRing.Locate(y, out byte[] luma, out int lumaOffset);
-                int target = y * width * 4;
+                int target = Reduced == null ? y * width * 4 : 0;
                 if (_cb < 0) {
                     for (int x = 0; x < width; x++, target += 4) {
                         _output[target] = _output[target + 1] = _output[target + 2] = luma[lumaOffset + x];
                         _output[target + 3] = byte.MaxValue;
                     }
+                    Reduced?.Add(_output, y, CancellationToken.None);
+                    continue;
+                }
+                if (!Converts) {
+                    CopyRow(rings[_luma], y, target);
+                    CopyRow(rings[_cb], y, target + 1);
+                    CopyRow(rings[_cr], y, target + 2);
+                    if (Black < 0) for (int x = 0; x < width; x++) _output[target + x * 4 + 3] = byte.MaxValue;
+                    else FinishInks(rings[Black], y, target);
+                    Reduced?.Add(_output, y, CancellationToken.None);
                     continue;
                 }
                 rings[_cb].Locate(_cbRows!.First[y], out byte[] cbTop, out int cbTopOffset);
@@ -334,6 +366,26 @@ internal static partial class OfficeJpegReader {
                 ComposeYccRow(_output, target, width, outputRgba: true, luma, lumaOffset,
                     new ChromaRows(cbTop, cbTopOffset, cbBottom, cbBottomOffset, _cbRows.Weight[y], _cbColumns!),
                     new ChromaRows(crTop, crTopOffset, crBottom, crBottomOffset, _crRows.Weight[y], _crColumns!));
+                if (Black >= 0) FinishInks(rings[Black], y, target);
+                Reduced?.Add(_output, y, CancellationToken.None);
+            }
+        }
+
+        private void CopyRow(BandRing ring, int y, int target) {
+            ring.Locate(y, out byte[] samples, out int offset);
+            for (int x = 0; x < _frame.Width; x++, target += 4) _output[target] = samples[offset + x];
+        }
+
+        // Adds black and turns the samples into amounts of ink as ComposeColorComponents does: conversion from YCCK leaves the
+        // complement of the first three inks, and Adobe files store the complement of all four.
+        private void FinishInks(BandRing black, int y, int target) {
+            CopyRow(black, y, target + 3);
+            int colors = Converts != InvertsInks ? 255 : 0, key = InvertsInks ? 255 : 0;
+            for (int x = 0; x < _frame.Width; x++, target += 4) {
+                _output[target] ^= (byte)colors;
+                _output[target + 1] ^= (byte)colors;
+                _output[target + 2] ^= (byte)colors;
+                _output[target + 3] ^= (byte)key;
             }
         }
     }

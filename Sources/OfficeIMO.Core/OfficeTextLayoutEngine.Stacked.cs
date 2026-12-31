@@ -42,7 +42,7 @@ internal static partial class OfficeTextLayoutEngine {
         double width = NormalizeNonNegative(maxWidth);
         double height = NormalizeNonNegative(maxHeight);
         if (value.Length == 0) {
-            return new OfficeTextBlockLayout(new[] { new OfficeTextLine(string.Empty, 0D) }, resolvedFontSize, Math.Max(1D, Math.Ceiling(resolvedFontSize * lineFactor)), 0D, Math.Max(1D, Math.Ceiling(resolvedFontSize * lineFactor)));
+            return new OfficeTextBlockLayout(new[] { new OfficeTextLine(string.Empty, 0D) }, resolvedFontSize, RoundLineHeight(resolvedFontSize * lineFactor), 0D, RoundLineHeight(resolvedFontSize * lineFactor));
         }
 
         IReadOnlyList<string> elements = SplitTextElements(value, out bool elementLimitTruncated);
@@ -50,7 +50,7 @@ internal static partial class OfficeTextLayoutEngine {
             resolvedFontSize = FitStackedFontSize(elements, resolvedFontSize, minFontSize, width, height, lineFactor, measure, measurePaint);
         }
 
-        double lineHeight = Math.Max(1D, Math.Ceiling(resolvedFontSize * lineFactor));
+        double lineHeight = RoundLineHeight(resolvedFontSize * lineFactor);
         List<OfficeTextLine> lines = CreateStackedLines(elements, resolvedFontSize, measure);
         OfficeTextBlockLayout layout = ClipTextBlockToHeight(lines, resolvedFontSize, lineHeight, width, height, measure, inputTruncated || elementLimitTruncated);
         return shrinkToFit ? OfficeDrawingTextLayout.IncludePaintedHeight(layout, height, measurePaint) : layout;
@@ -105,7 +105,19 @@ internal static partial class OfficeTextLayoutEngine {
         double lineHeightFactor,
         Func<string?, double, string?, double> measure,
         bool shrinkToFit = true,
-        double minimumFontSize = 1D) {
+        double minimumFontSize = 1D) =>
+        LayoutStackedRichTextBlock(runs, maxWidth, maxHeight, lineHeightFactor, measure, shrinkToFit, minimumFontSize, scale: 1D);
+
+    /// <summary>Lays out stacked rich text whose sizes are document units multiplied by <paramref name="scale"/>.</summary>
+    internal static OfficeRichTextBlockLayout LayoutStackedRichTextBlock(
+        IReadOnlyList<OfficeRichTextRun> runs,
+        double maxWidth,
+        double maxHeight,
+        double lineHeightFactor,
+        Func<string?, double, string?, double> measure,
+        bool shrinkToFit,
+        double minimumFontSize,
+        double scale) {
         ArgumentNullException.ThrowIfNull(runs);
 
         ArgumentNullException.ThrowIfNull(measure);
@@ -116,16 +128,16 @@ internal static partial class OfficeTextLayoutEngine {
         double height = NormalizeNonNegative(maxHeight);
         double lineFactor = NormalizePositive(lineHeightFactor, 1.2D);
         if (elements.Count == 0) {
-            double lineHeight = Math.Max(1D, Math.Ceiling(lineFactor));
+            double lineHeight = RoundLineHeight(lineFactor * scale, scale);
             return new OfficeRichTextBlockLayout(new[] { new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>(), lineHeight) }, lineHeight, 0D, lineHeight, inputTruncated);
         }
 
         if (shrinkToFit) {
-            elements = FitStackedRichTextRuns(elements, width, height, lineFactor, minimumFontSize, measure);
+            elements = FitStackedRichTextRuns(elements, width, height, lineFactor, minimumFontSize, measure, scale);
         }
 
         double maxFontSize = ResolveMaxRichTextEffectiveFontSize(elements);
-        double resolvedLineHeight = Math.Max(1D, Math.Ceiling(maxFontSize * lineFactor));
+        double resolvedLineHeight = RoundLineHeight(maxFontSize * lineFactor, scale);
         List<OfficeRichTextLine> lines = CreateStackedRichTextLines(elements, measure, resolvedLineHeight);
         OfficeRichTextBlockLayout layout = ClipStackedRichTextBlockToHeight(lines, resolvedLineHeight, width, height, measure, inputTruncated || elementLimitTruncated);
         return shrinkToFit ? OfficeDrawingTextLayout.IncludePaintedHeight(layout, height) : layout;
@@ -168,7 +180,7 @@ internal static partial class OfficeTextLayoutEngine {
         double maxHeight,
         double lineHeightFactor,
         Func<string?, double, double> measure, Func<string?, double, OfficeTextPaintBounds>? measurePaint) {
-        double lineHeight = Math.Max(1D, Math.Ceiling(fontSize * lineHeightFactor));
+        double lineHeight = RoundLineHeight(fontSize * lineHeightFactor);
         var layout = new OfficeTextBlockLayout(CreateStackedLines(elements, fontSize, measure), fontSize,
             lineHeight, 0D, elements.Count * lineHeight);
         double height = OfficeDrawingTextLayout.RequiredFrameHeight(layout, measurePaint);
@@ -201,16 +213,16 @@ internal static partial class OfficeTextLayoutEngine {
         double maxHeight,
         double lineHeightFactor,
         double minimumFontSize,
-        Func<string?, double, string?, double> measure) {
+        Func<string?, double, string?, double> measure, double scale) {
         double fontSize = ResolveMaxRichTextFontSize(elements);
         double minFontSize = Math.Min(fontSize, Math.Max(1D, NormalizePositive(minimumFontSize, 1D)));
-        if (StackedRichTextFits(elements, maxWidth, maxHeight, lineHeightFactor, measure)) {
+        if (StackedRichTextFits(elements, maxWidth, maxHeight, lineHeightFactor, measure, scale)) {
             return elements;
         }
 
         double minScale = minFontSize / Math.Max(fontSize, 1D);
         IReadOnlyList<OfficeRichTextRun> minimumRuns = ScaleRichTextRuns(elements, minScale);
-        if (!StackedRichTextFits(minimumRuns, maxWidth, maxHeight, lineHeightFactor, measure)) {
+        if (!StackedRichTextFits(minimumRuns, maxWidth, maxHeight, lineHeightFactor, measure, scale)) {
             return minimumRuns;
         }
 
@@ -219,7 +231,7 @@ internal static partial class OfficeTextLayoutEngine {
         for (int i = 0; i < 10; i++) {
             double candidate = (low + high) / 2D;
             IReadOnlyList<OfficeRichTextRun> scaled = ScaleRichTextRuns(elements, candidate);
-            if (StackedRichTextFits(scaled, maxWidth, maxHeight, lineHeightFactor, measure)) {
+            if (StackedRichTextFits(scaled, maxWidth, maxHeight, lineHeightFactor, measure, scale)) {
                 low = candidate;
             } else {
                 high = candidate;
@@ -234,9 +246,9 @@ internal static partial class OfficeTextLayoutEngine {
         double maxWidth,
         double maxHeight,
         double lineHeightFactor,
-        Func<string?, double, string?, double> measure) {
+        Func<string?, double, string?, double> measure, double scale) {
         double fontSize = ResolveMaxRichTextEffectiveFontSize(elements);
-        double lineHeight = Math.Max(1D, Math.Ceiling(fontSize * lineHeightFactor));
+        double lineHeight = RoundLineHeight(fontSize * lineHeightFactor, scale);
         var layout = new OfficeRichTextBlockLayout(CreateStackedRichTextLines(elements, measure, lineHeight),
             lineHeight, 0D, elements.Count * lineHeight);
         if (OfficeDrawingTextLayout.RequiredFrameHeight(layout) > maxHeight + 1e-9D) {

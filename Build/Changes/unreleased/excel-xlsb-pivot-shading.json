@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5211,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Pivot tables in XLSB files saved by OfficeIMO show their header and total shading in the right rows, and an XLSB file from Excel saved as XLSX keeps the positions inside its pivot tables. Files written by version 4.1.0 are still read correctly."
+}

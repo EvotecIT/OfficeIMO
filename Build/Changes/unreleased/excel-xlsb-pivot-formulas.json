@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 5240,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSB workbooks keep pivot tables with calculated fields, calculated items and conditional formatting that follows the pivot table, when saving and when loading. Pivot tables saved by current Excel versions no longer report a setting that XLSB can't hold."
+}

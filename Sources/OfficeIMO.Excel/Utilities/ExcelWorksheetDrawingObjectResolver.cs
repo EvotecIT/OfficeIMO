@@ -17,8 +17,9 @@ namespace OfficeIMO.Excel.Utilities {
         /// <param name="drawsSmartArt">Whether SmartArt with a current stored drawing is listed as a drawable diagram.</param>
         /// <param name="image">The image the drawings are for, which measures cells with its own fonts and default sizes.</param>
         /// <param name="automaticRowHeight">The heights that the output gives rows without a stored height, as <see cref="ExcelWorksheetGeometryIndex.AutomaticRowHeight"/>.</param>
+        /// <param name="drawsCharts">Whether the caller draws the charts of the sheet, which replaces the boxes that stand for newer ones.</param>
         internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet, bool leavesOutHidden = false, bool drawsSmartArt = false,
-            ExcelImageExportOptions? image = null, Func<int, double>? automaticRowHeight = null) {
+            ExcelImageExportOptions? image = null, Func<int, double>? automaticRowHeight = null, bool drawsCharts = true) {
             ArgumentNullException.ThrowIfNull(sheet);
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
 
@@ -39,7 +40,8 @@ namespace OfficeIMO.Excel.Utilities {
             // Excel keeps newer drawings and equations in mc:AlternateContent, with a version every reader draws.
             foreach (OfficeXmlNode anchor in ExcelDrawingMarkup.Children(worksheetDrawing)) {
                 foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(anchor)) {
-                    if (IsHiddenDrawing(element)) continue;
+                    // The charts of the worksheet are drawn from their own list.
+                    if (IsHiddenDrawing(element) || drawsCharts && (IsDrawnChart(element, drawingPart) || StandsForDrawnChart(element, drawingPart))) continue;
                     AnchorPosition position = GetAnchorPosition(anchor, ExcelDrawingAnchorGeometry.TransformOf(element), drawingPart, geometry,
                         leavesOutHidden, defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells);
                     int firstOfAnchor = objects.Count;
@@ -119,6 +121,7 @@ namespace OfficeIMO.Excel.Utilities {
                     continue;
                 }
                 member++;
+                if (StandsForDrawnChart(child, drawingPart)) continue;
                 if (!TryPlaceMember(transform, map, geometry, position.Absolute.HasValue, out AnchorPosition childPosition,
                     out OfficeTransform axes, out (double X, double Y, double Width, double Height) place)) {
                     objects.Add(CreateUnsupportedInfo(child, position, order, "drawing exceeds the coordinate range"));
@@ -205,6 +208,23 @@ namespace OfficeIMO.Excel.Utilities {
         private static bool IsDrawnChart(OfficeXmlNode frame, ExcelPartRef drawingPart) =>
             frame.Child(A, "graphic").Child(A, "graphicData").Child(OfficeXmlNamespaces.Chart, "chart").Exists ||
             ExcelSheet.TryGetModernChartPart(frame, drawingPart) is { IsNone: false } modern && OfficeOpenXmlChartExReader.IsDrawnType(modern.Root);
+
+        /// <summary>
+        /// Whether a drawing is the box that Excel stores beside an Office 2016 chart for older versions, which say that they
+        /// cannot show the chart. It is left out when the chart itself is drawn.
+        /// </summary>
+        private static bool StandsForDrawnChart(OfficeXmlNode element, ExcelPartRef drawingPart) {
+            OfficeXmlNode fallback = element.Parent;
+            // The two versions hold either the drawing or its whole anchor.
+            if (ExcelDrawingAnchorGeometry.IsAnchor(fallback)) fallback = fallback.Parent;
+            if (!fallback.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")) return false;
+            foreach (OfficeXmlNode choice in fallback.Parent.Children(OfficeXmlNamespaces.MarkupCompatibility, "Choice")) {
+                foreach (OfficeXmlNode frame in choice.Descendants(Xdr, "graphicFrame")) {
+                    if (IsDrawnChart(frame, drawingPart)) return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>
         /// Finds where a group shows the frame of a chart, with the group's own scaling and any groups around it. Returns false

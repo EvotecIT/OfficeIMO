@@ -206,7 +206,7 @@ internal static partial class OfficeDrawingTextLayout {
             overflowBehavior: OfficeTextOverflowBehavior.Clip, paragraphIndent: indent, measurePaint: measurePaint,
             hardBreakStartsParagraph: false, tabStops: scaledTabs,
             cancellationToken: cancellationToken, leaderBudget: leaderBudget,
-            hyphenation: paragraph.SuppressAutomaticHyphenation == false ? paragraph.Hyphenation : null, hyphenationScale: scale);
+            hyphenation: paragraph.SuppressAutomaticHyphenation == false ? paragraph.Hyphenation : null, layoutScale: scale);
         if (paragraph.UsesPublisherFontMetrics && measurePublisherFont != null)
             layout = ApplyPublisherLineGeometry(layout, runs, paragraph, measurePublisherFont, scale, label);
         clipped |= layout.Clipped && (reportUnwrappedWidthOverflow && !replayFlow || !layout.OnlyUnwrappedWidthOverflow);

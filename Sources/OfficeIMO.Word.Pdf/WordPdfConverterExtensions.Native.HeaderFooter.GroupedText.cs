@@ -16,7 +16,7 @@ public static partial class WordPdfConverterExtensions {
         }
 
         OfficeXmlNode content = paragraph.Node().Ancestor(WordXml.W, "txbxContent");
-        OfficeXmlNode group = content.Ancestors().FirstOrDefault(ancestor => ancestor.Is(WordXml.Wpg, "wgp"));
+        OfficeXmlNode group = content.Ancestors().FirstOrDefault(IsNativeShapeGroupElement);
         if (group.IsNone || !content.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"))) {
             return color;
         }

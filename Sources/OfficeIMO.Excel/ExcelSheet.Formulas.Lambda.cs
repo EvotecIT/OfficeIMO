@@ -7,9 +7,12 @@ namespace OfficeIMO.Excel {
             internal readonly string Calculation;
             /// <summary>How many parameters a call has to give; the rest are declared in brackets and may be left out.</summary>
             internal readonly int RequiredParameters;
+            /// <summary>A lambda calculates like the formula it is written in, and one saved as a name like an array formula.</summary>
+            internal readonly FormulaArrayMode Mode;
 
             internal FormulaLambda(ExcelSheet sheet, FormulaLexicalScope? capturedScope, string[] parameters, string calculation,
-                int? requiredParameters = null) {
+                int? requiredParameters = null, FormulaArrayMode mode = FormulaArrayMode.ArrayFormula) {
+                Mode = mode;
                 RequiredParameters = requiredParameters ?? parameters.Length;
                 Sheet = sheet;
                 CapturedScope = capturedScope;
@@ -45,7 +48,8 @@ namespace OfficeIMO.Excel {
                     || !names.Add(name)) return false;
                 parameters[index] = name;
             }
-            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1], required);
+            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1], required,
+                t_formulaArrayMode == FormulaArrayMode.Ordinary ? FormulaArrayMode.Ordinary : FormulaArrayMode.ArrayFormula);
             return true;
         }
 
@@ -63,6 +67,7 @@ namespace OfficeIMO.Excel {
             FormulaDefinedNameResolutionCatalog catalog = GetFormulaDefinedNameCatalog();
             if (!TryGetDefinedNameReference(catalog, expression, out ExcelSheet sheet, out string definition, out string identity)
                 || !ExcelFormulaExpressionParser.TryParseFunctionCall(definition, out call)) return false;
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             if (IsLambdaDefinition(call)) return sheet.TryCreateLambda(call!.Arguments, null, out lambda);
             if (GetArrayFunctionName(call!.Name) != "LET") return false;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
@@ -101,11 +106,32 @@ namespace OfficeIMO.Excel {
             }
             int opening = callable.IndexOf('(');
             if (opening < 0) return false;
+            if (ExcelFormulaExpressionParser.TryParseReturnedLambdaCalls(callable, out string first, out List<string> calls)) {
+                arguments = calls[calls.Count - 1];
+                return TryGetReturnedLambda(qualifier + first, calls, out lambda);
+            }
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(callable, out ExcelFormulaFunctionCallSyntax? call)
                 || call!.IsBuiltIn || IsLambdaDefinition(call)
                 || !TryGetLambdaValue(qualifier + call.Name, out lambda)) return false;
             arguments = call.Arguments;
             return true;
+        }
+
+        /// <summary>Evaluates all calls but the last one, each of which has to return the lambda that the next one calls.</summary>
+        private bool TryGetReturnedLambda(string first, List<string> calls, out FormulaLambda lambda) {
+            lambda = null!;
+            FormulaEvaluationGuardState guard = BeginLambdaArguments();
+            try {
+                if (!TryEvaluateLambdaResult(first, arrayContext: true, 0, out FormulaLexicalValue value)) return false;
+                for (int index = 0; index < calls.Count - 1; index++) {
+                    if (value.Lambda == null || !TryEvaluateLambdaCall(value.Lambda, calls[index], arrayContext: true, 0, out value)) return false;
+                }
+                if (value.Lambda == null) return false;
+                lambda = value.Lambda;
+                return true;
+            } finally {
+                guard.LambdaArgumentsDepth--;
+            }
         }
 
         private static int FindLambdaCallSheetSeparator(string expression) {
@@ -151,11 +177,12 @@ namespace OfficeIMO.Excel {
                 if (string.IsNullOrWhiteSpace(tokens[index])) inputs[index] = FormulaLexicalValue.Omitted;
                 else if (!TryEvaluateLexicalBinding(tokens[index], depth, out inputs[index])) return false;
             }
-            return TryInvokeLambda(lambda, inputs, arrayContext, out value);
+            return TryInvokeLambda(lambda, inputs, arrayContext, out value, lambda.Mode);
         }
 
+        /// <remarks>A call in the formula keeps the mode of the lambda. MAP, BYROW, GROUPBY and the like hand over whole rows and arrays.</remarks>
         private bool TryInvokeLambda(FormulaLambda lambda, IReadOnlyList<FormulaLexicalValue> inputs, bool arrayContext,
-            out FormulaLexicalValue value) {
+            out FormulaLexicalValue value, FormulaArrayMode mode = FormulaArrayMode.ArrayFormula) {
             value = default;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
             if (guard.RemainingLambdaInvocations-- <= 0) return false;
@@ -174,7 +201,7 @@ namespace OfficeIMO.Excel {
             sheet._scalarFormulaEvaluationDepth = 0;
             sheet._formulaEvaluationGuardState = guard;
             guard.LambdaDepth++;
-            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
+            using var arrayFormula = new FormulaArrayModeScope(mode);
             try {
                 return sheet.TryEvaluateLambdaResult(lambda.Calculation, arrayContext, 0, out value);
             } finally {

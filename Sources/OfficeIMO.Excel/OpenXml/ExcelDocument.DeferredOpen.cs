@@ -71,6 +71,7 @@ namespace OfficeIMO.Excel {
             try {
                 package = ExcelPackage.Open(stream, _deferredReadOnly, _loadSettings, ownsSource: true);
                 workbookPart = GetWorkbookPartOrThrow(package);
+                if (_extensionIdsLeftToMerge) CorrectExtensionIds(package.Opc);
                 ExcelChartAxisIdGenerator.ReadChartRelationships(workbookPart);
             } catch {
                 // The loaded bytes stay in place, so every later read reports the same damage.
@@ -79,6 +80,7 @@ namespace OfficeIMO.Excel {
                 throw;
             }
 
+            _extensionIdsLeftToMerge = false;
             _deferredPackageBytes = null;
             _packageValue = package;
             _workBookPartValue = workbookPart;

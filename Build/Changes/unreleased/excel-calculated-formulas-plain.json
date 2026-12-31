@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5241,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Changing and saving an XLSX workbook with calculated formulas is faster and needs much less memory, also for workbooks saved by 4.0 and 4.1. Calculated formulas are saved as plain elements, and only those that call a volatile function such as TODAY are marked to be calculated again."
+}

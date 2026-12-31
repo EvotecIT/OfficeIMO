@@ -2799,7 +2799,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 2).Value(180);
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
-            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(160), Title = "Revenue Trend" });
+            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(400), Height = OfficeLength.Pixels(240), Title = "Revenue Trend" });
             chart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1));
             chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(1D));
             chart.LegendTextStyle(bold: true, fontFamily: "Aptos Legend");
@@ -2812,7 +2812,7 @@ namespace OfficeIMO.Tests {
             chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = true, ShowSeriesName = false, ShowLegendKey = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
             chart.DataLabels(new OfficeChartDataLabelTemplate { Italic = true, FontFamily = "Aptos Data" });
 
-            ExcelRange range = sheet.Range("A1:H9");
+            ExcelRange range = sheet.Range("A1:J13");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
@@ -3318,6 +3318,7 @@ namespace OfficeIMO.Tests {
                     new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
 
             Assert.Contains("100000 rendered cells", error.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxRenderedCells", error.Message, StringComparison.Ordinal);
         }
 
         [Fact]

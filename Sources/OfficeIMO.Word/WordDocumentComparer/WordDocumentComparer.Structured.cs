@@ -653,7 +653,8 @@ namespace OfficeIMO.Word {
                         targetIndex,
                         sourceText,
                         targetText,
-                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex, MixedCell = sourceMixed || targetMixed },
+                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex, MixedCell = sourceMixed || targetMixed,
+                        ChangesOnlyCellShape = string.Equals(sourceMatchText, targetMatchText, StringComparison.Ordinal) },
                         GetTableChildDocumentOrder(result, tableDocumentOrder, targetCells[targetIndex]));
                 } else {
                     AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);

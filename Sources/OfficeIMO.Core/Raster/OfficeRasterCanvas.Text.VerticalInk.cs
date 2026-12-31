@@ -25,12 +25,10 @@ internal sealed partial class OfficeRasterCanvas {
         using var metricScope = PushFontMetricScale(FontMetricScale * text.FontMetricScale);
         using var faceScope = PushTextFace(text.Font.Face);
         try {
-            InspectLaidOutTextInk(() => {
-                if (!TryDrawVerticalText(text.RasterText, x, y, width, height, text.Color ?? OfficeColor.Black,
+            InspectLaidOutTextInk(() => DrawVerticalText(text.RasterText, x, y, width, height, text.Color ?? OfficeColor.Black,
                     text.Font.Size, text.Font.Style, text.Font.FamilyName, text.FeatureSettings, text.FontPalette,
-                    text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor))
-                    report((0D, 0D, 0D, 0D, false, false, false), "Vertical text has no usable shaped outlines; fallback layout is not inspected.");
-            }, placement, clips, charge, report);
+                    text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor),
+                placement, clips, charge, report);
         } finally { PreservePaintedGlyphOrder = preserve; }
     }
 }

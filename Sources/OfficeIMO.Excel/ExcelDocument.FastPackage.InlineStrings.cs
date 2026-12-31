@@ -14,7 +14,11 @@ namespace OfficeIMO.Excel {
                 if (attribute.NamespaceUri != "http://www.w3.org/XML/1998/namespace" || attribute.LocalName != "space") return false;
             }
             if (space is not (null or "preserve" or "default")) return false;
-            string value = text.InnerText;
+            AppendPlainInlineString(builder, text.InnerText, space);
+            return true;
+        }
+
+        private static void AppendPlainInlineString(StringBuilder builder, string value, string? space) {
             // Keep XmlWriter's character validation; direct emission must not accept
             // malformed UTF-16 or XML control characters that OuterXml would reject.
             XmlConvert.VerifyXmlChars(value);
@@ -25,7 +29,6 @@ namespace OfficeIMO.Excel {
             builder.Append('>');
             AppendXmlEscaped(builder, value);
             builder.Append("</t></is>");
-            return true;
         }
     }
 }

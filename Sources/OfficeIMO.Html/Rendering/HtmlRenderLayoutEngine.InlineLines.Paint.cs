@@ -486,12 +486,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     // The captures live here so a paragraph without floats allocates no closure.
-    private static void RemoveBreaksAcrossFloats(IReadOnlyList<InlineFloatPlacement> placements, List<double> breakOffsets,
+    private void RemoveBreaksAcrossFloats(IReadOnlyList<InlineFloatPlacement> placements, List<double> breakOffsets,
         List<HtmlInlineBreakProgress> breakProgress) {
         const double breakTolerance = 0.0001D;
+        HtmlFloatReach reach = CollectFloatReach(placements);
+        Action<long> charge = count => ChargeLayoutOperations(count, "inline float break offsets");
         bool CrossesFloat(double offset) {
-            foreach (InlineFloatPlacement placement in placements) {
-                if (offset > placement.Y + breakTolerance && offset < placement.Bottom - breakTolerance) return true;
+            // Floats come in the order of their tops.
+            int low = 0;
+            int high = placements.Count;
+            while (low < high) {
+                int middle = low + ((high - low) >> 1);
+                if (offset > placements[middle].Y + breakTolerance) low = middle + 1;
+                else high = middle;
+            }
+            foreach (int index in reach.Below(offset, low, charge)) {
+                if (offset < placements[index].Bottom - breakTolerance) return true;
             }
             return false;
         }

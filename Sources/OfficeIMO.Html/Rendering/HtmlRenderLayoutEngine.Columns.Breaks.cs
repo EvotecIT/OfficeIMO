@@ -1,6 +1,15 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    // Balancing plans the same children again for each height it tries.
+    private ColumnFlowBreaks? _columnFlowBreaks;
+
+    private ColumnFlowBreaks ResolveColumnFlowBreaks(IReadOnlyList<HtmlRenderFlowBlock> children) {
+        if (_columnFlowBreaks == null || !ReferenceEquals(_columnFlowBreaks.Children, children))
+            _columnFlowBreaks = BuildColumnFlowBreaks(children);
+        return _columnFlowBreaks;
+    }
+
     /// <summary>
     /// Collects fragmentation facts in one source coordinate system, while the
     /// plan continues to reference the original child blocks for painting and
@@ -72,12 +81,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (item.Target == HtmlPageBreakTarget.Column) boundary.Column = true;
             else if (IsForcedPageBreak(item.Target)) boundary.Page = true;
         }
-        return new ColumnFlowBreaks(metrics, columnKeeps, events.OrderBy(item => item.Offset).ThenBy(item => item.ChildIndex).ToArray(),
+        DividedBoxes?[] cloned = children.Select(child => ResolveDividedBoxes(child) is { Clones: true } boxes ? boxes : null).ToArray();
+        return new ColumnFlowBreaks(children, cloned, metrics, columnKeeps, events.OrderBy(item => item.Offset).ThenBy(item => item.ChildIndex).ToArray(),
             forced.Any(item => IsForcedPageBreak(item.Target)));
     }
 
     private double ResolveNaturalColumnRunHeight(IReadOnlyList<HtmlRenderFlowBlock> children) {
-        ColumnFlowBreaks source = BuildColumnFlowBreaks(children);
+        ColumnFlowBreaks source = ResolveColumnFlowBreaks(children);
         double start = 0D, height = 0D;
         foreach (ColumnForcedBoundary boundary in source.Forced) {
             if (!boundary.Column || boundary.Page) continue;
@@ -120,13 +130,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class ColumnFlowBreaks {
-        internal ColumnFlowBreaks(HtmlRenderFlowBlock metrics, IReadOnlyList<HtmlRenderAvoidBreakRange> columnKeeps,
+        internal ColumnFlowBreaks(IReadOnlyList<HtmlRenderFlowBlock> children, IReadOnlyList<DividedBoxes?> clonedBoxes, HtmlRenderFlowBlock metrics, IReadOnlyList<HtmlRenderAvoidBreakRange> columnKeeps,
             IReadOnlyList<ColumnForcedBoundary> forced, bool hasPageBreaks) {
+            Children = children;
+            ClonedBoxes = clonedBoxes;
             HasPageBreaks = hasPageBreaks;
             Metrics = metrics;
             ColumnKeeps = columnKeeps;
             Forced = forced;
         }
+        internal IReadOnlyList<HtmlRenderFlowBlock> Children { get; }
+        /// <summary>The boxes of each child that repeat their edges in every column.</summary>
+        internal IReadOnlyList<DividedBoxes?> ClonedBoxes { get; }
         internal bool HasPageBreaks { get; }
         internal HtmlRenderFlowBlock Metrics { get; }
         internal IReadOnlyList<HtmlRenderAvoidBreakRange> ColumnKeeps { get; }

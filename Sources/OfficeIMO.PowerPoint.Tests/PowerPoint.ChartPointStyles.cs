@@ -139,7 +139,7 @@ public sealed class PowerPointChartPointStylesTests {
         Assert.True(hatchPixels > 50, "Hatch strokes should be visible; actual pixels " + hatchPixels);
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview });
         Assert.Contains("clipPath", html, StringComparison.Ordinal);
-        Assert.Contains("#7300A3", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("data:image/png", html, StringComparison.Ordinal);
         byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(pdf).Render.Pages(options:
             new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 1 }));

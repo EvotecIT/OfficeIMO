@@ -47,6 +47,9 @@ public sealed class HtmlRenderPathClipGroup : HtmlRenderVisual {
     /// <summary>Ordered child visuals in the same surface coordinate system as the group.</summary>
     public IReadOnlyList<HtmlRenderVisual> Visuals => _visuals;
 
+    /// <summary>The clip path of a box whose parts each have a decoration of their own.</summary>
+    internal HtmlRenderClonedClipPath? ClonedPath { get; init; }
+
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderPathClipGroup(
             ClipX + offsetX,
@@ -55,7 +58,7 @@ public sealed class HtmlRenderPathClipGroup : HtmlRenderVisual {
             _visuals.Select((visual, index) => visual.Translate(offsetX, offsetY, index)),
             paintOrder,
             Source,
-            LayoutY + offsetY);
+            LayoutY + offsetY) { ClonedPath = ClonedPath?.Translate(offsetX, offsetY) };
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderPathClipGroup(
@@ -65,9 +68,9 @@ public sealed class HtmlRenderPathClipGroup : HtmlRenderVisual {
             _visuals.Select((visual, index) => visual.TranslatePaint(offsetX, offsetY, index)),
             paintOrder,
             Source,
-            LayoutY);
+            LayoutY) { ClonedPath = ClonedPath?.Translate(offsetX, 0D) };
 
     internal HtmlRenderVisual ProjectPaint(IEnumerable<HtmlRenderVisual> visuals, double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderPathClipGroup(
-            ClipX + offsetX, ClipY + offsetY, ClipPath, visuals, paintOrder, Source, LayoutY);
+            ClipX + offsetX, ClipY + offsetY, ClipPath, visuals, paintOrder, Source, LayoutY) { ClonedPath = ClonedPath?.Translate(offsetX, 0D) };
 }

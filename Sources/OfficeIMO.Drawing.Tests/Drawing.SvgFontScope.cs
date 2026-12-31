@@ -228,7 +228,7 @@ public sealed class DrawingSvgFontScopeTests {
         var drawing = new OfficeDrawing(100, 40);
         drawing.Fonts.Add("Shared Font", ManagedTextShapingTestAssets.CreateFont('A'));
         drawing.AddText("A\0\u0001B\ud800C\ufffeD\ud83d\ude00", 2, 2, 90, 30,
-            new OfficeFontInfo("Shared Font", 12));
+            new OfficeFontInfo("Shared Font", 6));
 
         var svg = XElement.Parse(OfficeDrawingSvgExporter.ToSvg(
             drawing, 1, OfficeSvgSizeUnit.Point, null, "page-1-"));

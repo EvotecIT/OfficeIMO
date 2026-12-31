@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word comparisons show a removed picture or text box in the paragraph it stood in, so rejecting the changes puts it back where it was, also when the same picture appears elsewhere in the document. The compatibility mode of the original is kept when the edited document has no settings.",
+  "pr": 5224
+}

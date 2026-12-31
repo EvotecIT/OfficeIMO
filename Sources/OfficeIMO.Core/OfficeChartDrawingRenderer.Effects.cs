@@ -83,7 +83,7 @@ public static partial class OfficeChartDrawingRenderer {
         // The shadow of a half transparent fill is only half as strong.
         if (shape.Shadow is OfficeShadow shadow && shape.FillColor.Value.A < 255 && shape.FillGradient == null && shape.FillRadialGradient == null)
             shape.Shadow = new OfficeShadow(shadow.Color, shadow.Opacity * shape.FillColor.Value.A / 255D, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
-        bool solid = style.Hatch == null && shape.FillColor.Value.A == 255 && shape.FillGradient == null && shape.FillRadialGradient == null;
+        bool solid = style.Fill == null && shape.FillColor.Value.A == 255 && shape.FillGradient == null && shape.FillRadialGradient == null;
         shape.ChartBevel = solid || effects.Bevel == null ? effects.Bevel : UndrawnBevel;
     }
 

@@ -9,5 +9,7 @@ internal sealed class XlsbProjectedPart {
     }
     internal string ContentType { get; }
     internal byte[] Bytes { get; }
+    /// <summary>What the projection shows of a part that also holds content only the native form keeps, or null when it shows all.</summary>
+    internal byte[]? ProjectedBytes { get; set; }
     internal IReadOnlyDictionary<string, XlsbPackageRelationship> Relationships { get; }
 }

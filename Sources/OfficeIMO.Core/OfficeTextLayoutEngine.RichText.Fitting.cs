@@ -9,12 +9,12 @@ internal static partial class OfficeTextLayoutEngine {
         double minimumFontSize, OfficeTextParagraphIndent paragraphIndent, CancellationToken cancellationToken,
         Func<string?, double, string?, OfficeFontStyle, OfficeTextPaintBounds>? measurePaint,
         Func<OfficeRichTextSegment, double, OfficeTextPaintBounds?>? measureSegmentPaint,
-        out double appliedScale) {
+        double layoutScale, out double appliedScale) {
         double availableHeight = NormalizeNonNegative(height);
         bool Fits(IReadOnlyList<OfficeRichTextRun> candidate, double scale) {
             OfficeRichTextBlockLayout measured = LayoutRichTextBlockCore(candidate, width,
                 double.MaxValue, lineHeightFactor, measure, wrap, OfficeTextOverflowBehavior.Clip,
-                paragraphIndent.Scale(scale), inputTruncated: false, cancellationToken);
+                paragraphIndent.Scale(scale), inputTruncated: false, cancellationToken, layoutScale: layoutScale);
             return !measured.Clipped && measured.Width <= width + 0.01D
                 && OfficeDrawingTextLayout.RequiredFrameHeight(measured, measurePaint, measureSegmentPaint) <= availableHeight + .000001D;
         }

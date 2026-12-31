@@ -7,26 +7,26 @@ namespace OfficeIMO.OpenXml.Internal;
 /// <summary>Shared native chart point-style codec; Core remains free of OpenXML dependencies.</summary>
 internal static class OfficeOpenXmlChartPointStyles {
     internal static bool IsSupportedPattern(OfficeXmlNode pattern, OfficeXmlNode scheme) =>
-        ReadHatch(pattern.Attribute("prst")).HasValue &&
-        !OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(pattern.Child(NsA, "fgClr")) &&
-        !OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(pattern.Child(NsA, "bgClr")) &&
-        OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "fgClr"), scheme).HasValue &&
-        OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "bgClr"), scheme).HasValue;
+        OfficeOpenXmlChartFills.IsSupported(pattern, scheme);
 
-    /// <summary>Whether a gradient fill is a plain linear gradient whose colours all resolve.</summary>
+    /// <summary>Whether a gradient fill is a plain linear gradient or one that spreads from a focus, and its colours all resolve.</summary>
     internal static bool IsSupportedGradient(OfficeXmlNode gradient, OfficeXmlNode scheme) =>
+        gradient.Child(NsA, "path").Exists ? OfficeOpenXmlChartFills.IsSupported(gradient, scheme) :
         gradient.Attribute("flip") is null or "none" &&
         !gradient.Child(NsA, "tileRect").HasAttributes &&
         !gradient.Child(NsA, "gsLst").Children().ToList().Any(OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms) &&
         ReadGradient(gradient, scheme) != null;
 
-    private static (List<OfficeGradientStop> Stops, double Degrees)? ReadGradient(OfficeXmlNode gradient, OfficeXmlNode scheme) {
+    internal static (List<OfficeGradientStop> Stops, double Degrees)? ReadGradient(OfficeXmlNode gradient, OfficeXmlNode scheme, OfficeXmlNode colorMap = default) {
         OfficeXmlNode linear = gradient.Child(NsA, "lin");
-        if (linear.IsNone) return null;
+        return linear.IsNone || ReadStops(gradient, scheme, colorMap) is not { } stops ? null : (stops, (linear.IntAttr("ang") ?? 0) / 60000D);
+    }
+
+    internal static List<OfficeGradientStop>? ReadStops(OfficeXmlNode gradient, OfficeXmlNode scheme, OfficeXmlNode colorMap = default) {
         var stops = new List<OfficeGradientStop>();
         foreach (OfficeXmlNode stop in gradient.Child(NsA, "gsLst").Children(NsA, "gs")) {
             if (stop.IntAttr("pos") is not int position || position < 0 || position > 100000 ||
-                OfficeOpenXmlThemeColorResolver.ResolveColor(stop, scheme) is not OfficeColor color) return null;
+                OfficeOpenXmlThemeColorResolver.ResolveColor(stop, scheme, colorMap: colorMap) is not OfficeColor color) return null;
             stops.Add(new OfficeGradientStop(position / 100000D, color));
         }
         if (stops.Count < 2) return null;
@@ -34,8 +34,10 @@ internal static class OfficeOpenXmlChartPointStyles {
         // The outer colours continue to the edges of the shape.
         if (stops[0].Offset > 0D) stops.Insert(0, new OfficeGradientStop(0D, stops[0].Color));
         if (stops[stops.Count - 1].Offset < 1D) stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
-        return (stops, (linear.IntAttr("ang") ?? 0) / 60000D);
+        return stops;
     }
+
+    internal static bool IsScaled(OfficeXmlNode gradient) => gradient.Child(NsA, "lin").BoolAttr("scaled") == true;
 
     /// <summary>Whether the shared renderer draws an effect list, a scene or a bevel: outer shadows, and round bevels of solid
     /// fills seen from the front under the three-point light.</summary>
@@ -52,10 +54,10 @@ internal static class OfficeOpenXmlChartPointStyles {
         OfficeXmlNode paint = FindFill(properties);
         if (effect.LocalName == "effectLst")
             return effect.Children().ToList().TrueForAll(child => child.IsDrawing("outerShdw") && ReadShadow(child, scheme) != null) &&
-                (line || paint.Child(NsA, "noFill").IsNone);
+                (line || paint.Child(NsA, "noFill").IsNone && paint.Child(NsA, "blipFill").IsNone);
         if (line || owner.ChildVal(NsC, "symbol") is "dash" or "plus" or "x" || effect.LocalName == "sp3d" && properties.Child(NsA, "scene3d").IsNone) return false;
         return ReadBevel(properties) != null && paint.Child(NsA, "noFill").IsNone && paint.Child(NsA, "gradFill").IsNone &&
-            paint.Child(NsA, "pattFill").IsNone && OfficeOpenXmlThemeColorResolver.ResolveColor(paint.Child(NsA, "solidFill"), scheme) is null or { A: 255 };
+            paint.Child(NsA, "pattFill").IsNone && paint.Child(NsA, "blipFill").IsNone && OfficeOpenXmlThemeColorResolver.ResolveColor(paint.Child(NsA, "solidFill"), scheme) is null or { A: 255 };
     }
 
     // The properties that hold the fill of a shape: its own, or those of the series for a point without a fill.
@@ -156,6 +158,10 @@ internal static class OfficeOpenXmlChartPointStyles {
                 if (!IsSupportedGradient(child, scheme)) return false;
                 continue;
             }
+            if (name == "blipFill") {
+                if (!OfficeOpenXmlChartFills.IsSupported(child, scheme)) return false;
+                continue;
+            }
             if (name == "ln") {
                 int? width = child.IntAttr("w");
                 if (width == 0 && child.Child(NsA, "noFill").IsNone) return false;
@@ -199,7 +205,7 @@ internal static class OfficeOpenXmlChartPointStyles {
                 continue;
             }
             if (name == "invertIfNegative") continue;
-            if (name == "bubble3D") continue;
+            if (name is "bubble3D" or "pictureOptions") continue;
             if (name == "extLst" && HasOnlyUniqueIdMetadata(child)) continue;
             return true;
         }
@@ -252,7 +258,7 @@ internal static class OfficeOpenXmlChartPointStyles {
         if (!series.Parent.LocalName.EndsWith("3DChart", StringComparison.Ordinal) &&
             ReadEffects(series, series.Child(NsC, "spPr"), scheme) is { } effects)
             style = (style ?? new OfficeChartPointStyle()).WithEffects(effects);
-        if (style == null || !OfficeOpenXmlChartAutomaticColors.HasAutomaticSeriesColor(series) || style.Hatch.HasValue || style.FillGradient != null) return style;
+        if (style == null || !OfficeOpenXmlChartAutomaticColors.HasAutomaticSeriesColor(series) || style.HasDrawnFill) return style;
         // The writer stores a concrete default colour for native Office. Keep that
         // colour on the series, so a caller palette can still replace it; do not
         // turn the stored default into a second explicit paint override.
@@ -294,12 +300,6 @@ internal static class OfficeOpenXmlChartPointStyles {
         if (properties.IsNone) return null;
         OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
         bool noFill = properties.Child(NsA, "noFill").Exists;
-        OfficeXmlNode pattern = properties.Child(NsA, "pattFill");
-        OfficeChartHatchPattern? hatch = ReadHatch(pattern.Attribute("prst"));
-        OfficeColor? hatchColor = hatch.HasValue ? OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "fgClr"), scheme) : null;
-        if (hatch.HasValue && hatchColor.HasValue)
-            fill = OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "bgClr"), scheme);
-        else { hatch = null; hatchColor = null; }
         OfficeXmlNode outline = properties.Child(NsA, "ln");
         OfficeColor? line = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme);
         bool? showOutline = outline.IsNone ? null : outline.Child(NsA, "noFill").Exists ? false : true;
@@ -312,11 +312,13 @@ internal static class OfficeOpenXmlChartPointStyles {
             capType == "sq" ? OfficeStrokeLineCap.Square : null;
         if (properties.Child(NsA, "gradFill") is { IsNone: false } gradient && ReadGradient(gradient, scheme) is { } paint)
             return OfficeChartPointStyle.CreateGradient(paint.Stops, paint.Degrees, line, width, showOutline, join,
-                gradient.Child(NsA, "lin").BoolAttr("scaled") == true).WithOutlineCap(cap);
-        if (!fill.HasValue && !noFill && !hatch.HasValue && !line.HasValue && !width.HasValue && !showOutline.HasValue && !join.HasValue &&
+                IsScaled(gradient)).WithOutlineCap(cap);
+        if (OfficeOpenXmlChartFills.Read(properties, scheme) is { } drawn)
+            return OfficeChartPointStyle.CreateFilled(drawn, line, width, showOutline, join).WithOutlineCap(cap);
+        if (!fill.HasValue && !noFill && !line.HasValue && !width.HasValue && !showOutline.HasValue && !join.HasValue &&
             !cap.HasValue) return null;
 
-        return new OfficeChartPointStyle(fill, noFill, hatch, hatchColor, line, width, showOutline, join).WithOutlineCap(cap);
+        return new OfficeChartPointStyle(fill, noFill, outlineColor: line, outlineWidth: width, showOutline: showOutline, outlineJoin: join).WithOutlineCap(cap);
     }
 
     internal static void ApplySeries(OfficeXmlNode series, OfficeSeries data, OfficeTheme? theme = null) {
@@ -482,21 +484,21 @@ internal static class OfficeOpenXmlChartPointStyles {
     private static void ApplyPaint(OfficeXmlNode properties, OfficeChartPointStyle? style, OfficeColor? legacyColor, OfficeTheme? theme) {
         ClearPointAppearance(properties);
         if (style?.NoFill == true) SetOrdered(properties, properties.CreateElement(NsA, "noFill"), DmlShapePropertiesView.Order);
-        else if (style?.Hatch is OfficeChartHatchPattern hatch) {
+        else if (style?.Fill is OfficeChartPatternFill drawn) {
             OfficeXmlNode pattern = properties.CreateElement(NsA, "pattFill");
-            pattern.SetAttribute("prst", HatchToken(hatch));
-            AppendColor(pattern.AppendNew(NsA, "fgClr"), style.HatchColor!.Value, theme);
-            AppendColor(pattern.AppendNew(NsA, "bgClr"), style.FillColor ?? legacyColor ?? OfficeColor.White, theme);
+            pattern.SetAttribute("prst", OfficePresetPatterns.ToToken(drawn.Pattern));
+            AppendColor(pattern.AppendNew(NsA, "fgClr"), drawn.Foreground, theme);
+            AppendColor(pattern.AppendNew(NsA, "bgClr"), drawn.Background, theme);
             SetOrdered(properties, pattern, DmlShapePropertiesView.Order);
+        } else if (style?.Fill is OfficeChartPathFill path) {
+            OfficeXmlNode fade = CreateStops(path.Stops);
+            OfficeXmlNode spread = fade.AppendNew(NsA, "path");
+            spread.SetAttribute("path", path.Path switch { OfficeChartGradientPath.Circle => "circle", OfficeChartGradientPath.Rectangle => "rect", _ => "shape" });
+            SetInsets(spread.AppendNew(NsA, "fillToRect"), path.Focus);
+            SetInsets(fade.AppendNew(NsA, "tileRect"), path.Tile);
+            SetOrdered(properties, fade, DmlShapePropertiesView.Order);
         } else if (style?.FillGradient is OfficeLinearGradient gradient) {
-            OfficeXmlNode fade = properties.CreateElement(NsA, "gradFill");
-            fade.SetAttribute("rotWithShape", "1");
-            OfficeXmlNode stops = fade.AppendNew(NsA, "gsLst");
-            foreach (OfficeGradientStop stop in gradient.Stops) {
-                OfficeXmlNode entry = stops.AppendNew(NsA, "gs");
-                entry.SetAttribute("pos", Text((int)Math.Round(stop.Offset * 100000D)));
-                AppendColor(entry, stop.Color, theme);
-            }
+            OfficeXmlNode fade = CreateStops(gradient.Stops);
             OfficeXmlNode direction = fade.AppendNew(NsA, "lin");
             direction.SetAttribute("ang", Text((int)Math.Round(style.FillGradientAngle * 60000D)));
             direction.SetAttribute("scaled", style.FillGradientScaled ? "1" : "0");
@@ -525,6 +527,23 @@ internal static class OfficeOpenXmlChartPointStyles {
             });
             SetOrdered(properties, outline, DmlShapePropertiesView.Order);
         }
+
+        OfficeXmlNode CreateStops(IReadOnlyList<OfficeGradientStop> source) {
+            OfficeXmlNode fade = properties.CreateElement(NsA, "gradFill");
+            fade.SetAttribute("rotWithShape", "1");
+            OfficeXmlNode stops = fade.AppendNew(NsA, "gsLst");
+            foreach (OfficeGradientStop stop in source) {
+                OfficeXmlNode entry = stops.AppendNew(NsA, "gs");
+                entry.SetAttribute("pos", Text((int)Math.Round(stop.Offset * 100000D)));
+                AppendColor(entry, stop.Color, theme);
+            }
+            return fade;
+        }
+    }
+
+    private static void SetInsets(OfficeXmlNode rectangle, OfficeChartInsets insets) {
+        foreach ((string name, double inset) in new[] { ("l", insets.Left), ("t", insets.Top), ("r", insets.Right), ("b", insets.Bottom) })
+            if (inset != 0D) rectangle.SetAttribute(name, Text((int)Math.Round(inset * 100000D)));
     }
 
     private static void ClearPointAppearance(OfficeXmlNode properties) {
@@ -538,18 +557,4 @@ internal static class OfficeOpenXmlChartPointStyles {
         OfficeXmlNode value = parent.AppendVal(NsA, "srgbClr", color.ToRgbHex());
         if (color.A != 255) value.AppendVal(NsA, "alpha", Text((int)Math.Round(color.A * 100000D / 255)));
     }
-
-    internal static OfficeChartHatchPattern? ReadHatch(string? token) => token switch {
-        "horz" => OfficeChartHatchPattern.Horizontal, "vert" => OfficeChartHatchPattern.Vertical,
-        "upDiag" => OfficeChartHatchPattern.ForwardDiagonal, "dnDiag" => OfficeChartHatchPattern.BackwardDiagonal,
-        "cross" => OfficeChartHatchPattern.Cross, "diagCross" => OfficeChartHatchPattern.DiagonalCross,
-        "wdUpDiag" => OfficeChartHatchPattern.WideForwardDiagonal, _ => null
-    };
-    private static string HatchToken(OfficeChartHatchPattern hatch) => hatch switch {
-        OfficeChartHatchPattern.Horizontal => "horz", OfficeChartHatchPattern.Vertical => "vert",
-        OfficeChartHatchPattern.ForwardDiagonal => "upDiag", OfficeChartHatchPattern.BackwardDiagonal => "dnDiag",
-        OfficeChartHatchPattern.Cross => "cross", OfficeChartHatchPattern.DiagonalCross => "diagCross",
-        OfficeChartHatchPattern.WideForwardDiagonal => "wdUpDiag",
-        _ => throw new ArgumentOutOfRangeException(nameof(hatch))
-    };
 }

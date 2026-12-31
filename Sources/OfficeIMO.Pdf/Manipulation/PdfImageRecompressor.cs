@@ -6,10 +6,9 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>
 /// Recompresses the image XObjects of one document at a chosen resolution and JPEG quality. Images keep their colour space, object
-/// number and place in the document. One-bit images and masks are only ever stored losslessly, because JPEG blurs their hard edges.
+/// number and place in the document. One-bit images and masks are left out, because <see cref="PdfBilevelImageCompressor"/> stores them losslessly.
 /// </summary>
-internal sealed partial class PdfImageRecompressor {
-    internal const string ActionKind = "RecompressImage";
+internal sealed partial class PdfImageRecompressor : PdfImageRewriter {
     // A pixel count this close to the wanted one is not worth blurring the image for.
     private const double DownsampleThreshold = 1.1D;
     // Compressing a JPEG again loses detail each time, so the file must shrink by at least this share.
@@ -19,24 +18,16 @@ internal sealed partial class PdfImageRecompressor {
     private const int GraphicGrayLevelCount = 16;
     private const int SampledImagesPerKind = 6;
 
-    private readonly Dictionary<int, PdfIndirectObject> _objects;
-    private readonly int _maximumDecodedBytes;
     private readonly IProgress<OfficeProgress>? _progress;
-    private readonly CancellationToken _cancellationToken;
     private readonly List<Image> _images = new();
     private readonly List<PdfOptimizationSkippedAction> _skipped = new();
     private readonly Dictionary<(int ObjectNumber, int Step), Outcome> _outcomes = new();
     private readonly List<Image> _sample;
-    private readonly PdfPageExtractor.SerializationContext _serialization;
     private int _encodedCount;
 
     internal PdfImageRecompressor(PdfReadDocument source, Dictionary<int, PdfIndirectObject> objects, Dictionary<int, int> replacedImages,
-        PdfOptimizationOptions options) {
-        _objects = objects;
-        _maximumDecodedBytes = source.ReadOptions.Limits.MaxDecodedStreamBytes;
+        PdfOptimizationOptions options) : base(source, objects, options.CancellationToken) {
         _progress = options.Progress;
-        _cancellationToken = options.CancellationToken;
-        _serialization = PdfOptimizer.CreateSerializationContext(objects);
         CollectImages(MeasurePlacements(source, replacedImages));
         _sample = SelectSample();
     }
@@ -68,9 +59,9 @@ internal sealed partial class PdfImageRecompressor {
         return (expected, minimum, maximum);
     }
 
-    /// <summary>True when the step takes detail from a measured image, rather than only storing one-bit images better.</summary>
+    /// <summary>True when the step takes detail from a measured image.</summary>
     internal bool ReducesDetail(PdfImageCompressionStep step) =>
-        _images.Any(image => image.Kind != ImageKind.Bilevel && _outcomes.TryGetValue((image.ObjectNumber, step.Index), out Outcome? outcome) && outcome.Stream is not null);
+        _images.Any(image => _outcomes.TryGetValue((image.ObjectNumber, step.Index), out Outcome? outcome) && outcome.Stream is not null);
 
     /// <summary>Compresses every image at one step and returns the change in file size, image dictionaries included.</summary>
     internal long Measure(PdfImageCompressionStep step) => _images.Sum(image => GetLength(image, step) - image.StoredLength);
@@ -95,16 +86,13 @@ internal sealed partial class PdfImageRecompressor {
 
     private long GetLength(Image image, PdfImageCompressionStep step) => GetOutcome(image, step) is { Stream: not null } outcome ? outcome.StoredLength : image.StoredLength;
 
-    private long GetStoredLength(PdfStream stream) => PdfPageExtractor.CountSerializedObjectBytes(stream, _serialization, long.MaxValue);
-
     private Outcome GetOutcome(Image image, PdfImageCompressionStep step) {
-        // Masks and one-bit images do not depend on the JPEG quality, but their resolution does.
-        var key = (image.ObjectNumber, image.Kind == ImageKind.Bilevel ? -1 : step.Index);
+        var key = (image.ObjectNumber, step.Index);
         if (_outcomes.TryGetValue(key, out Outcome? known)) return known;
         _cancellationToken.ThrowIfCancellationRequested();
         Outcome outcome;
         try {
-            outcome = image.Kind == ImageKind.Bilevel ? CompressBilevel(image) : Compress(image, step);
+            outcome = Compress(image, step);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OfficeLimitExceededException or
                                             ArgumentException or FormatException or OverflowException) {
             // An image that cannot be read within the limits stays as it is; the document around it is still valid.
@@ -133,12 +121,9 @@ internal sealed partial class PdfImageRecompressor {
 
         (int width, int height) = GetTargetSize(image, step.Dpi);
         bool downsampled = width != image.Width || height != image.Height;
-        // Four-component samples and masks have no lossy encoder here, so only a lower resolution can make them smaller.
-        bool useJpeg = components != 4 && image.Kind != ImageKind.SoftMask;
+        bool useJpeg = image.Kind != ImageKind.SoftMask;
         if (!useJpeg && !downsampled) {
-            return image.Kind == ImageKind.SoftMask
-                ? Outcome.Kept("SoftMask", "Kept a transparency mask at its resolution, because JPEG would show around the edges.")
-                : Outcome.Kept("CmykResolution", "Kept a CMYK image that is already at the chosen resolution.");
+            return Outcome.Kept("SoftMask", "Kept a transparency mask at its resolution, because JPEG would show around the edges.");
         }
 
         PdfDictionary result = CloneDictionary(dictionary, width, height, colorSpace);
@@ -146,7 +131,9 @@ internal sealed partial class PdfImageRecompressor {
         if (GetLastFilter(dictionary) == "JPXDecode") result.Items.Remove("Decode");
         byte[] data;
         if (useJpeg) {
-            data = EncodeJpeg(Resize(ToRgba(samples, components, 0, image.Width, image.Height), width, height), components, step.JpegQuality);
+            data = EncodeJpeg(components == 4
+                ? ToInks(downsampled ? ResizeSamples(samples, components, image, width, height) : samples, width, height)
+                : Resize(ToRgba(samples, components, 0, image.Width, image.Height), width, height), components, step.JpegQuality);
             result.Items["Filter"] = new PdfName("DCTDecode");
         } else {
             data = CompressSamples(ResizeSamples(samples, components, image, width, height), width, components, result);
@@ -179,7 +166,8 @@ internal sealed partial class PdfImageRecompressor {
             Quality = quality,
             // Coloured text keeps its edges at the qualities meant for reading closely.
             Subsampling = quality >= 80 ? OfficeJpegSubsampling.Y444 : OfficeJpegSubsampling.Y420,
-            KeepColorComponents = components == 3
+            KeepColorComponents = components == 3,
+            FourInks = components == 4
         };
         using var output = new MemoryStream();
         OfficeJpegWriter.WriteRgba(output, image.Width, image.Height, image.PixelBuffer, image.Width * 4, options, _cancellationToken);
@@ -221,6 +209,19 @@ internal sealed partial class PdfImageRecompressor {
         return OfficeRasterImage.FromOwnedRgba32(width, height, rgba);
     }
 
+    /// <summary>Arranges CMYK samples as the JPEG writer takes them: the light that cyan, magenta and yellow leave, then black.</summary>
+    private OfficeRasterImage ToInks(byte[] samples, int width, int height) {
+        var inks = new byte[samples.Length];
+        for (int index = 0; index < inks.Length; index += 4) {
+            if ((index & 0x3FFFF) == 0) _cancellationToken.ThrowIfCancellationRequested();
+            inks[index] = (byte)(255 - samples[index]);
+            inks[index + 1] = (byte)(255 - samples[index + 1]);
+            inks[index + 2] = (byte)(255 - samples[index + 2]);
+            inks[index + 3] = samples[index + 3];
+        }
+        return OfficeRasterImage.FromOwnedRgba32(width, height, inks);
+    }
+
     private byte[] CompressSamples(byte[] samples, int width, int components, PdfDictionary dictionary) {
         byte[] plain = PdfFlateEncoder.Compress(samples, _cancellationToken);
         int rowLength = width * components;
@@ -240,37 +241,6 @@ internal sealed partial class PdfImageRecompressor {
         return predicted;
     }
 
-    private Outcome CompressBilevel(Image image) {
-        int rowBytes = (image.Width + 7) / 8;
-        if ((long)image.Width * image.Height > OfficeRasterGuards.MaxPixels ||
-            !PdfImageStreamDecoder.TryDecode(image.Stream, _objects, out byte[] packed, _maximumDecodedBytes, _cancellationToken) ||
-            packed.LongLength < (long)rowBytes * image.Height) {
-            return Outcome.Kept("CannotDecode", "Kept the image because its samples could not be decoded within the configured limits.");
-        }
-        var rgba = new byte[checked(image.Width * image.Height * 4)];
-        for (int y = 0, target = 0; y < image.Height; y++) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < image.Width; x++, target += 4) {
-                // CCITTFaxDecode returns 0 bits for black runs, so the samples keep their value and Decode still applies.
-                byte value = (packed[y * rowBytes + (x >> 3)] & 0x80 >> (x & 7)) == 0 ? (byte)0 : byte.MaxValue;
-                rgba[target] = rgba[target + 1] = rgba[target + 2] = value;
-                rgba[target + 3] = byte.MaxValue;
-            }
-        }
-        byte[] data = OfficeFaxEncoder.EncodeGroup4(OfficeRasterImage.FromOwnedRgba32(image.Width, image.Height, rgba), _cancellationToken);
-        PdfDictionary result = CloneDictionary(image.Stream.Dictionary, image.Width, image.Height, colorSpace: null, bitsPerComponent: 1);
-        result.Items["Filter"] = new PdfName("CCITTFaxDecode");
-        var parameters = new PdfDictionary();
-        parameters.Items["K"] = new PdfNumber(-1);
-        parameters.Items["Columns"] = new PdfNumber(image.Width);
-        parameters.Items["Rows"] = new PdfNumber(image.Height);
-        result.Items["DecodeParms"] = parameters;
-        var compressed = new PdfStream(result, data);
-        long storedLength = GetStoredLength(compressed);
-        if (storedLength >= image.StoredLength) return Outcome.Kept("NotSmaller", "Kept a one-bit image that is already well compressed.");
-        return Outcome.Replaced(compressed, storedLength, "Stored a one-bit image losslessly with Group 4 compression.");
-    }
-
     private bool IsGraphic(byte[] samples, int components) {
         int limit = components == 1 ? GraphicGrayLevelCount : GraphicColorCount;
         var colors = new HashSet<int>();
@@ -283,20 +253,7 @@ internal sealed partial class PdfImageRecompressor {
         return true;
     }
 
-    private static PdfDictionary CloneDictionary(PdfDictionary source, int width, int height, PdfObject? colorSpace, int bitsPerComponent = 8) {
-        var result = new PdfDictionary();
-        foreach (KeyValuePair<string, PdfObject> entry in source.Items) {
-            if (entry.Key is not ("Length" or "Filter" or "DecodeParms" or "DL" or "SMaskInData")) result.Items[entry.Key] = entry.Value;
-        }
-        result.Items["Width"] = new PdfNumber(width);
-        result.Items["Height"] = new PdfNumber(height);
-        result.Items["BitsPerComponent"] = new PdfNumber(bitsPerComponent);
-        // Only a JPEG 2000 image may leave its colour space out.
-        if (colorSpace is not null && !result.Items.ContainsKey("ColorSpace")) result.Items["ColorSpace"] = colorSpace;
-        return result;
-    }
-
-    private enum ImageKind { Jpeg, Lossless, SoftMask, Bilevel }
+    private enum ImageKind { Jpeg, Lossless, SoftMask }
 
     private sealed class Image {
         internal Image(int objectNumber, PdfStream stream, ImageKind kind, int width, int height, int bitsPerComponent, PdfObject? colorSpace,

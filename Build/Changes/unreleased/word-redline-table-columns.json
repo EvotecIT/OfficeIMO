@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word redlines keep the column widths, style and position of removed table rows when the edited table has other ones, instead of squeezing the columns. Merging or splitting a cell no longer shows its unchanged text as removed and added.",
+  "pr": 5215
+}

@@ -4,6 +4,7 @@ namespace OfficeIMO.Html;
 /// Temporary border-box geometry used to measure paginated scrollable overflow.
 /// It follows the same translation, clipping and effect groups as paint, but is
 /// removed before the retained document is exposed to any backend or caller.
+/// A box with a decoration also tells pages and columns how to paint its parts.
 /// </summary>
 internal sealed class HtmlRenderLayoutBox : HtmlRenderVisual {
     internal HtmlRenderLayoutBox(double x, double y, double width, double height,
@@ -16,6 +17,7 @@ internal sealed class HtmlRenderLayoutBox : HtmlRenderVisual {
         IsAbsolutePrintOverflow = reader.Structure() != 0;
 
     internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        if (BoxDecoration != null) return false;
         PackCommon(writer, LayoutBoxKind);
         writer.Structure(IsAbsolutePrintOverflow ? 1 : 0);
         return true;

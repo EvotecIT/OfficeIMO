@@ -28,6 +28,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal byte[] ReadVml() => VmlPart.Exists ? VmlPart.ReadAllBytes() : Array.Empty<byte>();
 
+        /// <summary>The drawing of a worksheet that has no notes any more.</summary>
+        internal static byte[] ReadDrawing(ExcelSheet sheet) {
+            sheet.CommitCommentVmlChanges();
+            string? id = XlsbWorksheetMarkup.Root(sheet).Child(Spreadsheet, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
+            return ExcelPartRef.Worksheet(sheet).GetPartById(id).ReadAllBytes();
+        }
+
         /// <summary>Reads and validates the worksheet's comments; null when the worksheet has none.</summary>
         internal static XlsbWorksheetCommentModel? Read(ExcelSheet sheet, string operation) {
             sheet.CommitCommentVmlChanges();
@@ -146,17 +153,33 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(context.Sheet);
-            byte[] comments = CreatePart(model.Comments, context.RichText, native: null, nativeStyles: null, context.Sheet.Name);
-            string commentsPartName = context.Parts.Names.Next("xl/comments", ".bin");
-            context.Parts.AddPart(new XlsbGeneratedPart(commentsPartName, XlsbCommentRelationships.CommentsContentType, comments));
-            // Keep the relationship ids of the editable model so the adopted package and the model still agree.
-            context.Parts.AddRelationship(XlsbCommentRelationships.Comments, commentsPartName, worksheetPart.GetIdOfPart(model.CommentsPart));
+            AppendPart(model, context.Parts, context.RichText, context.Sheet);
             string vmlPartName = context.Parts.Names.Next("xl/drawings/vmlDrawing", ".vml");
             context.Parts.AddPart(new XlsbGeneratedPart(vmlPartName, XlsbCommentRelationships.VmlDrawingContentType, model.ReadVml()));
             string vmlId = context.Parts.AddRelationship(XlsbCommentRelationships.VmlDrawing, vmlPartName, worksheetPart.GetIdOfPart(model.VmlPart));
             using var payload = new MemoryStream();
             XlsbPayloadWriter.WriteWideString(payload, vmlId);
             records.Drawings.Add(new XlsbGeneratedRecord(BrtLegacyDrawing, payload.ToArray()));
+        }
+
+        /// <summary>Adds the notes of a loaded worksheet and returns its <paramref name="drawing"/> of other objects with their shapes.</summary>
+        internal static byte[] AppendComments(XlsbWorksheetPackageParts parts, XlsbWorksheetFeatureContext context, byte[] drawing) {
+            XlsbWorksheetCommentModel model = XlsbWorksheetCommentModel.Read(context.Sheet, "Native XLSB rewriting")!;
+            if (context.RichText == null) throw new NotSupportedException($"Native XLSB rewriting cannot encode the comments on worksheet '{context.Sheet.Name}' without a style table.");
+            if (model.VmlPart.IsNone) throw new NotSupportedException($"Native XLSB rewriting requires the VML drawing that displays the comments on worksheet '{context.Sheet.Name}'.");
+            AppendPart(model, parts, context.RichText, context.Sheet);
+            try {
+                return ExcelSheet.AddNoteShapes(drawing, model.ReadVml(), context.Sheet.Name);
+            } catch (InvalidDataException exception) {
+                throw new NotSupportedException(exception.Message, exception);
+            }
+        }
+
+        private static void AppendPart(XlsbWorksheetCommentModel model, XlsbWorksheetPackageParts parts, XlsbRichTextFontTable fonts, ExcelSheet sheet) {
+            string name = parts.Names.Next("xl/comments", ".bin");
+            parts.AddPart(new XlsbGeneratedPart(name, XlsbCommentRelationships.CommentsContentType, CreatePart(model.Comments, fonts, native: null, nativeStyles: null, sheet.Name)));
+            // Keep the relationship ids of the editable model so the adopted package and the model still agree.
+            parts.AddRelationship(XlsbCommentRelationships.Comments, name, ExcelPartRef.Worksheet(sheet).GetIdOfPart(model.CommentsPart));
         }
 
         /// <summary>

@@ -309,6 +309,8 @@ namespace OfficeIMO.Excel {
                 protection.SetBooleanAttribute("lockStructure", opts.ProtectStructure);
                 protection.SetBooleanAttribute("lockWindows", opts.ProtectWindows);
                 protection.SetAttribute("workbookPassword", hash);
+                // The new password replaces the salted hash of the one before.
+                foreach (string name in new[] { "workbookAlgorithmName", "workbookHashValue", "workbookSaltValue", "workbookSpinCount" }) protection.SetAttribute(name, null);
                 return true;
             }, preserveCalculationChain: true);
         }
@@ -430,7 +432,7 @@ namespace OfficeIMO.Excel {
             if (properties.Exists) properties.Remove();
             else properties = workbook.CreateElement(ns, "calcPr");
             OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
-            properties.SetBooleanAttribute("forceFullCalc", true);
+            // forceFullCalc is left as the file has it: with it Excel calculates everything on every change, not once.
             properties.SetBooleanAttribute("fullCalcOnLoad", true);
             return true;
         }, preserveCalculationChain: true);

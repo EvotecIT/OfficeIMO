@@ -32,6 +32,7 @@ public sealed class DrawingSvgTextOutlinesTests {
             new OfficeRichTextRun(" and struck text that wraps", OfficeLength.Points(16), OfficeColor.Green, fontFamily: Latin, strikethrough: true)
         }, 10, 10, 160, 130, OfficeAlignment.Justify, rotationDegrees: 5, rotationCenterX: 90, rotationCenterY: 75),
         ["vertical"] = d => d.AddVerticalText("ABC", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24, OfficeFontStyle.Underline), OfficeColor.Navy),
+        ["vertical words"] = d => d.AddVerticalText("Two gauges", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24), OfficeColor.Navy),
         ["Devanagari"] = d => d.AddText("क्षत्रिय हिन्दी में लिखा पाठ", 10, 10, 120, 130, new OfficeFontInfo(Hindi, 24), OfficeColor.Navy, wrapText: true),
         ["Arabic with Latin"] = d => d.AddText("السلام عليكم OfficeIMO", 10, 10, 140, 130, new OfficeFontInfo(Arabic + ", " + Latin, 24), OfficeColor.Navy, OfficeAlignment.Right, wrapText: true)
     };
@@ -50,6 +51,20 @@ public sealed class DrawingSvgTextOutlinesTests {
         AssertLooksLikeRaster(drawing, svg);
     }
 
+    [Fact]
+    public void LinesWiderThanTheirFrameAreShortenedAsInRasterOutput() {
+        OfficeDrawing drawing = CreateDrawing();
+        LayoutCases["overflowing line"](drawing);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+        AssertLooksLikeRaster(drawing, svg);
+
+        XElement text = Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text");
+        Assert.EndsWith("...", text.Value);
+        // Assistive technology still gets the whole text.
+        Assert.Equal("This single line is far too long for the frame that holds it", text.Attribute("aria-label")?.Value);
+    }
+
     [Theory]
     [InlineData(0D)]
     [InlineData(90D)]
@@ -63,6 +78,106 @@ public sealed class DrawingSvgTextOutlinesTests {
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 2D);
         Assert.DoesNotContain("<text", svg);
         AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Theory]
+    [InlineData("wrapped", 2D)]
+    [InlineData("wrapped", 2.5D)]
+    [InlineData("wrapped at the bottom", 3D)]
+    [InlineData("own line breaks", 3D)]
+    [InlineData("double underline", 3D)]
+    [InlineData("rich text", 3D)]
+    public void RasterTextStandsOnTheBaselinesOfTheSvg(string layout, double scale) {
+        var font = new OfficeFontInfo(Latin, 11);
+        OfficeDrawing drawing = CreateDrawing();
+        // Every line is a word of letters without parts below the baseline.
+        switch (layout) {
+            case "wrapped": drawing.AddText("HHHHH HHHHH HHHHH HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, wrapText: true); break;
+            case "wrapped at the bottom":
+                drawing.AddText("HHHHH HHHHH HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, wrapText: true, verticalAlignment: OfficeTextVerticalAlignment.Bottom); break;
+            case "own line breaks": drawing.AddText("HHHHH\nHHHHH\nHHHHH", 20, 20, 50, 120, font, OfficeColor.Black); break;
+            case "double underline":
+                drawing.AddStyledText("HHHHH", 20, 20, 50, 120, font, OfficeColor.Black, OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
+                    false, false, false, false, false, null, null, OfficeTextDecorationStyle.Double, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal); break;
+            default:
+                drawing.AddRichText(new[] { new OfficeRichTextRun("HHHHH HHHHH HHHHH", OfficeLength.Points(11), OfficeColor.Black, fontFamily: Latin) }, 20, 20, 50, 120); break;
+        }
+
+        double[] expected = Baselines(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)));
+        OfficeRasterImage image = Render(drawing, scale);
+        // The lowest row of a flat letter foot that is at least half covered ends on the baseline.
+        var actual = new List<double>();
+        bool Inked(int y) => y < image.Height && Enumerable.Range(0, image.Width).Count(x => image.GetPixel(x, y).R < 128) >= 5 * scale;
+        for (int y = 0; y < image.Height; y++) if (Inked(y) && !Inked(y + 1)) actual.Add((y + 1) / scale);
+        // The lines of the underline follow below the letters.
+        if (layout == "double underline") actual.RemoveRange(1, actual.Count - 1);
+
+        Assert.Equal(expected.Length, actual.Count);
+        for (int i = 0; i < expected.Length; i++) Assert.InRange(actual[i] - expected[i], -0.75D / scale, 0.75D / scale);
+    }
+
+    [Fact]
+    public void TabsInLinesWithTheirOwnBreaksReachTheNextTabStop() {
+        byte[] Pixels(string text) => Render(CreateDrawing().AddText(text, 10, 10, 200, 60, new OfficeFontInfo(Latin, 16), OfficeColor.Black), 2D).GetPixels();
+
+        Assert.Equal(Pixels("A   B\nAB  C"), Pixels("A\tB\nAB\tC"));
+    }
+
+    [Theory]
+    [InlineData("WWWW", OfficeAlignment.Left, 90D, null, "W...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.Start, 0D, null, "123...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.End, 0D, null, "123...")]
+    [InlineData("WWWW", OfficeAlignment.Left, 0D, "dark", "WWWW")]
+    public void ShortenedTextIsTheSameInBothOutputs(string text, OfficeAlignment alignment, double rotation, string? palette, string expected) {
+        OfficeDrawing drawing = CreateDrawing();
+        drawing.AddStyledText(text, 90, 20, expected.StartsWith("1", StringComparison.Ordinal) ? 46 : 44, 40, new OfficeFontInfo(Latin, 20), OfficeColor.Navy, alignment, null,
+            OfficeTextVerticalAlignment.Top, rotation, null, null, false, false, false, false, false, null, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, 0, 1D, 0D,
+            fontPalette: palette);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+        Assert.Equal(expected, Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text").Value);
+        AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Fact]
+    public void AccentsOnTheirOwnAreDrawnInVerticalText() {
+        OfficeDrawing drawing = CreateDrawing().AddFont("Accents", Font("SourceSansPro-Regular.otf"));
+        drawing.AddVerticalText("\u0301", 100, 40, 40, 100, new OfficeFontInfo("Accents", 60), OfficeColor.Black);
+
+        Assert.Contains(Render(drawing, 1D).GetPixels(), value => value == 0);
+    }
+
+    [Fact]
+    public void LinesWithTheirOwnBreaksKeepTheLayoutLimits() {
+        var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: CreateDrawing().Fonts);
+        OfficeTextBlockLayout Layout(string text) => OfficeDrawingTextLayout.CreateUnwrapped(
+            CreateDrawing().AddText(text, 10, 10, 200, 60, new OfficeFontInfo(Latin, 16)).Elements.OfType<OfficeDrawingText>().Single(), canvas, 1D);
+
+        Assert.Equal(OfficeTextLayoutEngine.MaximumLayoutLines, Layout(new string('\n', 5_000)).Lines.Count);
+        Assert.Equal(OfficeTextLayoutEngine.MaximumLayoutTextCharacters - 2, Layout("A\n" + new string('B', 100_001)).Lines[1].Text.Length);
+    }
+
+    private static double[] Baselines(XDocument svg) {
+        double Number(XElement element, string name) =>
+            double.Parse(element.Attribute(name)!.Value, System.Globalization.CultureInfo.InvariantCulture);
+        var baselines = new List<double>();
+        foreach (XElement text in svg.Descendants().Where(element => element.Name.LocalName == "text")) {
+            double y = Number(text, "y");
+            baselines.Add(y);
+            foreach (XElement span in text.Elements().Where(element => element.Attribute("dy") != null)) baselines.Add(y += Number(span, "dy"));
+        }
+        return baselines.Distinct().OrderBy(value => value).ToArray();
+    }
+
+    [Fact]
+    public void ScriptsThatNeedAShaperAreShapedWithoutASuppliedOneInRasterOutput() {
+        OfficeDrawing drawing = CreateDrawing();
+        LayoutCases["Devanagari"](drawing);
+        byte[] shapedByDefault = Render(drawing, 2D).GetPixels();
+        drawing.TextShapingProvider = OfficeManagedTextShapingProvider.Instance;
+
+        Assert.Equal(Render(drawing, 2D).GetPixels(), shapedByDefault);
     }
 
     [Fact]

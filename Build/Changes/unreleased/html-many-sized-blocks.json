@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5236,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Long HTML documents made of blocks with a minimum height, of headings that stay with the next block, or of blocks that stay together no longer stop at the layout operation limit from about 1,000 blocks. Layout time and memory now grow with the length of the document, so 20,000 such blocks render in a few seconds."
+}

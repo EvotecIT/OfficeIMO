@@ -1,6 +1,14 @@
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeDrawing {
+    /// <summary>Adds an unwrapped line that stays whole when it is wider than its rectangle.</summary>
+    internal OfficeDrawing AddWholeText(string text, double x, double y, double width, double height, OfficeFontInfo font, OfficeColor color,
+        OfficeAlignment alignment, double lineHeight, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null) =>
+        AddTextCore(text, x, y, width, height, font, color, alignment, lineHeight, OfficeTextVerticalAlignment.Top, rotationDegrees,
+            rotationCenterX, rotationCenterY, wrapText: false, shrinkToFit: false, stackedText: false, flipHorizontal: false, flipVertical: false,
+            padding: null, paragraphIndent: null, OfficeTextOverflowBehavior.Clip, textAdvanceWidth: null, OfficeTextDecorationStyle.None,
+            OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, allowOverflow: false);
+
     internal OfficeDrawing AddPositionedTextWithNaturalAdvance(
         string text, double x, double y, double width, double height,
         OfficeFontInfo? font, OfficeColor? color, double? lineHeight,

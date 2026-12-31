@@ -32,6 +32,7 @@ internal sealed class XlsbWorksheetLayoutRewrite {
         _source = source;
         _worksheet = XlsbWorksheetMarkup.Root(sheet);
         _cellFormatCount = cellFormatCount;
+        PrinterSettingsId = source.PageSetup?.PrinterSettingsRelationshipId;
         _records = new Lazy<IReadOnlyList<XlsbRecord>>(() => {
             using var input = new MemoryStream(part, writable: false);
             return XlsbRecordReader.ReadAll(input);
@@ -39,6 +40,9 @@ internal sealed class XlsbWorksheetLayoutRewrite {
     }
 
     internal IReadOnlyList<XlsbRecordBlockEdit> Edits => _edits;
+
+    /// <summary>The relationship of the printer settings that the saved page setup names, or null for none.</summary>
+    internal string? PrinterSettingsId { get; private set; }
 
     /// <summary>The new row settings by zero-based row, for the rows whose settings changed.</summary>
     internal IReadOnlyDictionary<int, byte[]> RowProperties { get; private set; } = new Dictionary<int, byte[]>();
@@ -173,20 +177,20 @@ internal sealed class XlsbWorksheetLayoutRewrite {
         if (XlsbWorksheetProtectionProjector.Matches(_worksheet, _source.Protection)) return;
         Edit(XlsbWriteLoss.Codes.SheetProtection, () => {
             OfficeXmlNode protection = Single(XlsbWorksheetProtectionProjector.ElementName);
-            bool strongPassword = _records.Value.Any(static record => record.Type == BrtSheetProtectionIso);
-            if (strongPassword && protection.Exists) throw StrongPassword($"worksheet '{_sheet.Name}'");
+            if (_source.HasUnreadableProtection && protection.Exists) throw StrongPassword($"worksheet '{_sheet.Name}'");
             using var output = new MemoryStream();
             XlsbWorksheetProtectionWriter.Write(output, protection);
-            var edit = new XlsbRecordBlockEdit(BrtSheetProtection, BrtSheetProtection, ToGenerated(output));
-            return strongPassword
-                ? new[] { new XlsbRecordBlockEdit(BrtSheetProtectionIso, BrtSheetProtectionIso, Array.Empty<XlsbGeneratedRecord>()), edit }
-                : new[] { edit };
+            // A salted hash comes in front of the protection, so both are written together.
+            return new[] {
+                new XlsbRecordBlockEdit(BrtSheetProtectionIso, BrtSheetProtectionIso, ToGenerated(output)),
+                new XlsbRecordBlockEdit(BrtSheetProtection, BrtSheetProtection, Array.Empty<XlsbGeneratedRecord>())
+            };
         });
     }
 
-    /// <summary>Refuses to change protection whose password is stored as a hash that the document model doesn't show.</summary>
+    /// <summary>Refuses to change protection whose password hash could not be read.</summary>
     internal static NotSupportedException StrongPassword(string owner) =>
-        new($"Native XLSB rewriting cannot change the protection of {owner} because its password is kept as a native record. Remove the protection, or save as .xlsx to retain that change.");
+        new($"Native XLSB rewriting cannot change the protection of {owner} because its password hash could not be read. Remove the protection, or save as .xlsx to retain that change.");
 
     private void AddPrintSettings() {
         foreach ((string name, int begin, int end) in XlsbWorksheetPrintSettingsWriter.Elements) {
@@ -195,11 +199,10 @@ internal sealed class XlsbWorksheetLayoutRewrite {
             Edit(XlsbWriteLoss.Codes.PrintSettings, () => {
                 OfficeXmlNode element = Single(name);
                 string? printer = begin == BrtPageSetup ? element.Attribute(OfficeXmlNamespaces.Relationships, "id") : null;
-                if (!string.IsNullOrEmpty(printer) && printer != _source.PageSetup?.PrinterSettingsRelationshipId) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot add printer settings to worksheet '{_sheet.Name}'. Save as .xlsx to retain them.");
-                }
-                XlsbGeneratedRecord[] records = XlsbWorksheetPrintSettingsWriter.CreateRecords(_worksheet, name, _sheet.Name, string.IsNullOrEmpty(printer) ? null : printer);
+                if (begin == BrtPageSetup) printer = XlsbWorksheetPrinterSettings.FindId(_sheet, _source, printer);
+                XlsbGeneratedRecord[] records = XlsbWorksheetPrintSettingsWriter.CreateRecords(_worksheet, name, _sheet.Name, printer);
                 if (begin == BrtPageSetup && records.Length != 0 && loaded.Exists) KeepUnshownValues(element, loaded, records[0].Payload);
+                if (begin == BrtPageSetup) PrinterSettingsId = printer;
                 return new[] { new XlsbRecordBlockEdit(begin, end, records) };
             });
         }

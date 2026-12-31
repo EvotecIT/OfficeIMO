@@ -46,6 +46,22 @@ internal static class XlsbFormulaTokenScanner {
         });
     }
 
+    /// <summary>Changes the one-based positions of names behind the external-sheet entries in <paramref name="names"/>; a removed one becomes #REF!.</summary>
+    internal static void RewriteExternalNames(byte[] bytes, int start, int length, IReadOnlyDictionary<int, int[]> names) {
+        Visit(bytes, start, length, (tokenOffset, token, operand) => {
+            if (token is not (0x39 or 0x59 or 0x79) || !names.TryGetValue(bytes[operand] | bytes[operand + 1] << 8, out int[]? positions)) return;
+            uint old = ReadUInt32(bytes, operand + 2);
+            if (old == 0 || old > positions.Length) return;
+            int position = positions[old - 1];
+            if (position >= 0) WriteUInt32(bytes, operand + 2, (uint)position + 1);
+            else {
+                // As for the workbook's own names above, parentheses keep the width.
+                bytes[tokenOffset] = 0x1C; bytes[operand] = 0x17;
+                for (int index = 1; index < 6; index++) bytes[operand + index] = 0x15;
+            }
+        });
+    }
+
     internal static uint ReadUInt32(byte[] bytes, int offset) {
         Require(offset, 4, bytes.Length); return (uint)(bytes[offset] | bytes[offset + 1] << 8 | bytes[offset + 2] << 16 | bytes[offset + 3] << 24);
     }

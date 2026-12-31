@@ -47,7 +47,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool pagedColumnRegion = CanPaginateColumnRegion(element, style);
         IReadOnlyList<HtmlRenderFlowBlock> children = BuildColumnChildren(
             element, columnWidth, style, depth);
-        if (BuildColumnFlowBreaks(children).HasPageBreaks) {
+        if (ResolveColumnFlowBreaks(children).HasPageBreaks) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                 "Authored page breaks inside multi-column content retain the source-flow fallback.",
                 OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
@@ -122,7 +122,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
-        AddBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
         AppendLocalPositionedVisuals(
             element,
             Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
@@ -152,7 +152,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             PositionedPaintBand.NonNegative,
             visuals,
             positionedRunningStringAssignments);
-        AddBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
         double pagedPaintExtent = _options.Mode == HtmlRenderMode.Paged && style.OverflowY == "visible"
             ? Math.Max(outerHeight, contentY + plan.PaintExtent) : outerHeight;
@@ -263,7 +263,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ColumnNotePlan? notes = null, ColumnEdgeFloatPlan? floats = null, ColumnPageBands? pageBands = null,
         bool balanceVisibleOverflow = false, int initialColumn = 0, double? initialY = null) {
         var fragments = new List<MultiColumnFragment>();
-        ColumnFlowBreaks source = BuildColumnFlowBreaks(blocks);
+        ColumnFlowBreaks source = ResolveColumnFlowBreaks(blocks);
         int forcedIndex = 0;
         double childSourceStart = 0D;
         bool pendingNaturalAdvance = false;
@@ -292,6 +292,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             double start = 0D;
+            bool withoutEdges = false;
             while (start < child.Height - 0.0001D) {
                 CheckCancellation();
                 ChargeLayoutOperation("column body fragmentation");
@@ -314,12 +315,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
 
+                // Cloned boxes repeat their edges in each column that has room for more than these.
+                DividedBoxes? boxes = withoutEdges ? null : source.ClonedBoxes[childIndex];
+                double edgesAbove = start > 0.0001D ? boxes?.Above(start) ?? 0D : 0D;
+                if (edgesAbove + (boxes?.Below(start) ?? 0D) >= available - 0.0001D) {
+                    boxes = null;
+                    edgesAbove = 0D;
+                }
+                y += edgesAbove;
+                available -= edgesAbove;
+                double childStart = childSourceStart;
+                Func<double, double>? edgesBelow = boxes == null ? null : offset => boxes.BelowContent(offset - childStart);
                 double sourceStart = childSourceStart + start;
                 double maximumEnd = childSourceStart + child.Height;
                 double nextForced = NextForcedColumnBoundary();
                 bool forcedEnd = nextForced <= maximumEnd + 0.0001D
-                    && nextForced <= sourceStart + available + 0.0001D;
-                bool freshColumn = y <= (floats?.Top(column) ?? 0D) + 0.0001D
+                    && nextForced + (boxes?.Below(nextForced - childStart) ?? 0D) <= sourceStart + available + 0.0001D;
+                bool freshColumn = y - edgesAbove <= (floats?.Top(column) ?? 0D) + 0.0001D
                     && columnHeight >= freshHeight - 0.0001D;
                 if (balanceVisibleOverflow && !forcedEnd && !freshColumn && start <= 0.0001D
                     && remaining <= available + 0.0001D && childContentExtent > available + 0.0001D
@@ -346,19 +358,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         sourceStart + available, freshHeight, freshColumn)) {
                     end = child.Height;
                 } else {
-                    ChargeLayoutOperations((long)source.Metrics.LineBreakGroups.Count
-                        + source.Metrics.AvoidBreakRanges.Count, "column source constraints");
+                    // A cut reads the constraints within its column, not those of the whole flow.
+                    ChargeLayoutOperations((long)Math.Ceiling(Math.Max(0D, Math.Min(1D, available / Math.Max(1D, source.Metrics.Height)))
+                        * (source.Metrics.LineBreakGroups.Count + source.Metrics.AvoidBreakRanges.Count)), "column source constraints");
                     end = FindFragmentEnd(source.Metrics, sourceStart, available,
                         Math.Min(maximumEnd, nextForced), fullPageHeight: freshHeight,
-                        fragmentationScope: HtmlFragmentationScope.Column, isFreshFragmentainer: freshColumn) - childSourceStart;
+                        fragmentationScope: HtmlFragmentationScope.Column, isFreshFragmentainer: freshColumn,
+                        edgesBelow: edgesBelow) - childSourceStart;
                     if (end <= start + 0.0001D
-                        && (y > 0.0001D || columnHeight < freshHeight - 0.0001D)) {
+                        && (y - edgesAbove > 0.0001D || columnHeight < freshHeight - 0.0001D)) {
                         if (column + 2 > maximumGeneratedColumns) {
                             if (throwOnLimit) EnsureMultiColumnLimit(column + 2);
                             return new MultiColumnPlan(fragments, column + 2, usedHeight);
                         }
                         column++;
                         y = floats?.Top(column) ?? 0D;
+                        continue;
+                    }
+                    if (end <= start + 0.0001D && boxes is { Clones: true }) {
+                        // Not even one line fits between the edges.
+                        y -= edgesAbove;
+                        withoutEdges = true;
                         continue;
                     }
                     if (end <= start + 0.0001D) end = FindNextColumnBreak(child, start);
@@ -394,10 +414,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
                 double height = Math.Max(0.01D, end - start);
                 fragments.Add(new MultiColumnFragment(child, start, end, column, y,
-                    backgroundWindowEnd: start + available));
+                    backgroundWindowEnd: start + available, repeatsEdges: boxes != null));
+                withoutEdges = false;
+                double edges = boxes?.Below(end) ?? 0D;
                 balanceExtent = Math.Max(balanceExtent, y + (start <= 0.0001D
-                    && end >= child.Height - 0.0001D ? childContentExtent : height));
-                y += height;
+                    && end >= child.Height - 0.0001D ? childContentExtent : height + edges));
+                y += height + edges;
                 usedHeight = Math.Max(usedHeight, y);
                 start = end;
                 if (start < child.Height - 0.0001D && !forcedEnd) {
@@ -447,9 +469,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<HtmlRenderVisual> SliceColumnFragmentVisuals(MultiColumnFragment fragment) =>
         fragment.Start <= 0.0001D && fragment.End >= fragment.Block.Height - 0.0001D
             ? fragment.Block.Visuals
-            : SliceBlockVisuals(fragment.Block, fragment.Start, fragment.End,
-                fragment.BackgroundWindowEnd is { } backgroundEnd
-                    ? new PagedBackgroundWindow(backgroundEnd, null, fragment.End) : null);
+            : SliceDividedColumnVisuals(fragment);
+
+    private IReadOnlyList<HtmlRenderVisual> SliceDividedColumnVisuals(MultiColumnFragment fragment) {
+        PagedBackgroundWindow? window = fragment.BackgroundWindowEnd is { } backgroundEnd
+            ? new PagedBackgroundWindow(backgroundEnd, null, fragment.End) : null;
+        BoxDivision? outer = _boxDivision;
+        if (ResolveDividedBoxes(fragment.Block) is { } boxes) _boxDivision = new BoxDivision(boxes, fragment.Start, fragment.End,
+            fragment.BackgroundWindowEnd ?? fragment.End, fragment.RepeatsEdges, fragment.RepeatsEdges) { RetainsParts = true };
+        try {
+            return SliceBlockVisuals(fragment.Block, fragment.Start, fragment.End, window);
+        } finally {
+            _boxDivision = outer;
+        }
+    }
 
     /// <summary>Measures unshifted in-flow content without turning decoration or positioned paint into column size.</summary>
     private double ResolveColumnInFlowExtent(HtmlRenderFlowBlock block) {
@@ -569,10 +602,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.UnsupportedColumnFill.Length > 0) details.Add("column-fill=" + style.UnsupportedColumnFill);
         if (style.UnsupportedColumnSpan.Length > 0) details.Add("column-span=" + style.UnsupportedColumnSpan);
         if (style.UnsupportedColumnRule.Length > 0) details.Add(style.UnsupportedColumnRule);
-        if (_columnContentDepth > 0 && style.BoxDecorationBreak == "clone"
-            && HtmlRenderStyleResolver.IsBlockElement(element, style)
-            && (style.VerticalInsets > 0D || style.MarginTop != 0D || style.MarginBottom != 0D))
-            details.Add("block box-decoration-break=clone at column/page boundaries");
         if (_columnContentDepth > 0 && style.UnsupportedColumnBreaks.Length > 0
             && !HasOrdinaryColumnBreakContext(element, style))
             details.Add(style.UnsupportedColumnBreaks.TrimStart(';'));
@@ -638,7 +667,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private sealed class MultiColumnFragment {
         internal MultiColumnFragment(HtmlRenderFlowBlock block, double start, double end, int column, double y,
-            bool carriesSourceFlow = true, double? backgroundWindowEnd = null) {
+            bool carriesSourceFlow = true, double? backgroundWindowEnd = null, bool repeatsEdges = false) {
             Block = block;
             Start = start;
             End = end;
@@ -646,6 +675,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Y = y;
             CarriesSourceFlow = carriesSourceFlow;
             BackgroundWindowEnd = backgroundWindowEnd;
+            RepeatsEdges = repeatsEdges;
         }
         internal HtmlRenderFlowBlock Block { get; }
         internal double Start { get; }
@@ -655,6 +685,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool CarriesSourceFlow { get; }
         /// <summary>Source-coordinate paint capacity after all canonical column reservations.</summary>
         internal double? BackgroundWindowEnd { get; }
+        /// <summary>Whether cloned boxes repeat their edges around this fragment.</summary>
+        internal bool RepeatsEdges { get; }
         internal double Height => Math.Max(0.01D, End - Start);
     }
 }

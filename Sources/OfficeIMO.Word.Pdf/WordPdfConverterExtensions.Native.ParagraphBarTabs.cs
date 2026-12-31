@@ -86,7 +86,7 @@ public static partial class WordPdfConverterExtensions {
         // Object-only running paragraphs are emitted as flow objects. Unlike
         // body inline-picture paragraphs they have no separate rich text line.
         return !runs.Any(run => IsNativeRenderableTextRun(run, paragraph)) &&
-            runs.Any(run => run.Image != null || run.Shape != null || GetNativeChart(run) != null || run.TextBox != null);
+            runs.Any(run => run.Image != null || run.NativeShape() != null || GetNativeChart(run) != null || run.NativeTextBox() != null);
     }
 
     private static void RenderNativeImplicitTerminalBodyBarParagraph(INativePdfFlow flow, WordSection section,

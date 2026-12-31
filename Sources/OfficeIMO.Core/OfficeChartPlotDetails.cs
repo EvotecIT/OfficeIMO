@@ -25,8 +25,28 @@ internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers
     /// <summary>The shadow and bevel of the markers.</summary>
     internal OfficeChartEffects? MarkerEffects { get; init; }
 
+    /// <summary>The pattern, gradient or picture of the markers.</summary>
+    internal OfficeChartPointStyle? MarkerFill { get; init; }
+
+    /// <summary>Whether the series has no stored marker symbol, so points with colours of their own get symbols of their own too.</summary>
+    internal bool AutomaticMarker { get; init; }
+
+    /// <summary>Whether every piece of the line has the colour of the point where it ends, and every marker the symbol of its point.</summary>
+    internal bool VariesByPoint { get; init; }
+
     internal OfficeSeriesLineDetails WithoutMarkerShadow() =>
         MarkerEffects?.Shadow == null ? this : this with { MarkerEffects = MarkerEffects with { Shadow = null } };
+}
+
+/// <summary>The markers that Office gives to series, or to the points of a series with varying colours, without stored ones.</summary>
+internal static class OfficeChartAutomaticMarkers {
+    private static readonly OfficeChartMarkerShape[] Shapes = {
+        OfficeChartMarkerShape.Diamond, OfficeChartMarkerShape.Square, OfficeChartMarkerShape.Triangle,
+        OfficeChartMarkerShape.X, OfficeChartMarkerShape.Star, OfficeChartMarkerShape.Dot,
+        OfficeChartMarkerShape.Dash, OfficeChartMarkerShape.Circle, OfficeChartMarkerShape.Plus
+    };
+
+    internal static OfficeChartMarkerShape Get(uint index) => Shapes[(int)(index % (uint)Shapes.Length)];
 }
 
 /// <summary>The number formats of plotted cells: one that most share and those of single points. Null stands for General.</summary>
@@ -280,6 +300,9 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>Whether bars leave out the labels that are wider than they are.</summary>
     internal bool FitsLabelsInBars { get; init; }
+
+    /// <summary>The height that long names below the columns or boxes of an Office 2016 chart take a share of; null for the other charts.</summary>
+    internal double? NameHeight { get; init; }
 
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
 

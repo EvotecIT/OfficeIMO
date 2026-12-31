@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
-    public void SaveAsPdf_WordAuthoredCachedTocKeepsTextWhenATextBoxTargetIsUnprojected() {
+    public void SaveAsPdf_WordAuthoredCachedTocLinksToHeadingsInTablesAndTextBoxes() {
         string path = GetFixtureDoc(Path.Combine("Word", "PremiumGaps", "FieldEvaluation", "word-generated-toc-table-text-box.docx"));
         using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         string original = WordPartXml.Document(document).OuterXml;
@@ -19,35 +19,30 @@ public partial class Word {
         options.PdfOptions = (callerPdfOptions).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
 
-        PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "native-bookmark-target-unprojected");
-        Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
-        Assert.True(result.HasLoss);
-        Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         byte[] bytes = result.ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("Word-generated table text-box TOC overview", text, StringComparison.Ordinal);
         Assert.Contains("Word-generated table text-box TOC detail", text, StringComparison.Ordinal);
         PdfDocumentInfo navigation = PdfInspector.Inspect(bytes);
-        Assert.Contains(navigation.LinkAnnotations, link => link.DestinationName == "_Toc233703443");
-        Assert.Single(navigation.NamedDestinations, target => target.Name == "_Toc233703443");
-        Assert.DoesNotContain(navigation.LinkAnnotations, link => link.DestinationName == "_Toc233703444");
-        Assert.DoesNotContain(navigation.NamedDestinations, target => target.Name == "_Toc233703444");
+        Assert.DoesNotContain(result.Warnings, item => item.Code == "native-bookmark-target-unprojected");
+        foreach (string name in new[] { "_Toc233703443", "_Toc233703444" }) {
+            Assert.Contains(navigation.LinkAnnotations, link => link.DestinationName == name);
+            Assert.Single(navigation.NamedDestinations, target => target.Name == name);
+        }
         Assert.Equal(bytes, result.ToBytes());
         Assert.Equal(original, WordPartXml.Document(document).OuterXml);
         Assert.Same(callerPdfOptions, options.PdfOptions);
         Assert.Equal(PdfStandardFont.TimesRoman, callerPdfOptions.DefaultFont);
     }
 
-    [Theory]
-    [InlineData("table")]
-    [InlineData("textbox")]
-    [InlineData("header")]
-    public void SaveAsPdf_UnprojectedBookmarkLinksKeepStyledTabTextAndOtherNavigation(string owner) {
+    [Fact]
+    public void SaveAsPdf_UnprojectedBookmarkLinksKeepStyledTabTextAndOtherNavigation() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        if (owner == "table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("TARGET").AddBookmark("UnprojectedTarget");
-        else if (owner == "textbox") source.AddParagraph(string.Empty).AddTextBox("TARGET", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText }).Paragraphs[0].AddBookmark("UnprojectedTarget");
-        else source.PageSetup.Header.AddParagraph("TARGET").AddBookmark("UnprojectedTarget");
+        // The header of the first page is stored, but no page shows it.
+        source.PageSetup.DifferentFirstPage = true;
+        source.PageSetup.FirstPageHeader!.AddParagraph("TARGET").AddBookmark("UnprojectedTarget");
+        source.PageSetup.DifferentFirstPage = false;
         source.AddParagraph("VALIDTARGET").AddBookmark("ValidTarget");
         WordParagraph body = source.AddParagraph(string.Empty);
         body.Edit(p => p.Append(BookmarkFallbackLink("UNSAFE", "BODYTAIL", "UnprojectedTarget")));

@@ -45,8 +45,11 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
-            OfficeXmlNode targetSettings = targetMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
             OfficeXmlNode sourceCompat = sourceSettings.Child(W, "compat");
+            // An edited document without a settings part still needs the ones the original has.
+            WordPartView? targetSettingsPart = sourceCompat.Exists || SourceLayoutSettings.Any(name => sourceSettings.Child(W, name).Exists)
+                ? targetMain.EnsureSettingsPart() : targetMain.FirstPart(WordPackageView.SettingsRelationshipType);
+            OfficeXmlNode targetSettings = targetSettingsPart?.RootNamed(W, "settings") ?? default;
             // An original without compatibility options keeps the edited document's: Word reads such a document in its
             // Word 2007 layout, which Word for Mac fails to render for some redlined text boxes.
             if (sourceCompat.Exists && targetSettings.Exists) {

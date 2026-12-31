@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "pr": 5227,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts of Office files keep their size, axis steps, colors by point with their legends, and radar layout in images and PDF as in Office, also when they are small. `ExpandToMinimumCanvas` enlarges small charts of files only when it is set. Images and PDF of workbooks show the waterfall, funnel, histogram, Pareto, box, treemap and sunburst charts saved by Excel, without hidden or filtered cells, instead of the box that Excel stores for older versions."
+}

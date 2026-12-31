@@ -1,8 +1,10 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
+
 namespace OfficeIMO.Excel.Xlsb.Model {
-    /// <summary>Represents classic BIFF12 worksheet protection and its allowed actions.</summary>
+    /// <summary>Represents BIFF12 worksheet protection and its allowed actions.</summary>
     internal sealed class XlsbWorksheetProtection {
         internal XlsbWorksheetProtection(
-            ushort password,
+            XlsbPasswordHash password,
             bool isProtected,
             bool allowEditObjects,
             bool allowEditScenarios,
@@ -38,7 +40,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             AllowSelectUnlockedCells = allowSelectUnlockedCells;
         }
 
-        internal ushort Password { get; }
+        internal XlsbPasswordHash Password { get; }
         internal bool IsProtected { get; }
         internal bool AllowEditObjects { get; }
         internal bool AllowEditScenarios { get; }

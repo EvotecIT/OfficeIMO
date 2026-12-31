@@ -24,8 +24,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
             group.ChildVal(NsC, "radarStyle") != "filled" && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone
                 ? OfficeOpenXmlChartAutomaticColors.ResolveLineWidth(ReadChartStyle(group)) : null) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group),
-                    MarkerEffects = OfficeOpenXmlChartPointStyles.ReadEffects(series, markers, scheme, marker: true) };
-        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null || details.MarkerEffects != null
+                    AutomaticMarker = series.Child(NsC, "marker").ChildVal(NsC, "symbol") is null or "auto",
+                    MarkerEffects = OfficeOpenXmlChartPointStyles.ReadEffects(series, markers, scheme, marker: true),
+                    MarkerFill = OfficeOpenXmlChartPointStyles.ReadStyle(markers, scheme) is { HasDrawnFill: true } fill ? fill.FillOnly(null) : null };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null || details.MarkerEffects != null || details.MarkerFill != null
             ? details : null;
 
         // General cells need no entry.
@@ -60,7 +62,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
     /// one. Bars are inverted unless <c>c:invertIfNegative</c> turns it off, and a stored data point answers for itself, not
     /// its series. On a logarithmic axis every bar whose value is below the crossing counts as
     /// negative, also in a stack that ends above it.
-    /// Inverted patterns and gradients keep the series fill and are reported. The offsets are the stored
+    /// An inverted pattern swaps its colors, a gradient runs the other way, and a picture stays as it is. The offsets are the stored
     /// positions of the values when hidden cells are left out.
     /// </summary>
     internal static IReadOnlyList<OfficeChartPointStyle?>? ApplyNegativeFill(OfficeXmlNode series, IReadOnlyList<double> values,
@@ -76,7 +78,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
                 (own ??= new Dictionary<uint, bool>())[position] = InvertsNegativeValues(point) && !point.Child(NsC, "spPr").Child(NsA, "noFill").Exists;
         if (!all && own?.ContainsValue(true) != true) return styles;
         OfficeColor? stored = ReadNegativeFill(series, scheme);
-        if (stored == null && !HasSolidOrAutomaticFill(series)) {
+        OfficeChartPointStyle? drawn = stored == null && !HasSolidOrAutomaticFill(series) ? OfficeOpenXmlChartPointStyles.ReadSeriesStyle(series, scheme) : null;
+        if (stored == null && !HasSolidOrAutomaticFill(series) && drawn?.HasDrawnFill != true) {
             OfficeOpenXmlChartFidelityScope.Record("The negative bars of series '" + seriesName + "' are drawn in the series colour instead of inverted.");
             return styles;
         }
@@ -87,12 +90,14 @@ internal static class OfficeOpenXmlChartPlotDetails {
         for (int index = 0; index < values.Count; index++) {
             int source = offsets != null && index < offsets.Count ? offsets[index] : index;
             if (values[index] < crossing && (own != null && own.TryGetValue((uint)source, out bool inverts) ? inverts : all))
-                result[index] = Invert(result[index], inverted);
+                result[index] = Invert(result[index]);
         }
         return result;
 
         // The fill of an inverted bar replaces that of its point, which keeps its outline.
-        static OfficeChartPointStyle Invert(OfficeChartPointStyle? point, OfficeChartPointStyle inverted) =>
+        OfficeChartPointStyle Invert(OfficeChartPointStyle? point) =>
+            stored == null && point?.HasDrawnFill == true ? point.InvertFill() :
+            drawn != null && point?.FillColor == null ? OfficeChartPointStyle.Inherit(point, drawn.InvertFill())! :
             point == null ? inverted : new OfficeChartPointStyle(inverted.FillColor, outlineColor: point.OutlineColor ?? inverted.OutlineColor,
                 outlineWidth: point.OutlineWidth ?? inverted.OutlineWidth, showOutline: point.ShowOutline, outlineJoin: point.OutlineJoin);
     }
@@ -138,9 +143,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
     }
 
     /// <summary>Whether a series inverts its bars in a way that is not drawn.</summary>
-    internal static bool HasUnsupportedInversion(OfficeXmlNode series) =>
+    internal static bool HasUnsupportedInversion(OfficeXmlNode series, OfficeXmlNode scheme) =>
         series.Parent.IsChart("barChart") && series.Child(NsC, "invertIfNegative").Exists && InvertsNegativeValues(series) &&
-        ReadNegativeFill(series, OfficeXmlNode.None) == null && !HasSolidOrAutomaticFill(series);
+        ReadNegativeFill(series, OfficeXmlNode.None) == null && !HasSolidOrAutomaticFill(series) &&
+        OfficeOpenXmlChartPointStyles.ReadStyle(series.Child(NsC, "spPr"), scheme)?.HasDrawnFill != true;
 
     private static bool HasSolidOrAutomaticFill(OfficeXmlNode series) {
         OfficeXmlNode properties = series.Child(NsC, "spPr");

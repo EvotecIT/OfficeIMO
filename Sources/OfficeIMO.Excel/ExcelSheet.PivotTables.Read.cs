@@ -136,7 +136,8 @@ namespace OfficeIMO.Excel {
                 var fieldInfos = ResolveFieldInfos(def.Child(WorksheetMarkup, "pivotFields").Children(WorksheetMarkup, "pivotField"), cacheFields, cacheFieldItems, selectedPageItems, numberFormatCodes);
                 var filterInfos = ResolvePivotFilterInfos(def.Child(WorksheetMarkup, "filters").Children(WorksheetMarkup, "filter"), cacheFields, dataFields);
                 var calculatedFieldInfos = ResolveCalculatedFieldInfos(cacheDef, numberFormatCodes);
-                var groupingInfos = ResolvePivotGroupingInfos(cacheDef, cacheFields);
+                var groupingInfos = ResolvePivotGroupingInfos(cacheDef, cacheFields, cacheFieldItems,
+                    def.Child(WorksheetMarkup, "pivotFields").Children(WorksheetMarkup, "pivotField"));
                 var rowAxisIndices = ResolvePivotAxisIndices(rowAxis);
                 var columnAxisIndices = ResolvePivotAxisIndices(columnAxis);
                 int valuesFieldCount = rowAxisIndices.Count(f => f == -2) + columnAxisIndices.Count(f => f == -2);
@@ -399,23 +400,49 @@ namespace OfficeIMO.Excel {
         private static string? ResolveNumberFormatCode(uint? format, IReadOnlyDictionary<uint, string> numberFormatCodes) =>
             format.HasValue && numberFormatCodes.TryGetValue(format.Value, out string? code) ? code : null;
 
-        private static List<ExcelPivotGroupingInfo> ResolvePivotGroupingInfos(OfficeXmlNode cacheDef, IReadOnlyList<string> cacheFields) {
+        private static List<ExcelPivotGroupingInfo> ResolvePivotGroupingInfos(OfficeXmlNode cacheDef, IReadOnlyList<string> cacheFields,
+            IReadOnlyList<IReadOnlyList<string>> cacheFieldItems, OfficeXmlNode.ChildList pivotFields) {
             var list = new List<ExcelPivotGroupingInfo>();
+            var fields = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode field in pivotFields) fields.Add(field);
             int index = 0;
             foreach (OfficeXmlNode field in ReadCacheFields(cacheDef)) {
                 OfficeXmlNode group = field.Child(WorksheetMarkup, "fieldGroup");
                 OfficeXmlNode range = group.Child(WorksheetMarkup, "rangePr");
-                if (range.Exists || group.Child(WorksheetMarkup, "discretePr").Exists) {
+                OfficeXmlNode handPicked = group.Child(WorksheetMarkup, "discretePr");
+                if (range.Exists || handPicked.Exists) {
                     list.Add(new ExcelPivotGroupingInfo(ResolveFieldName(index, cacheFields),
                         PivotValue<ExcelPivotGroupBy>(range, "groupBy", ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue),
                         ReadPivotDate(range.Attribute("startDate")), ReadPivotDate(range.Attribute("endDate")),
                         range.DoubleAttribute("startNum"), range.DoubleAttribute("endNum"), range.DoubleAttribute("groupInterval"),
                         range.BooleanAttribute("autoStart"), range.BooleanAttribute("autoEnd"), ResolveGroupItems(GroupItems(field), includeDateGroup: true),
-                        group.UInt32Attribute("base"), group.UInt32Attribute("par")));
+                        group.UInt32Attribute("base"), group.UInt32Attribute("par")) {
+                        HandPickedMembers = range.Exists || group.UInt32Attribute("base") is not uint source || source >= cacheFieldItems.Count ? null
+                            : ResolveHandPickedMembers(handPicked, cacheFieldItems[(int)source]),
+                        GroupCaptions = ResolveGroupCaptions(index < fields.Count ? fields[index] : default, cacheFieldItems[index])
+                    });
                 }
                 index++;
             }
             return list;
+        }
+
+        private static IReadOnlyList<KeyValuePair<string, int>>? ResolveHandPickedMembers(OfficeXmlNode groups, IReadOnlyList<string> sourceItems) {
+            var members = new List<KeyValuePair<string, int>>();
+            foreach (OfficeXmlNode group in groups.Children(WorksheetMarkup, "x")) {
+                if (members.Count >= sourceItems.Count || group.UInt32Attribute("v") is not uint position || position > int.MaxValue) return null;
+                members.Add(new KeyValuePair<string, int>(sourceItems[members.Count], (int)position));
+            }
+            return members.Count == sourceItems.Count ? members : null;
+        }
+
+        private static IReadOnlyList<string> ResolveGroupCaptions(OfficeXmlNode pivotField, IReadOnlyList<string> groupItems) {
+            string[] captions = groupItems.ToArray();
+            foreach (OfficeXmlNode item in pivotField.Child(WorksheetMarkup, "items").Children(WorksheetMarkup, "item")) {
+                if (item.UInt32Attribute("x") is uint position && position < captions.Length && item.Attribute("n") is { Length: > 0 } caption)
+                    captions[(int)position] = caption;
+            }
+            return captions;
         }
 
         private static OfficeXmlNode GroupItems(OfficeXmlNode field) => field.Child(WorksheetMarkup, "fieldGroup").Child(WorksheetMarkup, "groupItems");

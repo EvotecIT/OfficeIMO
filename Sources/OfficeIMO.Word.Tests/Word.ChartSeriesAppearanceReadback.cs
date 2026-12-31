@@ -153,7 +153,7 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
             markerProperties.InsertAt(new A.GradientFill(new A.GradientStopList(
                 new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
                 new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 }),
-                new A.LinearGradientFill { Angle = 0, Scaled = false }), 0);
+                new A.LinearGradientFill { Angle = 0, Scaled = false }) { Flip = A.TileFlipValues.Horizontal }, 0);
         });
         Assert.False(chart.TryGetSnapshot(out _));
         chart.UpdateData(data);

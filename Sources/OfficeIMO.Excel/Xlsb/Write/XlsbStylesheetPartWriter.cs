@@ -42,10 +42,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 out cellFormatCount, maximumBytes, additionalFonts);
 
         /// <summary>Encodes a generated SpreadsheetML stylesheet without loading the model.</summary>
-        internal static byte[] CreateFromMarkup(string stylesheetXml) {
+        internal static byte[] CreateFromMarkup(string stylesheetXml, string? themeXml = null) {
             byte[] bytes = Encoding.UTF8.GetBytes(stylesheetXml);
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
-            return Create(new OfficeXmlNode(tree, tree.Root), out _);
+            return ExcelBinaryWriteLoss.WithTheme(themeXml, () => Create(new OfficeXmlNode(tree, tree.Root), out _));
         }
 
         internal static byte[] Create(OfficeXmlNode stylesheet, out int cellFormatCount, long maximumBytes = int.MaxValue,
@@ -90,6 +90,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, Child(stylesheet, "tableStyles"), differentialFormats.Count),
                 target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, OfficeXmlNode.None, 0));
             WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteColors(target, Child(stylesheet, "colors")), null);
+            WriteOptional(output, target => Styles.XlsbFilterStyleCodec.Write(target, stylesheet), null);
             XlsbRecordWriter.Write(output, BrtEndStyleSheet);
             return output.ToArray();
         }
@@ -113,9 +114,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(stylesheet)) {
                 if (child.LocalName != "extLst") continue;
                 foreach (OfficeXmlNode extension in child.Children()) {
-                    if (XlsbEditorMarkup.IsIgnorableStyleExtension(extension)) continue;
+                    if (XlsbEditorMarkup.IsIgnorableStyleExtension(extension) || Styles.XlsbFilterStyleCodec.IsStyles(extension)) continue;
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.StyleExtension, null,
-                        "Native XLSB generation does not yet encode style extensions such as custom slicer and timeline styles.");
+                        "Native XLSB generation supports only slicer and timeline styles among the style extensions.");
                 }
             }
         }
@@ -505,6 +506,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     throw new NotSupportedException($"Native XLSB generation cannot encode style color '{rgb}'.");
                 }
                 type = 2;
+                index = byte.MaxValue;
                 alpha = (byte)(argb >> 24);
                 red = (byte)(argb >> 16);
                 green = (byte)(argb >> 8);
@@ -519,6 +521,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 type = 0;
                 index = 0x40;
             }
+            // Excel shows the RGB value beside a theme or palette color in table, slicer and timeline styles.
+            if (type is 1 or 3) (red, green, blue, alpha) = ResolveRgb(color, index);
 
             output.WriteByte((byte)((type << 1) | 0x01));
             output.WriteByte(index);
@@ -529,6 +533,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             output.WriteByte(green);
             output.WriteByte(blue);
             output.WriteByte(alpha);
+        }
+
+        /// <summary>The color that a theme or palette color stands for, as the bytes that follow it in a record.</summary>
+        internal static (byte Red, byte Green, byte Blue, byte Alpha) ResolveRgb(OfficeXmlNode color, uint index) {
+            // The palette ends before the window text (64) and window background (65) colors.
+            uint argb = ExcelBinaryWriteLoss.ResolveColor(color) is string text
+                ? uint.Parse(text, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture)
+                : index == 65 ? 0xFFFFFFFFU : 0xFF000000U;
+            return ((byte)(argb >> 16), (byte)(argb >> 8), (byte)argb, (byte)(argb >> 24));
         }
 
         private static short ToTint(double value) {

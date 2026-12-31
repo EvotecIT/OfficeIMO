@@ -62,6 +62,13 @@ namespace OfficeIMO.Word {
                 if (run.IsNone) continue;
                 // Without a paragraph of its own in the redline, the box stands where its text was.
                 OfficeXmlNode paragraph = inRemovedControl ? refilled : targetForSourceParagraph(AncestorW(shape, "p"));
+                foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
+                OfficeXmlNode deleted = WrapRunAsDeleted(container.Container, run, options);
+                if (boxCopies.Count > 0 && !paragraph.Exists && !inRemovedControl &&
+                    TryInsertInOwnDeletedParagraph(target, entry, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) {
+                    foreach (OfficeXmlNode copy in boxCopies) RemoveBoxCopy(copy);
+                    continue;
+                }
                 if (boxCopies.Count > 0 && !paragraph.Exists) {
                     paragraph = boxCopies[0];
                     ClearBoxCopy(paragraph);
@@ -74,8 +81,6 @@ namespace OfficeIMO.Word {
                     deletedParagraphCopies[AncestorW(shape, "p")] = paragraph;
                 }
                 foreach (OfficeXmlNode copy in boxCopies) RemoveBoxCopy(copy);
-                foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
-                OfficeXmlNode deleted = WrapRunAsDeleted(container.Container, run, options);
                 if (!paragraph.Exists || !RedlineImageEntry.SurvivesRejection(paragraph) || IsInTextOnlyContentControl(paragraph)) {
                     if (!TryInsertInOwnDeletedParagraph(target, entry, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) {
                         TryInsertDeletedImageAtSourceParagraphGap(entry, container, deleted, placed, options);

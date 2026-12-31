@@ -28,61 +28,96 @@ internal static partial class OfficeTiffCodec {
         ValidateOptions(effective);
 
         byte[] pixels = image.PixelBuffer;
-        EnsureSinglePageCompressionWorkingSet(pixels.LongLength, effective);
-        using TiffLzwBitWriter? lzw = effective.Compression == OfficeTiffCompression.Lzw
-            ? EncodeTiffLzw(pixels, image.Width, image.Height, effective, cancellationToken, checkpointObserver)
-            : null;
-        byte[]? compressed = effective.Compression switch {
-            OfficeTiffCompression.Deflate => OfficeZlibCodec.Compress(
-                PrepareTiffCompressionInput(pixels, image.Width, image.Height, effective, cancellationToken, checkpointObserver),
-                cancellationToken),
-            OfficeTiffCompression.Lzw => lzw!.Buffer,
-            OfficeTiffCompression.CcittGroup4 => OfficeFaxEncoder.EncodeGroup4(image, cancellationToken, checkpointObserver),
-            _ => null
-        };
-        int stripLength = effective.Compression switch {
-            OfficeTiffCompression.None => pixels.Length,
-            OfficeTiffCompression.Lzw => lzw!.Length,
-            OfficeTiffCompression.CcittGroup4 => compressed!.Length,
-            OfficeTiffCompression.PackBits =>
-                EncodePackBitsRows(pixels, image.Width * 4, image.Height, output: null, outputOffset: 0, cancellationToken, checkpointObserver),
-            OfficeTiffCompression.Deflate => compressed!.Length,
-            _ => throw new ArgumentOutOfRangeException(nameof(options))
-        };
-
-        byte[] header = CreateEncodingHeader(image, effective, stripLength);
-        OfficeRasterGuards.EnsureOutputBytes(
-            checked((long)header.Length + stripLength),
-            "The TIFF exceeds the encoded-size limit.");
-        long retainedStripBytes = effective.Compression is OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate or OfficeTiffCompression.CcittGroup4
-            ? stripLength
-            : 0L;
-        long retainedOutputBytes = OfficeRasterOutput.TryGetMemoryStream(destination, out _)
-            ? checked(2L * (header.LongLength + stripLength))
-            : header.LongLength;
-        if (!IsMultiPageTiffWorkingSetWithinLimit(pixels.LongLength, retainedStripBytes, retainedOutputBytes)) {
-            throw new ArgumentException("The TIFF encoding working set exceeds the managed limit.", nameof(image));
+        int packedLength = 0;
+        if (effective.Compression == OfficeTiffCompression.PackBits) {
+            packedLength = EncodePackBitsRows(pixels, image.Width * 4, image.Height, output: null, outputOffset: 0, cancellationToken, checkpointObserver);
+            if (packedLength > OfficeRasterGuards.MaxEncodedBytes && effective.RequestedCompression == null) effective = WithDeflate(effective);
         }
+
+        // Strips that are compressed before the header is written; the other compressions write their single strip from the pixels.
+        byte[][]? strips = null;
+        int rowsPerStrip = image.Height;
+        if (effective.Compression is OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate or OfficeTiffCompression.CcittGroup4) {
+            rowsPerStrip = GetRowsPerStrip(image, effective);
+            strips = EncodeStrips(image, effective, rowsPerStrip, cancellationToken, checkpointObserver);
+        }
+        int[] stripLengths = strips == null
+            ? new[] { effective.Compression == OfficeTiffCompression.None ? pixels.Length : packedLength }
+            : Array.ConvertAll(strips, strip => strip.Length);
+
+        byte[] header = CreateEncodingHeader(image, effective, stripLengths, rowsPerStrip);
+        long fileLength = header.Length;
+        foreach (int length in stripLengths) fileLength += length;
+        if (fileLength > int.MaxValue) throw new ArgumentException("The TIFF exceeds the encoded-size limit.");
+        AllocateOutput(destination, (int)fileLength);
         cancellationToken.ThrowIfCancellationRequested();
         destination.Write(header, 0, header.Length);
-        switch (effective.Compression) {
-            case OfficeTiffCompression.None:
-                destination.Write(pixels, 0, pixels.Length);
-                break;
-            case OfficeTiffCompression.PackBits:
-                int written = WritePackBitsRows(pixels, image.Width * 4, image.Height, destination, cancellationToken);
-                if (written != stripLength) {
-                    throw new InvalidOperationException("The TIFF PackBits length calculation is inconsistent.");
-                }
-                break;
-            case OfficeTiffCompression.Lzw:
-            case OfficeTiffCompression.CcittGroup4:
-            case OfficeTiffCompression.Deflate:
-                destination.Write(compressed!, 0, stripLength);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(options));
+        if (strips != null) {
+            for (int index = 0; index < strips.Length; index++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                destination.Write(strips[index], 0, strips[index].Length);
+                strips[index] = Array.Empty<byte>();
+            }
+        } else if (effective.Compression == OfficeTiffCompression.None) {
+            destination.Write(pixels, 0, pixels.Length);
+        } else if (WritePackBitsRows(pixels, image.Width * 4, image.Height, destination, cancellationToken) != packedLength) {
+            throw new InvalidOperationException("The TIFF PackBits length calculation is inconsistent.");
         }
+    }
+
+    private static OfficeTiffEncodeOptions WithDeflate(OfficeTiffEncodeOptions options) => new OfficeTiffEncodeOptions {
+        Compression = OfficeTiffCompression.Deflate,
+        Predictor = options.Predictor,
+        DpiX = options.DpiX,
+        DpiY = options.DpiY,
+        Resolution = options.Resolution,
+        WriteResolution = options.WriteResolution,
+        ColorProfile = options.ColorProfile
+    };
+
+    // An output in memory gets its final size at once, so it is not copied while it grows.
+    private static void AllocateOutput(Stream destination, int length) {
+        if (!OfficeRasterOutput.TryGetMemoryStream(destination, out MemoryStream? memory) || !memory!.CanSeek) return;
+        if (memory is OfficeImageExportEncodingMemoryStream encoding) encoding.AllocateKnownLength(length);
+        else if (memory.Position + length > memory.Capacity) memory.Capacity = checked((int)(memory.Position + length));
+    }
+
+    private const int LargePictureStripBytes = 8 * 1024 * 1024;
+
+    // One strip while compressing it stays within the working-memory limit; larger pictures are compressed in parts.
+    private static int GetRowsPerStrip(OfficeRasterImage image, OfficeTiffEncodeOptions options) =>
+        options.Compression == OfficeTiffCompression.CcittGroup4 ||
+        IsSinglePageTiffCompressionWorkingSetWithinLimit(image.PixelBuffer.LongLength, options)
+            ? image.Height
+            : Math.Max(1, LargePictureStripBytes / (image.Width * 4));
+
+    private static byte[][] EncodeStrips(OfficeRasterImage image, OfficeTiffEncodeOptions options, int rowsPerStrip,
+        CancellationToken cancellationToken, Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
+        byte[] pixels = image.PixelBuffer;
+        int rowBytes = image.Width * 4;
+        EnsureSinglePageCompressionWorkingSet((long)rowBytes * rowsPerStrip, options);
+        if (options.Compression == OfficeTiffCompression.CcittGroup4) {
+            return new[] { OfficeFaxEncoder.EncodeGroup4(image, cancellationToken, checkpointObserver) };
+        }
+        var strips = new byte[(image.Height - 1) / rowsPerStrip + 1][];
+        byte[] part = pixels;
+        for (int index = 0; index < strips.Length; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int firstRow = index * rowsPerStrip;
+            int rows = Math.Min(rowsPerStrip, image.Height - firstRow);
+            if (strips.Length > 1) {
+                if (part.Length != rows * rowBytes) part = new byte[rows * rowBytes];
+                Buffer.BlockCopy(pixels, firstRow * rowBytes, part, 0, part.Length);
+            }
+            if (options.Compression == OfficeTiffCompression.Deflate) {
+                strips[index] = OfficeZlibCodec.Compress(
+                    PrepareTiffCompressionInput(part, image.Width, rows, options, cancellationToken, checkpointObserver), cancellationToken);
+            } else {
+                using TiffLzwBitWriter lzw = EncodeTiffLzw(part, image.Width, rows, options, cancellationToken, checkpointObserver);
+                strips[index] = lzw.ToArray();
+            }
+        }
+        return strips;
     }
 
 #if NET8_0_OR_GREATER
@@ -100,7 +135,8 @@ internal static partial class OfficeTiffCodec {
     private static byte[] CreateEncodingHeader(
         OfficeRasterImage image,
         OfficeTiffEncodeOptions options,
-        int stripLength) {
+        int[] stripLengths,
+        int rowsPerStrip) {
         const int ifdOffset = 8;
         int entryCount = GetEncodingEntryCount(options);
         int ifdLength = 2 + (entryCount * 12) + 4;
@@ -108,15 +144,27 @@ internal static partial class OfficeTiffCodec {
         int xResolutionOffset = checked(bitsPerSampleOffset + GetEncodingSampleBytes(options));
         int yResolutionOffset = checked(xResolutionOffset + 8);
         int profileOffset = options.WriteResolution ? checked(yResolutionOffset + 8) : xResolutionOffset;
-        int stripOffset = checked(profileOffset + GetEncodingProfileBytes(options));
+        // The offsets and lengths of several strips follow the profile.
+        int stripTableOffset = checked(profileOffset + GetEncodingProfileBytes(options));
+        int stripCount = stripLengths.Length;
+        int stripOffset = stripCount == 1 ? stripTableOffset : checked(stripTableOffset + stripCount * 8);
         var output = new byte[stripOffset];
 
         output[0] = (byte)'I';
         output[1] = (byte)'I';
         WriteUInt16(output, 2, 42);
         WriteUInt32(output, 4, ifdOffset);
-        WritePageIfd(output, ifdOffset, image, options, stripOffset, stripLength,
-            bitsPerSampleOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset: 0, profileOffset);
+        WritePageIfd(output, ifdOffset, image, options,
+            stripCount == 1 ? stripOffset : stripTableOffset,
+            stripCount == 1 ? stripLengths[0] : stripTableOffset + stripCount * 4,
+            bitsPerSampleOffset, xResolutionOffset, yResolutionOffset, nextIfdOffset: 0, profileOffset, stripCount, rowsPerStrip);
+        if (stripCount > 1) {
+            for (int index = 0; index < stripCount; index++) {
+                WriteUInt32(output, stripTableOffset + index * 4, stripOffset);
+                WriteUInt32(output, stripTableOffset + (stripCount + index) * 4, stripLengths[index]);
+                stripOffset = checked(stripOffset + stripLengths[index]);
+            }
+        }
         options.ColorProfile?.CopyTo(output, profileOffset);
         return output;
     }

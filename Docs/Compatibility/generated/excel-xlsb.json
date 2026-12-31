@@ -61,7 +61,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. This includes a LAMBDA called where it is written, calls of a LAMBDA that another one returns, trimmed ranges, undefined names and deleted references. A function of the workbook's own VBA project blocks; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"Excel.Xlsb.Formatting.Styles",
@@ -76,7 +76,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
+      "note":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Custom slicer and timeline styles are kept with their formats. Borders with inner lines block."
     },
     {
       "id":"Excel.Xlsb.Formatting.Conditional",
@@ -166,7 +166,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
+      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer uses, block. A formula that could not be read shows #REF! for a removed column, as in Excel."
     },
     {
       "id":"Excel.Xlsb.Review.Comments",
@@ -181,7 +181,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
+      "note":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Form controls and other objects in the same drawing stay."
     },
     {
       "id":"Excel.Xlsb.Print.PageSetup",
@@ -346,7 +346,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+      "note":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters, calculated fields and items, conditional formatting and styles. OLAP and external sources, consolidated ranges, and calculated items that name another item by its place, such as Month[-1], block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"Excel.Xlsb.Analytics.Sparklines",
@@ -376,7 +376,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+      "note":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Links, and the sheets and names of a link, can be removed and reordered in a loaded XLSB."
     },
     {
       "id":"Excel.Xlsb.Analytics.SlicersTimelines",
@@ -384,14 +384,14 @@
       "family":"Excel",
       "category":"Analytics",
       "description":"Slicers, timelines, and their caches.",
-      "representability":"Approximation",
-      "legacyImport":"PreservedOpaque",
-      "newLegacyWrite":"Blocked",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
       "legacyRoundTrip":"PreservedOpaque",
-      "modernToLegacy":"Rasterized",
-      "legacyToModern":"EmbeddedSource",
-      "affectedFidelity":"Visual, Editability, Carrier",
-      "note":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Slicers of pivot tables and tables, and timelines, project and are written natively with their caches, including those added, edited or removed in a loaded XLSB. Custom slicer and timeline styles are kept with their formats. Slicers and timelines of OLAP cubes block; in a loaded XLSB they stay unchanged."
     },
     {
       "id":"Excel.Xlsb.Embedded.Vba",

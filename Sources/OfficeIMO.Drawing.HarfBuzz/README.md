@@ -34,8 +34,9 @@ logical string and declares browser-native vertical shaping. PDF paints
 positioned embedded glyphs when the provider supplies complete vertical
 advances and logical coverage and the writer can align their ink. Otherwise
 it paints searchable stacked text, reports an approximation, and strict
-conversion profiles reject it. Without the adapter, the managed provider
-declines true vertical shaping and the same fallback is reported.
+conversion profiles reject it. Without the adapter, PDF does the same, and
+raster output turns Latin letters on their side as browsers do and reports an
+approximation only for punctuation that needs a vertical form.
 
 The package depends on `OfficeIMO.Core` and uses HarfBuzzSharp `14.2.1.2` and matching Windows, Linux, macOS,
 and WebAssembly native assets. It references none for iOS or Android. The

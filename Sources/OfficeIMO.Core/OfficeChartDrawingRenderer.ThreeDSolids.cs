@@ -63,7 +63,10 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor fill = style?.FillColor ?? color;
         OfficePoint[] outline = shown.Select(side => space.Project(first[side])).Concat(new[] { space.Project(first[(shown[shown.Length - 1] + 1) % count]) })
             .Concat(new[] { space.Project(second[(shown[shown.Length - 1] + 1) % count]) }).Concat(shown.AsEnumerable().Reverse().Select(side => space.Project(second[side]))).ToArray();
-        if (style?.NoFill != true) {
+        if (style is { Fill: OfficeChartPatternFill }) {
+            // The pattern covers the round side without shades, as it does the front of a box.
+            AddStyledPointPolygon(space.Drawing, outline, color, style.FillOnly(), null, 0D);
+        } else if (style?.NoFill != true) {
             if (straight && hidden >= 0) {
                 double low = outline.Min(Across), high = outline.Max(Across);
                 var stops = new SortedDictionary<double, OfficeColor>();

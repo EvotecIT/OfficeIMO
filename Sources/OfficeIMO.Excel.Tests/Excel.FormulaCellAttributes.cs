@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public class ExcelFormulaCellAttributes {
         [Fact]
-        public void RecalculationReplacesAnUnreadableCalculateFlag() {
+        public void RecalculationRemovesAnUnreadableCalculateFlag() {
             byte[] bytes = Workbook(sheet => sheet.Cell(1, 1).Formula("1+1"), cell => {
                 cell.CellFormula!.CalculateCell = new BooleanValue { InnerText = "invalid" };
             });
@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.Sheets[0].TryGetCachedFormulaValue(1, 1, out string? value));
             Assert.Equal("2", value);
             ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(document.Sheets[0].GetOrCreateSheetData()));
-            Assert.False(formula.CalculateCell!.Value);
+            Assert.False(formula.Markup.HasAttribute("ca"));
         }
 
         [Fact]

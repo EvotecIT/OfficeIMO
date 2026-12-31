@@ -68,7 +68,18 @@ public sealed record OfficeChartStyle {
     }
 
     /// <summary>Chart background fill.</summary>
-    public OfficeColor BackgroundColor { get; init; } = OfficeColor.White;
+    public OfficeColor BackgroundColor {
+        get => _backgroundColor;
+        init {
+            _backgroundColor = value;
+            BackgroundFill = null;
+        }
+    }
+
+    private readonly OfficeColor _backgroundColor = OfficeColor.White;
+
+    /// <summary>The gradient, pattern or picture of the chart area, which a new <see cref="BackgroundColor"/> replaces.</summary>
+    internal OfficeChartPointStyle? BackgroundFill { get; init; }
 
     /// <summary>Chart border color.</summary>
     public OfficeColor BorderColor { get; init; } = Theme.Surfaces.Rule.Resolve(Theme);
@@ -170,7 +181,18 @@ public sealed record OfficeChartStyle {
     public OfficeFontStyle? TitleFontStyle { get; init; }
 
     /// <summary>Optional plot area fill.</summary>
-    public OfficeColor? PlotAreaBackgroundColor { get; init; }
+    public OfficeColor? PlotAreaBackgroundColor {
+        get => _plotAreaBackgroundColor;
+        init {
+            _plotAreaBackgroundColor = value;
+            PlotAreaFill = null;
+        }
+    }
+
+    private readonly OfficeColor? _plotAreaBackgroundColor;
+
+    /// <summary>The gradient, pattern or picture of the plot area, which a new <see cref="PlotAreaBackgroundColor"/> replaces.</summary>
+    internal OfficeChartPointStyle? PlotAreaFill { get; init; }
 
     /// <summary>Optional plot area border color.</summary>
     public OfficeColor? PlotAreaBorderColor { get; init; }

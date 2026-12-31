@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5255,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML documents with thousands of paragraphs in columns, or thousands of tables with headers or footers, render within the default limits, in time that grows with their number. Documents that are laid out twice to fit the paper hold about a third less memory during layout."
+}

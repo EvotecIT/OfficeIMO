@@ -92,8 +92,9 @@ public sealed class DrawingTiffUnsigned16Tests {
         int compressedBytes = decodedBytes; // The fixture is uncompressed.
         Assert.True(OfficeTiffCodec.TryValidateAllPages(bytes, new(), decodedBytes + compressedBytes));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(bytes, new(), decodedBytes + compressedBytes - 1));
+        const int stripTableBytes = 4 * 2 * sizeof(int); // Offsets and lengths of the fixture's four strips.
         var options = new OfficeRasterDecodeOptions {
-            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - bytes.Length - decodedBytes - 19 * 13 * 4 - 65536
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - bytes.Length - decodedBytes - stripTableBytes - 65536
         };
         Assert.True(OfficeTiffCodec.TryDecodePage(bytes, 0, options, out _));
         options.RetainedManagedBytes++;

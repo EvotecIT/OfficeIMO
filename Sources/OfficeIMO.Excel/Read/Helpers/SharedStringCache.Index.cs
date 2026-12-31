@@ -97,11 +97,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Validates and indexes one range. False leaves the whole table to the XML reader.</summary>
         private bool TryScan(byte[] bytes, TableHeader header, TableScan scan, int capacity) {
-            int position = scan.Start, length = scan.End;
             int prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
-            if (!HasValidUtf8Text(bytes, position, length, out scan.Ascii)) return false;
+            if (!HasValidUtf8Text(bytes, scan.Start, scan.End, out scan.Ascii)) return false;
             scan.Entries = ArrayPool<TextEntry>.Shared.Rent(Math.Max(capacity, 16));
-            RunMarkup runMarkup = default;
             // Most items hold one plain text, whose markup around the text is the same in every item.
             ReadOnlySpan<byte> prefix = bytes.AsSpan(prefixStart, prefixLength);
             Span<byte> itemStart = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 7];
@@ -111,6 +109,15 @@ namespace OfficeIMO.Excel {
                 WriteQualifiedTags(itemStart, "<"u8, prefix, "si>"u8, "t>"u8);
                 WriteQualifiedTags(itemEnd, "</"u8, prefix, "t>"u8, "si>"u8);
             }
+            return TryScanItems(bytes, header, scan, matchPlainItems, itemStart, itemEnd);
+        }
+
+        // Apart from the stack buffers above: together they would make the JIT optimize the method on first use.
+        private bool TryScanItems(byte[] bytes, TableHeader header, TableScan scan, bool matchPlainItems,
+            ReadOnlySpan<byte> itemStart, ReadOnlySpan<byte> itemEnd) {
+            int position = scan.Start, length = scan.End;
+            int prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
+            RunMarkup runMarkup = default;
             while (scan.IsLast || position < length) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (matchPlainItems && bytes.AsSpan(position, length - position).StartsWith(itemStart)) {
@@ -649,7 +656,10 @@ namespace OfficeIMO.Excel {
             tag[prefixLength + 1] = (byte)'s';
             tag[prefixLength + 2] = (byte)'i';
             tag[prefixLength + 3] = (byte)'>';
-            ReadOnlySpan<byte> remaining = bytes.AsSpan(position, length - position);
+            return CountTags(bytes.AsSpan(position, length - position), tag);
+        }
+
+        private static int CountTags(ReadOnlySpan<byte> remaining, ReadOnlySpan<byte> tag) {
             int count = 0;
             for (int found; (found = remaining.IndexOf(tag)) >= 0; remaining = remaining.Slice(found + tag.Length)) {
                 count++;

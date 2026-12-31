@@ -56,6 +56,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var richValues = new XlsbRichValueTable(document);
             XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
             remainingBytes -= pivotCaches.Size;
+            var filterControls = XlsbFilterControlTable.Create(document, new XlsbFilterControlTable.Targets {
+                Tabs = sheets.Select((sheet, index) => (ExcelPartRef.WorksheetForMetadata(sheet).Name, Tab: (uint)tabs.Position(index) + 1U)).ToDictionary(static item => item.Name, static item => item.Tab, StringComparer.Ordinal),
+                PivotCaches = pivotCaches,
+                Stylesheet = stylesheet,
+                LeavesOutTables = formulas.LeavesOutTables
+            }, partNames, Math.Max(1, remainingBytes));
+            remainingBytes -= filterControls.Size;
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], richValues, formulas, richText);
@@ -67,7 +74,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 packageParts[index] = new XlsbWorksheetPackageParts(WorksheetPartName(index), partNames,
                     hyperlinkPlans[index].Relationships.Select(relationship => relationship.Id));
                 XlsbWorksheetFeatureRecords features = XlsbWorksheetFeatureRecords.Create(
-                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches, ExtensionFormats = extensionFormats });
+                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches, FilterControls = filterControls, ExtensionFormats = extensionFormats });
                 if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
                     cells = cells.Select(static cell => cell.WithDefaultFormat()).ToArray();
                 }
@@ -102,10 +109,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts, vbaProject);
             formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
             IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
+            IReadOnlyList<XlsbGeneratedRecord> filterControlLists = filterControls.AppendCaches(workbookParts);
             richValues.AppendParts(workbookParts, hasDynamicArrays);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList, tabs);
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList, filterControlLists, tabs);
         }
 
         /// <summary>Adds the chart sheets to the workbook's parts. One whose drawing can't be written is left out with its tab.</summary>
@@ -335,6 +343,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbNewWorkbookFormulaContext formulas,
             WorkbookMarkup markup,
             IReadOnlyList<XlsbGeneratedRecord> pivotCaches,
+            IReadOnlyList<XlsbGeneratedRecord> filterControls,
             XlsbTabOrder tabs) {
             ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
@@ -358,6 +367,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     markup.Calculation,
                     XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)),
                     pivotCaches,
+                    filterControls,
                     formulas));
                 WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists,
                     workbookParts.Relationships));
@@ -430,7 +440,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookView, null,
                 () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), Math.Max(sheets.Count, XlsbTabOrder.Read(document).Count())));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
-                () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
+                () => XlsbWorkbookProtectionWriter.Write(Stream.Null, workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WriteReservation, null, () => XlsbWriteReservation.FromMarkup(workbook));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                 () => XlsbDefinedNameWriter.ValidateCollection(workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName)));

@@ -94,7 +94,9 @@ namespace OfficeIMO.Word {
         /// <summary>Marks a paragraph's mark as both added and removed, so it goes whether the changes are accepted or rejected.</summary>
         private static void TrackPassingMark(OfficeXmlNode paragraph, WordComparisonOptions options) {
             TrackParagraphMark(paragraph, "ins", options);
-            OfficeXmlNode properties = paragraph.Child(W, "pPr").Child(W, "rPr"), deleted = properties.CreateElement(W, "del");
+            OfficeXmlNode properties = paragraph.Child(W, "pPr").Child(W, "rPr");
+            if (properties.Child(W, "del").Exists) return;
+            OfficeXmlNode deleted = properties.CreateElement(W, "del");
             SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             properties.Child(W, "ins").InsertAfterSelf(deleted);
         }
@@ -214,10 +216,15 @@ namespace OfficeIMO.Word {
                 insertedBoxRuns.Count == 0 ? null : PairedBodyTables(source, target, result));
             Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
                 .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
-            RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
-                paragraphPlaces.Matched(sourceEntry) is int local && local >= 0 &&
+            RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) => MatchedIn(paragraphPlaces, sourceEntry);
+            RedlineParagraphEntry? MatchedIn(DeletedParagraphPlaces places, RedlineParagraphEntry sourceEntry) =>
+                places.Matched(sourceEntry) is int local && local >= 0 &&
                 targetByPlace.TryGetValue((sourceEntry.PartKey, local), out RedlineParagraphEntry? targetEntry) ? targetEntry : null;
-            CarryUnchangedParagraphComments(source, target, sourceParagraphs, MatchedTarget);
+            // A comment stays with a blank line that was kept because the table before it was.
+            DeletedParagraphPlaces? placesBesideTables = null;
+            CarryUnchangedParagraphComments(source, target, sourceParagraphs, sourceEntry => MatchedTarget(sourceEntry) ??
+                MatchedIn(placesBesideTables ??= new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs,
+                    PairedBodyTables(source, target, result)), sourceEntry));
             Dictionary<OfficeXmlNode, RedlineParagraphEntry> sourceByParagraph = sourceParagraphs
                 .GroupBy(entry => entry.Paragraph).ToDictionary(group => group.Key, group => group.First());
             // What a source paragraph became in the redline: its deleted copy or the target paragraph it was matched with.
@@ -369,8 +376,8 @@ namespace OfficeIMO.Word {
                 TrackAddedParagraphsBeforeRemovedTables(container, placedParagraphs, options);
                 ReleaseLooseMerges(container);
                 TrackAddedPictureParagraphs(container, placedParagraphs, options);
-                KeepEditedStoryEnd(container, mergedParagraphs, targetParagraphs, options);
-                JoinNewTextWithRemovedParagraphs(container, mergedParagraphs, addedBlanks, options);
+                OfficeXmlNode passingEnd = KeepEditedStoryEnd(container, mergedParagraphs, targetParagraphs, options);
+                JoinNewTextWithRemovedParagraphs(container, mergedParagraphs, addedBlanks, passingEnd, options);
                 TrackAddedParagraphMarks(container, placedParagraphs, replacedBlanks, options);
                 string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
                 TrackAddedStoryEnd(container, sourceParagraphs.LastOrDefault(entry => entry.PartKey == partKey)?.Paragraph ?? default, options);
@@ -497,6 +504,8 @@ namespace OfficeIMO.Word {
                     tableIndex >= targetTables.Count || moves.BoxedTables.Contains(targetTables[tableIndex].Table) ||
                     rowIndex < 0 ||
                     !HasTrackedText(finding) && !(finding.ChangeKind == WordComparisonChangeKind.Deleted && options.TrackTextFindings) ||
+                    // The properties of the cell record how it was merged before.
+                    finding.ChangesOnlyCellShape && options.TrackFormattingFindings && options.CompareEffectiveFormatting ||
                     // A formatting change in a cell is reported, not rewritten as deleted and inserted text.
                     finding.Message == TableCellFormattingChangedMessage) {
                     continue;

@@ -120,21 +120,32 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
+    // Pixels that don't compress, with their header and profile, stay within the size limit for reading a file.
+    private const long MaximumUnbufferedPixels = 33_000_000L;
+
+    /// <summary>The most pixels a single page can have with these settings, whatever it shows.</summary>
+    internal static long GetMaximumPixelCount(OfficeTiffEncodeOptions options) => options.RequestedCompression switch {
+        OfficeTiffCompression.None or OfficeTiffCompression.PackBits => MaximumUnbufferedPixels,
+        OfficeTiffCompression.CcittGroup4 =>
+            (OfficeRasterGuards.MaxDecodedBytes - 64L * 1024L - 64L) / (4L * (1L + GetCompressionWorkFactor(options))),
+        _ => OfficeRasterGuards.MaxPixels
+    };
+
+    /// <summary>How many times the source size a buffered compression can allocate.</summary>
+    private static long GetCompressionWorkFactor(OfficeTiffEncodeOptions options) => options.Compression switch {
+        OfficeTiffCompression.CcittGroup4 => 5L,
+        OfficeTiffCompression.Lzw => UsesHorizontalPredictor(options) ? 6L : 5L,
+        OfficeTiffCompression.Deflate => UsesHorizontalPredictor(options) ? 5L : 4L,
+        _ => 0L
+    };
+
     internal static bool IsSinglePageTiffCompressionWorkingSetWithinLimit(
         long sourceBytes,
         OfficeTiffEncodeOptions options) {
         if (options == null || sourceBytes < 0L) return false;
         try {
-            long pendingAllocationBytes = options.Compression switch {
-                OfficeTiffCompression.None => 0L,
-                OfficeTiffCompression.PackBits => 0L,
-                OfficeTiffCompression.CcittGroup4 => checked(sourceBytes * 5L + 64L),
-                OfficeTiffCompression.Lzw => checked(sourceBytes *
-                    (UsesHorizontalPredictor(options) ? 6L : 5L)),
-                OfficeTiffCompression.Deflate => checked(sourceBytes *
-                    (UsesHorizontalPredictor(options) ? 5L : 4L)),
-                _ => throw new ArgumentOutOfRangeException(nameof(options.Compression))
-            };
+            long pendingAllocationBytes = checked(sourceBytes * GetCompressionWorkFactor(options) +
+                (options.Compression == OfficeTiffCompression.CcittGroup4 ? 64L : 0L));
             return CanBeginMultiPageStripEncoding(sourceBytes, 0L, pendingAllocationBytes);
         } catch (OverflowException) {
             return false;
@@ -155,13 +166,10 @@ internal static partial class OfficeTiffCodec {
         long sourceLength = page.PixelBuffer.LongLength;
         return options.Compression switch {
             OfficeTiffCompression.None => 0L,
-            OfficeTiffCompression.CcittGroup4 => checked(sourceLength * 5L + 64L),
+            OfficeTiffCompression.CcittGroup4 => checked(sourceLength * GetCompressionWorkFactor(options) + 64L),
             OfficeTiffCompression.PackBits => EncodePackBitsRows(
                 page.PixelBuffer, checked(page.Width * 4), page.Height, output: null, outputOffset: 0, cancellationToken),
-            OfficeTiffCompression.Lzw => checked(sourceLength *
-                (UsesHorizontalPredictor(options) ? 6L : 5L)),
-            OfficeTiffCompression.Deflate => checked(sourceLength *
-                (UsesHorizontalPredictor(options) ? 5L : 4L)),
+            OfficeTiffCompression.Lzw or OfficeTiffCompression.Deflate => checked(sourceLength * GetCompressionWorkFactor(options)),
             _ => throw new ArgumentOutOfRangeException(nameof(options.Compression))
         };
     }
@@ -234,7 +242,9 @@ internal static partial class OfficeTiffCodec {
         int xResolutionOffset,
         int yResolutionOffset,
         int nextIfdOffset,
-        int profileOffset) {
+        int profileOffset,
+        int stripCount = 1,
+        int rowsPerStrip = 0) {
         bool writePredictor = UsesHorizontalPredictor(options);
         bool bilevel = options.Compression == OfficeTiffCompression.CcittGroup4;
         int entryCount = GetEncodingEntryCount(options);
@@ -246,11 +256,11 @@ internal static partial class OfficeTiffCodec {
         else WriteEntry(output, ref entry, 258, 3, 4, bitsOffset);
         WriteShortEntry(output, ref entry, 259, (int)options.Compression);
         WriteShortEntry(output, ref entry, 262, bilevel ? 0 : 2);
-        WriteEntry(output, ref entry, 273, 4, 1, stripOffset);
+        WriteEntry(output, ref entry, 273, 4, stripCount, stripOffset);
         WriteShortEntry(output, ref entry, 274, 1);
         WriteShortEntry(output, ref entry, 277, bilevel ? 1 : 4);
-        WriteEntry(output, ref entry, 278, 4, 1, image.Height);
-        WriteEntry(output, ref entry, 279, 4, 1, stripLength);
+        WriteEntry(output, ref entry, 278, 4, 1, stripCount == 1 ? image.Height : rowsPerStrip);
+        WriteEntry(output, ref entry, 279, 4, stripCount, stripLength);
         if (options.WriteResolution) {
             WriteEntry(output, ref entry, 282, 5, 1, xResolutionOffset);
             WriteEntry(output, ref entry, 283, 5, 1, yResolutionOffset);

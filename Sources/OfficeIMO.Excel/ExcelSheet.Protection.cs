@@ -38,12 +38,9 @@ namespace OfficeIMO.Excel {
                 protection.SetBooleanAttribute("pivotTables", !opts.AllowPivotTables);
                 protection.SetBooleanAttribute("objects", opts.ProtectObjects);
                 protection.SetBooleanAttribute("scenarios", opts.ProtectScenarios);
-                string? hash = ExcelProtectionHash.ResolveLegacyHash(opts.Password, opts.LegacyPasswordHash);
-                if (hash != null) {
-                    protection.SetAttribute("password", hash);
-                } else {
-                    protection.SetAttribute("password", null);
-                }
+                protection.SetAttribute("password", ExcelProtectionHash.ResolveLegacyHash(opts.Password, opts.LegacyPasswordHash));
+                // The new password replaces the salted hash of the one before.
+                foreach (string name in ExcelProtectionHash.StrongHashAttributes) protection.SetAttribute(name, null);
 
                 EnsureWorksheetElementOrder(save: false);
             });

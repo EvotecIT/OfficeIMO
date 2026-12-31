@@ -42,4 +42,14 @@ public sealed class OfficeTextBlockLayout {
 
     // Keeps ink above the nominal baseline box inside a fitted frame.
     internal double ContentOffsetY { get; set; }
+
+    /// <summary>The same lines in the pixels of an image, so that its text breaks and stands as in the document at every size.</summary>
+    internal OfficeTextBlockLayout Scale(double scale) {
+        if (scale == 1D) return this;
+        var lines = new OfficeTextLine[Lines.Count];
+        for (int i = 0; i < lines.Length; i++) lines[i] = new OfficeTextLine(Lines[i].Text, Lines[i].Width * scale, Lines[i].OffsetX * scale);
+        return new OfficeTextBlockLayout(lines, FontSize * scale, LineHeight * scale, Width * scale, Height * scale, Clipped) {
+            ContentOffsetY = ContentOffsetY * scale
+        };
+    }
 }

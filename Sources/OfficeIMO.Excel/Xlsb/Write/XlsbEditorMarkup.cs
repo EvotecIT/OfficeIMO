@@ -21,7 +21,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 && attribute.NamespaceUri.IndexOf("/revision", StringComparison.Ordinal) > 0;
         }
 
-        /// <summary>Whether a workbook child holds only version, revision, saved-path or calculation-engine stamps.</summary>
+        /// <summary>
+        /// Whether a workbook child holds only version, revision, saved-path or calculation-engine stamps, or names the slicer
+        /// and timeline caches that <see cref="XlsbFilterControlTable"/> writes or reports.
+        /// </summary>
         internal static bool IsIgnorableWorkbookChild(OfficeXmlNode child) {
             if (child.Is(Spreadsheet, "fileVersion")) return true;
             if (child.LocalName == "revisionPtr" && child.NamespaceUri.StartsWith(RevisionPrefix, StringComparison.Ordinal)) return true;
@@ -30,7 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     && HasOnly(choice, static item => item.LocalName == "absPath" && item.FirstChild.IsNone));
             }
             return child.Is(Spreadsheet, "extLst") && HasOnly(child, static extension => extension.Is(Spreadsheet, "ext")
-                && HasOnly(extension, static item => IsEngineStamp(item)));
+                && (Biff12.XlsbFilterControlKind.IsList(extension, Biff12.XlsbFilterControlKind.Workbook) || HasOnly(extension, static item => IsEngineStamp(item))));
         }
 
         /// <summary>Whether a stylesheet extension only names the built-in default slicer or timeline style.</summary>

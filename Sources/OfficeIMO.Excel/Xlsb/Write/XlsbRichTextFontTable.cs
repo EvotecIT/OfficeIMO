@@ -31,7 +31,7 @@ internal sealed class XlsbRichTextFontTable {
     internal IReadOnlyList<OfficeXmlNode> AddedFonts => _addedFonts;
 
     /// <summary>Returns the runs of a cell whose text has run formatting, or null for plain text.</summary>
-    internal XlsbTextRun[]? CreateRuns(OfficeXmlNode cell, uint styleIndex, string text) {
+    internal XlsbTextRun[]? CreateRuns(ExcelSavedCell cell, uint styleIndex, string text) {
         var items = TextRuns.ReadRuns(cell);
         if (!XlsbCellTextRuns.HasFormattedRuns(items)) return null;
         return CreateRuns(items, GetCellFont(styleIndex), text, "rich cell text");

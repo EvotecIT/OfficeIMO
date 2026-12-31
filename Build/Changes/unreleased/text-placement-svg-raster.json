@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel"
+  ],
+  "description": "PNG and other raster images place text where the SVG of the same page does, at every `Scale`: lines keep their height instead of being rounded again in pixels, text with its own line breaks, rotation or underline style uses the same baseline, and simulated italics lean from the baseline. Indic, Thai, Arabic and other complex scripts are shaped from the font in raster output without setting `TextShapingProvider`.",
+  "pr": 5216
+}

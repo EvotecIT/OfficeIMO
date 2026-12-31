@@ -13,7 +13,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? formattingContainer = null,
         int skipLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
         InlinePaintCapture? paintCapture = null, InlineFloatContext? floatContext = null,
         bool inlineEdgesPrepared = false, int? maximumLines = null, Action? onLineLimitExceeded = null,
         bool retainPreparedTokenClusters = false, double? renderWidth = null, Action<int>? admittedLines = null) {

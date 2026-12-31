@@ -1265,6 +1265,8 @@ namespace OfficeIMO.Tests {
         private static string DescribeFormula(XElement? formula) => formula == null
             ? string.Empty
             : "f(" + string.Join(",", formula.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration)
+                // Zero is the default of the calculate flag, which a formula read back may leave out.
+                .Where(attribute => attribute.Name.LocalName != "ca" || Flag(attribute.Value) != "0")
                 .Select(attribute => attribute.Name.LocalName + "=" + attribute.Value).OrderBy(text => text, StringComparer.Ordinal)) + ")" + formula.Value;
 
         /// <summary>

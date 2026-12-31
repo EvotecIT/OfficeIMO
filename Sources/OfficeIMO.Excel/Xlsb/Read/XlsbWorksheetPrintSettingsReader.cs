@@ -19,7 +19,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 (flags & 0x0001) != 0,
                 (flags & 0x0002) != 0,
                 (flags & 0x0004) != 0,
-                (flags & 0x0008) != 0);
+                (flags & 0x0008) != 0,
+                (flags & 0x0010) != 0);
         }
 
         internal static XlsbPageMargins ReadMargins(XlsbRecord record) {

@@ -120,8 +120,8 @@ namespace OfficeIMO.Excel {
                     "Native slicer and timeline views",
                     ExcelFormatCapabilityStatus.NativeSubset,
                     ExcelFormatCapabilityStatus.PreserveOnly,
-                    ExcelFormatCapabilityStatus.PreserveOnly,
-                    "XLSX authors native views for supported PivotTable fields, reuses shared caches, remaps drawing placement during structural edits, and preserves unsupported imported siblings."),
+                    ExcelFormatCapabilityStatus.NativeSubset,
+                    "XLSX authors native views for supported PivotTable fields, reuses shared caches, remaps drawing placement during structural edits, and preserves unsupported imported siblings. XLSB reads and writes the same views and caches, except those of OLAP cubes."),
                 new ExcelFormatCapabilityEntry(
                     "Query-backed table refresh",
                     ExcelFormatCapabilityStatus.NativeSubset,

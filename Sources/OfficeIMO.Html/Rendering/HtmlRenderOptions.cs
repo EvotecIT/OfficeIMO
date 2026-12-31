@@ -288,7 +288,11 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <summary>Uniform vector quality segments used when expanding one conic gradient.</summary>
     public int ConicGradientQualitySegments { get; set; } = 360;
 
-    /// <summary>Maximum explicit or implicit tracks accepted on either grid axis.</summary>
+    /// <summary>
+    /// Maximum tracks that styles can create on either grid axis: those of templates and repeat(), and the rows and columns
+    /// that line numbers and spans add. Rows that automatic placement adds for further items do not count, because they grow
+    /// with the content; <see cref="MaxLayoutOperations"/> bounds them.
+    /// </summary>
     public int MaxGridTracks { get; set; } = 256;
 
     /// <summary>Maximum generated columns accepted in one multi-column formatting context.</summary>

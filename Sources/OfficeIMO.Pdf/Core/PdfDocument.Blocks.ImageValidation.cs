@@ -321,7 +321,8 @@ public sealed partial class PdfDocument {
                 throw new NotSupportedException(SupportedImageMessage + suffix);
             }
 
-            throw new NotSupportedException(SupportedImageMessage + " The source image header is not recognized.");
+            throw new NotSupportedException(OfficeImageReader.DescribeHeifFailure(data, cancellationToken) ??
+                SupportedImageMessage + " The source image header is not recognized.");
         }
 
         if (sourceInfo.Format == OfficeImageFormat.Heic) {
@@ -417,7 +418,7 @@ public sealed partial class PdfDocument {
                         ? OfficeImagePdfCompatibility.MaxVectorRasterPixels : OfficeRasterGuards.MaxPixels
                 },
                 out normalizedPng, out decodeInfo, cancellationToken)) {
-            throw new NotSupportedException(
+            throw new NotSupportedException(sourceInfo.Format == OfficeImageFormat.Avif && decodeInfo.Diagnostic is { } avifReason ? avifReason :
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
         }
 

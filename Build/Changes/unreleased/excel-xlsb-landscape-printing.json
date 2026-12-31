@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5211,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Landscape worksheets of an XLSB file print in landscape after saving as XLSX. The saved sheet turned off the printer defaults, and Excel then printed it in portrait."
+}

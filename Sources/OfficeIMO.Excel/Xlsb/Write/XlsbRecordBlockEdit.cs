@@ -63,14 +63,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             1135, // BrtBeginConditionalFormattings
             1054, // BrtBeginDVals14
             1058, // BrtBeginSparklineGroups
+            1079, // BrtBeginSlicersEx, of pivot tables and of tables
             BrtFRTBegin, // the others
+            2087, // BrtBeginTimelinesEx
         };
 
         // Closing records of the collections above that span more than one record.
         private static readonly Dictionary<int, int> CollectionEnds = new Dictionary<int, int> {
             [133] = 134, [139] = 140, [653] = 654, [390] = 391, [145] = 146, [500] = 501, [161] = 162, [530] = 531, [495] = 496, [422] = 425, [177] = 178, [461] = 462, [573] = 574,
             [479] = 480, [392] = 393, [394] = 395, [605] = 606, [648] = 650, [594] = 595, [638] = 640, [643] = 645,
-            [554] = 555, [660] = 662, [1135] = BrtFRTEnd, [1054] = BrtFRTEnd, [1058] = BrtFRTEnd, [BrtFRTBegin] = BrtFRTEnd, [BrtACBegin] = BrtACEnd,
+            [554] = 555, [660] = 662, [1135] = BrtFRTEnd, [1054] = BrtFRTEnd, [1058] = BrtFRTEnd, [1079] = BrtFRTEnd, [2087] = BrtFRTEnd, [BrtFRTBegin] = BrtFRTEnd, [BrtACBegin] = BrtACEnd,
         };
 
         private const int BrtFRTBegin = 35;

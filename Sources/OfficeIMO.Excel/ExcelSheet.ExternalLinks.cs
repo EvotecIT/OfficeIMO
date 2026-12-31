@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             ExcelGridCell? cell = FindSnapshotCell(row, column, out ExcelStoredCell? compact);
             if (compact is { } stored) {
                 if (stored.Value == null) return;
-                if (stored.Type is ExcelStoredCellType.SharedString or ExcelStoredCellType.String) {
+                if (stored.Type == ExcelStoredCellType.SharedString || stored.IsEscapedText) {
                     if (TryReadStoredCellText(stored, null, out string storedText)) {
                         text = storedText;
                         type = ExcelCellValueType.String;
