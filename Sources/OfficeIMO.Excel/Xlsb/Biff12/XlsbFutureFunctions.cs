@@ -211,7 +211,7 @@ internal static class XlsbFutureFunctions {
     private static bool IsParameterRecord(Model.XlsbDefinedName name) =>
         (name.Flags & ParameterFlags) == ParameterFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsParameterName(name.Name);
 
-    private static bool IsParameterName(string name) => IsLambdaName(name) && !name.StartsWith(FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase);
+    internal static bool IsParameterName(string name) => IsLambdaName(name) && !name.StartsWith(FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsNameError(byte[] formulaTokens) => formulaTokens.Length == 2 && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x1D;
 }

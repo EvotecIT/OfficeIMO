@@ -138,7 +138,10 @@ namespace OfficeIMO.Excel {
             if (next >= _formula.Length || _formula[next] != '(') return known && array;
 
             _position = next;
-            if (name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadBindings(depth, lambda: false);
+            if (name.Equals("LET", StringComparison.OrdinalIgnoreCase)) {
+                array = ReadBindings(depth, lambda: false);
+                return _position < _formula.Length && _formula[_position] == '(' ? CallLambda(array, ReadArguments(depth)) : array;
+            }
             if (name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
                 array = ReadBindings(depth, lambda: true);
                 while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;

@@ -8,8 +8,10 @@ The fixtures cover values and shared strings, formulas, styles and dates,
 worksheet geometry, merged cells, views, internal and external hyperlinks, a
 table with a totals row and structured-reference formulas, a data validation whose
 list has more than 255 characters (saved by Excel for Windows), pictures in cells,
-a dynamic array that can't spill, and formulas with LAMBDA calls, trimmed ranges,
-undefined names and deleted references (with the same workbook as XLSX).
+a dynamic array that can't spill, formulas with LAMBDA calls, trimmed ranges,
+undefined names and deleted references, formulas that give arrays to other functions,
+calls of lambdas that other lambdas or LET return, and the same LET and LAMBDA in
+ordinary and array formulas (all five with the same workbook as XLSX).
 Tests load them through the normal `ExcelDocument.Load(...)` surface, verify the
 projected workbook model, and compare preserved binary package parts after
 edits. OfficeIMO does not currently promise a complete native XLSB writer; the

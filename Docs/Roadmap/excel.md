@@ -30,7 +30,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## XLSB
 
 - **Pivot tables and OLAP slicers**: Write slicers of OLAP cubes, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
-- **Formulas `.xlsb` can't store yet**: Save calls of functions from the workbook's own VBA project, and calls of the result of a `LAMBDA` call, such as `LAMBDA(x,LAMBDA(y,x+y))(1)(2)`. A save leaves both out today. Compare them with files saved by Excel first.
+- **Formulas `.xlsb` can't store yet**: Save calls of functions from the workbook's own VBA project, which a save leaves out today. Compare them with files saved by Excel first.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
