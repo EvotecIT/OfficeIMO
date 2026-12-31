@@ -63,6 +63,9 @@ public sealed partial class HtmlRenderingTests {
             for (int index = 0; index < count; index++) Assert.Single(text, item => item.Text.Text == name + index);
             var parts = text.Where(item => item.Text.Text.StartsWith(name, StringComparison.Ordinal)).GroupBy(item => (item.Page, Column: container.StartsWith("columns", StringComparison.Ordinal) && item.Text.X >= 200D)).ToArray();
             Assert.True(parts.Length > 1);
+            // The rows start below the text before them, and go on in the next column of the same page.
+            Assert.Equal((0, false), parts[0].Key);
+            if (container.StartsWith("columns", StringComparison.Ordinal)) Assert.Equal((0, true), parts[1].Key);
             Assert.All(parts, part => Assert.Equal(name + "H", part.OrderBy(item => item.Y).First().Text.Text));
             // Each block fills the page or column on its own, whatever the row heights of the block beside it.
             Assert.All(parts.Take(parts.Length - 1), part => Assert.True(part.Max(item => item.Y) >= (name == "A" ? 160D : 130D)));

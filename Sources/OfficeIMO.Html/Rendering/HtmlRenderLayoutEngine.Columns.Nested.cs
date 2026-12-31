@@ -122,11 +122,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             if (_columnRows.ContainsKey(region)) {
-                // Rows without a common place for a break can still start at the end of the column before.
+                // Rows without a common place for a break can still start below the content before them, or in a column they skipped.
                 double before = 0D;
-                if (low > 1 && Math.Abs(starts[holder.Block] + holder.Start - offset + LeadingEdges(region)) <= 0.0001D && fragments[low - 2] is var previous && previous.Column == holder.Column - 1)
-                    before = ColumnHeight(previous.Column) - previous.Y - previous.Height - LeadingEdges(region);
-                if (!UpdateColumnRows(region, owner, holder.Column, available, before, plan.ColumnCount, ColumnHeight)) continue;
+                int first = holder.Column;
+                if (low > 1 && Math.Abs(starts[holder.Block] + holder.Start - offset + LeadingEdges(region)) <= 0.0001D && fragments[low - 2] is var previous && previous.Column < holder.Column) {
+                    first = previous.Column;
+                    before = ColumnHeight(first) - previous.Y - previous.Height - LeadingEdges(region);
+                }
+                if (!UpdateColumnRows(region, owner, holder.Column, available, first, before, plan.ColumnCount, ColumnHeight)) continue;
                 // The places of the content below and the columns of the floats follow from this one.
                 foreach (IElement other in regions) _columnFloatBands.Remove(other);
                 return true;

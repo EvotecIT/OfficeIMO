@@ -80,14 +80,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Takes the columns for rows from the current plan. Returns whether they have to be laid out again.</summary>
-    private bool UpdateColumnRows(IElement element, IElement owner, int column, double available, double before,
+    private bool UpdateColumnRows(IElement element, IElement owner, int column, double available, int first, double before,
         int columnCount, Func<int, double> columnHeight) {
         ColumnRowBands? known = _columnRows[element];
-        if (known == null && before > 0.0001D && _parallelRegions.TryGetValue(element, out ParallelRegion? rows) && _triedColumnRows.Add((element, column - 1))
-            && CanStartParallelRow(rows, 0, Enumerable.Range(0, rows.Items.Count).Where(item => rows.Items[item].Row == 0), rows.Rows[0].Start,
-                new ParallelPage(0, 1, before - columnHeight(column - 1), before, columnHeight(column - 1), _activePageGeometry, null), ResolveParallelRowBreaks(rows)[1])) {
-            column--;
-            available = before;
+        if (known == null && first < column && _parallelRegions.TryGetValue(element, out ParallelRegion? rows)) {
+            for (int earlier = first; earlier < column; earlier++) {
+                double height = columnHeight(earlier), room = earlier == first ? before : height - LeadingEdges(element);
+                if (room <= 0.0001D || !_triedColumnRows.Add((element, earlier))
+                    || !CanStartParallelRow(rows, 0, Enumerable.Range(0, rows.Items.Count).Where(item => rows.Items[item].Row == 0), rows.Rows[0].Start,
+                        new ParallelPage(0, 1, room - height, room, height, _activePageGeometry, null), ResolveParallelRowBreaks(rows)[1])) continue;
+                column = earlier;
+                available = room;
+            }
         }
         if (!_parallelRegions.TryGetValue(element, out ParallelRegion? region) || available <= 0.0001D
             || region.Extent <= available + 0.0001D && !region.HasPageBreaks) {
