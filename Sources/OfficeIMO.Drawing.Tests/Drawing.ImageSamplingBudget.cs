@@ -85,6 +85,20 @@ public sealed class DrawingImageSamplingBudgetTests {
         Assert.True(streamed.GetPixel(width - 1, height - 1).R > 245);
     }
 
+    /// <summary>A scanned page in 600 dpi has more pixels than one averaging pass may hold beside its result.</summary>
+    [Fact]
+    public void ALargeScanIsReducedInRowsWhenOnePassExceedsTheManagedCeiling() {
+        var source = new OfficeRasterImage(5100, 6600, OfficeColor.Red);
+        var output = new OfficeRasterImage(1275, 1650);
+        Assert.False(OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(source.Width, source.Height, output.Width, output.Height,
+            OfficeRasterResamplingMode.Area, retainedManagedBytes: 4L * output.Width * output.Height, out _));
+
+        new OfficeRasterCanvas(output).DrawImage(source, new OfficeImageProjection(new OfficeImagePlacement(0, 0, output.Width, output.Height)));
+
+        Assert.Equal(OfficeColor.Red, output.GetPixel(0, 0));
+        Assert.Equal(OfficeColor.Red, output.GetPixel(1274, 1649));
+    }
+
     [Fact]
     public void BudgetLimitedMinificationCountsTheCanvasAndSourceInTheManagedCeiling() {
         // 5000x8000 source (160 MB) reduced to 1000x1600 beside a retained canvas.
