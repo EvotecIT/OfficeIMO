@@ -70,6 +70,12 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            // This projection holds text only, so a bullet picture becomes its text marker. The options are only
+            // given when the projection is what the page shows.
+            if (options != null)
+                foreach (OfficeXmlNode source in EnumerateNativeRunningStoryParagraphs(headerFooter))
+                    if (WordDocumentTraversal.GetListInfo(headerFooter.Document.ParagraphView(source))?.PictureBulletId is { } pictureBulletId)
+                        nativeFontMap?.PictureBullets?.ReportTextFallback(pictureBulletId);
             return parts.HasContent ? parts : null;
         }
 
