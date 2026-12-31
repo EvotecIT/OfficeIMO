@@ -113,7 +113,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Keeps drawing shapes that point at legacy VML shapes (<c>a14:compatExt spid</c>)
-        /// in step with the renumbered VML shape ids.
+        /// in step with the renumbered VML shape ids. Such a shape has the number as its own id too, without which Excel
+        /// shows it as another shape beside the control, and connectors refer to that id.
         /// </summary>
         private static void RemapCopiedDrawingVmlShapeReferences(
             ExcelPartRef copiedPart,
@@ -131,6 +132,8 @@ namespace OfficeIMO.Excel {
             }
 
             bool changed = false;
+            const int xdr = OfficeXmlNamespaces.SpreadsheetDrawing;
+            var renumbered = new Dictionary<uint, uint>();
             foreach (OfficeXmlNode element in Descendants(drawing)) {
                 foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                     if (!string.Equals(attribute.LocalName, "spid", StringComparison.Ordinal) || attribute.Value == null) {
@@ -150,7 +153,16 @@ namespace OfficeIMO.Excel {
                     ExcelPartRef.SetQualifiedAttribute(element, attribute.NamespaceUri, attribute.LocalName,
                         "_x0000_s" + targetShapeId.ToString(CultureInfo.InvariantCulture));
                     changed = true;
+                    OfficeXmlNode names = element.Parent;
+                    while (names.Exists && !names.Is(xdr, "cNvPr")) names = names.Parent;
+                    if (names.Exists) {
+                        if (names.UInt32Attribute("id") is uint id) renumbered[id] = (uint)targetShapeId;
+                        names.SetUInt32Attribute("id", (uint)targetShapeId);
+                    }
                 }
+            }
+            foreach (OfficeXmlNode connection in Descendants(drawing).Where(static node => node.LocalName is "stCxn" or "endCxn").ToList()) {
+                if (connection.UInt32Attribute("id") is uint id && renumbered.TryGetValue(id, out uint target)) connection.SetUInt32Attribute("id", target);
             }
 
             if (changed) {

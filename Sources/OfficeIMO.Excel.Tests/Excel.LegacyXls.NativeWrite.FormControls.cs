@@ -116,6 +116,31 @@ namespace OfficeIMO.Tests {
             Assert.Equal((18, 18), (ids.Length, ids.Distinct().Count()));
         }
 
+        [Fact]
+        public void ACopiedWorksheetHasOneShapeForEachFormControl() {
+            using ExcelDocument original = ExcelDocument.Load(ControlSample("xlsx"));
+            using ExcelDocument source = EditDrawing(original, drawing => {
+                string button = (string)drawing.Descendants(Xdr + "cNvPr").First().Attribute("id")!;
+                drawing.Add(XElement.Parse($@"<xdr:absoluteAnchor xmlns:xdr=""{Xdr}"" xmlns:a=""{A}""><xdr:pos x=""0"" y=""0""/><xdr:ext cx=""9525"" cy=""9525""/><xdr:cxnSp macro=""""><xdr:nvCxnSpPr><xdr:cNvPr id=""2"" name=""Line""/><xdr:cNvCxnSpPr><a:stCxn id=""{button}"" idx=""0""/></xdr:cNvCxnSpPr></xdr:nvCxnSpPr><xdr:spPr><a:prstGeom prst=""line""><a:avLst/></a:prstGeom></xdr:spPr></xdr:cxnSp><xdr:clientData/></xdr:absoluteAnchor>"));
+            });
+
+            source.DuplicateSheet(source.Sheets[0], "Second");
+
+            byte[] package = source.ToBytes();
+            XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office";
+            XElement relationships = Part(package, "worksheets/_rels/sheet3.xml.rels"), copy = Part(package, Related("/drawing"));
+            // Excel takes a shape for the one of a control only when all four places have the same number.
+            string[] numbers = Part(package, "worksheets/sheet3.xml").Descendants(Main + "control").Select(control => $"{(string)control.Attribute("name")!} {(string)control.Attribute("shapeId")!}").ToArray();
+            Assert.Equal(17, numbers.Distinct().Count());
+            XElement[] shapes = copy.Descendants(Xdr + "sp").ToArray();
+            Assert.Equal(numbers, shapes.Select(shape => shape.Descendants(Xdr + "cNvPr").Single()).Select(names => $"{(string)names.Attribute("name")!} {(string)names.Attribute("id")!}"));
+            Assert.Equal(numbers.Select(number => "_x0000_s" + number.Split(' ')[1]), shapes.Select(shape => (string?)shape.Descendants().Single(item => item.Name.LocalName == "compatExt").Attribute("spid")));
+            Assert.Equal(numbers, Part(package, Related("/vmlDrawing")).Elements(v + "shape").Select(shape => $"{(string)shape.Attribute("id")!} {((string)shape.Attribute(office + "spid")!).Substring(8)}"));
+            Assert.Equal(numbers[0].Split(' ')[1], (string?)copy.Descendants(A + "stCxn").Single().Attribute("id"));
+
+            string Related(string type) => Path.GetFileName((string)relationships.Elements().Single(item => ((string)item.Attribute("Type")!).EndsWith(type, StringComparison.Ordinal)).Attribute("Target")!);
+        }
+
         // Excel 2007 describes controls in the VML drawing alone.
         [Fact]
         public void ControlsThatOnlyVmlDescribesKeepTheirLinesAndReportWhatIsLost() {
