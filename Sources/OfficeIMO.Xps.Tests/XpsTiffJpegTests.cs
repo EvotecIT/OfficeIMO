@@ -7,51 +7,34 @@ namespace OfficeIMO.Xps.Tests;
 
 public sealed class XpsTiffJpegTests {
     [Theory]
-    [InlineData(XpsFormat.Xps, "TiffJpegChromaPrecision", 0, 0)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegChromaPrecision", 0, 0)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticMultiscan", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticMultiscan", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticExtra", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticExtra", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticLosslessChroma", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticLosslessChroma", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticLosslessColor", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticLosslessColor", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmetic12", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmetic12", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticAlpha", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticAlpha", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegArithmeticLowAlpha", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegArithmeticLowAlpha", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegLegacy", 0, 0)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegLegacy", 0, 0)]
-    [InlineData(XpsFormat.Xps, "TiffJpegChroma16", 0, 0)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegChroma16", 0, 0)]
-    [InlineData(XpsFormat.Xps, "TiffJpegLossless12", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegLossless12", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegLossless16", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegLossless16", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegLossless", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegLossless", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffExtraSamples", 0, 0)]
-    [InlineData(XpsFormat.OpenXps, "TiffExtraSamples", 0, 0)]
-    [InlineData(XpsFormat.Xps, "TiffJpegLowAlpha", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegLowAlpha", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegAlpha", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegAlpha", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegExtended", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegExtended", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpeg", 35, 19)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpeg", 35, 19)]
-    [InlineData(XpsFormat.Xps, "TiffJpegPlanar", 67, 35)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegPlanar", 67, 35)]
-    [InlineData(XpsFormat.Xps, "TiffJpegCosited", 0, 0)]
-    [InlineData(XpsFormat.OpenXps, "TiffJpegCosited", 0, 0)]
-    public void JpegTiffResourcesRetainRasterSvgAndPdfPaint(XpsFormat format, string folder, int width, int height) {
+    [InlineData("TiffJpegChromaPrecision", 0, 0)]
+    [InlineData("TiffJpegArithmeticMultiscan", 35, 19)]
+    [InlineData("TiffJpegArithmeticExtra", 35, 19)]
+    [InlineData("TiffJpegArithmeticLosslessChroma", 35, 19)]
+    [InlineData("TiffJpegArithmeticLosslessColor", 35, 19)]
+    [InlineData("TiffJpegArithmetic12", 35, 19)]
+    [InlineData("TiffJpegArithmeticAlpha", 35, 19)]
+    [InlineData("TiffJpegArithmeticLowAlpha", 35, 19)]
+    [InlineData("TiffJpegLegacy", 0, 0)]
+    [InlineData("TiffJpegChroma16", 0, 0)]
+    [InlineData("TiffJpegLossless12", 35, 19)]
+    [InlineData("TiffJpegLossless16", 35, 19)]
+    [InlineData("TiffJpegLossless", 35, 19)]
+    [InlineData("TiffExtraSamples", 0, 0)]
+    [InlineData("TiffJpegLowAlpha", 35, 19)]
+    [InlineData("TiffJpegAlpha", 35, 19)]
+    [InlineData("TiffJpegExtended", 35, 19)]
+    [InlineData("TiffJpeg", 35, 19)]
+    [InlineData("TiffJpegPlanar", 67, 35)]
+    [InlineData("TiffJpegCosited", 0, 0)]
+    public void JpegTiffResourcesRetainRasterSvgAndPdfPaint(string folder, int width, int height) {
         string corpus = Path.Combine(AppContext.BaseDirectory, "Fixtures", folder);
         bool hasAlphaCorpus = folder == "TiffJpegArithmeticMultiscan" || folder == "TiffJpegArithmeticExtra" || folder == "TiffJpegArithmeticLosslessChroma" || folder == "TiffJpegArithmeticLosslessColor" || folder == "TiffJpegArithmetic12" || folder == "TiffJpegArithmeticAlpha" || folder == "TiffJpegArithmeticLowAlpha" || folder == "TiffJpegAlpha" || folder == "TiffJpegLowAlpha" || folder == "TiffExtraSamples" || folder == "TiffJpegLossless" || (folder == "TiffJpegLossless16" || folder == "TiffJpegLossless12");
+        // The pictures of a set take turns between the two formats, which only differ in the markup around them.
+        var format = XpsFormat.OpenXps;
         foreach (string row in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string[] fields = row.Split(',');
+            format = format == XpsFormat.Xps ? XpsFormat.OpenXps : XpsFormat.Xps;
             if (folder == "TiffJpegChroma16" || folder == "TiffJpegChromaPrecision") { width = int.Parse(fields[1]); height = int.Parse(fields[2]); fields[0] += ".tif"; }
             if (folder == "TiffJpegLegacy") { width = int.Parse(fields[1]); height = int.Parse(fields[2]); }
             if (folder == "TiffExtraSamples") { width = int.Parse(fields[5]); height = int.Parse(fields[6]); }
@@ -72,20 +55,21 @@ public sealed class XpsTiffJpegTests {
                 originalPage.ReplaceMarkup(markup);
             }
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
+            var pageDrawing = page.ToDrawing();
             if (hasAlphaCorpus) {
                 Assert.True(OfficeTiffCodec.TryDecode(File.ReadAllBytes(Path.Combine(corpus, fields[0])), out var source));
-                var transparent = OfficeDrawingRasterRenderer.Render(page.ToDrawing());
+                var transparent = OfficeDrawingRasterRenderer.Render(pageDrawing);
                 for (int ay = 0; ay < height; ay++) for (int ax = 0; ax < width; ax++)
                     Assert.Equal(source!.GetPixel(ax, ay).A, transparent.GetPixel(ax * 3 + 1, ay * 3 + 1).A);
             }
             var svg = page.ToSvg();
             Assert.Empty(svg.Diagnostics);
             Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.Svg), out var drawing));
+            var pdfDrawing = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages[0].ToDrawing();
             foreach (var background in (folder == "TiffJpegArithmeticMultiscan" || folder == "TiffJpegArithmeticExtra" || folder == "TiffJpegArithmeticLosslessChroma" || folder == "TiffJpegArithmeticLosslessColor" || folder == "TiffJpegArithmetic12" || folder == "TiffJpegArithmeticLowAlpha" || folder == "TiffJpegLowAlpha" || folder == "TiffExtraSamples" || folder == "TiffJpegLossless" || (folder == "TiffJpegLossless16" || folder == "TiffJpegLossless12")) ? new[] { OfficeColor.White, OfficeColor.Black } : new[] { OfficeColor.White }) {
-                var native = OfficeDrawingRasterRenderer.Render(page.ToDrawing(), background: background);
+                var native = OfficeDrawingRasterRenderer.Render(pageDrawing, background: background);
                 var svgImage = OfficeDrawingRasterRenderer.Render(drawing!, background: background);
-                var pdfImage = OfficeDrawingRasterRenderer.Render(PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages[0].ToDrawing(),
-                    scale: 4D / 3D, background: background);
+                var pdfImage = OfficeDrawingRasterRenderer.Render(pdfDrawing, scale: 4D / 3D, background: background);
                 for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
                     var expected = native.GetPixel(x * 3 + 1, y * 3 + 1);
                     foreach (var image in new[] { svgImage, pdfImage }) {
