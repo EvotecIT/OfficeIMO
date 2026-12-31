@@ -59,6 +59,24 @@ class ThirdPartyNoticesTests(unittest.TestCase):
     def test_declared_material_passes(self):
         self.assertEqual([], self.errors())
 
+    def test_stand_alone_program_lists_notices_of_indirect_references(self):
+        self.write(checker.TOOL_PROJECT, '<Project><ProjectReference Include="..\\Between\\Between.csproj" /></Project>')
+        self.write("Sources/Between/Between.csproj", '<Project><ProjectReference Include="../../Lib/Lib.csproj" /></Project>')
+        items = {
+            "Lib/THIRD-PARTY-NOTICES.md": "licenses/Lib/THIRD-PARTY-NOTICES.md",
+            "Lib/Licenses/codec-LICENSE.txt": "licenses/Lib/Licenses/codec-LICENSE.txt",
+        }
+
+        def write_list():
+            listed = "".join(f'<ToolLicense Include="$(MSBuildThisFileDirectory)../../{s}" Link="{t}" />' for s, t in items.items())
+            self.write(checker.TOOL_LICENSES, f"<Project><ItemGroup>{listed}</ItemGroup></Project>")
+
+        write_list()
+        self.assertIn("does not list 'Lib/Licenses/data-LICENSE.txt'", "\n".join(self.errors()))
+        items["Lib/Licenses/data-LICENSE.txt"] = "licenses/Lib/Licenses/data-LICENSE.txt"
+        write_list()
+        self.assertEqual([], self.errors())
+
     def test_data_license_in_expression_is_rejected(self):
         self.write("Lib/Lib.csproj", PROJECT.format(expression="MIT AND BSD-3-Clause AND Unicode-3.0"))
         self.assertIn("without third-party code behind it: Unicode-3.0", "\n".join(self.errors()))

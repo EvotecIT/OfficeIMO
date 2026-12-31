@@ -12,7 +12,8 @@ After the publisher reports the published release, it folds the unreleased
 changes into the changelog file for the version the publisher resolved and
 writes the GitHub release notes. Oversized notes link to the full changelog.
 The complete Markdown remains under Artefacts/ReleaseNotes. Commit the changed Build/Changes
-files with the release. Last, Publish releases Studio from the same commit with
+files with the release. Last, Publish adds the stand-alone officeimo programs with
+Tool/Publish-NativeTool.ps1 and releases Studio from the same commit with
 Studio/Publish-StudioRelease.ps1. -JsonOnly only writes the configuration.
 .EXAMPLE
 ./Build/Build-Release.ps1
@@ -97,7 +98,12 @@ Write-Host "The agent plugin and MCP Registry entry of $tag are published by Git
 Write-Host 'https://github.com/EvotecIT/OfficeIMO/actions/workflows/agent-plugin-release.yml'
 Write-Host 'If that run fails, it opens an issue with the command to run it again.'
 
-# The libraries are out at this point, so a Studio problem is reported with the command that continues it.
+# The libraries are out at this point, so a later problem is reported with the command that continues the release.
+try {
+    & "$PSScriptRoot/Tool/Publish-NativeTool.ps1" -Tag $tag
+} catch {
+    Write-Error "$tag is published, but its stand-alone programs are not: $($_.Exception.Message) Continue with ./Build/Tool/Publish-NativeTool.ps1 -Tag $tag" -ErrorAction Continue
+}
 try {
     & "$PSScriptRoot/Studio/Publish-StudioRelease.ps1" -Source $tag
 } catch {

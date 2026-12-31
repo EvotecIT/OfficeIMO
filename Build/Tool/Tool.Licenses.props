@@ -1,0 +1,32 @@
+<Project>
+  <!-- Notices and license texts of the data that OfficeIMO projects embed, for the stand-alone program. PowerForge adds the
+       texts of the NuGet packages. Build/validate_third_party_notices.py compares this list with the manifest. -->
+  <ItemGroup>
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../LICENSE" Link="licenses/OfficeIMO-MIT.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/THIRD-PARTY-NOTICES.md" Link="licenses/OfficeIMO.Core/THIRD-PARTY-NOTICES.md" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/RFC7932-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/RFC7932-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/sa-thai-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/sa-thai-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/sa-lao-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/sa-lao-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/sa-burmese-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/sa-burmese-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/hyphenation-en-us-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/hyphenation-en-us-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/hyphenation-de-1996-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/hyphenation-de-1996-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/Adobe-Core14-AFM-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/Adobe-Core14-AFM-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/aom-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/aom-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/aom-PATENTS.txt" Link="licenses/OfficeIMO.Core/Licenses/aom-PATENTS.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/libvpx-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/libvpx-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/libvpx-PATENTS.txt" Link="licenses/OfficeIMO.Core/Licenses/libvpx-PATENTS.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Licenses/ImagePlayground-LICENSE.txt" Link="licenses/OfficeIMO.Core/Licenses/ImagePlayground-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Invoicing/ThirdPartyNotices.txt" Link="licenses/OfficeIMO.Invoicing/ThirdPartyNotices.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Jupyter.Markdown/THIRD-PARTY-NOTICES.md" Link="licenses/OfficeIMO.Jupyter.Markdown/THIRD-PARTY-NOTICES.md" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Jupyter.Markdown/MapData/NaturalEarth-LICENSE.txt" Link="licenses/OfficeIMO.Jupyter.Markdown/MapData/NaturalEarth-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Pdf/THIRD-PARTY-NOTICES.md" Link="licenses/OfficeIMO.Pdf/THIRD-PARTY-NOTICES.md" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Pdf/Resources/AdobeCMaps/LICENSE.md" Link="licenses/OfficeIMO.Pdf/licenses/AdobeCMaps/LICENSE.md" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Pdf/Resources/AdobeCMaps/LICENSE.txt" Link="licenses/OfficeIMO.Pdf/licenses/AdobeCMaps/LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Pdf/Resources/sRGB-LICENSE.txt" Link="licenses/OfficeIMO.Pdf/licenses/sRGB-LICENSE.txt" />
+    <ToolLicense Include="$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Pdf/Resources/Adobe-Core14-AFM-LICENSE.txt" Link="licenses/OfficeIMO.Pdf/licenses/Adobe-Core14-AFM-LICENSE.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="@(ToolLicense)" Pack="false" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

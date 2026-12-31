@@ -139,12 +139,12 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryPrepareNativeBodyTextBoxCanvas(INativePdfFlow pdf, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
-        ref int preparedPictures, out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
+        Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineBoxes, ref int preparedPictures, out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
         canvas = null;
         own = new List<WordParagraph>();
         if (defaults.RunningContentContext != null || !IsNativePlainBodyParagraph(paragraph) ||
             !CanPlaceNativeBodyTextBoxes(paragraph._document, options) || paragraph.GetBodySection() is not { } section ||
-            !TryCollectNativeBodyTextBoxes(pdf.PageSize, paragraph, runs, section, options,
+            !TryCollectNativeBodyTextBoxes(pdf.PageSize, paragraph, runs, section, options, inlineBoxes.Keys,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out own)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
         AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap, ref preparedPictures);
@@ -154,7 +154,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Qualifies every anchored box of a body paragraph and keeps the rest of its runs.</summary>
     private static bool TryCollectNativeBodyTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
-        IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
+        IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options, ICollection<OfficeXmlNode> inlineBoxes,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own) {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
@@ -170,6 +170,13 @@ public static partial class WordPdfConverterExtensions {
             var rest = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                 if (child.IsW("rPr")) continue;
+                if (inlineBoxes.Contains(child)) {
+                    // A box that stands in the line gets a run of its own.
+                    if (rest.Count > 0) own.Add(CreateNativeRunContentView(run, rest));
+                    rest = new List<OfficeXmlNode>();
+                    own.Add(CreateNativeRunContentView(run, new[] { child }));
+                    continue;
+                }
                 // A shape group draws the text boxes it holds.
                 if (child.IsW("drawing") && IsNativeShapeGroupDrawing(child)) {
                     rest.Add(child);
@@ -189,7 +196,7 @@ public static partial class WordPdfConverterExtensions {
             }
             if (rest.Count > 0) own.Add(CreateNativeRunContentView(run, rest));
         }
-        return boxes.Count > 0 || hasGroup;
+        return boxes.Count > 0 || hasGroup || inlineBoxes.Count > 0;
     }
 
     /// <summary>
@@ -347,7 +354,8 @@ public static partial class WordPdfConverterExtensions {
                 break;
             }
             if (!IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not WordSection section ||
-                !TryCollectNativeBodyTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _) &&
+                !TryCollectNativeBodyTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options,
+                    CollectNativeInlineTextBoxes(paragraph, runs, section, options, GetNativePageSize(section, options), runningStory: false).ConvertAll(box => box.Drawing), out _, out _) &&
                 !TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options,
                     out _, out _)) {
                 result = false;
@@ -457,9 +465,9 @@ public static partial class WordPdfConverterExtensions {
                 own.Add(view);
             }
         }
-        // An inline box is placed only when it is alone on its line.
+        // An inline box is placed only when it is alone on its line. In columns it stands in the line like one between words.
         if (boxes.Any(entry => entry.Frame.InlineHeight > 0D) &&
-            (boxes.Count > 1 || pictureCount > 0 || groupCount > 0 || shapes?.Count > 0 || own.Any(run => IsNativeRenderableTextRun(run, paragraph)) ||
+            (boxes.Count > 1 || HasNativeTextColumns(section) || pictureCount > 0 || groupCount > 0 || shapes?.Count > 0 || own.Any(run => IsNativeRenderableTextRun(run, paragraph)) ||
              WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) return false;
         if (framed && (boxes.Any(entry => entry.Frame.ParagraphRelative) || pictureCount > 0 || shapes?.Count > 0 ||
             own.Any(run => !string.IsNullOrWhiteSpace(run.Text)))) return false;
@@ -529,8 +537,6 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfImageTextExclusion? exclusion = null;
         if (inline.Exists) {
             // The box starts where its line does: at the paragraph's indents, moved by its alignment.
-            if (drawing.Ancestor(WordXml.W, "tc").IsNone && section.Node().WChild("cols") is { IsNone: false } inlineColumns &&
-                (WordXml.ParseInt16(inlineColumns.WAttr("num")) > 1 || inlineColumns.Elements().Count() > 1)) return false;
             OfficeXmlNode extent = inline.Child(WordXml.Wp, "effectExtent");
             double Extent(string side) => Math.Max(0D, (extent.Int64Attr(side) ?? 0L) / 12700D);
             WordParagraph owner = box.Document.ParagraphView(drawing.Ancestor(WordXml.W, "p"));

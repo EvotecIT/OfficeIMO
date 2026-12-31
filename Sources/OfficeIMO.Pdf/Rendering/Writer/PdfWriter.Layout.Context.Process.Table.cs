@@ -1073,7 +1073,9 @@ internal static partial class PdfWriter {
                     }
                     DrawTableRowSegment(rowIndex, renderAsHeader && startLine == 0, startLine, take, existingRowStructureElement: rowStructureElement);
                     overlaysPageEnd = false;
-                    if (rowStructureElement == null && emitGeneratedStructure && currentPage != null) {
+                    // The parts of a row share its tagged row. Beside a merged cell, each part is a row of the table of its page, where the
+                    // merged cell has a part of its own.
+                    if (rowStructureElement == null && !spanFlow.CoversRow(rowIndex) && emitGeneratedStructure && currentPage != null) {
                         rowStructureElement = currentPage.StructElements.LastOrDefault(element => element.StructureType == "TR");
                     }
                     startLine += take;
