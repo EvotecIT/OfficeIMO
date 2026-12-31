@@ -554,6 +554,7 @@ namespace OfficeIMO.PowerPoint {
             if (updateCachedDrawing) SaveDiagramTopologyAtomically(dataPart, xdoc, persistPart, persistDocument!);
             else SaveDiagramData(dataPart, xdoc);
             ReplaceReleasedLayout(textBodies.Count);
+            TryRefreshCachedDrawing(xdoc);
         }
 
         private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns,

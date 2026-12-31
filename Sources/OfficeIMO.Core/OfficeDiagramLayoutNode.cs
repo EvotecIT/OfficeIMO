@@ -22,6 +22,8 @@ internal sealed class OfficeDiagramLayoutNode {
     internal Dictionary<string, string> Parameters { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
     internal XElement? Shape { get; set; }
+    /// <summary>The properties that the document keeps for this shape, among them what was changed by hand.</summary>
+    internal XElement? Presentation { get; set; }
     internal List<OfficeDiagramPoint> Presented { get; } = new();
     internal List<XElement> Constraints { get; } = new();
     internal List<XElement> Rules { get; } = new();
@@ -60,7 +62,19 @@ internal sealed class OfficeDiagramLayoutTree {
 
     internal static OfficeDiagramLayoutNode Create(OfficeDiagramModel model, XElement definition) {
         XElement root = definition.Element(Dgm + "layoutNode") ?? throw new OfficeDiagramLayoutException("The layout definition has no layout node.");
-        return new OfficeDiagramLayoutTree(model, definition).CreateNode(root, model.Document, null, 0);
+        OfficeDiagramLayoutNode tree = new OfficeDiagramLayoutTree(model, definition).CreateNode(root, model.Document, null, 0);
+        ReadPresentation(model, tree);
+        return tree;
+    }
+
+    // Several shapes of one name for a point are in the order of the document.
+    private static void ReadPresentation(OfficeDiagramModel model, OfficeDiagramLayoutNode tree) {
+        ILookup<(string, string), XElement> kept = (model.Data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt") ?? Enumerable.Empty<XElement>())
+            .Where(point => (string?)point.Attribute("type") == "pres" && point.Element(Dgm + "prSet") != null)
+            .ToLookup(point => ((string?)point.Element(Dgm + "prSet")!.Attribute("presName") ?? string.Empty, ((string?)point.Element(Dgm + "prSet")!.Attribute("presAssocID") ?? string.Empty).ToUpperInvariant()));
+        foreach (var same in new[] { tree }.Concat(tree.Descendants()).GroupBy(node => (node.Name, node.Point.Id.ToUpperInvariant()))) {
+            foreach (var (node, point) in same.Zip(kept[same.Key], (node, point) => (node, point))) node.Presentation = point.Element(Dgm + "prSet");
+        }
     }
 
     private OfficeDiagramLayoutNode CreateNode(XElement element, OfficeDiagramPoint point, OfficeDiagramLayoutNode? parent, int depth) {

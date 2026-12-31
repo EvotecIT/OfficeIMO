@@ -360,7 +360,17 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         state.Y = first.Y + height * along - thickness / 2D;
         state.Rotation = angle < 0D ? angle + 360D : angle;
         if (flat) state.Preset = "line";
-        else (state.Preset, state.Adjustments) = ("rightArrow", new Dictionary<string, double> { ["adj1"] = 60000D, ["adj2"] = 50000D });
+        else {
+            bool backwards = node.Parameter("begSty", "noArr") == "arr", forwards = node.Parameter("endSty", "arr") == "arr";
+            state.Preset = backwards ? forwards ? "leftRightArrow" : "leftArrow" : forwards ? "rightArrow" : "rect";
+            state.Adjustments = forwards || backwards ? new Dictionary<string, double> { ["adj1"] = 60000D, ["adj2"] = 50000D } : null;
+        }
+        // A label stands upright in the middle.
+        bool sideways = Math.Abs(height) > Math.Abs(width);
+        foreach (State label in Children(state)) {
+            (label.PlacedWidth, label.PlacedHeight) = sideways ? (thickness * 0.6D, length * 0.7D) : (length * 0.7D, thickness * 0.6D);
+            (label.X, label.Y) = (state.CenterX - label.Width / 2D, state.CenterY - label.Height / 2D);
+        }
     }
 
     // A line that leaves and reaches its shapes at right angles, with one or two corners.

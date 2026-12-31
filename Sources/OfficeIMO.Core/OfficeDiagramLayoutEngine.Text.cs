@@ -13,9 +13,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
 
     /// <summary>The text of a shape, and what the rules allow one after another to make it fit.</summary>
     private sealed class Label {
-        internal Label(State state, List<(string Text, int Level)> paragraphs) => (State, Paragraphs) = (state, paragraphs);
+        internal Label(State state, List<OfficeDiagramLayoutParagraph> paragraphs) => (State, Paragraphs) = (state, paragraphs);
         internal State State { get; }
-        internal List<(string Text, int Level)> Paragraphs { get; }
+        internal List<OfficeDiagramLayoutParagraph> Paragraphs { get; }
         // The smallest size of the text and how tall or wide the shape may get, as a share of its other side or a length.
         internal List<(double Smallest, double? Share, double Tallest, double? Wide)> Steps { get; } = new();
         internal double Largest { get; set; }
@@ -35,15 +35,23 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         foreach (OfficeDiagramLayoutNode node in _nodes) {
             if (node.Presented.Count == 0 || node.Algorithm is "sp" or "conn") continue;
             int level = node.Presented.Min(point => point.Depth), first = node.Parameter("stBulletLvl", "2") == "1" ? 1 : 0;
-            var paragraphs = node.Presented.Where(point => point.IsItem).SelectMany(point => Text(point).Select(text => (text, first + point.Depth - level))).ToList();
-            if (paragraphs.All(paragraph => paragraph.text.Length == 0)) continue;
-            labels.Add(new Label(_states[node], paragraphs));
+            var paragraphs = node.Presented.Where(point => point.IsItem).SelectMany(point => Text(point).Select(text => new OfficeDiagramLayoutParagraph(point, text.Paragraph, text.Text, first + point.Depth - level))).ToList();
+            if (paragraphs.All(paragraph => paragraph.Text.Length == 0)) continue;
+            var label = new Label(_states[node], paragraphs);
+            labels.Add(label);
+            _labels.Add(label.State, label);
         }
         Arrange();
         if (labels.Count == 0) return;
         foreach (Label label in labels) {
             label.Largest = Math.Max(1D, Math.Min(400D, Get(label.State, "primFontSz")));
             label.Group = label.State.FontGroup;
+            if (label.State.Node.Presentation?.Attribute("custT")?.Value is "1" or "true" && label.Paragraphs.SelectMany(paragraph => paragraph.Element.Descendants(A + "rPr")).Select(run => OfficeDiagramNumber.Read(run.Attribute("sz"))).FirstOrDefault(size => size != null) is { } given) {
+                // A text whose size was set keeps it, and the others don't follow it.
+                label.Largest = Math.Max(1D, Math.Min(400D, given / 100D));
+                label.Group = label.State.FontGroup = new object();
+                continue;
+            }
             ReadRules(label);
         }
         // The rule for one text of a size also counts for the others.
@@ -194,9 +202,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         for (OfficeDiagramLayoutNode? above = node.Parent; above != null; above = above.Parent) yield return above;
     }
 
-    private static IEnumerable<string> Text(OfficeDiagramPoint point) =>
+    private static IEnumerable<(XElement Paragraph, string Text)> Text(OfficeDiagramPoint point) =>
         point.Element.Element(OfficeDiagramModel.Dgm + "t")?.Elements(A + "p").Select(paragraph =>
-            string.Concat(paragraph.Descendants().Select(run => run.Name == A + "t" ? run.Value : run.Name == A + "br" ? "\n" : string.Empty))) ?? Enumerable.Empty<string>();
+            (paragraph, string.Concat(paragraph.Descendants().Select(run => run.Name == A + "t" ? run.Value : run.Name == A + "br" ? "\n" : string.Empty)))) ?? Enumerable.Empty<(XElement, string)>();
 
     private double Measure(string? text, double size) {
         if (_measurer == null) {
@@ -217,18 +225,19 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     /// <summary>How tall a shape has to be for its text at a size, or no number where a word is too long for it.</summary>
     private double NeededHeight(Label label, double size) {
         State state = label.State;
-        double width = state.Width * PointsPerMillimeter, height = state.Height * PointsPerMillimeter;
-        // The text of a shape that is turned on its side stands upright.
-        (double left, double top, double right, double bottom) = TextInsets(state, width, height);
+        (_, _, double width, double height, _) = TextArea(state);
+        (width, height) = (width * PointsPerMillimeter, height * PointsPerMillimeter);
         double kept = state.FontSize;
         // The margins follow the size of the text.
         state.FontSize = size;
-        width -= left + right + Margin(state, "lMarg") + Margin(state, "rMarg");
-        double used = top + bottom + Margin(state, "tMarg") + Margin(state, "bMarg");
+        width -= Margin(state, "lMarg") + Margin(state, "rMarg");
+        // What the shape needs around its text also counts.
+        double used = state.Height * PointsPerMillimeter - height + Margin(state, "tMarg") + Margin(state, "bMarg");
         state.FontSize = kept;
         double lower = SecondSize(state, size), spacing = 0D;
         double lowerSpace = OfficeDiagramNumber.TryRead(state.Node.Parameter("lnSpAfChP", string.Empty), out double percent) ? percent / 100D : 0.15D;
-        foreach ((string text, int level) in label.Paragraphs) {
+        foreach (OfficeDiagramLayoutParagraph paragraph in label.Paragraphs) {
+            (string text, int level) = (paragraph.Text, paragraph.Level);
             double own = level == 0 ? size : lower, room = width - (level == 0 ? 0D : Indent(own) * level);
             _model.Charge(text.Length / 8 + 1);
             if (room <= 0D || text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Any(word => Measure(word, own) > room)) return double.PositiveInfinity;
@@ -259,17 +268,18 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         });
     }
 
-    /// <summary>The distance of the text from the sides of a shape, in points, before its margins.</summary>
-    private static (double Left, double Top, double Right, double Bottom) TextInsets(State state, double width, double height) {
-        double turn = (OfficeDiagramNumber.Read(state.Node.Shape?.Attribute("rot")) ?? 0D) + state.Rotation;
-        // The text of a shape along a ring stands as upright as quarter turns allow.
-        turn = Math.Round(turn / 90D, MidpointRounding.AwayFromZero) * 90D;
-        if (Math.Abs(turn % 180D) == 90D) {
-            (double l, double t, double r, double b) = Insets(state, height, width);
-            return turn % 360D is 90D or -270D ? (b, l, t, r) : (t, r, b, l);
-        }
+    /// <summary>The rectangle of a shape's text without its margins, and how far that is turned on top of the shape so that it stands upright.</summary>
+    private static (double X, double Y, double Width, double Height, double Turn) TextArea(State state) {
+        double own = OfficeDiagramNumber.Read(state.Node.Shape?.Attribute("rot")) ?? 0D, rotation = own + state.Rotation;
+        (double width, double height) = Unturned(state.Width, state.Height, own);
         (double left, double top, double right, double bottom) = Insets(state, width, height);
-        return Math.Abs(turn % 360D) == 180D ? (right, bottom, left, top) : (left, top, right, bottom);
+        // The middle of the text goes around the middle of the shape.
+        double x = (left - right) / 2D, y = (top - bottom) / 2D, cos = Math.Cos(rotation * Math.PI / 180D), sin = Math.Sin(rotation * Math.PI / 180D);
+        double centerX = state.CenterX + x * cos - y * sin, centerY = state.CenterY + x * sin + y * cos;
+        (width, height) = (Math.Max(0D, width - left - right), Math.Max(0D, height - top - bottom));
+        double quarters = state.Node.Parameter("autoTxRot", "upr") == "none" ? 0D : Math.Round(rotation / 90D, MidpointRounding.AwayFromZero);
+        if (quarters % 2D != 0D) (width, height) = (height, width);
+        return (centerX - width / 2D, centerY - height / 2D, width, height, -quarters * 90D);
     }
 
     private static (double Left, double Top, double Right, double Bottom) Insets(State state, double width, double height) {

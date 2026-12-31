@@ -4,24 +4,41 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>A shape of a diagram, in points from the upper left corner of the frame.</summary>
 internal sealed class OfficeDiagramLayoutShape {
-    internal OfficeDiagramLayoutShape(OfficeDiagramLayoutNode node, double x, double y, double width, double height, double rotation, double fontSize) {
-        Node = node;
-        FontSize = fontSize;
-        X = x;
-        Y = y;
-        Width = width;
-        Height = height;
-        Rotation = rotation;
-    }
+    internal OfficeDiagramLayoutShape(OfficeDiagramLayoutNode node, double x, double y, double width, double height, double rotation) =>
+        (Node, X, Y, Width, Height, Rotation) = (node, x, y, width, height, rotation);
 
     internal OfficeDiagramLayoutNode Node { get; }
     internal double X { get; }
     internal double Y { get; }
     internal double Width { get; }
     internal double Height { get; }
-    internal double FontSize { get; }
     /// <summary>Degrees, clockwise.</summary>
     internal double Rotation { get; }
+    /// <summary>The preset of a connection, or null for the one that the definition names.</summary>
+    internal string? Preset { get; set; }
+    /// <summary>The adjustments of the preset, as Office stores them.</summary>
+    internal IReadOnlyDictionary<string, double>? Adjustments { get; set; }
+    /// <summary>The start and the sweep of an arc, in 60,000ths of a degree.</summary>
+    internal (double Start, double Sweep)? Arc { get; set; }
+    /// <summary>The corners of a line, from the upper left corner of the shape.</summary>
+    internal IReadOnlyList<(double X, double Y)>? Path { get; set; }
+    internal IReadOnlyList<OfficeDiagramLayoutParagraph> Paragraphs { get; set; } = Array.Empty<OfficeDiagramLayoutParagraph>();
+    internal double FontSize { get; set; }
+    internal double LowerFontSize { get; set; }
+    /// <summary>The rectangle of the text before it is turned, which <see cref="TextRotation"/> does around its middle.</summary>
+    internal (double X, double Y, double Width, double Height) TextArea { get; set; }
+    /// <summary>How the text is turned on top of its shape, in degrees.</summary>
+    internal double TextRotation { get; set; }
+    internal (double Left, double Top, double Right, double Bottom) Margins { get; set; }
+}
+
+/// <summary>A paragraph of an item with its level below the first item of its shape.</summary>
+internal readonly struct OfficeDiagramLayoutParagraph {
+    internal OfficeDiagramLayoutParagraph(OfficeDiagramPoint point, XElement element, string text, int level) => (Point, Element, Text, Level) = (point, element, text, level);
+    internal OfficeDiagramPoint Point { get; }
+    internal XElement Element { get; }
+    internal string Text { get; }
+    internal int Level { get; }
 }
 
 /// <summary>
@@ -41,6 +58,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private readonly Dictionary<OfficeDiagramLayoutNode, State> _states = new();
     private readonly List<(State Target, State Reference, double Factor, bool Upper)> _fontLimits = new();
     private readonly string _fontFamily;
+    private readonly Dictionary<State, Label> _labels = new();
 
     private sealed class State {
         internal State(OfficeDiagramLayoutNode node) => Node = node;
@@ -129,9 +147,24 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             (double boxWidth, double boxHeight) = Unturned(state.Width, state.Height, rotation - state.Rotation);
             double[] box = { state.CenterX - boxWidth / 2D, state.CenterY - boxHeight / 2D, boxWidth, boxHeight };
             if (box.Any(value => double.IsNaN(value) || double.IsInfinity(value))) throw new OfficeDiagramLayoutException("The layout definition gives a shape no place.");
-            if (!state.Drawn || !HasShape(node)) continue;
-            result.Add(new OfficeDiagramLayoutShape(node, box[0] * PointsPerMillimeter, box[1] * PointsPerMillimeter,
-                box[2] * PointsPerMillimeter, box[3] * PointsPerMillimeter, rotation, state.FontSize));
+            if (!state.Drawn || !HasShape(node) || (string?)node.Shape!.Attribute("hideGeom") is "1" or "true" && !_labels.ContainsKey(state)) continue;
+            var shape = new OfficeDiagramLayoutShape(node, box[0] * PointsPerMillimeter, box[1] * PointsPerMillimeter,
+                box[2] * PointsPerMillimeter, box[3] * PointsPerMillimeter, rotation) {
+                Preset = state.Preset,
+                Adjustments = state.Adjustments,
+                Arc = state.Arc,
+                Path = state.Path?.Select(point => ((point.X - box[0]) * PointsPerMillimeter, (point.Y - box[1]) * PointsPerMillimeter)).ToList(),
+                FontSize = state.FontSize
+            };
+            if (_labels.TryGetValue(state, out Label? label)) {
+                (double x, double y, double width, double height, double turn) = TextArea(state);
+                shape.Paragraphs = label.Paragraphs;
+                shape.LowerFontSize = SecondSize(state, state.FontSize);
+                shape.TextArea = (x * PointsPerMillimeter, y * PointsPerMillimeter, width * PointsPerMillimeter, height * PointsPerMillimeter);
+                shape.TextRotation = turn;
+                shape.Margins = (Margin(state, "lMarg"), Margin(state, "tMarg"), Margin(state, "rMarg"), Margin(state, "bMarg"));
+            }
+            result.Add(shape);
         }
         return result;
     }

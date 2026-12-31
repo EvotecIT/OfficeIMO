@@ -13,12 +13,14 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Projects the SmartArt drawing Office caches beside the diagram data (<c>dsp:drawing</c>) into
-        /// a detached group of ordinary slide shapes, positioned in the SmartArt frame.
+        /// a detached group of ordinary slide shapes, positioned in the SmartArt frame. Without a current
+        /// one, the diagram is laid out by the definition in its file.
         /// </summary>
         /// <remarks>
         /// Office writes the cached drawing so that consumers without the SmartArt layout engine can draw
         /// the diagram exactly as Office laid it out. The group is never added to the slide. The drawing is
-        /// used only while its node text still matches the diagram data; a stale drawing reports a reason.
+        /// used only while its node text still matches the diagram data. The reason says why there is neither
+        /// a current drawing nor a layout that can be calculated.
         /// </remarks>
         internal bool TryCreateCachedDrawing(out PowerPointGroupShape group, out string? failureReason) {
             group = null!;
@@ -26,20 +28,16 @@ namespace OfficeIMO.PowerPoint {
             try {
                 PowerPointPartRef dataPart = GetDiagramDataPart();
                 XDocument dataDocument = LoadDiagramXDocument(dataPart);
-                if (!TryFindCachedDrawingPart(dataDocument, out PowerPointPartRef drawingPart)) {
-                    failureReason = "The SmartArt diagram has no cached drawing from its producer.";
-                    return false;
-                }
-                OfficeXmlNode root = ReadValidatedCachedDrawing(drawingPart);
-                OfficeXmlTree drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
-                int tree = OfficeSmartArtDrawing.FindShapeTree(drawing);
-                if (tree == OfficeXmlTree.NoNode) {
-                    failureReason = "The SmartArt cached drawing has no shape tree.";
-                    return false;
-                }
-                if (!OfficeSmartArtDrawing.MatchesDiagramText(dataDocument, drawing, tree)) {
-                    failureReason = "The SmartArt cached drawing no longer matches the diagram text.";
-                    return false;
+                if (!TryReadCurrentDrawing(dataDocument, out PowerPointPartRef drawingPart, out OfficeXmlTree drawing, out int tree, out failureReason)) {
+                    if (!TryCalculateDrawing(dataDocument, out XDocument calculated, out string? layoutReason)) {
+                        failureReason += " " + layoutReason;
+                        return false;
+                    }
+                    // Its shapes have no pictures, so they need no part of their own.
+                    drawingPart = dataPart;
+                    drawing = OfficeSmartArtDrawing.Parse(calculated.Root!);
+                    tree = OfficeSmartArtDrawing.FindShapeTree(drawing);
+                    failureReason = null;
                 }
                 OfficeXmlNode frame = XmlElement.Child(P, "xfrm");
                 OfficeXmlNode offset = frame.Child(D, "off"), extents = frame.Child(D, "ext");
@@ -68,9 +66,63 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        private bool TryReadCurrentDrawing(XDocument data, out PowerPointPartRef part, out OfficeXmlTree drawing, out int tree, out string? failureReason) {
+            drawing = null!;
+            tree = OfficeXmlTree.NoNode;
+            if (!TryFindCachedDrawingPart(data, out part)) {
+                failureReason = "The SmartArt diagram has no cached drawing from its producer.";
+                return false;
+            }
+            try {
+                OfficeXmlNode root = ReadValidatedCachedDrawing(part);
+                drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
+                tree = OfficeSmartArtDrawing.FindShapeTree(drawing);
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or
+                FormatException or XmlException) {
+                failureReason = "The SmartArt cached drawing could not be read: " + exception.Message;
+                return false;
+            }
+            failureReason = tree == OfficeXmlTree.NoNode ? "The SmartArt cached drawing has no shape tree."
+                : !OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, tree) ? "The SmartArt cached drawing no longer matches the diagram text." : null;
+            return failureReason == null;
+        }
+
+        private bool TryCalculateDrawing(XDocument data, out XDocument drawing, out string? reason) {
+            drawing = null!;
+            reason = "The SmartArt diagram is not attached to a slide.";
+            if (OwnerSlide == null) return false;
+            PowerPointThemeScope scope = PowerPointThemeScope.For(OwnerSlide.PartRef);
+            return OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, Width.ToEmus(), Height.ToEmus(), PowerPointTextDefaults.ResolveBodyLatinFont(OwnerSlide),
+                scope.ColorScheme, scope.ColorMap, out drawing, out reason);
+
+            XElement? ReadDefinition(string name) {
+                string type = name == "lo" ? DiagramLayoutRelationshipType : name == "cs" ? DiagramColorsRelationshipType : DiagramQuickStyleRelationshipType;
+                if (!TryGetDiagramPart(GraphicDataRelationshipIds.Attribute(OfficeXmlNamespaces.Relationships, name), type, out PowerPointPartRef part)) return null;
+                using Stream stream = part.OpenRead(MaximumCachedDrawingBytes);
+                return OfficeSmartArtDrawing.ReadDefinition(stream, MaximumCachedDrawingCharacters);
+            }
+        }
+
+        // After an edit or in a frame of another size, the stored drawing gets the places and text sizes that the layout gives now.
+        private bool TryRefreshCachedDrawing(XDocument data) {
+            if (!TryFindCachedDrawingPart(data, out PowerPointPartRef part) || !TryCalculateDrawing(data, out XDocument drawing, out _)) return false;
+            WritePartXml(part, drawing);
+            return true;
+        }
+
+        private bool TryRefreshResizedDrawing() {
+            try {
+                return TryRefreshCachedDrawing(LoadDiagramXDocument(GetDiagramDataPart()));
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or FormatException or XmlException) {
+                // A damaged diagram keeps its drawing.
+                return false;
+            }
+        }
+
         // Recompute absolute EMUs from the authored constraints. Scaling the previous
         // rounded extents accumulates error and loses the layout after a zero-size frame.
         internal void ResizePositionedDrawing() {
+            if (Width.ToEmus() > 0L && Height.ToEmus() > 0L && TryRefreshResizedDrawing()) return;
             if (!TryGetOfficeDiagramSnapshot(out var snapshot) ||
                 snapshot.Kind is not (OfficeDiagramKind.ChevronProcess or OfficeDiagramKind.VerticalProcess
                     or OfficeDiagramKind.HorizontalList)) return;
