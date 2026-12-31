@@ -355,6 +355,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed record ParallelRegionContext(double Remaining, int PageNumber, HtmlCssPageGeometry Geometry, string? PageName, bool CanMove) {
         /// <summary>The names of the following pages, for a box beside the flow. Its width does not follow the pages.</summary>
         internal Func<int, string?>? PageNames { get; init; }
+
+        /// <summary>The heights of the columns that take the place of the pages, from the first one.</summary>
+        internal Func<int, double>? ColumnHeights { get; init; }
     }
 
     private sealed record ProjectedParallelRegion(double Width, HtmlRenderBoxStyle Style, HtmlRenderFlowBlock Block);

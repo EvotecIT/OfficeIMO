@@ -39,6 +39,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _nestedColumnRegions.Clear();
         _nestedColumnHeights.Clear();
         _nestedColumnFlows.Clear();
+        ResetColumnFloats();
     }
 
     /// <summary>Whether the columns can start again in each column around them, and registers them there.</summary>
@@ -64,7 +65,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ForgetNestedColumnFlows(IElement owner) {
         if (!_nestedColumnRegions.TryGetValue(owner, out List<IElement>? regions)) return;
-        foreach (IElement region in regions) _nestedColumnFlows.Remove(region);
+        foreach (IElement region in regions) {
+            _nestedColumnFlows.Remove(region);
+            _columnFloatBands.Remove(region);
+        }
     }
 
     /// <summary>
@@ -87,9 +91,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (IElement region in regions) {
             CheckCancellation();
             ChargeLayoutOperation("nested column position");
-            if (!_nestedColumnHeights.TryGetValue(region, out double natural)
-                || !TryResolveColumnContentOrigin(region, owner, out PositionedPoint origin)) continue;
-            double offset = origin.Y - top.Y;
+            bool isFloat = _columnFloatParts.ContainsKey(region);
+            double natural = 0D;
+            double offset;
+            if (isFloat) {
+                if (!_columnFloatOffsets.TryGetValue(region, out offset)) continue;
+            } else {
+                if (!_nestedColumnHeights.TryGetValue(region, out natural)
+                    || !TryResolveColumnContentOrigin(region, owner, out PositionedPoint origin)) continue;
+                offset = origin.Y - top.Y;
+            }
             int low = 0, high = fragments.Length;
             while (low < high) {
                 int middle = low + ((high - low) >> 1);
@@ -99,6 +110,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (low == 0) continue;
             MultiColumnFragment holder = fragments[low - 1];
             double available = ColumnHeight(holder.Column) - holder.Y - (offset - starts[holder.Block] - holder.Start);
+            if (isFloat) {
+                changed |= UpdateColumnFloat(region, holder.Column, available, fragments, starts, plan.ColumnCount, ColumnHeight);
+                continue;
+            }
             bool needed = available > 0.0001D && (natural > available + 0.0001D || pageBands != null && _columnPageBreakRegions.Contains(region));
             _nestedColumnFlows.TryGetValue(region, out NestedColumnFlow? known);
             if (!needed) {
@@ -125,7 +140,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderFlowBlock> children, double targetHeight, ColumnPageBands? pageBands,
         Func<IReadOnlyList<HtmlRenderFlowBlock>> layout, Func<IReadOnlyList<HtmlRenderFlowBlock>, double, MultiColumnPlan> build,
         Func<MultiColumnPlan, MultiColumnPlan> balance) {
-        int columns = Math.Max(requestedCount, plan.ColumnCount);
+        int columns = Math.Max(Math.Max(requestedCount, plan.ColumnCount), ColumnFloatNeeds(owner).Columns + 1);
         int lastBand = pageBands?.BandForColumn(plan.ColumnCount - 1) ?? 0;
         int balancing = balanced && pageBands != null ? 1 : 0;
         int passes = _columnContentDepth == 0 ? MaximumNestedColumnPasses : MaximumNestedColumnPasses / 4;
@@ -135,7 +150,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             passStart = _operationBudget.LayoutOperations;
             // The rest of the document needs its share of the layout operations.
             if (passStart + passCost > _options.MaxLayoutOperations * 3L / 4L) break;
-            if (UpdateNestedColumnFlows(owner, children, plan, targetHeight, pageBands)) {
+            if (UpdateNestedColumnFlows(owner, children, plan, targetHeight, pageBands) || ReleaseUnplacedColumnFloats(owner)) {
                 children = layout();
                 plan = build(children, targetHeight);
                 continue;

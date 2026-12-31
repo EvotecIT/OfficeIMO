@@ -379,7 +379,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal ParallelPages(HtmlRenderLayoutEngine engine, ParallelRegionContext context) {
             _engine = engine;
             _context = context;
-            double height = engine.ResolvePageBodyContentHeight(context.PageNumber, context.Geometry);
+            double height = context.ColumnHeights?.Invoke(0) ?? engine.ResolvePageBodyContentHeight(context.PageNumber, context.Geometry);
             _pages.Add(new ParallelPage(0, context.PageNumber, context.Remaining - height, context.Remaining, height, context.Geometry, context.PageName));
         }
 
@@ -417,14 +417,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private void Add() {
             ParallelPage last = _pages[_pages.Count - 1];
             int number = last.Number + 1;
-            if (number > _engine._options.MaxPages)
+            if (_context.ColumnHeights == null && number > _engine._options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _engine._options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("parallel region pages");
             string? name = _context.PageNames != null ? _context.PageNames(number) : _context.PageName;
             HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(number, name, _engine._options);
             IsValid &= _context.PageNames != null || _engine.SameParallelPages(_context.Geometry, geometry);
-            double height = _engine.ResolvePageBodyContentHeight(number, geometry);
+            double height = _context.ColumnHeights?.Invoke(last.Index + 1) ?? _engine.ResolvePageBodyContentHeight(number, geometry);
             _pages.Add(new ParallelPage(last.Index + 1, number, last.End, last.End + height, height, geometry, name));
         }
     }

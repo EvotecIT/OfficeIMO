@@ -73,8 +73,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         } else {
             // Another layout for the page places the same content, so the search is not repeated.
             var content = (columnWidth, requestedCount, children.Count, naturalHeight, ColumnPageSize);
-            if (!_balancedColumnHeights.TryGetValue(element, out var known) || known.Content != content)
-                _balancedColumnHeights[element] = known = (content, ResolveBalancedColumnHeight(children, requestedCount, element, columnWidth));
+            if (!_balancedColumnHeights.TryGetValue(element, out var known) || known.Content != content) {
+                // The parts of a float below its column breaks take columns of their own.
+                (int floatColumns, double floatHeight) = ColumnFloatNeeds(element);
+                _balancedColumnHeights[element] = known = (content, Math.Max(floatHeight,
+                    ResolveBalancedColumnHeight(children, Math.Max(1, requestedCount - floatColumns), element, columnWidth)));
+            }
             double balanced = known.Height;
             targetHeight = declaredHeight.HasValue ? Math.Min(declaredHeight.Value, balanced) : balanced;
             if (maximumHeight.HasValue) targetHeight = Math.Min(targetHeight, maximumHeight.Value);
