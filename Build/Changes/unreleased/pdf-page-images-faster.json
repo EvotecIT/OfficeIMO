@@ -1,6 +1,6 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf"],
-  "description": "Turning PDF pages into images is up to 60 percent faster for files with an output profile, such as PDF/A, and about a third faster for layered JPEG 2000 scans. Pages with large pictures also use less memory, and the images stay the same.",
-  "pr": 5285
+  "description": "Turning PDF pages into images is up to 60 percent faster for files with an output profile, such as PDF/A, and about a third faster for layered JPEG 2000 scans. Pages with large pictures also allocate less memory, and the images stay the same.",
+  "pr": 5287
 }
