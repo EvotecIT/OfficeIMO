@@ -174,6 +174,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("constrained projection formatting boundary");
             if (!ContainsElementOrSelf(owner, item.Key)) continue;
             HtmlRenderBoxStyle style = item.Value;
+            // The content is placed before its box adds the edges that every part repeats.
+            if (style.BoxDecorationBreak == "clone" && style.VerticalInsets > 0D) return "cloned-box-decoration-source-owner";
             if (style.WritingMode != "horizontal-tb" || HasMultiColumnLayout(style)
                 || style.Display is "flex" or "inline-flex" or "grid" or "inline-grid" or "table" or "inline-table"
                 || style.FloatSide != "none" || (ShouldExtractOutOfFlow(style) && !IsRootWrapper(item.Key))
@@ -244,8 +246,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             PagedBlockFragment? plan = movesOwnKeep ? null
                 : PlanPagedFragment(paged, cursor, available, context.PageHeight,
                     canForceFragment: available >= context.PageHeight - 0.0001D, consumedBoundaries: consumedBoundaries);
-            if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null
-                || plan is { RepeatsEdges: true } && ResolveDividedBoxes(paged) is { Clones: true }) {
+            if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null) {
                 context.FailedReason = "forced-or-repeated-source-fragment";
                 return source;
             }

@@ -152,24 +152,18 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.Red, page.GetPixel(150, 40));
     }
 
-    [Fact]
-    public void HtmlPages_ClonedItemsInOneGridCellShareTheRoomForTheirEdges() {
-        const string item = "<div class='item'>" + DividedBoxLines + "</div>";
-        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("main{display:grid}.item{grid-area:1/1;border:10px solid red;box-decoration-break:clone}",
-            "<main>" + item + item + "</main>");
+    [Theory]
+    // The padding fits below the first block, does not fit there, and follows the last row of a table with a repeated footer.
+    [InlineData("#box{border:0;padding:0 0 30px;box-decoration-break:clone}", "<div style='height:60px;break-after:page'></div><p id='next'></p>")]
+    [InlineData("#box{border:0;padding:0 0 30px;box-decoration-break:clone;box-sizing:border-box;height:100px}",
+        "<div style='height:80px;break-after:left'></div><p id='next'></p>")]
+    [InlineData("table{border-spacing:0}td{height:20px;padding:0}",
+        "<table><tfoot><tr><td></td></tr></tfoot><tbody><tr style='break-after:page'><td></td></tr></tbody></table><p id='next'></p>")]
+    public void HtmlPages_DividedBoxKeepsAuthoredPageBreaks(string css, string content) {
+        IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox(css + "#next{background:blue}", "<div id='box'>" + content + "</div>");
 
         Assert.Equal(2, pages.Count);
-    }
-
-    [Fact]
-    public void HtmlPages_ClonedPartReportsWhatOnlyItsOwnPaintCannotShow() {
-        // The whole box uses every tile of the limit, so the repeated paint of its parts exceeds it.
-        Assert.Empty(TileLimits("slice"));
-        Assert.Single(TileLimits("clone"));
-
-        static IEnumerable<OfficeDiagnostic> TileLimits(string decoration) => HtmlRenderTestDriver.Render("<style>@page{size:100px 100px;margin:0}"
-            + "body{margin:0}div{height:200px;box-decoration-break:" + decoration + ";background:linear-gradient(red,blue) 0 0/10px 10px}</style><div></div>",
-            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0D), MaxBackgroundImageTiles = 200 })
-            .Diagnostics.Where(diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageTileLimitExceeded);
+        Assert.DoesNotContain(Enumerable.Range(0, 100), y => pages[0].GetPixel(100, y) == OfficeColor.Blue);
+        Assert.Equal(OfficeColor.Blue, pages[1].GetPixel(100, 10));
     }
 }

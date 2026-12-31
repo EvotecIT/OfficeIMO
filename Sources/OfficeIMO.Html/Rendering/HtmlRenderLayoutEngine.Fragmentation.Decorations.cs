@@ -236,7 +236,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             void Visit(int node, int first, int count) {
                 if (first >= low || _maximumBottoms[node] <= offset + 0.0001D) return;
                 if (count == 1) {
-                    (open ??= new List<DividedBox>()).Add(_boxes[first]);
+                    // Content that overflows into the bottom edge of its box leaves only the rest of that edge to paint.
+                    DividedBox box = _boxes[first];
+                    (open ??= new List<DividedBox>()).Add(box with { InsetBottom = Math.Min(box.InsetBottom, box.Bottom - offset) });
                     return;
                 }
                 Visit(2 * node, first, count / 2);
