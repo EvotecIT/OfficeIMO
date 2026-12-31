@@ -151,9 +151,6 @@ namespace OfficeIMO.Excel {
         /// <summary>Sets whether the formula is calculated on the next pass, leaving an equal value as it is.</summary>
         internal void SetCalculateCell(bool calculate) => _record!.SetCalculateCell(calculate);
 
-        /// <summary>Removes the formula's calculate-on-load flag.</summary>
-        internal void ClearCalculateCell() => _record!.SetCalculateCell(null);
-
         public bool Equals(ExcelFormulaCell other) =>
             ReferenceEquals(_record, other._record) || (_record != null && other._record != null && ReferenceEquals(_record.Identity, other._record.Identity));
 

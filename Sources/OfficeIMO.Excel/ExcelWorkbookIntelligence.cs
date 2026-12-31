@@ -196,6 +196,36 @@ namespace OfficeIMO.Excel {
             internal static readonly HashSet<string> Volatile = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
                 "NOW", "TODAY", "RAND", "RANDARRAY", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
             };
+
+            /// <summary>
+            /// Whether formula text calls a volatile function outside its strings and quoted sheet names. A scan without
+            /// parsing, as a calculation asks this for every formula.
+            /// </summary>
+            internal static bool CallsVolatile(string formula) {
+                char quote = '\0';
+                int nameStart = 0;
+                for (int index = 0; index < formula.Length; index++) {
+                    char character = formula[index];
+                    if (quote != '\0') {
+                        if (character == quote) quote = '\0';
+                        nameStart = index + 1;
+                    } else if (character is '"' or '\'') {
+                        quote = character;
+                        nameStart = index + 1;
+                    } else if (character == '(') {
+                        // The longest name is RANDBETWEEN; a new function carries a prefix in the file.
+                        if (index - nameStart is >= 3 and <= 24) {
+                            string name = formula.Substring(nameStart, index - nameStart);
+                            if (name.StartsWith("_xlfn.", StringComparison.OrdinalIgnoreCase)) name = name.Substring(6);
+                            if (Volatile.Contains(name)) return true;
+                        }
+                        nameStart = index + 1;
+                    } else if (!char.IsLetterOrDigit(character) && character is not ('_' or '.')) {
+                        nameStart = index + 1;
+                    }
+                }
+                return false;
+            }
         }
 
         /// <summary>

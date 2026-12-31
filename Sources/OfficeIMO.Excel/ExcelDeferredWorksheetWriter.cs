@@ -236,6 +236,7 @@ namespace OfficeIMO.Excel {
                             continue;
                         }
                         if (depth == 3 && inColumns && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "col")) ReadColumn(reader);
+                        if (depth == 3 && sheetDataSeen && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "ext")) CorrectExtensionId(reader);
                         continue;
                     }
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && depth == 2) inColumns = false;
@@ -255,6 +256,18 @@ namespace OfficeIMO.Excel {
                 Buffer.BlockCopy(_head, 0, head, 0, _head.Length);
                 Buffer.BlockCopy(dimension, 0, head, _head.Length, dimension.Length);
                 return true;
+            }
+
+            /// <summary>Writes the id of an extension as Excel spells it when an earlier version wrote it in capitals.</summary>
+            private void CorrectExtensionId(OfficeXmlPullReader reader) {
+                if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string id)
+                    || ExcelDocument.FindCorrectedExtensionId(id) is not { } corrected
+                    || !TryFindAttribute(reader, "uri", out int start, out int length)) return;
+                _source = reader.Data;
+                _sourceLength = reader.DataEnd;
+                CopyTo(start);
+                AppendAscii(corrected);
+                _copied = start + length;
             }
 
             private void ReadColumn(OfficeXmlPullReader reader) {
