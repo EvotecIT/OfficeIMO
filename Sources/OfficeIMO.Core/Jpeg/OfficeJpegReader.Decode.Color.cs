@@ -309,6 +309,16 @@ internal static partial class OfficeJpegReader {
             target += startX * outputComponents;
         }
 
+        if (transformYccToRgb && !outputRgba &&
+            first.SampleMaximum == 255 && second.SampleMaximum == 255 && third.SampleMaximum == 255 &&
+            first.Component.H == maximumHorizontalSampling &&
+            second.Component.H == maximumHorizontalSampling &&
+            third.Component.H == maximumHorizontalSampling) {
+            ComposeYccToRgbFullChroma(first.Buffer.AsSpan(firstRow, width), second.Buffer.AsSpan(secondRow, width),
+                third.Buffer.AsSpan(thirdRow, width), output.AsSpan(target, width * 3));
+            return;
+        }
+
         for (int x = startX; x < width; x++) {
             byte firstValue = ProjectSampleToByte(first, first.ReadSample(firstRow + firstX));
             byte secondValue = ProjectSampleToByte(second, second.ReadSample(secondRow + secondX));
@@ -342,6 +352,18 @@ internal static partial class OfficeJpegReader {
                 thirdX++;
                 thirdXAccumulator -= maximumHorizontalSampling;
             }
+        }
+    }
+
+    private static void ComposeYccToRgbFullChroma(ReadOnlySpan<byte> luma, ReadOnlySpan<byte> cb, ReadOnlySpan<byte> cr, Span<byte> output) {
+        cb = cb.Slice(0, luma.Length);
+        cr = cr.Slice(0, luma.Length);
+        for (int x = 0; x < luma.Length; x++) {
+            int value = luma[x], cbSample = cb[x], crSample = cr[x];
+            Span<byte> pixel = output.Slice(x * 3, 3);
+            pixel[0] = ClampToByte(value + CrToR[crSample]);
+            pixel[1] = ClampToByte(value + ((CbToG[cbSample] + CrToG[crSample]) >> 16));
+            pixel[2] = ClampToByte(value + CbToB[cbSample]);
         }
     }
 
