@@ -67,6 +67,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);
         ApplyTaggedFigureCaptionEvidence(document, pageNumbers, imageRegions, elements, taggedFigureCaptions, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
+        List<PdfTaggedNoteSource>?[]? pageNotes = taggedNotes is null
+            ? ApplyPageNoteEvidence(document, pageNumbers, pages, elements, tableCandidates, workBudget)
+            : null;
         ApplyHeadingFontTierEvidence(elements, workBudget);
 
         IReadOnlyList<PdfContentsEntrySource>[] contentsEntries = BuildContentsSources(
@@ -135,7 +138,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                     ? pageDiagnostics.AsReadOnly()
                     : page.TaggedTableDiagnostics,
                 LineBreakWords = lineBreakWords,
-                TaggedNotes = BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
+                TaggedNotes = pageNotes?[pageIndex] ??
+                    (IReadOnlyList<PdfTaggedNoteSource>)BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
             };
         }
         return Array.AsReadOnly(result);
