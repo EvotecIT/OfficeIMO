@@ -4,7 +4,9 @@
   "id": "pdf",
   "title": "OfficeIMO.Pdf",
   "packages": [
-    "OfficeIMO.Pdf.Ocr"
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Ocr",
+    "OfficeIMO.Reader.Pdf"
   ],
   "entries": [
     {
@@ -35,6 +37,12 @@
         "MaximumDeskewAngleDegrees"
       ],
       "replacement": "`MinOrientationConfidence` defaults to 0.2 instead of 0.75, and `MaximumDeskewAngleDegrees` to 15 instead of 7. They apply when you turn on orientation detection or deskewing. Set the old values to turn and straighten only what 4.1 did."
+    },
+    {
+      "id": "pdf-reading-structure",
+      "title": "PDF paragraphs, headings and links are read differently",
+      "action": "behavior",
+      "replacement": "Words divided at the end of a line are joined, widely spaced paragraphs stay in one piece, and bold lines above text are headings. `OfficeDocumentLink.Text` holds the text under a link and falls back to the note of the link, which it always held before. Update stored results and tests that compare the extracted text or structure of PDF files."
     }
   ]
 }

@@ -6,5 +6,8 @@
     "OfficeIMO.Pdf.Word",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "Words divided at the end of a line in a PDF are put together again in paragraphs, headings and list items. Whether the hyphen belongs to the word is decided from the words the document uses elsewhere, so compound words, codes and addresses keep theirs."
+  "description": "Words divided at the end of a line in a PDF are put together again in paragraphs, headings and list items. Whether the hyphen belongs to the word is decided from the words the document uses elsewhere, so compound words, codes and addresses keep theirs.",
+  "breaking": [
+    "pdf/pdf-reading-structure"
+  ]
 }

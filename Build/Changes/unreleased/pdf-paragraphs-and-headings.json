@@ -4,5 +4,8 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Reader.Pdf"
   ],
-  "description": "Paragraphs with double line spacing, an indented first line or a hanging indent are read as one paragraph from PDF files without tags. Bold lines above the text they introduce are read as headings, and body text is taken for a heading less often."
+  "description": "Paragraphs with double line spacing, an indented first line or a hanging indent are read as one paragraph from PDF files without tags. Bold lines above the text they introduce are read as headings, and body text is taken for a heading less often.",
+  "breaking": [
+    "pdf/pdf-reading-structure"
+  ]
 }
