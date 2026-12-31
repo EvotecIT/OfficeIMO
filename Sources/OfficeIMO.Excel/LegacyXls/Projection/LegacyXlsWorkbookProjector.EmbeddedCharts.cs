@@ -12,6 +12,7 @@ internal static partial class LegacyXlsWorkbookProjector {
         foreach (var legacy in workbook.Worksheets) {
             if (legacy.EmbeddedCharts.Count == 0) continue;
             projectedSheets.TryGetValue(legacy, out ExcelSheet? sheet);
+            ExcelWorksheetGeometryIndex? geometry = null;
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
@@ -30,6 +31,13 @@ internal static partial class LegacyXlsWorkbookProjector {
                     (OfficeXmlNode chartFrame, ExcelPartRef part) = chart.Write(sheet, workbook).DrawingLocation;
                     if (legacy.ChartProperties.TryGetValue(drawings[owner].RecordOffset, out OfficeArtProperty[]? properties))
                         ApplyNames(workbook, legacy, drawings[owner - 1].RecordOffset, part, chartFrame.Child(ExcelChartXml.Xdr, "nvGraphicFramePr").Child(ExcelChartXml.Xdr, "cNvPr"), properties);
+                    geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+                    if (TryReadAnchor(geometry, shape, default, out var from, out var to, out _)) {
+                        OfficeXmlNode loose = ExcelDrawingAnchorGeometry.FindAnchor(chartFrame);
+                        chartFrame.Remove();
+                        sheet.AppendImportedDrawing(part, chartFrame, from, to, ToPlacement(shape.Flags));
+                        loose.Remove();
+                    }
                     ReportChartLosses(workbook, chart, legacy.Name, source.Offset);
                     // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
                     int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);

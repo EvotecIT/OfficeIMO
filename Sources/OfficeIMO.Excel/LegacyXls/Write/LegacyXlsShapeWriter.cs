@@ -150,6 +150,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             AddLocks(table, isConnector ? nonVisual.Child(Xdr, "cNvCxnSpPr").Child(A, "cxnSpLocks") : nonVisual.Child(Xdr, "cNvSpPr").Child(A, "spLocks"));
             AddFill(table, properties, part, isConnector, placement);
             AddLine(table, properties);
+            // Excel takes a line for a connector only when its style is stored: straight, elbow or curved.
+            if (isConnector && OfficeArtPresetShapes.IsConnector(shapeType)) table.Add(0x0303, shapeType >= 38 ? 2U : shapeType >= 33 ? 1U : 0U);
             AddEffects(table, element, properties, transform);
             if (text != null) AddTextFrame(table, body.Child(A, "bodyPr"), body);
             AddNames(table, names, part);

@@ -125,6 +125,7 @@ internal sealed partial class LegacyXlsEditableChart {
     private readonly Look _tableLook = new();
     private TextLook? _textLook, _titleLook, _legendText;
     private string? _title;
+    private bool _hasAutomaticTitle;
 
     private LegacyXlsEditableChart(IReadOnlyList<LegacyXlsChartRecord> records, LegacyXlsDrawingAnchor? anchor) {
         _records = records;
@@ -287,7 +288,12 @@ internal sealed partial class LegacyXlsEditableChart {
             }
             if (depth == textDepth + 1 && record.ObjectLink is { } link) {
                 switch (link.LinkedObject) {
-                    case 1 when depth == 2: _title = label; _titleLook = font; break;
+                    case 1 when depth == 2:
+                        _title = label;
+                        _titleLook = font;
+                        // An automatic title has no text of its own, unless the user deleted it.
+                        _hasAutomaticTitle = label == null && text != null && (text.Flags & 0x0050) == 0x0010;
+                        break;
                     case 2 when label != null: SetAxisTitle(1); break;
                     case 3 when label != null: SetAxisTitle(0); break;
                     case 4 when text != null && link.SeriesIndex < _all.Count:
