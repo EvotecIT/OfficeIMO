@@ -210,6 +210,15 @@ public sealed partial class PdfReadPage {
         for (int added = first; added < drawing.Elements.Count; added++) {
             drawing.Elements[added].SourcePaintOrder = element.PaintOrder;
             drawing.Elements[added].SourceTextKey = glyphText;
+            if (drawing.Elements[added] is OfficeDrawingGroup group) MarkClippedText(group);
+        }
+
+        // A clip puts the text in a group of its own.
+        void MarkClippedText(OfficeDrawingGroup group) {
+            foreach (OfficeDrawingElement inner in group.InnerDrawing.Elements) {
+                if (inner is OfficeDrawingText) inner.SourcePaintOrder ??= element.PaintOrder;
+                else if (inner is OfficeDrawingGroup nested) MarkClippedText(nested);
+            }
         }
     }
 

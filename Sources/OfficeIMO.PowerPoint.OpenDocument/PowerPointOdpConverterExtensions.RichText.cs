@@ -102,7 +102,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
             }
-            if (options.IncludeBasicFormatting && string.IsNullOrEmpty(sourceParagraph.Text) &&
+            if (options.IncludeBasicFormatting && string.IsNullOrEmpty(sourceParagraph.Text) && string.IsNullOrEmpty(targetParagraph.Text) &&
                 sourceParagraph.Element.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr").Int32Attribute("sz") is int markSize) {
                 // The paragraph itself gives an empty line its height: spans without text don't count.
                 targetParagraph.FontSize = OfficeLength.Points(markSize / 100D);

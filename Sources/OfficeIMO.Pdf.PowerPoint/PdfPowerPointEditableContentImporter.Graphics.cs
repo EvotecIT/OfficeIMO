@@ -156,11 +156,9 @@ public static partial class PdfPowerPointConverterExtensions {
                 }
                 case OfficeDrawingEffectGroup effect:
                     if (CountPainted(effect.InnerDrawing) == 0) return true;
-                    TakeImages(order);
                     // A blended layer over text, such as a highlighter, tints the text rather than hiding it.
                     return Keep(canvas, element, order, toPage, window, opacity, effect.BlendMode == OfficeBlendMode.Normal && effect.Opacity > 0.5D);
                 default:
-                    TakeImages(order);
                     return Keep(canvas, element, order, toPage, window, opacity, covers: true);
             }
         }
@@ -256,7 +254,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 HashSet<PdfCore.PdfTextSpan> pieces = new(covered);
                 if (text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
                     text.Runs.Any(other => other.SourceSpan is { } partner && pieces.Contains(partner) && PdfCore.PdfLogicalInlineText.SameStyle(run, other)))) return false;
-                foreach (PdfCore.PdfTextSpan span in covered) _links.DrawnLines[span] = struck;
+                foreach (PdfCore.PdfTextSpan span in covered) _links.AddDrawnLine(span, struck);
                 return true;
             }
             return false;
@@ -285,10 +283,19 @@ public static partial class PdfPowerPointConverterExtensions {
         }
 
         // Pictures inside a region that is kept as a whole are part of it.
-        private void TakeImages(double order) => _images.Remove(order);
+        private void TakeImages(OfficeDrawingElement element, double order) {
+            order = element.SourcePaintOrder ?? order;
+            if (((element as OfficeDrawingGroup)?.InnerDrawing ?? (element as OfficeDrawingEffectGroup)?.InnerDrawing) is not { } inner) {
+                if (HoldsImage(element)) _images.Remove(order);
+                return;
+            }
+            _images.Remove(order);
+            foreach (OfficeDrawingElement child in inner.Elements) TakeImages(child, order);
+        }
 
         private bool Keep(OfficeDrawing canvas, OfficeDrawingElement element, double order, OfficeTransform toPage, VisibleWindow window, double opacity, bool covers) {
             if (_strict) return false;
+            if (KeepsRegions && element is OfficeDrawingGroup or OfficeDrawingEffectGroup) TakeImages(element, order);
             if (opacity < 1D) {
                 // The opacity belongs to a group around the element.
                 var layer = new OfficeDrawing(canvas.Width, canvas.Height);

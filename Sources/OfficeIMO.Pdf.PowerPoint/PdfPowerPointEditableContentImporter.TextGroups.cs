@@ -96,19 +96,26 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal int CarriedCount => _carried.Count;
 
-        /// <summary>Text with a line drawn under it (false) or through it (true).</summary>
-        internal Dictionary<PdfCore.PdfTextSpan, bool> DrawnLines { get; } = new();
+        /// <summary>Text with a line drawn under it, through it or both.</summary>
+        internal Dictionary<PdfCore.PdfTextSpan, (bool Under, bool Through)> DrawnLines { get; } = new();
+
+        internal void AddDrawnLine(PdfCore.PdfTextSpan span, bool through) {
+            DrawnLines.TryGetValue(span, out (bool Under, bool Through) drawn);
+            DrawnLines[span] = (drawn.Under || !through, drawn.Through || through);
+        }
 
         internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run?.SourceSpan is { } span && DrawnLines.ContainsKey(span);
 
         internal bool DrawnLinesDiffer(PdfCore.PdfLogicalTextRun left, PdfCore.PdfLogicalTextRun right) => FindDrawnLine(left) != FindDrawnLine(right);
 
-        private bool? FindDrawnLine(PdfCore.PdfLogicalTextRun run) => run.SourceSpan is { } span && DrawnLines.TryGetValue(span, out bool struck) ? struck : null;
+        private (bool Under, bool Through) FindDrawnLine(PdfCore.PdfLogicalTextRun run) =>
+            run.SourceSpan is { } span && DrawnLines.TryGetValue(span, out (bool Under, bool Through) drawn) ? drawn : default;
 
-        internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source) {
-            if (source.SourceSpan is not { } span || !DrawnLines.TryGetValue(span, out bool struck)) return;
-            if (struck) run.Strikethrough = true;
-            else run.Underline = true;
+        internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source, bool linked = false) {
+            (bool under, bool through) = FindDrawnLine(source);
+            if (through) run.Strikethrough = true;
+            // PowerPoint underlines a link itself.
+            if (under && !linked) run.Underline = true;
         }
 
         internal void StartSlide() => _slide++;
@@ -480,8 +487,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 ApplyRaisedText(target, style, lines, scale);
             }
             else target.FontSize = OfficeLength.Points(ScaleEditableFontSize(fallbackFontSize, scale));
-            // PowerPoint underlines a link itself.
-            if ((segment.Link == null || !links.Apply(target, segment.Link)) && style != null) links.ApplyDrawnLine(target, style);
+            bool linked = segment.Link != null && links.Apply(target, segment.Link);
+            if (style != null) links.ApplyDrawnLine(target, style, linked);
         }
     }
 

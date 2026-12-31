@@ -149,11 +149,12 @@ public sealed class PdfPowerPointPageLayoutTests {
     [Fact]
     public void OnlyTheUnderlinedLineOfAParagraphIsUnderlinedAndALineOutsideItsClipIsLeftOut() {
         using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 150 Tm (This first line of the text is underlined) Tj 1 0 0 1 20 138 Tm (and the second line of it is not marked) Tj ET " +
-            "20 148 162.3 0.6 re f q 100 0 100 100 re W n 0 G 1 w 0 50 m 100 50 l S Q", string.Empty));
+            "20 148 162.3 0.6 re f 20 153 162.3 0.6 re f q 100 0 100 100 re W n 0 G 1 w 0 50 m 100 50 l S Q", string.Empty));
 
         PowerPointSlide slide = Assert.Single(deck.Slides);
         PowerPointTextRun[] runs = slide.TextBoxes.SelectMany(static box => box.Paragraphs).SelectMany(static paragraph => paragraph.Runs).ToArray();
         Assert.Equal("This first line of the text is underlined", string.Concat(runs.Where(static run => run.Underline).Select(static run => run.Text)).Trim());
+        Assert.All(runs, static run => Assert.Equal(run.Underline, run.Strikethrough));
         Assert.Contains("second line of it is not marked", string.Concat(runs.Where(static run => !run.Underline).Select(static run => run.Text)), StringComparison.Ordinal);
         Assert.All(slide.Shapes, static shape => Assert.IsType<PowerPointTextBox>(shape));
     }
@@ -170,6 +171,15 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Equal(2, shapes.Length);
         Assert.IsType<PowerPointImage>(shapes[0]);
         Assert.Equal("Caption", Assert.IsType<PowerPointTextBox>(shapes[1]).Text);
+    }
+
+    [Fact]
+    public void ImagesInAHalfTransparentGroupArePartOfItsPictureOnly() {
+        using PowerPointDocument deck = Convert(Build("/GS1 gs /Fm1 Do", "/XObject << /Fm1 6 0 R >> /ExtGState << /GS1 << /Type /ExtGState /ca 0.5 >> >>",
+            Image, Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] /Group << /S /Transparency /I true /CS /DeviceGray >> /Resources << /XObject << /Im1 5 0 R >> >>",
+                "q 100 0 0 60 50 50 cm /Im1 Do Q q 100 0 0 60 80 70 cm /Im1 Do Q")));
+
+        Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
     }
 
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");

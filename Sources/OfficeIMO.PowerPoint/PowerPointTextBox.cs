@@ -498,6 +498,7 @@ namespace OfficeIMO.PowerPoint {
             set {
                 int? drawingSize = PowerPointTextDefaults.ToDrawingFontSize(value?.ToPoints(), nameof(value));
                 FormatRuns(properties => properties.SetAttribute("sz", OfficeXmlViewValues.Format(drawingSize)));
+                PowerPointTextContent.SetParagraphMarkSize(BodyElement, drawingSize);
             }
         }
 
