@@ -30,14 +30,85 @@ internal static partial class TableDetector {
                 }
             }
         }
+        if (lines is { Count: > 0 } && tables.Count > 1) JoinPieces(tables, lines, candidates);
 
         static bool Holds(PdfStructuredTable whole, double top, double bottom, double left) => top <= whole.YTop && bottom >= whole.YBottom &&
             left >= whole.Columns[0].From - 1D && left <= whole.Columns[whole.Columns.Count - 1].To;
     }
 
-    private static bool TryVerify(PdfStructuredTable table, List<RegionLine> lines, PdfPageTableCandidates candidates, out PdfStructuredTable? whole) {
-        whole = null;
+    /// <summary>
+    /// Joins tables below each other that are parts of one: the same columns, no names of columns in between, and at most the
+    /// heading of a group of rows between them.
+    /// </summary>
+    private static void JoinPieces(List<PdfStructuredTable> tables, List<RegionLine> lines, PdfPageTableCandidates candidates) {
         PdfUnderstandingPageContext context = candidates.Context;
+        for (int index = 0; index < tables.Count; index++) {
+            for (int other = 0; other < tables.Count; other++) {
+                context.ConsumeWork();
+                if (other == index || !IsTextTable(tables[index]) || !IsTextTable(tables[other]) || tables[other].YTop > tables[index].YBottom + 1D ||
+                    Join(tables[index], tables[other]) is not { } joined) continue;
+                joined.Kind = tables[index].Kind;
+                tables[index] = joined;
+                tables.RemoveAt(other);
+                if (other < index) index--;
+                other = -1;
+            }
+        }
+
+        static bool IsTextTable(PdfStructuredTable table) => table.Columns.Count > 1 && table.SourceRuns.Count > 0 &&
+            table.Kind is "band-group" or "positioned-cells-bounded" or "wrapped-positioned-cells-bounded" or "number-columns";
+
+        PdfStructuredTable? Join(PdfStructuredTable upper, PdfStructuredTable lower) {
+            (double Left, double Right, double Bottom, double Top) above = GetExtent(upper, context), below = GetExtent(lower, context);
+            double left = Math.Min(above.Left, below.Left), right = Math.Max(above.Right, below.Right);
+            if (Math.Abs(above.Left - below.Left) > 12D && Math.Abs(above.Right - below.Right) > 12D || Math.Min(above.Right, below.Right) - Math.Max(above.Left, below.Left) < (right - left) * 0.45D) return null;
+            List<RegionLine> all = TakeRegion(lines, left - 1D, right + 1D, below.Bottom, above.Top, context);
+            int first = all.FindLastIndex(line => line.Middle > above.Bottom), last = all.FindIndex(line => line.Middle < below.Top);
+            if (first < 1 || last <= first || last >= all.Count - 1 || last - first > 3) return null;
+            double fontSize = all[first].FontSize, pitch = fontSize * 1.3D;
+            for (int line = 1; line < all.Count; line++) {
+                if (line <= first || line > last) pitch = Math.Max(pitch, all[line - 1].Y - all[line].Y);
+                if (Math.Abs(all[line].FontSize - fontSize) > fontSize * 0.1D) return null;
+            }
+            for (int line = first + 1; line <= last; line++) if (all[line - 1].Y - all[line].Y > Math.Min(pitch, fontSize * 2.5D) * 1.5D) return null;
+            if (FindTextColumns(all, new List<RegionLine>(), left, right, context, joinMarks: false) is not { } x || x.Length != Math.Max(upper.Columns.Count, lower.Columns.Count) + 1 ||
+                all.Count(line => line.Phrases.Count > 1 && line.CrossesAny(x)) > 0) return null;
+            for (int line = first + 1; line < last; line++) {
+                if (all[line].Phrases.Count > 1 && all[line].GetCells(x).Count(static cell => cell is not null) > 1 || all[line].Phrases[0].To - left > (right - left) * 0.8D) return null;
+            }
+            // The rows of the lower part name what is in them and hold figures; a line of names starts a table of its own.
+            if (!HoldsFigures(all[last], x) || !HoldsFigures(all[first], x)) return null;
+            bool[] starts = FindRowStarts(all, x, static _ => false, context);
+            var y = new List<double> { all[0].Y + all[0].FontSize };
+            var rows = new List<List<RegionLine>> { new() { all[0] } };
+            for (int line = 1; line < all.Count; line++) {
+                if (starts[line]) {
+                    y.Add((all[line].Middle + all[line - 1].Middle) / 2D);
+                    rows.Add(new List<RegionLine>());
+                }
+                rows[rows.Count - 1].Add(all[line]);
+            }
+            y.Add(all[all.Count - 1].Y - all[all.Count - 1].FontSize * 0.3D);
+            PdfStructuredTable? joined = BuildFromRows(rows, new[] { x[0] - 1D }.Concat(x.Skip(1).Take(x.Length - 2)).Concat(new[] { x[x.Length - 1] + 1D }).ToArray(), y, candidates);
+            return joined is not null && joined.Rows.Count >= upper.Rows.Count + lower.Rows.Count ? joined : null;
+        }
+
+        // Years alone name the columns.
+        static bool HoldsFigures(RegionLine line, double[] x) {
+            int names = 0, figures = 0, years = 0;
+            foreach (NumberPiece? cell in line.GetCells(x)) {
+                if (cell is not { } value) continue;
+                if (value.Text.Any(char.IsLetter) && !IsFigure(value.Text)) names++;
+                else if (IsFigure(value.Text)) {
+                    figures++;
+                    if (TryReadMark(value.Text, out double year) && year is >= EarliestYear and <= LatestYear && value.Text.Length == 4) years++;
+                }
+            }
+            return names > 0 && figures >= names && years < figures;
+        }
+    }
+
+    private static (double Left, double Right, double Bottom, double Top) GetExtent(PdfStructuredTable table, PdfUnderstandingPageContext context) {
         context.ConsumeWork(table.SourceRuns.Count);
         double left = double.MaxValue, right = double.MinValue, top = double.MinValue, bottom = double.MaxValue;
         foreach (PdfTextSpan run in table.SourceRuns) {
@@ -47,6 +118,13 @@ internal static partial class TableDetector {
             top = Math.Max(top, run.Y + run.FontSize);
             bottom = Math.Min(bottom, run.Y);
         }
+        return (left, right, bottom, top);
+    }
+
+    private static bool TryVerify(PdfStructuredTable table, List<RegionLine> lines, PdfPageTableCandidates candidates, out PdfStructuredTable? whole) {
+        whole = null;
+        PdfUnderstandingPageContext context = candidates.Context;
+        (double left, double right, double bottom, double top) = GetExtent(table, context);
         List<RegionLine> inside = TakeRegion(lines, left - 1D, right + 1D, bottom, top, context);
         // Raised and lowered signs are part of their line, and one line is no table.
         if (inside.Count < 2) return inside.Count == 0;
