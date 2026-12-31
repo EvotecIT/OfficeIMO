@@ -45,7 +45,7 @@ beginbfchar
 <0001> <0041>
 endbfchar
 beginbfrange
-<1000> <FFFF> <0042>
+<00100000> <FFFFFFFF> <0042>
 endbfrange
 """);
 
@@ -53,7 +53,20 @@ endbfrange
         Assert.NotNull(cmap);
 
         Assert.Equal("A", cmap!.MapBytes(new byte[] { 0x00, 0x01 }));
-        Assert.NotEqual("B", cmap.MapBytes(new byte[] { 0x10, 0x00 }));
+        Assert.NotEqual("B", cmap.MapBytes(new byte[] { 0x00, 0x10, 0x00, 0x00 }));
+        Assert.Equal(1, cmap.MappingCount);
+        Assert.True(cmap.IsIncomplete);
+    }
+
+    [Fact]
+    public void ToUnicodeCMap_LimitsTheWorkOfRepeatedLargeRanges() {
+        string range = "<0000> <FFFF> <0000>\n";
+        Assert.True(ToUnicodeCMap.TryParse(Encoding.ASCII.GetBytes("beginbfrange\n" + string.Concat(Enumerable.Repeat(range, 1000)) + "endbfrange"), out ToUnicodeCMap? cmap));
+
+        Assert.True(cmap!.IsIncomplete);
+        Assert.Equal(65536, cmap.MappingCount);
+        Assert.True(cmap.TryEncodeText("ab", out string encoded));
+        Assert.Equal("00610062", encoded);
     }
 
     [Fact]

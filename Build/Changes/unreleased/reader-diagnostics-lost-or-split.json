@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Access",
+    "OfficeIMO.Reader.DjVu",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Reader.Subtitles",
+    "OfficeIMO.Tool"
+  ],
+  "description": "`officeimo read` reports a subtitle file with skipped cues, or a file with other unreadable parts, as partly read. Content that was only divided into several chunks gets the diagnostic code `content-split` instead of `content-truncated` and no longer makes a file count as partly read.",
+  "pr": 5269,
+  "breaking": ["reader/reader-content-split"]
+}

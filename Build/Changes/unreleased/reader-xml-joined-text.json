@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Xml"
+  ],
+  "description": "XML text next to CDATA or a comment is joined as written, without an added space, and `MaxScalarLength` counts only the characters of the file.",
+  "pr": 5269
+}

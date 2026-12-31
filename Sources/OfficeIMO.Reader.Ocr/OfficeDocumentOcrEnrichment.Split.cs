@@ -28,7 +28,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         string text = chunk.Text, markdown = chunk.Markdown ?? string.Empty;
         // The offsets count in the text that the Reader wrote.
         if (place == null || place.TextOffset < 0 || place.TextLength != text.Length || place.MarkdownLength != markdown.Length) return ChunkSplit.AfterChunk();
-        int textOffset = place.TextOffset, markdownOffset = FindMarkdownSplit(markdown, place.MarkdownOffset, out bool keepsBlock);
+        int textOffset = place.TextOffset, markdownOffset = place.MarkdownOffset;
+        bool keepsBlock = false;
+        if (!place.IsPageEnd) markdownOffset = FindMarkdownSplit(markdown, markdownOffset, out keepsBlock);
         if (markdownOffset != place.MarkdownOffset) {
             if (string.Equals(text, markdown, StringComparison.Ordinal)) textOffset = markdownOffset;
             else if (!string.IsNullOrWhiteSpace(markdown.Substring(markdownOffset))) return ChunkSplit.AfterChunk(keepsBlock: true);
@@ -154,14 +156,15 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     }
 
     /// <summary>
-    /// Adds recognized blocks after the others, where their source block gives them their place in the reading order. A paragraph
-    /// with a picture in its text is split there, also on the pages that list it. Text recognized earlier keeps its order.
+    /// Adds recognized blocks after those of their page, slide or sheet, and otherwise after all others, where their source block
+    /// gives them their place in the reading order. A paragraph with a picture in its text is split there, also on the pages that
+    /// list it. Text recognized earlier keeps its order.
     /// </summary>
     internal static IReadOnlyList<OfficeDocumentBlock> PlaceBlocks(IReadOnlyList<OfficeDocumentBlock> blocks, IReadOnlyList<OfficeDocumentBlock> recognized,
         IReadOnlyList<ReaderChunk>? chunks, Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced, SplitParts? splits = null) {
         List<(OfficeDocumentBlock Host, int Offset, OfficeDocumentBlock Text)>? inside = null;
         ILookup<int?, OfficeDocumentBlock>? hosts = null, chunkBlocks = null;
-        IReadOnlyList<Anchor>? anchors = null;
+        AnchorIndex? anchors = null;
         Dictionary<OfficeDocumentBlock, (List<OfficeDocumentBlock> Before, List<OfficeDocumentBlock> After)>? beside = null;
         bool hasEarlier = blocks.Any(static block => block?.Location?.PictureOrder != null);
         foreach (OfficeDocumentBlock text in recognized) {
@@ -174,7 +177,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         (OfficeDocumentBlock Host, int Offset)? FindInHost(OfficeDocumentBlock text, out OfficeDocumentBlock? previous) {
             previous = null;
             ReaderPicturePlace? place = text.Location.PicturePlace;
-            anchors ??= AnchorChunks(chunks);
+            anchors ??= new AnchorIndex(AnchorChunks(chunks));
             int chunk = FindHost(text.Location, anchors, out bool precedes);
             if (chunk >= 0) {
                 ReaderChunk owner = anchors[chunk].Chunk!;
@@ -186,8 +189,12 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                     && block.Location.SourceBlockIndex == owner.Location.SourceBlockIndex && IsSamePath(owner.Location, block.Location) && IsSameContainer(owner.Location, block.Location));
                 if (copy != null) {
                     // The block is the chunk, so both are split alike.
-                    text.Location.SourceBlockIndex = owner.Location.SourceBlockIndex;
-                    text.Location.BlockIndex = owner.Location.BlockIndex;
+                    if (place is { IsPageEnd: true }) {
+                        ReaderPicturePlace.SetHost(text.Location, owner.Location);
+                    } else {
+                        text.Location.SourceBlockIndex = owner.Location.SourceBlockIndex;
+                        text.Location.BlockIndex = owner.Location.BlockIndex;
+                    }
                     if (split.IsInside) return (copy, split.Text);
                     previous = copy;
                     return null;
@@ -206,6 +213,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         // Puts the text next to that of other pictures: before a block, behind one, or at the end of the document.
         bool PutBeside(OfficeDocumentBlock text, OfficeDocumentBlock? host, OfficeDocumentBlock? previous) {
             if (text.Location.PictureOrder is not int order) return false;
+            // The end of the document is only a place for text without a page, slide or sheet.
+            if (host == null && previous == null && HasNumberOrName(text.Location)) return false;
             int gap = host != null ? IndexOf(host) : previous != null ? IndexOf(previous) + 1 : blocks.Count;
             return PutAt(gap) || host == null && PutAt(blocks.Count);
 
@@ -234,7 +243,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         }
 
         foreach (var entry in beside ?? new()) replaced.Add(entry.Key, entry.Value.Before.Append(entry.Key).Concat(entry.Value.After).ToArray());
-        if (inside == null) return PlaceBlocks(blocks, recognized, replaced);
+        HashSet<string?> pdfPaths = FindPdfPaths(chunks);
+        if (inside == null) return PlaceBlocks(blocks, recognized, replaced, pdfPaths);
         var ids = new HashSet<string>(blocks.Select(static block => block?.Id ?? string.Empty), StringComparer.Ordinal);
 
         foreach (var group in inside.GroupBy(static item => item.Host)) {
@@ -259,24 +269,40 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 splits?.Blocks.Add((host, copy, from, to));
             }
         }
-        return PlaceBlocks(blocks, recognized, replaced);
+        return PlaceBlocks(blocks, recognized, replaced, pdfPaths);
     }
 
-    /// <summary>Puts the parts of split blocks in the place of these and adds the recognized blocks that are not among them.</summary>
+    /// <summary>The files whose blocks carry the index of the page selection. Blocks do not name the kind of their file, but chunks do.</summary>
+    private static HashSet<string?> FindPdfPaths(IReadOnlyList<ReaderChunk>? chunks) =>
+        new((chunks ?? Array.Empty<ReaderChunk>()).Where(static chunk => chunk?.Kind == ReaderInputKind.Pdf).Select(static chunk => chunk.Location?.Path), StringComparer.Ordinal);
+
+    /// <summary>Puts the parts of split blocks in the place of these and adds the recognized blocks that are not among them behind their page, slide or sheet.</summary>
     private static IReadOnlyList<OfficeDocumentBlock> PlaceBlocks(IReadOnlyList<OfficeDocumentBlock>? blocks, IReadOnlyList<OfficeDocumentBlock> recognized,
-        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced) {
-        if (blocks == null || replaced.Count == 0) return Append(blocks, recognized);
-        var result = new List<OfficeDocumentBlock>(blocks.Count + recognized.Count);
+        Dictionary<OfficeDocumentBlock, IReadOnlyList<OfficeDocumentBlock>> replaced, HashSet<string?> pdfPaths) {
+        if (blocks == null || blocks.Count == 0 || recognized.Count == 0) return Append(blocks, recognized);
+        var source = new List<OfficeDocumentBlock>(blocks.Count);
         var placed = new HashSet<OfficeDocumentBlock>();
         foreach (OfficeDocumentBlock block in blocks) {
             if (block == null || !replaced.TryGetValue(block, out IReadOnlyList<OfficeDocumentBlock>? parts)) {
-                result.Add(block!);
+                source.Add(block!);
                 continue;
             }
-            result.AddRange(parts);
+            source.AddRange(parts);
             placed.UnionWith(parts);
         }
-        result.AddRange(recognized.Where(block => !placed.Contains(block)));
+        var anchors = new AnchorIndex(source.Select((block, index) => new Anchor(block?.Location, pdfPaths.Contains(block?.Location?.Path), index, index + 1)).ToArray());
+        var result = new List<OfficeDocumentBlock>(source.Count + recognized.Count);
+        int copied = 0;
+        foreach ((int position, OfficeDocumentBlock text) in recognized.Where(block => !placed.Contains(block)).Select(block => (Position: Find(block.Location), Block: block))
+            .OrderBy(static entry => entry.Position)) {
+            while (copied < position) result.Add(source[copied++]);
+            result.Add(text);
+        }
+        while (copied < source.Count) result.Add(source[copied++]);
         return result;
+
+        int Find(ReaderLocation location) => HasNumberOrName(location) ? KeepOrder(location, FindPosition(location, anchors, source.Count), anchors) : source.Count;
     }
+
+    private static bool HasNumberOrName(ReaderLocation location) => Number(location) != null || !string.IsNullOrWhiteSpace(location.Sheet);
 }

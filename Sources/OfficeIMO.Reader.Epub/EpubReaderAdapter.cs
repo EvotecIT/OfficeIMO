@@ -84,7 +84,7 @@ internal static partial class EpubReaderAdapter {
             }
 
             int chunkPart = 0;
-            foreach (var piece in SplitText(chapter.Text, maxChars)) {
+            foreach ((string piece, bool continues) in SplitText(chapter.Text, maxChars)) {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var chunkId = BuildId(fileName, chapter.Order, chunkPart);
@@ -106,7 +106,8 @@ internal static partial class EpubReaderAdapter {
                     Kind = kind,
                     Location = location,
                     Text = piece,
-                    Markdown = BuildMarkdown(ChapterTitle(chapter), piece),
+                    Markdown = continues ? piece : BuildMarkdown(ChapterTitle(chapter), piece),
+                    ContinuesPreviousChunk = continues,
                     Warnings = wasSplit ? new[] { "Chapter content was split due to MaxChars." } : null
                 }, options.ComputeHashes);
                 ApplyVirtualSourceMetadata(chunk, chunk.Location.Path, options.ComputeHashes);
@@ -138,17 +139,16 @@ internal static partial class EpubReaderAdapter {
         return "## " + headingTrimmed + Environment.NewLine + Environment.NewLine + text;
     }
 
-    private static IEnumerable<string> SplitText(string text, int maxChars) {
+    private static IEnumerable<(string Text, bool Continues)> SplitText(string text, int maxChars) {
         if (string.IsNullOrWhiteSpace(text)) yield break;
         if (text.Length <= maxChars) {
-            yield return text;
+            yield return (text, false);
             yield break;
         }
 
         int index = 0;
         while (index < text.Length) {
-            int remaining = text.Length - index;
-            int take = Math.Min(maxChars, remaining);
+            int take = DocumentReaderEngine.GetAdapterCutLength(text, index, maxChars);
             int end = index + take;
 
             if (end < text.Length) {
@@ -159,7 +159,7 @@ internal static partial class EpubReaderAdapter {
             }
 
             var piece = text.Substring(index, end - index).Trim();
-            if (piece.Length > 0) yield return piece;
+            if (piece.Length > 0) yield return (piece, DocumentReaderEngine.IsInsideWord(text, index));
 
             index = end;
             while (index < text.Length && char.IsWhiteSpace(text[index])) index++;

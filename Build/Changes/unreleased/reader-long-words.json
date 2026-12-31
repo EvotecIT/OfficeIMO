@@ -1,0 +1,20 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.AsciiDoc",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Reader.Epub",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.Latex",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Reader.PowerPoint",
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Reader.Visio",
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Emoji are no longer damaged where the readers divide long HTML, AsciiDoc, Visio, EPUB, PDF and address book text into chunks. A long address or word that spans several chunks comes back whole from `GetText` and in the document's Markdown.",
+  "pr": 5269
+}

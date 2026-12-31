@@ -164,6 +164,9 @@ public sealed class ReaderChunk {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     internal bool ContinuesPreviousChunk { get; set; }
 
+    /// <summary>The blocks this chunk joins, for a reader that knows them. They are not stored with the chunk.</summary>
+    internal ReaderChunkParts? Parts { get; set; }
+
     /// <summary>
     /// Stable, ASCII-only identifier.
     /// </summary>

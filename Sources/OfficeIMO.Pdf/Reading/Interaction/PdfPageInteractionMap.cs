@@ -174,8 +174,9 @@ public sealed partial class PdfPageInteractionMap {
 
     internal static IReadOnlyList<PdfSelectionQuad> GetOcrOverlapTextSpanBounds(PdfReadPage page,
         int maximumSpans, string spanLimitName, int maximumCharacters, string characterLimitName, System.Threading.CancellationToken cancellationToken) {
+        // Text that cannot be decoded is left out: it says nothing that recognition would repeat.
         IReadOnlyList<PdfTextSpan> spans = page.GetInteractionTextSpans(maximumSpans, maximumCharacters, cancellationToken,
-            spanLimitName: spanLimitName, characterLimitName: characterLimitName);
+            static (_, _) => { }, spanLimitName, characterLimitName);
         if (spans.Count > maximumSpans)
             throw PdfReadLimit.Exceeded(spanLimitName, maximumSpans, spans.Count);
         (double pageWidth, double pageHeight) = page.GetInteractionPageSize();
@@ -190,7 +191,7 @@ public sealed partial class PdfPageInteractionMap {
                 throw PdfReadLimit.Exceeded(characterLimitName, maximumCharacters, inspectedCharacters);
             // Rendering mode 3 is the standard invisible searchable-text layer. Include it
             // for OCR deduplication without allowing other concealed/clipped text to mask pixels.
-            if (string.IsNullOrEmpty(span.Text) || (!span.IsVisible && span.TextRenderingMode != 3)) continue;
+            if (!HasReadableText(span) || (!span.IsVisible && span.TextRenderingMode != 3)) continue;
 
             TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(span.Text);
             int elementCount = 0;
@@ -228,6 +229,21 @@ public sealed partial class PdfPageInteractionMap {
             if (quad.Intersects(0D, 0D, pageWidth, pageHeight)) bounds.Add(quad);
         }
         return bounds.Count == 0 ? Array.Empty<PdfSelectionQuad>() : bounds.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Returns whether most characters of a run are known. Codes without a mapping are still given some text, but reading
+    /// leaves that out, so recognition is then the only source of the words.
+    /// </summary>
+    private static bool HasReadableText(PdfTextSpan span) {
+        string? text = span.DecodingEvidence.FailureCode is null ? span.Text : span.PartlyMappedText?.Text;
+        if (text is null) return false;
+        int readable = 0, unreadable = 0;
+        foreach (char character in text) {
+            if (character == '\uFFFD' || char.IsControl(character)) unreadable++;
+            else if (!char.IsWhiteSpace(character)) readable++;
+        }
+        return readable > unreadable;
     }
 
     /// <summary>Returns all regions containing a visual top-left page coordinate.</summary>

@@ -36,6 +36,8 @@ internal static class WordTableProjection {
             Kind = "word-table",
             Location = location,
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, column => hasHeaderRow
+                && table.Rows[0].Cells.Any(cell => cell.LogicalColumnIndex == column && !string.IsNullOrWhiteSpace(CellText(cell)))),
             ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
             Rows = rows,
             MergedCells = ReaderTableMergedCells.Create(table.Rows.Take(dataStart + emittedRowCount).SelectMany(static (row, index) =>

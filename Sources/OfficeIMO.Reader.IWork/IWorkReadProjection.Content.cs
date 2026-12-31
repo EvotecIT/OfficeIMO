@@ -66,6 +66,7 @@ internal sealed partial class IWorkReadProjection {
             Kind = "iwork-table",
             Location = location,
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, _ => hasHeader),
             ColumnProfiles = profiles,
             Diagnostics = TableDiagnostics(source),
             Rows = rows,

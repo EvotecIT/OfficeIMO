@@ -124,7 +124,7 @@ internal static class MarkdownReaderAdapter {
             ReaderVisual[] visuals = block is CodeBlock code && TryMapVisual(code, sourceName, blockIndex, span, headingPath, headingSlug, anchor, out ReaderVisual? visual)
                 ? new[] { visual! }
                 : Array.Empty<ReaderVisual>();
-            projected.Add(new ProjectedBlock(blockIndex, markdown, headingPath, hierarchyHeadingPath, headingSlug, blockKind, anchor, span, block is HeadingBlock, tables, visuals, warnings: null));
+            projected.Add(new ProjectedBlock(blockIndex, markdown, headingPath, hierarchyHeadingPath, headingSlug, blockKind, anchor, span, block as HeadingBlock, tables, visuals, warnings: null));
         }
 
         return BuildChunks(projected, sourceName, readerOptions.MaxChars, options.ChunkByHeadings).ToArray();
@@ -192,11 +192,29 @@ internal static class MarkdownReaderAdapter {
             },
             Text = markdown,
             Markdown = markdown,
+            Parts = blocks.Count > 1 || first.IsHeading ? new ReaderChunkParts(markdown, blocks.Select(block => CreatePart(block, sourceName, emittedIndex)).ToArray()) : null,
             Tables = tables.Length == 0 ? null : tables,
             Visuals = visuals.Length == 0 ? null : visuals,
             Warnings = blocks.SelectMany(static block => block.Warnings ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray() is { Length: > 0 } warnings ? warnings : null
         };
     }
+
+    private static ReaderChunkPart CreatePart(ProjectedBlock block, string sourceName, int emittedIndex) =>
+        new(block.Kind, block.Heading?.Text ?? block.Markdown, block.Heading?.Level, new ReaderLocation {
+            Path = sourceName,
+            BlockIndex = emittedIndex,
+            SourceBlockIndex = block.Index,
+            StartLine = block.Span?.StartLine,
+            EndLine = block.Span?.EndLine,
+            NormalizedStartLine = block.Span?.StartLine,
+            NormalizedEndLine = block.Span?.EndLine,
+            HeadingPath = block.HeadingPath,
+            HierarchyHeadingPath = block.HierarchyHeadingPath,
+            HierarchyHeadingDisplayPath = block.HeadingPath,
+            HeadingSlug = block.HeadingSlug,
+            SourceBlockKind = block.Kind,
+            BlockAnchor = block.Anchor
+        });
 
     private static ReaderTable MapTable(TableBlock table, string sourceName, int blockIndex, int tableIndex, MarkdownSourceSpan? span, string? headingPath, string? headingSlug, string anchor, int maxRows) {
         int columnCount = Math.Max(table.Headers.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(static row => row.Count));
@@ -206,6 +224,7 @@ internal static class MarkdownReaderAdapter {
         return new ReaderTable {
             Kind = "markdown-table",
             Columns = columns,
+            GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, index => index < table.Headers.Count && !string.IsNullOrWhiteSpace(table.Headers[index])),
             Rows = rows,
             TotalRowCount = table.Rows.Count,
             Truncated = rows.Length < table.Rows.Count,
@@ -302,6 +321,7 @@ internal static class MarkdownReaderAdapter {
                 Summary = ReadJsonString(root, "summary"),
                 PayloadHash = Hash(payload),
                 Columns = columns,
+                GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, static _ => true),
                 Rows = boundedRows,
                 TotalRowCount = totalRowCount,
                 Truncated = totalRowCount > boundedRows.Count,
@@ -473,8 +493,8 @@ internal static class MarkdownReaderAdapter {
     }
 
     private sealed class ProjectedBlock {
-        internal ProjectedBlock(int index, string markdown, string? headingPath, string? hierarchyHeadingPath, string? headingSlug, string kind, string anchor, MarkdownSourceSpan? span, bool isHeading, IReadOnlyList<ReaderTable> tables, IReadOnlyList<ReaderVisual> visuals, IReadOnlyList<string>? warnings) {
-            Index = index; Markdown = markdown; HeadingPath = headingPath; HierarchyHeadingPath = hierarchyHeadingPath; HeadingSlug = headingSlug; Kind = kind; Anchor = anchor; Span = span; IsHeading = isHeading; Tables = tables; Visuals = visuals; Warnings = warnings;
+        internal ProjectedBlock(int index, string markdown, string? headingPath, string? hierarchyHeadingPath, string? headingSlug, string kind, string anchor, MarkdownSourceSpan? span, HeadingBlock? heading, IReadOnlyList<ReaderTable> tables, IReadOnlyList<ReaderVisual> visuals, IReadOnlyList<string>? warnings) {
+            Index = index; Markdown = markdown; HeadingPath = headingPath; HierarchyHeadingPath = hierarchyHeadingPath; HeadingSlug = headingSlug; Kind = kind; Anchor = anchor; Span = span; Heading = heading; Tables = tables; Visuals = visuals; Warnings = warnings;
         }
         internal int Index { get; }
         internal string Markdown { get; }
@@ -484,10 +504,11 @@ internal static class MarkdownReaderAdapter {
         internal string Kind { get; }
         internal string Anchor { get; }
         internal MarkdownSourceSpan? Span { get; }
-        internal bool IsHeading { get; }
+        internal HeadingBlock? Heading { get; }
+        internal bool IsHeading => Heading != null;
         internal IReadOnlyList<ReaderTable> Tables { get; }
         internal IReadOnlyList<ReaderVisual> Visuals { get; }
         internal IReadOnlyList<string>? Warnings { get; }
-        internal ProjectedBlock WithWarning(string warning) => new ProjectedBlock(Index, Markdown, HeadingPath, HierarchyHeadingPath, HeadingSlug, Kind, Anchor, Span, IsHeading, Tables, Visuals, new[] { warning });
+        internal ProjectedBlock WithWarning(string warning) => new ProjectedBlock(Index, Markdown, HeadingPath, HierarchyHeadingPath, HeadingSlug, Kind, Anchor, Span, Heading, Tables, Visuals, new[] { warning });
     }
 }

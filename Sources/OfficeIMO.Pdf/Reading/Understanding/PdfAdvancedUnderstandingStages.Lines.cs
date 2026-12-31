@@ -19,12 +19,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     int baseline = right.Word.BaselineY.CompareTo(left.Word.BaselineY);
                     return baseline != 0 ? baseline : left.Word.XStart.CompareTo(right.Word.XStart);
                 });
+            List<BaselineGroup> providerLines = TakeProviderLines(context, ref sortedWords);
             List<BaselineGroup> groups = TryGroupIsolatedHorizontalBaselines(context, sortedWords)
                 ?? GroupIndexedBaselines(context, sortedWords);
             // Stricter merge limits keep every baseline on its own.
             if (context.LayoutOptions.LineMergeToleranceEm >= 0.6D && context.LayoutOptions.LineMergeMax.ToPoints() >= 2.5D) AttachRaisedAndLoweredWords(context, groups);
+            groups.AddRange(providerLines);
 
-            var gutterAnchors = CollectGutterAnchors(context, groups);
+            double providerGutterWidth = GetProviderGutterWidth(context, providerLines);
+            var gutterAnchors = CollectGutterAnchors(context, groups, providerGutterWidth);
             var lines = new List<PdfUnderstandingLine>(groups.Count);
             foreach (BaselineGroup group in groups) {
                 double radians = group.Angle * Math.PI / 180D;
@@ -45,7 +48,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         HasProseOnBothSides(context, ordered, i, radians) &&
                         HasClearGutter(context, groups, group, alongStart, ordered[i].FontSize, radians);
                     bool hangingMarker = splits is null && i == 1 && ContentStructureExtractor.IsHangingListMarker(ordered[0].Text, gap);
-                    if (i > 0 && (gap > splitGap || repeatedGutter) && !hangingMarker) (splits ??= new List<int>()).Add(i);
+                    bool clear = !group.IsProviderLine || gap >= providerGutterWidth;
+                    if (i > 0 && (gap > splitGap || repeatedGutter && clear) && !hangingMarker) (splits ??= new List<int>()).Add(i);
                     previousAlongEnd = Math.Max(previousAlongEnd, alongEnd);
                 }
                 int runCount = (splits?.Count ?? 0) + 1;
@@ -97,9 +101,64 @@ internal static partial class PdfAdvancedUnderstandingStages {
         private static string FormatMeasure(double value) =>
             BitConverter.DoubleToInt64Bits(value) == 0L ? "0" : value.ToString("0.###", CultureInfo.InvariantCulture);
 
+        // The lines of a recognition provider follow the pixels of a leaning or curved scan, which the upright boxes of its
+        // words do not show. They are only split at column gaps.
+        private static List<BaselineGroup> TakeProviderLines(PdfUnderstandingPageContext context, ref (double Angle, PdfUnderstandingWord Word)[] sortedWords) {
+            var lines = new List<BaselineGroup>();
+            Dictionary<int, BaselineGroup>? groups = null;
+            foreach ((double angle, PdfUnderstandingWord word) in sortedWords) {
+                if (word.ProviderLine is not int number) continue;
+                context.ConsumeWork();
+                double normal = GetGroupingNormal(word, angle * Math.PI / 180D, selectionAnchor: true);
+                if (!(groups ??= new Dictionary<int, BaselineGroup>()).TryGetValue(number, out BaselineGroup? group)) {
+                    group = new BaselineGroup(angle, normal) { IsProviderLine = true };
+                    groups.Add(number, group);
+                    lines.Add(group);
+                }
+                group.Words.Add(word);
+                group.Normal = ((group.Normal * (group.Words.Count - 1)) + normal) / group.Words.Count;
+            }
+            if (lines.Count > 0) sortedWords = sortedWords.Where(static item => item.Word.ProviderLine is null).ToArray();
+            return lines;
+        }
+
+        // Spaces after sentences, in justified lines and beside punctuation are often wider than others and can recur at the
+        // same place by chance. A column gap is several times wider than the ordinary space of the page.
+        private static double GetProviderGutterWidth(PdfUnderstandingPageContext context, List<BaselineGroup> providerLines) {
+            var gaps = new List<double>();
+            foreach (BaselineGroup group in providerLines) {
+                double radians = group.Angle * Math.PI / 180D, previousEnd = double.NaN;
+                foreach (PdfUnderstandingWord word in OrderAlong(context, group)) {
+                    context.ConsumeWork();
+                    (double start, double end) = GetProjectedAlongBounds(word, radians);
+                    if (start > previousEnd) gaps.Add(start - previousEnd);
+                    previousEnd = double.IsNaN(previousEnd) ? end : Math.Max(previousEnd, end);
+                }
+            }
+            if (gaps.Count == 0) return 0D;
+            gaps.Sort();
+            return gaps[gaps.Count / 2] * 3D;
+        }
+
+        /// <summary>Measures the lean of the lines of recognized words, whose boxes are upright, along their common direction.</summary>
+        private static double GetSelectionBoxSlope(PdfUnderstandingPageContext context, (double Angle, PdfUnderstandingWord Word)[] sortedWords) {
+            var boxes = new List<(double, double, double, double)>();
+            double? common = null;
+            foreach ((double angle, PdfUnderstandingWord word) in sortedWords) {
+                if (!word.IsSelectionBox) continue;
+                common ??= angle;
+                if (Math.Abs(angle - common.Value) > 0.5D) return 0D;
+                double radians = angle * Math.PI / 180D;
+                (double start, double end) = GetProjectedAlongBounds(word, radians);
+                boxes.Add((start, end, GetGroupingNormal(word, radians, selectionAnchor: true), word.FontSize));
+            }
+            return PdfSelectionBoxSkew.Estimate(boxes, context.ConsumeWork);
+        }
+
         private static List<BaselineGroup> GroupIndexedBaselines(
             PdfUnderstandingPageContext context,
             (double Angle, PdfUnderstandingWord Word)[] sortedWords) {
+            double slope = GetSelectionBoxSlope(context, sortedWords);
             var groups = new List<BaselineGroup>();
             var spatialIndex = new BaselineIndex();
             foreach ((double angle, PdfUnderstandingWord word) in sortedWords) {
@@ -107,6 +166,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double radians = angle * Math.PI / 180D;
                 bool selectionAnchor = IsSelectionAnchor(word);
                 double normal = GetGroupingNormal(word, radians, selectionAnchor);
+                if (slope != 0D && word.IsSelectionBox) normal -= slope * ProjectAlong(word, radians);
                 double tolerance = Math.Max(0.75D, Math.Min(context.LayoutOptions.LineMergeMax.ToPoints(), word.FontSize * context.LayoutOptions.LineMergeToleranceEm));
                 if (selectionAnchor) tolerance = Math.Max(tolerance,
                     Math.Min(context.LayoutOptions.LineMergeMax.ToPoints() * 2D, word.FontSize * 0.2D));
@@ -248,7 +308,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
 
         private static GutterAnchors CollectGutterAnchors(
-            PdfUnderstandingPageContext context, List<BaselineGroup> groups) {
+            PdfUnderstandingPageContext context, List<BaselineGroup> groups, double providerGutterWidth) {
             var anchors = new GutterAnchors();
             foreach (BaselineGroup group in groups) {
                 double radians = group.Angle * Math.PI / 180D;
@@ -258,7 +318,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     context.ConsumeWork();
                     (double start, double end) = GetProjectedAlongBounds(ordered[index], radians);
                     double gap = start - previousEnd;
-                    if (index > 0 && TryGutterKey(group, start, out var key)) {
+                    if (index > 0 && (!group.IsProviderLine || gap >= providerGutterWidth) && TryGutterKey(group, start, out var key)) {
                         if (gap >= GetOrdinaryGutterWidth(context, ordered[index])) Observe(anchors.Standard, group, key);
                         if (gap >= GetRepeatedGutterWidth(context, ordered[index]) &&
                             HasProseOnBothSides(context, ordered, index, radians) &&

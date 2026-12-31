@@ -107,7 +107,9 @@ public enum PdfFontInspectionDiagnosticCode {
     /// <summary>Shown text references a font resource that could not be resolved.</summary>
     MissingFontResource = 13,
     /// <summary>Shown character codes could not be mapped to Unicode and the logical run was omitted.</summary>
-    UnmappableText = 14
+    UnmappableText = 14,
+    /// <summary>A declared ToUnicode mapping holds entries beyond the supported size, which were left out.</summary>
+    IncompleteToUnicode = 15
 }
 
 /// <summary>One structured font inspection or text-decoding diagnostic.</summary>

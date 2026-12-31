@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Reader.Ocr", "OfficeIMO.Reader.Pdf", "OfficeIMO.Reader.DjVu", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "Text recognized in a scan stands with its own page in blocks, chunks and Markdown, also when a PDF is read without page chunks or pages are selected in another order. Every page that still needs OCR keeps one `ocr-needed` warning.",
+  "pr": 5269
+}
