@@ -301,8 +301,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double y = initialY ?? floats?.Top(column) ?? 0D;
         double usedHeight = 0D;
         double balanceExtent = 0D;
+        HtmlRenderFlowBlock? current = null;
         for (int childIndex = firstBlock; childIndex < blocks.Count; childIndex++) {
-            HtmlRenderFlowBlock child = blocks[childIndex];
+            HtmlRenderFlowBlock child = current = blocks[childIndex];
             double childContentExtent = balanceVisibleOverflow ? ResolveColumnInFlowExtent(child) : child.Height;
             bool forcedAdvance = ApplyForcedColumnBoundaries(childSourceStart, childIndex);
             if (pendingNaturalAdvance && !forcedAdvance) {
@@ -532,9 +533,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return new MultiColumnPlan(fragments, fragments.Count == 0 ? 1 : column + 1, usedHeight,
             balanceExtent: Math.Max(usedHeight, balanceExtent));
 
-        // The height of the column that holds a position of the last block.
+        // The height of the column that holds a position of the current block.
         double ColumnHeightAt(double offset) {
-            for (int index = fragments.Count - 1; index >= 0 && ReferenceEquals(fragments[index].Block, fragments[fragments.Count - 1].Block); index--)
+            for (int index = fragments.Count - 1; index >= 0 && ReferenceEquals(fragments[index].Block, current); index--)
                 if (fragments[index].Start <= offset + 0.0001D && offset < fragments[index].End) return Height(fragments[index].Column);
             return Height(column);
 

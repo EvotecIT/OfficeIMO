@@ -149,6 +149,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:table;position:relative'><div style='display:table-cell'>A{box:top:0}</div></div>", "0:20")]
     [InlineData("<table><tr><td>A</td></tr><tr style='position:relative'><td><p>B</p>{box:}</td></tr></table>", "0:60")]
     [InlineData("<table><thead style='position:relative'><tr><td>H{box:top:0}</td></tr></thead><tr><td>{lines}</td></tr></table>", "0:20 1:0")]
+    [InlineData("<table><thead style='position:relative'><tr><td>H{box:top:0;z-index:-1}</td></tr></thead><tr><td>{lines}</td></tr></table>", "0:20 1:0")]
+    [InlineData("<table><tfoot><tr style='position:relative'><td>F{box:top:0;z-index:-1}</td></tr></tfoot><tr><td>{lines}</td></tr></table>", "0:180 1:80")]
     public void HtmlTables_PlaceBoxesAtTheirOwnEdges(string content, string expected) {
         string page = System.Text.RegularExpressions.Regex.Replace(content, @"\{box:([^}]*)\}", "<div style='position:absolute;$1'>Box</div>")
             .Replace("{lines}", string.Concat(Enumerable.Range(0, 12).Select(index => "<p>L" + index + "</p>")));
@@ -157,6 +159,10 @@ public sealed partial class HtmlRenderingTests {
         double line = text.Single(item => item.Text.Text == "Intro").Y;
         Assert.Equal(expected, string.Join(" ", text.Where(item => item.Text.Text == "Box").OrderBy(item => item.Page)
             .Select(item => item.Page + ":" + Math.Round(item.Y - line))));
+        // A negative z-index paints the box below the text of its header or footer on every page.
+        if (content.Contains("z-index")) {
+            Assert.All(text.GroupBy(item => item.Page), lines => Assert.Equal("Box", lines.First(item => item.Text.Text is "Box" or "H" or "F").Text.Text));
+        }
     }
 
     /// <summary>A page of another width lays out the rest of a block again, but not the boxes at its top.</summary>
@@ -169,6 +175,29 @@ public sealed partial class HtmlRenderingTests {
             + "<caption style='caption-side:bottom'>C<div style='position:absolute;" + place + "'>Box</div></caption></table>");
 
         Assert.Equal(page, Assert.Single(text, item => item.Text.Text == "Box").Page);
+    }
+
+    /// <summary>The box beside the rows does not repeat their header a second time.</summary>
+    [Fact]
+    public void HtmlColumns_RepeatTheHeaderOfATableWithALongBoxOnce() {
+        var text = RenderFragments("<style>td{padding:0;line-height:20px}</style><div style='columns:2;column-fill:auto'><table style='border-collapse:collapse'><thead><tr><td>H</td></tr></thead>"
+            + "<tr style='position:relative'><td>B<div style='position:absolute;top:0;left:40px'>"
+            + string.Concat(Enumerable.Range(0, 14).Select(index => "<p>L" + index + "</p>")) + "</div></td></tr>"
+            + string.Concat(Enumerable.Range(0, 11).Select(index => "<tr><td>R" + index + "</td></tr>")) + "</table></div>");
+
+        Assert.Equal(2, text.Count(item => item.Text.Text == "H"));
+        Assert.Equal(14, text.Count(item => item.Text.Text.StartsWith("L", StringComparison.Ordinal)));
+    }
+
+    /// <summary>A table clips its content at its own width, not at that of a box below it.</summary>
+    [Fact]
+    public void HtmlTables_ClipAtTheirOwnWidthAboveABox() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<table style='position:relative;overflow:hidden;width:200px'><tr><td>A<p style='position:absolute;z-index:-1;width:10px;margin:0'>B</p></td></tr></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D });
+
+        HtmlRenderClipGroup[] clips = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderClipGroup>().ToArray();
+        Assert.NotEmpty(clips);
+        Assert.All(clips, clip => Assert.Equal(200D, clip.ClipWidth, 1));
     }
 
     /// <summary>A box that reaches below its table in columns keeps its last lines.</summary>

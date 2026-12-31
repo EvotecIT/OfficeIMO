@@ -154,7 +154,8 @@ public sealed partial class HtmlRenderingTests {
         // The first page fills both columns before the second page starts.
         HtmlRenderText[] firstPage = ColumnPageBandText(rendered.Pages[0]).Where(text => text.Text.StartsWith("ALIGNED-", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, firstPage.Select(text => text.X).Distinct().Count());
-        Assert.Equal(Enumerable.Range(1, firstPage.Length).Select(index => "ALIGNED-" + index), firstPage.Select(text => text.Text));
+        Assert.Equal(Enumerable.Range(1, 10).Select(index => "ALIGNED-" + index), firstPage.Select(text => text.Text));
+        Assert.Equal(new[] { "ALIGNED-11", "ALIGNED-12" }, ColumnPageBandText(rendered.Pages[1]).Where(text => text.Text.StartsWith("ALIGNED-", StringComparison.Ordinal)).Select(text => text.Text));
     }
 
     /// <summary>Items below each other are not divided on their own, so centered columns keep their unbroken layout.</summary>

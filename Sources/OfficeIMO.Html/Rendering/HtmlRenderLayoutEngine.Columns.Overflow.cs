@@ -43,7 +43,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     _options.MaxColumns, throwOnLimit: true, notes: plan.Notes,
                     floats: plan.Floats, pageBands: pageBands,
                     initialColumn: fragment.Column, initialY: fragment.Y);
-                bool ownsMetrics = true;
+                bool ownsMetrics = true, repeatsGroups = false;
                 // Columns beside the box would widen the page, so a positioned box that needs them stays in its own column.
                 bool keepsBoxes = paint.ColumnCount > columnsForBoxes;
                 foreach (ColumnOverflowPaintPiece piece in SplitColumnOverflowPaint(overflow.Visuals, keepsBoxes)) {
@@ -61,12 +61,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             fragment.Column, fragment.Y, carriesSourceFlow: false));
                     } else {
                         HtmlRenderFlowBlock selected = overflow.WithVisuals(new[] { piece.Visual });
+                        // The rows bring their repeated header and footer, not the boxes beside them.
+                        bool ownsGroups = !repeatsGroups && !piece.Visual.IsOutOfFlowPaint;
+                        repeatsGroups |= ownsGroups;
                         foreach (MultiColumnFragment item in paint.Fragments) {
                             CheckCancellation();
                             ChargeLayoutOperations(selectedNodeCount, "column overflow selected materialization");
                             painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
                                 item.Column, item.Y, carriesSourceFlow: ownsMetrics,
-                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = item.Repeats });
+                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = ownsGroups ? item.Repeats : null });
                         }
                         ownsMetrics = false;
                     }

@@ -173,6 +173,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ParallelPage page = pages.At(start);
         // An item that its page holds completely stays as it is.
         if (item.Block.Height <= page.End - start + 0.0001D && !HasInteriorPageBreak(item.Block)
+            // The page breaks between boxes in columns show only when the pages divide them.
+            && !PagedColumnsInside(item.Element).Any(columns => _columnPageBreakRegions.Contains(columns) && IsOpenColumnRegion(columns))
             && !(item.Element != null && _subgridRowExtras.ContainsKey(item.Element)))
             return new DividedParallelItem(start, item.Height, ParallelItemBlock(item.Block, item.Block.Visuals, item.Height, item.Block.Height, item.Block.RunningStringAssignments)) { Pages = new[] { (page, 0) } };
         HtmlRenderBoxStyle style = NaturalParallelStyle(item);

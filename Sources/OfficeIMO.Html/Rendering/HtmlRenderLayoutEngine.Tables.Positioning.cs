@@ -35,6 +35,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private static void RepeatRowBoxes(List<HtmlRenderVisual> boxes, int start, double groupStart, List<HtmlRenderVisual> target) {
+        for (int index = start; index < boxes.Count; index++) target.Add(boxes[index].Translate(0D, -groupStart, target.Count));
+    }
+
     private bool IsInRepeatedTableGroup(IElement element) {
         for (IElement? ancestor = element; ancestor != null; ancestor = ancestor.ParentElement) {
             if (_layoutStyles.TryGetValue(ancestor, out HtmlRenderBoxStyle? style)

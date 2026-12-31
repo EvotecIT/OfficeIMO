@@ -51,6 +51,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return ranges;
     }
 
+    /// <summary>Boxes that are stretched to the end of the last shared row can be empty there.</summary>
+    private static IEnumerable<HtmlRenderBreakRange> EmptySubgridEnd(
+        IReadOnlyList<(HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)> items, double height) {
+        double end = 0D;
+        foreach (var item in items)
+            end = Math.Max(end, item.Y + (item.Block.AvoidBreakInside ? item.Block.Height : LastAtomicParallelVisualBottom(item.Block.Visuals)));
+        return end > 0D && end < height - 0.0001D ? new[] { new HtmlRenderBreakRange(end, height) } : Array.Empty<HtmlRenderBreakRange>();
+    }
+
     /// <summary>The repeated table headers of a block, which leave out the margin below a table.</summary>
     private IEnumerable<HtmlRenderContinuationGroup> HeadersAbovePaint(HtmlRenderFlowBlock block) {
         if (block.ContinuationGroups.Count == 0) return block.ContinuationGroups;
@@ -105,6 +114,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ForgetNestedParallelRegions(item.Element!);
             moved = DivideParallelItem(item, divided.Start, pages);
             if (moved != null) place = SharedRowPlace(region, item, moved, row) ?? start;
+            // Without room for its content on the page asked for, the row starts the next one, and the other subgrids follow.
+            if (moved != null && pages.At(place).Index > pages.At(start).Index) return moved;
         }
         // Content that has no room left on its page starts the next one, below the place asked for.
         if (moved != null && (rises || place <= start + 0.01D)) return moved;

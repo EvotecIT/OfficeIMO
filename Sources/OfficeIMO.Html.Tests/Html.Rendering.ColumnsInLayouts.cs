@@ -17,6 +17,24 @@ public partial class HtmlRenderingTests {
         Assert.Equal((1, 20D), Place(lines, "A16"));
     }
 
+    /// <summary>The footer fits a quarter of the 200px column in which the table starts, but not of the shorter columns before it.</summary>
+    [Fact]
+    public void HtmlColumns_MeasureRepeatedFootersInTheColumnWhereTheTableStarts() {
+        (int Page, double Y, string Text)[] lines = RenderColumnLayout(ColumnLayoutLines("i", 5) + "<div class='c'>" + ColumnLayoutLines("a", 10)
+            + ParallelRegionTable("A", 12).Replace("</thead>", "</thead><tfoot><tr><td style='height:40px'>AF</td></tr></tfoot>") + "</div>");
+
+        Assert.Equal(2, lines.Count(line => line.Text == "AF"));
+    }
+
+    [Fact]
+    public void HtmlRows_FollowPageBreaksInShortColumns() {
+        (int Page, double Y, string Text)[] lines = RenderColumnLayout("<div class='f'><div class='c'><p>a</p><p style='break-before:page'>b</p></div><p>side</p></div><p>End</p>");
+
+        Assert.Equal((0, 0D), Place(lines, "side"));
+        Assert.Equal((1, 0D), Place(lines, "b"));
+        Assert.Equal((1, 20D), Place(lines, "End"));
+    }
+
     [Fact]
     public void HtmlColumns_FillEachPageBesideATableInAFlexRow() {
         (int Page, double Y, string Text)[] lines = RenderColumnLayout("<div class='f'><div><div class='c'>" + ColumnLayoutLines("a", 25) + "</div></div><div>"
@@ -41,6 +59,19 @@ public partial class HtmlRenderingTests {
         Assert.Equal(Place(lines, "left"), Place(lines, "right"));
         Assert.Equal((1, 90D), Place(lines, "left"));
         Assert.Equal((1, 110D), Place(lines, "End"));
+    }
+
+    /// <summary>A shared row starts at one place in both subgrids, also when only one of them has no room left on the page.</summary>
+    [Theory]
+    [InlineData("break-inside:avoid", 2, 0D)]
+    [InlineData("", 1, 150D)]
+    public void HtmlSubgrid_StartsASharedRowOnOnePage(string style, int page, double y) {
+        (int Page, double Y, string Text)[] lines = RenderColumnLayout("<style>.s{display:grid;grid-template-columns:150px 150px}"
+            + ".s>*{display:grid;grid-row:span 2;grid-template-rows:subgrid}</style><div class='s'><section><div>" + ParallelRegionTable("A", 15)
+            + "</div><p>left</p></section><section><div><p>top</p></div><div style='" + style + "'>" + ColumnLayoutLines("r", 3) + "</div></section></div>");
+
+        Assert.Equal((page, y), Place(lines, "left"));
+        Assert.Equal((page, y), Place(lines, "r0"));
     }
 
     /// <summary>Repeated groups first take the empty end of a shared row before they move the next one.</summary>

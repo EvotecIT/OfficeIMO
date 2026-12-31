@@ -220,8 +220,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Positioned boxes stand beside the table in the document structure, which allows only rows and captions inside it.
         var boxesBelow = new List<HtmlRenderVisual>();
         var boxesAbove = new List<HtmlRenderVisual>();
-        var continuationBoxes = new List<HtmlRenderVisual>();
-        var trailingBoxes = new List<HtmlRenderVisual>();
+        // The boxes of repeated headers and footers, below and above the paint of their rows.
+        List<HtmlRenderVisual> continuationBelow = new(), continuationAbove = new(), trailingBelow = new(), trailingAbove = new();
         bool collectingLeadingHeaders = true;
         if (_options.Mode == HtmlRenderMode.Paged) LeaveOutTransformsOfTallTableBoxes(rowLayouts, verticalSpacing, freshRowCapacity);
         IReadOnlyList<(int Start, int End)> tallKeeps = _options.Mode == HtmlRenderMode.Paged
@@ -264,7 +264,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int rowIndex = 0; rowIndex < rowLayouts.Count; rowIndex++) {
             CheckCancellation();
             TableRowLayout row = rowLayouts[rowIndex];
-            int rowVisualStart = visuals.Count, rowBoxStart = boxesAbove.Count;
+            int rowVisualStart = visuals.Count, rowBelowStart = boxesBelow.Count, rowAboveStart = boxesAbove.Count;
             if (row.IsFooter && trailingVisuals.Count == 0) trailingStart = rowY;
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
@@ -427,7 +427,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continuationVisuals.Add(visuals[visualIndex].Translate(0D, -headerStart, continuationVisuals.Count));
                 }
 
-                foreach (HtmlRenderVisual visual in boxesAbove.Skip(rowBoxStart)) continuationBoxes.Add(visual.Translate(0D, -headerStart, continuationBoxes.Count));
+                RepeatRowBoxes(boxesBelow, rowBelowStart, headerStart, continuationBelow);
+                RepeatRowBoxes(boxesAbove, rowAboveStart, headerStart, continuationAbove);
                 continuationHeight += row.Height + verticalSpacing;
             } else {
                 collectingLeadingHeaders = false;
@@ -438,7 +439,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     trailingVisuals.Add(visuals[visualIndex].Translate(0D, -trailingStart, trailingVisuals.Count));
                 }
 
-                foreach (HtmlRenderVisual visual in boxesAbove.Skip(rowBoxStart)) trailingBoxes.Add(visual.Translate(0D, -trailingStart, trailingBoxes.Count));
+                RepeatRowBoxes(boxesBelow, rowBelowStart, trailingStart, trailingBelow);
+                RepeatRowBoxes(boxesAbove, rowAboveStart, trailingStart, trailingAbove);
                 trailingHeight += row.Height + verticalSpacing;
             }
 
@@ -518,6 +520,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 for (int index = 0; index < continuationVisuals.Count; index++) {
                     continuationVisuals[index] = continuationVisuals[index].Translate(0D, style.BorderTopWidth, index);
                 }
+                foreach (List<HtmlRenderVisual> boxes in new[] { continuationBelow, continuationAbove }) {
+                    for (int index = 0; index < boxes.Count; index++) boxes[index] = boxes[index].Translate(0D, style.BorderTopWidth, index);
+                }
                 continuationHeight += style.BorderTopWidth;
             }
             if (trailingVisuals.Count > 0) trailingHeight += style.BorderBottomWidth;
@@ -551,7 +556,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         PrependRepeatedTableBackdrop(continuationVisuals, tableBackdrop, continuationHeight);
         IReadOnlyList<HtmlRenderVisual> semanticContinuationVisuals = continuationVisuals.Count == 0
             ? Array.Empty<HtmlRenderVisual>()
-            : new HtmlRenderVisual[] {
+            : continuationBelow.Append(
                 new HtmlRenderSemanticGroup(
                     tableRole,
                     style.MarginLeft,
@@ -561,11 +566,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continuationVisuals,
                     0,
                     source,
-                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))
-            }.Concat(continuationBoxes).ToArray();
+                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))).Concat(continuationAbove).ToArray();
         IReadOnlyList<HtmlRenderVisual> semanticTrailingVisuals = trailingVisuals.Count == 0
             ? Array.Empty<HtmlRenderVisual>()
-            : new HtmlRenderVisual[] {
+            : trailingBelow.Append(
                 new HtmlRenderSemanticGroup(
                     tableRole,
                     style.MarginLeft,
@@ -575,8 +579,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     trailingVisuals,
                     0,
                     source,
-                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))
-            }.Concat(trailingBoxes).ToArray();
+                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))).Concat(trailingAbove).ToArray();
         double trailingSourceEnd = caption != null && caption.Side == "bottom"
             ? tableY + tableHeight
             : outerHeight;

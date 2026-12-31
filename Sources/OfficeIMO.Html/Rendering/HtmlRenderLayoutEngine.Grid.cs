@@ -290,6 +290,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && !repeatingBlocks.Contains(layer.Block))
             .Select(layer => new HtmlRenderBreakRange(layer.Y, layer.Y + layer.Block.PagedPaintExtent)));
         if (isNaturalSubgrid) safeBreakRanges = HtmlRenderBreakRange.Normalize(safeBreakRanges.Concat(EmptySubgridRowEnds(element, rowItems, rowBounds)), outerHeight);
+        else if (usesRowSubgrid) safeBreakRanges = HtmlRenderBreakRange.Normalize(safeBreakRanges.Concat(EmptySubgridEnd(rowItems, outerHeight)), outerHeight);
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
         block = new HtmlRenderFlowBlock(
             containingWidth,

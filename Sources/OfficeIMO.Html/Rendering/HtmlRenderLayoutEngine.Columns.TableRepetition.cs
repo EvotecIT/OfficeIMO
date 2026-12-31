@@ -82,12 +82,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock? Find(ColumnForcedBoundary? boundary, out double local) {
             local = 0D;
             if (boundary == null) return null;
-            int index = 0;
-            for (double start = 0D; index < source.Children.Count; start += source.Children[index++].Height) {
-                local = boundary.Offset - start;
-                if (local < source.Children[index].Height - 0.0001D) return source.RepeatedTables(index, QualifySharedTableRepetition);
-            }
-            return null;
+            int index = source.ChildAt(boundary.Offset, out local);
+            return index < 0 ? null : source.RepeatedTables(index, QualifySharedTableRepetition);
         }
     }
 

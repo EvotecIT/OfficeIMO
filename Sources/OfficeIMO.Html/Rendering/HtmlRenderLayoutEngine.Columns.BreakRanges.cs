@@ -8,9 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private IReadOnlyList<HtmlRenderBreakRange> ResolveMultiColumnSafeBreakRanges(MultiColumnPlan plan) {
         IReadOnlyList<HtmlRenderBreakRange> candidates = HtmlRenderBreakRange.Normalize(
-            plan.PaintFragments.Where(fragment => fragment.CarriesSourceFlow).SelectMany(fragment => SliceColumnSafeBreakRanges(
-                fragment.Block.SafeBreakRanges, fragment.Start, fragment.End)
-                .Select(range => range.Translate(fragment.Y))), plan.PaintExtent);
+            plan.PaintFragments.Where(fragment => fragment.CarriesSourceFlow).SelectMany(SafeRanges), plan.PaintExtent);
         if (candidates.Count == 0) return candidates;
 
         var domain = new[] { new HtmlRenderBreakRange(0D, plan.PaintExtent) };
@@ -22,9 +20,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (fragment.End <= fragment.Start) continue;
             double end = fragment.Y + fragment.End - fragment.Start + fragment.Below;
             var occupied = new[] { new HtmlRenderBreakRange(fragment.Top, end) };
-            IEnumerable<HtmlRenderBreakRange> fragmentCuts = SliceColumnSafeBreakRanges(
-                fragment.Block.SafeBreakRanges, fragment.Start, fragment.End)
-                .Select(range => range.Translate(fragment.Y))
+            IEnumerable<HtmlRenderBreakRange> fragmentCuts = SafeRanges(fragment)
                 .Concat(fragment.Block.BreakOffsets
                     .Where(offset => offset >= fragment.Start && offset <= fragment.End && (fragment.Repeats == null || fragment.CanBreakAt(offset)))
                     .Select(offset => new HtmlRenderBreakRange(
@@ -35,6 +31,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (candidates.Count == 0) break;
         }
         return candidates;
+
+        // Rows stay with the repeated header above and the footer below them.
+        static IEnumerable<HtmlRenderBreakRange> SafeRanges(MultiColumnFragment fragment) {
+            const double inside = 0.0002D;
+            double start = fragment.Start + (fragment.Repeats?.Header == null ? 0D : inside);
+            double end = fragment.End - (fragment.Repeats?.Footer == null ? 0D : inside);
+            return end < start ? Array.Empty<HtmlRenderBreakRange>()
+                : SliceColumnSafeBreakRanges(fragment.Block.SafeBreakRanges, start, end).Select(range => range.Translate(fragment.Y + start - fragment.Start));
+        }
     }
 
     /// <summary>Clips source intervals to an actual column or note fragment and makes them fragment-relative.</summary>

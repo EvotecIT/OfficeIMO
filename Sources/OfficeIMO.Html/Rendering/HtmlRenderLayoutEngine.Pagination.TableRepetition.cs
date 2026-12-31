@@ -90,7 +90,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderSemanticGroup? RepeatedTable(IEnumerable<HtmlRenderVisual> visuals) =>
-        EnumeratePageFloatVisuals(visuals).OfType<HtmlRenderSemanticGroup>()
+        EnumeratePageFloatVisuals(visuals.Where(visual => !visual.IsOutOfFlowPaint)).OfType<HtmlRenderSemanticGroup>()
             .FirstOrDefault(IsTableFormattingGroup);
 
     /// <summary>

@@ -78,7 +78,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderFlowBlock table = LayoutTable(element, containingWidth, style, depth, continuationTarget);
             // The table envelope owns its used border box before optional semantic
             // wrapping. Its fixed columns can enlarge the authored width.
-            double tableWidth = table.Visuals.OfType<HtmlRenderSemanticGroup>().First().Width;
+            double tableWidth = table.Visuals.OfType<HtmlRenderSemanticGroup>().First(group => !group.IsOutOfFlowPaint).Width;
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(
                 ApplySpecializedElementSemantics(table, element, style), style, element, containingWidth, tableWidth),
                 style, containingWidth, containingHeight, element), style, element));
